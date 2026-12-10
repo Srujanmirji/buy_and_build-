@@ -23,7 +23,7 @@ import type { ReferralService } from '../../referral/referral.service.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import { AUDIO_EXTENSION_FOR as VOICE_OVER_TYPES, type StorageService } from '../../../platform/storage/storage.service.js';
 import type { PgRoomOption } from '../estate.schema.js';
-import type { EstateRepository, ListingStatus, TenantKind } from './listings.repository.js';
+import type { EstateRepository, ListingDetails, ListingStatus, TenantKind } from './listings.repository.js';
 
 type Repository = Pick<
   EstateRepository,
@@ -146,6 +146,60 @@ export function toPublicListing(row: PublicRow): PublicListing {
     isUnderLoan: row.isUnderLoan,
     hasSimilarUnits: row.hasSimilarUnits,
     isDepositNegotiable: row.isDepositNegotiable,
+    zoneType: (row.zoneType ?? undefined) as PublicListing['zoneType'],
+    locationHub: (row.locationHub ?? undefined) as PublicListing['locationHub'],
+    buildingType: (row.buildingType ?? undefined) as PublicListing['buildingType'],
+    pantry: (row.pantry ?? undefined) as PublicListing['pantry'],
+    electricityConnection: (row.electricityConnection ?? undefined) as PublicListing['electricityConnection'],
+    sewage: (row.sewage ?? undefined) as PublicListing['sewage'],
+    foodCharges: (row.foodCharges ?? undefined) as PublicListing['foodCharges'],
+    pgManagedBy: (row.pgManagedBy ?? undefined) as PublicListing['pgManagedBy'],
+    flatmateRoomType: (row.flatmateRoomType ?? undefined) as PublicListing['flatmateRoomType'],
+    locatedNear: row.locatedNear as NonNullable<PublicListing['locatedNear']>,
+    constructionTypes: row.constructionTypes as NonNullable<PublicListing['constructionTypes']>,
+    weekendMeals: row.weekendMeals as NonNullable<PublicListing['weekendMeals']>,
+    pgRentIncludes: row.pgRentIncludes as NonNullable<PublicListing['pgRentIncludes']>,
+    commonAreas: row.commonAreas as NonNullable<PublicListing['commonAreas']>,
+    allowedInHouse: row.allowedInHouse as NonNullable<PublicListing['allowedInHouse']>,
+    pgServices: row.pgServices as NonNullable<PublicListing['pgServices']>,
+    flatmateRoomFeatures: row.flatmateRoomFeatures as NonNullable<PublicListing['flatmateRoomFeatures']>,
+    idealFor: row.idealFor as NonNullable<PublicListing['idealFor']>,
+    currentBusiness: row.currentBusiness as NonNullable<PublicListing['currentBusiness']>,
+    seatsMin: row.seatsMin,
+    seatsMax: row.seatsMax,
+    cabins: row.cabins,
+    meetingRooms: row.meetingRooms,
+    passengerLifts: row.passengerLifts,
+    serviceLifts: row.serviceLifts,
+    staircases: row.staircases,
+    privateWashrooms: row.privateWashrooms,
+    sharedWashrooms: row.sharedWashrooms,
+    entranceWidthFt: row.entranceWidthFt,
+    ceilingHeightFt: row.ceilingHeightFt,
+    floorsAllowed: row.floorsAllowed,
+    openSides: row.openSides,
+    roadWidthFt: row.roadWidthFt,
+    leaseDurationYears: row.leaseDurationYears,
+    leaseYearsRemaining: row.leaseYearsRemaining,
+    pgTotalBeds: row.pgTotalBeds,
+    pgNoticeDays: row.pgNoticeDays,
+    pgLockInDays: row.pgLockInDays,
+    plotLengthFt: row.plotLengthFt,
+    plotBreadthFt: row.plotBreadthFt,
+    expectedRoiBp: row.expectedRoiBp,
+    rentEscalationBp: row.rentEscalationBp,
+    currentLeaseRentPaise: row.currentLeaseRentPaise,
+    foodChargePaise: row.foodChargePaise,
+    moveInChargePaise: row.moveInChargePaise,
+    electricityChargePaise: row.electricityChargePaise,
+    willModifyInteriors: row.willModifyInteriors,
+    isCornerProperty: row.isCornerProperty,
+    isMainRoadFacing: row.isMainRoadFacing,
+    hasFireNoc: row.hasFireNoc,
+    hasOccupancyCertificate: row.hasOccupancyCertificate,
+    isPreLeased: row.isPreLeased,
+    isDgUpsIncluded: row.isDgUpsIncluded,
+    isManagerOnSite: row.isManagerOnSite,
     isAllInclusivePrice: row.isAllInclusivePrice,
     isTaxExcluded: row.isTaxExcluded,
     bookingAmountPaise: row.bookingAmountPaise,
@@ -318,6 +372,66 @@ function assertCoherent(listing: ListingShape): void {
   }
 }
 
+/** Each kind of property's own details, and the purpose they belong to (part 1c). */
+const COMMERCIAL_TYPES = new Set(['commercial_office', 'commercial_shop', 'warehouse', 'industrial', 'hospitality', 'other_commercial']);
+const LAND_TYPES = new Set(['plot', 'agricultural']);
+const COMMERCIAL_ONLY = ['zoneType', 'locationHub', 'buildingType', 'pantry', 'seatsMin', 'seatsMax', 'cabins', 'meetingRooms', 'passengerLifts', 'serviceLifts', 'staircases', 'privateWashrooms', 'sharedWashrooms', 'entranceWidthFt', 'ceilingHeightFt', 'locatedNear', 'idealFor', 'currentBusiness', 'hasFireNoc', 'hasOccupancyCertificate', 'willModifyInteriors'] as const;
+const PLOT_ONLY = ['plotLengthFt', 'plotBreadthFt', 'floorsAllowed', 'constructionTypes', 'electricityConnection', 'sewage'] as const;
+const PG_ONLY = ['pgTotalBeds', 'weekendMeals', 'foodCharges', 'foodChargePaise', 'pgRentIncludes', 'moveInChargePaise', 'electricityChargePaise', 'pgNoticeDays', 'pgLockInDays', 'commonAreas', 'pgServices', 'pgManagedBy', 'isManagerOnSite'] as const;
+const FLATMATES_ONLY = ['flatmateRoomType', 'flatmateRoomFeatures'] as const;
+const SALE_ONLY = ['isPreLeased', 'currentLeaseRentPaise', 'leaseYearsRemaining', 'expectedRoiBp'] as const;
+const RENT_ONLY = ['leaseDurationYears', 'rentEscalationBp', 'isDgUpsIncluded', 'allowedInHouse'] as const;
+
+/** A value the poster actually gave: not left out, not null, not an empty list. */
+function given(value: unknown): boolean {
+  return value != null && !(Array.isArray(value) && value.length === 0);
+}
+
+/**
+ * Refuses details that belong to another kind of property or purpose. On an
+ * edit only the patch is checked, against the type the listing ends up with.
+ */
+function assertKindDetails(
+  fields: Readonly<Record<string, unknown>>,
+  kind: { purpose: 'sale' | 'rent'; propertyType?: string | null; occupancy?: string | null },
+): void {
+  const any = (keys: readonly string[]) => keys.some((key) => given(fields[key]));
+  const type = kind.propertyType ?? '';
+  if (any(COMMERCIAL_ONLY) && !COMMERCIAL_TYPES.has(type)) {
+    throw new BadRequestError('COMMERCIAL_DETAILS_ONLY', 'Those details are only asked of a commercial property');
+  }
+  if (any(PLOT_ONLY) && !LAND_TYPES.has(type)) {
+    throw new BadRequestError('PLOT_DETAILS_ONLY', 'Those details are only asked of a plot or land');
+  }
+  if (any(PG_ONLY) && type !== 'pg') {
+    throw new BadRequestError('NOT_A_PG', 'Only a PG has room options and says who it is for');
+  }
+  if (any(FLATMATES_ONLY) && kind.occupancy !== 'flatmates') {
+    throw new BadRequestError('FLATMATE_DETAILS_ONLY', 'Room details are only asked when looking for a flatmate');
+  }
+  if (any(SALE_ONLY) && kind.purpose !== 'sale') {
+    throw new BadRequestError('SALE_TERMS_FOR_SALE_ONLY', 'Lease and return details are only asked of a sale');
+  }
+  if (any(RENT_ONLY) && kind.purpose !== 'rent') {
+    throw new BadRequestError('RENT_TERMS_FOR_RENT_ONLY', 'Lease terms and house rules are only asked of a rental');
+  }
+  const roi = fields.expectedRoiBp;
+  if (typeof roi === 'number' && (roi < 0 || roi > 2000)) {
+    throw new BadRequestError('ROI_OUT_OF_RANGE', 'Expected return is between 0 and 20% a year');
+  }
+}
+
+/** The details a listing of this kind does not own: cleared when an edit changes its type or occupancy. */
+function staleKindDetails(kind: { propertyType?: string | null; occupancy?: string | null }): Array<keyof ListingDetails> {
+  const type = kind.propertyType ?? '';
+  return [
+    ...(COMMERCIAL_TYPES.has(type) ? [] : COMMERCIAL_ONLY),
+    ...(LAND_TYPES.has(type) ? [] : PLOT_ONLY),
+    ...(type === 'pg' ? [] : PG_ONLY),
+    ...(kind.occupancy === 'flatmates' ? [] : FLATMATES_ONLY),
+  ];
+}
+
 type PgShape = {
   purpose: 'sale' | 'rent';
   propertyType?: string;
@@ -401,6 +515,7 @@ export class EstateService {
     const bedRent = pgRent(input);
     const listing = bedRent === undefined ? input : { ...input, monthlyRentPaise: bedRent };
     assertCoherent(listing);
+    assertKindDetails(listing, listing);
     assertWholePoint(listing.latitude, listing.longitude);
 
     return toListing(await this.repository.create({ ...listing, postedByUserId: userId }));
@@ -509,7 +624,16 @@ export class EstateService {
       noBrokerResponses: patch.noBrokerResponses ?? current.noBrokerResponses,
     });
 
-    const updated = await this.repository.updateOwned(listingId, userId, patch);
+    const kind = {
+      purpose: current.purpose,
+      propertyType: patch.propertyType ?? current.propertyType,
+      occupancy: patch.occupancy ?? current.occupancy,
+    };
+    assertKindDetails(patch, kind);
+    const retyped = kind.propertyType !== current.propertyType || kind.occupancy !== current.occupancy;
+    const stale = retyped ? staleKindDetails(kind) : [];
+
+    const updated = await this.repository.updateOwned(listingId, userId, patch, stale);
     if (!updated) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
 
     return toListing(updated);

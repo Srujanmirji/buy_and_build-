@@ -92,7 +92,7 @@ export interface ListingDetails {
   nonVegAllowed?: boolean;
   petsAllowed?: boolean;
   isMaintenanceIncluded?: boolean;
-  waterSupply?: 'corporation' | 'borewell' | 'both';
+  waterSupply?: 'corporation' | 'borewell' | 'both' | 'none';
   hasGatedSecurity?: boolean;
   lockInMonths?: number;
   noticeMonths?: number;
@@ -106,7 +106,7 @@ export interface ListingDetails {
   locatedIn?: string;
   transactionType?: 'new' | 'resale';
   rentMode?: 'rent' | 'lease';
-  occupancy?: 'whole' | 'sharing';
+  occupancy?: 'whole' | 'sharing' | 'flatmates';
   areaUnit?: AreaUnit;
   subLocality?: string;
   landmark?: string;
@@ -138,6 +138,60 @@ export interface ListingDetails {
   hasSimilarUnits?: boolean;
   isDepositNegotiable?: boolean;
   noBrokerResponses?: boolean;
+  zoneType?: 'industrial' | 'commercial' | 'residential' | 'special_economic_zone' | 'open_spaces' | 'agricultural' | 'transport_communication' | 'public_utilities' | 'other';
+  locationHub?: 'it_park' | 'business_park' | 'other';
+  buildingType?: 'independent_house' | 'business_park' | 'mall' | 'standalone_building' | 'independent_shop';
+  pantry?: 'dry' | 'wet' | 'none';
+  electricityConnection?: 'board' | 'solar' | 'both' | 'none';
+  sewage?: 'open' | 'underground' | 'none';
+  foodCharges?: 'included' | 'per_meal' | 'fixed_monthly';
+  pgManagedBy?: 'landlord' | 'caretaker' | 'professional';
+  flatmateRoomType?: 'private_room' | 'shared_room';
+  locatedNear?: Array<'entrance' | 'elevator' | 'stairs'>;
+  constructionTypes?: Array<'shed' | 'rooms' | 'washroom' | 'other'>;
+  weekendMeals?: Array<'breakfast' | 'lunch' | 'dinner'>;
+  pgRentIncludes?: Array<'laundry' | 'electricity' | 'water' | 'wifi' | 'housekeeping' | 'dth'>;
+  commonAreas?: Array<'living_room' | 'kitchen' | 'dining_hall' | 'study_room' | 'breakout_room'>;
+  allowedInHouse?: Array<'smoking' | 'drinking' | 'pets' | 'visitors' | 'party'>;
+  pgServices?: Array<'laundry' | 'room_cleaning' | 'warden'>;
+  flatmateRoomFeatures?: Array<'attached_bathroom' | 'ac' | 'balcony'>;
+  idealFor?: string[];
+  currentBusiness?: string[];
+  seatsMin?: number;
+  seatsMax?: number;
+  cabins?: number;
+  meetingRooms?: number;
+  passengerLifts?: number;
+  serviceLifts?: number;
+  staircases?: number;
+  privateWashrooms?: number;
+  sharedWashrooms?: number;
+  entranceWidthFt?: number;
+  ceilingHeightFt?: number;
+  floorsAllowed?: number;
+  openSides?: number;
+  roadWidthFt?: number;
+  leaseDurationYears?: number;
+  leaseYearsRemaining?: number;
+  pgTotalBeds?: number;
+  pgNoticeDays?: number;
+  pgLockInDays?: number;
+  plotLengthFt?: number;
+  plotBreadthFt?: number;
+  expectedRoiBp?: number;
+  rentEscalationBp?: number;
+  currentLeaseRentPaise?: number;
+  foodChargePaise?: number;
+  moveInChargePaise?: number;
+  electricityChargePaise?: number;
+  willModifyInteriors?: boolean;
+  isCornerProperty?: boolean;
+  isMainRoadFacing?: boolean;
+  hasFireNoc?: boolean;
+  hasOccupancyCertificate?: boolean;
+  isPreLeased?: boolean;
+  isDgUpsIncluded?: boolean;
+  isManagerOnSite?: boolean;
   isAllInclusivePrice?: boolean;
   isTaxExcluded?: boolean;
   bookingAmountPaise?: number;
@@ -319,6 +373,60 @@ export const SELECT_PUBLIC = {
   isUnderLoan: listings.isUnderLoan,
   hasSimilarUnits: listings.hasSimilarUnits,
   isDepositNegotiable: listings.isDepositNegotiable,
+  zoneType: listings.zoneType,
+  locationHub: listings.locationHub,
+  buildingType: listings.buildingType,
+  pantry: listings.pantry,
+  electricityConnection: listings.electricityConnection,
+  sewage: listings.sewage,
+  foodCharges: listings.foodCharges,
+  pgManagedBy: listings.pgManagedBy,
+  flatmateRoomType: listings.flatmateRoomType,
+  locatedNear: listings.locatedNear,
+  constructionTypes: listings.constructionTypes,
+  weekendMeals: listings.weekendMeals,
+  pgRentIncludes: listings.pgRentIncludes,
+  commonAreas: listings.commonAreas,
+  allowedInHouse: listings.allowedInHouse,
+  pgServices: listings.pgServices,
+  flatmateRoomFeatures: listings.flatmateRoomFeatures,
+  idealFor: listings.idealFor,
+  currentBusiness: listings.currentBusiness,
+  seatsMin: listings.seatsMin,
+  seatsMax: listings.seatsMax,
+  cabins: listings.cabins,
+  meetingRooms: listings.meetingRooms,
+  passengerLifts: listings.passengerLifts,
+  serviceLifts: listings.serviceLifts,
+  staircases: listings.staircases,
+  privateWashrooms: listings.privateWashrooms,
+  sharedWashrooms: listings.sharedWashrooms,
+  entranceWidthFt: listings.entranceWidthFt,
+  ceilingHeightFt: listings.ceilingHeightFt,
+  floorsAllowed: listings.floorsAllowed,
+  openSides: listings.openSides,
+  roadWidthFt: listings.roadWidthFt,
+  leaseDurationYears: listings.leaseDurationYears,
+  leaseYearsRemaining: listings.leaseYearsRemaining,
+  pgTotalBeds: listings.pgTotalBeds,
+  pgNoticeDays: listings.pgNoticeDays,
+  pgLockInDays: listings.pgLockInDays,
+  plotLengthFt: listings.plotLengthFt,
+  plotBreadthFt: listings.plotBreadthFt,
+  expectedRoiBp: listings.expectedRoiBp,
+  rentEscalationBp: listings.rentEscalationBp,
+  currentLeaseRentPaise: listings.currentLeaseRentPaise,
+  foodChargePaise: listings.foodChargePaise,
+  moveInChargePaise: listings.moveInChargePaise,
+  electricityChargePaise: listings.electricityChargePaise,
+  willModifyInteriors: listings.willModifyInteriors,
+  isCornerProperty: listings.isCornerProperty,
+  isMainRoadFacing: listings.isMainRoadFacing,
+  hasFireNoc: listings.hasFireNoc,
+  hasOccupancyCertificate: listings.hasOccupancyCertificate,
+  isPreLeased: listings.isPreLeased,
+  isDgUpsIncluded: listings.isDgUpsIncluded,
+  isManagerOnSite: listings.isManagerOnSite,
   isAllInclusivePrice: listings.isAllInclusivePrice,
   isTaxExcluded: listings.isTaxExcluded,
   bookingAmountPaise: listings.bookingAmountPaise,
@@ -498,6 +606,60 @@ export class EstateRepository {
           hasSimilarUnits: input.hasSimilarUnits,
           isDepositNegotiable: input.isDepositNegotiable,
           noBrokerResponses: input.noBrokerResponses,
+          zoneType: input.zoneType,
+          locationHub: input.locationHub,
+          buildingType: input.buildingType,
+          pantry: input.pantry,
+          electricityConnection: input.electricityConnection,
+          sewage: input.sewage,
+          foodCharges: input.foodCharges,
+          pgManagedBy: input.pgManagedBy,
+          flatmateRoomType: input.flatmateRoomType,
+          locatedNear: input.locatedNear,
+          constructionTypes: input.constructionTypes,
+          weekendMeals: input.weekendMeals,
+          pgRentIncludes: input.pgRentIncludes,
+          commonAreas: input.commonAreas,
+          allowedInHouse: input.allowedInHouse,
+          pgServices: input.pgServices,
+          flatmateRoomFeatures: input.flatmateRoomFeatures,
+          idealFor: input.idealFor,
+          currentBusiness: input.currentBusiness,
+          seatsMin: input.seatsMin,
+          seatsMax: input.seatsMax,
+          cabins: input.cabins,
+          meetingRooms: input.meetingRooms,
+          passengerLifts: input.passengerLifts,
+          serviceLifts: input.serviceLifts,
+          staircases: input.staircases,
+          privateWashrooms: input.privateWashrooms,
+          sharedWashrooms: input.sharedWashrooms,
+          entranceWidthFt: input.entranceWidthFt,
+          ceilingHeightFt: input.ceilingHeightFt,
+          floorsAllowed: input.floorsAllowed,
+          openSides: input.openSides,
+          roadWidthFt: input.roadWidthFt,
+          leaseDurationYears: input.leaseDurationYears,
+          leaseYearsRemaining: input.leaseYearsRemaining,
+          pgTotalBeds: input.pgTotalBeds,
+          pgNoticeDays: input.pgNoticeDays,
+          pgLockInDays: input.pgLockInDays,
+          plotLengthFt: input.plotLengthFt,
+          plotBreadthFt: input.plotBreadthFt,
+          expectedRoiBp: input.expectedRoiBp,
+          rentEscalationBp: input.rentEscalationBp,
+          currentLeaseRentPaise: input.currentLeaseRentPaise,
+          foodChargePaise: input.foodChargePaise,
+          moveInChargePaise: input.moveInChargePaise,
+          electricityChargePaise: input.electricityChargePaise,
+          willModifyInteriors: input.willModifyInteriors,
+          isCornerProperty: input.isCornerProperty,
+          isMainRoadFacing: input.isMainRoadFacing,
+          hasFireNoc: input.hasFireNoc,
+          hasOccupancyCertificate: input.hasOccupancyCertificate,
+          isPreLeased: input.isPreLeased,
+          isDgUpsIncluded: input.isDgUpsIncluded,
+          isManagerOnSite: input.isManagerOnSite,
           isAllInclusivePrice: input.isAllInclusivePrice,
           isTaxExcluded: input.isTaxExcluded,
           bookingAmountPaise: input.bookingAmountPaise,
@@ -1147,7 +1309,8 @@ export class EstateRepository {
    * photos and video do the same, in addPhoto and finishVideo). The
    * referral award is paid at most once per listing, so this cannot pay twice.
    */
-  async updateOwned(listingId: string, userId: string, patch: ListingEdit) {
+  /** `clear` names details to blank, such as the old kind's after the type changes. */
+  async updateOwned(listingId: string, userId: string, patch: ListingEdit, clear: ReadonlyArray<keyof ListingDetails> = []) {
     const paise = (value: number | undefined) =>
       value === undefined ? undefined : BigInt(value);
 
@@ -1208,6 +1371,60 @@ export class EstateRepository {
         hasSimilarUnits: patch.hasSimilarUnits,
         isDepositNegotiable: patch.isDepositNegotiable,
         noBrokerResponses: patch.noBrokerResponses,
+        zoneType: patch.zoneType,
+        locationHub: patch.locationHub,
+        buildingType: patch.buildingType,
+        pantry: patch.pantry,
+        electricityConnection: patch.electricityConnection,
+        sewage: patch.sewage,
+        foodCharges: patch.foodCharges,
+        pgManagedBy: patch.pgManagedBy,
+        flatmateRoomType: patch.flatmateRoomType,
+        locatedNear: patch.locatedNear,
+        constructionTypes: patch.constructionTypes,
+        weekendMeals: patch.weekendMeals,
+        pgRentIncludes: patch.pgRentIncludes,
+        commonAreas: patch.commonAreas,
+        allowedInHouse: patch.allowedInHouse,
+        pgServices: patch.pgServices,
+        flatmateRoomFeatures: patch.flatmateRoomFeatures,
+        idealFor: patch.idealFor,
+        currentBusiness: patch.currentBusiness,
+        seatsMin: patch.seatsMin,
+        seatsMax: patch.seatsMax,
+        cabins: patch.cabins,
+        meetingRooms: patch.meetingRooms,
+        passengerLifts: patch.passengerLifts,
+        serviceLifts: patch.serviceLifts,
+        staircases: patch.staircases,
+        privateWashrooms: patch.privateWashrooms,
+        sharedWashrooms: patch.sharedWashrooms,
+        entranceWidthFt: patch.entranceWidthFt,
+        ceilingHeightFt: patch.ceilingHeightFt,
+        floorsAllowed: patch.floorsAllowed,
+        openSides: patch.openSides,
+        roadWidthFt: patch.roadWidthFt,
+        leaseDurationYears: patch.leaseDurationYears,
+        leaseYearsRemaining: patch.leaseYearsRemaining,
+        pgTotalBeds: patch.pgTotalBeds,
+        pgNoticeDays: patch.pgNoticeDays,
+        pgLockInDays: patch.pgLockInDays,
+        plotLengthFt: patch.plotLengthFt,
+        plotBreadthFt: patch.plotBreadthFt,
+        expectedRoiBp: patch.expectedRoiBp,
+        rentEscalationBp: patch.rentEscalationBp,
+        currentLeaseRentPaise: patch.currentLeaseRentPaise,
+        foodChargePaise: patch.foodChargePaise,
+        moveInChargePaise: patch.moveInChargePaise,
+        electricityChargePaise: patch.electricityChargePaise,
+        willModifyInteriors: patch.willModifyInteriors,
+        isCornerProperty: patch.isCornerProperty,
+        isMainRoadFacing: patch.isMainRoadFacing,
+        hasFireNoc: patch.hasFireNoc,
+        hasOccupancyCertificate: patch.hasOccupancyCertificate,
+        isPreLeased: patch.isPreLeased,
+        isDgUpsIncluded: patch.isDgUpsIncluded,
+        isManagerOnSite: patch.isManagerOnSite,
         isAllInclusivePrice: patch.isAllInclusivePrice,
         isTaxExcluded: patch.isTaxExcluded,
         bookingAmountPaise: patch.bookingAmountPaise,
@@ -1242,6 +1459,7 @@ export class EstateRepository {
         pgRoomOptions: patch.pgRoomOptions,
         reviewedAt: null,
         updatedAt: new Date(),
+        ...Object.fromEntries(clear.map((key) => [key, sql`default`])),
       })
       .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
       .returning(SELECT_LISTING);

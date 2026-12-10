@@ -558,9 +558,9 @@ export type SubmitListingRequest = {
      */
     rentMode?: 'rent' | 'lease';
     /**
-     * Rent only. The whole home, or a share of it.
+     * Rent only. The whole home, a share of it, or a room for a flatmate.
      */
-    occupancy?: 'whole' | 'sharing';
+    occupancy?: 'whole' | 'sharing' | 'flatmates';
     /**
      * The unit the poster gave the area in, for display. Areas are still sent and stored in sq ft.
      */
@@ -646,6 +646,210 @@ export type SubmitListingRequest = {
      */
     noBrokerResponses?: boolean;
     /**
+     * Commercial only.
+     */
+    zoneType?: 'industrial' | 'commercial' | 'residential' | 'special_economic_zone' | 'open_spaces' | 'agricultural' | 'transport_communication' | 'public_utilities' | 'other';
+    /**
+     * Commercial only.
+     */
+    locationHub?: 'it_park' | 'business_park' | 'other';
+    /**
+     * Commercial only.
+     */
+    buildingType?: 'independent_house' | 'business_park' | 'mall' | 'standalone_building' | 'independent_shop';
+    /**
+     * Commercial only.
+     */
+    pantry?: 'dry' | 'wet' | 'none';
+    /**
+     * Plot or land only.
+     */
+    electricityConnection?: 'board' | 'solar' | 'both' | 'none';
+    /**
+     * Plot or land only.
+     */
+    sewage?: 'open' | 'underground' | 'none';
+    /**
+     * PG only.
+     */
+    foodCharges?: 'included' | 'per_meal' | 'fixed_monthly';
+    /**
+     * PG only.
+     */
+    pgManagedBy?: 'landlord' | 'caretaker' | 'professional';
+    /**
+     * Flatmates only.
+     */
+    flatmateRoomType?: 'private_room' | 'shared_room';
+    /**
+     * Commercial only.
+     */
+    locatedNear?: Array<'entrance' | 'elevator' | 'stairs'>;
+    /**
+     * Plot or land only.
+     */
+    constructionTypes?: Array<'shed' | 'rooms' | 'washroom' | 'other'>;
+    /**
+     * PG only.
+     */
+    weekendMeals?: Array<'breakfast' | 'lunch' | 'dinner'>;
+    /**
+     * PG only.
+     */
+    pgRentIncludes?: Array<'laundry' | 'electricity' | 'water' | 'wifi' | 'housekeeping' | 'dth'>;
+    /**
+     * PG only.
+     */
+    commonAreas?: Array<'living_room' | 'kitchen' | 'dining_hall' | 'study_room' | 'breakout_room'>;
+    /**
+     * Rent only.
+     */
+    allowedInHouse?: Array<'smoking' | 'drinking' | 'pets' | 'visitors' | 'party'>;
+    /**
+     * PG only.
+     */
+    pgServices?: Array<'laundry' | 'room_cleaning' | 'warden'>;
+    /**
+     * Flatmates only.
+     */
+    flatmateRoomFeatures?: Array<'attached_bathroom' | 'ac' | 'balcony'>;
+    /**
+     * Commercial only.
+     */
+    idealFor?: Array<string>;
+    /**
+     * Commercial only.
+     */
+    currentBusiness?: Array<string>;
+    /**
+     * Commercial only.
+     */
+    seatsMin?: number;
+    /**
+     * Commercial only.
+     */
+    seatsMax?: number;
+    /**
+     * Commercial only.
+     */
+    cabins?: number;
+    /**
+     * Commercial only.
+     */
+    meetingRooms?: number;
+    /**
+     * Commercial only.
+     */
+    passengerLifts?: number;
+    /**
+     * Commercial only.
+     */
+    serviceLifts?: number;
+    /**
+     * Commercial only.
+     */
+    staircases?: number;
+    /**
+     * Commercial only.
+     */
+    privateWashrooms?: number;
+    /**
+     * Commercial only.
+     */
+    sharedWashrooms?: number;
+    /**
+     * Commercial only.
+     */
+    entranceWidthFt?: number;
+    /**
+     * Commercial only.
+     */
+    ceilingHeightFt?: number;
+    /**
+     * Plot or land only.
+     */
+    floorsAllowed?: number;
+    openSides?: number;
+    roadWidthFt?: number;
+    /**
+     * Rent only.
+     */
+    leaseDurationYears?: number;
+    /**
+     * Sale only.
+     */
+    leaseYearsRemaining?: number;
+    /**
+     * PG only.
+     */
+    pgTotalBeds?: number;
+    /**
+     * PG only.
+     */
+    pgNoticeDays?: number;
+    /**
+     * PG only.
+     */
+    pgLockInDays?: number;
+    /**
+     * Plot or land only.
+     */
+    plotLengthFt?: number;
+    /**
+     * Plot or land only.
+     */
+    plotBreadthFt?: number;
+    /**
+     * Sale only.
+     */
+    expectedRoiBp?: number;
+    /**
+     * Rent only.
+     */
+    rentEscalationBp?: number;
+    /**
+     * Sale only.
+     */
+    currentLeaseRentPaise?: number;
+    /**
+     * PG only.
+     */
+    foodChargePaise?: number;
+    /**
+     * PG only.
+     */
+    moveInChargePaise?: number;
+    /**
+     * PG only.
+     */
+    electricityChargePaise?: number;
+    /**
+     * Commercial only.
+     */
+    willModifyInteriors?: boolean;
+    isCornerProperty?: boolean;
+    isMainRoadFacing?: boolean;
+    /**
+     * Commercial only.
+     */
+    hasFireNoc?: boolean;
+    /**
+     * Commercial only.
+     */
+    hasOccupancyCertificate?: boolean;
+    /**
+     * Sale only.
+     */
+    isPreLeased?: boolean;
+    /**
+     * Rent only.
+     */
+    isDgUpsIncluded?: boolean;
+    /**
+     * PG only.
+     */
+    isManagerOnSite?: boolean;
+    /**
      * Who a PG takes. Required on a PG, absent on anything else.
      */
     pgFor?: 'men' | 'women' | 'anyone';
@@ -716,7 +920,7 @@ export type SubmitListingRequest = {
      * True when the rent already covers maintenance.
      */
     isMaintenanceIncluded?: boolean;
-    waterSupply?: 'corporation' | 'borewell' | 'both';
+    waterSupply?: 'corporation' | 'borewell' | 'both' | 'none';
     hasGatedSecurity?: boolean;
     lockInMonths?: number;
     noticeMonths?: number;
@@ -815,9 +1019,9 @@ export type UpdateListingRequest = {
      */
     rentMode?: 'rent' | 'lease';
     /**
-     * Rent only. The whole home, or a share of it.
+     * Rent only. The whole home, a share of it, or a room for a flatmate.
      */
-    occupancy?: 'whole' | 'sharing';
+    occupancy?: 'whole' | 'sharing' | 'flatmates';
     /**
      * The unit the poster gave the area in, for display. Areas are still sent and stored in sq ft.
      */
@@ -903,6 +1107,210 @@ export type UpdateListingRequest = {
      */
     noBrokerResponses?: boolean;
     /**
+     * Commercial only.
+     */
+    zoneType?: 'industrial' | 'commercial' | 'residential' | 'special_economic_zone' | 'open_spaces' | 'agricultural' | 'transport_communication' | 'public_utilities' | 'other';
+    /**
+     * Commercial only.
+     */
+    locationHub?: 'it_park' | 'business_park' | 'other';
+    /**
+     * Commercial only.
+     */
+    buildingType?: 'independent_house' | 'business_park' | 'mall' | 'standalone_building' | 'independent_shop';
+    /**
+     * Commercial only.
+     */
+    pantry?: 'dry' | 'wet' | 'none';
+    /**
+     * Plot or land only.
+     */
+    electricityConnection?: 'board' | 'solar' | 'both' | 'none';
+    /**
+     * Plot or land only.
+     */
+    sewage?: 'open' | 'underground' | 'none';
+    /**
+     * PG only.
+     */
+    foodCharges?: 'included' | 'per_meal' | 'fixed_monthly';
+    /**
+     * PG only.
+     */
+    pgManagedBy?: 'landlord' | 'caretaker' | 'professional';
+    /**
+     * Flatmates only.
+     */
+    flatmateRoomType?: 'private_room' | 'shared_room';
+    /**
+     * Commercial only.
+     */
+    locatedNear?: Array<'entrance' | 'elevator' | 'stairs'>;
+    /**
+     * Plot or land only.
+     */
+    constructionTypes?: Array<'shed' | 'rooms' | 'washroom' | 'other'>;
+    /**
+     * PG only.
+     */
+    weekendMeals?: Array<'breakfast' | 'lunch' | 'dinner'>;
+    /**
+     * PG only.
+     */
+    pgRentIncludes?: Array<'laundry' | 'electricity' | 'water' | 'wifi' | 'housekeeping' | 'dth'>;
+    /**
+     * PG only.
+     */
+    commonAreas?: Array<'living_room' | 'kitchen' | 'dining_hall' | 'study_room' | 'breakout_room'>;
+    /**
+     * Rent only.
+     */
+    allowedInHouse?: Array<'smoking' | 'drinking' | 'pets' | 'visitors' | 'party'>;
+    /**
+     * PG only.
+     */
+    pgServices?: Array<'laundry' | 'room_cleaning' | 'warden'>;
+    /**
+     * Flatmates only.
+     */
+    flatmateRoomFeatures?: Array<'attached_bathroom' | 'ac' | 'balcony'>;
+    /**
+     * Commercial only.
+     */
+    idealFor?: Array<string>;
+    /**
+     * Commercial only.
+     */
+    currentBusiness?: Array<string>;
+    /**
+     * Commercial only.
+     */
+    seatsMin?: number;
+    /**
+     * Commercial only.
+     */
+    seatsMax?: number;
+    /**
+     * Commercial only.
+     */
+    cabins?: number;
+    /**
+     * Commercial only.
+     */
+    meetingRooms?: number;
+    /**
+     * Commercial only.
+     */
+    passengerLifts?: number;
+    /**
+     * Commercial only.
+     */
+    serviceLifts?: number;
+    /**
+     * Commercial only.
+     */
+    staircases?: number;
+    /**
+     * Commercial only.
+     */
+    privateWashrooms?: number;
+    /**
+     * Commercial only.
+     */
+    sharedWashrooms?: number;
+    /**
+     * Commercial only.
+     */
+    entranceWidthFt?: number;
+    /**
+     * Commercial only.
+     */
+    ceilingHeightFt?: number;
+    /**
+     * Plot or land only.
+     */
+    floorsAllowed?: number;
+    openSides?: number;
+    roadWidthFt?: number;
+    /**
+     * Rent only.
+     */
+    leaseDurationYears?: number;
+    /**
+     * Sale only.
+     */
+    leaseYearsRemaining?: number;
+    /**
+     * PG only.
+     */
+    pgTotalBeds?: number;
+    /**
+     * PG only.
+     */
+    pgNoticeDays?: number;
+    /**
+     * PG only.
+     */
+    pgLockInDays?: number;
+    /**
+     * Plot or land only.
+     */
+    plotLengthFt?: number;
+    /**
+     * Plot or land only.
+     */
+    plotBreadthFt?: number;
+    /**
+     * Sale only.
+     */
+    expectedRoiBp?: number;
+    /**
+     * Rent only.
+     */
+    rentEscalationBp?: number;
+    /**
+     * Sale only.
+     */
+    currentLeaseRentPaise?: number;
+    /**
+     * PG only.
+     */
+    foodChargePaise?: number;
+    /**
+     * PG only.
+     */
+    moveInChargePaise?: number;
+    /**
+     * PG only.
+     */
+    electricityChargePaise?: number;
+    /**
+     * Commercial only.
+     */
+    willModifyInteriors?: boolean;
+    isCornerProperty?: boolean;
+    isMainRoadFacing?: boolean;
+    /**
+     * Commercial only.
+     */
+    hasFireNoc?: boolean;
+    /**
+     * Commercial only.
+     */
+    hasOccupancyCertificate?: boolean;
+    /**
+     * Sale only.
+     */
+    isPreLeased?: boolean;
+    /**
+     * Rent only.
+     */
+    isDgUpsIncluded?: boolean;
+    /**
+     * PG only.
+     */
+    isManagerOnSite?: boolean;
+    /**
      * Who a PG takes. Required on a PG, absent on anything else.
      */
     pgFor?: 'men' | 'women' | 'anyone';
@@ -973,7 +1381,7 @@ export type UpdateListingRequest = {
      * True when the rent already covers maintenance.
      */
     isMaintenanceIncluded?: boolean;
-    waterSupply?: 'corporation' | 'borewell' | 'both';
+    waterSupply?: 'corporation' | 'borewell' | 'both' | 'none';
     hasGatedSecurity?: boolean;
     lockInMonths?: number;
     noticeMonths?: number;
@@ -1253,6 +1661,15 @@ export type PgRoomOption = {
     hasAttachedBath?: boolean;
     hasAc?: boolean;
     bedsAvailable?: number | null;
+    /**
+     * Per bed.
+     */
+    depositPaise?: number;
+    /**
+     * Beds of this kind in the PG.
+     */
+    totalBeds?: number;
+    facilities?: Array<'cupboard' | 'tv' | 'bedding' | 'geyser' | 'ac' | 'attached_bathroom' | 'attached_balcony' | 'study_table'>;
 };
 
 export type VideoUpload = {
@@ -1302,7 +1719,7 @@ export type PublicListing = {
     locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
     transactionType?: 'new' | 'resale';
     rentMode?: 'rent' | 'lease';
-    occupancy?: 'whole' | 'sharing';
+    occupancy?: 'whole' | 'sharing' | 'flatmates';
     /**
      * The unit the poster gave the area in. Areas are in sq ft; convert for display.
      */
@@ -1339,6 +1756,60 @@ export type PublicListing = {
     isUnderLoan?: boolean | null;
     hasSimilarUnits?: boolean | null;
     isDepositNegotiable?: boolean | null;
+    zoneType?: 'industrial' | 'commercial' | 'residential' | 'special_economic_zone' | 'open_spaces' | 'agricultural' | 'transport_communication' | 'public_utilities' | 'other';
+    locationHub?: 'it_park' | 'business_park' | 'other';
+    buildingType?: 'independent_house' | 'business_park' | 'mall' | 'standalone_building' | 'independent_shop';
+    pantry?: 'dry' | 'wet' | 'none';
+    electricityConnection?: 'board' | 'solar' | 'both' | 'none';
+    sewage?: 'open' | 'underground' | 'none';
+    foodCharges?: 'included' | 'per_meal' | 'fixed_monthly';
+    pgManagedBy?: 'landlord' | 'caretaker' | 'professional';
+    flatmateRoomType?: 'private_room' | 'shared_room';
+    locatedNear?: Array<'entrance' | 'elevator' | 'stairs'>;
+    constructionTypes?: Array<'shed' | 'rooms' | 'washroom' | 'other'>;
+    weekendMeals?: Array<'breakfast' | 'lunch' | 'dinner'>;
+    pgRentIncludes?: Array<'laundry' | 'electricity' | 'water' | 'wifi' | 'housekeeping' | 'dth'>;
+    commonAreas?: Array<'living_room' | 'kitchen' | 'dining_hall' | 'study_room' | 'breakout_room'>;
+    allowedInHouse?: Array<'smoking' | 'drinking' | 'pets' | 'visitors' | 'party'>;
+    pgServices?: Array<'laundry' | 'room_cleaning' | 'warden'>;
+    flatmateRoomFeatures?: Array<'attached_bathroom' | 'ac' | 'balcony'>;
+    idealFor?: Array<string>;
+    currentBusiness?: Array<string>;
+    seatsMin?: number | null;
+    seatsMax?: number | null;
+    cabins?: number | null;
+    meetingRooms?: number | null;
+    passengerLifts?: number | null;
+    serviceLifts?: number | null;
+    staircases?: number | null;
+    privateWashrooms?: number | null;
+    sharedWashrooms?: number | null;
+    entranceWidthFt?: number | null;
+    ceilingHeightFt?: number | null;
+    floorsAllowed?: number | null;
+    openSides?: number | null;
+    roadWidthFt?: number | null;
+    leaseDurationYears?: number | null;
+    leaseYearsRemaining?: number | null;
+    pgTotalBeds?: number | null;
+    pgNoticeDays?: number | null;
+    pgLockInDays?: number | null;
+    plotLengthFt?: number | null;
+    plotBreadthFt?: number | null;
+    expectedRoiBp?: number | null;
+    rentEscalationBp?: number | null;
+    currentLeaseRentPaise?: number | null;
+    foodChargePaise?: number | null;
+    moveInChargePaise?: number | null;
+    electricityChargePaise?: number | null;
+    willModifyInteriors?: boolean | null;
+    isCornerProperty?: boolean | null;
+    isMainRoadFacing?: boolean | null;
+    hasFireNoc?: boolean | null;
+    hasOccupancyCertificate?: boolean | null;
+    isPreLeased?: boolean | null;
+    isDgUpsIncluded?: boolean | null;
+    isManagerOnSite?: boolean | null;
     /**
      * Who a PG takes. Required on a PG, absent on anything else.
      */
@@ -1402,7 +1873,7 @@ export type PublicListing = {
     nonVegAllowed?: boolean | null;
     petsAllowed?: boolean | null;
     isMaintenanceIncluded?: boolean | null;
-    waterSupply?: 'corporation' | 'borewell' | 'both' | null;
+    waterSupply?: 'corporation' | 'borewell' | 'both' | 'none' | null;
     hasGatedSecurity?: boolean | null;
     lockInMonths?: number | null;
     noticeMonths?: number | null;

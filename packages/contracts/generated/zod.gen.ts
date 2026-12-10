@@ -843,7 +843,23 @@ export const zPgRoomOption = z.object({
     }),
     hasAttachedBath: z.boolean().optional(),
     hasAc: z.boolean().optional(),
-    bedsAvailable: z.int().gte(0).lte(500).nullish()
+    bedsAvailable: z.int().gte(0).lte(500).nullish(),
+    depositPaise: z.int().gte(0).lte(100000000000).register(z.globalRegistry, {
+        description: 'Per bed.'
+    }).optional(),
+    totalBeds: z.int().gte(1).lte(500).register(z.globalRegistry, {
+        description: 'Beds of this kind in the PG.'
+    }).optional(),
+    facilities: z.array(z.enum([
+        'cupboard',
+        'tv',
+        'bedding',
+        'geyser',
+        'ac',
+        'attached_bathroom',
+        'attached_balcony',
+        'study_table'
+    ])).max(8).optional()
 });
 
 export const zSubmitListingRequest = z.object({
@@ -916,8 +932,12 @@ export const zSubmitListingRequest = z.object({
     rentMode: z.enum(['rent', 'lease']).register(z.globalRegistry, {
         description: 'Rent only. A monthly rental or a lease.'
     }).optional(),
-    occupancy: z.enum(['whole', 'sharing']).register(z.globalRegistry, {
-        description: 'Rent only. The whole home, or a share of it.'
+    occupancy: z.enum([
+        'whole',
+        'sharing',
+        'flatmates'
+    ]).register(z.globalRegistry, {
+        description: 'Rent only. The whole home, a share of it, or a room for a flatmate.'
     }).optional(),
     areaUnit: z.enum([
         'sqft',
@@ -1058,6 +1078,241 @@ export const zSubmitListingRequest = z.object({
     noBrokerResponses: z.boolean().register(z.globalRegistry, {
         description: 'Owners only. Keep brokers from contacting the owner. Not shown publicly.'
     }).optional(),
+    zoneType: z.enum([
+        'industrial',
+        'commercial',
+        'residential',
+        'special_economic_zone',
+        'open_spaces',
+        'agricultural',
+        'transport_communication',
+        'public_utilities',
+        'other'
+    ]).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    locationHub: z.enum([
+        'it_park',
+        'business_park',
+        'other'
+    ]).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    buildingType: z.enum([
+        'independent_house',
+        'business_park',
+        'mall',
+        'standalone_building',
+        'independent_shop'
+    ]).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    pantry: z.enum([
+        'dry',
+        'wet',
+        'none'
+    ]).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    electricityConnection: z.enum([
+        'board',
+        'solar',
+        'both',
+        'none'
+    ]).register(z.globalRegistry, {
+        description: 'Plot or land only.'
+    }).optional(),
+    sewage: z.enum([
+        'open',
+        'underground',
+        'none'
+    ]).register(z.globalRegistry, {
+        description: 'Plot or land only.'
+    }).optional(),
+    foodCharges: z.enum([
+        'included',
+        'per_meal',
+        'fixed_monthly'
+    ]).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    pgManagedBy: z.enum([
+        'landlord',
+        'caretaker',
+        'professional'
+    ]).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    flatmateRoomType: z.enum(['private_room', 'shared_room']).register(z.globalRegistry, {
+        description: 'Flatmates only.'
+    }).optional(),
+    locatedNear: z.array(z.enum([
+        'entrance',
+        'elevator',
+        'stairs'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    constructionTypes: z.array(z.enum([
+        'shed',
+        'rooms',
+        'washroom',
+        'other'
+    ])).max(4).register(z.globalRegistry, {
+        description: 'Plot or land only.'
+    }).optional(),
+    weekendMeals: z.array(z.enum([
+        'breakfast',
+        'lunch',
+        'dinner'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    pgRentIncludes: z.array(z.enum([
+        'laundry',
+        'electricity',
+        'water',
+        'wifi',
+        'housekeeping',
+        'dth'
+    ])).max(6).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    commonAreas: z.array(z.enum([
+        'living_room',
+        'kitchen',
+        'dining_hall',
+        'study_room',
+        'breakout_room'
+    ])).max(5).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    allowedInHouse: z.array(z.enum([
+        'smoking',
+        'drinking',
+        'pets',
+        'visitors',
+        'party'
+    ])).max(5).register(z.globalRegistry, {
+        description: 'Rent only.'
+    }).optional(),
+    pgServices: z.array(z.enum([
+        'laundry',
+        'room_cleaning',
+        'warden'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    flatmateRoomFeatures: z.array(z.enum([
+        'attached_bathroom',
+        'ac',
+        'balcony'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'Flatmates only.'
+    }).optional(),
+    idealFor: z.array(z.string().min(1).max(60)).max(20).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    currentBusiness: z.array(z.string().min(1).max(60)).max(20).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    seatsMin: z.int().gte(0).lte(10000).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    seatsMax: z.int().gte(0).lte(10000).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    cabins: z.int().gte(0).lte(500).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    meetingRooms: z.int().gte(0).lte(500).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    passengerLifts: z.int().gte(0).lte(50).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    serviceLifts: z.int().gte(0).lte(50).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    staircases: z.int().gte(0).lte(50).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    privateWashrooms: z.int().gte(0).lte(100).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    sharedWashrooms: z.int().gte(0).lte(100).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    entranceWidthFt: z.int().gte(1).lte(500).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    ceilingHeightFt: z.int().gte(1).lte(200).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    floorsAllowed: z.int().gte(0).lte(200).register(z.globalRegistry, {
+        description: 'Plot or land only.'
+    }).optional(),
+    openSides: z.int().gte(1).lte(4).optional(),
+    roadWidthFt: z.int().gte(1).lte(1000).optional(),
+    leaseDurationYears: z.int().gte(1).lte(99).register(z.globalRegistry, {
+        description: 'Rent only.'
+    }).optional(),
+    leaseYearsRemaining: z.int().gte(0).lte(99).register(z.globalRegistry, {
+        description: 'Sale only.'
+    }).optional(),
+    pgTotalBeds: z.int().gte(1).lte(5000).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    pgNoticeDays: z.int().gte(0).lte(365).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    pgLockInDays: z.int().gte(0).lte(730).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    plotLengthFt: z.int().gte(1).lte(100000).register(z.globalRegistry, {
+        description: 'Plot or land only.'
+    }).optional(),
+    plotBreadthFt: z.int().gte(1).lte(100000).register(z.globalRegistry, {
+        description: 'Plot or land only.'
+    }).optional(),
+    expectedRoiBp: z.int().gte(0).lte(2000).register(z.globalRegistry, {
+        description: 'Sale only.'
+    }).optional(),
+    rentEscalationBp: z.int().gte(0).lte(10000).register(z.globalRegistry, {
+        description: 'Rent only.'
+    }).optional(),
+    currentLeaseRentPaise: z.int().gte(0).lte(100000000000).register(z.globalRegistry, {
+        description: 'Sale only.'
+    }).optional(),
+    foodChargePaise: z.int().gte(0).lte(100000000000).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    moveInChargePaise: z.int().gte(0).lte(100000000000).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    electricityChargePaise: z.int().gte(0).lte(100000000000).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    willModifyInteriors: z.boolean().register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    isCornerProperty: z.boolean().optional(),
+    isMainRoadFacing: z.boolean().optional(),
+    hasFireNoc: z.boolean().register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    hasOccupancyCertificate: z.boolean().register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    isPreLeased: z.boolean().register(z.globalRegistry, {
+        description: 'Sale only.'
+    }).optional(),
+    isDgUpsIncluded: z.boolean().register(z.globalRegistry, {
+        description: 'Rent only.'
+    }).optional(),
+    isManagerOnSite: z.boolean().register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
     pgFor: z.enum([
         'men',
         'women',
@@ -1154,10 +1409,11 @@ export const zSubmitListingRequest = z.object({
     waterSupply: z.enum([
         'corporation',
         'borewell',
-        'both'
+        'both',
+        'none'
     ]).optional(),
     hasGatedSecurity: z.boolean().optional(),
-    lockInMonths: z.int().gte(0).lte(60).optional(),
+    lockInMonths: z.int().gte(0).lte(120).optional(),
     noticeMonths: z.int().gte(0).lte(12).optional(),
     possessionStatus: z.enum(['ready', 'under_construction']).optional()
 });
@@ -1221,8 +1477,12 @@ export const zUpdateListingRequest = z.object({
     rentMode: z.enum(['rent', 'lease']).register(z.globalRegistry, {
         description: 'Rent only. A monthly rental or a lease.'
     }).optional(),
-    occupancy: z.enum(['whole', 'sharing']).register(z.globalRegistry, {
-        description: 'Rent only. The whole home, or a share of it.'
+    occupancy: z.enum([
+        'whole',
+        'sharing',
+        'flatmates'
+    ]).register(z.globalRegistry, {
+        description: 'Rent only. The whole home, a share of it, or a room for a flatmate.'
     }).optional(),
     areaUnit: z.enum([
         'sqft',
@@ -1363,6 +1623,241 @@ export const zUpdateListingRequest = z.object({
     noBrokerResponses: z.boolean().register(z.globalRegistry, {
         description: 'Owners only. Keep brokers from contacting the owner. Not shown publicly.'
     }).optional(),
+    zoneType: z.enum([
+        'industrial',
+        'commercial',
+        'residential',
+        'special_economic_zone',
+        'open_spaces',
+        'agricultural',
+        'transport_communication',
+        'public_utilities',
+        'other'
+    ]).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    locationHub: z.enum([
+        'it_park',
+        'business_park',
+        'other'
+    ]).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    buildingType: z.enum([
+        'independent_house',
+        'business_park',
+        'mall',
+        'standalone_building',
+        'independent_shop'
+    ]).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    pantry: z.enum([
+        'dry',
+        'wet',
+        'none'
+    ]).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    electricityConnection: z.enum([
+        'board',
+        'solar',
+        'both',
+        'none'
+    ]).register(z.globalRegistry, {
+        description: 'Plot or land only.'
+    }).optional(),
+    sewage: z.enum([
+        'open',
+        'underground',
+        'none'
+    ]).register(z.globalRegistry, {
+        description: 'Plot or land only.'
+    }).optional(),
+    foodCharges: z.enum([
+        'included',
+        'per_meal',
+        'fixed_monthly'
+    ]).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    pgManagedBy: z.enum([
+        'landlord',
+        'caretaker',
+        'professional'
+    ]).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    flatmateRoomType: z.enum(['private_room', 'shared_room']).register(z.globalRegistry, {
+        description: 'Flatmates only.'
+    }).optional(),
+    locatedNear: z.array(z.enum([
+        'entrance',
+        'elevator',
+        'stairs'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    constructionTypes: z.array(z.enum([
+        'shed',
+        'rooms',
+        'washroom',
+        'other'
+    ])).max(4).register(z.globalRegistry, {
+        description: 'Plot or land only.'
+    }).optional(),
+    weekendMeals: z.array(z.enum([
+        'breakfast',
+        'lunch',
+        'dinner'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    pgRentIncludes: z.array(z.enum([
+        'laundry',
+        'electricity',
+        'water',
+        'wifi',
+        'housekeeping',
+        'dth'
+    ])).max(6).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    commonAreas: z.array(z.enum([
+        'living_room',
+        'kitchen',
+        'dining_hall',
+        'study_room',
+        'breakout_room'
+    ])).max(5).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    allowedInHouse: z.array(z.enum([
+        'smoking',
+        'drinking',
+        'pets',
+        'visitors',
+        'party'
+    ])).max(5).register(z.globalRegistry, {
+        description: 'Rent only.'
+    }).optional(),
+    pgServices: z.array(z.enum([
+        'laundry',
+        'room_cleaning',
+        'warden'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    flatmateRoomFeatures: z.array(z.enum([
+        'attached_bathroom',
+        'ac',
+        'balcony'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'Flatmates only.'
+    }).optional(),
+    idealFor: z.array(z.string().min(1).max(60)).max(20).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    currentBusiness: z.array(z.string().min(1).max(60)).max(20).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    seatsMin: z.int().gte(0).lte(10000).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    seatsMax: z.int().gte(0).lte(10000).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    cabins: z.int().gte(0).lte(500).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    meetingRooms: z.int().gte(0).lte(500).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    passengerLifts: z.int().gte(0).lte(50).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    serviceLifts: z.int().gte(0).lte(50).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    staircases: z.int().gte(0).lte(50).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    privateWashrooms: z.int().gte(0).lte(100).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    sharedWashrooms: z.int().gte(0).lte(100).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    entranceWidthFt: z.int().gte(1).lte(500).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    ceilingHeightFt: z.int().gte(1).lte(200).register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    floorsAllowed: z.int().gte(0).lte(200).register(z.globalRegistry, {
+        description: 'Plot or land only.'
+    }).optional(),
+    openSides: z.int().gte(1).lte(4).optional(),
+    roadWidthFt: z.int().gte(1).lte(1000).optional(),
+    leaseDurationYears: z.int().gte(1).lte(99).register(z.globalRegistry, {
+        description: 'Rent only.'
+    }).optional(),
+    leaseYearsRemaining: z.int().gte(0).lte(99).register(z.globalRegistry, {
+        description: 'Sale only.'
+    }).optional(),
+    pgTotalBeds: z.int().gte(1).lte(5000).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    pgNoticeDays: z.int().gte(0).lte(365).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    pgLockInDays: z.int().gte(0).lte(730).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    plotLengthFt: z.int().gte(1).lte(100000).register(z.globalRegistry, {
+        description: 'Plot or land only.'
+    }).optional(),
+    plotBreadthFt: z.int().gte(1).lte(100000).register(z.globalRegistry, {
+        description: 'Plot or land only.'
+    }).optional(),
+    expectedRoiBp: z.int().gte(0).lte(2000).register(z.globalRegistry, {
+        description: 'Sale only.'
+    }).optional(),
+    rentEscalationBp: z.int().gte(0).lte(10000).register(z.globalRegistry, {
+        description: 'Rent only.'
+    }).optional(),
+    currentLeaseRentPaise: z.int().gte(0).lte(100000000000).register(z.globalRegistry, {
+        description: 'Sale only.'
+    }).optional(),
+    foodChargePaise: z.int().gte(0).lte(100000000000).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    moveInChargePaise: z.int().gte(0).lte(100000000000).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    electricityChargePaise: z.int().gte(0).lte(100000000000).register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
+    willModifyInteriors: z.boolean().register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    isCornerProperty: z.boolean().optional(),
+    isMainRoadFacing: z.boolean().optional(),
+    hasFireNoc: z.boolean().register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    hasOccupancyCertificate: z.boolean().register(z.globalRegistry, {
+        description: 'Commercial only.'
+    }).optional(),
+    isPreLeased: z.boolean().register(z.globalRegistry, {
+        description: 'Sale only.'
+    }).optional(),
+    isDgUpsIncluded: z.boolean().register(z.globalRegistry, {
+        description: 'Rent only.'
+    }).optional(),
+    isManagerOnSite: z.boolean().register(z.globalRegistry, {
+        description: 'PG only.'
+    }).optional(),
     pgFor: z.enum([
         'men',
         'women',
@@ -1459,10 +1954,11 @@ export const zUpdateListingRequest = z.object({
     waterSupply: z.enum([
         'corporation',
         'borewell',
-        'both'
+        'both',
+        'none'
     ]).optional(),
     hasGatedSecurity: z.boolean().optional(),
-    lockInMonths: z.int().gte(0).lte(60).optional(),
+    lockInMonths: z.int().gte(0).lte(120).optional(),
     noticeMonths: z.int().gte(0).lte(12).optional(),
     possessionStatus: z.enum(['ready', 'under_construction']).optional()
 }).register(z.globalRegistry, {
@@ -1556,7 +2052,11 @@ export const zPublicListing = z.object({
     }).optional(),
     transactionType: z.enum(['new', 'resale']).optional(),
     rentMode: z.enum(['rent', 'lease']).optional(),
-    occupancy: z.enum(['whole', 'sharing']).optional(),
+    occupancy: z.enum([
+        'whole',
+        'sharing',
+        'flatmates'
+    ]).optional(),
     areaUnit: z.enum([
         'sqft',
         'sqyd',
@@ -1661,6 +2161,141 @@ export const zPublicListing = z.object({
     isUnderLoan: z.boolean().nullish(),
     hasSimilarUnits: z.boolean().nullish(),
     isDepositNegotiable: z.boolean().nullish(),
+    zoneType: z.enum([
+        'industrial',
+        'commercial',
+        'residential',
+        'special_economic_zone',
+        'open_spaces',
+        'agricultural',
+        'transport_communication',
+        'public_utilities',
+        'other'
+    ]).optional(),
+    locationHub: z.enum([
+        'it_park',
+        'business_park',
+        'other'
+    ]).optional(),
+    buildingType: z.enum([
+        'independent_house',
+        'business_park',
+        'mall',
+        'standalone_building',
+        'independent_shop'
+    ]).optional(),
+    pantry: z.enum([
+        'dry',
+        'wet',
+        'none'
+    ]).optional(),
+    electricityConnection: z.enum([
+        'board',
+        'solar',
+        'both',
+        'none'
+    ]).optional(),
+    sewage: z.enum([
+        'open',
+        'underground',
+        'none'
+    ]).optional(),
+    foodCharges: z.enum([
+        'included',
+        'per_meal',
+        'fixed_monthly'
+    ]).optional(),
+    pgManagedBy: z.enum([
+        'landlord',
+        'caretaker',
+        'professional'
+    ]).optional(),
+    flatmateRoomType: z.enum(['private_room', 'shared_room']).optional(),
+    locatedNear: z.array(z.enum([
+        'entrance',
+        'elevator',
+        'stairs'
+    ])).optional(),
+    constructionTypes: z.array(z.enum([
+        'shed',
+        'rooms',
+        'washroom',
+        'other'
+    ])).optional(),
+    weekendMeals: z.array(z.enum([
+        'breakfast',
+        'lunch',
+        'dinner'
+    ])).optional(),
+    pgRentIncludes: z.array(z.enum([
+        'laundry',
+        'electricity',
+        'water',
+        'wifi',
+        'housekeeping',
+        'dth'
+    ])).optional(),
+    commonAreas: z.array(z.enum([
+        'living_room',
+        'kitchen',
+        'dining_hall',
+        'study_room',
+        'breakout_room'
+    ])).optional(),
+    allowedInHouse: z.array(z.enum([
+        'smoking',
+        'drinking',
+        'pets',
+        'visitors',
+        'party'
+    ])).optional(),
+    pgServices: z.array(z.enum([
+        'laundry',
+        'room_cleaning',
+        'warden'
+    ])).optional(),
+    flatmateRoomFeatures: z.array(z.enum([
+        'attached_bathroom',
+        'ac',
+        'balcony'
+    ])).optional(),
+    idealFor: z.array(z.string()).optional(),
+    currentBusiness: z.array(z.string()).optional(),
+    seatsMin: z.int().nullish(),
+    seatsMax: z.int().nullish(),
+    cabins: z.int().nullish(),
+    meetingRooms: z.int().nullish(),
+    passengerLifts: z.int().nullish(),
+    serviceLifts: z.int().nullish(),
+    staircases: z.int().nullish(),
+    privateWashrooms: z.int().nullish(),
+    sharedWashrooms: z.int().nullish(),
+    entranceWidthFt: z.int().nullish(),
+    ceilingHeightFt: z.int().nullish(),
+    floorsAllowed: z.int().nullish(),
+    openSides: z.int().nullish(),
+    roadWidthFt: z.int().nullish(),
+    leaseDurationYears: z.int().nullish(),
+    leaseYearsRemaining: z.int().nullish(),
+    pgTotalBeds: z.int().nullish(),
+    pgNoticeDays: z.int().nullish(),
+    pgLockInDays: z.int().nullish(),
+    plotLengthFt: z.int().nullish(),
+    plotBreadthFt: z.int().nullish(),
+    expectedRoiBp: z.int().nullish(),
+    rentEscalationBp: z.int().nullish(),
+    currentLeaseRentPaise: z.int().nullish(),
+    foodChargePaise: z.int().nullish(),
+    moveInChargePaise: z.int().nullish(),
+    electricityChargePaise: z.int().nullish(),
+    willModifyInteriors: z.boolean().nullish(),
+    isCornerProperty: z.boolean().nullish(),
+    isMainRoadFacing: z.boolean().nullish(),
+    hasFireNoc: z.boolean().nullish(),
+    hasOccupancyCertificate: z.boolean().nullish(),
+    isPreLeased: z.boolean().nullish(),
+    isDgUpsIncluded: z.boolean().nullish(),
+    isManagerOnSite: z.boolean().nullish(),
     pgFor: z.enum([
         'men',
         'women',
@@ -1727,7 +2362,8 @@ export const zPublicListing = z.object({
     waterSupply: z.enum([
         'corporation',
         'borewell',
-        'both'
+        'both',
+        'none'
     ]).nullish(),
     hasGatedSecurity: z.boolean().nullish(),
     lockInMonths: z.int().nullish(),

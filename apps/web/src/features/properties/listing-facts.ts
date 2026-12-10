@@ -38,6 +38,7 @@ const WATER: Record<NonNullable<PublicListing['waterSupply']>, string> = {
   corporation: 'Corporation',
   borewell: 'Borewell',
   both: 'Corporation and borewell',
+  none: 'No water connection',
 };
 
 const TENANTS: Record<string, string> = {
