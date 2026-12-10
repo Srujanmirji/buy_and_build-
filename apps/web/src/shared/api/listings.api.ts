@@ -106,6 +106,23 @@ export function fetchModerationQueue(): Promise<Listing[]> {
 }
 
 /**
+ * Takes down any listing the public can reach, or could again. The reason is
+ * shown to the owner in full.
+ */
+export async function takeDownListing(listingId: string, reason: string): Promise<void> {
+  await request(
+    `/v1/listings/admin/${encodeURIComponent(listingId)}/take-down`,
+    {
+      body: JSON.stringify({ reason }),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+    },
+    zListing,
+    'Could not take this listing down.',
+  );
+}
+
+/**
  * Approving is a spending decision: the response reports whether the referring
  * agent was paid, and why not when they were not.
  */

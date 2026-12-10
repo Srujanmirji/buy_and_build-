@@ -1703,6 +1703,42 @@ export const zSellerApplicationReview = z.object({
     submittedAt: z.iso.datetime().nullable()
 });
 
+export const zAdminListing = z.object({
+    id: z.uuid(),
+    listingCode: z.string(),
+    title: z.string(),
+    status: z.enum([
+        'draft',
+        'pending_review',
+        'under_review',
+        'published',
+        'changes_required',
+        'paused',
+        'unavailable',
+        'rejected',
+        'expired',
+        'archived'
+    ]),
+    city: z.string(),
+    localityPublic: z.string(),
+    reviewerFeedback: z.string().nullable(),
+    createdAt: z.iso.datetime(),
+    owner: z.object({
+        id: z.uuid(),
+        fullName: z.string().nullable(),
+        phone: z.string().register(z.globalRegistry, {
+            description: 'E.164, as stored.'
+        })
+    })
+});
+
+export const zAdminListingPage = z.object({
+    items: z.array(zAdminListing),
+    hasMore: z.boolean().register(z.globalRegistry, {
+        description: 'Whether a next page exists.'
+    })
+});
+
 export const zAdminUser = z.object({
     id: z.uuid(),
     phone: z.string(),
@@ -4699,6 +4735,34 @@ export const zReviewSellerApplicationPath = z.object({
  * The decided application
  */
 export const zReviewSellerApplicationResponse = zSellerApplicationDecision;
+
+export const zSearchAdminListingsQuery = z.object({
+    q: z.string().max(100).optional(),
+    status: z.enum([
+        'draft',
+        'pending_review',
+        'under_review',
+        'published',
+        'changes_required',
+        'paused',
+        'unavailable',
+        'rejected',
+        'expired',
+        'archived'
+    ]).optional(),
+    city: z.string().max(100).register(z.globalRegistry, {
+        description: 'The whole city name, in any case.'
+    }).optional(),
+    limit: z.int().gte(1).lte(100).optional().default(25),
+    offset: z.int().gte(0).lte(10000).register(z.globalRegistry, {
+        description: 'Rows to skip, for the second page onwards.'
+    }).optional().default(0)
+});
+
+/**
+ * One page of matching listings.
+ */
+export const zSearchAdminListingsResponse = zAdminListingPage;
 
 export const zListAdminUsersQuery = z.object({
     q: z.string().optional(),

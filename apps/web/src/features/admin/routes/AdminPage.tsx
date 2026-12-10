@@ -14,6 +14,7 @@ import { ProductsView } from '../components/ProductsView';
 import { PremiumSettingsView } from '../components/PremiumSettingsView';
 import { SupportQueueView } from '../components/SupportQueueView';
 import { AuditLogView } from '../components/AuditLogView';
+import { ListingSearch } from '../components/ListingSearch';
 import { UsersManager } from '../components/UsersManager';
 import { PayoutsView } from '../components/PayoutsView';
 import { BrandsView } from '../components/BrandsView';
@@ -27,6 +28,7 @@ type AdminTab =
   | 'overview'
   | 'kyc'
   | 'moderation'
+  | 'listings'
   | 'sellers'
   | 'products'
   | 'users'
@@ -99,6 +101,7 @@ export function AdminPage() {
     { id: 'overview', label: 'Dashboard', icon: 'grid' },
     { id: 'kyc', label: 'KYC', icon: 'shield', badge: badge(overview?.pendingKycCount) },
     { id: 'moderation', label: 'Listings', icon: 'file', badge: badge(overview?.awaitingReview) },
+    { id: 'listings', label: 'Find a listing', icon: 'search' },
     { id: 'products', label: 'Products', icon: 'box' },
     { id: 'brands', label: 'Brands', icon: 'tag' },
     { id: 'ads', label: 'Ads', icon: 'monitor' },
@@ -205,6 +208,8 @@ export function AdminPage() {
               <ProjectReviewQueue />
             </div>
           )}
+
+          {currentTab === 'listings' && <ListingSearch />}
 
           {currentTab === 'products' && <ProductsView />}
 

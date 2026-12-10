@@ -8,7 +8,7 @@ import { ListingEditor } from '../../../shared/components/ListingEditor';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { placeName } from '../../../shared/lib/place-name';
 import { listingHealth } from '../listing-health';
-import { LISTING_STATUS } from '../listing-status';
+import { LISTING_STATUS } from '../../../shared/lib/listing-status';
 import { ListingPhotoManager } from './ListingPhotoManager';
 import { ListingStrengthBar, type StrengthAction } from './ListingStrengthBar';
 import { MoreMenu, type MoreMenuItem } from './MoreMenu';
