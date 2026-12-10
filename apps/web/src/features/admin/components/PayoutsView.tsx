@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { PayoutDue, PayoutSettings, SellerBalance } from '@buybuild/contracts/types';
-import {
-  fetchPayoutSettings,
-  fetchPayoutsDue,
-  fetchSellerBalances,
-  savePayoutHoldDays,
-} from '../admin.api';
+import type { PayoutSettings, SellerBalance } from '@buybuild/contracts/types';
+import { fetchPayoutSettings, fetchSellerBalances, savePayoutHoldDays } from '../admin.api';
+import { PayoutsDue } from './PayoutsDue';
 import { formatINR } from '@buybuild/utils/formatters';
 
 /**
@@ -15,25 +11,24 @@ import { formatINR } from '@buybuild/utils/formatters';
  * collected from customers; this is what it holds on somebody else's behalf.
  * Adding the two together is how a business believes it is richer than it is.
  *
- * Nothing here sends money. Until Cashfree Payouts is live somebody settles up by hand
- * against these figures, and this is the list they work from.
+ * Nothing here sends money. Until Cashfree Payouts is live somebody settles up by
+ * hand against these figures, then records the bank transfer here so the same
+ * orders are never paid twice.
  */
 export function PayoutsView() {
   const [settings, setSettings] = useState<PayoutSettings | null>(null);
   const [balances, setBalances] = useState<SellerBalance[]>([]);
-  const [due, setDue] = useState<PayoutDue[]>([]);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let isCurrent = true;
 
-    Promise.all([fetchPayoutSettings(), fetchSellerBalances(), fetchPayoutsDue()])
-      .then(([saved, sellers, owing]) => {
+    Promise.all([fetchPayoutSettings(), fetchSellerBalances()])
+      .then(([saved, sellers]) => {
         if (!isCurrent) return;
         setSettings(saved);
         setBalances(sellers);
-        setDue(owing);
       })
       .catch((cause: unknown) => {
         if (isCurrent) {
@@ -89,7 +84,17 @@ export function PayoutsView() {
 
       <BalancesTable balances={balances} />
 
-      <DueTable due={due} />
+      <PayoutsDue
+        sellers={balances}
+        onRecorded={() => {
+          // What each seller is owed changed; read it again.
+          fetchSellerBalances()
+            .then(setBalances)
+            .catch((cause: unknown) =>
+              setError(cause instanceof Error ? cause.message : 'Could not reload balances.'),
+            );
+        }}
+      />
     </div>
   );
 }
@@ -284,62 +289,5 @@ function PayableCell({ owedNowPaise }: { owedNowPaise: number }) {
     >
       {formatINR(owedNowPaise)}
     </td>
-  );
-}
-
-function DueTable({ due }: { due: PayoutDue[] }) {
-  if (due.length === 0) {
-    return (
-      <p className="text-sm text-on-surface-variant">
-        Nothing has come out of its hold period yet.
-      </p>
-    );
-  }
-
-  return (
-    <div className="overflow-x-auto rounded-2xl border border-outline-variant">
-      <table className="w-full text-sm">
-        <caption className="p-3 text-left text-xs font-bold uppercase tracking-wide text-on-surface-variant">
-          Orders past their hold — settle these
-        </caption>
-        <thead className="bg-surface-variant text-xs uppercase text-on-surface-variant">
-          <tr>
-            <th className="p-3 text-left">Order</th>
-            <th className="p-3 text-left">Seller</th>
-            <th className="p-3 text-right">Customer paid</th>
-            <th className="p-3 text-right">Refunded</th>
-            <th className="p-3 text-right">We kept</th>
-            <th className="p-3 text-right">Owed</th>
-            <th className="p-3 text-left">Released</th>
-          </tr>
-        </thead>
-        <tbody>
-          {due.map((row) => (
-            <tr key={row.orderCode} className="border-t border-outline-variant">
-              <td className="p-3 font-mono text-xs">{row.orderCode}</td>
-              <td className="p-3">{row.sellerName}</td>
-              <td className="p-3 text-right tabular-nums">{formatINR(row.grossPaise)}</td>
-              <td className="p-3 text-right tabular-nums text-on-surface-variant">
-                {row.refundedPaise > 0 ? formatINR(row.refundedPaise) : '—'}
-              </td>
-              <td className="p-3 text-right tabular-nums text-on-surface-variant">
-                {formatINR(row.commissionPaise)}
-              </td>
-              <td className="p-3 text-right font-black tabular-nums">
-                {formatINR(row.amountPaise)}
-              </td>
-              <td className="p-3 text-xs text-on-surface-variant">
-                {row.releaseAt === null || row.releaseAt === undefined
-                  ? '—'
-                  : new Date(row.releaseAt).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                    })}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
