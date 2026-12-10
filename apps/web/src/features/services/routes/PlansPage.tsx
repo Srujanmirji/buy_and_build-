@@ -1,8 +1,4 @@
-import { useState } from 'react';
 import { Link } from 'react-router';
-import { formatINR } from '@buybuild/utils/formatters';
-import { usePremium } from '../../../shared/api/premium.api';
-import { TrustBadge } from '../../../shared/components/TrustBadge';
 import '../../../styles/services-reference.css';
 
 export const meta = () => [{ title: 'Plans for businesses — Buy N Build' }];
@@ -22,16 +18,14 @@ const ASSURED = [
   'Respond in one tap — they get a notification',
   'Your number shown to everyone',
   'Shown first in your area',
-  'BnB Assured badge on your card',
+  'BnB Assured badge on your card, once we have verified you',
 ];
 
-/** Free against BnB Assured. The price is the site's premium price, set by the admin. */
+/**
+ * Free against BnB Assured. Nobody can buy BnB Assured yet, so it says so:
+ * no price, no billing period and no button that leads nowhere.
+ */
 export function PlansPage() {
-  const premium = usePremium();
-  const [yearly, setYearly] = useState(false);
-  const [asked, setAsked] = useState(false);
-  const monthly = premium?.pricePaise ?? null;
-
   return (
     <div className="services-reference svc-page">
       <div className="svc-plans">
@@ -39,14 +33,6 @@ export function PlansPage() {
           <p className="svc-hero-eyebrow">For businesses</p>
           <h1>Get more calls from people near you</h1>
           <p>No commission on any job — you keep everything you earn.</p>
-          <div className="svc-plans-toggle" role="group" aria-label="Billing period">
-            <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)}>
-              Monthly
-            </button>
-            <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)}>
-              Yearly <span>· 2 months free</span>
-            </button>
-          </div>
         </header>
 
         <div className="svc-plans-grid">
@@ -68,27 +54,10 @@ export function PlansPage() {
             </Link>
           </section>
 
-          <section className="svc-plan svc-plan-best" aria-labelledby="plan-assured">
-            <span className="svc-plan-flag">Most calls</span>
-            <div className="svc-plan-title">
-              <h2 id="plan-assured">BnB Assured</h2>
-              <TrustBadge subscribed verified />
-            </div>
-            <p className="svc-plan-price">
-              {monthly === null ? (
-                <span className="svc-plan-loading">
-                  {premium === null ? 'Loading price…' : 'Price coming soon'}
-                </span>
-              ) : (
-                <>
-                  {formatINR(yearly ? monthly * 10 : monthly)}{' '}
-                  <span>{yearly ? '/ year' : '/ month'}</span>
-                </>
-              )}
-            </p>
-            {monthly !== null && !yearly ? (
-              <p className="svc-plan-alt">or {formatINR(monthly * 10)} / year</p>
-            ) : null}
+          <section className="svc-plan" aria-labelledby="plan-assured">
+            <h2 id="plan-assured">BnB Assured</h2>
+            <p className="svc-plan-price">Coming soon</p>
+            <h3>What it will include</h3>
             <ul>
               {ASSURED.map((text) => (
                 <li key={text}>
@@ -97,18 +66,7 @@ export function PlansPage() {
                 </li>
               ))}
             </ul>
-            <button
-              type="button"
-              className="svc-btn svc-btn-primary"
-              onClick={() => setAsked(true)}
-            >
-              Get BnB Assured
-            </button>
-            <p className="svc-plan-note" role={asked ? 'status' : undefined}>
-              {asked
-                ? 'Online payment opens soon. Your free listing stays live meanwhile.'
-                : 'Needs a verified ID · cancel anytime · UPI or card'}
-            </p>
+            <p className="svc-plan-note">Your free listing keeps working in the meantime.</p>
           </section>
         </div>
       </div>

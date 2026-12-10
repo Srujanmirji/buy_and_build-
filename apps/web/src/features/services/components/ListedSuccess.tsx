@@ -11,7 +11,6 @@ const NEXT_STEPS: {
   text: string;
   action: string;
   to: string;
-  highlight?: boolean;
 }[] = [
   {
     icon: 'camera',
@@ -21,19 +20,12 @@ const NEXT_STEPS: {
     to: '/services/workspace',
   },
   {
-    icon: 'shield',
-    title: 'Get verified',
-    text: 'Earn the green Verified badge with a quick ID check',
-    action: 'Verify',
-    to: '/services/plans',
-  },
-  {
+    // Not on sale yet, so this says what is coming rather than selling it.
     icon: 'star',
-    title: 'Become BnB Assured',
+    title: 'BnB Assured is coming soon',
     text: 'See who is interested, respond to them and show your number to everyone',
-    action: 'See plans',
+    action: 'What BnB Assured will include',
     to: '/services/plans',
-    highlight: true,
   },
 ];
 
@@ -72,10 +64,10 @@ export function ListedSuccess({ provider }: { provider: PublicProvider }) {
         </div>
       </div>
 
-      <h3 className="listed-next-title">Get more customers — 3 quick steps</h3>
+      <h3 className="listed-next-title">Get more customers</h3>
       <ul className="listed-next">
         {NEXT_STEPS.map((step) => (
-          <li key={step.title} className={step.highlight ? 'listed-next-best' : undefined}>
+          <li key={step.title}>
             <span className="listed-next-icon" aria-hidden="true">
               <MarketplaceIcon name={step.icon} />
             </span>
