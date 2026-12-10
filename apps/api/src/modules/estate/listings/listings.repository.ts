@@ -525,7 +525,9 @@ export class EstateRepository {
         .from(listings)
         .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
         .where(where)
-        .orderBy(orderBy)
+        // The id breaks ties, so equal prices come back in one order on every
+        // request and a listing cannot fall between two pages.
+        .orderBy(orderBy, asc(listings.id))
         .limit(Math.min(filters.limit ?? 24, 60))
         .offset(Math.min(filters.offset ?? 0, MAX_SEARCH_OFFSET)),
       this.database.select({ value: count() }).from(listings).where(where),
