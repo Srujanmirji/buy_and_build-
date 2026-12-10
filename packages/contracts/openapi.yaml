@@ -4837,6 +4837,16 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '402':
           $ref: '#/components/responses/PaymentNotVerified'
+        '409':
+          description: >-
+            PAYMENT_PENDING when Cashfree has an attempt that has not
+            finished — a UPI request not yet approved, or one the bank has not
+            answered. Not unpaid: the webhook or the reconciler records it if
+            it succeeds. Also PAYMENT_NOT_CONFIGURED or PAYMENT_NOT_APPLIED.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /v1/orders/{orderCode}:
     get:
@@ -11669,7 +11679,9 @@ components:
             $ref: '#/components/schemas/Problem'
 
     PaymentNotVerified:
-      description: Cashfree has no successful payment for this order, so nothing was marked paid.
+      description: >-
+        Cashfree has no successful payment for this order and no attempt still
+        in progress, so nothing was marked paid.
       content:
         application/problem+json:
           schema:

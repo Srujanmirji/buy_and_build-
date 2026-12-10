@@ -32,8 +32,11 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** A fetch that never reached the server, as opposed to one the server refused. */
 const isConnectionLost = (error: unknown) => error instanceof TypeError;
 
-/** What we know about one order's payment once checkout is over. */
-type PaymentState = 'paid' | 'unpaid' | 'checking';
+/**
+ * What we know about one order's payment once checkout is over. 'unknown': the
+ * popup was closed and no check reached Cashfree, so it may or may not be paid.
+ */
+type PaymentState = 'paid' | 'unpaid' | 'checking' | 'unknown';
 
 const DELIVERY_SLOTS = [
   'Today, 2 PM – 6 PM',
@@ -342,7 +345,10 @@ export function CheckoutPage() {
    *
    * After a finished checkout the money has moved, so a failure is retried and
    * never reported as "no payment taken". After a closed popup, Cashfree having
-   * no successful payment (402) is the ordinary answer: nothing was taken.
+   * no successful payment and none in progress (402) is the ordinary answer:
+   * nothing was taken. Only that answer says so. A UPI request still awaiting
+   * approval (409) is checked again, and like a check that never got an answer
+   * leaves it unknown.
    */
   const confirmWithRetries = async (
     orderCode: string,
@@ -360,13 +366,18 @@ export function CheckoutPage() {
         // Tried again below; after the last try the webhook still records it.
       }
     }
-    return outcome === 'closed' ? 'unpaid' : 'checking';
+    return outcome === 'closed' ? 'unknown' : 'checking';
   };
 
   const paymentOf = (orderCode: string): PaymentState => payments[orderCode] ?? 'unpaid';
   const allPaid =
     placedOrders.length > 0 && placedOrders.every((order) => paymentOf(order.orderCode) === 'paid');
   const anyChecking = placedOrders.some((order) => paymentOf(order.orderCode) === 'checking');
+  const anyUnknown = placedOrders.some((order) => paymentOf(order.orderCode) === 'unknown');
+  // A paid order becomes confirmed, which the order history shows, and the
+  // buyer is notified. Which order is meant, when the basket was split.
+  const unsureOrder =
+    placedOrders.length > 1 ? 'the order marked “Payment not confirmed yet”' : 'this order';
 
   const inputClass =
     'w-full px-4 py-2.5 rounded-xl border border-outline-variant text-sm bg-surface-container-lowest font-medium focus:outline-none focus:ring-2 focus:ring-primary-container';
@@ -405,6 +416,7 @@ export function CheckoutPage() {
                     {
                       paid: 'Paid',
                       checking: 'Confirming payment',
+                      unknown: 'Payment not confirmed yet',
                       unpaid: 'Pay on delivery',
                     }[paymentOf(order.orderCode)]
                   }
@@ -479,6 +491,17 @@ export function CheckoutPage() {
             >
               Your payment went through and we are confirming it. It will show as paid in your
               account within a few minutes — please do not pay again.
+            </p>
+          ) : anyUnknown ? (
+            <p
+              role="status"
+              data-testid="order-payment-unknown"
+              className="text-xs font-bold text-on-surface mt-6 leading-relaxed"
+            >
+              We could not check your payment yet. If money left your account, {unsureOrder} will
+              show as confirmed in your account and we will send you a notification — please do not
+              pay again. If it did not, a member of the team will call to confirm stock and collect
+              payment before dispatch.
             </p>
           ) : placedOrders.some((order) => paymentOf(order.orderCode) === 'paid') ? (
             <p

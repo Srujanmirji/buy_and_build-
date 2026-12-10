@@ -167,20 +167,25 @@ export async function getCashfreeOrder(
   return toOrder(await call(config, `/orders/${encodeURIComponent(orderId)}`));
 }
 
+/** Payment attempts that ended and moved no money. Any other status may still. */
+const ENDED_UNPAID = new Set(['FAILED', 'USER_DROPPED', 'VOID', 'CANCELLED']);
+
 /**
- * The successful payment against a Cashfree order, if there is one.
+ * What Cashfree has against an order: the successful payment if there is one,
+ * and whether another attempt could still become one.
  *
- * This is how a payment the browser reports is checked — Cashfree is asked,
- * the browser is not believed — and how the reconciler finds payments whose
- * webhook never arrived.
+ * A UPI request the buyer has not approved yet is PENDING, and one the bank has
+ * not acknowledged is NOT_ATTEMPTED; neither is final. A status not listed above
+ * counts as in progress too, so a new one Cashfree adds is never read as unpaid.
  */
-export async function findSuccessfulPayment(
+export async function lookUpPayments(
   config: CashfreeConfig,
   orderId: string,
-): Promise<CashfreePayment | null> {
+): Promise<{ payment: CashfreePayment | null; isInProgress: boolean }> {
   const body = await call(config, `/orders/${encodeURIComponent(orderId)}/payments`);
   if (!Array.isArray(body)) throw new Error('Cashfree answered a payment lookup with no list');
 
+  let isInProgress = false;
   for (const item of body as Array<Record<string, unknown>>) {
     const id = item.cf_payment_id;
     if (
@@ -188,10 +193,26 @@ export async function findSuccessfulPayment(
       (typeof id === 'string' || typeof id === 'number') &&
       typeof item.payment_amount === 'number'
     ) {
-      return { amountPaise: toPaise(item.payment_amount), paymentId: String(id) };
+      return {
+        payment: { amountPaise: toPaise(item.payment_amount), paymentId: String(id) },
+        isInProgress: false,
+      };
     }
+    if (!ENDED_UNPAID.has(String(item.payment_status))) isInProgress = true;
   }
-  return null;
+  return { payment: null, isInProgress };
+}
+
+/**
+ * The successful payment against a Cashfree order, if there is one.
+ *
+ * This is how the reconciler finds payments whose webhook never arrived.
+ */
+export async function findSuccessfulPayment(
+  config: CashfreeConfig,
+  orderId: string,
+): Promise<CashfreePayment | null> {
+  return (await lookUpPayments(config, orderId)).payment;
 }
 
 /** Where a refund stands, in our words. */

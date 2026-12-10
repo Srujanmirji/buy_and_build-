@@ -149,6 +149,51 @@ test('a confirmation Cashfree has no successful payment for is refused', async (
   assert.equal((await state()).payment_status, 'pending');
 });
 
+test('a confirmation while a payment is still in progress is not answered as unpaid', async (t) => {
+  // A UPI request the buyer has not approved yet, or one their bank is still
+  // processing. Cashfree has no successful payment, but money may yet move.
+  // NOT_ATTEMPTED is an attempt the bank has not acknowledged yet, and a
+  // status Cashfree adds later must not read as unpaid either.
+  const { service, state, userId } = await setup();
+  let status = '';
+  stubCashfree(t, () => payments({ id: 'pay_0', status: 'FAILED' }, { id: 'pay_1', status }));
+  for (status of ['PENDING', 'NOT_ATTEMPTED', 'SOMETHING_NEW']) {
+    await assert.rejects(
+      () => service.confirmPayment({ orderCode: 'BB-0001' }, userId),
+      { statusCode: 409, code: 'PAYMENT_PENDING' },
+      status,
+    );
+  }
+  assert.equal((await state()).payment_status, 'pending');
+});
+
+test('only payments that ended without money are answered as unpaid', async (t) => {
+  const { service, userId } = await setup();
+  stubCashfree(t, () =>
+    payments(
+      { id: 'pay_0', status: 'FAILED' },
+      { id: 'pay_1', status: 'USER_DROPPED' },
+      { id: 'pay_3', status: 'CANCELLED' },
+      { id: 'pay_4', status: 'VOID' },
+    ),
+  );
+
+  await assert.rejects(() => service.confirmPayment({ orderCode: 'BB-0001' }, userId), {
+    statusCode: 402,
+    code: 'PAYMENT_NOT_VERIFIED',
+  });
+});
+
+test('an order with no payment attempt at all is answered as unpaid', async (t) => {
+  // The buyer opened the checkout and closed it without choosing a method.
+  const { service, userId } = await setup();
+  stubCashfree(t, () => []);
+
+  await assert.rejects(() => service.confirmPayment({ orderCode: 'BB-0001' }, userId), {
+    statusCode: 402,
+  });
+});
+
 test('a payment for less than the order does not mark it paid', async (t) => {
   const { service, state, userId } = await setup();
   stubCashfree(t, () => payments({ id: 'pay_1', status: 'SUCCESS', rupees: 1 }));
