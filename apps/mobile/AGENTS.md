@@ -92,9 +92,9 @@ backend recomputes every order from the catalogue for this reason.
 ### No secrets in the bundle
 
 A shipped app can be unpacked. `EXPO_PUBLIC_*` values are readable by anyone
-who downloads it. The Razorpay **key secret**, the MSG91 auth key, and the
-database URL are server-side only and must never appear here. The Razorpay
-**key id** is public and fine.
+who downloads it. The Cashfree **client secret**, the MSG91 auth key, and the
+database URL are server-side only and must never appear here. Checkout only
+ever needs the payment session id the API returns.
 
 ### Do not write screens in `android/` or `ios/`
 

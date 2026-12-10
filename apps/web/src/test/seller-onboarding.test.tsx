@@ -86,20 +86,37 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
     expect(screen.getByTestId('step-identity')).toBeInTheDocument();
   });
 
-  test('7. Required-field validation prevents invalid step progression', () => {
+  test('7. Signed out, the account step asks for a real sign-in, not a mock code', () => {
     render(
       <MemoryRouter initialEntries={['/seller?view=wizard&step=account']}>
         <SellerPage />
       </MemoryRouter>,
     );
 
-    const fullNameInput = screen.getByLabelText(/Full Legal Name/i);
-    fireEvent.change(fullNameInput, { target: { value: '' } });
+    // It used to accept any six characters as a verified phone.
+    expect(screen.getByRole('button', { name: 'Sign in with your phone' })).toBeInTheDocument();
+    expect(screen.queryByText(/123456/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Verify OTP/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Continue →/ })).not.toBeInTheDocument();
+  });
 
-    const continueBtn = screen.getByRole('button', { name: /Continue →/i });
-    fireEvent.click(continueBtn);
+  test('7b. Signed in, the account step shows the verified account and moves on', () => {
+    setSession(
+      { id: 'u1', name: 'Ravi Kumar', phone: '+919845012345', isOnboarded: true },
+      'buyer',
+    );
+    render(
+      <MemoryRouter initialEntries={['/seller?view=wizard&step=account']}>
+        <SellerPage />
+      </MemoryRouter>,
+    );
 
-    expect(screen.getByText('Full legal name is required')).toBeInTheDocument();
+    expect(screen.getByText('Ravi Kumar')).toBeInTheDocument();
+    expect(screen.getByText('+91 98450 12345')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Password/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
+    expect(screen.getByTestId('step-selling-type')).toBeInTheDocument();
   });
 
   test('9. The identity step starts empty, not holding someone else', () => {
@@ -119,7 +136,7 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
 
   test('10. Sensitive values are never written to browser storage or URLs', () => {
     render(
-      <MemoryRouter initialEntries={['/seller?view=wizard&step=account']}>
+      <MemoryRouter initialEntries={['/seller?view=wizard&step=identity']}>
         <SellerPage />
       </MemoryRouter>,
     );

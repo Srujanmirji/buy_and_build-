@@ -89,6 +89,47 @@ describe('what the platform owes its sellers', () => {
     expect(client.savePayoutHoldDays).toHaveBeenCalledWith(2);
   });
 
+  test('a seller who owes a refund back is shown owing, and does not lower what others are owed', async () => {
+    stub({
+      balances: [
+        balance({ owedNowPaise: -299_990 }),
+        balance({ sellerId: 'seller-2', sellerName: 'Dharwad Traders', owedNowPaise: 1_000_000 }),
+      ],
+    });
+
+    render(<PayoutsView />);
+
+    await waitFor(() => expect(screen.getByTestId('payouts-view')).toBeInTheDocument());
+    expect(screen.getByText(/owes ₹2,999\.90 back/i)).toBeInTheDocument();
+    expect(screen.getByTestId('payouts-total-payable').textContent).toMatch(/10,000/);
+  });
+
+  test('a partly refunded order shows what went back to the buyer', async () => {
+    stub({
+      balances: [balance()],
+      due: [
+        {
+          orderCode: 'BB-0001',
+          sellerId: 'seller-1',
+          sellerName: 'Sri Balaji Steel',
+          amountPaise: 60_000,
+          grossPaise: 100_000,
+          commissionPaise: 6_667,
+          refundedPaise: 33_333,
+          deliveredAt: null,
+          releaseAt: null,
+        },
+      ],
+    });
+
+    render(<PayoutsView />);
+
+    const refunded = await screen.findByRole('columnheader', { name: 'Refunded' });
+    expect(refunded).toBeInTheDocument();
+    expect(screen.getByText('₹333.33')).toBeInTheDocument();
+    expect(screen.getByText('₹600')).toBeInTheDocument();
+  });
+
   test('a hold of zero warns that there is no damage window at all', async () => {
     stub({ holdDays: 3 });
 

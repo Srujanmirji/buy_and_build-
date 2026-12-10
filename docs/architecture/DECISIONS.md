@@ -6,6 +6,30 @@ Write an entry when you make a choice someone (including the AI, including futur
 
 ---
 
+## 2026-12-09 — Payments go through Cashfree, not Razorpay
+
+**Decision:** Cashfree Payment Gateway replaces Razorpay for website (and
+later Android) checkout. Razorpay's code, env keys and webhook are gone. The
+order columns are now `gateway_order_id` and `gateway_payment_id`, renamed in
+place so existing rows keep their values.
+
+**Who decided:** the client.
+
+**How it works:** the API opens a Cashfree order for the stored total and the
+browser opens Cashfree's popup with the session id. The order is marked paid
+from Cashfree's signed webhook, or when the API itself asks Cashfree for the
+order's payments (after the popup closes, and every ten minutes for orders left
+pending). Only a payment for the order's exact total marks it paid. Cashfree's
+script is loaded from its own host, so no npm package was added. Details and
+sources: `docs/payments/CASHFREE.md`.
+
+**Not done yet:** refunds through Cashfree, and Cashfree Payouts to sellers.
+
+**Revisit if:** Cashfree's fees or approval stall, or Android needs a flow the
+web script cannot give (Cashfree's React Native SDK is a new dependency).
+
+---
+
 ## 2026-11-21 — The app stays React Native; iPhone controls become SwiftUI
 
 **Decision:** No rewrite into Swift and Kotlin. The app stays one Expo / React
@@ -690,3 +714,23 @@ named ServiceWorkspacePage so its admin mode survives production route transform
 **Rejected:** Building StoreKit 2 now. That is large work across the app and the API for a product nobody can buy even on the web, and it needs App Store Connect setup (subscription products and the server notification URL) that would sit unused.
 
 **Revisit if:** any premium purchase path is planned on any platform, or the iOS app is about to show a premium price or upgrade prompt.
+
+## 2026-12-09 — Refunds are admin-only and capped in the database
+
+**Decision:** Refunds go through Cashfree's refund API, started only by an admin from the ledger, full or partial, with a reason in the audit log. Each refund is a row in `orders.refunds`, written before Cashfree is called, under a row lock on the order, so pending plus succeeded refunds can never exceed what was paid. An unclear answer from Cashfree (409, 5xx, timeout) leaves the refund pending; the signed webhook or the 10-minute reconciler settles it, once.
+
+**Why:** Money going out needs the same guarantees as money coming in: one source of truth, no double refunds on a retry or a double click, and no state taken from anything but Cashfree.
+
+**Rejected:** Buyer self-serve refunds and automatic refunds on cancel (no policy agreed yet). Trusting the create response alone (it is often PENDING). Counting the cap in application code without a lock (two admins could each refund the full amount).
+
+**Revisit if:** buyers need to request refunds themselves, or cancellations should refund automatically. Seller payouts net out refunds since 10 Dec (see below).
+
+## 2026-12-10 — A refund is shared pro rata between seller and platform
+
+**Decision:** When a refund on a seller's order succeeds, the seller gives back the same fraction of their share as the refund is of the order, and the platform gives back the same fraction of its commission. It is written as a negative `refund` entry in `payouts.ledger_entries`, in the transaction that settles the refund, one entry per refund (a unique index on `refund_id`). The share is worked out over everything refunded on the order so far and only the change is written, so partial refunds add up exactly and a full refund brings the order to zero for the seller; rounding goes the seller's way until then. Balances and the due list are net of refunds, and a fully refunded order leaves the due list. A refund after the seller was paid takes "owed now" below zero, which the payouts screen shows as money owed back. An order refunded in full before delivery is cancelled.
+
+**Why:** Refunded orders were still listed as owed to the seller, so the platform could pay twice. Pro rata is the usual marketplace rule, chosen by the owner on 10 Dec. Cancelling matters because nobody delivers an order that is not paid, so it would otherwise stay open for ever and block both accounts from being deleted.
+
+**Rejected:** The seller paying the whole refund while the platform keeps its full commission. Writing each refund's share without looking at earlier ones (partial refunds would drift by a paisa from the total). Excluding refunded orders from the due list without a ledger entry (the seller's balance and the deletion check would still be wrong).
+
+**Revisit if:** the platform's own stock needs refund accounting, stock should go back on sale when an order is cancelled, or Cashfree Payouts starts sending money automatically.

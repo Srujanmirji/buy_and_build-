@@ -68,7 +68,7 @@ const ROUTERS: Array<{
     name: 'admin',
     mount: '/v1/admin',
     // prettier-ignore
-    router: createAdminRouter(unreachable, id, unreachable, unreachable, unreachable, unreachable, unreachable, unreachable, unreachable),
+    router: createAdminRouter(unreachable, id, unreachable, unreachable, unreachable, unreachable, unreachable, unreachable, unreachable, unreachable),
     adminOnly: () => true,
   },
   ...(

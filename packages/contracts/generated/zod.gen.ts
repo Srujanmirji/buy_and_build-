@@ -1727,13 +1727,24 @@ export const zLedgerOrder = z.object({
         'failed',
         'refunded'
     ]),
-    razorpayPaymentId: z.string().nullable(),
+    gatewayPaymentId: z.string().nullable(),
+    refundedPaise: z.int().register(z.globalRegistry, {
+        description: 'Money back with the buyer.'
+    }),
+    refundingPaise: z.int().register(z.globalRegistry, {
+        description: 'Refunds asked for that Cashfree has not settled yet.'
+    }),
     placedAt: z.iso.datetime(),
     paidAt: z.iso.datetime().nullable()
 });
 
 export const zAdminLedger = z.object({
-    collectedPaise: z.int(),
+    collectedPaise: z.int().register(z.globalRegistry, {
+        description: 'Every order paid online, including ones since refunded.'
+    }),
+    refundedPaise: z.int().register(z.globalRegistry, {
+        description: 'Money given back. Collected less this is what was kept.'
+    }),
     collectedThisMonthPaise: z.int(),
     awaitingPaymentPaise: z.int(),
     paidOrderCount: z.int(),
@@ -1743,6 +1754,31 @@ export const zAdminLedger = z.object({
     membershipRevenuePaise: z.int(),
     isMembershipOnSale: z.boolean(),
     recentOrders: z.array(zLedgerOrder)
+});
+
+export const zRefundRequest = z.object({
+    refundId: z.string().regex(/^rf[a-z0-9]{8,38}$/).register(z.globalRegistry, {
+        description: 'Chosen by the client once per refund and sent again on a retry, so a retried request returns the refund it already opened instead of refunding twice. Sent to Cashfree as its refund_id.'
+    }),
+    amountPaise: z.int().gte(1),
+    reason: z.string().min(3).max(200)
+});
+
+export const zRefund = z.object({
+    refundId: z.string().register(z.globalRegistry, {
+        description: 'Ours, as sent to Cashfree.'
+    }),
+    orderCode: z.string(),
+    amountPaise: z.int(),
+    reason: z.string(),
+    status: z.enum([
+        'pending',
+        'succeeded',
+        'failed'
+    ]),
+    failureReason: z.string().nullable(),
+    createdAt: z.iso.datetime(),
+    settledAt: z.iso.datetime().nullable()
 });
 
 export const zRevealedContact = z.object({
@@ -2279,21 +2315,29 @@ export const zSellerBalance = z.object({
     description: 'All amounts are integer paise.'
 });
 
+/**
+ * One order whose hold has ended, net of its refunds. Fully refunded orders are left out.
+ */
 export const zPayoutDue = z.object({
     orderCode: z.string(),
     sellerId: z.uuid(),
     sellerName: z.string(),
     amountPaise: z.int().register(z.globalRegistry, {
-        description: 'The seller\'s share'
+        description: 'The seller\'s share left after refunds, in paise.'
     }),
     grossPaise: z.int().register(z.globalRegistry, {
         description: 'What the customer paid.'
     }),
     commissionPaise: z.int().register(z.globalRegistry, {
-        description: 'What the platform kept.'
+        description: 'What the platform keeps after giving back its share of refunds.'
+    }),
+    refundedPaise: z.int().register(z.globalRegistry, {
+        description: 'What went back to the buyer. Zero when nothing did.'
     }),
     deliveredAt: z.iso.datetime().nullish(),
     releaseAt: z.iso.datetime().nullish()
+}).register(z.globalRegistry, {
+    description: 'One order whose hold has ended, net of its refunds. Fully refunded orders are left out.'
 });
 
 /**
@@ -2461,24 +2505,23 @@ export const zPlaceOrderRequest = z.object({
 });
 
 /**
- * Carries the publishable key only. The key secret signs payments and never leaves the server.
+ * Carries a payment session only. The client secret authenticates the server and signs webhooks, and never leaves the server.
  */
 export const zPaymentIntent = z.object({
-    razorpayOrderId: z.string(),
-    razorpayKeyId: z.string(),
+    paymentSessionId: z.string().register(z.globalRegistry, {
+        description: 'What Cashfree\'s checkout opens for this payment.'
+    }),
     amountPaise: z.int(),
     orderCode: z.string(),
     isTestMode: z.boolean().register(z.globalRegistry, {
-        description: 'True while running on Razorpay test keys, so the UI can say so.'
-    }).optional()
+        description: 'True while running on Cashfree\'s sandbox. The checkout must open in the same mode, and the UI says so.'
+    })
 }).register(z.globalRegistry, {
-    description: 'Carries the publishable key only. The key secret signs payments and never leaves the server.'
+    description: 'Carries a payment session only. The client secret authenticates the server and signs webhooks, and never leaves the server.'
 });
 
 export const zConfirmPaymentRequest = z.object({
-    razorpayOrderId: z.string().max(120),
-    razorpayPaymentId: z.string().max(120),
-    razorpaySignature: z.string().max(256)
+    orderCode: z.string().min(1).max(40)
 });
 
 /**
@@ -4582,6 +4625,17 @@ export const zSetUserDisabledResponse = z.object({
  * The financial ledger
  */
 export const zGetAdminLedgerResponse = zAdminLedger;
+
+export const zRefundOrderBody = zRefundRequest;
+
+export const zRefundOrderPath = z.object({
+    orderCode: z.string().max(40)
+});
+
+/**
+ * The refund, as it stands after asking Cashfree
+ */
+export const zRefundOrderResponse = zRefund;
 
 /**
  * Membership settings

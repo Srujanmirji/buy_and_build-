@@ -94,12 +94,13 @@ export const orders = ordersSchema.table(
 
     paymentStatus: paymentStatus('payment_status').notNull().default('unpaid'),
     /**
-     * Razorpay's own identifiers, kept so a payment can be traced back to a
-     * dashboard entry when a customer disputes one. The order id is created
-     * before the customer pays; the payment id only exists afterwards.
+     * The payment gateway's identifiers (Cashfree today), kept so a payment
+     * can be traced back to a dashboard entry when a customer disputes one.
+     * The gateway order is opened before the customer pays; the payment id
+     * only exists afterwards.
      */
-    razorpayOrderId: text('razorpay_order_id'),
-    razorpayPaymentId: text('razorpay_payment_id'),
+    gatewayOrderId: text('gateway_order_id'),
+    gatewayPaymentId: text('gateway_payment_id'),
     paidAt: timestamp('paid_at', { withTimezone: true }),
 
     /**
@@ -177,15 +178,15 @@ export const orders = ordersSchema.table(
     uniqueIndex('orders_one_order_per_attempt_idx')
       .on(table.userId, table.idempotencyKey)
       .where(sql`${table.idempotencyKey} is not null`),
-    // One Razorpay payment settles one order. Without this a replayed callback
+    // One gateway payment settles one order. Without this a replayed callback
     // could mark a second order paid with the same payment.
     uniqueIndex('orders_one_order_per_payment_idx')
-      .on(table.razorpayPaymentId)
-      .where(sql`${table.razorpayPaymentId} is not null`),
+      .on(table.gatewayPaymentId)
+      .where(sql`${table.gatewayPaymentId} is not null`),
     check(
       'orders_paid_needs_evidence',
       sql`${table.paymentStatus} <> 'paid'
-        or (${table.razorpayPaymentId} is not null and ${table.paidAt} is not null)`,
+        or (${table.gatewayPaymentId} is not null and ${table.paidAt} is not null)`,
     ),
   ],
 );
@@ -265,5 +266,54 @@ export const orderItems = ordersSchema.table(
     ),
     index('order_items_by_seller_idx').on(table.sellerId),
     index('order_items_by_order_idx').on(table.orderId),
+  ],
+);
+
+/** Where a refund stands: asked for, money back, or refused. */
+export const refundStatus = ordersSchema.enum('refund_status', ['pending', 'succeeded', 'failed']);
+
+/**
+ * Money given back on an order, through Cashfree.
+ *
+ * One row per refund asked for, never edited except to settle it. Partial
+ * refunds are separate rows, so how much went back is a sum, not a number
+ * somebody typed. The total can never pass what the order was paid: the row
+ * that asks for a refund is written while the order row is locked, after
+ * adding up every refund not refused.
+ */
+export const refunds = ordersSchema.table(
+  'refunds',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id),
+    /** Ours, sent to Cashfree, which refuses one it has seen: a retry cannot pay twice. */
+    refundId: text('refund_id').notNull(),
+    amountPaise: bigint('amount_paise', { mode: 'bigint' }).notNull(),
+    reason: text('reason').notNull(),
+    status: refundStatus('status').notNull().default('pending'),
+    /** Cashfree's id for it, once Cashfree has answered. */
+    cfRefundId: text('cf_refund_id'),
+    /** Cashfree's words, when a refund is refused. */
+    failureReason: text('failure_reason'),
+    requestedBy: uuid('requested_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    settledAt: timestamp('settled_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('refunds_refund_id_idx').on(table.refundId),
+    index('refunds_by_order_idx').on(table.orderId),
+    // The reconciler looks only at refunds still waiting on Cashfree.
+    index('refunds_pending_idx')
+      .on(table.createdAt)
+      .where(sql`${table.status} = 'pending'`),
+    check('refunds_amount_positive', sql`${table.amountPaise} > 0`),
+    check(
+      'refunds_settled_when_final',
+      sql`(${table.status} = 'pending') = (${table.settledAt} is null)`,
+    ),
   ],
 );

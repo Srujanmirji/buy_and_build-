@@ -15,7 +15,7 @@ import { formatINR } from '@buybuild/utils/formatters';
  * collected from customers; this is what it holds on somebody else's behalf.
  * Adding the two together is how a business believes it is richer than it is.
  *
- * Nothing here sends money. Until RazorpayX is live somebody settles up by hand
+ * Nothing here sends money. Until Cashfree Payouts is live somebody settles up by hand
  * against these figures, and this is the list they work from.
  */
 export function PayoutsView() {
@@ -49,7 +49,8 @@ export function PayoutsView() {
 
   if (isLoading) return <p className="text-sm text-on-surface-variant">Loading payouts…</p>;
 
-  const totalOwed = balances.reduce((sum, row) => sum + row.owedNowPaise, 0);
+  // A seller who owes money back does not lower what is owed to the others.
+  const totalOwed = balances.reduce((sum, row) => sum + Math.max(0, row.owedNowPaise), 0);
   const totalHeld = balances.reduce((sum, row) => sum + row.heldPaise, 0);
 
   return (
@@ -250,18 +251,39 @@ function BalancesTable({ balances }: { balances: SellerBalance[] }) {
               <td className="p-3 text-right tabular-nums text-on-surface-variant">
                 {formatINR(row.paidOutPaise)}
               </td>
-              <td
-                className={`p-3 text-right font-black tabular-nums ${
-                  row.owedNowPaise > 0 ? 'text-on-surface' : 'text-on-surface-variant'
-                }`}
-              >
-                {formatINR(row.owedNowPaise)}
-              </td>
+              <PayableCell owedNowPaise={row.owedNowPaise} />
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+/**
+ * Below zero, the seller owes money back: usually a refund after they were
+ * paid, sometimes a correction made by hand. Said in words, not with a minus
+ * sign that is easy to miss: it comes off their next payout, and nobody should
+ * send them money until it has.
+ */
+function PayableCell({ owedNowPaise }: { owedNowPaise: number }) {
+  if (owedNowPaise < 0) {
+    return (
+      <td className="p-3 text-right font-black tabular-nums text-rose-700">
+        Owes {formatINR(-owedNowPaise)} back
+        <span className="block text-xs font-normal">Comes off the next payout</span>
+      </td>
+    );
+  }
+
+  return (
+    <td
+      className={`p-3 text-right font-black tabular-nums ${
+        owedNowPaise > 0 ? 'text-on-surface' : 'text-on-surface-variant'
+      }`}
+    >
+      {formatINR(owedNowPaise)}
+    </td>
   );
 }
 
@@ -285,6 +307,7 @@ function DueTable({ due }: { due: PayoutDue[] }) {
             <th className="p-3 text-left">Order</th>
             <th className="p-3 text-left">Seller</th>
             <th className="p-3 text-right">Customer paid</th>
+            <th className="p-3 text-right">Refunded</th>
             <th className="p-3 text-right">We kept</th>
             <th className="p-3 text-right">Owed</th>
             <th className="p-3 text-left">Released</th>
@@ -296,6 +319,9 @@ function DueTable({ due }: { due: PayoutDue[] }) {
               <td className="p-3 font-mono text-xs">{row.orderCode}</td>
               <td className="p-3">{row.sellerName}</td>
               <td className="p-3 text-right tabular-nums">{formatINR(row.grossPaise)}</td>
+              <td className="p-3 text-right tabular-nums text-on-surface-variant">
+                {row.refundedPaise > 0 ? formatINR(row.refundedPaise) : '—'}
+              </td>
               <td className="p-3 text-right tabular-nums text-on-surface-variant">
                 {formatINR(row.commissionPaise)}
               </td>

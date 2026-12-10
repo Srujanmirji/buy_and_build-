@@ -3579,7 +3579,7 @@ paths:
       summary: Orders whose hold has expired
       description: >-
         The list somebody works from when settling up by hand, which is how this
-        happens until RazorpayX is live.
+        happens until Cashfree Payouts is live.
       tags: [admin]
       security: [{ sessionCookie: [] }, { bearerAuth: [] }]
       responses:
@@ -4087,6 +4087,51 @@ paths:
                 $ref: '#/components/schemas/AdminLedger'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/admin/orders/{orderCode}/refunds:
+    post:
+      operationId: refundOrder
+      summary: Give money back on an order paid through Cashfree
+      description: >-
+        Full or partial. The total refunded can never pass what was paid, and
+        each refund is sent to Cashfree once, under its own id. A refund
+        Cashfree refuses comes back with status `failed` and its reason; one
+        still in flight comes back `pending` and is settled by Cashfree's
+        webhook or the reconciler.
+      tags: [admin]
+      parameters:
+        - name: orderCode
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 40
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+      responses:
+        '201':
+          description: The refund, as it stands after asking Cashfree
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            The order was not paid online, the amount is more than is left to
+            refund, or online payment is not switched on.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/admin/premium:
     get:
       operationId: getAdminPremium
@@ -4585,10 +4630,11 @@ paths:
       operationId: startOrderPayment
       summary: Open a payment for an order
       description: >-
-        Creates the Razorpay order the checkout widget collects against. The
-        amount comes from the stored order, never from the caller. Returns 409
-        when payments are not configured yet, so the app can fall back to
-        pay-on-delivery while merchant KYC is pending.
+        Opens the Cashfree order the checkout collects against, or reuses the
+        one already open. The amount comes from the stored order, never from
+        the caller. Returns 409 when payments are not configured yet, so the
+        app can fall back to pay-on-delivery while the merchant account is
+        pending, and when the order is already paid.
       security:
         - sessionCookie: []
       parameters:
@@ -4615,11 +4661,12 @@ paths:
       tags:
         - Orders
       operationId: confirmOrderPayment
-      summary: Confirm a payment Razorpay says succeeded
+      summary: Confirm a payment after the checkout closes
       description: >-
-        The browser reports the success; the server verifies Razorpay's
-        signature before believing it. An unsigned or mis-signed claim is
-        refused — the browser is not a source of truth about money.
+        The browser says the checkout finished; the server asks Cashfree for
+        the order's payments before believing it, and records a successful one
+        for the order's full amount. Without one the claim is refused — the
+        browser is not a source of truth about money.
       security:
         - sessionCookie: []
       requestBody:
@@ -8547,7 +8594,18 @@ components:
           type: integer
     LedgerOrder:
       type: object
-      required: [id, orderCode, totalPaise, paymentStatus, razorpayPaymentId, placedAt, paidAt]
+      required:
+        [
+          id,
+          orderCode,
+          totalPaise,
+          paymentStatus,
+          gatewayPaymentId,
+          placedAt,
+          paidAt,
+          refundedPaise,
+          refundingPaise,
+        ]
       properties:
         id:
           type: string
@@ -8559,9 +8617,16 @@ components:
         paymentStatus:
           type: string
           enum: [unpaid, pending, paid, failed, refunded]
-        razorpayPaymentId:
+        gatewayPaymentId:
           type: string
           nullable: true
+          description: Cashfree's payment id, for finding the payment in its dashboard.
+        refundedPaise:
+          type: integer
+          description: Money back with the buyer.
+        refundingPaise:
+          type: integer
+          description: Refunds asked for that Cashfree has not settled yet.
         placedAt:
           type: string
           format: date-time
@@ -8583,10 +8648,15 @@ components:
           membershipRevenuePaise,
           isMembershipOnSale,
           recentOrders,
+          refundedPaise,
         ]
       properties:
         collectedPaise:
           type: integer
+          description: Every order paid online, including ones since refunded.
+        refundedPaise:
+          type: integer
+          description: Money given back. Collected less this is what was kept.
         collectedThisMonthPaise:
           type: integer
         awaitingPaymentPaise:
@@ -8607,6 +8677,51 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LedgerOrder'
+    RefundRequest:
+      type: object
+      required: [refundId, amountPaise, reason]
+      properties:
+        refundId:
+          type: string
+          pattern: '^rf[a-z0-9]{8,38}$'
+          description: >-
+            Chosen by the client once per refund and sent again on a retry, so a
+            retried request returns the refund it already opened instead of
+            refunding twice. Sent to Cashfree as its refund_id.
+        amountPaise:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 200
+    Refund:
+      type: object
+      required:
+        [refundId, orderCode, amountPaise, reason, status, failureReason, createdAt, settledAt]
+      properties:
+        refundId:
+          type: string
+          description: Ours, as sent to Cashfree.
+        orderCode:
+          type: string
+        amountPaise:
+          type: integer
+        reason:
+          type: string
+        status:
+          type: string
+          enum: [pending, succeeded, failed]
+        failureReason:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        settledAt:
+          type: string
+          format: date-time
+          nullable: true
     RevealedContact:
       type: object
       required: [subjectType, subjectCode, name, phone, revealsRemaining, wasAlreadyRevealed]
@@ -9441,14 +9556,17 @@ components:
     PayoutDue:
       type: object
       additionalProperties: false
-      required: [orderCode, sellerId, sellerName, amountPaise, grossPaise, commissionPaise]
+      description: One order whose hold has ended, net of its refunds. Fully refunded orders are left out.
+      required:
+        [orderCode, sellerId, sellerName, amountPaise, grossPaise, commissionPaise, refundedPaise]
       properties:
         orderCode: { type: string }
         sellerId: { type: string, format: uuid }
         sellerName: { type: string }
-        amountPaise: { type: integer, description: The seller's share, in paise. }
+        amountPaise: { type: integer, description: "The seller's share left after refunds, in paise." }
         grossPaise: { type: integer, description: What the customer paid. }
-        commissionPaise: { type: integer, description: What the platform kept. }
+        commissionPaise: { type: integer, description: What the platform keeps after giving back its share of refunds. }
+        refundedPaise: { type: integer, description: What went back to the buyer. Zero when nothing did. }
         deliveredAt: { type: string, format: date-time, nullable: true }
         releaseAt: { type: string, format: date-time, nullable: true }
 
@@ -9742,33 +9860,32 @@ components:
       type: object
       additionalProperties: false
       required:
-        - razorpayOrderId
-        - razorpayKeyId
+        - paymentSessionId
         - amountPaise
         - orderCode
+        - isTestMode
       description: >-
-        Carries the publishable key only. The key secret signs payments and
-        never leaves the server.
+        Carries a payment session only. The client secret authenticates the
+        server and signs webhooks, and never leaves the server.
       properties:
-        razorpayOrderId: { type: string }
-        razorpayKeyId: { type: string }
+        paymentSessionId:
+          type: string
+          description: What Cashfree's checkout opens for this payment.
         amountPaise: { type: integer }
         orderCode: { type: string }
         isTestMode:
           type: boolean
-          description: True while running on Razorpay test keys, so the UI can say so.
+          description: >-
+            True while running on Cashfree's sandbox. The checkout must open in
+            the same mode, and the UI says so.
 
     ConfirmPaymentRequest:
       type: object
       additionalProperties: false
       required:
-        - razorpayOrderId
-        - razorpayPaymentId
-        - razorpaySignature
+        - orderCode
       properties:
-        razorpayOrderId: { type: string, maxLength: 120 }
-        razorpayPaymentId: { type: string, maxLength: 120 }
-        razorpaySignature: { type: string, maxLength: 256 }
+        orderCode: { type: string, minLength: 1, maxLength: 40 }
 
     OrderItem:
       type: object
@@ -11225,7 +11342,7 @@ components:
             $ref: '#/components/schemas/Problem'
 
     PaymentNotVerified:
-      description: Razorpay's signature did not check out, so nothing was marked paid.
+      description: Cashfree has no successful payment for this order, so nothing was marked paid.
       content:
         application/problem+json:
           schema:

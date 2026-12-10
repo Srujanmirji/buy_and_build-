@@ -18,7 +18,7 @@
  *     and the brand is written "Buy N Build". One of those is wrong, and if
  *     it is the domain then every support address here is unreachable.
  *
- * Razorpay's reviewers read these pages during merchant KYC.
+ * Cashfree's reviewers read these pages during merchant KYC.
  */
 export const SUPPORT_EMAIL = 'support@buybuild.in';
 export const GRIEVANCE_EMAIL = 'grievance@buybuild.in';

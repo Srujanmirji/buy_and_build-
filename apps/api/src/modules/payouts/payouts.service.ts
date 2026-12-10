@@ -21,7 +21,7 @@ function paise(value: string | number | bigint | null): number {
 /**
  * When a seller's money may leave, and how much of it there is.
  *
- * Nothing here sends money. Until RazorpayX is live somebody settles up by hand
+ * Nothing here sends money. Until Cashfree Payouts is live somebody settles up by hand
  * against these figures, and when it is live this is what the transfer
  * reconciles against — which is why it is worth being right now rather than
  * later.
@@ -75,7 +75,7 @@ export class PayoutsService {
     }));
   }
 
-  /** The orders somebody works from when settling up by hand. */
+  /** The orders somebody works from when settling up by hand, net of refunds. */
   async due() {
     const rows = await this.repository.dueForRelease();
 
@@ -86,6 +86,7 @@ export class PayoutsService {
       amountPaise: paise(row.amountPaise),
       grossPaise: paise(row.grossPaise),
       commissionPaise: paise(row.commissionPaise),
+      refundedPaise: paise(row.refundedPaise),
       deliveredAt: row.deliveredAt?.toISOString() ?? null,
       releaseAt: row.releaseAt?.toISOString() ?? null,
     }));

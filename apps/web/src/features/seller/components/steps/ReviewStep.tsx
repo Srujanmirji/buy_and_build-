@@ -80,10 +80,6 @@ export function ReviewStep({
                 <span className="font-bold text-slate-900">{application.account.fullName}</span>
               </div>
               <div>
-                <span className="text-slate-400 font-medium block">Email Address</span>
-                <span className="font-bold text-slate-900">{application.account.email}</span>
-              </div>
-              <div>
                 <span className="text-slate-400 font-medium block">Phone Number</span>
                 <span className="font-bold text-slate-900">{application.account.mobile}</span>
               </div>

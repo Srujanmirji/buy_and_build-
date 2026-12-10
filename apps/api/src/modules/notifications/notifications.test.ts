@@ -56,7 +56,7 @@ test('a notification is recorded', async () => {
 });
 
 test('the same event twice is recorded once', async () => {
-  // Razorpay sends duplicate webhooks. The second "Order confirmed" must not exist.
+  // Cashfree sends duplicate webhooks. The second "Order confirmed" must not exist.
   const { pg, db, userId, service } = await setup();
   const event = {
     userId,

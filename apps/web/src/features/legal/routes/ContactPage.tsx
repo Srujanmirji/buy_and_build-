@@ -5,6 +5,7 @@ import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import { SUPPORT_EMAIL, GRIEVANCE_EMAIL, SUPPORT_PHONE } from '../legal-content';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { openSupportTicket } from '../../../shared/api/support.api';
 import { type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 
 export const meta: MetaFunction = () => [
@@ -21,14 +22,27 @@ type EnquiryTopic =
   | 'privacy_grievance'
   | 'other';
 
-const TOPIC_OPTIONS: { value: EnquiryTopic; label: string }[] = [
-  { value: 'material_order', label: 'Material order or delivery' },
-  { value: 'property_listing', label: 'Property listing or enquiry' },
-  { value: 'service_booking', label: 'Service professional booking' },
-  { value: 'seller_verification', label: 'Seller / agent verification' },
-  { value: 'billing', label: 'Billing, invoicing, or subscription' },
-  { value: 'privacy_grievance', label: 'Privacy or data grievance' },
-  { value: 'other', label: 'Something else' },
+/** `category` is the help-desk queue the server files it under. */
+const TOPIC_OPTIONS: { value: EnquiryTopic; label: string; category: string }[] = [
+  { value: 'material_order', label: 'Material order or delivery', category: 'Orders & Delivery' },
+  {
+    value: 'property_listing',
+    label: 'Property listing or enquiry',
+    category: 'Property Listings',
+  },
+  { value: 'service_booking', label: 'Service professional booking', category: 'General Query' },
+  { value: 'seller_verification', label: 'Seller / agent verification', category: 'Seller Help' },
+  {
+    value: 'billing',
+    label: 'Billing, invoicing, or subscription',
+    category: 'Payments & Pricing',
+  },
+  {
+    value: 'privacy_grievance',
+    label: 'Privacy or data grievance',
+    category: 'Account & Security',
+  },
+  { value: 'other', label: 'Something else', category: 'General Query' },
 ];
 
 interface ContactChannel {
@@ -74,30 +88,26 @@ const CHANNELS: ContactChannel[] = [
 
 interface FormErrors {
   fullName?: string;
-  contact?: string;
+  email?: string;
+  phone?: string;
   message?: string;
 }
 
 /**
- * Generates a human-quotable reference for the submitted enquiry.
- *
- * TODO: replace with the reference returned by the support API once the
- * backend endpoint exists. Today this screen validates and confirms locally,
- * matching how the other pre-backend flows in this app behave.
+ * The reference shown after sending comes from the server, once the message is
+ * stored. It used to be invented here, and the message thrown away.
  */
-function buildReference(): string {
-  const suffix = Math.floor(100000 + Math.random() * 900000);
-  return `BNB-SUP-${new Date().getFullYear()}-${suffix}`;
-}
 
 export function ContactPage() {
   const [fullName, setFullName] = useState('');
-  const [contact, setContact] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [topic, setTopic] = useState<EnquiryTopic>('material_order');
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [reference, setReference] = useState<string | null>(null);
+  const [sendError, setSendError] = useState('');
 
   useEffect(() => {
     document.title = 'Contact Us — Buy N Build';
@@ -110,12 +120,14 @@ export function ContactPage() {
       next.fullName = 'Please enter your name';
     }
 
-    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.trim());
-    const isPhone = /^(\+91[-\s]?)?[6-9]\d{9}$/.test(contact.trim().replace(/[-\s]/g, ''));
-    if (!contact.trim()) {
-      next.contact = 'Please enter an email address or mobile number';
-    } else if (!isEmail && !isPhone) {
-      next.contact = 'Enter a valid email address or 10-digit Indian mobile number';
+    // The help desk replies by email, so an address is required.
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      next.email = 'Enter an email address we can reply to';
+    }
+
+    const digits = phone.replace(/[-\s]/g, '');
+    if (digits && !/^(\+91)?[6-9]\d{9}$/.test(digits)) {
+      next.phone = 'Enter a 10-digit Indian mobile number, or leave it empty';
     }
 
     if (message.trim().length < 20) {
@@ -135,10 +147,24 @@ export function ContactPage() {
     }
 
     setIsSubmitting(true);
-    window.setTimeout(() => {
-      setIsSubmitting(false);
-      setReference(buildReference());
-    }, 600);
+    setSendError('');
+
+    void openSupportTicket({
+      name: fullName.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      category: TOPIC_OPTIONS.find((option) => option.value === topic)?.category ?? 'General Query',
+      priority: 'standard',
+      message: message.trim(),
+    })
+      .then((receipt) => setReference(receipt.ticketCode))
+      // What they wrote stays in the form, so they can try again.
+      .catch((cause: unknown) =>
+        setSendError(
+          cause instanceof Error ? cause.message : 'Could not send your message. Please try again.',
+        ),
+      )
+      .finally(() => setIsSubmitting(false));
   };
 
   const inputClass =
@@ -230,7 +256,8 @@ export function ContactPage() {
                   onClick={() => {
                     setReference(null);
                     setFullName('');
-                    setContact('');
+                    setEmail('');
+                    setPhone('');
                     setMessage('');
                     setTopic('material_order');
                   }}
@@ -262,24 +289,51 @@ export function ContactPage() {
 
                 <div className="space-y-1.5">
                   <label
-                    htmlFor="contact-detail"
+                    htmlFor="contact-email"
                     className="block text-xs font-bold text-on-surface"
                   >
-                    Email or mobile number <span className="text-error">*</span>
+                    Email <span className="text-error">*</span>
                   </label>
                   <input
-                    id="contact-detail"
-                    type="text"
-                    value={contact}
-                    onChange={(event) => setContact(event.target.value)}
-                    placeholder="you@example.com or 98765 43210"
-                    aria-invalid={Boolean(errors.contact)}
-                    aria-describedby={errors.contact ? 'contact-detail-error' : undefined}
+                    id="contact-email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@example.com"
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={errors.email ? 'contact-email-error' : undefined}
                     className={inputClass}
                   />
-                  {errors.contact && (
-                    <p id="contact-detail-error" className="text-xs text-error font-semibold">
-                      {errors.contact}
+                  {errors.email && (
+                    <p id="contact-email-error" className="text-xs text-error font-semibold">
+                      {errors.email}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="contact-phone"
+                    className="block text-xs font-bold text-on-surface"
+                  >
+                    Mobile number{' '}
+                    <span className="font-medium text-on-surface-variant">(optional)</span>
+                  </label>
+                  <input
+                    id="contact-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    placeholder="98765 43210"
+                    aria-invalid={Boolean(errors.phone)}
+                    aria-describedby={errors.phone ? 'contact-phone-error' : undefined}
+                    className={inputClass}
+                  />
+                  {errors.phone && (
+                    <p id="contact-phone-error" className="text-xs text-error font-semibold">
+                      {errors.phone}
                     </p>
                   )}
                 </div>
@@ -333,6 +387,12 @@ export function ContactPage() {
                   Please do not include your full Aadhaar number, PAN, passwords, or OTPs in this
                   message. Our team will never ask you for them.
                 </p>
+
+                {sendError && (
+                  <p role="alert" className="text-sm text-error font-semibold">
+                    {sendError}
+                  </p>
+                )}
 
                 <Button type="submit" variant="primary" size="lg" isLoading={isSubmitting}>
                   Send message

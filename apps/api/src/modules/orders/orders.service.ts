@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import { orderConfirmed, orderReceived } from '../notifications/order-messages.js';
 import type {
@@ -15,16 +17,16 @@ import {
   PaymentRequiredError,
 } from '../../platform/http/app-error.js';
 import {
-  createRazorpayOrder,
-  findCapturedPayment,
-  isTestKey,
-  isValidPaymentSignature,
-  readRazorpayConfig,
-} from '../payments/razorpay.js';
+  createCashfreeOrder,
+  findSuccessfulPayment,
+  getCashfreeOrder,
+  readCashfreeConfig,
+  type ReconcileFailure,
+} from '../payments/cashfree.js';
 import type { DeliveryRateRow, GeoRepository } from '../geo/geo.repository.js';
 import type { NewOrderLine, OrdersRepository, SkuPage, SkuQuery, SkuSort } from './orders.repository.js';
 
-/** Left this long, a payment's webhook should have arrived; ask Razorpay instead. */
+/** Left this long, a payment's webhook should have arrived; ask Cashfree instead. */
 const RECONCILE_AFTER_MS = 15 * 60 * 1000;
 /** Older than this, a pending payment was abandoned, not lost. */
 const RECONCILE_WITHIN_MS = 3 * 24 * 60 * 60 * 1000;
@@ -34,10 +36,9 @@ type DeliveryRate = DeliveryRateRow;
 
 type Repository = Pick<
   OrdersRepository,
-  | 'attachRazorpayOrder'
+  | 'attachGatewayOrder'
   | 'create'
   | 'findByIdempotencyKey'
-  | 'findByRazorpayOrderForUser'
   | 'findForUser'
   | 'findOffersForPricing'
   | 'findSellerTerms'
@@ -521,7 +522,7 @@ export class OrdersService {
    * keeps checkout honest, applied at the till.
    */
   async startPayment(orderCode: string, userId: string): Promise<PaymentIntent> {
-    const config = readRazorpayConfig();
+    const config = readCashfreeConfig();
     if (!config) {
       throw new ConflictError(
         'PAYMENT_NOT_CONFIGURED',
@@ -536,65 +537,101 @@ export class OrdersService {
       throw new ConflictError('ALREADY_PAID', 'This order has already been paid for');
     }
 
-    // A second "Pay" reuses the Razorpay order already opened. Replacing it
-    // would orphan a payment made in the first window: it would no longer
-    // match this order, and the customer would be refused after paying.
-    // The amount cannot have changed — an order's total is fixed when placed.
-    let razorpayOrderId = order.paymentStatus === 'pending' ? order.razorpayOrderId : null;
-    if (!razorpayOrderId) {
-      const razorpayOrder = await createRazorpayOrder(config, {
-        amountPaise: Number(order.totalPaise),
-        receipt: order.orderCode,
-      });
-      await this.repository.attachRazorpayOrder(order.id, userId, razorpayOrder.id);
-      razorpayOrderId = razorpayOrder.id;
+    // A second "Pay" reuses the Cashfree order already open. Opening another
+    // beside it would let the buyer pay twice for one order. Only an order
+    // that can no longer take a payment — expired or terminated — is replaced.
+    // The amount cannot have changed: an order's total is fixed when placed.
+    if (order.paymentStatus === 'pending' && order.gatewayOrderId) {
+      const open = await getCashfreeOrder(config, order.gatewayOrderId);
+      if (open.status === 'PAID') {
+        // Paid, and the webhook has not landed yet. Record it now rather than
+        // offer the buyer a second payment.
+        await this.reconcile(config, order.gatewayOrderId);
+        throw new ConflictError('ALREADY_PAID', 'This order has already been paid for');
+      }
+      if (open.status === 'ACTIVE' && open.paymentSessionId) {
+        return this.intentFor(order, open.paymentSessionId, config.mode);
+      }
     }
 
+    const opened = await createCashfreeOrder(config, {
+      amountPaise: Number(order.totalPaise),
+      // Letters and digits only, which a UUID is once its hyphens go.
+      customerId: userId.replaceAll('-', ''),
+      customerPhone: order.deliveryPhone,
+      // Cashfree refuses an order id it has seen, so each attempt gets its own.
+      orderId: `${order.orderCode}-${randomBytes(3).toString('hex')}`,
+      orderNote: order.orderCode,
+    });
+    const attached = await this.repository.attachGatewayOrder(
+      order.id,
+      userId,
+      opened.orderId,
+      order.gatewayOrderId,
+    );
+    if (!attached) {
+      // Another "Pay" for this order got there first, or it was just paid. The
+      // Cashfree order opened here is never shown to anyone, so nothing can be
+      // paid against it.
+      throw new ConflictError(
+        'PAYMENT_IN_PROGRESS',
+        'A payment for this order is already open. Please try again.',
+      );
+    }
+    return this.intentFor(order, opened.paymentSessionId, config.mode);
+  }
+
+  private intentFor(
+    order: { orderCode: string; totalPaise: bigint | number },
+    paymentSessionId: string,
+    mode: 'production' | 'sandbox',
+  ): PaymentIntent {
     return {
       amountPaise: Number(order.totalPaise),
-      isTestMode: isTestKey(config),
+      isTestMode: mode === 'sandbox',
       orderCode: order.orderCode,
-      razorpayKeyId: config.keyId,
-      razorpayOrderId,
+      paymentSessionId,
     };
   }
 
   /**
-   * Believes a payment only once Razorpay's signature checks out.
+   * Believes a payment only once Cashfree says so.
    *
-   * The browser reports success and the browser is not a source of truth about
-   * money. Without this check, marking an order paid is a POST anybody can
-   * write by hand.
+   * The browser reports that the checkout finished, and the browser is not a
+   * source of truth about money. The server asks Cashfree for the order's
+   * payments; without that, marking an order paid is a POST anybody can write
+   * by hand.
    */
   async confirmPayment(input: ConfirmPaymentRequest, userId: string): Promise<Order> {
-    const config = readRazorpayConfig();
+    const config = readCashfreeConfig();
     if (!config) {
       throw new ConflictError('PAYMENT_NOT_CONFIGURED', 'Online payment is not switched on yet.');
     }
 
-    const isValid = isValidPaymentSignature(config, {
-      orderId: input.razorpayOrderId,
-      paymentId: input.razorpayPaymentId,
-      signature: input.razorpaySignature,
-    });
+    const order = await this.repository.findForUser(input.orderCode, userId);
+    if (!order) throw new NotFoundError('ORDER_NOT_FOUND', 'No such order');
 
-    if (!isValid) {
+    // Usually the webhook recorded this payment first. Then the buyer's
+    // confirmation is simply true, and answering it with an error would tell
+    // someone who paid that they did not.
+    if (order.paymentStatus === 'paid') return toOrder(order);
+
+    if (!order.gatewayOrderId) {
+      throw new ConflictError('PAYMENT_NOT_APPLIED', 'No payment has been started for this order');
+    }
+
+    const payment = await findSuccessfulPayment(config, order.gatewayOrderId);
+    if (!payment) {
       throw new PaymentRequiredError(
         'PAYMENT_NOT_VERIFIED',
         'We could not verify that payment. Nothing has been charged to your order.',
       );
     }
 
-    const paid = await this.recordPayment(input.razorpayOrderId, input.razorpayPaymentId);
-
-    // Nothing moved from pending to paid. Usually the webhook recorded this
-    // payment first — then the buyer's confirmation is simply true, and
-    // answering it with an error would tell someone who paid that they did not.
+    const paid = await this.recordPayment(order.gatewayOrderId, payment);
     if (!paid) {
-      const existing = await this.repository.findByRazorpayOrderForUser(input.razorpayOrderId, userId);
-      if (existing?.paymentStatus === 'paid' && existing.razorpayPaymentId === input.razorpayPaymentId) {
-        return toOrder(existing);
-      }
+      const latest = await this.repository.findForUser(input.orderCode, userId);
+      if (latest?.paymentStatus === 'paid') return toOrder(latest);
       throw new ConflictError(
         'PAYMENT_NOT_APPLIED',
         'That payment does not match an order awaiting payment',
@@ -606,26 +643,36 @@ export class OrdersService {
   }
 
   /**
-   * A payment Razorpay told us about directly, signature already checked.
+   * A payment Cashfree told us about directly, signature already checked.
    *
    * This, not the browser, is the record that money moved: a buyer whose
    * connection drops after paying still has a paid order. True when this call
-   * marked it paid; false when it was already recorded or matches no order.
+   * marked it paid; false when it was already recorded, matches no order, or
+   * is for a different amount than the order.
    */
-  async recordWebhookPayment(razorpayOrderId: string, razorpayPaymentId: string): Promise<boolean> {
-    return (await this.recordPayment(razorpayOrderId, razorpayPaymentId)) !== null;
+  async recordWebhookPayment(
+    gatewayOrderId: string,
+    payment: { amountPaise: number; paymentId: string },
+  ): Promise<boolean> {
+    return (await this.recordPayment(gatewayOrderId, payment)) !== null;
   }
 
   /**
-   * Asks Razorpay about payments we started but never heard back about.
+   * Asks Cashfree about payments we started but never heard back about.
    *
    * The last safety net under the browser and the webhook: an order left
-   * pending for a while is looked up, and a captured payment is recorded.
+   * pending for a while is looked up, and a successful payment is recorded.
    * Recording is idempotent, so running beside the webhook is harmless.
+   *
+   * Each order is asked about on its own: one Cashfree error is reported in
+   * `failures` and tried again next run, instead of stopping every order
+   * behind it.
    */
-  async reconcilePendingPayments(now = new Date()): Promise<{ checked: number; recorded: number }> {
-    const config = readRazorpayConfig();
-    if (!config) return { checked: 0, recorded: 0 };
+  async reconcilePendingPayments(
+    now = new Date(),
+  ): Promise<{ checked: number; failures: ReconcileFailure[]; recorded: number }> {
+    const config = readCashfreeConfig();
+    if (!config) return { checked: 0, failures: [], recorded: 0 };
 
     const pending = await this.repository.listAwaitingPayment(
       new Date(now.getTime() - RECONCILE_AFTER_MS),
@@ -634,11 +681,23 @@ export class OrdersService {
     );
 
     let recorded = 0;
-    for (const razorpayOrderId of pending) {
-      const paymentId = await findCapturedPayment(config, razorpayOrderId);
-      if (paymentId && (await this.recordPayment(razorpayOrderId, paymentId))) recorded += 1;
+    const failures: ReconcileFailure[] = [];
+    for (const gatewayOrderId of pending) {
+      try {
+        if (await this.reconcile(config, gatewayOrderId)) recorded += 1;
+      } catch (error) {
+        failures.push({ error, id: gatewayOrderId });
+      }
     }
-    return { checked: pending.length, recorded };
+    return { checked: pending.length, failures, recorded };
+  }
+
+  private async reconcile(
+    config: NonNullable<ReturnType<typeof readCashfreeConfig>>,
+    gatewayOrderId: string,
+  ): Promise<boolean> {
+    const payment = await findSuccessfulPayment(config, gatewayOrderId);
+    return payment !== null && (await this.recordPayment(gatewayOrderId, payment)) !== null;
   }
 
   /**
@@ -647,11 +706,12 @@ export class OrdersService {
    * not confirmed. The repository runs the notifications after its duplicate
    * guard, so a second report of the same payment notifies nobody twice.
    */
-  private recordPayment(razorpayOrderId: string, razorpayPaymentId: string) {
+  private recordPayment(gatewayOrderId: string, payment: { amountPaise: number; paymentId: string }) {
     const notifications = this.notifications;
     return this.repository.markPaid(
-      razorpayOrderId,
-      razorpayPaymentId,
+      gatewayOrderId,
+      payment.paymentId,
+      payment.amountPaise,
       notifications &&
         (async (tx, audience) => {
           await notifications.record(tx, orderConfirmed(audience));

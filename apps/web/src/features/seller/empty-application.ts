@@ -13,15 +13,7 @@ export const EMPTY_SELLER_APPLICATION: SellerApplication = {
   updatedAt: new Date(0).toISOString(),
   status: 'draft',
   verificationLevel: 'personal',
-  account: {
-    fullName: '',
-    mobile: '',
-    email: '',
-    preferredLanguage: 'English',
-    acceptedTerms: false,
-    isMobileVerified: false,
-    isEmailVerified: false,
-  },
+  account: { fullName: '', mobile: '' },
   selling: { selectedTypes: [] },
   identity: {
     fullName: '',

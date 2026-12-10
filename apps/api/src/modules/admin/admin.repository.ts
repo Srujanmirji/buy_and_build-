@@ -3,7 +3,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { listings } from '../estate/estate.schema.js';
 import { agentApplications, users } from '../identity/identity.schema.js';
-import { orders } from '../orders/orders.schema.js';
+import { orders, refunds } from '../orders/orders.schema.js';
 import { contactReveals } from '../reveals/reveals.schema.js';
 import { agents, ledgerEntries } from '../referral/referral.schema.js';
 import { providers } from '../trades/trades.schema.js';
@@ -121,11 +121,14 @@ export class AdminRepository {
     const [[money], [revealsThisMonth], [revealsAllTime], recent] = await Promise.all([
       this.database
         .select({
-          collectedPaise: sql<string>`coalesce(sum(${orders.totalPaise}) filter (where ${orders.paymentStatus} = 'paid'), 0)`,
-          collectedThisMonthPaise: sql<string>`coalesce(sum(${orders.totalPaise}) filter (where ${orders.paymentStatus} = 'paid' and ${orders.paidAt} >= ${monthStart.toISOString()}), 0)`,
-          awaitingPaymentPaise: sql<string>`coalesce(sum(${orders.totalPaise}) filter (where ${orders.paymentStatus} <> 'paid'), 0)`,
-          paidOrderCount: sql<number>`count(*) filter (where ${orders.paymentStatus} = 'paid')::int`,
-          unpaidOrderCount: sql<number>`count(*) filter (where ${orders.paymentStatus} <> 'paid')::int`,
+          // A refunded order was still collected; what went back is counted
+          // separately below, so neither number hides the other.
+          collectedPaise: sql<string>`coalesce(sum(${orders.totalPaise}) filter (where ${orders.paymentStatus} in ('paid', 'refunded')), 0)`,
+          collectedThisMonthPaise: sql<string>`coalesce(sum(${orders.totalPaise}) filter (where ${orders.paymentStatus} in ('paid', 'refunded') and ${orders.paidAt} >= ${monthStart.toISOString()}), 0)`,
+          awaitingPaymentPaise: sql<string>`coalesce(sum(${orders.totalPaise}) filter (where ${orders.paymentStatus} not in ('paid', 'refunded')), 0)`,
+          paidOrderCount: sql<number>`count(*) filter (where ${orders.paymentStatus} in ('paid', 'refunded'))::int`,
+          unpaidOrderCount: sql<number>`count(*) filter (where ${orders.paymentStatus} not in ('paid', 'refunded'))::int`,
+          refundedPaise: sql<string>`(select coalesce(sum(${refunds.amountPaise}), 0) from ${refunds} where ${refunds.status} = 'succeeded')`,
         })
         .from(orders),
       this.database
@@ -139,9 +142,15 @@ export class AdminRepository {
           orderCode: orders.orderCode,
           totalPaise: orders.totalPaise,
           paymentStatus: orders.paymentStatus,
-          razorpayPaymentId: orders.razorpayPaymentId,
+          gatewayPaymentId: orders.gatewayPaymentId,
           placedAt: orders.placedAt,
           paidAt: orders.paidAt,
+          // Per row, but in the same query: twenty orders, one round trip.
+          // The outer id is written out in full: in a single-table select
+          // Drizzle renders ${orders.id} as a bare "id", which inside the
+          // subquery would mean the refund's own id.
+          refundedPaise: sql<string>`(select coalesce(sum(r.amount_paise), 0) from orders.refunds r where r.order_id = "orders"."orders"."id" and r.status = 'succeeded')`,
+          refundingPaise: sql<string>`(select coalesce(sum(r.amount_paise), 0) from orders.refunds r where r.order_id = "orders"."orders"."id" and r.status = 'pending')`,
         })
         .from(orders)
         .orderBy(desc(orders.placedAt))
@@ -154,6 +163,7 @@ export class AdminRepository {
       awaitingPaymentPaise: Number(money?.awaitingPaymentPaise ?? 0),
       paidOrderCount: money?.paidOrderCount ?? 0,
       unpaidOrderCount: money?.unpaidOrderCount ?? 0,
+      refundedPaise: Number(money?.refundedPaise ?? 0),
       contactRevealsThisMonth: revealsThisMonth?.value ?? 0,
       contactRevealsAllTime: revealsAllTime?.value ?? 0,
       recentOrders: recent.map((row) => ({
@@ -161,9 +171,11 @@ export class AdminRepository {
         orderCode: row.orderCode,
         totalPaise: Number(row.totalPaise),
         paymentStatus: row.paymentStatus,
-        razorpayPaymentId: row.razorpayPaymentId,
+        gatewayPaymentId: row.gatewayPaymentId,
         placedAt: row.placedAt.toISOString(),
         paidAt: row.paidAt?.toISOString() ?? null,
+        refundedPaise: Number(row.refundedPaise),
+        refundingPaise: Number(row.refundingPaise),
       })),
     };
   }

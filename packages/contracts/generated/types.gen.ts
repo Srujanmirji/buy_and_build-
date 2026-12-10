@@ -1541,13 +1541,31 @@ export type LedgerOrder = {
     orderCode: string;
     totalPaise: number;
     paymentStatus: 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded';
-    razorpayPaymentId: string | null;
+    /**
+     * Cashfree's payment id, for finding the payment in its dashboard.
+     */
+    gatewayPaymentId: string | null;
+    /**
+     * Money back with the buyer.
+     */
+    refundedPaise: number;
+    /**
+     * Refunds asked for that Cashfree has not settled yet.
+     */
+    refundingPaise: number;
     placedAt: string;
     paidAt: string | null;
 };
 
 export type AdminLedger = {
+    /**
+     * Every order paid online, including ones since refunded.
+     */
     collectedPaise: number;
+    /**
+     * Money given back. Collected less this is what was kept.
+     */
+    refundedPaise: number;
     collectedThisMonthPaise: number;
     awaitingPaymentPaise: number;
     paidOrderCount: number;
@@ -1557,6 +1575,29 @@ export type AdminLedger = {
     membershipRevenuePaise: number;
     isMembershipOnSale: boolean;
     recentOrders: Array<LedgerOrder>;
+};
+
+export type RefundRequest = {
+    /**
+     * Chosen by the client once per refund and sent again on a retry, so a retried request returns the refund it already opened instead of refunding twice. Sent to Cashfree as its refund_id.
+     */
+    refundId: string;
+    amountPaise: number;
+    reason: string;
+};
+
+export type Refund = {
+    /**
+     * Ours, as sent to Cashfree.
+     */
+    refundId: string;
+    orderCode: string;
+    amountPaise: number;
+    reason: string;
+    status: 'pending' | 'succeeded' | 'failed';
+    failureReason: string | null;
+    createdAt: string;
+    settledAt: string | null;
 };
 
 export type RevealedContact = {
@@ -2140,12 +2181,15 @@ export type SellerBalance = {
     owedNowPaise: number;
 };
 
+/**
+ * One order whose hold has ended, net of its refunds. Fully refunded orders are left out.
+ */
 export type PayoutDue = {
     orderCode: string;
     sellerId: string;
     sellerName: string;
     /**
-     * The seller's share
+     * The seller's share left after refunds, in paise.
      */
     amountPaise: number;
     /**
@@ -2153,9 +2197,13 @@ export type PayoutDue = {
      */
     grossPaise: number;
     /**
-     * What the platform kept.
+     * What the platform keeps after giving back its share of refunds.
      */
     commissionPaise: number;
+    /**
+     * What went back to the buyer. Zero when nothing did.
+     */
+    refundedPaise: number;
     deliveredAt?: string | null;
     releaseAt?: string | null;
 };
@@ -2349,23 +2397,23 @@ export type PlaceOrderRequest = {
 };
 
 /**
- * Carries the publishable key only. The key secret signs payments and never leaves the server.
+ * Carries a payment session only. The client secret authenticates the server and signs webhooks, and never leaves the server.
  */
 export type PaymentIntent = {
-    razorpayOrderId: string;
-    razorpayKeyId: string;
+    /**
+     * What Cashfree's checkout opens for this payment.
+     */
+    paymentSessionId: string;
     amountPaise: number;
     orderCode: string;
     /**
-     * True while running on Razorpay test keys, so the UI can say so.
+     * True while running on Cashfree's sandbox. The checkout must open in the same mode, and the UI says so.
      */
-    isTestMode?: boolean;
+    isTestMode: boolean;
 };
 
 export type ConfirmPaymentRequest = {
-    razorpayOrderId: string;
-    razorpayPaymentId: string;
-    razorpaySignature: string;
+    orderCode: string;
 };
 
 /**
@@ -7326,6 +7374,45 @@ export type GetAdminLedgerResponses = {
 
 export type GetAdminLedgerResponse = GetAdminLedgerResponses[keyof GetAdminLedgerResponses];
 
+export type RefundOrderData = {
+    body: RefundRequest;
+    path: {
+        orderCode: string;
+    };
+    query?: never;
+    url: '/v1/admin/orders/{orderCode}/refunds';
+};
+
+export type RefundOrderErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The order was not paid online, the amount is more than is left to refund, or online payment is not switched on.
+     */
+    409: Problem;
+};
+
+export type RefundOrderError = RefundOrderErrors[keyof RefundOrderErrors];
+
+export type RefundOrderResponses = {
+    /**
+     * The refund, as it stands after asking Cashfree
+     */
+    201: Refund;
+};
+
+export type RefundOrderResponse = RefundOrderResponses[keyof RefundOrderResponses];
+
 export type GetAdminPremiumData = {
     body?: never;
     path?: never;
@@ -7887,7 +7974,7 @@ export type ConfirmOrderPaymentErrors = {
      */
     401: Problem;
     /**
-     * Razorpay's signature did not check out, so nothing was marked paid.
+     * Cashfree has no successful payment for this order, so nothing was marked paid.
      */
     402: Problem;
 };

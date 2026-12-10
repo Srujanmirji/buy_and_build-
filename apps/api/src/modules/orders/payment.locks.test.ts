@@ -5,7 +5,7 @@ import { needsPostgresServer, scratchPostgres } from '../../platform/database/sc
 import { OrdersRepository } from './orders.repository.js';
 
 /**
- * Payments that arrive at the same moment: Razorpay's webhook beside the
+ * Payments that arrive at the same moment: Cashfree's webhook beside the
  * browser's callback, or two customers paying for the last bags.
  *
  * Only a real server has a second connection to race with, so this needs
@@ -36,7 +36,7 @@ async function setup(t: TestContext, stock: number, quantities: number[]) {
     const subtotal = 40000 * quantity;
     const orderId = await one(`insert into orders.orders (user_id, order_code, delivery_name,
         delivery_phone, delivery_pincode, delivery_address, delivery_slot, subtotal_paise,
-        gst_paise, delivery_paise, total_paise, payment_status, razorpay_order_id)
+        gst_paise, delivery_paise, total_paise, payment_status, gateway_order_id)
       values ('${userId}', 'BB-000${index}', 'Asha', '9800000001', '580020', 'Dharwad',
         'morning', ${subtotal}, 0, 0, ${subtotal}, 'pending', 'order_${index}') returning id`);
     await pool.query(`insert into orders.order_items (order_id, offer_id, sku_id, name, sku_code,
@@ -62,8 +62,8 @@ test(
     const { orders, offer, pool } = await setup(t, 40, [5]);
 
     const results = await Promise.all([
-      orders.markPaid('order_0', 'pay_A'),
-      orders.markPaid('order_0', 'pay_A'),
+      orders.markPaid('order_0', 'pay_A', 200000),
+      orders.markPaid('order_0', 'pay_A', 200000),
     ]);
 
     assert.equal(results.filter((row) => row !== null).length, 1);
@@ -82,8 +82,8 @@ test(
     const { orders, offer } = await setup(t, 6, [5, 5]);
 
     const results = await Promise.all([
-      orders.markPaid('order_0', 'pay_A'),
-      orders.markPaid('order_1', 'pay_B'),
+      orders.markPaid('order_0', 'pay_A', 200000),
+      orders.markPaid('order_1', 'pay_B', 200000),
     ]);
 
     assert.equal(results.filter((row) => row !== null).length, 2);

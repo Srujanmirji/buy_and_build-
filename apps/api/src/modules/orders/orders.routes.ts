@@ -2,11 +2,17 @@ import { zConfirmPaymentRequest, zPlaceOrderRequest } from '@buybuild/contracts/
 import express, { type RequestHandler, Router } from 'express';
 
 import { BadRequestError, ServiceUnavailableError } from '../../platform/http/app-error.js';
-import { isValidWebhookSignature, readRazorpayWebhookSecret } from '../payments/razorpay.js';
+import {
+  isValidWebhookSignature,
+  readCashfreeConfig,
+  refundUpdateIn,
+  successfulPaymentIn,
+} from '../payments/cashfree.js';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
 import type { CatalogueService } from '../catalogue/catalogue.service.js';
 import type { OrdersService } from './orders.service.js';
+import type { RefundsService } from './refunds.service.js';
 
 type Orders = Pick<
   OrdersService,
@@ -20,22 +26,10 @@ type Orders = Pick<
 >;
 
 /**
- * Where Razorpay posts payment events. The app-wide JSON parser skips it
+ * Where Cashfree posts payment events. The app-wide JSON parser skips it
  * (app.ts): the signature covers the exact bytes sent, so they are read raw.
  */
-export const RAZORPAY_WEBHOOK_PATH = '/v1/payments/razorpay/webhook';
-
-/** The events that mean money arrived; both carry the payment entity. */
-const PAID_EVENTS = new Set(['payment.captured', 'order.paid']);
-
-function paymentIn(body: unknown): { orderId: string; paymentId: string } | null {
-  const entity = (
-    body as { payload?: { payment?: { entity?: { id?: unknown; order_id?: unknown } } } }
-  )?.payload?.payment?.entity;
-  return typeof entity?.id === 'string' && typeof entity.order_id === 'string'
-    ? { orderId: entity.order_id, paymentId: entity.id }
-    : null;
-}
+export const PAYMENT_WEBHOOK_PATH = '/v1/payments/cashfree/webhook';
 type Identity = Pick<IdentityService, 'requireUser'>;
 type Catalogue = Pick<CatalogueService, 'categories'>;
 
@@ -48,6 +42,8 @@ export function createOrdersRouter(
   publicReadCache: RequestHandler = (_request, _response, next) => next(),
   // Categories change when an admin edits them.
   rareReadCache: RequestHandler = (_request, _response, next) => next(),
+  // Refund events share the payment webhook: Cashfree signs both the same way.
+  refunds?: Pick<RefundsService, 'recordWebhookRefund'>,
 ): Router {
   const router = Router();
 
@@ -109,46 +105,50 @@ export function createOrdersRouter(
     const parsed = zConfirmPaymentRequest.safeParse(request.body);
 
     if (!parsed.success) {
-      throw new BadRequestError(
-        'INVALID_REQUEST_BODY',
-        'A confirmation needs the Razorpay order id, payment id and signature',
-      );
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'A confirmation needs the order code');
     }
 
     response.status(200).json(await orders.confirmPayment(parsed.data, user.id));
   });
 
   /**
-   * Razorpay telling us a payment settled — the record the money path trusts,
+   * Cashfree telling us a payment settled — the record the money path trusts,
    * because the browser that paid may never come back to say so.
    *
-   * No session: Razorpay is the caller, proved by the signature. Answers 200
-   * for anything signed, recorded or not, so Razorpay stops retrying; a
-   * failure to record throws, answers 500, and Razorpay tries again.
+   * No session: Cashfree is the caller, proved by the signature. Answers 200
+   * for anything signed, recorded or not, so Cashfree stops retrying; a
+   * failure to record throws, answers 500, and Cashfree tries again.
    */
   router.post(
-    RAZORPAY_WEBHOOK_PATH.replace('/v1', ''),
+    PAYMENT_WEBHOOK_PATH.replace('/v1', ''),
     express.raw({ type: 'application/json', limit: '64kb' }),
     async (request, response) => {
-      const secret = readRazorpayWebhookSecret();
-      if (!secret) {
+      // Cashfree signs webhooks with the client secret; there is no separate one.
+      const config = readCashfreeConfig();
+      if (!config) {
         throw new ServiceUnavailableError(
           'WEBHOOK_NOT_CONFIGURED',
           'Payment webhooks are not switched on',
         );
       }
 
-      const signature = request.header('x-razorpay-signature') ?? '';
       const rawBody = Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0);
-      if (!isValidWebhookSignature(secret, rawBody, signature)) {
+      const isGenuine = isValidWebhookSignature(config.clientSecret, {
+        rawBody,
+        signature: request.header('x-webhook-signature') ?? '',
+        timestamp: request.header('x-webhook-timestamp') ?? '',
+      });
+      if (!isGenuine) {
         throw new BadRequestError('INVALID_SIGNATURE', 'Webhook signature does not match');
       }
 
+      // Failed and abandoned payments change nothing here: the order stays
+      // pending, and the buyer can try again.
       const event: unknown = JSON.parse(rawBody.toString('utf8'));
-      const payment = paymentIn(event);
-      if (PAID_EVENTS.has((event as { event?: unknown }).event as string) && payment) {
-        await orders.recordWebhookPayment(payment.orderId, payment.paymentId);
-      }
+      const payment = successfulPaymentIn(event);
+      if (payment) await orders.recordWebhookPayment(payment.orderId, payment);
+      const refund = refundUpdateIn(event);
+      if (refund && refunds) await refunds.recordWebhookRefund(refund);
 
       response.status(200).json({ received: true });
     },
