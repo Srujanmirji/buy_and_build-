@@ -299,8 +299,9 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
   });
 
   it('navigates from a material card to the product detail page', async () => {
+    // A bare /materials is the storefront; the product grid is the listing view.
     const memoryRouter = createMemoryRouter(appRoutes, {
-      initialEntries: ['/materials'],
+      initialEntries: ['/materials?view=all'],
     });
 
     const { fetchCatalogue } = await import('../shared/api/orders.api');

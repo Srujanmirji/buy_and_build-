@@ -1,0 +1,116 @@
+import { describe, test, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { MaterialCategoryPage } from '../routes/MaterialCategoryPage';
+import { MaterialsPage } from '../routes/MaterialsPage';
+import { fetchCataloguePage } from '../../../shared/api/orders.api';
+
+vi.mock('../../../shared/api/orders.api', () => ({
+  fetchCatalogue: vi.fn(),
+  fetchCataloguePage: vi.fn(),
+}));
+
+const sku = (skuCode: string, brand: string, brandName: string) => ({
+  id: `uuid-${skuCode}`,
+  offerId: `offer-${skuCode}`,
+  skuCode,
+  name: `${brandName} cement`,
+  category: 'cement',
+  categoryName: 'Cement & binders',
+  brand,
+  brandName,
+  specification: '50kg bag',
+  pricePaise: 38000,
+  mrpPaise: 42000,
+  unit: 'bag',
+  gstRateBp: 2800,
+  inStock: true,
+  minOrderQty: 5,
+  imageUrl: null,
+  badge: null,
+  deliveryTime: null,
+  isQrVerified: true,
+  ratingCount: 10,
+  averageRating: 4.8,
+});
+
+function renderCategory(slug: string) {
+  return render(
+    <MemoryRouter initialEntries={[`/materials/category/${slug}`]}>
+      <Routes>
+        <Route path="/materials/category/:categorySlug" element={<MaterialCategoryPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  vi.mocked(fetchCataloguePage).mockReset();
+});
+
+describe('Material category page', () => {
+  test('shows the category, its product count and a tile for each brand', async () => {
+    vi.mocked(fetchCataloguePage).mockResolvedValue({
+      // Two sellers of one UltraTech bag count as one product.
+      items: [
+        sku('mat-101', 'ultratech', 'UltraTech'),
+        sku('mat-101', 'ultratech', 'UltraTech'),
+        sku('mat-102', 'acc', 'ACC'),
+      ] as never,
+      total: 2,
+    });
+    renderCategory('cement');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cement' })).toBeInTheDocument();
+    expect(screen.getByText(/2 products available/)).toBeInTheDocument();
+    expect(vi.mocked(fetchCataloguePage)).toHaveBeenCalledWith(
+      expect.objectContaining({ category: 'cement', limit: 100 }),
+    );
+
+    const ultratech = screen.getByRole('link', { name: /UltraTech/ });
+    expect(ultratech).toHaveAttribute('href', '/materials?category=cement&brand=ultratech');
+    expect(ultratech).toHaveTextContent('1 product');
+    expect(screen.getByRole('link', { name: /View all 2 products/ })).toHaveAttribute(
+      'href',
+      '/materials?category=cement',
+    );
+  });
+
+  test('says so, with a way back, when the category has nothing yet', async () => {
+    vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 0 });
+    renderCategory('tiles');
+
+    expect(await screen.findByText('Nothing in this category yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to all materials' })).toHaveAttribute('href', '/materials');
+    expect(screen.queryByRole('link', { name: /View all/ })).not.toBeInTheDocument();
+  });
+
+  test('shows the failure and offers another try', async () => {
+    vi.mocked(fetchCataloguePage).mockRejectedValueOnce(new Error('The server fell over.'));
+    renderCategory('cement');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server fell over.');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  test('a category the page has no card for still opens, under its own name', async () => {
+    vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 0 });
+    renderCategory('garden_tools');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Garden tools' })).toBeInTheDocument();
+  });
+});
+
+describe('Materials home cards', () => {
+  test('each card opens its category page', async () => {
+    vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 0 });
+    render(
+      <MemoryRouter initialEntries={['/materials']}>
+        <MaterialsPage />
+      </MemoryRouter>,
+    );
+
+    const card = await screen.findByRole('link', { name: /Cement.*OPC 53 & PPC/ });
+    expect(card).toHaveAttribute('href', '/materials/category/cement');
+  });
+});

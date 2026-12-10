@@ -32,7 +32,8 @@ function CheckIcon({ className = 'h-4 w-4' }: IconProps) {
   );
 }
 
-const CATEGORY_APPLICATIONS: Record<MaterialSKU['category'], string[]> = {
+/** Keyed by the label the screen shows. A category with no entry shows no list. */
+const CATEGORY_APPLICATIONS: Record<string, string[]> = {
   Cement: [
     'Residential and commercial buildings',
     'Foundations and footings',
@@ -48,6 +49,16 @@ const CATEGORY_APPLICATIONS: Record<MaterialSKU['category'], string[]> = {
   Plumbing: ['Underground drainage', 'Waste-water lines', 'Residential plumbing', 'Commercial sites'],
   Hardware: ['Metal fabrication', 'Tile cutting', 'Site maintenance', 'Workshop use'],
   'Kitchen & Bath': ['Modular kitchens', 'Utility areas', 'Renovations', 'New construction'],
+  Tiles: ['Floors', 'Wall cladding', 'Bathrooms', 'Outdoor paving'],
+  Waterproofing: ['Terraces and roofs', 'Bathrooms', 'Basements', 'Water tanks'],
+  Adhesives: ['Wood and laminate bonding', 'Tile fixing', 'Sealing joints', 'Repairs'],
+  'Bricks & Blocks': ['Load-bearing walls', 'Partition walls', 'Boundary walls', 'Infill masonry'],
+  'Sand & Aggregates': ['Concrete mixing', 'Plastering', 'Road base', 'Backfilling'],
+  Concrete: ['Slabs and columns', 'Drainage', 'Precast elements', 'Foundations'],
+  Roofing: ['Industrial sheds', 'Residential roofs', 'Facade cladding', 'Warehouses'],
+  'Doors & Windows': ['Main entrances', 'Interior rooms', 'Balconies', 'Ventilation'],
+  'Modular Kitchen': ['Kitchens', 'Wardrobes', 'Storage units', 'Renovations'],
+  'Laminates & Decor': ['Furniture surfaces', 'Wall panels', 'Cabinet finishes', 'Interior decor'],
 };
 
 /** Only what the catalogue records for this product: nothing is filled in by hand. */
@@ -526,10 +537,11 @@ export function MaterialProductDetailPage() {
             </dl>
           </section>
 
+          {(CATEGORY_APPLICATIONS[product.category] ?? []).length > 0 ? (
           <section id="applications" className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6">
             <h2 className="font-heading text-xl font-extrabold text-brand-ink">Ideal Applications</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {CATEGORY_APPLICATIONS[product.category].map((application) => (
+              {(CATEGORY_APPLICATIONS[product.category] ?? []).map((application) => (
                 <div key={application} className="flex items-center gap-3 rounded-xl bg-surface-container-low p-3 text-sm font-bold text-on-surface">
                   <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary-fixed text-brand-green">
                     <CheckIcon />
@@ -539,6 +551,7 @@ export function MaterialProductDetailPage() {
               ))}
             </div>
           </section>
+          ) : null}
 
           <section id="delivery-returns" className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6">
             <h2 className="font-heading text-xl font-extrabold text-brand-ink">Delivery &amp; Returns</h2>
