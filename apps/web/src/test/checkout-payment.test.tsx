@@ -210,6 +210,32 @@ describe('checkout after Cashfree takes the money', () => {
     expect(placed).toHaveTextContent('BNB-B · Asian Depot · Payment not confirmed yet');
   });
 
+  it('does not say nothing was taken while a UPI payment is still awaiting approval', async () => {
+    vi.mocked(payWithCashfree).mockResolvedValue('closed');
+    vi.mocked(confirmOrderPayment).mockRejectedValue(new ApiError(409, 'still being processed'));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await placeTheOrder();
+    await screen.findByTestId('order-confirmation');
+    await act(() => vi.advanceTimersByTimeAsync(13_000));
+
+    expect(await screen.findByTestId('order-payment-unknown')).toBeInTheDocument();
+    expect(screen.queryByTestId('order-unpaid')).toBeNull();
+    expect(confirmOrderPayment).toHaveBeenCalledTimes(4);
+  });
+
+  it('shows paid when the buyer approves the UPI request while checkout is still checking', async () => {
+    vi.mocked(payWithCashfree).mockResolvedValue('closed');
+    vi.mocked(confirmOrderPayment)
+      .mockRejectedValueOnce(new ApiError(409, 'still being processed'))
+      .mockResolvedValue({ ...ORDER, paymentStatus: 'paid' });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await placeTheOrder();
+    await screen.findByTestId('order-confirmation');
+    await act(() => vi.advanceTimersByTimeAsync(13_000));
+
+    expect(await screen.findByTestId('order-paid')).toBeInTheDocument();
+  });
+
   it('shows paid when the popup was closed after a UPI payment went through', async () => {
     vi.mocked(payWithCashfree).mockResolvedValue('closed');
     vi.mocked(confirmOrderPayment).mockResolvedValue({ ...ORDER, paymentStatus: 'paid' });

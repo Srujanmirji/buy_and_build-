@@ -8233,9 +8233,13 @@ export type ConfirmOrderPaymentErrors = {
      */
     401: Problem;
     /**
-     * Cashfree has no successful payment for this order, so nothing was marked paid.
+     * Cashfree has no successful payment for this order and no attempt still in progress, so nothing was marked paid.
      */
     402: Problem;
+    /**
+     * PAYMENT_PENDING when Cashfree has an attempt that has not finished — a UPI request not yet approved, or one the bank has not answered. Not unpaid: the webhook or the reconciler records it if it succeeds. Also PAYMENT_NOT_CONFIGURED or PAYMENT_NOT_APPLIED.
+     */
+    409: Problem;
 };
 
 export type ConfirmOrderPaymentError = ConfirmOrderPaymentErrors[keyof ConfirmOrderPaymentErrors];

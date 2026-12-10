@@ -20,6 +20,7 @@ import {
 import {
   createCashfreeOrder,
   findSuccessfulPayment,
+  lookUpPayments,
   getCashfreeOrder,
   readCashfreeConfig,
   type ReconcileFailure,
@@ -629,7 +630,16 @@ export class OrdersService {
       throw new ConflictError('PAYMENT_NOT_APPLIED', 'No payment has been started for this order');
     }
 
-    const payment = await findSuccessfulPayment(config, order.gatewayOrderId);
+    // Cashfree is asked; the browser is not believed.
+    const { payment, isInProgress } = await lookUpPayments(config, order.gatewayOrderId);
+    if (!payment && isInProgress) {
+      // Not "unpaid": the buyer may approve it in their UPI app any moment, and
+      // the webhook or reconciler records it then.
+      throw new ConflictError(
+        'PAYMENT_PENDING',
+        'That payment is still being processed. It will show here once your bank confirms it.',
+      );
+    }
     if (!payment) {
       throw new PaymentRequiredError(
         'PAYMENT_NOT_VERIFIED',

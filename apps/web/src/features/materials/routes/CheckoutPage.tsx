@@ -345,8 +345,10 @@ export function CheckoutPage() {
    *
    * After a finished checkout the money has moved, so a failure is retried and
    * never reported as "no payment taken". After a closed popup, Cashfree having
-   * no successful payment (402) is the ordinary answer: nothing was taken. Only
-   * that answer says so; a check that never got one leaves it unknown.
+   * no successful payment and none in progress (402) is the ordinary answer:
+   * nothing was taken. Only that answer says so. A UPI request still awaiting
+   * approval (409) is checked again, and like a check that never got an answer
+   * leaves it unknown.
    */
   const confirmWithRetries = async (
     orderCode: string,
