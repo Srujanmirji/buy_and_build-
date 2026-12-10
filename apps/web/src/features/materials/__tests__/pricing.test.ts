@@ -103,9 +103,8 @@ describe('pricing the cart the way the server will', () => {
   it('always totals to the sum of its own parts', () => {
     const priced = priceCart([cartItem('mat-101', 38000, 5)], [CEMENT_SKU]);
 
-    expect(priced.totalPaise).toBe(
-      priced.subtotalPaise + priced.gstPaise + priced.deliveryPaise,
-    );
+    // Before delivery, which the server prices per seller and pincode.
+    expect(priced.totalPaise).toBe(priced.subtotalPaise + priced.gstPaise);
   });
 
   it('drops a delisted item and tells the customer', () => {
@@ -131,11 +130,13 @@ describe('pricing the cart the way the server will', () => {
     expect(priced.warnings.join(' ')).toMatch(/minimum order of 5 bag/i);
   });
 
-  it('charges delivery below the threshold and not above it', () => {
+  it('guesses no delivery fee, small basket or large', () => {
     const small = priceCart([cartItem('mat-101', 38000, 5)], [CEMENT_SKU]);
     const large = priceCart([cartItem('mat-101', 38000, 100)], [CEMENT_SKU]);
 
-    expect(small.deliveryPaise).toBe(25000);
-    expect(large.deliveryPaise).toBe(0);
+    for (const priced of [small, large]) {
+      expect('deliveryPaise' in priced).toBe(false);
+      expect(priced.totalPaise).toBe(priced.subtotalPaise + priced.gstPaise);
+    }
   });
 });

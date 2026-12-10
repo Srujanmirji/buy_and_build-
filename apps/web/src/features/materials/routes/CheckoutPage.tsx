@@ -16,7 +16,7 @@ import {
 } from '../../../shared/api/orders.api';
 import { payWithCashfree, type CheckoutOutcome } from '../cashfree-checkout';
 import { ApiError } from '../../../shared/api/problem';
-import { FREE_DELIVERY_THRESHOLD_PAISE, priceCart, type PricedLine } from '../pricing';
+import { priceCart, type PricedLine } from '../pricing';
 import type { Sku } from '@buybuild/contracts/types';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
@@ -706,8 +706,6 @@ export function CheckoutPage() {
                 )}
 
                 {totals.groups.map((group) => {
-                  const toFree = FREE_DELIVERY_THRESHOLD_PAISE - group.subtotalPaise;
-
                   return (
                     <div key={group.sellerKey} data-testid="seller-group">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -715,8 +713,7 @@ export function CheckoutPage() {
                           Sold by {group.sellerName}
                         </h3>
                         <p className="text-xs text-on-surface-variant">
-                          Delivery {group.deliveryPaise === 0 ? 'free' : formatINR(group.deliveryPaise)}
-                          {toFree > 0 && <> · add {formatINR(toFree)} for free delivery</>}
+                          Delivery added when you place the order
                         </p>
                       </div>
 
@@ -831,12 +828,12 @@ export function CheckoutPage() {
               </div>
               <div className="flex justify-between">
                 <dt className="text-on-surface-variant">Delivery</dt>
-                <dd className="font-bold text-on-surface">
-                  {totals.deliveryPaise === 0 ? 'Free' : formatINR(totals.deliveryPaise)}
-                </dd>
+                {/* Each seller's own rate for this pincode, priced by the server when the
+                    order is placed. No figure is shown before then; D6 adds a quote. */}
+                <dd className="text-right text-on-surface-variant">Added when you place the order</dd>
               </div>
               <div className="flex justify-between pt-3 mt-1 border-t border-outline-variant">
-                <dt className="font-black text-on-surface">Total</dt>
+                <dt className="font-black text-on-surface">Total before delivery</dt>
                 <dd
                   data-testid="order-total"
                   className="font-black text-lg text-on-surface"
@@ -849,7 +846,7 @@ export function CheckoutPage() {
             {totals.groups.length > 1 && (
               <div className="mt-4 border-t border-outline-variant pt-4" data-testid="order-split">
                 <p className="text-xs font-bold text-on-surface">
-                  {totals.groups.length} orders, one per seller
+                  {totals.groups.length} orders, one per seller, before delivery
                 </p>
                 <ul className="mt-2 space-y-1.5 text-xs text-on-surface-variant">
                   {totals.groups.map((group) => (

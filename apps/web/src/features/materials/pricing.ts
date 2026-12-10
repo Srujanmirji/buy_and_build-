@@ -15,9 +15,12 @@ import type { CartItem } from '../../shared/types/materials';
 
 const BASIS_POINTS = 10_000;
 
-/** Matches the server. Both are placeholders until the client confirms them. */
-export const FREE_DELIVERY_THRESHOLD_PAISE = 199_900;
-export const FLAT_DELIVERY_PAISE = 25_000;
+/*
+ * No delivery fee is worked out here. The server charges each seller's own
+ * rate for the delivery pincode, so any figure this file guessed — a flat
+ * ₹250, "free above ₹1,999" — could change between checkout and payment.
+ * Totals here are before delivery, which is added when the order is placed.
+ */
 
 export interface PricedLine {
   gstPaise: number;
@@ -55,7 +58,7 @@ export interface SellerGroup {
   lines: PricedLine[];
   subtotalPaise: number;
   gstPaise: number;
-  deliveryPaise: number;
+  /** Before delivery, which the server prices per seller and pincode. */
   totalPaise: number;
 }
 
@@ -64,10 +67,7 @@ export const PLATFORM_SELLER_NAME = 'Buy N Build';
 
 /**
  * Splits priced lines by seller, keeping the order sellers first appear in.
- *
- * Free delivery is judged per seller: each is a separate truck from a separate
- * depot, so ₹1,000 from one seller and ₹1,000 from another is not a ₹2,000
- * delivery.
+ * Each seller is a separate order, delivered from their own depot.
  */
 export function groupBySeller(lines: PricedLine[]): SellerGroup[] {
   const groups = new Map<string, PricedLine[]>();
@@ -78,10 +78,6 @@ export function groupBySeller(lines: PricedLine[]): SellerGroup[] {
   return [...groups.entries()].map(([sellerKey, groupLines]) => {
     const subtotalPaise = groupLines.reduce((sum, line) => sum + line.subtotalPaise, 0);
     const gstPaise = groupLines.reduce((sum, line) => sum + line.gstPaise, 0);
-    const deliveryPaise =
-      subtotalPaise === 0 || subtotalPaise >= FREE_DELIVERY_THRESHOLD_PAISE
-        ? 0
-        : FLAT_DELIVERY_PAISE;
 
     return {
       sellerKey,
@@ -89,8 +85,7 @@ export function groupBySeller(lines: PricedLine[]): SellerGroup[] {
       lines: groupLines,
       subtotalPaise,
       gstPaise,
-      deliveryPaise,
-      totalPaise: subtotalPaise + gstPaise + deliveryPaise,
+      totalPaise: subtotalPaise + gstPaise,
     };
   });
 }
@@ -101,7 +96,6 @@ export interface CartSellerGroup {
   sellerName: string;
   items: CartItem[];
   subtotalPaise: number;
-  deliveryPaise: number;
 }
 
 /**
@@ -128,10 +122,6 @@ export function groupCartBySeller(items: CartItem[]): CartSellerGroup[] {
       sellerName: groupItems[0]?.sku.sellerName ?? PLATFORM_SELLER_NAME,
       items: groupItems,
       subtotalPaise,
-      deliveryPaise:
-        subtotalPaise === 0 || subtotalPaise >= FREE_DELIVERY_THRESHOLD_PAISE
-          ? 0
-          : FLAT_DELIVERY_PAISE,
     };
   });
 }
@@ -139,10 +129,10 @@ export function groupCartBySeller(items: CartItem[]): CartSellerGroup[] {
 export interface PricedCart {
   /** One entry per seller; each is placed as its own order. */
   groups: SellerGroup[];
-  deliveryPaise: number;
   gstPaise: number;
   lines: PricedLine[];
   subtotalPaise: number;
+  /** Before delivery. */
   totalPaise: number;
   /** Things the customer must be told before paying. */
   warnings: string[];
@@ -225,17 +215,13 @@ export function priceCart(items: CartItem[], catalogue: Sku[]): PricedCart {
 
   const subtotalPaise = lines.reduce((sum, line) => sum + line.subtotalPaise, 0);
   const gstPaise = lines.reduce((sum, line) => sum + line.gstPaise, 0);
-  // Summed per seller, not judged on the whole basket: see groupBySeller.
-  const groups = groupBySeller(lines);
-  const deliveryPaise = groups.reduce((sum, group) => sum + group.deliveryPaise, 0);
 
   return {
-    groups,
+    groups: groupBySeller(lines),
     lines,
     subtotalPaise,
     gstPaise,
-    deliveryPaise,
-    totalPaise: subtotalPaise + gstPaise + deliveryPaise,
+    totalPaise: subtotalPaise + gstPaise,
     warnings,
   };
 }

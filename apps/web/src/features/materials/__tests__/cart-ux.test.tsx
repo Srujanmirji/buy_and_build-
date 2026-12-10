@@ -52,9 +52,37 @@ describe('cart drawer', () => {
     expect(groups).toHaveLength(2);
     expect(groups[0]).toHaveTextContent('Sold by Hubballi Traders');
     expect(groups[1]).toHaveTextContent('Sold by Asian Depot');
-    expect(groups[0]).toHaveTextContent(/Delivery ₹250/);
+    for (const group of groups) {
+      expect(group).toHaveTextContent(/Delivery added when you place the order/i);
+    }
     // The subtotal is not called "payable": GST and delivery come later.
     expect(screen.queryByText(/Total Payable/i)).not.toBeInTheDocument();
+  });
+
+  it('never promises free delivery, and has no progress bar towards it', async () => {
+    // Delivery is each seller's own rate for the pincode, decided by the
+    // server. A "free above ₹1,999" promise here was not what anyone charged.
+    await stubCatalogue();
+    localStorage.setItem(
+      'buybuild_cart_v1',
+      JSON.stringify([
+        {
+          sku: { id: CEMENT.skuCode, offerId: CEMENT.offerId, sellerId: CEMENT.sellerId,
+                 sellerName: CEMENT.sellerName, name: CEMENT.name, brand: CEMENT.brandName,
+                 pricePaise: CEMENT.pricePaise, unit: CEMENT.unit, minOrderQty: 1 },
+          quantity: 10, // ₹3,800, above the old line
+        },
+      ]),
+    );
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={['/materials?view=all']}><MaterialsPage /></MemoryRouter>);
+
+    await user.click(await screen.findByRole('button', { name: /^Cart/i }));
+
+    const [group] = await screen.findAllByTestId('cart-seller-group');
+    expect(group).not.toHaveTextContent(/free delivery|for free|₹250/i);
+    expect(within(group!).queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(group!.querySelector('[style*="width"]')).toBeNull();
   });
 
   it('the plus and minus buttons change the right line', async () => {
