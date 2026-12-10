@@ -138,12 +138,15 @@ Look one up with `GET /orders/{order_id}/refunds/{refund_id}`. Statuses:
   signature as payments), or by the reconciler, which looks up refunds pending
   over 10 minutes every 10 minutes. A lookup 404 fails the refund. A refund only
   moves out of pending once; later answers are ignored.
-- The order becomes `refunded` when succeeded refunds equal the order total.
-  A partial refund leaves it `paid`.
+- The order becomes `refunded` when succeeded refunds equal the order total,
+  and `cancelled` too if it was never delivered. A partial refund leaves it
+  `paid`.
+- A succeeded refund on a seller's order writes a negative `refund` entry to
+  the seller's ledger: their share, pro rata (DECISIONS.md, 10 Dec). Payout
+  balances and the due list are net of refunds.
 - **Dashboard setup:** the webhook endpoint must have refund events switched on,
   or refunds settle only through the reconciler.
 - Not built: buyer-initiated refunds, automatic refunds on cancel, Payouts.
-  Seller payouts don't yet subtract refunds.
 
 ## Web checkout
 

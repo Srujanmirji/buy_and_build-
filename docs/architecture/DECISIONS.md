@@ -723,4 +723,14 @@ named ServiceWorkspacePage so its admin mode survives production route transform
 
 **Rejected:** Buyer self-serve refunds and automatic refunds on cancel (no policy agreed yet). Trusting the create response alone (it is often PENDING). Counting the cap in application code without a lock (two admins could each refund the full amount).
 
-**Revisit if:** buyers need to request refunds themselves, cancellations should refund automatically, or seller payouts must net out refunds (they don't yet).
+**Revisit if:** buyers need to request refunds themselves, or cancellations should refund automatically. Seller payouts net out refunds since 10 Dec (see below).
+
+## 2026-12-10 — A refund is shared pro rata between seller and platform
+
+**Decision:** When a refund on a seller's order succeeds, the seller gives back the same fraction of their share as the refund is of the order, and the platform gives back the same fraction of its commission. It is written as a negative `refund` entry in `payouts.ledger_entries`, in the transaction that settles the refund, one entry per refund (a unique index on `refund_id`). The share is worked out over everything refunded on the order so far and only the change is written, so partial refunds add up exactly and a full refund brings the order to zero for the seller; rounding goes the seller's way until then. Balances and the due list are net of refunds, and a fully refunded order leaves the due list. A refund after the seller was paid takes "owed now" below zero, which the payouts screen shows as money owed back. An order refunded in full before delivery is cancelled.
+
+**Why:** Refunded orders were still listed as owed to the seller, so the platform could pay twice. Pro rata is the usual marketplace rule, chosen by the owner on 10 Dec. Cancelling matters because nobody delivers an order that is not paid, so it would otherwise stay open for ever and block both accounts from being deleted.
+
+**Rejected:** The seller paying the whole refund while the platform keeps its full commission. Writing each refund's share without looking at earlier ones (partial refunds would drift by a paisa from the total). Excluding refunded orders from the due list without a ledger entry (the seller's balance and the deletion check would still be wrong).
+
+**Revisit if:** the platform's own stock needs refund accounting, stock should go back on sale when an order is cancelled, or Cashfree Payouts starts sending money automatically.

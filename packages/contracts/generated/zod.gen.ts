@@ -2315,21 +2315,29 @@ export const zSellerBalance = z.object({
     description: 'All amounts are integer paise.'
 });
 
+/**
+ * One order whose hold has ended, net of its refunds. Fully refunded orders are left out.
+ */
 export const zPayoutDue = z.object({
     orderCode: z.string(),
     sellerId: z.uuid(),
     sellerName: z.string(),
     amountPaise: z.int().register(z.globalRegistry, {
-        description: 'The seller\'s share'
+        description: 'The seller\'s share left after refunds, in paise.'
     }),
     grossPaise: z.int().register(z.globalRegistry, {
         description: 'What the customer paid.'
     }),
     commissionPaise: z.int().register(z.globalRegistry, {
-        description: 'What the platform kept.'
+        description: 'What the platform keeps after giving back its share of refunds.'
+    }),
+    refundedPaise: z.int().register(z.globalRegistry, {
+        description: 'What went back to the buyer. Zero when nothing did.'
     }),
     deliveredAt: z.iso.datetime().nullish(),
     releaseAt: z.iso.datetime().nullish()
+}).register(z.globalRegistry, {
+    description: 'One order whose hold has ended, net of its refunds. Fully refunded orders are left out.'
 });
 
 /**

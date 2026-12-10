@@ -8,10 +8,11 @@ import {
   smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { orders } from '../orders/orders.schema.js';
+import { orders, refunds } from '../orders/orders.schema.js';
 import { sellers, users } from '../identity/identity.schema.js';
 
 export const payoutsSchema = pgSchema('payouts');
@@ -23,7 +24,19 @@ export const payoutEntryType = payoutsSchema.enum('payout_entry_type', [
   'payout',
   /** A correction made by hand, which must say why. Either sign. */
   'adjustment',
+  /**
+   * The seller's share of money given back to the buyer. Negative. Shared pro
+   * rata: the platform gives back the same fraction of its commission.
+   */
+  'refund',
 ]);
+
+/**
+ * The value 'refund' is compared as text in the checks below. drizzle-kit runs
+ * every pending migration in one transaction, and Postgres refuses to use an
+ * enum value in the transaction that added it.
+ */
+const isRefund = (column: unknown) => sql`${column}::text = 'refund'`;
 
 /**
  * What each seller is owed, and what the platform kept.
@@ -71,6 +84,11 @@ export const ledgerEntries = payoutsSchema.table(
     grossPaise: bigint('gross_paise', { mode: 'bigint' }),
     commissionPaise: bigint('commission_paise', { mode: 'bigint' }),
     orderId: uuid('order_id').references(() => orders.id),
+    /**
+     * On a refund entry, the refund it records: `orders.refunds.id`, not the
+     * client's refund id. Unique, so a refund settled twice is counted once.
+     */
+    refundId: uuid('refund_id').references(() => refunds.id),
     note: text('note').notNull(),
     createdBy: uuid('created_by').references(() => users.id),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -103,6 +121,23 @@ export const ledgerEntries = payoutsSchema.table(
       'payouts_adjustment_says_why',
       sql`${table.entryType} <> 'adjustment' or length(btrim(${table.note})) >= 10`,
     ),
+    check('payouts_refund_is_negative', sql`not ${isRefund(table.entryType)} or ${table.amountPaise} < 0`),
+    /**
+     * A refund entry names its order and its refund, and says what the buyer
+     * got back (`gross_paise`) and how much commission the platform returned
+     * (`commission_paise`), so the seller can check it from one row.
+     */
+    check(
+      'payouts_refund_names_its_refund',
+      sql`not ${isRefund(table.entryType)}
+        or (${table.orderId} is not null
+          and ${table.refundId} is not null
+          and ${table.grossPaise} is not null
+          and ${table.commissionPaise} is not null)`,
+    ),
+    uniqueIndex('payouts_one_entry_per_refund_idx')
+      .on(table.refundId)
+      .where(sql`${table.refundId} is not null`),
     index('payouts_by_seller_idx').on(table.sellerId, table.createdAt.desc()),
     index('payouts_by_order_idx').on(table.orderId),
   ],

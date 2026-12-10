@@ -441,8 +441,11 @@ if (process.env.NODE_ENV === 'production') {
   const reconcile = () =>
     ordersService
       .reconcilePendingPayments()
-      .then((result) => {
+      .then(({ failures, ...result }) => {
         if (result.recorded > 0) logger.warn(result, 'payments recorded by reconciliation');
+        for (const { error, id } of failures) {
+          logger.error({ err: error, gatewayOrderId: id }, 'payment reconciliation failed for one order');
+        }
       })
       .catch((error: unknown) => logger.error({ err: error }, 'payment reconciliation failed'));
   // Refunds Cashfree settled without its webhook reaching us. Settling is
@@ -450,8 +453,11 @@ if (process.env.NODE_ENV === 'production') {
   const reconcileRefunds = () =>
     refundsService
       .reconcilePendingRefunds()
-      .then((result) => {
+      .then(({ failures, ...result }) => {
         if (result.settled > 0) logger.warn(result, 'refunds settled by reconciliation');
+        for (const { error, id } of failures) {
+          logger.error({ err: error, refundId: id }, 'refund reconciliation failed for one refund');
+        }
       })
       .catch((error: unknown) => logger.error({ err: error }, 'refund reconciliation failed'));
   setInterval(() => {

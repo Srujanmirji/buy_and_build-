@@ -9,6 +9,7 @@ import {
   readCashfreeConfig,
   type CashfreeConfig,
   type CashfreeRefund,
+  type ReconcileFailure,
 } from '../payments/cashfree.js';
 import type { RefundRow, RefundsRepository } from './refunds.repository.js';
 
@@ -130,20 +131,34 @@ export class RefundsService {
     await this.record(update);
   }
 
-  /** Asks Cashfree about refunds still pending after a while. */
-  async reconcilePendingRefunds(now = new Date()): Promise<{ checked: number; settled: number }> {
+  /**
+   * Asks Cashfree about refunds still pending after a while.
+   *
+   * Each refund is asked about on its own: one Cashfree error is reported in
+   * `failures` and tried again next run. The oldest refund is asked first, so
+   * one that always fails would otherwise hold up every refund behind it.
+   */
+  async reconcilePendingRefunds(
+    now = new Date(),
+  ): Promise<{ checked: number; failures: ReconcileFailure[]; settled: number }> {
     const config = readCashfreeConfig();
-    if (!config) return { checked: 0, settled: 0 };
+    if (!config) return { checked: 0, failures: [], settled: 0 };
 
     const pending = await this.repository.listPending(
       new Date(now.getTime() - RECONCILE_AFTER_MS),
       RECONCILE_BATCH,
     );
     let settled = 0;
+    const failures: ReconcileFailure[] = [];
     for (const { gatewayOrderId, refundId } of pending) {
-      if (gatewayOrderId && (await this.reconcile(config, gatewayOrderId, refundId))) settled += 1;
+      if (!gatewayOrderId) continue;
+      try {
+        if (await this.reconcile(config, gatewayOrderId, refundId)) settled += 1;
+      } catch (error) {
+        failures.push({ error, id: refundId });
+      }
     }
-    return { checked: pending.length, settled };
+    return { checked: pending.length, failures, settled };
   }
 
   private async reconcile(config: CashfreeConfig, gatewayOrderId: string, refundId: string) {

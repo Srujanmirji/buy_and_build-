@@ -305,7 +305,7 @@ test('the reconciler settles a pending refund from Cashfree, and fails one it ne
 
   const result = await service.reconcilePendingRefunds();
 
-  assert.deepEqual(result, { checked: 2, settled: 2 });
+  assert.deepEqual(result, { checked: 2, failures: [], settled: 2 });
   assert.deepEqual(
     (await rows()).map((r) => r.status),
     ['succeeded', 'failed'],
