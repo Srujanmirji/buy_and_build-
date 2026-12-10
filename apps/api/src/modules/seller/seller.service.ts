@@ -1,4 +1,5 @@
 import type { OrdersService } from '../orders/orders.service.js';
+import type { PayoutsService } from '../payouts/payouts.service.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import { sellerApplicationReviewed } from '../notifications/review-messages.js';
 import {
@@ -120,6 +121,8 @@ export class SellerService {
     private readonly notifications?: Pick<NotificationsService, 'record'>,
     /** Orders are the orders module's; this only asks it for one seller's. */
     private readonly orderBook?: Pick<OrdersService, 'listForSeller'>,
+    /** Payouts are the payouts module's; this only asks it for one seller's statement. */
+    private readonly earnings?: Pick<PayoutsService, 'statement'>,
   ) {}
 
   async mine(userId: string) {
@@ -523,6 +526,18 @@ export class SellerService {
     if (!this.orderBook) throw new Error('SellerService was built without the orders service.');
 
     return this.orderBook.listForSeller(seller.id, query);
+  }
+
+  /**
+   * What this seller is owed and what has been paid. The seller id comes from
+   * the session, so a seller cannot ask for anybody else's statement, and a
+   * suspended seller is refused like everywhere else here (decision C9).
+   */
+  async statement(userId: string, query: Record<string, unknown>) {
+    const seller = await this.requireSeller(userId);
+    if (!this.earnings) throw new Error('SellerService was built without the payouts service.');
+
+    return this.earnings.statement(seller.id, query);
   }
 
   /**

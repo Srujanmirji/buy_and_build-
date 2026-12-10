@@ -2271,6 +2271,59 @@ export const zSetGstRequest = z.object({
 });
 
 /**
+ * All amounts are integer paise, worked out as on the admin balances screen (`SellerBalance`).
+ */
+export const zSellerStatementSummary = z.object({
+    awaitingDeliveryPaise: z.int().register(z.globalRegistry, {
+        description: 'Paid for, not yet delivered. The clock has not started.'
+    }),
+    heldPaise: z.int().register(z.globalRegistry, {
+        description: 'Delivered, still inside the damage window.'
+    }),
+    releasablePaise: z.int().register(z.globalRegistry, {
+        description: 'The window has closed. This may be sent.'
+    }),
+    paidOutPaise: z.int().register(z.globalRegistry, {
+        description: 'Already sent, as a positive number.'
+    }),
+    adjustmentPaise: z.int().register(z.globalRegistry, {
+        description: 'Corrections made by hand. Either sign.'
+    }),
+    owedNowPaise: z.int().register(z.globalRegistry, {
+        description: 'Payable right now — releasable, less paid out, plus corrections.'
+    })
+}).register(z.globalRegistry, {
+    description: 'All amounts are integer paise, worked out as on the admin balances screen (`SellerBalance`).'
+});
+
+/**
+ * One row of the seller's ledger. Amounts are signed integer paise from the seller's side.
+ */
+export const zSellerStatementEntry = z.object({
+    id: z.uuid(),
+    entryType: z.string().register(z.globalRegistry, {
+        description: 'sale, refund, payout or adjustment today. Not a closed set: more kinds (tax withheld, for example) will be added, and a client must show one it does not know rather than fail.'
+    }),
+    amountPaise: z.int(),
+    grossPaise: z.int().nullable(),
+    commissionPaise: z.int().nullable(),
+    orderCode: z.string().nullable(),
+    note: z.string(),
+    createdAt: z.iso.datetime()
+}).register(z.globalRegistry, {
+    description: 'One row of the seller\'s ledger. Amounts are signed integer paise from the seller\'s side.'
+});
+
+export const zSellerStatement = z.object({
+    summary: zSellerStatementSummary,
+    nextReleaseAt: z.iso.datetime().nullable(),
+    items: z.array(zSellerStatementEntry),
+    total: z.int().gte(0),
+    page: z.int().gte(1),
+    limit: z.int().gte(1)
+});
+
+/**
  * How many of this seller's orders are in each state, whatever the filter.
  */
 export const zSellerOrderCounts = z.object({
@@ -4555,6 +4608,16 @@ export const zListSellerOrdersQuery = z.object({
  * One page of this seller's orders.
  */
 export const zListSellerOrdersResponse = zSellerOrderPage;
+
+export const zGetSellerStatementQuery = z.object({
+    page: z.int().gte(1).optional().default(1),
+    limit: z.int().gte(1).lte(100).optional().default(20)
+});
+
+/**
+ * The summary and one page of ledger entries.
+ */
+export const zGetSellerStatementResponse = zSellerStatement;
 
 /**
  * Active categories, in the order the admin chose.

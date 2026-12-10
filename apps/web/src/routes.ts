@@ -102,6 +102,7 @@ export default [
       // anybody without an approved application.
       route('seller/materials', 'features/seller/routes/SellerMaterialsPage.tsx'),
       route('seller/orders', 'features/seller/routes/SellerOrdersPage.tsx'),
+      route('seller/earnings', 'features/seller/routes/SellerEarningsPage.tsx'),
     ]),
 
     // Operations staff only. Kept in its own layout so the console's code
