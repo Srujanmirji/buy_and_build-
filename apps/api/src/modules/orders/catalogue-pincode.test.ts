@@ -31,12 +31,17 @@ await client.exec(`
     ('a0000000-0000-0000-0000-000000000002','+919845000012','Bangalore Seller'),
     ('a0000000-0000-0000-0000-000000000003','+919845000013','Suspended Seller'),
     ('a0000000-0000-0000-0000-000000000004','+919845000014','Rateless Seller');
+  -- An admin disabled his account. His seller row still says active, because
+  -- disabling a login is not the same act as suspending a seller.
+  INSERT INTO identity.users (id, phone, full_name, disabled_at) VALUES
+    ('a0000000-0000-0000-0000-000000000005','+919845000015','Disabled Seller',now());
 
   INSERT INTO identity.seller_applications (id, user_id, reference_number, status, submitted_at) VALUES
     ('b0000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000001','REF-1','approved',now()),
     ('b0000000-0000-0000-0000-000000000002','a0000000-0000-0000-0000-000000000002','REF-2','approved',now()),
     ('b0000000-0000-0000-0000-000000000003','a0000000-0000-0000-0000-000000000003','REF-3','approved',now()),
-    ('b0000000-0000-0000-0000-000000000004','a0000000-0000-0000-0000-000000000004','REF-4','approved',now());
+    ('b0000000-0000-0000-0000-000000000004','a0000000-0000-0000-0000-000000000004','REF-4','approved',now()),
+    ('b0000000-0000-0000-0000-000000000005','a0000000-0000-0000-0000-000000000005','REF-5','approved',now());
 
   INSERT INTO identity.sellers
     (id, user_id, application_id, business_name, status, commission_bp) VALUES
@@ -45,13 +50,15 @@ await client.exec(`
     ('c0000000-0000-0000-0000-000000000003','a0000000-0000-0000-0000-000000000003','b0000000-0000-0000-0000-000000000003','Suspended Traders','suspended',250),
     -- Approved, delivering to Dharwad, priced — and nobody has said what the
     -- platform keeps from him, so he cannot be ordered from.
-    ('c0000000-0000-0000-0000-000000000004','a0000000-0000-0000-0000-000000000004','b0000000-0000-0000-0000-000000000004','Rateless Traders','active',NULL);
+    ('c0000000-0000-0000-0000-000000000004','a0000000-0000-0000-0000-000000000004','b0000000-0000-0000-0000-000000000004','Rateless Traders','active',NULL),
+    ('c0000000-0000-0000-0000-000000000005','a0000000-0000-0000-0000-000000000005','b0000000-0000-0000-0000-000000000005','Disabled Traders','active',250);
 
   INSERT INTO identity.seller_pincodes (seller_id, pincode) VALUES
     ('c0000000-0000-0000-0000-000000000001','580001'),
     ('c0000000-0000-0000-0000-000000000002','560001'),
     ('c0000000-0000-0000-0000-000000000003','580001'),
-    ('c0000000-0000-0000-0000-000000000004','580001');
+    ('c0000000-0000-0000-0000-000000000004','580001'),
+    ('c0000000-0000-0000-0000-000000000005','580001');
 
   -- Brands are a list now, and products reference it. Seed them first or the
   -- foreign key refuses every product below.
@@ -71,6 +78,9 @@ await client.exec(`
     ('d0000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000002', 39000),
     ('d0000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000003', 30000),
     ('d0000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000004', 31000);
+
+  INSERT INTO catalogue.offers (id, sku_id, seller_id, price_paise) VALUES
+    ('e0000000-0000-0000-0000-000000000005','d0000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000005', 29000);
 `);
 
 // PGlite and node-postgres are different drivers behind the same Drizzle API.
@@ -93,6 +103,20 @@ test('a suspended seller is off every shelf at once', async () => {
   // He registered 580001 and undercuts everybody at ₹300. Suspension is only
   // worth anything if it takes his offers down with him.
   assert.ok(!(await sellersVisibleFrom('580001')).includes('Suspended Traders'));
+});
+
+test('a seller whose account an admin disabled is off every shelf too', async () => {
+  // Active seller row, a commission rate, delivers to 580001 and the cheapest
+  // cement there at ₹290. Disabling his login has to take his offers down,
+  // or a seller an admin has thrown off the platform keeps taking orders.
+  assert.ok(!(await sellersVisibleFrom('580001')).includes('Disabled Traders'));
+});
+
+test('a disabled seller cannot be ordered from, even by an offer id kept in a basket', async () => {
+  assert.deepEqual(await repository.findOffersForPricing(['e0000000-0000-0000-0000-000000000005']), []);
+  assert.equal(await repository.findSellerTerms('c0000000-0000-0000-0000-000000000005', '580001'), null);
+  // The active seller beside him still can, so the rule is about him.
+  assert.notEqual(await repository.findSellerTerms('c0000000-0000-0000-0000-000000000001', '580001'), null);
 });
 
 test('a pincode nobody serves is not an error, it is a short shelf', async () => {
