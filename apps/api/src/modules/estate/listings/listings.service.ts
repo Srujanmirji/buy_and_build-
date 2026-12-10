@@ -115,6 +115,16 @@ export function toPublicListing(row: PublicRow): PublicListing {
     superBuiltUpAreaSqft: row.superBuiltUpAreaSqft,
     propertySubtype: row.propertySubtype,
     locatedIn: (row.locatedIn ?? undefined) as PublicListing['locatedIn'],
+    // Absent rather than null, as with locatedIn: the contract's enums are not nullable.
+    transactionType: (row.transactionType ?? undefined) as PublicListing['transactionType'],
+    rentMode: (row.rentMode ?? undefined) as PublicListing['rentMode'],
+    occupancy: (row.occupancy ?? undefined) as PublicListing['occupancy'],
+    areaUnit: (row.areaUnit ?? undefined) as PublicListing['areaUnit'],
+    subLocality: row.subLocality,
+    landmark: row.landmark,
+    towerName: row.towerName,
+    projectName: row.projectName,
+    directions: row.directions,
     isAllInclusivePrice: row.isAllInclusivePrice,
     isTaxExcluded: row.isTaxExcluded,
     bookingAmountPaise: row.bookingAmountPaise,
@@ -188,6 +198,9 @@ interface ListingShape {
   propertySubtype?: string | null;
   locatedIn?: string | null;
   ownershipType?: string | null;
+  transactionType?: string | null;
+  rentMode?: string | null;
+  occupancy?: string | null;
 }
 
 /** The narrower kinds each property type may name; types not listed take none. */
@@ -218,6 +231,12 @@ function assertCoherent(listing: ListingShape): void {
   }
   if (listing.locatedIn != null && listing.propertyType !== undefined && listing.propertyType !== 'commercial_shop') {
     throw new BadRequestError('INVALID_LOCATED_IN', 'Only a shop or showroom says where it is located');
+  }
+  if (listing.transactionType != null && listing.purpose !== 'sale') {
+    throw new BadRequestError('TRANSACTION_FOR_SALE_ONLY', 'New or resale is only asked of a property for sale');
+  }
+  if ((listing.rentMode != null || listing.occupancy != null) && listing.purpose !== 'rent') {
+    throw new BadRequestError('RENT_TERMS_FOR_RENT_ONLY', 'Rent or lease, whole or shared, is only asked of a rental');
   }
   // A sale needs a price and a rental needs a rent; the database enforces this
   // too, but a 400 here reads better than a constraint violation.
@@ -425,6 +444,9 @@ export class EstateService {
       propertySubtype: patch.propertySubtype ?? current.propertySubtype,
       locatedIn: patch.locatedIn ?? current.locatedIn,
       ownershipType: patch.ownershipType,
+      transactionType: patch.transactionType ?? current.transactionType,
+      rentMode: patch.rentMode ?? current.rentMode,
+      occupancy: patch.occupancy ?? current.occupancy,
     });
 
     const updated = await this.repository.updateOwned(listingId, userId, patch);

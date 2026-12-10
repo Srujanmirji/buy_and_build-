@@ -15,7 +15,7 @@ export type RouteParams = Record<string, string | string[] | undefined>;
 const ALL_TYPES: readonly PropertyType[] = [
   'apartment', 'villa', 'plot', 'commercial_office', 'commercial_shop', 'warehouse', 'industrial',
   'agricultural', 'builder_floor', 'serviced_apartment', 'farmhouse', 'other_residential',
-  'hospitality', 'other_commercial', 'pg',
+  'hospitality', 'other_commercial', 'pg', 'independent_house', 'duplex', 'penthouse',
 ];
 const BEDROOMS = ['0', '1', '2', '3', '4'];
 const FURNISHINGS: readonly Furnishing[] = ['unfurnished', 'semi_furnished', 'fully_furnished'];

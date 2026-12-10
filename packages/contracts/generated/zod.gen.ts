@@ -156,7 +156,10 @@ export const zProjectConfiguration = z.object({
         'other_residential',
         'hospitality',
         'other_commercial',
-        'pg'
+        'pg',
+        'independent_house',
+        'duplex',
+        'penthouse'
     ]),
     bedrooms: z.int().gte(0).lte(20).nullish(),
     carpetAreaSqft: z.int().gte(1).nullish(),
@@ -870,7 +873,10 @@ export const zSubmitListingRequest = z.object({
         'other_residential',
         'hospitality',
         'other_commercial',
-        'pg'
+        'pg',
+        'independent_house',
+        'duplex',
+        'penthouse'
     ]),
     localityPublic: z.string().min(1).max(160),
     city: z.string().min(1).max(120),
@@ -903,6 +909,48 @@ export const zSubmitListingRequest = z.object({
         'other'
     ]).register(z.globalRegistry, {
         description: 'Where a shop or showroom sits.'
+    }).optional(),
+    transactionType: z.enum(['new', 'resale']).register(z.globalRegistry, {
+        description: 'Sale only. A new property from the builder, or a resale.'
+    }).optional(),
+    rentMode: z.enum(['rent', 'lease']).register(z.globalRegistry, {
+        description: 'Rent only. A monthly rental or a lease.'
+    }).optional(),
+    occupancy: z.enum(['whole', 'sharing']).register(z.globalRegistry, {
+        description: 'Rent only. The whole home, or a share of it.'
+    }).optional(),
+    areaUnit: z.enum([
+        'sqft',
+        'sqyd',
+        'sqm',
+        'acre',
+        'hectare',
+        'cents',
+        'marla',
+        'bigha'
+    ]).register(z.globalRegistry, {
+        description: 'The unit the poster gave the area in, for display. Areas are still sent and stored in sq ft.'
+    }).optional(),
+    subLocality: z.string().max(160).register(z.globalRegistry, {
+        description: 'The neighbourhood inside the locality. Public.'
+    }).optional(),
+    landmark: z.string().max(160).register(z.globalRegistry, {
+        description: 'A nearby landmark. Public.'
+    }).optional(),
+    towerName: z.string().max(80).register(z.globalRegistry, {
+        description: 'Tower or block in a society. Public.'
+    }).optional(),
+    projectName: z.string().max(160).register(z.globalRegistry, {
+        description: 'The society or project name. Public.'
+    }).optional(),
+    directions: z.string().max(500).register(z.globalRegistry, {
+        description: 'How to reach the property. Public.'
+    }).optional(),
+    unitNoPrivate: z.string().max(40).register(z.globalRegistry, {
+        description: 'Flat'
+    }).optional(),
+    exactAddressPrivate: z.string().max(300).register(z.globalRegistry, {
+        description: 'The full written address. Never shown to the public.'
     }).optional(),
     pgFor: z.enum([
         'men',
@@ -1029,7 +1077,10 @@ export const zUpdateListingRequest = z.object({
         'other_residential',
         'hospitality',
         'other_commercial',
-        'pg'
+        'pg',
+        'independent_house',
+        'duplex',
+        'penthouse'
     ]).optional(),
     localityPublic: z.string().min(1).max(160).optional(),
     city: z.string().min(1).max(120).optional(),
@@ -1057,6 +1108,48 @@ export const zUpdateListingRequest = z.object({
         'other'
     ]).register(z.globalRegistry, {
         description: 'Where a shop or showroom sits.'
+    }).optional(),
+    transactionType: z.enum(['new', 'resale']).register(z.globalRegistry, {
+        description: 'Sale only. A new property from the builder, or a resale.'
+    }).optional(),
+    rentMode: z.enum(['rent', 'lease']).register(z.globalRegistry, {
+        description: 'Rent only. A monthly rental or a lease.'
+    }).optional(),
+    occupancy: z.enum(['whole', 'sharing']).register(z.globalRegistry, {
+        description: 'Rent only. The whole home, or a share of it.'
+    }).optional(),
+    areaUnit: z.enum([
+        'sqft',
+        'sqyd',
+        'sqm',
+        'acre',
+        'hectare',
+        'cents',
+        'marla',
+        'bigha'
+    ]).register(z.globalRegistry, {
+        description: 'The unit the poster gave the area in, for display. Areas are still sent and stored in sq ft.'
+    }).optional(),
+    subLocality: z.string().max(160).register(z.globalRegistry, {
+        description: 'The neighbourhood inside the locality. Public.'
+    }).optional(),
+    landmark: z.string().max(160).register(z.globalRegistry, {
+        description: 'A nearby landmark. Public.'
+    }).optional(),
+    towerName: z.string().max(80).register(z.globalRegistry, {
+        description: 'Tower or block in a society. Public.'
+    }).optional(),
+    projectName: z.string().max(160).register(z.globalRegistry, {
+        description: 'The society or project name. Public.'
+    }).optional(),
+    directions: z.string().max(500).register(z.globalRegistry, {
+        description: 'How to reach the property. Public.'
+    }).optional(),
+    unitNoPrivate: z.string().max(40).register(z.globalRegistry, {
+        description: 'Flat'
+    }).optional(),
+    exactAddressPrivate: z.string().max(300).register(z.globalRegistry, {
+        description: 'The full written address. Never shown to the public.'
     }).optional(),
     pgFor: z.enum([
         'men',
@@ -1221,7 +1314,10 @@ export const zPublicListing = z.object({
         'other_residential',
         'hospitality',
         'other_commercial',
-        'pg'
+        'pg',
+        'independent_house',
+        'duplex',
+        'penthouse'
     ]),
     localityPublic: z.string(),
     city: z.string(),
@@ -1246,6 +1342,26 @@ export const zPublicListing = z.object({
     ]).register(z.globalRegistry, {
         description: 'Where a shop or showroom sits.'
     }).optional(),
+    transactionType: z.enum(['new', 'resale']).optional(),
+    rentMode: z.enum(['rent', 'lease']).optional(),
+    occupancy: z.enum(['whole', 'sharing']).optional(),
+    areaUnit: z.enum([
+        'sqft',
+        'sqyd',
+        'sqm',
+        'acre',
+        'hectare',
+        'cents',
+        'marla',
+        'bigha'
+    ]).register(z.globalRegistry, {
+        description: 'The unit the poster gave the area in. Areas are in sq ft; convert for display.'
+    }).optional(),
+    subLocality: z.string().nullish(),
+    landmark: z.string().nullish(),
+    towerName: z.string().nullish(),
+    projectName: z.string().nullish(),
+    directions: z.string().nullish(),
     pgFor: z.enum([
         'men',
         'women',

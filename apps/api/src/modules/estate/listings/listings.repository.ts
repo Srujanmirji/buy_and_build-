@@ -79,6 +79,8 @@ export interface ListingSearch {
   sort?: 'recent' | 'price_low_high' | 'price_high_low';
 }
 
+export type AreaUnit = 'sqft' | 'sqyd' | 'sqm' | 'acre' | 'hectare' | 'cents' | 'marla' | 'bigha';
+
 /** What a poster may say about a property beyond the basics. All optional. */
 export interface ListingDetails {
   amenities?: string[];
@@ -101,6 +103,18 @@ export interface ListingDetails {
   superBuiltUpAreaSqft?: number;
   propertySubtype?: string;
   locatedIn?: string;
+  transactionType?: 'new' | 'resale';
+  rentMode?: 'rent' | 'lease';
+  occupancy?: 'whole' | 'sharing';
+  areaUnit?: AreaUnit;
+  subLocality?: string;
+  landmark?: string;
+  towerName?: string;
+  projectName?: string;
+  directions?: string;
+  /** Private: the owner's own records, never shown to the public. */
+  unitNoPrivate?: string;
+  exactAddressPrivate?: string;
   isAllInclusivePrice?: boolean;
   isTaxExcluded?: boolean;
   bookingAmountPaise?: number;
@@ -251,6 +265,16 @@ export const SELECT_PUBLIC = {
   superBuiltUpAreaSqft: listings.superBuiltUpAreaSqft,
   propertySubtype: listings.propertySubtype,
   locatedIn: listings.locatedIn,
+  transactionType: listings.transactionType,
+  rentMode: listings.rentMode,
+  occupancy: listings.occupancy,
+  areaUnit: listings.areaUnit,
+  // Street-level place only; the flat number and written address stay private.
+  subLocality: listings.subLocality,
+  landmark: listings.landmark,
+  towerName: listings.towerName,
+  projectName: listings.projectName,
+  directions: listings.directions,
   isAllInclusivePrice: listings.isAllInclusivePrice,
   isTaxExcluded: listings.isTaxExcluded,
   bookingAmountPaise: listings.bookingAmountPaise,
@@ -397,6 +421,17 @@ export class EstateRepository {
           superBuiltUpAreaSqft: input.superBuiltUpAreaSqft,
           propertySubtype: input.propertySubtype,
           locatedIn: input.locatedIn,
+          transactionType: input.transactionType,
+          rentMode: input.rentMode,
+          occupancy: input.occupancy,
+          areaUnit: input.areaUnit,
+          subLocality: input.subLocality,
+          landmark: input.landmark,
+          towerName: input.towerName,
+          projectName: input.projectName,
+          directions: input.directions,
+          unitNoPrivate: input.unitNoPrivate,
+          exactAddressPrivate: input.exactAddressPrivate,
           isAllInclusivePrice: input.isAllInclusivePrice,
           isTaxExcluded: input.isTaxExcluded,
           bookingAmountPaise: input.bookingAmountPaise,
@@ -1008,6 +1043,9 @@ export class EstateRepository {
         superBuiltUpAreaSqft: listings.superBuiltUpAreaSqft,
         propertySubtype: listings.propertySubtype,
         locatedIn: listings.locatedIn,
+        transactionType: listings.transactionType,
+        rentMode: listings.rentMode,
+        occupancy: listings.occupancy,
         isAllInclusivePrice: listings.isAllInclusivePrice,
         isTaxExcluded: listings.isTaxExcluded,
         bookingAmountPaise: listings.bookingAmountPaise,
@@ -1061,6 +1099,17 @@ export class EstateRepository {
         superBuiltUpAreaSqft: patch.superBuiltUpAreaSqft,
         propertySubtype: patch.propertySubtype,
         locatedIn: patch.locatedIn,
+        transactionType: patch.transactionType,
+        rentMode: patch.rentMode,
+        occupancy: patch.occupancy,
+        areaUnit: patch.areaUnit,
+        subLocality: patch.subLocality,
+        landmark: patch.landmark,
+        towerName: patch.towerName,
+        projectName: patch.projectName,
+        directions: patch.directions,
+        unitNoPrivate: patch.unitNoPrivate,
+        exactAddressPrivate: patch.exactAddressPrivate,
         isAllInclusivePrice: patch.isAllInclusivePrice,
         isTaxExcluded: patch.isTaxExcluded,
         bookingAmountPaise: patch.bookingAmountPaise,

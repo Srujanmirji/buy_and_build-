@@ -6495,7 +6495,7 @@ components:
       properties:
         propertyType:
           type: string
-          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial, pg]
+          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial, pg, independent_house, duplex, penthouse]
         bedrooms: { type: integer, minimum: 0, maximum: 20, nullable: true }
         carpetAreaSqft: { type: integer, minimum: 1, nullable: true }
         builtUpAreaSqft: { type: integer, minimum: 1, nullable: true }
@@ -7239,6 +7239,9 @@ components:
             - hospitality
             - other_commercial
             - pg
+            - independent_house
+            - duplex
+            - penthouse
         localityPublic:
           type: string
           minLength: 1
@@ -7287,6 +7290,29 @@ components:
           type: string
           enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
           description: Where a shop or showroom sits.
+        transactionType:
+          type: string
+          enum: [new, resale]
+          description: Sale only. A new property from the builder, or a resale.
+        rentMode:
+          type: string
+          enum: [rent, lease]
+          description: Rent only. A monthly rental or a lease.
+        occupancy:
+          type: string
+          enum: [whole, sharing]
+          description: Rent only. The whole home, or a share of it.
+        areaUnit:
+          type: string
+          enum: [sqft, sqyd, sqm, acre, hectare, cents, marla, bigha]
+          description: The unit the poster gave the area in, for display. Areas are still sent and stored in sq ft.
+        subLocality: { type: string, maxLength: 160, description: The neighbourhood inside the locality. Public. }
+        landmark: { type: string, maxLength: 160, description: A nearby landmark. Public. }
+        towerName: { type: string, maxLength: 80, description: Tower or block in a society. Public. }
+        projectName: { type: string, maxLength: 160, description: The society or project name. Public. }
+        directions: { type: string, maxLength: 500, description: How to reach the property. Public. }
+        unitNoPrivate: { type: string, maxLength: 40, description: Flat, house or shop number. Never shown to the public. }
+        exactAddressPrivate: { type: string, maxLength: 300, description: The full written address. Never shown to the public. }
         pgFor:
           type: string
           enum: [men, women, anyone]
@@ -7480,6 +7506,9 @@ components:
             - hospitality
             - other_commercial
             - pg
+            - independent_house
+            - duplex
+            - penthouse
         localityPublic: { type: string, minLength: 1, maxLength: 160 }
         city: { type: string, minLength: 1, maxLength: 120 }
         state: { type: string, minLength: 1, maxLength: 120 }
@@ -7507,6 +7536,29 @@ components:
           type: string
           enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
           description: Where a shop or showroom sits.
+        transactionType:
+          type: string
+          enum: [new, resale]
+          description: Sale only. A new property from the builder, or a resale.
+        rentMode:
+          type: string
+          enum: [rent, lease]
+          description: Rent only. A monthly rental or a lease.
+        occupancy:
+          type: string
+          enum: [whole, sharing]
+          description: Rent only. The whole home, or a share of it.
+        areaUnit:
+          type: string
+          enum: [sqft, sqyd, sqm, acre, hectare, cents, marla, bigha]
+          description: The unit the poster gave the area in, for display. Areas are still sent and stored in sq ft.
+        subLocality: { type: string, maxLength: 160, description: The neighbourhood inside the locality. Public. }
+        landmark: { type: string, maxLength: 160, description: A nearby landmark. Public. }
+        towerName: { type: string, maxLength: 80, description: Tower or block in a society. Public. }
+        projectName: { type: string, maxLength: 160, description: The society or project name. Public. }
+        directions: { type: string, maxLength: 500, description: How to reach the property. Public. }
+        unitNoPrivate: { type: string, maxLength: 40, description: Flat, house or shop number. Never shown to the public. }
+        exactAddressPrivate: { type: string, maxLength: 300, description: The full written address. Never shown to the public. }
         pgFor:
           type: string
           enum: [men, women, anyone]
@@ -8009,7 +8061,7 @@ components:
         purpose: { type: string, enum: [sale, rent] }
         propertyType:
           type: string
-          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial, pg]
+          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial, pg, independent_house, duplex, penthouse]
         localityPublic: { type: string }
         city: { type: string }
         state: { type: string }
@@ -8038,6 +8090,18 @@ components:
           enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
           nullable: true
           description: Where a shop or showroom sits.
+        transactionType: { type: string, enum: [new, resale] }
+        rentMode: { type: string, enum: [rent, lease] }
+        occupancy: { type: string, enum: [whole, sharing] }
+        areaUnit:
+          type: string
+          enum: [sqft, sqyd, sqm, acre, hectare, cents, marla, bigha]
+          description: The unit the poster gave the area in. Areas are in sq ft; convert for display.
+        subLocality: { type: string, nullable: true }
+        landmark: { type: string, nullable: true }
+        towerName: { type: string, nullable: true }
+        projectName: { type: string, nullable: true }
+        directions: { type: string, nullable: true }
         pgFor:
           type: string
           enum: [men, women, anyone]

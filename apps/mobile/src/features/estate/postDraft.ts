@@ -80,7 +80,7 @@ export const POST_TYPES: readonly { id: PropertyType; label: string }[] = [
 
 /** Homes have rooms and furnishing; a plot, shop or warehouse does not. */
 export function isHome(type: PropertyType): boolean {
-  return ['apartment', 'villa', 'builder_floor', 'serviced_apartment', 'farmhouse', 'other_residential'].includes(type);
+  return ['apartment', 'villa', 'independent_house', 'duplex', 'penthouse', 'builder_floor', 'serviced_apartment', 'farmhouse', 'other_residential'].includes(type);
 }
 
 /** What stops this step from continuing, in plain words; null when it can. */

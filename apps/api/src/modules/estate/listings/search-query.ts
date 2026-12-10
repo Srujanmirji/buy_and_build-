@@ -46,7 +46,7 @@ export function parseSearchQuery(query: Record<string, string | undefined>): Lis
       'apartment', 'villa', 'plot', 'commercial_office',
       'commercial_shop', 'warehouse', 'industrial', 'agricultural',
       'builder_floor', 'serviced_apartment', 'farmhouse', 'other_residential',
-      'hospitality', 'other_commercial', 'pg',
+      'hospitality', 'other_commercial', 'pg', 'independent_house', 'duplex', 'penthouse',
     ] as const),
     sort: asEnum(query.sort, ['recent', 'price_low_high', 'price_high_low'] as const),
     minPricePaise: asPaise(query.minPricePaise),

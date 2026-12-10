@@ -64,6 +64,9 @@ export const propertyType = estateSchema.enum('property_type', [
   'hospitality',
   'other_commercial',
   'pg',
+  'independent_house',
+  'duplex',
+  'penthouse',
 ]);
 
 export const furnishing = estateSchema.enum('furnishing', [
@@ -100,6 +103,14 @@ export const listings = estateSchema.table(
     state: text('state').notNull(),
     pincode: text('pincode').references(() => pincodes.pincode),
     landmark: text('landmark'),
+    /** The neighbourhood inside the locality, e.g. "Shirur Park" in Vidyanagar. Public. */
+    subLocality: text('sub_locality'),
+    /** Tower or block name in a society. Public; the flat number is not. */
+    towerName: text('tower_name'),
+    /** How to reach the property, in the poster's words. Public. */
+    directions: text('directions'),
+    /** Flat, house or shop number. Private, like the written address. */
+    unitNoPrivate: text('unit_no_private'),
     latitude: doublePrecision('latitude'),
     longitude: doublePrecision('longitude'),
     propertyType: propertyType('property_type').notNull(),
@@ -113,6 +124,17 @@ export const listings = estateSchema.table(
     propertySubtype: text('property_subtype'),
     /** Where a shop sits, e.g. "mall" or "high_street". */
     locatedIn: text('located_in'),
+    /** Sale only: a new property from the builder, or a resale. */
+    transactionType: text('transaction_type'),
+    /** Rent only: a monthly rental or a lease. */
+    rentMode: text('rent_mode'),
+    /** Rent only: the whole home, or a share of it. */
+    occupancy: text('occupancy'),
+    /**
+     * The unit the poster gave the area in, so it reads back the same way.
+     * Areas are still stored in sq ft, which search and sorting use; this is display only.
+     */
+    areaUnit: text('area_unit'),
     isAllInclusivePrice: boolean('is_all_inclusive_price'),
     isTaxExcluded: boolean('is_tax_excluded'),
     bookingAmountPaise: bigint('booking_amount_paise', { mode: 'number' }),
@@ -211,6 +233,17 @@ export const listings = estateSchema.table(
         else ${table.pgFor} is null and jsonb_array_length(${table.pgRoomOptions}) = 0 end`,
     ),
     check('listings_water_supply_check', sql`${table.waterSupply} in ('corporation', 'borewell', 'both')`),
+    check('listings_transaction_type_check', sql`${table.transactionType} in ('new', 'resale')`),
+    check('listings_rent_mode_check', sql`${table.rentMode} in ('rent', 'lease')`),
+    check('listings_occupancy_check', sql`${table.occupancy} in ('whole', 'sharing')`),
+    check(
+      'listings_area_unit_check',
+      sql`${table.areaUnit} in ('sqft', 'sqyd', 'sqm', 'acre', 'hectare', 'cents', 'marla', 'bigha')`,
+    ),
+    check('listings_sub_locality_check', sql`char_length(${table.subLocality}) <= 160`),
+    check('listings_tower_name_check', sql`char_length(${table.towerName}) <= 80`),
+    check('listings_directions_check', sql`char_length(${table.directions}) <= 500`),
+    check('listings_unit_no_private_check', sql`char_length(${table.unitNoPrivate}) <= 40`),
     check('listings_lock_in_check', sql`${table.lockInMonths} between 0 and 60`),
     check('listings_notice_check', sql`${table.noticeMonths} between 0 and 12`),
     check('listings_furnishing_items_check', sql`jsonb_typeof(${table.furnishingItems}) = 'object'`),

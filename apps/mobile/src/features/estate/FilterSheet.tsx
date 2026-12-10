@@ -35,8 +35,8 @@ const PG_FOR: readonly { id: PgFor; label: string }[] = [
 
 /** The types each deal offers to narrow by; PGs have none. */
 const DEAL_TYPES: Record<ListingDeal, readonly PropertyType[]> = {
-  buy: ['apartment', 'villa', 'builder_floor', ...PLOT_TYPES, 'farmhouse'],
-  rent: ['apartment', 'villa', 'builder_floor', 'serviced_apartment'],
+  buy: ['apartment', 'villa', 'independent_house', 'duplex', 'penthouse', 'builder_floor', ...PLOT_TYPES, 'farmhouse'],
+  rent: ['apartment', 'villa', 'independent_house', 'duplex', 'penthouse', 'builder_floor', 'serviced_apartment'],
   pg: [],
   commercial: COMMERCIAL_TYPES,
 };
