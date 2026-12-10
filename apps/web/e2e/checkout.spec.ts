@@ -8,7 +8,9 @@ test('a product added from its page is ordered for cash on delivery', async ({ p
   await page.goto('/materials/CEM-E2E');
   await page.getByRole('button', { name: 'Add to Order' }).click();
   await page.goto('/checkout');
-  await expect(page.locator('#qty-CEM-E2E')).toHaveValue('1');
+  // By label: the cart has a line per seller's offer, so the field is keyed by
+  // offer rather than by product code.
+  await expect(page.getByLabel('Quantity for OPC 53 Grade Cement')).toHaveValue('1');
 
   await page.getByLabel('Name on site').fill('Asha Buyer');
   await page.getByLabel('Mobile number').fill('9800000401');

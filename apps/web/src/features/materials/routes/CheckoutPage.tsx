@@ -326,31 +326,37 @@ export function CheckoutPage() {
           <h1 className="font-heading font-black text-2xl sm:text-3xl text-on-surface mt-4">
             Order placed
           </h1>
-          <p className="text-on-surface-variant text-sm mt-3 leading-relaxed">
-            {placedOrders.length === 1
-              ? 'Your order reference is'
-              : `Your basket was split into ${placedOrders.length} orders, one per seller. Each is delivered separately. Quote its reference when contacting support.`}
-          </p>
-          <ul className="mt-3 space-y-1.5 text-sm" data-testid="placed-orders">
-            {placedOrders.map((order) => (
-              <li key={order.orderCode} className="text-on-surface-variant">
-                <strong className="text-on-surface font-mono">{order.orderCode}</strong>
-                {placedOrders.length > 1 && <> · {order.sellerName}</>}
-                {placedOrders.length > 1 && (
-                  <>
-                    {' · '}
+          {placedOrders.length === 1 ? (
+            <p className="text-on-surface-variant text-sm mt-3 leading-relaxed">
+              Your order reference is{' '}
+              <strong className="text-on-surface font-mono">{placedOrders[0].orderCode}</strong>.
+              Quote it when contacting support about this delivery.
+            </p>
+          ) : (
+            <p className="text-on-surface-variant text-sm mt-3 leading-relaxed">
+              Your basket was split into {placedOrders.length} orders, one per seller. Each is
+              delivered separately. Quote its reference when contacting support.
+            </p>
+          )}
+          {placedOrders.length > 1 && (
+            <ul className="mt-3 space-y-1.5 text-sm" data-testid="placed-orders">
+              {placedOrders.map((order) => (
+                <li key={order.orderCode} className="text-on-surface-variant">
+                  <strong className="text-on-surface font-mono">{order.orderCode}</strong>
+                  {' · '}
+                  {order.sellerName}
+                  {' · '}
+                  {
                     {
-                      {
-                        paid: 'Paid',
-                        checking: 'Confirming payment',
-                        unpaid: 'Pay on delivery',
-                      }[paymentOf(order.orderCode)]
-                    }
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
+                      paid: 'Paid',
+                      checking: 'Confirming payment',
+                      unpaid: 'Pay on delivery',
+                    }[paymentOf(order.orderCode)]
+                  }
+                </li>
+              ))}
+            </ul>
+          )}
 
           <Card padding="none" className="p-5 mt-6 text-left">
             <p className="text-xs font-bold text-on-surface">Delivering to</p>
