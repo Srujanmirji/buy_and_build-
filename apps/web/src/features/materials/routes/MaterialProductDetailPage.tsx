@@ -578,7 +578,10 @@ export function MaterialProductDetailPage() {
             <h2 className="font-heading text-xl font-extrabold text-brand-ink">Delivery &amp; Returns</h2>
             <dl className="mt-4 space-y-4 text-sm">
               {[
-                ['Delivery', 'By the seller, to your site. The fee is shown at checkout.'],
+                [
+                  'Delivery',
+                  "By the seller, to your site, at the seller's rate for your pincode. It is added when you place the order.",
+                ],
                 ['Delivery area', `Sellers who deliver to ${place.pincode}`],
                 ['Problems', 'Damaged or wrong items: contact support from your order.'],
               ].map(([label, value]) => (
