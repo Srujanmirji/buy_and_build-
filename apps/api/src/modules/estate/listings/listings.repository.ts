@@ -1309,7 +1309,8 @@ export class EstateRepository {
    * photos and video do the same, in addPhoto and finishVideo). The
    * referral award is paid at most once per listing, so this cannot pay twice.
    */
-  async updateOwned(listingId: string, userId: string, patch: ListingEdit) {
+  /** `clear` names details to blank, such as the old kind's after the type changes. */
+  async updateOwned(listingId: string, userId: string, patch: ListingEdit, clear: ReadonlyArray<keyof ListingDetails> = []) {
     const paise = (value: number | undefined) =>
       value === undefined ? undefined : BigInt(value);
 
@@ -1458,6 +1459,7 @@ export class EstateRepository {
         pgRoomOptions: patch.pgRoomOptions,
         reviewedAt: null,
         updatedAt: new Date(),
+        ...Object.fromEntries(clear.map((key) => [key, sql`default`])),
       })
       .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
       .returning(SELECT_LISTING);

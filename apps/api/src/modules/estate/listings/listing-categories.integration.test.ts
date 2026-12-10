@@ -239,3 +239,35 @@ test('an owner can correct the new details later', async () => {
   assert.equal(shown.pgTotalBeds, 12);
   assert.deepEqual(shown.commonAreas, ['dining_hall']);
 });
+
+test('an edit is held to the listing\'s stored purpose and type', async () => {
+  const { owner, estate, sale, rental } = await setup();
+  const office = await rental({ propertyType: 'commercial_office', seatsMin: 10 });
+  const flat = await sale({ propertyType: 'apartment', bedrooms: 2 });
+
+  await assert.rejects(estate.update(office.id, owner, { isPreLeased: true } as never), {
+    code: 'SALE_TERMS_FOR_SALE_ONLY',
+  });
+  await assert.rejects(estate.update(flat.id, owner, { seatsMin: 10 } as never), { code: 'COMMERCIAL_DETAILS_ONLY' });
+  await estate.update(office.id, owner, { leaseDurationYears: 5 } as never);
+});
+
+test('retyping a listing clears the details its old kind had', async () => {
+  const { owner, estate, rental } = await setup();
+  const listing = await rental({
+    propertyType: 'commercial_office',
+    seatsMin: 20,
+    hasFireNoc: true,
+    idealFor: ['bank'],
+    leaseDurationYears: 3,
+  });
+
+  await estate.update(listing.id, owner, { propertyType: 'apartment', bedrooms: 2 } as never);
+
+  const shown = await estate.findPublic(listing.listingCode);
+  assert.equal(shown.propertyType, 'apartment');
+  assert.equal(shown.seatsMin ?? null, null);
+  assert.equal(shown.hasFireNoc ?? null, null);
+  assert.deepEqual(shown.idealFor ?? [], []);
+  assert.equal(shown.leaseDurationYears, 3, 'rent terms belong to the purpose, which did not change');
+});

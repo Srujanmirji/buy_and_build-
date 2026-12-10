@@ -23,7 +23,7 @@ import type { ReferralService } from '../../referral/referral.service.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import { AUDIO_EXTENSION_FOR as VOICE_OVER_TYPES, type StorageService } from '../../../platform/storage/storage.service.js';
 import type { PgRoomOption } from '../estate.schema.js';
-import type { EstateRepository, ListingStatus, TenantKind } from './listings.repository.js';
+import type { EstateRepository, ListingDetails, ListingStatus, TenantKind } from './listings.repository.js';
 
 type Repository = Pick<
   EstateRepository,
@@ -390,7 +390,6 @@ function given(value: unknown): boolean {
 /**
  * Refuses details that belong to another kind of property or purpose. On an
  * edit only the patch is checked, against the type the listing ends up with.
- * shortcut: changing the type leaves the old kind's details stored; clear them when the form allows retyping.
  */
 function assertKindDetails(
   fields: Readonly<Record<string, unknown>>,
@@ -420,6 +419,17 @@ function assertKindDetails(
   if (typeof roi === 'number' && (roi < 0 || roi > 2000)) {
     throw new BadRequestError('ROI_OUT_OF_RANGE', 'Expected return is between 0 and 20% a year');
   }
+}
+
+/** The details a listing of this kind does not own: cleared when an edit changes its type or occupancy. */
+function staleKindDetails(kind: { propertyType?: string | null; occupancy?: string | null }): Array<keyof ListingDetails> {
+  const type = kind.propertyType ?? '';
+  return [
+    ...(COMMERCIAL_TYPES.has(type) ? [] : COMMERCIAL_ONLY),
+    ...(LAND_TYPES.has(type) ? [] : PLOT_ONLY),
+    ...(type === 'pg' ? [] : PG_ONLY),
+    ...(kind.occupancy === 'flatmates' ? [] : FLATMATES_ONLY),
+  ];
 }
 
 type PgShape = {
@@ -614,13 +624,16 @@ export class EstateService {
       noBrokerResponses: patch.noBrokerResponses ?? current.noBrokerResponses,
     });
 
-    assertKindDetails(patch, {
+    const kind = {
       purpose: current.purpose,
       propertyType: patch.propertyType ?? current.propertyType,
       occupancy: patch.occupancy ?? current.occupancy,
-    });
+    };
+    assertKindDetails(patch, kind);
+    const retyped = kind.propertyType !== current.propertyType || kind.occupancy !== current.occupancy;
+    const stale = retyped ? staleKindDetails(kind) : [];
 
-    const updated = await this.repository.updateOwned(listingId, userId, patch);
+    const updated = await this.repository.updateOwned(listingId, userId, patch, stale);
     if (!updated) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
 
     return toListing(updated);
