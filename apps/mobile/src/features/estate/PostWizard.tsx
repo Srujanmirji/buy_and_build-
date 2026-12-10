@@ -87,7 +87,8 @@ export function PostWizard() {
           missing += 1;
         }
       }
-      router.replace(`/sell/posted?code=${listing.listingCode}${missing ? `&missing=${missing}` : ''}`);
+      const waiting = listing.status === 'pending_review' ? '&waiting=1' : '';
+      router.replace(`/sell/posted?code=${listing.listingCode}${missing ? `&missing=${missing}` : ''}${waiting}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not post your listing.');
     } finally {
@@ -253,7 +254,9 @@ export function PostWizard() {
               hint="Optional. If an agent brought you here, their code earns them a commission once the listing passes review."
             />
             <Text style={[textStyles.footnote, { color: c.muted }]}>
-              Free to post. It goes live straight away; we review every listing and tell you if anything needs changing.
+              {draft.relationship === 'owner'
+                ? 'Free to post. It goes live straight away; we review every listing and tell you if anything needs changing.'
+                : 'Free to post. Listings from agents and builders go live once our team approves them.'}
             </Text>
           </>
         ) : null}

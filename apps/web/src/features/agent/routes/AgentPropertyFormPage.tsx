@@ -159,7 +159,8 @@ export function AgentPropertyFormPage() {
       // agent a stale copy of something already live.
       deleteDraft(listing.id);
       setIsSubmitting(false);
-      navigate(`/agent/listings?published=${encodeURIComponent(published.listingCode)}`);
+      const waiting = published.status === 'pending_review' ? '&waiting=1' : '';
+      navigate(`/agent/listings?published=${encodeURIComponent(published.listingCode)}${waiting}`);
     } catch (err: unknown) {
       setIsSubmitting(false);
       setError(err instanceof Error ? err.message : 'Could not publish your listing.');
