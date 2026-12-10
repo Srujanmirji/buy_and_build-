@@ -43,6 +43,8 @@ interface RequestOptions {
   /** Skip the token — used by sign-in itself, which does not have one yet. */
   anonymous?: boolean;
   fallbackError?: string;
+  /** Extra request headers, such as an order's Idempotency-Key. */
+  headers?: Record<string, string>;
 }
 
 export async function apiRequest<T>(
@@ -50,10 +52,15 @@ export async function apiRequest<T>(
   parse: (json: unknown) => T,
   options: RequestOptions = {},
 ): Promise<T> {
-  const { method = 'GET', body, anonymous = false, fallbackError = 'Something went wrong.' } =
-    options;
+  const {
+    method = 'GET',
+    body,
+    anonymous = false,
+    fallbackError = 'Something went wrong.',
+    headers: extraHeaders = {},
+  } = options;
 
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { ...extraHeaders, Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
   if (!anonymous) {

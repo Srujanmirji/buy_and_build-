@@ -30,6 +30,62 @@ describe('service type filter', () => {
     ).toEqual(['AUTOMOBILE/VEHICLE SERVICES', 'BOOK TICKETS']);
     expect(expertFilters[0]?.niches[0]?.options).toHaveLength(18);
   });
+  it('lists the 31 construction contractors from the updated Sheet1, keeping saved categories', () => {
+    const niche = providerFilters[0]?.niches.find(({ heading }) => heading === 'CONSTRUCTION CONTRACTORS');
+    const options = niche?.options ?? [];
+    expect(options.map(({ label }) => label)).toEqual([
+      'ALL OPTION',
+      'ELECTRICAL CONTRACTORS',
+      'PLUMBING CONTRACTORS',
+      'CARPENTRY CONTRACTORS',
+      'FLOORING & TILING CONTRACTORS',
+      'FURNITURE CONTRACTORS',
+      'INTERIOR DECORATION CONTRACTORS',
+      'PAINTING CONTRACTORS',
+      'GROUTING & WATERPROOFING CONTRACTORS',
+      'LABOUR CONTRACTORS',
+      'ALUMINIUM PARTITION & WINDOW CONTRACTORS',
+      'ROOFING & ROOF SHEETING CONTRACTORS',
+      'POP & FALSE CEILING CONTRACTORS',
+      'DEMOLITION CONTRACTORS',
+      'BOREWELL & DRILLING CONTRACTORS',
+      'MODULAR KITCHEN CONTRACTORS',
+      'CARPET, CURTAIN & MATTING CONTRACTORS',
+      'SOLAR ENERGY CONTRACTORS',
+      'ANTI-TERMITE CONTRACTORS',
+      'PASSAGE PAVING CONTRACTORS',
+      'COMPOUND WALL & FENCING CONTRACTORS',
+      'BUILDING & CONSTRUCTION CONTRACTORS',
+      'CIVIL CONTRACTORS',
+      'DRAINAGE CONTRACTORS',
+      'ELEVATOR CONTRACTORS',
+      'FABRICATION & WELDING CONTRACTORS',
+      'FIRE FIGHTING CONTRACTORS',
+      'GARDEN CONTRACTORS',
+      'PIPELINE CONTRACTORS',
+      'ROAD CONSTRUCTION CONTRACTORS',
+      'SWIMMING POOL CONSTRUCTION CONTRACTORS',
+      'WALLPAPER CONTRACTORS',
+    ]);
+    // Renamed rows keep the id and category they were saved and shared under.
+    const byLabel = (label: string) => options.find((option) => option.label === label);
+    expect(byLabel('PASSAGE PAVING CONTRACTORS')).toMatchObject({
+      id: 'construction_contractors:20',
+      terms: ['passage_pavour_contractors'],
+    });
+    expect(byLabel('COMPOUND WALL & FENCING CONTRACTORS')?.terms).toEqual([
+      'wall_compound_and_fencing_contractor',
+    ]);
+    expect(byLabel('BOREWELL & DRILLING CONTRACTORS')?.terms).toEqual(['borewell_contractors']);
+    expect(byLabel('CARPET, CURTAIN & MATTING CONTRACTORS')?.terms).toEqual([
+      'curtain_and_matting_contractors',
+    ]);
+    expect(byLabel('BUILDING & CONSTRUCTION CONTRACTORS')).toMatchObject({
+      id: 'construction_contractors:22',
+      terms: ['contractors'],
+    });
+  });
+
   it('expands ALL OPTION within its niche and preserves existing category links', () => {
     const params = new URLSearchParams({
       category: 'electricians',

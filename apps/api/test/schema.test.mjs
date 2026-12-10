@@ -536,7 +536,7 @@ await check('the Sheet1 category and also_categories migrations change nothing w
       WHERE conname = 'providers_also_categories_check'`)).rows,
   });
   const before = await shape();
-  for (const tag of ['0055_sheet1_service_categories', '0056_provider_also_categories']) {
+  for (const tag of ['0055_sheet1_service_categories', '0056_provider_also_categories', '0070_sheet1_construction_contractors']) {
     const sql = readFileSync(join(migrationsFolder, `${tag}.sql`), 'utf8');
     for (const statement of sql.split('--> statement-breakpoint')) await db.exec(statement);
   }

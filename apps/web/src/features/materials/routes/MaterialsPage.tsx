@@ -246,7 +246,7 @@ export function MaterialsPage() {
     // found an existing line, so the plus and minus buttons did nothing.
     const existing = cart.find((i) => i.sku.offerId === sku.offerId);
     if (existing) {
-      setQuantity(sku.offerId, existing.quantity + delta);
+      setQuantity(sku, existing.quantity + delta);
       return;
     }
     if (delta > 0) storeAddToCart(sku, Math.max(sku.minOrderQty || 1, delta));

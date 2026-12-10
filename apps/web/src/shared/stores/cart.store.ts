@@ -68,8 +68,16 @@ export function addToCart(sku: BuyableSKU, quantity = sku.minOrderQty || 1): Car
   return next;
 }
 
+/**
+ * A line is found by its seller's offer. Callers hand over the line (or the
+ * offer) itself rather than an id string: a product id is a string too, and
+ * passing one here silently changed nothing, because several sellers' offers
+ * share one product.
+ */
+type OfferRef = { offerId: string };
+
 /** Setting a quantity at or below zero removes the line. */
-export function setQuantity(offerId: string, quantity: number): CartItem[] {
+export function setQuantity({ offerId }: OfferRef, quantity: number): CartItem[] {
   const next =
     quantity <= 0
       ? getCart().filter((i) => i.sku.offerId !== offerId)
@@ -78,7 +86,7 @@ export function setQuantity(offerId: string, quantity: number): CartItem[] {
   return next;
 }
 
-export function removeFromCart(offerId: string): CartItem[] {
+export function removeFromCart({ offerId }: OfferRef): CartItem[] {
   const next = getCart().filter((i) => i.sku.offerId !== offerId);
   write(next);
   return next;

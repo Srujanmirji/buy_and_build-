@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { CheckoutPage } from '../routes/CheckoutPage';
@@ -137,6 +137,99 @@ describe('Checkout', () => {
                  name: 'Asian Paints Primer', brand: 'Asian Paints', pricePaise: 90000, unit: 'can', minOrderQty: 1 }, quantity: 2 },
       ]));
     }
+
+    const savedQuantities = () =>
+      Object.fromEntries(
+        (JSON.parse(localStorage.getItem('buybuild_cart_v1') ?? '[]') as { sku: { offerId: string }; quantity: number }[])
+          .map((l) => [l.sku.offerId, l.quantity]),
+      );
+
+    it('changes the quantity of the line it sits on', async () => {
+      const user = userEvent.setup();
+      const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+      vi.mocked(fetchCatalogue).mockResolvedValue([STEEL, PAINT] as never);
+      seedTwoSellers();
+      render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+
+      const paint = await screen.findByLabelText('Quantity for Asian Paints Primer');
+      await user.tripleClick(paint);
+      await user.keyboard('3');
+
+      expect(savedQuantities()).toEqual({ 'offer-cement': 5, 'offer-paint': 3 });
+    });
+
+    it('keeps the line while its quantity box is cleared to type a new number', async () => {
+      // Clearing the box read as a quantity of 0, which the cart treats as
+      // remove: the line vanished mid-edit.
+      const user = userEvent.setup();
+      const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+      vi.mocked(fetchCatalogue).mockResolvedValue([STEEL, PAINT] as never);
+      seedTwoSellers();
+      render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+
+      const paint = await screen.findByLabelText('Quantity for Asian Paints Primer');
+      await user.clear(paint);
+
+      expect(savedQuantities()).toEqual({ 'offer-cement': 5, 'offer-paint': 2 });
+      // And the new number replaces the old one. A box that snapped back to 2
+      // when cleared turned a typed 12 into 212.
+      expect(paint).toHaveValue(null);
+      await user.type(paint, '12');
+      expect(paint).toHaveValue(12);
+      expect(savedQuantities()).toEqual({ 'offer-cement': 5, 'offer-paint': 12 });
+    });
+
+    it('leaving the box with a number it cannot order shows the line\'s quantity again', async () => {
+      const user = userEvent.setup();
+      const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+      vi.mocked(fetchCatalogue).mockResolvedValue([STEEL, PAINT] as never);
+      seedTwoSellers();
+      render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+
+      const paint = await screen.findByLabelText('Quantity for Asian Paints Primer');
+      // One past the order API's 10,000 a line, typed: on the way it is 1, 10,
+      // 100 and 1000, each a number the cart would take. None of them is what
+      // the buyer asked for, so the quantity from before the edit comes back.
+      await user.tripleClick(paint);
+      await user.keyboard('10001');
+      await user.tab();
+
+      expect(paint).toHaveValue(2);
+      expect(savedQuantities()).toEqual({ 'offer-cement': 5, 'offer-paint': 2 });
+
+      // Likewise a box left empty.
+      await user.clear(paint);
+      await user.tab();
+      expect(paint).toHaveValue(2);
+      expect(savedQuantities()).toEqual({ 'offer-cement': 5, 'offer-paint': 2 });
+    });
+
+    it('shows a quantity changed elsewhere, such as in the cart drawer', async () => {
+      const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+      const { setQuantity } = await import('../../../shared/stores/cart.store');
+      vi.mocked(fetchCatalogue).mockResolvedValue([STEEL, PAINT] as never);
+      seedTwoSellers();
+      render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+
+      const paint = await screen.findByLabelText('Quantity for Asian Paints Primer');
+      act(() => {
+        setQuantity({ offerId: 'offer-paint' }, 7);
+      });
+
+      expect(paint).toHaveValue(7);
+    });
+
+    it('Remove takes out only the line it sits on', async () => {
+      const user = userEvent.setup();
+      const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+      vi.mocked(fetchCatalogue).mockResolvedValue([STEEL, PAINT] as never);
+      seedTwoSellers();
+      render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+
+      await user.click(await screen.findByRole('button', { name: 'Remove Asian Paints Primer' }));
+
+      expect(savedQuantities()).toEqual({ 'offer-cement': 5 });
+    });
 
     it('groups the items by seller and says they are delivered separately', async () => {
       const { fetchCatalogue } = await import('../../../shared/api/orders.api');
