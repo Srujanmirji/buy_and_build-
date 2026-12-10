@@ -2227,15 +2227,15 @@ export const zAdminSeller = z.object({
 });
 
 /**
- * One order as the driver carrying it sees it.
+ * One order as a driver sees it. On a job nobody has taken yet the buyer's name, phone and address are null; they are filled in once this driver takes it.
  */
 export const zDeliveryJob = z.object({
     orderCode: z.string(),
     status: z.string(),
     sellerName: z.string().nullish(),
-    deliveryName: z.string(),
-    deliveryPhone: z.string(),
-    deliveryAddress: z.string(),
+    deliveryName: z.string().nullable(),
+    deliveryPhone: z.string().nullable(),
+    deliveryAddress: z.string().nullable(),
     deliveryPincode: z.string(),
     deliverySlot: z.string().optional(),
     totalPaise: z.int().optional(),
@@ -2243,7 +2243,7 @@ export const zDeliveryJob = z.object({
     dispatchedAt: z.iso.datetime().nullish(),
     deliveredAt: z.iso.datetime().nullish()
 }).register(z.globalRegistry, {
-    description: 'One order as the driver carrying it sees it.'
+    description: 'One order as a driver sees it. On a job nobody has taken yet the buyer\'s name, phone and address are null; they are filled in once this driver takes it.'
 });
 
 export const zCategory = z.object({

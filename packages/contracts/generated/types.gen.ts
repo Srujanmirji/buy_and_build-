@@ -2074,7 +2074,7 @@ export type AdminSeller = {
 };
 
 /**
- * One order as the driver carrying it sees it.
+ * One order as a driver sees it. On a job nobody has taken yet the buyer's name, phone and address are null; they are filled in once this driver takes it.
  */
 export type DeliveryJob = {
     orderCode: string;
@@ -2083,9 +2083,9 @@ export type DeliveryJob = {
      * Where to collect. Null is the platform's own stock.
      */
     sellerName?: string | null;
-    deliveryName: string;
-    deliveryPhone: string;
-    deliveryAddress: string;
+    deliveryName: string | null;
+    deliveryPhone: string | null;
+    deliveryAddress: string | null;
     deliveryPincode: string;
     deliverySlot?: string;
     totalPaise?: number;
