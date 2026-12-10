@@ -45,8 +45,8 @@ interface Viewer {
  *
  * Only the account that posted a listing can change its photos. Listings go
  * live as soon as they are posted (see EstateRepository.create), so a photo
- * added to a live listing is public at once — the moderation queue sees it
- * with the rest of the listing.
+ * added to a live listing is public at once. Adding one puts an already
+ * reviewed listing back in the moderation queue (EstateRepository.addPhoto).
  */
 export class ListingPhotosService {
   constructor(
