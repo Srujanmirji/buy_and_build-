@@ -101,6 +101,7 @@ export default [
       // The page is a seller's own shop, and the endpoints behind it refuse
       // anybody without an approved application.
       route('seller/materials', 'features/seller/routes/SellerMaterialsPage.tsx'),
+      route('seller/orders', 'features/seller/routes/SellerOrdersPage.tsx'),
     ]),
 
     // Operations staff only. Kept in its own layout so the console's code

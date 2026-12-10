@@ -2060,6 +2060,69 @@ export type SetGstRequest = {
 };
 
 /**
+ * One page of the orders placed with a seller.
+ */
+export type SellerOrderPage = {
+    items: Array<SellerOrder>;
+    /**
+     * Matching this filter, not every order overall.
+     */
+    total: number;
+    page: number;
+    limit: number;
+    counts: SellerOrderCounts;
+};
+
+/**
+ * How many of this seller's orders are in each state, whatever the filter.
+ */
+export type SellerOrderCounts = {
+    placed: number;
+    confirmed: number;
+    dispatched: number;
+    delivered: number;
+    cancelled: number;
+};
+
+/**
+ * An order as its seller sees it: what to pack, where it is going by pincode, and what he keeps. No buyer name, phone or address.
+ */
+export type SellerOrder = {
+    orderCode: string;
+    status: 'placed' | 'confirmed' | 'dispatched' | 'delivered' | 'cancelled';
+    paymentStatus: 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded';
+    placedAt: string;
+    paidAt: string | null;
+    dispatchedAt: string | null;
+    deliveredAt: string | null;
+    deliveryPincode: string;
+    deliverySlot: string;
+    items: Array<SellerOrderItem>;
+    subtotalPaise: number;
+    gstPaise: number;
+    deliveryPaise: number;
+    totalPaise: number;
+    /**
+     * The platform's cut, summed from the rate snapshotted on each line.
+     */
+    commissionPaise: number;
+    /**
+     * The total less the commission: the same figure the payout ledger records when the order is paid.
+     */
+    sellerSharePaise: number;
+};
+
+export type SellerOrderItem = {
+    skuCode: string;
+    name: string;
+    unit: string;
+    quantity: number;
+    unitPricePaise: number;
+    lineSubtotalPaise: number;
+    lineGstPaise: number;
+};
+
+/**
  * One page of products a seller may price. Paged on the server because the catalogue went from twelve products to six hundred in one import, and a seller scrolling for his three is a seller who lists nothing.
  */
 export type SellerProductPage = {
@@ -6602,6 +6665,46 @@ export type SaveSellerOfferResponses = {
 };
 
 export type SaveSellerOfferResponse = SaveSellerOfferResponses[keyof SaveSellerOfferResponses];
+
+export type ListSellerOrdersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Only orders in this state. Omit for all of them.
+         */
+        status?: 'placed' | 'confirmed' | 'dispatched' | 'delivered' | 'cancelled';
+        page?: number;
+        limit?: number;
+    };
+    url: '/v1/seller/orders';
+};
+
+export type ListSellerOrdersErrors = {
+    /**
+     * A status, page or limit that is not one of the allowed values.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListSellerOrdersError = ListSellerOrdersErrors[keyof ListSellerOrdersErrors];
+
+export type ListSellerOrdersResponses = {
+    /**
+     * One page of this seller's orders.
+     */
+    200: SellerOrderPage;
+};
+
+export type ListSellerOrdersResponse = ListSellerOrdersResponses[keyof ListSellerOrdersResponses];
 
 export type ListCategoriesData = {
     body?: never;

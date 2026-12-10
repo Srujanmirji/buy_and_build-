@@ -289,7 +289,13 @@ estateRouter.use(
 );
 
 const geoRepository = new GeoRepository(database);
-const sellerService = new SellerService(new SellerRepository(database), storage, notificationsService);
+const ordersService = new OrdersService(new OrdersRepository(database), geoRepository, notificationsService);
+const sellerService = new SellerService(
+  new SellerRepository(database),
+  storage,
+  notificationsService,
+  ordersService,
+);
 const supportService = new SupportService(new SupportRepository(database), notificationsService);
 const premiumService = new PremiumService(new PremiumRepository(database));
 
@@ -299,7 +305,6 @@ const catalogueService = new CatalogueService(new CatalogueRepository(database))
 // admin console reads and sets it. One source, so they cannot disagree.
 const payoutsRepository = new PayoutsRepository(database);
 
-const ordersService = new OrdersService(new OrdersRepository(database), geoRepository, notificationsService);
 const refundsService = new RefundsService(new RefundsRepository(database));
 const ordersRouter = createOrdersRouter(
   ordersService,

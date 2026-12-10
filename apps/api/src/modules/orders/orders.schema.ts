@@ -175,6 +175,8 @@ export const orders = ordersSchema.table(
     ),
     check('orders_delivery_phone_check', sql`${table.deliveryPhone} ~ '^[6-9][0-9]{9}$'`),
     index('orders_by_user_idx').on(table.userId, table.placedAt.desc()),
+    // A seller's order list, newest first.
+    index('orders_by_seller_idx').on(table.sellerId, table.placedAt.desc()),
     uniqueIndex('orders_one_order_per_attempt_idx')
       .on(table.userId, table.idempotencyKey)
       .where(sql`${table.idempotencyKey} is not null`),

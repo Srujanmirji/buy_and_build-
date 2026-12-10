@@ -2214,6 +2214,84 @@ export const zSetGstRequest = z.object({
 });
 
 /**
+ * How many of this seller's orders are in each state, whatever the filter.
+ */
+export const zSellerOrderCounts = z.object({
+    placed: z.int(),
+    confirmed: z.int(),
+    dispatched: z.int(),
+    delivered: z.int(),
+    cancelled: z.int()
+}).register(z.globalRegistry, {
+    description: 'How many of this seller\'s orders are in each state, whatever the filter.'
+});
+
+export const zSellerOrderItem = z.object({
+    skuCode: z.string(),
+    name: z.string(),
+    unit: z.string(),
+    quantity: z.int(),
+    unitPricePaise: z.int(),
+    lineSubtotalPaise: z.int(),
+    lineGstPaise: z.int()
+});
+
+/**
+ * An order as its seller sees it: what to pack, where it is going by pincode, and what he keeps. No buyer name, phone or address.
+ */
+export const zSellerOrder = z.object({
+    orderCode: z.string(),
+    status: z.enum([
+        'placed',
+        'confirmed',
+        'dispatched',
+        'delivered',
+        'cancelled'
+    ]),
+    paymentStatus: z.enum([
+        'unpaid',
+        'pending',
+        'paid',
+        'failed',
+        'refunded'
+    ]),
+    placedAt: z.iso.datetime(),
+    paidAt: z.iso.datetime().nullable(),
+    dispatchedAt: z.iso.datetime().nullable(),
+    deliveredAt: z.iso.datetime().nullable(),
+    deliveryPincode: z.string(),
+    deliverySlot: z.string(),
+    items: z.array(zSellerOrderItem),
+    subtotalPaise: z.int(),
+    gstPaise: z.int(),
+    deliveryPaise: z.int(),
+    totalPaise: z.int(),
+    commissionPaise: z.int().register(z.globalRegistry, {
+        description: 'The platform\'s cut, summed from the rate snapshotted on each line.'
+    }),
+    sellerSharePaise: z.int().register(z.globalRegistry, {
+        description: 'The total less the commission: the same figure the payout ledger records when the order is paid.'
+    })
+}).register(z.globalRegistry, {
+    description: 'An order as its seller sees it: what to pack, where it is going by pincode, and what he keeps. No buyer name, phone or address.'
+});
+
+/**
+ * One page of the orders placed with a seller.
+ */
+export const zSellerOrderPage = z.object({
+    items: z.array(zSellerOrder),
+    total: z.int().register(z.globalRegistry, {
+        description: 'Matching this filter, not every order overall.'
+    }),
+    page: z.int(),
+    limit: z.int(),
+    counts: zSellerOrderCounts
+}).register(z.globalRegistry, {
+    description: 'One page of the orders placed with a seller.'
+});
+
+/**
  * A product, and what this seller already charges for it.
  */
 export const zSellerProduct = z.object({
@@ -4354,6 +4432,25 @@ export const zSaveSellerOfferResponse = z.object({
 }).register(z.globalRegistry, {
     description: 'The offer, added or changed.'
 });
+
+export const zListSellerOrdersQuery = z.object({
+    status: z.enum([
+        'placed',
+        'confirmed',
+        'dispatched',
+        'delivered',
+        'cancelled'
+    ]).register(z.globalRegistry, {
+        description: 'Only orders in this state. Omit for all of them.'
+    }).optional(),
+    page: z.int().gte(1).optional().default(1),
+    limit: z.int().gte(1).lte(100).optional().default(20)
+});
+
+/**
+ * One page of this seller's orders.
+ */
+export const zListSellerOrdersResponse = zSellerOrderPage;
 
 /**
  * Active categories, in the order the admin chose.

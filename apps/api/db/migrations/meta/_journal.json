@@ -484,6 +484,13 @@
       "when": 1796877728652,
       "tag": "0068_catalogue_more_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796884645664,
+      "tag": "0069_orders_by_seller_index",
+      "breakpoints": true
     }
   ]
 }
