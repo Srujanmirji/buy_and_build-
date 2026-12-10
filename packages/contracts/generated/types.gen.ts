@@ -130,7 +130,7 @@ export type BuilderPage = {
 };
 
 export type ProjectConfiguration = {
-    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse';
     bedrooms?: number | null;
     carpetAreaSqft?: number | null;
     builtUpAreaSqft?: number | null;
@@ -519,7 +519,7 @@ export type SubmitListingRequest = {
     title: string;
     description?: string;
     purpose: 'sale' | 'rent';
-    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse';
     localityPublic: string;
     city: string;
     state: string;
@@ -549,6 +549,102 @@ export type SubmitListingRequest = {
      * Where a shop or showroom sits.
      */
     locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
+    /**
+     * Sale only. A new property from the builder, or a resale.
+     */
+    transactionType?: 'new' | 'resale';
+    /**
+     * Rent only. A monthly rental or a lease.
+     */
+    rentMode?: 'rent' | 'lease';
+    /**
+     * Rent only. The whole home, or a share of it.
+     */
+    occupancy?: 'whole' | 'sharing';
+    /**
+     * The unit the poster gave the area in, for display. Areas are still sent and stored in sq ft.
+     */
+    areaUnit?: 'sqft' | 'sqyd' | 'sqm' | 'acre' | 'hectare' | 'cents' | 'marla' | 'bigha';
+    /**
+     * The neighbourhood inside the locality. Public.
+     */
+    subLocality?: string;
+    /**
+     * A nearby landmark. Public.
+     */
+    landmark?: string;
+    /**
+     * Tower or block in a society. Public.
+     */
+    towerName?: string;
+    /**
+     * The society or project name. Public.
+     */
+    projectName?: string;
+    /**
+     * How to reach the property. Public.
+     */
+    directions?: string;
+    /**
+     * Flat
+     */
+    unitNoPrivate?: string;
+    /**
+     * The full written address. Never shown to the public.
+     */
+    exactAddressPrivate?: string;
+    /**
+     * Each bedroom's size in whole feet.
+     */
+    bedroomSizes?: Array<{
+        lengthFt: number;
+        breadthFt: number;
+    }>;
+    flooring?: Array<'vitrified_tiles' | 'ceramic_tiles' | 'mosaic' | 'marble' | 'italian_marble' | 'granite' | 'wooden' | 'cement' | 'concrete' | 'polished_concrete' | 'other'>;
+    otherRooms?: Array<'pooja' | 'study' | 'servant' | 'store'>;
+    overlooking?: Array<'pool' | 'park' | 'club' | 'main_road' | 'other'>;
+    /**
+     * Sale only.
+     */
+    priceIncludes?: Array<'plc' | 'car_parking' | 'club_membership'>;
+    /**
+     * Rent only. Charges included in the rent.
+     */
+    utilitiesIncluded?: Array<'electricity' | 'water'>;
+    /**
+     * Rent only.
+     */
+    rentOffers?: Array<'free_rental_agreement' | 'free_police_verification' | 'zero_brokerage' | 'fifteen_days_rent_off' | 'one_month_rent_off' | 'one_month_deposit' | 'deposit_10_percent_off' | 'deposit_30_percent_off' | 'free_deep_cleaning' | 'free_painting'>;
+    kitchenType?: 'modular' | 'semi_modular' | 'regular';
+    currentCondition?: 'vacant' | 'rented' | 'own_business' | 'new';
+    priceDisplay?: 'fixed' | 'negotiable' | 'onwards' | 'call_for_price';
+    maintenancePeriod?: 'monthly' | 'quarterly' | 'half_yearly' | 'yearly' | 'one_time';
+    /**
+     * Rent only.
+     */
+    parkingCharges?: 'included' | 'separate';
+    /**
+     * Rent only.
+     */
+    paintingCharges?: 'none' | 'as_per_cost' | 'one_month' | 'custom';
+    coveredParking?: number;
+    openParking?: number;
+    /**
+     * Agents and builders only. Brokerage in basis points of the price (100 = 1%).
+     */
+    brokerageBp?: number;
+    membershipChargePaise?: number;
+    /**
+     * Sale only. What the property could rent for a month.
+     */
+    expectedRentalPaise?: number;
+    isUnderLoan?: boolean;
+    hasSimilarUnits?: boolean;
+    isDepositNegotiable?: boolean;
+    /**
+     * Owners only. Keep brokers from contacting the owner. Not shown publicly.
+     */
+    noBrokerResponses?: boolean;
     /**
      * Who a PG takes. Required on a PG, absent on anything else.
      */
@@ -684,7 +780,7 @@ export type Listing = {
 export type UpdateListingRequest = {
     title?: string;
     description?: string;
-    propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
+    propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse';
     localityPublic?: string;
     city?: string;
     state?: string;
@@ -710,6 +806,102 @@ export type UpdateListingRequest = {
      * Where a shop or showroom sits.
      */
     locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
+    /**
+     * Sale only. A new property from the builder, or a resale.
+     */
+    transactionType?: 'new' | 'resale';
+    /**
+     * Rent only. A monthly rental or a lease.
+     */
+    rentMode?: 'rent' | 'lease';
+    /**
+     * Rent only. The whole home, or a share of it.
+     */
+    occupancy?: 'whole' | 'sharing';
+    /**
+     * The unit the poster gave the area in, for display. Areas are still sent and stored in sq ft.
+     */
+    areaUnit?: 'sqft' | 'sqyd' | 'sqm' | 'acre' | 'hectare' | 'cents' | 'marla' | 'bigha';
+    /**
+     * The neighbourhood inside the locality. Public.
+     */
+    subLocality?: string;
+    /**
+     * A nearby landmark. Public.
+     */
+    landmark?: string;
+    /**
+     * Tower or block in a society. Public.
+     */
+    towerName?: string;
+    /**
+     * The society or project name. Public.
+     */
+    projectName?: string;
+    /**
+     * How to reach the property. Public.
+     */
+    directions?: string;
+    /**
+     * Flat
+     */
+    unitNoPrivate?: string;
+    /**
+     * The full written address. Never shown to the public.
+     */
+    exactAddressPrivate?: string;
+    /**
+     * Each bedroom's size in whole feet.
+     */
+    bedroomSizes?: Array<{
+        lengthFt: number;
+        breadthFt: number;
+    }>;
+    flooring?: Array<'vitrified_tiles' | 'ceramic_tiles' | 'mosaic' | 'marble' | 'italian_marble' | 'granite' | 'wooden' | 'cement' | 'concrete' | 'polished_concrete' | 'other'>;
+    otherRooms?: Array<'pooja' | 'study' | 'servant' | 'store'>;
+    overlooking?: Array<'pool' | 'park' | 'club' | 'main_road' | 'other'>;
+    /**
+     * Sale only.
+     */
+    priceIncludes?: Array<'plc' | 'car_parking' | 'club_membership'>;
+    /**
+     * Rent only. Charges included in the rent.
+     */
+    utilitiesIncluded?: Array<'electricity' | 'water'>;
+    /**
+     * Rent only.
+     */
+    rentOffers?: Array<'free_rental_agreement' | 'free_police_verification' | 'zero_brokerage' | 'fifteen_days_rent_off' | 'one_month_rent_off' | 'one_month_deposit' | 'deposit_10_percent_off' | 'deposit_30_percent_off' | 'free_deep_cleaning' | 'free_painting'>;
+    kitchenType?: 'modular' | 'semi_modular' | 'regular';
+    currentCondition?: 'vacant' | 'rented' | 'own_business' | 'new';
+    priceDisplay?: 'fixed' | 'negotiable' | 'onwards' | 'call_for_price';
+    maintenancePeriod?: 'monthly' | 'quarterly' | 'half_yearly' | 'yearly' | 'one_time';
+    /**
+     * Rent only.
+     */
+    parkingCharges?: 'included' | 'separate';
+    /**
+     * Rent only.
+     */
+    paintingCharges?: 'none' | 'as_per_cost' | 'one_month' | 'custom';
+    coveredParking?: number;
+    openParking?: number;
+    /**
+     * Agents and builders only. Brokerage in basis points of the price (100 = 1%).
+     */
+    brokerageBp?: number;
+    membershipChargePaise?: number;
+    /**
+     * Sale only. What the property could rent for a month.
+     */
+    expectedRentalPaise?: number;
+    isUnderLoan?: boolean;
+    hasSimilarUnits?: boolean;
+    isDepositNegotiable?: boolean;
+    /**
+     * Owners only. Keep brokers from contacting the owner. Not shown publicly.
+     */
+    noBrokerResponses?: boolean;
     /**
      * Who a PG takes. Required on a PG, absent on anything else.
      */
@@ -1084,7 +1276,7 @@ export type PublicListing = {
     title: string;
     description?: string;
     purpose: 'sale' | 'rent';
-    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse';
     localityPublic: string;
     city: string;
     state: string;
@@ -1108,6 +1300,45 @@ export type PublicListing = {
      * Where a shop or showroom sits.
      */
     locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
+    transactionType?: 'new' | 'resale';
+    rentMode?: 'rent' | 'lease';
+    occupancy?: 'whole' | 'sharing';
+    /**
+     * The unit the poster gave the area in. Areas are in sq ft; convert for display.
+     */
+    areaUnit?: 'sqft' | 'sqyd' | 'sqm' | 'acre' | 'hectare' | 'cents' | 'marla' | 'bigha';
+    subLocality?: string | null;
+    landmark?: string | null;
+    towerName?: string | null;
+    projectName?: string | null;
+    directions?: string | null;
+    bedroomSizes?: Array<{
+        lengthFt: number;
+        breadthFt: number;
+    }>;
+    flooring?: Array<'vitrified_tiles' | 'ceramic_tiles' | 'mosaic' | 'marble' | 'italian_marble' | 'granite' | 'wooden' | 'cement' | 'concrete' | 'polished_concrete' | 'other'>;
+    otherRooms?: Array<'pooja' | 'study' | 'servant' | 'store'>;
+    overlooking?: Array<'pool' | 'park' | 'club' | 'main_road' | 'other'>;
+    priceIncludes?: Array<'plc' | 'car_parking' | 'club_membership'>;
+    utilitiesIncluded?: Array<'electricity' | 'water'>;
+    rentOffers?: Array<'free_rental_agreement' | 'free_police_verification' | 'zero_brokerage' | 'fifteen_days_rent_off' | 'one_month_rent_off' | 'one_month_deposit' | 'deposit_10_percent_off' | 'deposit_30_percent_off' | 'free_deep_cleaning' | 'free_painting'>;
+    kitchenType?: 'modular' | 'semi_modular' | 'regular';
+    currentCondition?: 'vacant' | 'rented' | 'own_business' | 'new';
+    priceDisplay?: 'fixed' | 'negotiable' | 'onwards' | 'call_for_price';
+    maintenancePeriod?: 'monthly' | 'quarterly' | 'half_yearly' | 'yearly' | 'one_time';
+    parkingCharges?: 'included' | 'separate';
+    paintingCharges?: 'none' | 'as_per_cost' | 'one_month' | 'custom';
+    coveredParking?: number | null;
+    openParking?: number | null;
+    /**
+     * Basis points of the price (100 = 1%).
+     */
+    brokerageBp?: number | null;
+    membershipChargePaise?: number | null;
+    expectedRentalPaise?: number | null;
+    isUnderLoan?: boolean | null;
+    hasSimilarUnits?: boolean | null;
+    isDepositNegotiable?: boolean | null;
     /**
      * Who a PG takes. Required on a PG, absent on anything else.
      */
@@ -8402,6 +8633,41 @@ export type StartOrderPaymentResponses = {
 };
 
 export type StartOrderPaymentResponse = StartOrderPaymentResponses[keyof StartOrderPaymentResponses];
+
+export type CancelOrderData = {
+    body?: never;
+    path: {
+        orderCode: string;
+    };
+    query?: never;
+    url: '/v1/orders/{orderCode}/cancel';
+};
+
+export type CancelOrderErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The order cannot be cancelled: it is paid (ORDER_NOT_CANCELLABLE, ALREADY_PAID), a payment is still in progress (PAYMENT_PENDING), or it changed while being cancelled (ORDER_CHANGED).
+     */
+    409: Problem;
+};
+
+export type CancelOrderError = CancelOrderErrors[keyof CancelOrderErrors];
+
+export type CancelOrderResponses = {
+    /**
+     * The cancelled order.
+     */
+    200: Order;
+};
+
+export type CancelOrderResponse = CancelOrderResponses[keyof CancelOrderResponses];
 
 export type ConfirmOrderPaymentData = {
     body: ConfirmPaymentRequest;

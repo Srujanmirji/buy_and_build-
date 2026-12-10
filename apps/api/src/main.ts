@@ -289,7 +289,12 @@ estateRouter.use(
 );
 
 const geoRepository = new GeoRepository(database);
-const ordersService = new OrdersService(new OrdersRepository(database), geoRepository, notificationsService);
+const ordersService = new OrdersService(
+  new OrdersRepository(database),
+  geoRepository,
+  notificationsService,
+  logger,
+);
 // Shared: delivery reads the hold period to stamp a release date, and the
 // admin console reads and sets it. One source, so they cannot disagree.
 const payoutsRepository = new PayoutsRepository(database);
@@ -472,6 +477,26 @@ if (process.env.NODE_ENV === 'production') {
     void reconcile();
     void reconcileRefunds();
   }, 10 * 60 * 1000).unref();
+}
+
+/**
+ * Unpaid orders, daily: one left unpaid for days is cancelled, after Cashfree
+ * is asked whether it was paid after all. Production only, like the jobs
+ * around it. Safe on every instance at once: each cancel is compare-and-set.
+ */
+if (process.env.NODE_ENV === 'production') {
+  const expireUnpaid = () =>
+    ordersService
+      .expireUnpaidOrders()
+      .then(({ failures, ...result }) => {
+        logger.info(result, 'unpaid orders expired');
+        for (const { error, id } of failures) {
+          logger.error({ err: error, orderCode: id }, 'unpaid order expiry failed for one order');
+        }
+      })
+      .catch((error: unknown) => logger.error({ err: error }, 'unpaid order expiry failed'));
+  setTimeout(expireUnpaid, 5 * 60 * 1000).unref();
+  setInterval(expireUnpaid, 24 * 60 * 60 * 1000).unref();
 }
 
 /**

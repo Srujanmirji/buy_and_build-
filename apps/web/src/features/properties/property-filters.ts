@@ -203,8 +203,8 @@ const TAB_TYPES: Partial<Record<PropertyTab, string>> = {
 
 /** Everything that can be rented except a PG, which has its own tab. */
 const RENT_TYPES = [
-  'apartment', 'villa', 'builder_floor', 'serviced_apartment', 'farmhouse', 'other_residential',
-  'commercial_office', 'commercial_shop', 'warehouse', 'industrial', 'hospitality', 'other_commercial',
+  'apartment', 'villa', 'independent_house', 'duplex', 'penthouse', 'builder_floor', 'serviced_apartment',
+  'farmhouse', 'other_residential', 'commercial_office', 'commercial_shop', 'warehouse', 'industrial', 'hospitality', 'other_commercial',
   'plot', 'agricultural',
 ].join(',');
 

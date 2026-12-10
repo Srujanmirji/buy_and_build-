@@ -105,9 +105,27 @@ describe('Checkout', () => {
     render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
 
     expect(await screen.findByTestId('checkout-warnings')).toHaveTextContent(/priced differently/i);
-    // ₹380 x 5 = ₹1,900, +28% GST ₹532, +₹250 delivery = ₹2,682 — not the
-    // ₹1,500 subtotal the stale cart would have produced.
-    expect(await screen.findByTestId('order-total')).toHaveTextContent('2,682');
+    // ₹380 x 5 = ₹1,900, +28% GST ₹532 = ₹2,432 — not the ₹1,500 subtotal the
+    // stale cart would have produced. Delivery is not guessed into it.
+    expect(await screen.findByTestId('order-total')).toHaveTextContent('2,432');
+  });
+
+  it('never promises free delivery or guesses a fee, even on a large basket', async () => {
+    // The server charges each seller's own rate for the pincode, so a guessed
+    // "Free" here could become ₹150 on the payment page.
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([{ ...CEMENT, pricePaise: 50000 }] as never);
+    seedCart(50000); // ₹2,500, above the old ₹1,999 line
+
+    render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+
+    const summary = await screen.findByTestId('order-summary');
+    expect(summary).toHaveTextContent(/Delivery.*added when you place the order/i);
+    expect(screen.getByTestId('order-total')).toHaveTextContent('3,200'); // ₹2,500 + ₹700 GST
+    expect(screen.getByText(/Total before delivery/i)).toBeInTheDocument();
+    const page = document.body.textContent ?? '';
+    expect(page).not.toMatch(/free delivery|delivery free|for free/i);
+    expect(page).not.toMatch(/₹250/);
   });
 
   it('will not submit while prices are still loading', async () => {
@@ -282,17 +300,18 @@ describe('Checkout', () => {
       expect(left.map((line) => line.sku.offerId)).toEqual(['offer-paint']);
     });
 
-    it('charges delivery per seller, not on the whole basket', async () => {
+    it('says each seller delivers separately, without guessing either fee', async () => {
       const { fetchCatalogue } = await import('../../../shared/api/orders.api');
       vi.mocked(fetchCatalogue).mockResolvedValue([STEEL, PAINT] as never);
       seedTwoSellers();
 
       render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
 
-      // Each seller's items are under the free-delivery line, so each pays it.
       const groups = await screen.findAllByTestId('seller-group');
-      expect(groups[0]).toHaveTextContent(/Delivery ₹250/);
-      expect(groups[1]).toHaveTextContent(/Delivery ₹250/);
+      for (const group of groups) {
+        expect(group).toHaveTextContent(/Delivery added when you place the order/i);
+        expect(group).not.toHaveTextContent(/₹250|free/i);
+      }
     });
   });
 });

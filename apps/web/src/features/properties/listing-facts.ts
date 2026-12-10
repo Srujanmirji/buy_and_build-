@@ -125,6 +125,7 @@ export function ratePerSqft(listing: PublicListing): number | null {
 /** What the post form calls each type, so a listing reads the way it was posted. */
 const PROPERTY_TYPE: Partial<Record<PublicListing['propertyType'], string>> = {
   villa: 'Independent house / Villa',
+  independent_house: 'Independent house',
   commercial_office: 'Office space',
   commercial_shop: 'Shop / Showroom',
   agricultural: 'Agricultural land',

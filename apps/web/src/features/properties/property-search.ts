@@ -19,6 +19,9 @@ export const SEARCH_TABS: ReadonlyArray<readonly [PropertyTab, string]> = [
 export const HOME_TYPES = [
   { value: 'apartment', label: 'Apartment' },
   { value: 'villa', label: 'Independent house / Villa' },
+  { value: 'independent_house', label: 'Independent house' },
+  { value: 'duplex', label: 'Duplex' },
+  { value: 'penthouse', label: 'Penthouse' },
   { value: 'builder_floor', label: 'Builder floor' },
   { value: 'serviced_apartment', label: 'Serviced apartment' },
   { value: 'farmhouse', label: 'Farmhouse' },

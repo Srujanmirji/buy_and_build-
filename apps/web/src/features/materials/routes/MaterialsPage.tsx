@@ -13,7 +13,6 @@ import { groupCartBySeller } from '../pricing';
 import { isBuyable, type BuyableSKU, type MaterialSKU } from '../../../shared/types/materials';
 import { formatINR } from '@buybuild/utils/formatters';
 import {
-  FREE_DELIVERY_THRESHOLD_PAISE,
   addToCart as storeAddToCart,
   clearCart,
   setQuantity,
@@ -974,36 +973,19 @@ export function MaterialsPage() {
                   )}
 
                   {cartGroups.map((group) => {
-                    const toFree = FREE_DELIVERY_THRESHOLD_PAISE - group.subtotalPaise;
-
                     return (
                       <section
                         key={group.sellerKey}
                         aria-label={`Sold by ${group.sellerName}`}
                         data-testid="cart-seller-group"
                       >
-                        <div className="space-y-1.5 rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-xs font-bold text-emerald-900">
-                          <div className="flex items-center justify-between gap-2">
-                            <span>Sold by {group.sellerName}</span>
-                            <span className="text-emerald-800">
-                              {group.deliveryPaise === 0
-                                ? 'Free delivery'
-                                : `Delivery ${formatINR(group.deliveryPaise)}`}
-                            </span>
-                          </div>
-                          {toFree > 0 && (
-                            <p className="font-semibold text-emerald-800">
-                              Add {formatINR(toFree)} more from this seller for free delivery.
-                            </p>
-                          )}
-                          <div className="w-full bg-emerald-200 h-1.5 rounded-full overflow-hidden">
-                            <div
-                              className="bg-emerald-700 h-full transition-[width] duration-300"
-                              style={{
-                                width: `${Math.min(100, (group.subtotalPaise / FREE_DELIVERY_THRESHOLD_PAISE) * 100)}%`,
-                              }}
-                            />
-                          </div>
+                        {/* No fee or "free above" here: delivery is this seller's own rate
+                            for the pincode, priced by the server when the order is placed. */}
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-xs font-bold text-emerald-900">
+                          <span>Sold by {group.sellerName}</span>
+                          <span className="font-semibold text-emerald-800">
+                            Delivery added when you place the order
+                          </span>
                         </div>
 
                         <div className="divide-y divide-slate-100">
@@ -1078,7 +1060,7 @@ export function MaterialsPage() {
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 -mt-2">
-                  GST and delivery are added at checkout.
+                  GST is added at checkout, and delivery when you place the order.
                 </p>
 
                 <button

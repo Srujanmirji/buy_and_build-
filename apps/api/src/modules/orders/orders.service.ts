@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
+import type { Logger } from 'pino';
+
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import { orderConfirmed, orderReceived } from '../notifications/order-messages.js';
 import type {
@@ -18,11 +20,14 @@ import {
   PaymentRequiredError,
 } from '../../platform/http/app-error.js';
 import {
+  CashfreeError,
   createCashfreeOrder,
   findSuccessfulPayment,
   lookUpPayments,
   getCashfreeOrder,
   readCashfreeConfig,
+  terminateCashfreeOrder,
+  type CashfreeConfig,
   type ReconcileFailure,
 } from '../payments/cashfree.js';
 import type { DeliveryRateRow, GeoRepository } from '../geo/geo.repository.js';
@@ -41,12 +46,29 @@ const RECONCILE_AFTER_MS = 15 * 60 * 1000;
 const RECONCILE_WITHIN_MS = 3 * 24 * 60 * 60 * 1000;
 const RECONCILE_BATCH = 50;
 
+/** How long a payment window stays open. An abandoned one closes itself after this. */
+const PAYMENT_WINDOW_MS = 30 * 60 * 1000;
+/**
+ * Unpaid this long, an order is cancelled by the daily expiry.
+ *
+ * ponytail: 3 days is decision C8's default until the client confirms it.
+ */
+const UNPAID_ORDER_DAYS = 3;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** One day's expiry. Oldest first, so a backlog drains over the following days. */
+const EXPIRY_BATCH = 500;
+
+/** What ending a Cashfree order found: over, paid after all, or still taking a payment. */
+type GatewayOutcome = 'ended' | 'paid' | 'busy';
+
 type DeliveryRate = DeliveryRateRow;
 
 type Repository = Pick<
   OrdersRepository,
   | 'attachGatewayOrder'
+  | 'cancelUnpaid'
   | 'create'
+  | 'findByGatewayOrder'
   | 'findByIdempotencyKey'
   | 'findForUser'
   | 'findOffersForPricing'
@@ -56,6 +78,7 @@ type Repository = Pick<
   | 'listAwaitingPayment'
   | 'listForSeller'
   | 'listForUser'
+  | 'listStaleUnpaid'
   | 'markPaid'
 >;
 
@@ -303,6 +326,8 @@ export class OrdersService {
     private readonly geo?: Pick<GeoRepository, 'findDeliveryRate'>,
     /** Optional for the same reason. Absent, payment simply notifies nobody. */
     private readonly notifications?: Pick<NotificationsService, 'record'>,
+    /** Optional for the same reason. Absent, money for a cancelled order is not reported. */
+    private readonly logger?: Pick<Logger, 'error'>,
   ) {}
 
   /**
@@ -546,6 +571,12 @@ export class OrdersService {
     if (order.paymentStatus === 'paid') {
       throw new ConflictError('ALREADY_PAID', 'This order has already been paid for');
     }
+    if (order.status === 'cancelled') {
+      throw new ConflictError(
+        'ORDER_CANCELLED',
+        'This order was cancelled. Place it again to pay for it.',
+      );
+    }
 
     // A second "Pay" reuses the Cashfree order already open. Opening another
     // beside it would let the buyer pay twice for one order. Only an order
@@ -569,6 +600,7 @@ export class OrdersService {
       // Letters and digits only, which a UUID is once its hyphens go.
       customerId: userId.replaceAll('-', ''),
       customerPhone: order.deliveryPhone,
+      expiresAt: new Date(Date.now() + PAYMENT_WINDOW_MS),
       // Cashfree refuses an order id it has seen, so each attempt gets its own.
       orderId: `${order.orderCode}-${randomBytes(3).toString('hex')}`,
       orderNote: order.orderCode,
@@ -725,9 +757,12 @@ export class OrdersService {
    * not confirmed. The repository runs the notifications after its duplicate
    * guard, so a second report of the same payment notifies nobody twice.
    */
-  private recordPayment(gatewayOrderId: string, payment: { amountPaise: number; paymentId: string }) {
+  private async recordPayment(
+    gatewayOrderId: string,
+    payment: { amountPaise: number; paymentId: string },
+  ) {
     const notifications = this.notifications;
-    return this.repository.markPaid(
+    const paid = await this.repository.markPaid(
       gatewayOrderId,
       payment.paymentId,
       payment.amountPaise,
@@ -738,6 +773,165 @@ export class OrdersService {
           if (seller) await notifications.record(tx, seller);
         }),
     );
+    if (paid === null) await this.reportPaymentForCancelledOrder(gatewayOrderId, payment);
+    return paid;
+  }
+
+  /**
+   * Money that arrived for an order already cancelled is never recorded, and
+   * never silently dropped either: it is logged with the order code, so
+   * someone refunds it by hand.
+   */
+  private async reportPaymentForCancelledOrder(
+    gatewayOrderId: string,
+    payment: { amountPaise: number; paymentId: string },
+  ) {
+    const order = await this.repository.findByGatewayOrder(gatewayOrderId);
+    if (order?.status !== 'cancelled') return;
+    this.logger?.error(
+      {
+        amountPaise: payment.amountPaise,
+        gatewayOrderId,
+        gatewayPaymentId: payment.paymentId,
+        orderCode: order.orderCode,
+      },
+      'payment received for a cancelled order: refund it by hand',
+    );
+  }
+
+  /**
+   * The buyer cancels an order they have not paid for.
+   *
+   * Cancelling twice answers with the cancelled order. A paid order, or one
+   * already on its way, is refused: that is a refund, not a cancel.
+   */
+  async cancel(orderCode: string, userId: string): Promise<Order> {
+    const order = await this.repository.findForUser(orderCode, userId);
+    if (!order) throw new NotFoundError('ORDER_NOT_FOUND', 'No such order');
+    if (order.status === 'cancelled') return toOrder(order);
+
+    try {
+      await this.cancelUnpaid(order);
+    } catch (error) {
+      // A double tap, or the daily expiry, cancelled it first: that is what
+      // was asked for, so it is answered as done.
+      const latest = await this.repository.findForUser(orderCode, userId);
+      if (latest?.status === 'cancelled') return toOrder(latest);
+      throw error;
+    }
+    return toOrder((await this.repository.findForUser(orderCode, userId)) ?? order);
+  }
+
+  /**
+   * Cancels unpaid orders older than UNPAID_ORDER_DAYS, daily.
+   *
+   * An order Cashfree shows as paid is recorded as paid instead, and one with
+   * a payment still in progress is left for the next run. Each order is tried
+   * on its own: one Cashfree error is reported in `failures`, not fatal.
+   */
+  async expireUnpaidOrders(
+    now = new Date(),
+  ): Promise<{ cancelled: number; checked: number; failures: ReconcileFailure[] }> {
+    const stale = await this.repository.listStaleUnpaid(
+      new Date(now.getTime() - UNPAID_ORDER_DAYS * DAY_MS),
+      EXPIRY_BATCH,
+    );
+
+    let cancelled = 0;
+    const failures: ReconcileFailure[] = [];
+    for (const order of stale) {
+      try {
+        await this.cancelUnpaid({ ...order, status: 'placed' });
+        cancelled += 1;
+      } catch (error) {
+        // Paid after all, or still being paid: nothing is wrong, it stays.
+        if (error instanceof ConflictError) continue;
+        failures.push({ error, id: order.orderCode });
+      }
+    }
+    return { cancelled, checked: stale.length, failures };
+  }
+
+  /**
+   * Cancels a placed, unpaid order, or throws a ConflictError saying why not.
+   *
+   * An order with a Cashfree order open is ended there first, so nothing can
+   * be paid against it once it is cancelled here.
+   */
+  private async cancelUnpaid(order: {
+    gatewayOrderId: string | null;
+    id: string;
+    paymentStatus: string;
+    status: string;
+  }) {
+    if (order.status !== 'placed' || !['unpaid', 'pending'].includes(order.paymentStatus)) {
+      throw new ConflictError(
+        'ORDER_NOT_CANCELLABLE',
+        'This order has been paid for, so it cannot be cancelled here.',
+      );
+    }
+
+    if (order.gatewayOrderId) {
+      const config = readCashfreeConfig();
+      if (!config) {
+        throw new ConflictError(
+          'PAYMENT_NOT_CONFIGURED',
+          'We cannot check this order\'s payment right now. Please try again later.',
+        );
+      }
+      const outcome = await this.endGatewayOrder(config, order.gatewayOrderId);
+      if (outcome === 'paid') {
+        throw new ConflictError('ALREADY_PAID', 'This order has already been paid for');
+      }
+      if (outcome === 'busy') {
+        throw new ConflictError(
+          'PAYMENT_PENDING',
+          'A payment for this order is still being processed. Try again in a few minutes.',
+        );
+      }
+    }
+
+    const cancelled = await this.repository.cancelUnpaid(order.id, order.gatewayOrderId);
+    if (!cancelled) {
+      // Paid, or a new payment opened, since we looked.
+      throw new ConflictError(
+        'ORDER_CHANGED',
+        'This order changed while we were cancelling it. Please look at it again.',
+      );
+    }
+  }
+
+  /**
+   * Ends a Cashfree order so it can take no more money.
+   *
+   * Only TERMINATED or EXPIRED is over. A payment can succeed just as the
+   * order ends, so even then its payments are checked: one found is
+   * recorded, and one still in progress (a UPI request not yet approved)
+   * waits. An order with money against it, or on its way, is never cancelled.
+   */
+  private async endGatewayOrder(
+    config: CashfreeConfig,
+    gatewayOrderId: string,
+  ): Promise<GatewayOutcome> {
+    let status: string;
+    try {
+      status = (await terminateCashfreeOrder(config, gatewayOrderId)).status;
+    } catch (error) {
+      // Cashfree refuses to terminate an order that is paid or already over.
+      // A 5xx or a timeout says nothing, and goes up.
+      if (!(error instanceof CashfreeError) || error.status >= 500) throw error;
+      status = (await getCashfreeOrder(config, gatewayOrderId)).status;
+    }
+    if (status !== 'TERMINATED' && status !== 'EXPIRED' && status !== 'PAID') return 'busy';
+
+    const { payment, isInProgress } = await lookUpPayments(config, gatewayOrderId);
+    if (payment) {
+      await this.recordPayment(gatewayOrderId, payment);
+      return 'paid';
+    }
+    if (isInProgress) return 'busy';
+    // Paid by Cashfree's account with no successful payment listed yet: wait.
+    return status === 'PAID' ? 'busy' : 'ended';
   }
 
   async listMine(userId: string): Promise<Order[]> {

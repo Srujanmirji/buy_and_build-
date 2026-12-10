@@ -4910,6 +4910,39 @@ paths:
         '409':
           $ref: '#/components/responses/PaymentNotAvailable'
 
+  /v1/orders/{orderCode}/cancel:
+    post:
+      tags:
+        - Orders
+      operationId: cancelOrder
+      summary: Cancel an order that has not been paid for
+      description: >-
+        The buyer cancels their own placed, unpaid order. An open Cashfree
+        order is ended first. If Cashfree shows it paid, the payment is
+        recorded and the cancel refused; if a payment is still in progress,
+        the cancel is refused until it settles. Cancelling an order already
+        cancelled answers with it again. A paid order cannot be cancelled here.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: orderCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The cancelled order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OrderNotCancellable'
+
   /v1/orders/payment/confirm:
     post:
       tags:
@@ -6528,7 +6561,7 @@ components:
       properties:
         propertyType:
           type: string
-          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial, pg]
+          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial, pg, independent_house, duplex, penthouse]
         bedrooms: { type: integer, minimum: 0, maximum: 20, nullable: true }
         carpetAreaSqft: { type: integer, minimum: 1, nullable: true }
         builtUpAreaSqft: { type: integer, minimum: 1, nullable: true }
@@ -7272,6 +7305,9 @@ components:
             - hospitality
             - other_commercial
             - pg
+            - independent_house
+            - duplex
+            - penthouse
         localityPublic:
           type: string
           minLength: 1
@@ -7320,6 +7356,61 @@ components:
           type: string
           enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
           description: Where a shop or showroom sits.
+        transactionType:
+          type: string
+          enum: [new, resale]
+          description: Sale only. A new property from the builder, or a resale.
+        rentMode:
+          type: string
+          enum: [rent, lease]
+          description: Rent only. A monthly rental or a lease.
+        occupancy:
+          type: string
+          enum: [whole, sharing]
+          description: Rent only. The whole home, or a share of it.
+        areaUnit:
+          type: string
+          enum: [sqft, sqyd, sqm, acre, hectare, cents, marla, bigha]
+          description: The unit the poster gave the area in, for display. Areas are still sent and stored in sq ft.
+        subLocality: { type: string, maxLength: 160, description: The neighbourhood inside the locality. Public. }
+        landmark: { type: string, maxLength: 160, description: A nearby landmark. Public. }
+        towerName: { type: string, maxLength: 80, description: Tower or block in a society. Public. }
+        projectName: { type: string, maxLength: 160, description: The society or project name. Public. }
+        directions: { type: string, maxLength: 500, description: How to reach the property. Public. }
+        unitNoPrivate: { type: string, maxLength: 40, description: Flat, house or shop number. Never shown to the public. }
+        exactAddressPrivate: { type: string, maxLength: 300, description: The full written address. Never shown to the public. }
+        bedroomSizes:
+          type: array
+          maxItems: 20
+          description: Each bedroom's size in whole feet.
+          items:
+            type: object
+            additionalProperties: false
+            required: [lengthFt, breadthFt]
+            properties:
+              lengthFt: { type: integer, minimum: 1, maximum: 200 }
+              breadthFt: { type: integer, minimum: 1, maximum: 200 }
+        flooring: { type: array, maxItems: 11, uniqueItems: true, items: { type: string, enum: [vitrified_tiles, ceramic_tiles, mosaic, marble, italian_marble, granite, wooden, cement, concrete, polished_concrete, other] } }
+        otherRooms: { type: array, maxItems: 4, uniqueItems: true, items: { type: string, enum: [pooja, study, servant, store] } }
+        overlooking: { type: array, maxItems: 5, uniqueItems: true, items: { type: string, enum: [pool, park, club, main_road, other] } }
+        priceIncludes: { type: array, maxItems: 3, uniqueItems: true, items: { type: string, enum: [plc, car_parking, club_membership] }, description: Sale only. }
+        utilitiesIncluded: { type: array, maxItems: 2, uniqueItems: true, items: { type: string, enum: [electricity, water] }, description: Rent only. Charges included in the rent. }
+        rentOffers: { type: array, maxItems: 10, uniqueItems: true, items: { type: string, enum: [free_rental_agreement, free_police_verification, zero_brokerage, fifteen_days_rent_off, one_month_rent_off, one_month_deposit, deposit_10_percent_off, deposit_30_percent_off, free_deep_cleaning, free_painting] }, description: Rent only. }
+        kitchenType: { type: string, enum: [modular, semi_modular, regular] }
+        currentCondition: { type: string, enum: [vacant, rented, own_business, new] }
+        priceDisplay: { type: string, enum: [fixed, negotiable, onwards, call_for_price] }
+        maintenancePeriod: { type: string, enum: [monthly, quarterly, half_yearly, yearly, one_time] }
+        parkingCharges: { type: string, enum: [included, separate], description: Rent only. }
+        paintingCharges: { type: string, enum: [none, as_per_cost, one_month, custom], description: Rent only. }
+        coveredParking: { type: integer, minimum: 0, maximum: 50 }
+        openParking: { type: integer, minimum: 0, maximum: 50 }
+        brokerageBp: { type: integer, minimum: 0, maximum: 1000, description: Agents and builders only. Brokerage in basis points of the price (100 = 1%). }
+        membershipChargePaise: { type: integer, minimum: 0, maximum: 100000000000 }
+        expectedRentalPaise: { type: integer, minimum: 0, maximum: 100000000000, description: Sale only. What the property could rent for a month. }
+        isUnderLoan: { type: boolean }
+        hasSimilarUnits: { type: boolean }
+        isDepositNegotiable: { type: boolean }
+        noBrokerResponses: { type: boolean, description: Owners only. Keep brokers from contacting the owner. Not shown publicly. }
         pgFor:
           type: string
           enum: [men, women, anyone]
@@ -7513,6 +7604,9 @@ components:
             - hospitality
             - other_commercial
             - pg
+            - independent_house
+            - duplex
+            - penthouse
         localityPublic: { type: string, minLength: 1, maxLength: 160 }
         city: { type: string, minLength: 1, maxLength: 120 }
         state: { type: string, minLength: 1, maxLength: 120 }
@@ -7540,6 +7634,61 @@ components:
           type: string
           enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
           description: Where a shop or showroom sits.
+        transactionType:
+          type: string
+          enum: [new, resale]
+          description: Sale only. A new property from the builder, or a resale.
+        rentMode:
+          type: string
+          enum: [rent, lease]
+          description: Rent only. A monthly rental or a lease.
+        occupancy:
+          type: string
+          enum: [whole, sharing]
+          description: Rent only. The whole home, or a share of it.
+        areaUnit:
+          type: string
+          enum: [sqft, sqyd, sqm, acre, hectare, cents, marla, bigha]
+          description: The unit the poster gave the area in, for display. Areas are still sent and stored in sq ft.
+        subLocality: { type: string, maxLength: 160, description: The neighbourhood inside the locality. Public. }
+        landmark: { type: string, maxLength: 160, description: A nearby landmark. Public. }
+        towerName: { type: string, maxLength: 80, description: Tower or block in a society. Public. }
+        projectName: { type: string, maxLength: 160, description: The society or project name. Public. }
+        directions: { type: string, maxLength: 500, description: How to reach the property. Public. }
+        unitNoPrivate: { type: string, maxLength: 40, description: Flat, house or shop number. Never shown to the public. }
+        exactAddressPrivate: { type: string, maxLength: 300, description: The full written address. Never shown to the public. }
+        bedroomSizes:
+          type: array
+          maxItems: 20
+          description: Each bedroom's size in whole feet.
+          items:
+            type: object
+            additionalProperties: false
+            required: [lengthFt, breadthFt]
+            properties:
+              lengthFt: { type: integer, minimum: 1, maximum: 200 }
+              breadthFt: { type: integer, minimum: 1, maximum: 200 }
+        flooring: { type: array, maxItems: 11, uniqueItems: true, items: { type: string, enum: [vitrified_tiles, ceramic_tiles, mosaic, marble, italian_marble, granite, wooden, cement, concrete, polished_concrete, other] } }
+        otherRooms: { type: array, maxItems: 4, uniqueItems: true, items: { type: string, enum: [pooja, study, servant, store] } }
+        overlooking: { type: array, maxItems: 5, uniqueItems: true, items: { type: string, enum: [pool, park, club, main_road, other] } }
+        priceIncludes: { type: array, maxItems: 3, uniqueItems: true, items: { type: string, enum: [plc, car_parking, club_membership] }, description: Sale only. }
+        utilitiesIncluded: { type: array, maxItems: 2, uniqueItems: true, items: { type: string, enum: [electricity, water] }, description: Rent only. Charges included in the rent. }
+        rentOffers: { type: array, maxItems: 10, uniqueItems: true, items: { type: string, enum: [free_rental_agreement, free_police_verification, zero_brokerage, fifteen_days_rent_off, one_month_rent_off, one_month_deposit, deposit_10_percent_off, deposit_30_percent_off, free_deep_cleaning, free_painting] }, description: Rent only. }
+        kitchenType: { type: string, enum: [modular, semi_modular, regular] }
+        currentCondition: { type: string, enum: [vacant, rented, own_business, new] }
+        priceDisplay: { type: string, enum: [fixed, negotiable, onwards, call_for_price] }
+        maintenancePeriod: { type: string, enum: [monthly, quarterly, half_yearly, yearly, one_time] }
+        parkingCharges: { type: string, enum: [included, separate], description: Rent only. }
+        paintingCharges: { type: string, enum: [none, as_per_cost, one_month, custom], description: Rent only. }
+        coveredParking: { type: integer, minimum: 0, maximum: 50 }
+        openParking: { type: integer, minimum: 0, maximum: 50 }
+        brokerageBp: { type: integer, minimum: 0, maximum: 1000, description: Agents and builders only. Brokerage in basis points of the price (100 = 1%). }
+        membershipChargePaise: { type: integer, minimum: 0, maximum: 100000000000 }
+        expectedRentalPaise: { type: integer, minimum: 0, maximum: 100000000000, description: Sale only. What the property could rent for a month. }
+        isUnderLoan: { type: boolean }
+        hasSimilarUnits: { type: boolean }
+        isDepositNegotiable: { type: boolean }
+        noBrokerResponses: { type: boolean, description: Owners only. Keep brokers from contacting the owner. Not shown publicly. }
         pgFor:
           type: string
           enum: [men, women, anyone]
@@ -8042,7 +8191,7 @@ components:
         purpose: { type: string, enum: [sale, rent] }
         propertyType:
           type: string
-          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial, pg]
+          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial, pg, independent_house, duplex, penthouse]
         localityPublic: { type: string }
         city: { type: string }
         state: { type: string }
@@ -8071,6 +8220,47 @@ components:
           enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
           nullable: true
           description: Where a shop or showroom sits.
+        transactionType: { type: string, enum: [new, resale] }
+        rentMode: { type: string, enum: [rent, lease] }
+        occupancy: { type: string, enum: [whole, sharing] }
+        areaUnit:
+          type: string
+          enum: [sqft, sqyd, sqm, acre, hectare, cents, marla, bigha]
+          description: The unit the poster gave the area in. Areas are in sq ft; convert for display.
+        subLocality: { type: string, nullable: true }
+        landmark: { type: string, nullable: true }
+        towerName: { type: string, nullable: true }
+        projectName: { type: string, nullable: true }
+        directions: { type: string, nullable: true }
+        bedroomSizes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [lengthFt, breadthFt]
+            properties:
+              lengthFt: { type: integer }
+              breadthFt: { type: integer }
+        flooring: { type: array, items: { type: string, enum: [vitrified_tiles, ceramic_tiles, mosaic, marble, italian_marble, granite, wooden, cement, concrete, polished_concrete, other] } }
+        otherRooms: { type: array, items: { type: string, enum: [pooja, study, servant, store] } }
+        overlooking: { type: array, items: { type: string, enum: [pool, park, club, main_road, other] } }
+        priceIncludes: { type: array, items: { type: string, enum: [plc, car_parking, club_membership] } }
+        utilitiesIncluded: { type: array, items: { type: string, enum: [electricity, water] } }
+        rentOffers: { type: array, items: { type: string, enum: [free_rental_agreement, free_police_verification, zero_brokerage, fifteen_days_rent_off, one_month_rent_off, one_month_deposit, deposit_10_percent_off, deposit_30_percent_off, free_deep_cleaning, free_painting] } }
+        kitchenType: { type: string, enum: [modular, semi_modular, regular] }
+        currentCondition: { type: string, enum: [vacant, rented, own_business, new] }
+        priceDisplay: { type: string, enum: [fixed, negotiable, onwards, call_for_price] }
+        maintenancePeriod: { type: string, enum: [monthly, quarterly, half_yearly, yearly, one_time] }
+        parkingCharges: { type: string, enum: [included, separate] }
+        paintingCharges: { type: string, enum: [none, as_per_cost, one_month, custom] }
+        coveredParking: { type: integer, nullable: true }
+        openParking: { type: integer, nullable: true }
+        brokerageBp: { type: integer, nullable: true, description: Basis points of the price (100 = 1%). }
+        membershipChargePaise: { type: integer, nullable: true }
+        expectedRentalPaise: { type: integer, nullable: true }
+        isUnderLoan: { type: boolean, nullable: true }
+        hasSimilarUnits: { type: boolean, nullable: true }
+        isDepositNegotiable: { type: boolean, nullable: true }
         pgFor:
           type: string
           enum: [men, women, anyone]
@@ -11919,6 +12109,16 @@ components:
 
     PaymentNotAvailable:
       description: Online payment is not configured yet; collect on delivery instead.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    OrderNotCancellable:
+      description: >-
+        The order cannot be cancelled: it is paid (ORDER_NOT_CANCELLABLE,
+        ALREADY_PAID), a payment is still in progress (PAYMENT_PENDING), or it
+        changed while being cancelled (ORDER_CHANGED).
       content:
         application/problem+json:
           schema:

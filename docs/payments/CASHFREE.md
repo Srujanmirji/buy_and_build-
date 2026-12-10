@@ -45,6 +45,32 @@ The response carries `cf_order_id`, `order_id`, `order_status` and the
 `GET /orders/{order_id}` returns the same entity, so an `ACTIVE` order's
 session can be fetched again rather than opening a second order.
 
+We set `order_expiry_time` 30 minutes ahead, so a payment window the buyer
+walked away from closes itself. The docs give no minimum or maximum.
+
+## Terminate an order
+
+[API reference: Terminate Order](https://www.cashfree.com/docs/api-reference/payments/latest/orders/terminate)
+
+`PATCH /orders/{order_id}` with `{"order_status": "TERMINATED"}` returns the
+order. Its `order_status` is `TERMINATED` once it is over, or
+`TERMINATION_REQUESTED` while Cashfree is still working on it. The docs warn
+that an order with a payment that has just succeeded may not terminate at
+all, and they name no specific error for a paid order.
+
+So cancelling an order with a Cashfree order open:
+
+- treats only `TERMINATED` or `EXPIRED` as over, and anything else as a
+  payment still in progress (the cancel is refused, to try again later);
+- asks Cashfree on a refused terminate (a 4xx) what the order is, rather
+  than guessing;
+- still looks up the order's payments after it ends: a successful one is
+  recorded instead of cancelling, and one still in progress (a UPI request
+  not yet approved) refuses the cancel, like a payment still being made.
+
+A payment that lands on an order we already cancelled is not recorded. It is
+logged at error level with the order code, so someone refunds it by hand.
+
 ## Look up payments for an order
 
 [API reference: Get Payments for an Order](https://www.cashfree.com/docs/api-reference/payments/latest/payments/get-payments-for-an-order)

@@ -17,6 +17,7 @@ import type { RefundsService } from './refunds.service.js';
 type Orders = Pick<
   OrdersService,
   | 'catalogue'
+  | 'cancel'
   | 'confirmPayment'
   | 'findMine'
   | 'listMine'
@@ -97,6 +98,12 @@ export function createOrdersRouter(
     const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json(await orders.startPayment(request.params.orderCode, user.id));
+  });
+
+  router.post('/orders/:orderCode/cancel', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await orders.cancel(request.params.orderCode, user.id));
   });
 
   // Before /orders/:orderCode, or "payment" is read as an order code.

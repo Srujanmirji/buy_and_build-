@@ -115,6 +115,37 @@ export function toPublicListing(row: PublicRow): PublicListing {
     superBuiltUpAreaSqft: row.superBuiltUpAreaSqft,
     propertySubtype: row.propertySubtype,
     locatedIn: (row.locatedIn ?? undefined) as PublicListing['locatedIn'],
+    // Absent rather than null, as with locatedIn: the contract's enums are not nullable.
+    transactionType: (row.transactionType ?? undefined) as PublicListing['transactionType'],
+    rentMode: (row.rentMode ?? undefined) as PublicListing['rentMode'],
+    occupancy: (row.occupancy ?? undefined) as PublicListing['occupancy'],
+    areaUnit: (row.areaUnit ?? undefined) as PublicListing['areaUnit'],
+    subLocality: row.subLocality,
+    landmark: row.landmark,
+    towerName: row.towerName,
+    projectName: row.projectName,
+    directions: row.directions,
+    bedroomSizes: row.bedroomSizes,
+    flooring: row.flooring as NonNullable<PublicListing['flooring']>,
+    otherRooms: row.otherRooms as NonNullable<PublicListing['otherRooms']>,
+    overlooking: row.overlooking as NonNullable<PublicListing['overlooking']>,
+    priceIncludes: row.priceIncludes as NonNullable<PublicListing['priceIncludes']>,
+    utilitiesIncluded: row.utilitiesIncluded as NonNullable<PublicListing['utilitiesIncluded']>,
+    rentOffers: row.rentOffers as NonNullable<PublicListing['rentOffers']>,
+    kitchenType: (row.kitchenType ?? undefined) as PublicListing['kitchenType'],
+    currentCondition: (row.currentCondition ?? undefined) as PublicListing['currentCondition'],
+    priceDisplay: (row.priceDisplay ?? undefined) as PublicListing['priceDisplay'],
+    maintenancePeriod: (row.maintenancePeriod ?? undefined) as PublicListing['maintenancePeriod'],
+    parkingCharges: (row.parkingCharges ?? undefined) as PublicListing['parkingCharges'],
+    paintingCharges: (row.paintingCharges ?? undefined) as PublicListing['paintingCharges'],
+    coveredParking: row.coveredParking,
+    openParking: row.openParking,
+    brokerageBp: row.brokerageBp,
+    membershipChargePaise: row.membershipChargePaise,
+    expectedRentalPaise: row.expectedRentalPaise,
+    isUnderLoan: row.isUnderLoan,
+    hasSimilarUnits: row.hasSimilarUnits,
+    isDepositNegotiable: row.isDepositNegotiable,
     isAllInclusivePrice: row.isAllInclusivePrice,
     isTaxExcluded: row.isTaxExcluded,
     bookingAmountPaise: row.bookingAmountPaise,
@@ -188,7 +219,22 @@ interface ListingShape {
   propertySubtype?: string | null;
   locatedIn?: string | null;
   ownershipType?: string | null;
+  transactionType?: string | null;
+  rentMode?: string | null;
+  occupancy?: string | null;
+  relationship?: string;
+  expectedRentalPaise?: number | null;
+  priceIncludes?: readonly string[] | null;
+  isDepositNegotiable?: boolean | null;
+  utilitiesIncluded?: readonly string[] | null;
+  parkingCharges?: string | null;
+  paintingCharges?: string | null;
+  rentOffers?: readonly string[] | null;
+  brokerageBp?: number | null;
+  noBrokerResponses?: boolean | null;
 }
+
+const said = (list: readonly string[] | null | undefined) => (list?.length ?? 0) > 0;
 
 /** The narrower kinds each property type may name; types not listed take none. */
 export const PROPERTY_SUBTYPES: Readonly<Record<string, readonly string[]>> = {
@@ -218,6 +264,29 @@ function assertCoherent(listing: ListingShape): void {
   }
   if (listing.locatedIn != null && listing.propertyType !== undefined && listing.propertyType !== 'commercial_shop') {
     throw new BadRequestError('INVALID_LOCATED_IN', 'Only a shop or showroom says where it is located');
+  }
+  if (listing.transactionType != null && listing.purpose !== 'sale') {
+    throw new BadRequestError('TRANSACTION_FOR_SALE_ONLY', 'New or resale is only asked of a property for sale');
+  }
+  if ((listing.expectedRentalPaise != null || said(listing.priceIncludes)) && listing.purpose !== 'sale') {
+    throw new BadRequestError('SALE_TERMS_FOR_SALE_ONLY', 'Expected rental and price inclusions are only asked of a sale');
+  }
+  if (listing.brokerageBp != null && listing.relationship === 'owner') {
+    throw new BadRequestError('BROKERAGE_FOR_AGENTS_ONLY', 'Only an agent or builder charges brokerage');
+  }
+  if (listing.noBrokerResponses && listing.relationship !== undefined && listing.relationship !== 'owner') {
+    throw new BadRequestError('NO_BROKERS_FOR_OWNERS_ONLY', 'Only an owner can turn brokers away');
+  }
+  const rentTerms =
+    listing.rentMode != null ||
+    listing.occupancy != null ||
+    listing.isDepositNegotiable != null ||
+    listing.parkingCharges != null ||
+    listing.paintingCharges != null ||
+    said(listing.utilitiesIncluded) ||
+    said(listing.rentOffers);
+  if (rentTerms && listing.purpose !== 'rent') {
+    throw new BadRequestError('RENT_TERMS_FOR_RENT_ONLY', 'Rent or lease, whole or shared, is only asked of a rental');
   }
   // A sale needs a price and a rental needs a rent; the database enforces this
   // too, but a 400 here reads better than a constraint violation.
@@ -425,6 +494,19 @@ export class EstateService {
       propertySubtype: patch.propertySubtype ?? current.propertySubtype,
       locatedIn: patch.locatedIn ?? current.locatedIn,
       ownershipType: patch.ownershipType,
+      transactionType: patch.transactionType ?? current.transactionType,
+      rentMode: patch.rentMode ?? current.rentMode,
+      occupancy: patch.occupancy ?? current.occupancy,
+      relationship: current.relationship,
+      expectedRentalPaise: patch.expectedRentalPaise ?? current.expectedRentalPaise,
+      priceIncludes: patch.priceIncludes ?? current.priceIncludes,
+      isDepositNegotiable: patch.isDepositNegotiable ?? current.isDepositNegotiable,
+      utilitiesIncluded: patch.utilitiesIncluded ?? current.utilitiesIncluded,
+      parkingCharges: patch.parkingCharges ?? current.parkingCharges,
+      paintingCharges: patch.paintingCharges ?? current.paintingCharges,
+      rentOffers: patch.rentOffers ?? current.rentOffers,
+      brokerageBp: patch.brokerageBp ?? current.brokerageBp,
+      noBrokerResponses: patch.noBrokerResponses ?? current.noBrokerResponses,
     });
 
     const updated = await this.repository.updateOwned(listingId, userId, patch);

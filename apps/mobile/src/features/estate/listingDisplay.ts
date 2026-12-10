@@ -15,6 +15,9 @@ type PropertyType = PublicListing['propertyType'];
 export const PROPERTY_TYPES: readonly { id: PropertyType; label: string }[] = [
   { id: 'apartment', label: 'Apartment' },
   { id: 'villa', label: 'Villa or independent house' },
+  { id: 'independent_house', label: 'Independent house' },
+  { id: 'duplex', label: 'Duplex' },
+  { id: 'penthouse', label: 'Penthouse' },
   { id: 'plot', label: 'Plot or land' },
   { id: 'commercial_office', label: 'Commercial office' },
   { id: 'commercial_shop', label: 'Shop or showroom' },
