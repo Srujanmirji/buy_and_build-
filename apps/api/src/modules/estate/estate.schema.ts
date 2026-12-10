@@ -37,6 +37,12 @@ export const listingStatus = estateSchema.enum('listing_status', [
   'archived',
 ]);
 
+/** A bedroom's size in whole feet. */
+export interface BedroomSize {
+  lengthFt: number;
+  breadthFt: number;
+}
+
 /** One kind of room in a PG: beds per room (4 means four or more) and the rent for one bed. */
 export interface PgRoomOption {
   sharing: number;
@@ -135,6 +141,31 @@ export const listings = estateSchema.table(
      * Areas are still stored in sq ft, which search and sorting use; this is display only.
      */
     areaUnit: text('area_unit'),
+    /** Each bedroom's size in feet, as the poster measured it. */
+    bedroomSizes: jsonb('bedroom_sizes').$type<BedroomSize[]>().notNull().default(sql`'[]'::jsonb`),
+    flooring: text('flooring').array().notNull().default(sql`'{}'::text[]`),
+    otherRooms: text('other_rooms').array().notNull().default(sql`'{}'::text[]`),
+    overlooking: text('overlooking').array().notNull().default(sql`'{}'::text[]`),
+    priceIncludes: text('price_includes').array().notNull().default(sql`'{}'::text[]`),
+    utilitiesIncluded: text('utilities_included').array().notNull().default(sql`'{}'::text[]`),
+    rentOffers: text('rent_offers').array().notNull().default(sql`'{}'::text[]`),
+    kitchenType: text('kitchen_type'),
+    currentCondition: text('current_condition'),
+    priceDisplay: text('price_display'),
+    maintenancePeriod: text('maintenance_period'),
+    parkingCharges: text('parking_charges'),
+    paintingCharges: text('painting_charges'),
+    coveredParking: smallint('covered_parking'),
+    openParking: smallint('open_parking'),
+    /** Agents only: brokerage in basis points of the price (100 = 1%). */
+    brokerageBp: integer('brokerage_bp'),
+    membershipChargePaise: bigint('membership_charge_paise', { mode: 'number' }),
+    expectedRentalPaise: bigint('expected_rental_paise', { mode: 'number' }),
+    isUnderLoan: boolean('is_under_loan'),
+    hasSimilarUnits: boolean('has_similar_units'),
+    isDepositNegotiable: boolean('is_deposit_negotiable'),
+    /** Owners only: keep brokers from contacting them. The poster's preference, not shown publicly. */
+    noBrokerResponses: boolean('no_broker_responses'),
     isAllInclusivePrice: boolean('is_all_inclusive_price'),
     isTaxExcluded: boolean('is_tax_excluded'),
     bookingAmountPaise: bigint('booking_amount_paise', { mode: 'number' }),
@@ -244,6 +275,24 @@ export const listings = estateSchema.table(
     check('listings_tower_name_check', sql`char_length(${table.towerName}) <= 80`),
     check('listings_directions_check', sql`char_length(${table.directions}) <= 500`),
     check('listings_unit_no_private_check', sql`char_length(${table.unitNoPrivate}) <= 40`),
+    check('listings_bedroom_sizes_check', sql`jsonb_typeof(${table.bedroomSizes}) = 'array' and jsonb_array_length(${table.bedroomSizes}) <= 20`),
+    check('listings_flooring_check', sql`${table.flooring} <@ array['vitrified_tiles', 'ceramic_tiles', 'mosaic', 'marble', 'italian_marble', 'granite', 'wooden', 'cement', 'concrete', 'polished_concrete', 'other']::text[]`),
+    check('listings_other_rooms_check', sql`${table.otherRooms} <@ array['pooja', 'study', 'servant', 'store']::text[]`),
+    check('listings_overlooking_check', sql`${table.overlooking} <@ array['pool', 'park', 'club', 'main_road', 'other']::text[]`),
+    check('listings_price_includes_check', sql`${table.priceIncludes} <@ array['plc', 'car_parking', 'club_membership']::text[]`),
+    check('listings_utilities_included_check', sql`${table.utilitiesIncluded} <@ array['electricity', 'water']::text[]`),
+    check('listings_rent_offers_check', sql`${table.rentOffers} <@ array['free_rental_agreement', 'free_police_verification', 'zero_brokerage', 'fifteen_days_rent_off', 'one_month_rent_off', 'one_month_deposit', 'deposit_10_percent_off', 'deposit_30_percent_off', 'free_deep_cleaning', 'free_painting']::text[]`),
+    check('listings_kitchen_type_check', sql`${table.kitchenType} in ('modular', 'semi_modular', 'regular')`),
+    check('listings_current_condition_check', sql`${table.currentCondition} in ('vacant', 'rented', 'own_business', 'new')`),
+    check('listings_price_display_check', sql`${table.priceDisplay} in ('fixed', 'negotiable', 'onwards', 'call_for_price')`),
+    check('listings_maintenance_period_check', sql`${table.maintenancePeriod} in ('monthly', 'quarterly', 'half_yearly', 'yearly', 'one_time')`),
+    check('listings_parking_charges_check', sql`${table.parkingCharges} in ('included', 'separate')`),
+    check('listings_painting_charges_check', sql`${table.paintingCharges} in ('none', 'as_per_cost', 'one_month', 'custom')`),
+    check('listings_covered_parking_check', sql`${table.coveredParking} between 0 and 50`),
+    check('listings_open_parking_check', sql`${table.openParking} between 0 and 50`),
+    check('listings_brokerage_bp_check', sql`${table.brokerageBp} between 0 and 1000`),
+    check('listings_membership_charge_paise_check', sql`${table.membershipChargePaise} >= 0`),
+    check('listings_expected_rental_paise_check', sql`${table.expectedRentalPaise} >= 0`),
     check('listings_lock_in_check', sql`${table.lockInMonths} between 0 and 60`),
     check('listings_notice_check', sql`${table.noticeMonths} between 0 and 12`),
     check('listings_furnishing_items_check', sql`jsonb_typeof(${table.furnishingItems}) = 'object'`),

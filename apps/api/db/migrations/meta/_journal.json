@@ -519,6 +519,13 @@
       "when": 1796929615743,
       "tag": "0073_property_types_and_listing_terms",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796930119042,
+      "tag": "0074_listing_profile_and_pricing",
+      "breakpoints": true
     }
   ]
 }

@@ -7313,6 +7313,38 @@ components:
         directions: { type: string, maxLength: 500, description: How to reach the property. Public. }
         unitNoPrivate: { type: string, maxLength: 40, description: Flat, house or shop number. Never shown to the public. }
         exactAddressPrivate: { type: string, maxLength: 300, description: The full written address. Never shown to the public. }
+        bedroomSizes:
+          type: array
+          maxItems: 20
+          description: Each bedroom's size in whole feet.
+          items:
+            type: object
+            additionalProperties: false
+            required: [lengthFt, breadthFt]
+            properties:
+              lengthFt: { type: integer, minimum: 1, maximum: 200 }
+              breadthFt: { type: integer, minimum: 1, maximum: 200 }
+        flooring: { type: array, maxItems: 11, uniqueItems: true, items: { type: string, enum: [vitrified_tiles, ceramic_tiles, mosaic, marble, italian_marble, granite, wooden, cement, concrete, polished_concrete, other] } }
+        otherRooms: { type: array, maxItems: 4, uniqueItems: true, items: { type: string, enum: [pooja, study, servant, store] } }
+        overlooking: { type: array, maxItems: 5, uniqueItems: true, items: { type: string, enum: [pool, park, club, main_road, other] } }
+        priceIncludes: { type: array, maxItems: 3, uniqueItems: true, items: { type: string, enum: [plc, car_parking, club_membership] }, description: Sale only. }
+        utilitiesIncluded: { type: array, maxItems: 2, uniqueItems: true, items: { type: string, enum: [electricity, water] }, description: Rent only. Charges included in the rent. }
+        rentOffers: { type: array, maxItems: 10, uniqueItems: true, items: { type: string, enum: [free_rental_agreement, free_police_verification, zero_brokerage, fifteen_days_rent_off, one_month_rent_off, one_month_deposit, deposit_10_percent_off, deposit_30_percent_off, free_deep_cleaning, free_painting] }, description: Rent only. }
+        kitchenType: { type: string, enum: [modular, semi_modular, regular] }
+        currentCondition: { type: string, enum: [vacant, rented, own_business, new] }
+        priceDisplay: { type: string, enum: [fixed, negotiable, onwards, call_for_price] }
+        maintenancePeriod: { type: string, enum: [monthly, quarterly, half_yearly, yearly, one_time] }
+        parkingCharges: { type: string, enum: [included, separate], description: Rent only. }
+        paintingCharges: { type: string, enum: [none, as_per_cost, one_month, custom], description: Rent only. }
+        coveredParking: { type: integer, minimum: 0, maximum: 50 }
+        openParking: { type: integer, minimum: 0, maximum: 50 }
+        brokerageBp: { type: integer, minimum: 0, maximum: 1000, description: Agents and builders only. Brokerage in basis points of the price (100 = 1%). }
+        membershipChargePaise: { type: integer, minimum: 0, maximum: 100000000000 }
+        expectedRentalPaise: { type: integer, minimum: 0, maximum: 100000000000, description: Sale only. What the property could rent for a month. }
+        isUnderLoan: { type: boolean }
+        hasSimilarUnits: { type: boolean }
+        isDepositNegotiable: { type: boolean }
+        noBrokerResponses: { type: boolean, description: Owners only. Keep brokers from contacting the owner. Not shown publicly. }
         pgFor:
           type: string
           enum: [men, women, anyone]
@@ -7559,6 +7591,38 @@ components:
         directions: { type: string, maxLength: 500, description: How to reach the property. Public. }
         unitNoPrivate: { type: string, maxLength: 40, description: Flat, house or shop number. Never shown to the public. }
         exactAddressPrivate: { type: string, maxLength: 300, description: The full written address. Never shown to the public. }
+        bedroomSizes:
+          type: array
+          maxItems: 20
+          description: Each bedroom's size in whole feet.
+          items:
+            type: object
+            additionalProperties: false
+            required: [lengthFt, breadthFt]
+            properties:
+              lengthFt: { type: integer, minimum: 1, maximum: 200 }
+              breadthFt: { type: integer, minimum: 1, maximum: 200 }
+        flooring: { type: array, maxItems: 11, uniqueItems: true, items: { type: string, enum: [vitrified_tiles, ceramic_tiles, mosaic, marble, italian_marble, granite, wooden, cement, concrete, polished_concrete, other] } }
+        otherRooms: { type: array, maxItems: 4, uniqueItems: true, items: { type: string, enum: [pooja, study, servant, store] } }
+        overlooking: { type: array, maxItems: 5, uniqueItems: true, items: { type: string, enum: [pool, park, club, main_road, other] } }
+        priceIncludes: { type: array, maxItems: 3, uniqueItems: true, items: { type: string, enum: [plc, car_parking, club_membership] }, description: Sale only. }
+        utilitiesIncluded: { type: array, maxItems: 2, uniqueItems: true, items: { type: string, enum: [electricity, water] }, description: Rent only. Charges included in the rent. }
+        rentOffers: { type: array, maxItems: 10, uniqueItems: true, items: { type: string, enum: [free_rental_agreement, free_police_verification, zero_brokerage, fifteen_days_rent_off, one_month_rent_off, one_month_deposit, deposit_10_percent_off, deposit_30_percent_off, free_deep_cleaning, free_painting] }, description: Rent only. }
+        kitchenType: { type: string, enum: [modular, semi_modular, regular] }
+        currentCondition: { type: string, enum: [vacant, rented, own_business, new] }
+        priceDisplay: { type: string, enum: [fixed, negotiable, onwards, call_for_price] }
+        maintenancePeriod: { type: string, enum: [monthly, quarterly, half_yearly, yearly, one_time] }
+        parkingCharges: { type: string, enum: [included, separate], description: Rent only. }
+        paintingCharges: { type: string, enum: [none, as_per_cost, one_month, custom], description: Rent only. }
+        coveredParking: { type: integer, minimum: 0, maximum: 50 }
+        openParking: { type: integer, minimum: 0, maximum: 50 }
+        brokerageBp: { type: integer, minimum: 0, maximum: 1000, description: Agents and builders only. Brokerage in basis points of the price (100 = 1%). }
+        membershipChargePaise: { type: integer, minimum: 0, maximum: 100000000000 }
+        expectedRentalPaise: { type: integer, minimum: 0, maximum: 100000000000, description: Sale only. What the property could rent for a month. }
+        isUnderLoan: { type: boolean }
+        hasSimilarUnits: { type: boolean }
+        isDepositNegotiable: { type: boolean }
+        noBrokerResponses: { type: boolean, description: Owners only. Keep brokers from contacting the owner. Not shown publicly. }
         pgFor:
           type: string
           enum: [men, women, anyone]
@@ -8102,6 +8166,35 @@ components:
         towerName: { type: string, nullable: true }
         projectName: { type: string, nullable: true }
         directions: { type: string, nullable: true }
+        bedroomSizes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [lengthFt, breadthFt]
+            properties:
+              lengthFt: { type: integer }
+              breadthFt: { type: integer }
+        flooring: { type: array, items: { type: string, enum: [vitrified_tiles, ceramic_tiles, mosaic, marble, italian_marble, granite, wooden, cement, concrete, polished_concrete, other] } }
+        otherRooms: { type: array, items: { type: string, enum: [pooja, study, servant, store] } }
+        overlooking: { type: array, items: { type: string, enum: [pool, park, club, main_road, other] } }
+        priceIncludes: { type: array, items: { type: string, enum: [plc, car_parking, club_membership] } }
+        utilitiesIncluded: { type: array, items: { type: string, enum: [electricity, water] } }
+        rentOffers: { type: array, items: { type: string, enum: [free_rental_agreement, free_police_verification, zero_brokerage, fifteen_days_rent_off, one_month_rent_off, one_month_deposit, deposit_10_percent_off, deposit_30_percent_off, free_deep_cleaning, free_painting] } }
+        kitchenType: { type: string, enum: [modular, semi_modular, regular] }
+        currentCondition: { type: string, enum: [vacant, rented, own_business, new] }
+        priceDisplay: { type: string, enum: [fixed, negotiable, onwards, call_for_price] }
+        maintenancePeriod: { type: string, enum: [monthly, quarterly, half_yearly, yearly, one_time] }
+        parkingCharges: { type: string, enum: [included, separate] }
+        paintingCharges: { type: string, enum: [none, as_per_cost, one_month, custom] }
+        coveredParking: { type: integer, nullable: true }
+        openParking: { type: integer, nullable: true }
+        brokerageBp: { type: integer, nullable: true, description: Basis points of the price (100 = 1%). }
+        membershipChargePaise: { type: integer, nullable: true }
+        expectedRentalPaise: { type: integer, nullable: true }
+        isUnderLoan: { type: boolean, nullable: true }
+        hasSimilarUnits: { type: boolean, nullable: true }
+        isDepositNegotiable: { type: boolean, nullable: true }
         pgFor:
           type: string
           enum: [men, women, anyone]

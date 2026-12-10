@@ -594,6 +594,58 @@ export type SubmitListingRequest = {
      */
     exactAddressPrivate?: string;
     /**
+     * Each bedroom's size in whole feet.
+     */
+    bedroomSizes?: Array<{
+        lengthFt: number;
+        breadthFt: number;
+    }>;
+    flooring?: Array<'vitrified_tiles' | 'ceramic_tiles' | 'mosaic' | 'marble' | 'italian_marble' | 'granite' | 'wooden' | 'cement' | 'concrete' | 'polished_concrete' | 'other'>;
+    otherRooms?: Array<'pooja' | 'study' | 'servant' | 'store'>;
+    overlooking?: Array<'pool' | 'park' | 'club' | 'main_road' | 'other'>;
+    /**
+     * Sale only.
+     */
+    priceIncludes?: Array<'plc' | 'car_parking' | 'club_membership'>;
+    /**
+     * Rent only. Charges included in the rent.
+     */
+    utilitiesIncluded?: Array<'electricity' | 'water'>;
+    /**
+     * Rent only.
+     */
+    rentOffers?: Array<'free_rental_agreement' | 'free_police_verification' | 'zero_brokerage' | 'fifteen_days_rent_off' | 'one_month_rent_off' | 'one_month_deposit' | 'deposit_10_percent_off' | 'deposit_30_percent_off' | 'free_deep_cleaning' | 'free_painting'>;
+    kitchenType?: 'modular' | 'semi_modular' | 'regular';
+    currentCondition?: 'vacant' | 'rented' | 'own_business' | 'new';
+    priceDisplay?: 'fixed' | 'negotiable' | 'onwards' | 'call_for_price';
+    maintenancePeriod?: 'monthly' | 'quarterly' | 'half_yearly' | 'yearly' | 'one_time';
+    /**
+     * Rent only.
+     */
+    parkingCharges?: 'included' | 'separate';
+    /**
+     * Rent only.
+     */
+    paintingCharges?: 'none' | 'as_per_cost' | 'one_month' | 'custom';
+    coveredParking?: number;
+    openParking?: number;
+    /**
+     * Agents and builders only. Brokerage in basis points of the price (100 = 1%).
+     */
+    brokerageBp?: number;
+    membershipChargePaise?: number;
+    /**
+     * Sale only. What the property could rent for a month.
+     */
+    expectedRentalPaise?: number;
+    isUnderLoan?: boolean;
+    hasSimilarUnits?: boolean;
+    isDepositNegotiable?: boolean;
+    /**
+     * Owners only. Keep brokers from contacting the owner. Not shown publicly.
+     */
+    noBrokerResponses?: boolean;
+    /**
      * Who a PG takes. Required on a PG, absent on anything else.
      */
     pgFor?: 'men' | 'women' | 'anyone';
@@ -798,6 +850,58 @@ export type UpdateListingRequest = {
      * The full written address. Never shown to the public.
      */
     exactAddressPrivate?: string;
+    /**
+     * Each bedroom's size in whole feet.
+     */
+    bedroomSizes?: Array<{
+        lengthFt: number;
+        breadthFt: number;
+    }>;
+    flooring?: Array<'vitrified_tiles' | 'ceramic_tiles' | 'mosaic' | 'marble' | 'italian_marble' | 'granite' | 'wooden' | 'cement' | 'concrete' | 'polished_concrete' | 'other'>;
+    otherRooms?: Array<'pooja' | 'study' | 'servant' | 'store'>;
+    overlooking?: Array<'pool' | 'park' | 'club' | 'main_road' | 'other'>;
+    /**
+     * Sale only.
+     */
+    priceIncludes?: Array<'plc' | 'car_parking' | 'club_membership'>;
+    /**
+     * Rent only. Charges included in the rent.
+     */
+    utilitiesIncluded?: Array<'electricity' | 'water'>;
+    /**
+     * Rent only.
+     */
+    rentOffers?: Array<'free_rental_agreement' | 'free_police_verification' | 'zero_brokerage' | 'fifteen_days_rent_off' | 'one_month_rent_off' | 'one_month_deposit' | 'deposit_10_percent_off' | 'deposit_30_percent_off' | 'free_deep_cleaning' | 'free_painting'>;
+    kitchenType?: 'modular' | 'semi_modular' | 'regular';
+    currentCondition?: 'vacant' | 'rented' | 'own_business' | 'new';
+    priceDisplay?: 'fixed' | 'negotiable' | 'onwards' | 'call_for_price';
+    maintenancePeriod?: 'monthly' | 'quarterly' | 'half_yearly' | 'yearly' | 'one_time';
+    /**
+     * Rent only.
+     */
+    parkingCharges?: 'included' | 'separate';
+    /**
+     * Rent only.
+     */
+    paintingCharges?: 'none' | 'as_per_cost' | 'one_month' | 'custom';
+    coveredParking?: number;
+    openParking?: number;
+    /**
+     * Agents and builders only. Brokerage in basis points of the price (100 = 1%).
+     */
+    brokerageBp?: number;
+    membershipChargePaise?: number;
+    /**
+     * Sale only. What the property could rent for a month.
+     */
+    expectedRentalPaise?: number;
+    isUnderLoan?: boolean;
+    hasSimilarUnits?: boolean;
+    isDepositNegotiable?: boolean;
+    /**
+     * Owners only. Keep brokers from contacting the owner. Not shown publicly.
+     */
+    noBrokerResponses?: boolean;
     /**
      * Who a PG takes. Required on a PG, absent on anything else.
      */
@@ -1208,6 +1312,33 @@ export type PublicListing = {
     towerName?: string | null;
     projectName?: string | null;
     directions?: string | null;
+    bedroomSizes?: Array<{
+        lengthFt: number;
+        breadthFt: number;
+    }>;
+    flooring?: Array<'vitrified_tiles' | 'ceramic_tiles' | 'mosaic' | 'marble' | 'italian_marble' | 'granite' | 'wooden' | 'cement' | 'concrete' | 'polished_concrete' | 'other'>;
+    otherRooms?: Array<'pooja' | 'study' | 'servant' | 'store'>;
+    overlooking?: Array<'pool' | 'park' | 'club' | 'main_road' | 'other'>;
+    priceIncludes?: Array<'plc' | 'car_parking' | 'club_membership'>;
+    utilitiesIncluded?: Array<'electricity' | 'water'>;
+    rentOffers?: Array<'free_rental_agreement' | 'free_police_verification' | 'zero_brokerage' | 'fifteen_days_rent_off' | 'one_month_rent_off' | 'one_month_deposit' | 'deposit_10_percent_off' | 'deposit_30_percent_off' | 'free_deep_cleaning' | 'free_painting'>;
+    kitchenType?: 'modular' | 'semi_modular' | 'regular';
+    currentCondition?: 'vacant' | 'rented' | 'own_business' | 'new';
+    priceDisplay?: 'fixed' | 'negotiable' | 'onwards' | 'call_for_price';
+    maintenancePeriod?: 'monthly' | 'quarterly' | 'half_yearly' | 'yearly' | 'one_time';
+    parkingCharges?: 'included' | 'separate';
+    paintingCharges?: 'none' | 'as_per_cost' | 'one_month' | 'custom';
+    coveredParking?: number | null;
+    openParking?: number | null;
+    /**
+     * Basis points of the price (100 = 1%).
+     */
+    brokerageBp?: number | null;
+    membershipChargePaise?: number | null;
+    expectedRentalPaise?: number | null;
+    isUnderLoan?: boolean | null;
+    hasSimilarUnits?: boolean | null;
+    isDepositNegotiable?: boolean | null;
     /**
      * Who a PG takes. Required on a PG, absent on anything else.
      */

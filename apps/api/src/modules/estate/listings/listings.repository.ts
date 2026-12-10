@@ -9,6 +9,7 @@ import {
   listingReports,
   listings,
   shortlistedListings,
+  type BedroomSize,
   type PgRoomOption,
 } from '../estate.schema.js';
 
@@ -115,6 +116,28 @@ export interface ListingDetails {
   /** Private: the owner's own records, never shown to the public. */
   unitNoPrivate?: string;
   exactAddressPrivate?: string;
+  bedroomSizes?: BedroomSize[];
+  flooring?: Array<'vitrified_tiles' | 'ceramic_tiles' | 'mosaic' | 'marble' | 'italian_marble' | 'granite' | 'wooden' | 'cement' | 'concrete' | 'polished_concrete' | 'other'>;
+  otherRooms?: Array<'pooja' | 'study' | 'servant' | 'store'>;
+  overlooking?: Array<'pool' | 'park' | 'club' | 'main_road' | 'other'>;
+  priceIncludes?: Array<'plc' | 'car_parking' | 'club_membership'>;
+  utilitiesIncluded?: Array<'electricity' | 'water'>;
+  rentOffers?: Array<'free_rental_agreement' | 'free_police_verification' | 'zero_brokerage' | 'fifteen_days_rent_off' | 'one_month_rent_off' | 'one_month_deposit' | 'deposit_10_percent_off' | 'deposit_30_percent_off' | 'free_deep_cleaning' | 'free_painting'>;
+  kitchenType?: 'modular' | 'semi_modular' | 'regular';
+  currentCondition?: 'vacant' | 'rented' | 'own_business' | 'new';
+  priceDisplay?: 'fixed' | 'negotiable' | 'onwards' | 'call_for_price';
+  maintenancePeriod?: 'monthly' | 'quarterly' | 'half_yearly' | 'yearly' | 'one_time';
+  parkingCharges?: 'included' | 'separate';
+  paintingCharges?: 'none' | 'as_per_cost' | 'one_month' | 'custom';
+  coveredParking?: number;
+  openParking?: number;
+  brokerageBp?: number;
+  membershipChargePaise?: number;
+  expectedRentalPaise?: number;
+  isUnderLoan?: boolean;
+  hasSimilarUnits?: boolean;
+  isDepositNegotiable?: boolean;
+  noBrokerResponses?: boolean;
   isAllInclusivePrice?: boolean;
   isTaxExcluded?: boolean;
   bookingAmountPaise?: number;
@@ -275,6 +298,27 @@ export const SELECT_PUBLIC = {
   towerName: listings.towerName,
   projectName: listings.projectName,
   directions: listings.directions,
+  bedroomSizes: listings.bedroomSizes,
+  flooring: listings.flooring,
+  otherRooms: listings.otherRooms,
+  overlooking: listings.overlooking,
+  priceIncludes: listings.priceIncludes,
+  utilitiesIncluded: listings.utilitiesIncluded,
+  rentOffers: listings.rentOffers,
+  kitchenType: listings.kitchenType,
+  currentCondition: listings.currentCondition,
+  priceDisplay: listings.priceDisplay,
+  maintenancePeriod: listings.maintenancePeriod,
+  parkingCharges: listings.parkingCharges,
+  paintingCharges: listings.paintingCharges,
+  coveredParking: listings.coveredParking,
+  openParking: listings.openParking,
+  brokerageBp: listings.brokerageBp,
+  membershipChargePaise: listings.membershipChargePaise,
+  expectedRentalPaise: listings.expectedRentalPaise,
+  isUnderLoan: listings.isUnderLoan,
+  hasSimilarUnits: listings.hasSimilarUnits,
+  isDepositNegotiable: listings.isDepositNegotiable,
   isAllInclusivePrice: listings.isAllInclusivePrice,
   isTaxExcluded: listings.isTaxExcluded,
   bookingAmountPaise: listings.bookingAmountPaise,
@@ -432,6 +476,28 @@ export class EstateRepository {
           directions: input.directions,
           unitNoPrivate: input.unitNoPrivate,
           exactAddressPrivate: input.exactAddressPrivate,
+          bedroomSizes: input.bedroomSizes,
+          flooring: input.flooring,
+          otherRooms: input.otherRooms,
+          overlooking: input.overlooking,
+          priceIncludes: input.priceIncludes,
+          utilitiesIncluded: input.utilitiesIncluded,
+          rentOffers: input.rentOffers,
+          kitchenType: input.kitchenType,
+          currentCondition: input.currentCondition,
+          priceDisplay: input.priceDisplay,
+          maintenancePeriod: input.maintenancePeriod,
+          parkingCharges: input.parkingCharges,
+          paintingCharges: input.paintingCharges,
+          coveredParking: input.coveredParking,
+          openParking: input.openParking,
+          brokerageBp: input.brokerageBp,
+          membershipChargePaise: input.membershipChargePaise,
+          expectedRentalPaise: input.expectedRentalPaise,
+          isUnderLoan: input.isUnderLoan,
+          hasSimilarUnits: input.hasSimilarUnits,
+          isDepositNegotiable: input.isDepositNegotiable,
+          noBrokerResponses: input.noBrokerResponses,
           isAllInclusivePrice: input.isAllInclusivePrice,
           isTaxExcluded: input.isTaxExcluded,
           bookingAmountPaise: input.bookingAmountPaise,
@@ -1046,6 +1112,16 @@ export class EstateRepository {
         transactionType: listings.transactionType,
         rentMode: listings.rentMode,
         occupancy: listings.occupancy,
+        relationship: listings.relationship,
+        expectedRentalPaise: listings.expectedRentalPaise,
+        priceIncludes: listings.priceIncludes,
+        isDepositNegotiable: listings.isDepositNegotiable,
+        utilitiesIncluded: listings.utilitiesIncluded,
+        parkingCharges: listings.parkingCharges,
+        paintingCharges: listings.paintingCharges,
+        rentOffers: listings.rentOffers,
+        brokerageBp: listings.brokerageBp,
+        noBrokerResponses: listings.noBrokerResponses,
         isAllInclusivePrice: listings.isAllInclusivePrice,
         isTaxExcluded: listings.isTaxExcluded,
         bookingAmountPaise: listings.bookingAmountPaise,
@@ -1110,6 +1186,28 @@ export class EstateRepository {
         directions: patch.directions,
         unitNoPrivate: patch.unitNoPrivate,
         exactAddressPrivate: patch.exactAddressPrivate,
+        bedroomSizes: patch.bedroomSizes,
+        flooring: patch.flooring,
+        otherRooms: patch.otherRooms,
+        overlooking: patch.overlooking,
+        priceIncludes: patch.priceIncludes,
+        utilitiesIncluded: patch.utilitiesIncluded,
+        rentOffers: patch.rentOffers,
+        kitchenType: patch.kitchenType,
+        currentCondition: patch.currentCondition,
+        priceDisplay: patch.priceDisplay,
+        maintenancePeriod: patch.maintenancePeriod,
+        parkingCharges: patch.parkingCharges,
+        paintingCharges: patch.paintingCharges,
+        coveredParking: patch.coveredParking,
+        openParking: patch.openParking,
+        brokerageBp: patch.brokerageBp,
+        membershipChargePaise: patch.membershipChargePaise,
+        expectedRentalPaise: patch.expectedRentalPaise,
+        isUnderLoan: patch.isUnderLoan,
+        hasSimilarUnits: patch.hasSimilarUnits,
+        isDepositNegotiable: patch.isDepositNegotiable,
+        noBrokerResponses: patch.noBrokerResponses,
         isAllInclusivePrice: patch.isAllInclusivePrice,
         isTaxExcluded: patch.isTaxExcluded,
         bookingAmountPaise: patch.bookingAmountPaise,
