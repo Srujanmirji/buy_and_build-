@@ -562,7 +562,12 @@ export class EstateService {
     );
 
     if (!updated) {
-      throw new NotFoundError('LISTING_NOT_PENDING', 'That listing was already reviewed');
+      // Reviewed by someone else, hidden by reports, or paused or sold by its
+      // owner since it was read: nothing to decide on any more.
+      throw new NotFoundError(
+        'LISTING_NOT_PENDING',
+        'That listing is no longer waiting for review. Refresh the queue.',
+      );
     }
 
     const award =

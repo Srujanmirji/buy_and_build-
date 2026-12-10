@@ -1155,6 +1155,15 @@ export class EstateRepository {
    * Keeping a listing leaves it published and simply stamps it reviewed.
    * Rejecting takes a live listing down, which is the real difference from a
    * pre-publish gate: this removes something the public could already see.
+   *
+   * Applies only to a listing still in the review queue, the same condition
+   * `findAwaitingReview` read. Between that read and this write, reports may
+   * have hidden it, the owner may have paused it or marked it sold, or another
+   * moderator may have decided; any of those wins, and this returns null.
+   *
+   * ponytail: an owner edit in between clears `reviewed_at` again, so the
+   * decision still lands on text the moderator did not see. Compare
+   * `updated_at` from the queue if that is ever observed.
    */
   async setModerationResult(
     id: string,
@@ -1176,7 +1185,9 @@ export class EstateRepository {
           reviewerFeedback,
           reviewedAt: new Date(),
         })
-        .where(eq(listings.id, id))
+        .where(
+          and(eq(listings.id, id), eq(listings.status, 'published'), isNull(listings.reviewedAt)),
+        )
         .returning(SELECT_LISTING);
 
       if (row === undefined) return null;
