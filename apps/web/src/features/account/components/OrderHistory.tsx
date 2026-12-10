@@ -138,6 +138,29 @@ export function OrderHistory() {
                     </div>
                   </div>
 
+                  {/*
+                    No order can be delivered without these digits, so they sit
+                    on the card itself rather than behind "View details". Only
+                    while it is on its way: before then there is nothing to read
+                    out, and after delivery the code is spent.
+                  */}
+                  {order.status === 'dispatched' && order.deliveryCode && (
+                    <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-amber-900">
+                        Delivery code
+                      </p>
+                      <p className="font-heading font-black text-3xl tracking-widest text-on-surface mt-1">
+                        <span aria-hidden="true">{order.deliveryCode}</span>
+                        {/* Read digit by digit, not as one large number. */}
+                        <span className="sr-only">{order.deliveryCode.split('').join(' ')}</span>
+                      </p>
+                      <p className="text-xs font-medium text-amber-900 mt-1">
+                        Read this to the driver when your materials arrive. Don't share it before
+                        then.
+                      </p>
+                    </div>
+                  )}
+
                   {isOpen && (
                     <div className="mt-4 pt-4 border-t border-outline-variant">
                       <ul className="space-y-2">

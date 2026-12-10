@@ -1,10 +1,28 @@
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ORDER_STATUS, PAYMENT_STATUS } from '@/features/orders/orderDisplay';
+import { Stack, router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import {
+  ActivityIndicator,
+  AppState,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import {
+  ORDER_STATUS,
+  PAYMENT_STATUS,
+  deliveryCodeToShow,
+  spokenDigits,
+} from '@/features/orders/orderDisplay';
 import { getOrder } from '@/features/orders/orders.client';
 import { formatINR } from '@buybuild/utils/formatters';
 import { colors, fonts, radius } from '@/lib/theme';
+
+const DELIVERY_CODE_ADVICE =
+  "Read this to the driver when your materials arrive. Don't share it before then.";
 
 /**
  * The order as the server priced and stored it.
@@ -18,10 +36,34 @@ import { colors, fonts, radius } from '@/lib/theme';
  */
 export default function OrderDetail() {
   const { code } = useLocalSearchParams<{ code: string }>();
-  const { data: order, error, isPending } = useQuery({
+  // Reload in the background only while somebody is looking: not from a
+  // screen left behind in the stack, and not from an app in the background.
+  const isFocused = useIsFocused();
+  const [appState, setAppState] = useState(AppState.currentState);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', setAppState);
+    return () => subscription.remove();
+  }, []);
+  const isWatching = isFocused && appState === 'active';
+
+  const { data: order, error, isPending, refetch } = useQuery({
     queryKey: ['order', code],
     queryFn: () => getOrder(code),
+    // A buyer waiting for the driver needs the code to appear without having to
+    // think of pulling: Apple's refresh guidance is not to make people start
+    // every update. Stops once the order can no longer change.
+    refetchInterval: (query) => {
+      if (!isWatching) return false;
+      const status = query.state.data?.status;
+      return status === 'delivered' || status === 'cancelled' ? false : 60_000;
+    },
   });
+  // Only a pull shows the spinner; the background reload above stays quiet.
+  const [isPulling, setIsPulling] = useState(false);
+  const pull = () => {
+    setIsPulling(true);
+    void refetch().finally(() => setIsPulling(false));
+  };
 
   if (isPending) {
     return (
@@ -32,7 +74,10 @@ export default function OrderDetail() {
     );
   }
 
-  if (error || !order) {
+  // Only when there is nothing to show. A failed reload keeps what was last
+  // loaded on screen: the buyer may be in a basement with the driver at the
+  // door, and the code they already have is still the right one.
+  if (!order) {
     return (
       <View style={styles.centre}>
         <Stack.Screen options={{ headerShown: true, title: 'Order' }} />
@@ -41,14 +86,40 @@ export default function OrderDetail() {
     );
   }
 
+  const deliveryCode = deliveryCodeToShow(order);
+
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView
+      contentContainerStyle={styles.page}
+      refreshControl={<RefreshControl refreshing={isPulling} onRefresh={pull} />}
+    >
       <Stack.Screen options={{ headerShown: true, title: order.orderCode }} />
+
+      {error && (
+        <Text style={styles.errorText}>Could not refresh. Showing what was last loaded.</Text>
+      )}
 
       <Text style={styles.title}>{ORDER_STATUS[order.status]}</Text>
       <Text style={styles.muted}>
         {order.orderCode} · {PAYMENT_STATUS[order.paymentStatus]}
       </Text>
+
+      {/*
+        No order can be delivered without these digits. One element for the
+        screen reader, the digits spelt out, so it never reads "four hundred
+        eighty-two thousand".
+      */}
+      {deliveryCode !== null && (
+        <View
+          style={styles.codeCard}
+          accessible
+          accessibilityLabel={`Delivery code: ${spokenDigits(deliveryCode)}. ${DELIVERY_CODE_ADVICE}`}
+        >
+          <Text style={styles.cardTitle}>Delivery code</Text>
+          <Text style={styles.code}>{deliveryCode}</Text>
+          <Text style={styles.cardBody}>{DELIVERY_CODE_ADVICE}</Text>
+        </View>
+      )}
 
       <View style={styles.card}>
         {order.items.map((item) => (
@@ -128,6 +199,16 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 14,
   },
+  codeCard: {
+    backgroundColor: colors.actionPale,
+    borderColor: colors.action,
+    borderWidth: 1,
+    borderRadius: radius.card,
+    padding: 16,
+    gap: 6,
+    marginTop: 14,
+  },
+  code: { fontSize: 36, fontFamily: fonts.heading, color: colors.ink, letterSpacing: 6 },
   cardTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
   cardBody: { fontSize: 13, fontFamily: fonts.regular, color: colors.body, lineHeight: 20 },
   item: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
