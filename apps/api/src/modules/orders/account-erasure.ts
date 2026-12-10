@@ -1,18 +1,37 @@
-import { and, eq, inArray, not, or, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 
 import type { Executor } from '../notifications/notifications.repository.js';
 import { orderItems, orders } from './orders.schema.js';
 
-/** Placed but neither delivered nor cancelled. */
-const OPEN = ['placed', 'confirmed', 'dispatched'] as const;
+/**
+ * Paid for and not yet delivered. An order becomes `confirmed` only when its
+ * payment is recorded, and only a paid one is dispatched. One refunded in full
+ * before refunds cancelled the order is still marked as moving, but is not
+ * expected to.
+ */
+const paidOnItsWay = and(
+  inArray(orders.status, ['confirmed', 'dispatched']),
+  eq(orders.paymentStatus, 'paid'),
+);
 
 /**
- * An online checkout nobody paid for. Orders cannot be cancelled, so a basket
- * walked away from stays `placed` for ever; it holds no stock and nobody will
- * deliver it, so it must not block a deletion. Cash on delivery has no gateway
- * order, which is what tells the two apart.
+ * Pay on delivery: placed with no Cashfree order, collected when it arrives.
+ * Nothing can cancel one yet, so one nobody delivers would block for ever;
+ * after 14 days it stops counting.
+ *
+ * ponytail: a fixed 14 days, a guess at the longest a real delivery takes.
+ * Replace with the order's real state once orders can be cancelled.
  */
-const abandonedOnline = sql`(${orders.gatewayOrderId} is not null and ${orders.paymentStatus} in ('unpaid', 'pending', 'failed'))`;
+const PAY_ON_DELIVERY_DAYS = 14;
+const payOnDeliveryPending = and(
+  eq(orders.status, 'placed'),
+  eq(orders.paymentStatus, 'unpaid'),
+  isNull(orders.gatewayOrderId),
+  gt(orders.placedAt, sql`now() - make_interval(days => ${PAY_ON_DELIVERY_DAYS})`),
+);
+
+// An online checkout nobody paid for counts neither way. A payment still
+// pending can be recorded after the account is gone; that was so before too.
 
 /**
  * How many orders are still on their way to or from this person: bought by
@@ -38,13 +57,7 @@ export async function countOpenOrders(
   const [row] = await db
     .select({ open: sql<number>`count(*)::int` })
     .from(orders)
-    .where(
-      and(
-        inArray(orders.status, [...OPEN]),
-        not(abandonedOnline),
-        or(eq(orders.userId, userId), sellsOnIt),
-      ),
-    );
+    .where(and(or(paidOnItsWay, payOnDeliveryPending), or(eq(orders.userId, userId), sellsOnIt)));
 
   return row?.open ?? 0;
 }

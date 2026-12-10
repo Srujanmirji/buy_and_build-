@@ -129,8 +129,8 @@ export class AccountDeletionService {
         kind: 'open_order',
         message:
           openOrders === 1
-            ? 'You have 1 order that is not delivered yet. Wait for it to arrive, then delete your account.'
-            : `You have ${openOrders} orders that are not delivered yet. Wait for them to arrive, then delete your account.`,
+            ? 'You have 1 order that is not delivered yet. Wait for it to arrive, or if it’s stuck, contact support and we’ll cancel and refund it.'
+            : `You have ${openOrders} orders that are not delivered yet. Wait for them to arrive, or if one is stuck, contact support and we’ll cancel and refund it.`,
       });
     }
     if (sellerOwed > 0) {
