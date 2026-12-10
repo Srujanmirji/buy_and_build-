@@ -119,4 +119,87 @@ describe('Checkout', () => {
 
     expect(await screen.findByRole('button', { name: /Loading prices/i })).toBeDisabled();
   });
+
+  describe('a basket from several sellers', () => {
+    const PAINT = {
+      id: 'uuid-paint', offerId: 'offer-paint', skuCode: 'mat-202', sellerId: 'seller-b', sellerName: 'Asian Depot',
+      name: 'Asian Paints Primer', category: 'paint', categoryName: 'Paint',
+      brand: 'Asian Paints', specification: '20L', pricePaise: 90000, mrpPaise: 99000,
+      unit: 'can', gstRateBp: 1800, inStock: true, minOrderQty: 1,
+    };
+    const STEEL = { ...CEMENT, sellerId: 'seller-a', sellerName: 'Hubballi Traders' };
+
+    function seedTwoSellers() {
+      localStorage.setItem('buybuild_cart_v1', JSON.stringify([
+        { sku: { id: 'mat-101', offerId: 'offer-cement', sellerId: 'seller-a', sellerName: 'Hubballi Traders',
+                 name: 'UltraTech Cement', brand: 'UltraTech', pricePaise: 38000, unit: 'bag', minOrderQty: 5 }, quantity: 5 },
+        { sku: { id: 'mat-202', offerId: 'offer-paint', sellerId: 'seller-b', sellerName: 'Asian Depot',
+                 name: 'Asian Paints Primer', brand: 'Asian Paints', pricePaise: 90000, unit: 'can', minOrderQty: 1 }, quantity: 2 },
+      ]));
+    }
+
+    it('groups the items by seller and says they are delivered separately', async () => {
+      const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+      vi.mocked(fetchCatalogue).mockResolvedValue([STEEL, PAINT] as never);
+      seedTwoSellers();
+
+      render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+
+      const groups = await screen.findAllByTestId('seller-group');
+      expect(groups).toHaveLength(2);
+      expect(groups[0]).toHaveTextContent('Sold by Hubballi Traders');
+      expect(groups[1]).toHaveTextContent('Sold by Asian Depot');
+      expect(screen.getByTestId('split-note')).toHaveTextContent(/2 sellers/);
+    });
+
+    it('places one order per seller, each with only its own items', async () => {
+      const user = userEvent.setup();
+      const { fetchCatalogue, placeOrder } = await import('../../../shared/api/orders.api');
+      vi.mocked(fetchCatalogue).mockResolvedValue([STEEL, PAINT] as never);
+      vi.mocked(placeOrder)
+        .mockResolvedValueOnce({ orderCode: 'BNB-A' } as never)
+        .mockResolvedValueOnce({ orderCode: 'BNB-B' } as never);
+      seedTwoSellers();
+
+      render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+      await fillAndSubmit(user);
+
+      await waitFor(() => expect(vi.mocked(placeOrder)).toHaveBeenCalledTimes(2));
+      expect(vi.mocked(placeOrder).mock.calls[0]?.[0].items).toEqual([{ offerId: 'offer-cement', quantity: 5 }]);
+      expect(vi.mocked(placeOrder).mock.calls[1]?.[0].items).toEqual([{ offerId: 'offer-paint', quantity: 2 }]);
+      expect(await screen.findByTestId('placed-orders')).toHaveTextContent(/BNB-A.*BNB-B/s);
+    });
+
+    it('keeps the seller whose order failed in the cart, and names the one that went through', async () => {
+      const user = userEvent.setup();
+      const { fetchCatalogue, placeOrder } = await import('../../../shared/api/orders.api');
+      vi.mocked(fetchCatalogue).mockResolvedValue([STEEL, PAINT] as never);
+      vi.mocked(placeOrder)
+        .mockResolvedValueOnce({ orderCode: 'BNB-A' } as never)
+        .mockRejectedValueOnce(new Error('Asian Depot is out of stock'));
+      seedTwoSellers();
+
+      render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+      await fillAndSubmit(user);
+
+      const error = await screen.findByTestId('checkout-error');
+      expect(error).toHaveTextContent(/BNB-A/);
+      expect(error).toHaveTextContent(/Asian Depot/);
+      const left = JSON.parse(localStorage.getItem('buybuild_cart_v1') ?? '[]') as { sku: { offerId: string } }[];
+      expect(left.map((line) => line.sku.offerId)).toEqual(['offer-paint']);
+    });
+
+    it('charges delivery per seller, not on the whole basket', async () => {
+      const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+      vi.mocked(fetchCatalogue).mockResolvedValue([STEEL, PAINT] as never);
+      seedTwoSellers();
+
+      render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+
+      // Each seller's items are under the free-delivery line, so each pays it.
+      const groups = await screen.findAllByTestId('seller-group');
+      expect(groups[0]).toHaveTextContent(/Delivery ₹250/);
+      expect(groups[1]).toHaveTextContent(/Delivery ₹250/);
+    });
+  });
 });

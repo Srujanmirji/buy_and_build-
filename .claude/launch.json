@@ -71,6 +71,16 @@
         "dev"
       ],
       "port": 4000
+    },
+    {
+      "name": "web-live-api-windows",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:API_ORIGIN='https://api-production-6c29.up.railway.app'; pnpm --filter @buybuild/frontend dev"
+      ],
+      "port": 3000
     }
   ]
 }

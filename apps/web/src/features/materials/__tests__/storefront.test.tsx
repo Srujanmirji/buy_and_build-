@@ -1,0 +1,93 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { MaterialsPage } from '../routes/MaterialsPage';
+
+/**
+ * A bare /materials is the storefront; asking for anything turns it into the
+ * listing. Both are in the URL, so a filtered link opens the listing directly.
+ */
+vi.mock('../../../shared/api/orders.api', async () => {
+  const { pagedFrom } = await import('../../../test/catalogue-page-mock');
+  const fetchCatalogue = vi.fn();
+  return { fetchCatalogue, fetchCataloguePage: pagedFrom(fetchCatalogue), placeOrder: vi.fn() };
+});
+
+const CEMENT = {
+  id: 'uuid-cement', offerId: 'offer-cement', skuCode: 'mat-101', sellerId: 'seller-a', sellerName: 'Hubballi Traders',
+  name: 'UltraTech Cement', category: 'cement', categoryName: 'Cement', brand: 'ultratech', brandName: 'UltraTech',
+  specification: '50kg', pricePaise: 38000, mrpPaise: 42000, unit: 'bag', gstRateBp: 2800,
+  inStock: true, minOrderQty: 1, isQrVerified: false, ratingCount: 0,
+};
+
+async function renderAt(url: string) {
+  const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+  vi.mocked(fetchCatalogue).mockResolvedValue([CEMENT] as never);
+  render(<MemoryRouter initialEntries={[url]}><MaterialsPage /></MemoryRouter>);
+}
+
+describe('Materials storefront', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+  });
+
+  it('shows the storefront sections on a bare /materials', async () => {
+    await renderAt('/materials');
+
+    expect(await screen.findByTestId('storefront-hero')).toBeInTheDocument();
+    expect(screen.getByTestId('bulk-strip')).toBeInTheDocument();
+    expect(screen.getByTestId('brand-grid')).toBeInTheDocument();
+    expect(screen.getByTestId('how-it-works')).toBeInTheDocument();
+    expect(screen.getByTestId('why-buy-here')).toBeInTheDocument();
+    expect(screen.getByTestId('seller-band')).toBeInTheDocument();
+    // The filter panel belongs to the listing, not the storefront.
+    expect(screen.queryByLabelText(/In stock only/i)).not.toBeInTheDocument();
+  });
+
+  it('features real products from the catalogue, each linking to its page', async () => {
+    await renderAt('/materials');
+
+    const featured = await screen.findByTestId('featured-products');
+    const card = await within(featured).findByRole('link', { name: /UltraTech Cement/i });
+    expect(card).toHaveAttribute('href', '/materials/mat-101');
+  });
+
+  it('a brand tile opens the listing filtered to that brand', async () => {
+    await renderAt('/materials');
+
+    const tile = within(await screen.findByTestId('brand-grid')).getByRole('link', { name: /UltraTech/i });
+    expect(tile).toHaveAttribute('href', '/materials?brand=ultratech');
+  });
+
+  it('turns into the listing once a filter is in the URL', async () => {
+    await renderAt('/materials?category=cement');
+
+    expect(screen.queryByTestId('storefront-hero')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('brand-grid')).not.toBeInTheDocument();
+  });
+
+  it('"View all products" leads to the full listing', async () => {
+    await renderAt('/materials');
+
+    const link = within(await screen.findByTestId('featured-products')).getByRole('link', { name: /View all products/i });
+    expect(link).toHaveAttribute('href', '/materials?view=all');
+  });
+
+  it('has the new-arrivals, testimonials, guides and app sections, each tagged as sample', async () => {
+    await renderAt('/materials');
+
+    for (const id of ['new-arrivals', 'testimonials', 'buying-guides', 'app-band']) {
+      const section = await screen.findByTestId(id);
+      // Stand-in content must never pass for the real thing.
+      expect(within(section).getByTestId('sample-badge')).toHaveTextContent(/sample/i);
+    }
+  });
+
+  it('the app button goes nowhere until there is a store link', async () => {
+    await renderAt('/materials');
+
+    const button = within(await screen.findByTestId('app-band')).getByRole('button', { name: /Coming soon/i });
+    expect(button).toBeDisabled();
+  });
+});
