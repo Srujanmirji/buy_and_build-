@@ -141,6 +141,8 @@ export async function createCashfreeOrder(
     customerId: string;
     /** Ten digits. */
     customerPhone: string;
+    /** After this nobody can pay against it, and Cashfree marks it EXPIRED. */
+    expiresAt: Date;
     orderId: string;
     orderNote: string;
   },
@@ -151,6 +153,7 @@ export async function createCashfreeOrder(
         customer_details: { customer_id: input.customerId, customer_phone: input.customerPhone },
         order_amount: toRupees(input.amountPaise),
         order_currency: 'INR',
+        order_expiry_time: input.expiresAt.toISOString(),
         order_id: input.orderId,
         order_note: input.orderNote,
       }),
@@ -165,6 +168,25 @@ export async function getCashfreeOrder(
   orderId: string,
 ): Promise<CashfreeOrder> {
   return toOrder(await call(config, `/orders/${encodeURIComponent(orderId)}`));
+}
+
+/**
+ * Asks Cashfree to end an order so nothing more can be paid against it.
+ *
+ * The answer is TERMINATED when it is over, or TERMINATION_REQUESTED while
+ * Cashfree is still working on it; a payment already succeeding can stop it
+ * terminating at all. Only TERMINATED is final, so callers read the status.
+ */
+export async function terminateCashfreeOrder(
+  config: CashfreeConfig,
+  orderId: string,
+): Promise<CashfreeOrder> {
+  return toOrder(
+    await call(config, `/orders/${encodeURIComponent(orderId)}`, {
+      body: JSON.stringify({ order_status: 'TERMINATED' }),
+      method: 'PATCH',
+    }),
+  );
 }
 
 /** Payment attempts that ended and moved no money. Any other status may still. */

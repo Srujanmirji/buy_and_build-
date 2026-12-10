@@ -8537,6 +8537,41 @@ export type StartOrderPaymentResponses = {
 
 export type StartOrderPaymentResponse = StartOrderPaymentResponses[keyof StartOrderPaymentResponses];
 
+export type CancelOrderData = {
+    body?: never;
+    path: {
+        orderCode: string;
+    };
+    query?: never;
+    url: '/v1/orders/{orderCode}/cancel';
+};
+
+export type CancelOrderErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The order cannot be cancelled: it is paid (ORDER_NOT_CANCELLABLE, ALREADY_PAID), a payment is still in progress (PAYMENT_PENDING), or it changed while being cancelled (ORDER_CHANGED).
+     */
+    409: Problem;
+};
+
+export type CancelOrderError = CancelOrderErrors[keyof CancelOrderErrors];
+
+export type CancelOrderResponses = {
+    /**
+     * The cancelled order.
+     */
+    200: Order;
+};
+
+export type CancelOrderResponse = CancelOrderResponses[keyof CancelOrderResponses];
+
 export type ConfirmOrderPaymentData = {
     body: ConfirmPaymentRequest;
     path?: never;

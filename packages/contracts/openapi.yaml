@@ -4877,6 +4877,39 @@ paths:
         '409':
           $ref: '#/components/responses/PaymentNotAvailable'
 
+  /v1/orders/{orderCode}/cancel:
+    post:
+      tags:
+        - Orders
+      operationId: cancelOrder
+      summary: Cancel an order that has not been paid for
+      description: >-
+        The buyer cancels their own placed, unpaid order. An open Cashfree
+        order is ended first. If Cashfree shows it paid, the payment is
+        recorded and the cancel refused; if a payment is still in progress,
+        the cancel is refused until it settles. Cancelling an order already
+        cancelled answers with it again. A paid order cannot be cancelled here.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: orderCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The cancelled order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OrderNotCancellable'
+
   /v1/orders/payment/confirm:
     post:
       tags:
@@ -11969,6 +12002,16 @@ components:
 
     PaymentNotAvailable:
       description: Online payment is not configured yet; collect on delivery instead.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    OrderNotCancellable:
+      description: >-
+        The order cannot be cancelled: it is paid (ORDER_NOT_CANCELLABLE,
+        ALREADY_PAID), a payment is still in progress (PAYMENT_PENDING), or it
+        changed while being cancelled (ORDER_CHANGED).
       content:
         application/problem+json:
           schema:

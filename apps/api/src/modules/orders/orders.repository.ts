@@ -534,7 +534,9 @@ export class OrdersRepository {
         and(
           eq(orders.id, orderId),
           eq(orders.userId, userId),
-          // Never reopen a paid order, even one paid a moment ago.
+          // Never reopen a paid order, even one paid a moment ago, nor a
+          // cancelled one, even one cancelled a moment ago.
+          eq(orders.status, 'placed'),
           inArray(orders.paymentStatus, ['unpaid', 'pending']),
           replacing === null
             ? isNull(orders.gatewayOrderId)
@@ -620,6 +622,9 @@ export class OrdersRepository {
           and(
             eq(orders.gatewayOrderId, gatewayOrderId),
             eq(orders.paymentStatus, 'pending'),
+            // A cancelled order is never paid. Money for one is logged by
+            // the service so someone refunds it.
+            eq(orders.status, 'placed'),
             eq(orders.totalPaise, BigInt(amountPaise)),
           ),
         )
@@ -686,6 +691,68 @@ export class OrdersRepository {
 
       return row;
     });
+  }
+
+  /**
+   * Cancels an order nobody has paid for.
+   *
+   * Compare-and-set: only a placed, unpaid order still on the gateway order
+   * the caller checked. A payment recorded, or a new "Pay" opened, since that
+   * check makes this match nothing, and the caller looks again.
+   *
+   * The payment status goes back to `unpaid`, so the reconciler, which only
+   * asks about `pending`, stops asking. No stock comes back: it is only taken
+   * at payment.
+   */
+  async cancelUnpaid(orderId: string, gatewayOrderId: string | null) {
+    const [row] = await this.database
+      .update(orders)
+      .set({ paymentStatus: 'unpaid', status: 'cancelled', updatedAt: new Date() })
+      .where(
+        and(
+          eq(orders.id, orderId),
+          eq(orders.status, 'placed'),
+          inArray(orders.paymentStatus, ['unpaid', 'pending']),
+          gatewayOrderId === null
+            ? isNull(orders.gatewayOrderId)
+            : eq(orders.gatewayOrderId, gatewayOrderId),
+        ),
+      )
+      .returning(RETURN_ORDER);
+
+    return row ?? null;
+  }
+
+  /** Unpaid orders placed before `placedBefore`, oldest first: the ones to expire. */
+  async listStaleUnpaid(placedBefore: Date, limit: number) {
+    return this.database
+      .select({
+        id: orders.id,
+        gatewayOrderId: orders.gatewayOrderId,
+        orderCode: orders.orderCode,
+        paymentStatus: orders.paymentStatus,
+      })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.status, 'placed'),
+          inArray(orders.paymentStatus, ['unpaid', 'pending']),
+          lt(orders.placedAt, placedBefore),
+        ),
+      )
+      .orderBy(asc(orders.placedAt))
+      .limit(limit);
+  }
+
+  /** Which order a gateway order belongs to, and where it stands. */
+  async findByGatewayOrder(gatewayOrderId: string) {
+    const [row] = await this.database
+      .select({ orderCode: orders.orderCode, status: orders.status })
+      .from(orders)
+      .where(eq(orders.gatewayOrderId, gatewayOrderId))
+      .limit(1);
+
+    return row ?? null;
   }
 
   async findByIdForUser(orderId: string, userId: string) {
