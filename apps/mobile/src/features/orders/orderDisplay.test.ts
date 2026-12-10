@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { newestFirst, orderItemsLine, orderStatusLine } from './orderDisplay.ts';
+import {
+  deliveryCodeToShow,
+  newestFirst,
+  orderItemsLine,
+  orderStatusLine,
+  spokenDigits,
+} from './orderDisplay.ts';
 
 const item = (name: string) => ({ name }) as never;
 
@@ -36,4 +42,20 @@ test('newest first, without reordering the list it was given', () => {
 
   assert.deepEqual(sorted.map((o) => o.id), ['new', 'old']);
   assert.equal(given[0]?.id, 'old', 'the cached list is untouched');
+});
+
+test('the delivery code is shown only while the order is on its way', () => {
+  // No order can be delivered without it; before dispatch there is nothing to
+  // read out, and after delivery the code is spent.
+  assert.equal(deliveryCodeToShow({ status: 'dispatched', deliveryCode: '482193' }), '482193');
+  for (const status of ['placed', 'confirmed', 'delivered', 'cancelled'] as const) {
+    assert.equal(deliveryCodeToShow({ status, deliveryCode: '482193' }), null, status);
+  }
+  assert.equal(deliveryCodeToShow({ status: 'dispatched', deliveryCode: null }), null);
+  assert.equal(deliveryCodeToShow({ status: 'dispatched' }), null);
+});
+
+test('a screen reader reads the code digit by digit', () => {
+  // Read as one number, "482193" becomes "four hundred eighty-two thousand…".
+  assert.equal(spokenDigits('482193'), '4 8 2 1 9 3');
 });

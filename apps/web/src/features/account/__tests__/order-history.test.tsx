@@ -56,6 +56,43 @@ describe('Order history', () => {
     expect(screen.getByText('₹250')).toBeInTheDocument();
   });
 
+  it('shows the delivery code on a dispatched order without opening it', async () => {
+    // No order can be delivered without it: the driver asks for these digits.
+    const { fetchMyOrders } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchMyOrders).mockResolvedValue([
+      { ...ORDER, status: 'dispatched', deliveryCode: '482193' },
+    ] as never);
+
+    render(<OrderHistory />);
+
+    // Seen once, in large type; heard digit by digit, never as one number.
+    expect(await screen.findByText('482193')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText('4 8 2 1 9 3')).toHaveClass('sr-only');
+    expect(
+      screen.getByText(
+        "Read this to the driver when your materials arrive. Don't share it before then.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /View details/i })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it.each(['placed', 'confirmed', 'delivered', 'cancelled'] as const)(
+    'hides the delivery code on a %s order',
+    async (status) => {
+      // Before dispatch there is nothing to read out; after delivery the code is spent.
+      const { fetchMyOrders } = await import('../../../shared/api/orders.api');
+      vi.mocked(fetchMyOrders).mockResolvedValue([
+        { ...ORDER, status, deliveryCode: '482193' },
+      ] as never);
+
+      render(<OrderHistory />);
+      await screen.findByText('BNB-2026-417150');
+
+      expect(screen.queryByText('482193')).not.toBeInTheDocument();
+      expect(screen.queryByText(/Delivery code/)).not.toBeInTheDocument();
+    },
+  );
+
   it('says there are none rather than showing an empty list', async () => {
     const { fetchMyOrders } = await import('../../../shared/api/orders.api');
     vi.mocked(fetchMyOrders).mockResolvedValue([] as never);

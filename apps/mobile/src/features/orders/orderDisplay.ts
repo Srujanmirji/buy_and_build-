@@ -42,3 +42,20 @@ export function orderItemsLine(order: Pick<Order, 'items'>): string {
 export function newestFirst<T extends Pick<Order, 'placedAt'>>(orders: readonly T[]): T[] {
   return [...orders].sort((a, b) => Date.parse(b.placedAt) - Date.parse(a.placedAt));
 }
+
+/**
+ * The six digits the driver asks for, only while the goods are on their way.
+ *
+ * Before dispatch there is nothing to read out, and after delivery the code is
+ * spent — showing it then only invites someone to read it to the wrong person.
+ */
+export function deliveryCodeToShow(
+  order: Pick<Order, 'status'> & { deliveryCode?: string | null },
+): string | null {
+  return order.status === 'dispatched' ? (order.deliveryCode ?? null) : null;
+}
+
+/** "4 8 2 1 9 3", so VoiceOver and TalkBack read digits, not one large number. */
+export function spokenDigits(code: string): string {
+  return code.split('').join(' ');
+}
