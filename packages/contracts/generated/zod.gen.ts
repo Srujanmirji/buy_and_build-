@@ -4161,13 +4161,14 @@ export const zUploadApplicationDocumentBody = z.string().register(z.globalRegist
 
 export const zUploadApplicationDocumentPath = z.object({
     kind: z.enum([
-        'aadhaar',
         'pan',
         'address_proof',
         'gst_certificate',
         'business_proof',
         'bank_proof'
-    ])
+    ]).register(z.globalRegistry, {
+        description: 'No Aadhaar card image; the number\'s last four digits are all that is kept.'
+    })
 });
 
 export const zUploadApplicationDocumentQuery = z.object({
@@ -4275,11 +4276,9 @@ export const zUploadAgentApplicationDocumentBody = z.string().register(z.globalR
 });
 
 export const zUploadAgentApplicationDocumentPath = z.object({
-    kind: z.enum([
-        'aadhaar',
-        'pan',
-        'address_proof'
-    ])
+    kind: z.enum(['pan', 'address_proof']).register(z.globalRegistry, {
+        description: 'No Aadhaar card image; the number\'s last four digits are all that is kept.'
+    })
 });
 
 export const zUploadAgentApplicationDocumentQuery = z.object({

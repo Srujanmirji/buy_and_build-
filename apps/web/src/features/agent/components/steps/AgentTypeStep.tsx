@@ -43,7 +43,7 @@ const AGENT_TYPES: AgentTypeInfo[] = [
     icon: 'building',
     whoItIsFor: 'Founders, managing partners, and principal brokers running a real estate firm.',
     requiredVerification: 'Company GSTIN/Trade License & Owner KYC',
-    supportingDocuments: 'Firm Registration, Owner PAN/Aadhaar & Office Lease',
+    supportingDocuments: 'Firm Registration, Owner PAN & Office Lease',
     publicProfileAvailability: 'Agency Public Profile + Owner Representative',
     teamManagementAvailability: 'Full Team Management & Member Invites',
   },

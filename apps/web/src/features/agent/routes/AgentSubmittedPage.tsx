@@ -33,7 +33,7 @@ export function AgentSubmittedPage() {
             We have your application
           </h1>
           <p className="text-sm text-slate-600 font-medium">
-            Our verification team will check your details against your Aadhaar and PAN scans. You
+            Our verification team will check your details against your PAN scan. You
             will get a notification in your account with the decision.
           </p>
         </div>

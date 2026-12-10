@@ -18,7 +18,7 @@ const NEXT: Partial<Record<ApplicationStatus, { title: string; copy: string; act
   },
   submitted: {
     title: 'With our verification team',
-    copy: 'We are checking your details against your Aadhaar and PAN scans. You will get a notification with the decision.',
+    copy: 'We are checking your details against your PAN scan. You will get a notification with the decision.',
   },
   identity_review: {
     title: 'Identity being checked',

@@ -106,7 +106,7 @@ export function ReviewStep({ form, onChange, onEditStep, onSubmitted }: ReviewSt
         <dl>
           <Row label="Aadhaar" value={`•••• •••• ${aadhaarDigits.slice(-4)}`} />
           <Row label="PAN" value={form.panNumber.toUpperCase()} />
-          <Row label="Documents" value="Aadhaar and PAN scans uploaded" />
+          <Row label="Documents" value="PAN scan uploaded" />
         </dl>
       </section>
 
