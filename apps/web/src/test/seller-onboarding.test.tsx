@@ -134,6 +134,18 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
     expect(screen.queryByDisplayValue(/Robert Sterling/)).not.toBeInTheDocument();
   });
 
+  test('9b. The identity step asks for the Aadhaar number but never a copy of the card', async () => {
+    render(
+      <MemoryRouter initialEntries={['/seller?view=wizard&step=identity']}>
+        <SellerPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByLabelText(/Aadhaar Number/i)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/PAN card copy/i)).toHaveAttribute('type', 'file');
+    expect(screen.queryByLabelText(/Aadhaar card/i)).not.toBeInTheDocument();
+  });
+
   test('10. Sensitive values are never written to browser storage or URLs', () => {
     render(
       <MemoryRouter initialEntries={['/seller?view=wizard&step=identity']}>

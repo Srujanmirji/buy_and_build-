@@ -98,6 +98,24 @@ describe('sending a document with the application', () => {
     await waitFor(() => expect(screen.getAllByText(/not sent yet/i)).toHaveLength(2));
   });
 
+  test('an earlier upload the form no longer asks for can still be seen and removed', async () => {
+    // Aadhaar card images stopped being collected; one sent before that must
+    // not vanish from view while it is still stored, and its owner can take it
+    // back. It cannot be replaced, because nothing asks for it now.
+    vi.spyOn(client, 'fetchMyApplicationDocuments').mockResolvedValue([stored()] as never);
+    const remove = vi.spyOn(client, 'removeApplicationDocument').mockResolvedValue(undefined);
+
+    render(<DocumentUpload kinds={[{ kind: 'pan', label: 'PAN card copy' }]} api={API} />);
+
+    expect(await screen.findByText(/aadhaar\.pdf/)).toBeInTheDocument();
+    expect(screen.getByText(/no longer needed/i)).toBeInTheDocument();
+    expect(screen.getAllByLabelText(/./).filter((el) => el.getAttribute('type') === 'file')).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /remove/i }));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith('doc-1'));
+    await waitFor(() => expect(screen.queryByText(/aadhaar\.pdf/)).not.toBeInTheDocument());
+  });
+
   test('every file input has a real label', async () => {
     // Two unlabelled file buttons side by side is a form where somebody sends
     // their PAN card as their Aadhaar.

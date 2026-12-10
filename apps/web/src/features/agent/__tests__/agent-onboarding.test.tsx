@@ -170,9 +170,8 @@ describe('Real Estate Agent Onboarding Journey', () => {
   });
 
   it.each([
-    ['no scans', [], /Upload your Aadhaar card and PAN card/i],
-    ['only the Aadhaar scan', [scan('aadhaar')], /Upload your PAN card to continue/i],
-    ['only the PAN scan', [scan('pan')], /Upload your Aadhaar card to continue/i],
+    ['no scans', [], /Upload your PAN card to continue/i],
+    ['only an old Aadhaar scan', [scan('aadhaar')], /Upload your PAN card to continue/i],
   ])('will not move past identity with %s on the server', async (_label, documents, message) => {
     signIn();
     respondWith({ '/v1/agent-applications/mine': { referenceNumber: 'BNB-AGENT-2026-100001', status: 'draft', agentType: 'independent_agent', primaryCity: null, submittedAt: null, reviewerFeedback: null }, '/v1/agent-applications/documents': documents });
@@ -193,6 +192,51 @@ describe('Real Estate Agent Onboarding Journey', () => {
 
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.queryByTestId('step-review')).not.toBeInTheDocument();
+  });
+
+  it('moves past identity with only the PAN scan on the server', async () => {
+    signIn();
+    respondWith({ '/v1/agent-applications/mine': { referenceNumber: 'BNB-AGENT-2026-100001', status: 'draft', agentType: 'independent_agent', primaryCity: null, submittedAt: null, reviewerFeedback: null }, '/v1/agent-applications/documents': [scan('pan')] });
+
+    render(
+      <MemoryRouter initialEntries={['/agent/onboarding/details']}>
+        <Routes>
+          <Route path="/agent/onboarding/:stepId" element={<AgentOnboardingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(await screen.findByLabelText(/City you work in/i), { target: { value: 'Dharwad' } });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to identity/i }));
+    fireEvent.change(await screen.findByLabelText(/Aadhaar number/i), { target: { value: '234567890123' } });
+    fireEvent.change(screen.getByLabelText(/^PAN$/i), { target: { value: 'ABCDE1234F' } });
+    await screen.findByText(/pan\.pdf/);
+    fireEvent.click(screen.getByRole('button', { name: /Review application/i }));
+
+    expect(await screen.findByTestId('step-review')).toBeInTheDocument();
+    expect(screen.queryByText(/Aadhaar and PAN scans/i)).not.toBeInTheDocument();
+  });
+
+  it('asks for the Aadhaar number but never a copy of the card', async () => {
+    // A card image breaks PRD.md:63 and the Aadhaar Act; the last four digits
+    // of the number are all the application keeps.
+    signIn();
+    respondWith({ '/v1/agent-applications/mine': { referenceNumber: 'BNB-AGENT-2026-100001', status: 'draft', agentType: 'independent_agent', primaryCity: null, submittedAt: null, reviewerFeedback: null }, '/v1/agent-applications/documents': [] });
+
+    render(
+      <MemoryRouter initialEntries={['/agent/onboarding/details']}>
+        <Routes>
+          <Route path="/agent/onboarding/:stepId" element={<AgentOnboardingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(await screen.findByLabelText(/City you work in/i), { target: { value: 'Dharwad' } });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to identity/i }));
+
+    expect(await screen.findByLabelText(/Aadhaar number/i)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/^PAN card$/i)).toHaveAttribute('type', 'file');
+    expect(screen.queryByLabelText(/Aadhaar card/i)).not.toBeInTheDocument();
   });
 
   it('a submitted applicant is sent to the status page, not back into the form', async () => {

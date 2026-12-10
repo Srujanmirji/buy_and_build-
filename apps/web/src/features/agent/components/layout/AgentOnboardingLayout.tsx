@@ -27,7 +27,7 @@ export const ONBOARDING_STEPS: StepDefinition[] = [
     title: 'Identity (KYC)',
     shortTitle: 'Identity',
     guidance:
-      'Aadhaar and PAN, with a scan of each. Only the last 4 Aadhaar digits are stored, and only our verification team can open the scans.',
+      'Your Aadhaar and PAN numbers, and a scan of your PAN card. Only the last 4 Aadhaar digits are stored, and only our verification team can open the scan.',
   },
   {
     id: 'review',

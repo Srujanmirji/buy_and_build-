@@ -143,7 +143,7 @@ export function AgentIntroPage() {
               <ul className="space-y-2.5 text-xs font-semibold text-slate-700">
                 <li className="flex items-center gap-2">
                   <MarketplaceIcon name="check" className="h-4 w-4 shrink-0 text-emerald-600" />
-                  <span>Government Photo ID (Aadhaar Card or Passport)</span>
+                  <span>Your Aadhaar number (we keep only the last 4 digits)</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <MarketplaceIcon name="check" className="h-4 w-4 shrink-0 text-emerald-600" />

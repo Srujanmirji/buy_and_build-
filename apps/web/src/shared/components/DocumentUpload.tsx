@@ -95,6 +95,21 @@ export function DocumentUpload({
             }
           />
         ))}
+        {/* Sent before the form stopped asking for it (an Aadhaar card image):
+            still stored, so it stays visible and its owner can take it back. */}
+        {documents
+          .filter((d) => !kinds.some(({ kind }) => kind === d.kind))
+          .map((d) => (
+            <DocumentRow
+              key={d.id}
+              kind={d.kind}
+              label="An earlier upload, no longer needed"
+              api={api}
+              document={d}
+              isRetired
+              onChanged={() => setDocuments((current) => current.filter((c) => c.id !== d.id))}
+            />
+          ))}
       </ul>
     </div>
   );
@@ -105,12 +120,15 @@ function DocumentRow({
   label,
   api,
   document,
+  isRetired = false,
   onChanged,
 }: {
   kind: string;
   label: string;
   api: DocumentApi;
   document: ApplicationDocument | null;
+  /** A kind the form no longer asks for: it can be removed, not replaced. */
+  isRetired?: boolean;
   onChanged: (next: ApplicationDocument[]) => void;
 }) {
   const [isBusy, setIsBusy] = useState(false);
@@ -143,9 +161,13 @@ function DocumentRow({
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-variant px-3 py-2">
       <div className="min-w-0">
-        <label htmlFor={inputId} className="block text-xs font-bold text-on-surface">
-          {label}
-        </label>
+        {isRetired ? (
+          <span className="block text-xs font-bold text-on-surface">{label}</span>
+        ) : (
+          <label htmlFor={inputId} className="block text-xs font-bold text-on-surface">
+            {label}
+          </label>
+        )}
         {document === null ? (
           <span className="text-[11px] text-on-surface-variant">Not sent yet</span>
         ) : (
@@ -161,20 +183,22 @@ function DocumentRow({
       </div>
 
       <div className="flex items-center gap-3">
-        <input
-          id={inputId}
-          type="file"
-          accept={ACCEPT}
-          disabled={isBusy}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            // Cleared so choosing the same file twice fires change again — the
-            // second attempt after a failure is the one that matters.
-            event.target.value = '';
-            if (file) send(file);
-          }}
-          className="max-w-[190px] text-[11px] text-on-surface-variant file:mr-2 file:min-h-[44px] file:rounded-lg file:border-0 file:bg-on-surface file:px-3 file:py-2 file:text-[11px] file:font-bold file:text-white"
-        />
+        {!isRetired && (
+          <input
+            id={inputId}
+            type="file"
+            accept={ACCEPT}
+            disabled={isBusy}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              // Cleared so choosing the same file twice fires change again — the
+              // second attempt after a failure is the one that matters.
+              event.target.value = '';
+              if (file) send(file);
+            }}
+            className="max-w-[190px] text-[11px] text-on-surface-variant file:mr-2 file:min-h-[44px] file:rounded-lg file:border-0 file:bg-on-surface file:px-3 file:py-2 file:text-[11px] file:font-bold file:text-white"
+          />
+        )}
 
         {isBusy && (
           <span role="status" className="text-[11px] font-bold text-on-surface-variant">

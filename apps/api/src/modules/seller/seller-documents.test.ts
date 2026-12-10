@@ -198,3 +198,14 @@ test('starting with no application says so rather than failing on a missing id',
     /Start your application/i,
   );
 });
+
+test('an Aadhaar card image is refused and nothing is stored', async () => {
+  // Collecting a copy of the card breaks PRD.md:63 and the Aadhaar Act.
+  const { service, files } = build();
+
+  await assert.rejects(
+    service.saveDocument('user-1', 'aadhaar', PDF, 'application/pdf', 'aadhaar.pdf'),
+    { code: 'DOCUMENT_KIND_UNKNOWN' },
+  );
+  assert.equal(files.size, 0);
+});
