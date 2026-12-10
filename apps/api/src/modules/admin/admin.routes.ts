@@ -28,7 +28,7 @@ type Catalogue = Pick<
   | 'setGst'
 >;
 
-type Payouts = Pick<PayoutsService, 'balances' | 'due' | 'setHoldDays' | 'settings'>;
+type Payouts = Pick<PayoutsService, 'balances' | 'due' | 'record' | 'setHoldDays' | 'settings'>;
 
 type Geo = Pick<
   GeoRepository,
@@ -311,7 +311,36 @@ export function createAdminRouter(
   router.get('/payouts/due', async (request, response) => {
     await identity.requireAdmin(readSessionToken(request));
 
-    response.status(200).json(await payouts.due());
+    response.status(200).json(await payouts.due(request.query as Record<string, unknown>));
+  });
+
+  /**
+   * Records a bank transfer to a seller against the orders it paid for. Until
+   * this existed nothing did, so the due list never shrank and the same order
+   * could be paid twice.
+   */
+  router.post('/payouts', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const { replayed, batch } = await payouts.record(request.body, admin.id);
+
+    // A replay wrote nothing, so there is nothing new to record.
+    if (!replayed) {
+      await audit.record({
+        actorUserId: admin.id,
+        action: 'payouts.recorded',
+        subjectType: 'seller',
+        subjectId: batch.sellerId,
+        detail: {
+          payoutId: batch.payoutId,
+          amountPaise: batch.amountPaise,
+          reference: (request.body as { reference?: unknown }).reference,
+          paidOrderCodes: batch.paidOrderCodes,
+          nettedOrderCodes: batch.nettedOrderCodes,
+        },
+      });
+    }
+
+    response.status(replayed ? 200 : 201).json(batch);
   });
 
   router.get('/brands', async (request, response) => {

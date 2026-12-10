@@ -290,7 +290,7 @@ test('the due list shows a partly refunded order net, and drops one refunded in 
 
   await refund(33_333);
 
-  const [row] = await payouts.due();
+  const [row] = (await payouts.due()).items;
   assert.equal(row?.orderCode, 'BB-0001');
   assert.equal(row?.amountPaise, SELLER_SHARE - 29_999);
   assert.equal(row?.grossPaise, TOTAL);
@@ -300,7 +300,7 @@ test('the due list shows a partly refunded order net, and drops one refunded in 
 
   await refund(TOTAL - 33_333);
 
-  assert.deepEqual(await payouts.due(), []);
+  assert.deepEqual((await payouts.due()).items, []);
   // Delivered stays delivered: a refund does not undo a delivery.
   assert.deepEqual(await order(), { payment_status: 'refunded', status: 'delivered' });
 });

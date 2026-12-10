@@ -1,0 +1,3 @@
+ALTER TABLE "payouts"."ledger_entries" ADD COLUMN "payout_batch_id" uuid;--> statement-breakpoint
+CREATE UNIQUE INDEX "payouts_one_payout_per_order_idx" ON "payouts"."ledger_entries" USING btree ("order_id") WHERE "payouts"."ledger_entries"."entry_type" = 'payout';--> statement-breakpoint
+CREATE INDEX "payouts_by_batch_idx" ON "payouts"."ledger_entries" USING btree ("payout_batch_id") WHERE "payouts"."ledger_entries"."payout_batch_id" is not null;

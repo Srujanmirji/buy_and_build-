@@ -505,6 +505,13 @@
       "when": 1796919461058,
       "tag": "0071_delivery_code_lockout",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796927652145,
+      "tag": "0072_record_seller_payouts",
+      "breakpoints": true
     }
   ]
 }

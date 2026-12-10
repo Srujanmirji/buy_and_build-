@@ -1,10 +1,16 @@
-import { BadRequestError } from '../../platform/http/app-error.js';
-import type { PayoutsRepository } from './payouts.repository.js';
+import type { PayoutBatch, PayoutDuePage } from '@buybuild/contracts/types';
+import { zPayoutRequest } from '@buybuild/contracts/schemas';
+
+import { BadRequestError, ConflictError } from '../../platform/http/app-error.js';
+import { DUE_PAGE_SIZE, type PayoutsRepository } from './payouts.repository.js';
 
 type Repository = Pick<
   PayoutsRepository,
-  'dueForRelease' | 'holdDays' | 'sellerBalances' | 'setHoldDays'
+  'dueForRelease' | 'holdDays' | 'recordPayout' | 'sellerBalances' | 'setHoldDays'
 >;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_PAGE = 100_000;
 
 /** Longer than a season is somebody having typed 300 for 30. */
 const MAX_HOLD_DAYS = 90;
@@ -75,20 +81,72 @@ export class PayoutsService {
     }));
   }
 
-  /** The orders somebody works from when settling up by hand, net of refunds. */
-  async due() {
-    const rows = await this.repository.dueForRelease();
+  /**
+   * The orders somebody works from when settling up by hand: net of refunds,
+   * payouts and adjustments, optionally for one seller, a page at a time.
+   */
+  async due(query: Record<string, unknown> = {}): Promise<PayoutDuePage> {
+    const sellerId =
+      query.sellerId === undefined ? undefined : String(query.sellerId).toLowerCase();
+    if (sellerId !== undefined && !UUID.test(sellerId)) {
+      throw new BadRequestError('INVALID_FILTER', 'sellerId must be a seller id.');
+    }
+    const asked = Number.parseInt(String(query.page ?? ''), 10);
+    const page = Number.isInteger(asked) && asked >= 1 ? Math.min(asked, MAX_PAGE) : 1;
 
-    return rows.map((row) => ({
-      orderCode: row.orderCode,
-      sellerId: row.sellerId,
-      sellerName: row.sellerName,
-      amountPaise: paise(row.amountPaise),
-      grossPaise: paise(row.grossPaise),
-      commissionPaise: paise(row.commissionPaise),
-      refundedPaise: paise(row.refundedPaise),
-      deliveredAt: row.deliveredAt?.toISOString() ?? null,
-      releaseAt: row.releaseAt?.toISOString() ?? null,
-    }));
+    const { items, total, owedBackPaise } = await this.repository.dueForRelease({ sellerId, page });
+
+    return {
+      items: items.map((row) => ({
+        orderCode: row.orderCode,
+        sellerId: row.sellerId,
+        sellerName: row.sellerName,
+        amountPaise: paise(row.amountPaise),
+        grossPaise: paise(row.grossPaise),
+        commissionPaise: paise(row.commissionPaise),
+        refundedPaise: paise(row.refundedPaise),
+        deliveredAt: row.deliveredAt?.toISOString() ?? null,
+        releaseAt: row.releaseAt?.toISOString() ?? null,
+      })),
+      total,
+      owedBackPaise,
+      page,
+      limit: DUE_PAGE_SIZE,
+    };
+  }
+
+  /**
+   * Records money sent to a seller by bank transfer.
+   *
+   * `replayed` is true when this payout id was already recorded: the batch is
+   * returned as it was and nothing is written, so a retried request after a
+   * dropped connection cannot pay anybody twice.
+   */
+  async record(body: unknown, adminId: string): Promise<{ replayed: boolean; batch: PayoutBatch }> {
+    const parsed = zPayoutRequest.safeParse(body);
+    const codes = parsed.success ? parsed.data.orderCodes.map((code) => code.trim()) : [];
+    const reference = parsed.success ? parsed.data.reference.trim() : '';
+    if (!parsed.success || new Set(codes).size !== codes.length || reference.length < 4) {
+      throw new BadRequestError(
+        'INVALID_PAYOUT',
+        'A payout needs a payout id, a seller, one to 200 different order codes, the bank reference and the amount sent in whole paise.',
+      );
+    }
+
+    // Postgres hands uuids back in lower case; compare like with like.
+    const result = await this.repository.recordPayout({
+      ...parsed.data,
+      payoutId: parsed.data.payoutId.toLowerCase(),
+      sellerId: parsed.data.sellerId.toLowerCase(),
+      orderCodes: codes,
+      reference,
+      adminId,
+    });
+    if (!result.ok) throw new ConflictError(result.refusal, result.detail);
+
+    return {
+      replayed: result.replayed,
+      batch: { ...result.batch, recordedAt: result.batch.recordedAt.toISOString() },
+    };
   }
 }

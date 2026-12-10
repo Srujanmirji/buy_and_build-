@@ -3681,21 +3681,77 @@ paths:
   /v1/admin/payouts/due:
     get:
       operationId: listPayoutsDue
-      summary: Orders whose hold has expired
+      summary: Orders whose hold has expired and that have not been paid
       description: >-
         The list somebody works from when settling up by hand, which is how this
-        happens until Cashfree Payouts is live.
+        happens until Cashfree Payouts is live. Each order's amount is net of
+        refunds, payouts and adjustments, so an order drops off once it is paid.
+        Oldest release first, 200 to a page.
       tags: [admin]
       security: [{ sessionCookie: [] }, { bearerAuth: [] }]
+      parameters:
+        - name: sellerId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, default: 1 }
       responses:
         '200':
-          description: Orders past their release date.
+          description: One page of orders past their release date.
           content:
             application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/PayoutDue' }
+              schema: { $ref: '#/components/schemas/PayoutDuePage' }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  /v1/admin/payouts:
+    post:
+      operationId: recordPayout
+      summary: Record money sent to a seller by bank transfer
+      description: >-
+        Writes one payout row per order, equal to minus its net, and one
+        adjustment row for each of the seller's orders that owes money back
+        after a refund, so that money comes off this batch once. In one
+        transaction, with the orders locked. Each order must be this seller's,
+        past its hold, with its payment still paid, no refund in progress and
+        something left to pay. `amountPaise` must equal what is computed, to the
+        paisa. Sending the same `payoutId` again returns the batch already
+        recorded (200) and writes nothing.
+      tags: [admin]
+      security: [{ sessionCookie: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PayoutRequest' }
+      responses:
+        '201':
+          description: Recorded.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PayoutBatch' }
+        '200':
+          description: This payoutId was already recorded; the batch as it was.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PayoutBatch' }
+        '400':
+          description: INVALID_PAYOUT. The body is not a payout.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: >-
+            ORDER_NOT_PAYABLE (the detail names the order and why), AMOUNT_MISMATCH
+            (the detail gives the computed amount), NOTHING_TO_PAY (the seller owes
+            back as much as these orders come to), or PAYOUT_ID_REUSED (this
+            payoutId was recorded for a different payout). Nothing is written.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /v1/admin/categories:
     get:
@@ -9925,6 +9981,70 @@ components:
         refundedPaise: { type: integer, description: What went back to the buyer. Zero when nothing did. }
         deliveredAt: { type: string, format: date-time, nullable: true }
         releaseAt: { type: string, format: date-time, nullable: true }
+
+    PayoutDuePage:
+      type: object
+      additionalProperties: false
+      required: [items, total, owedBackPaise, page, limit]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PayoutDue' }
+        total:
+          type: integer
+          description: Matching this filter, across all pages.
+        owedBackPaise:
+          type: integer
+          nullable: true
+          description: >-
+            With a sellerId filter, what that seller owes back after refunds on
+            orders already paid out. A payout to them is the sum of the orders
+            chosen less this. Null without the filter.
+        page: { type: integer }
+        limit: { type: integer }
+
+    PayoutRequest:
+      type: object
+      additionalProperties: false
+      required: [payoutId, sellerId, orderCodes, reference, amountPaise]
+      properties:
+        payoutId:
+          type: string
+          format: uuid
+          description: Made by the client once per payout, so a retry is recognised.
+        sellerId: { type: string, format: uuid }
+        orderCodes:
+          type: array
+          minItems: 1
+          maxItems: 200
+          uniqueItems: true
+          items: { type: string, minLength: 1, maxLength: 40 }
+        reference:
+          type: string
+          minLength: 4
+          maxLength: 64
+          description: The bank's reference for the transfer (UTR).
+        amountPaise:
+          type: integer
+          minimum: 1
+          description: What was sent, in paise. Must equal the computed amount exactly.
+
+    PayoutBatch:
+      type: object
+      additionalProperties: false
+      required: [payoutId, sellerId, amountPaise, paidOrderCodes, nettedOrderCodes, recordedAt]
+      properties:
+        payoutId: { type: string, format: uuid }
+        sellerId: { type: string, format: uuid }
+        amountPaise: { type: integer, description: What was sent, in paise. }
+        paidOrderCodes:
+          type: array
+          items: { type: string }
+        nettedOrderCodes:
+          type: array
+          description: Orders whose money owed back after a refund came off this batch.
+          items: { type: string }
+        recordedAt: { type: string, format: date-time }
 
     AdminProductPage:
       type: object

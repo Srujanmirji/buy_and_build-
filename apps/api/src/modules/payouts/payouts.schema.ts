@@ -90,6 +90,12 @@ export const ledgerEntries = payoutsSchema.table(
      */
     refundId: uuid('refund_id').references(() => refunds.id),
     note: text('note').notNull(),
+    /**
+     * The batch a payout, or the adjustment that netted money owed back into
+     * it, was recorded in: the admin's own id for the request, so a replay
+     * finds what it already wrote.
+     */
+    payoutBatchId: uuid('payout_batch_id'),
     createdBy: uuid('created_by').references(() => users.id),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -135,6 +141,16 @@ export const ledgerEntries = payoutsSchema.table(
           and ${table.grossPaise} is not null
           and ${table.commissionPaise} is not null)`,
     ),
+    /**
+     * The database's own guard against paying an order twice: one payout row
+     * per order, whatever the service checks first.
+     */
+    uniqueIndex('payouts_one_payout_per_order_idx')
+      .on(table.orderId)
+      .where(sql`${table.entryType} = 'payout'`),
+    index('payouts_by_batch_idx')
+      .on(table.payoutBatchId)
+      .where(sql`${table.payoutBatchId} is not null`),
     uniqueIndex('payouts_one_entry_per_refund_idx')
       .on(table.refundId)
       .where(sql`${table.refundId} is not null`),
