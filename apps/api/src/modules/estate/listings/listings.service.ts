@@ -1,5 +1,5 @@
 import type { NotificationsService } from '../../notifications/notifications.service.js';
-import { listingReviewed } from '../../notifications/review-messages.js';
+import { listingReviewed, listingTakenDown } from '../../notifications/review-messages.js';
 import type {
   Listing,
   ListingSearchResult,
@@ -13,6 +13,7 @@ import type {
   SetListingAvailabilityRequest,
   SetListingPausedRequest,
   SubmitListingRequest,
+  TakeDownListingRequest,
   UpdateListingRequest,
 } from '@buybuild/contracts/types';
 
@@ -41,6 +42,7 @@ type Repository = Pick<
   | 'listMediaFor'
   | 'listPhotos'
   | 'setModerationResult'
+  | 'takeDown'
   | 'addToShortlist'
   | 'removeFromShortlist'
   | 'listShortlist'
@@ -550,6 +552,58 @@ export class EstateService {
         hasContactDetails: scrubContactDetails(text) !== text,
       };
     });
+  }
+
+  /**
+   * Takes down any listing the public can reach, or could again, for a
+   * complaint that arrived outside the app. The owner is told why; a referral
+   * award already paid stays paid.
+   */
+  async takeDown(
+    listingId: string,
+    body: TakeDownListingRequest,
+    adminUserId: string,
+  ): Promise<Listing> {
+    const reason = body.reason.trim();
+    if (!reason) {
+      throw new BadRequestError(
+        'FEEDBACK_REQUIRED',
+        'Taking a listing down needs a customer-safe explanation',
+      );
+    }
+
+    const notifications = this.notifications;
+    const result = await this.repository.takeDown(
+      listingId,
+      adminUserId,
+      reason,
+      notifications &&
+        (async (tx, listing) => {
+          await notifications.record(tx, listingTakenDown(listing));
+        }),
+    );
+    if (!result) {
+      throw new NotFoundError(
+        'LISTING_NOT_LIVE',
+        'No live, paused, hidden or expired listing with that id. It may already be down.',
+      );
+    }
+
+    // The previous status is what an undo would restore.
+    await this.audit?.record({
+      action: 'listing.taken_down_by_admin',
+      actorUserId: adminUserId,
+      detail: {
+        listingCode: result.listing.listingCode,
+        previousStatus: result.previousStatus,
+        reportsClosed: result.reportsClosed,
+        reviewerFeedback: reason,
+      },
+      subjectType: 'listing',
+      subjectId: result.listing.listingCode,
+    });
+
+    return toListing(result.listing);
   }
 
   /**

@@ -98,6 +98,25 @@ export function listingReviewed(
 }
 
 /**
+ * An admin took a listing down outside review, for a complaint that came by
+ * phone or email. The reason is written for the owner; the notification is cut
+ * to fit, and /sell/listed shows it in full.
+ */
+export function listingTakenDown(listing: {
+  postedByUserId: string;
+  title: string;
+  reviewerFeedback: string;
+}): NotificationInput {
+  return {
+    userId: listing.postedByUserId,
+    kind: 'listing_rejected',
+    title: 'Listing taken down',
+    body: listing.reviewerFeedback,
+    link: '/sell/listed',
+  };
+}
+
+/**
  * Enough buyers reported a listing that it is hidden until someone checks it.
  *
  * Says neither who reported it nor why: naming a reason invites the poster to

@@ -871,6 +871,13 @@ export type PlaceSummary = {
     localities: Array<PlaceSummaryLink>;
 };
 
+export type TakeDownListingRequest = {
+    /**
+     * Shown to the owner in full, so it must be customer-safe. Blank is refused.
+     */
+    reason: string;
+};
+
 export type ModerateListingRequest = {
     /**
      * `approve` keeps the live listing and pays the referring agent. `reject` takes it down.
@@ -3964,6 +3971,45 @@ export type GetModerationQueueResponses = {
 };
 
 export type GetModerationQueueResponse = GetModerationQueueResponses[keyof GetModerationQueueResponses];
+
+export type TakeDownListingData = {
+    body: TakeDownListingRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/admin/{listingId}/take-down';
+};
+
+export type TakeDownListingErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type TakeDownListingError = TakeDownListingErrors[keyof TakeDownListingErrors];
+
+export type TakeDownListingResponses = {
+    /**
+     * The listing, now rejected.
+     */
+    200: Listing;
+};
+
+export type TakeDownListingResponse = TakeDownListingResponses[keyof TakeDownListingResponses];
 
 export type ModerateListingData = {
     body: ModerateListingRequest;

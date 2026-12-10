@@ -3,7 +3,14 @@ import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNull, lte, ne, or
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
-import { listingDocuments, listingMedia, listings, shortlistedListings, type PgRoomOption } from '../estate.schema.js';
+import {
+  listingDocuments,
+  listingMedia,
+  listingReports,
+  listings,
+  shortlistedListings,
+  type PgRoomOption,
+} from '../estate.schema.js';
 
 /** A saved list long enough for any real search; the read stays bounded. */
 const MAX_SHORTLIST = 200;
@@ -1228,7 +1235,58 @@ export class EstateRepository {
       return row;
     });
   }
+
+  /**
+   * An admin's take-down, for any listing the public can reach or could again:
+   * live, paused, sold or rented, hidden by reports, or expired (so it cannot
+   * be renewed). Open reports on it close in the same transaction.
+   *
+   * The row is locked first so the audit can say what the listing was; null
+   * when it is in none of those states, including after a take-down.
+   */
+  async takeDown(
+    id: string,
+    reviewedBy: string,
+    reviewerFeedback: string,
+    /** Runs in this transaction once the listing is down. */
+    alsoInTransaction?: (
+      tx: Executor,
+      listing: { postedByUserId: string; listingCode: string; title: string; reviewerFeedback: string },
+    ) => Promise<void>,
+  ) {
+    return this.database.transaction(async (tx) => {
+      const [before] = await tx
+        .select({ status: listings.status })
+        .from(listings)
+        .where(and(eq(listings.id, id), inArray(listings.status, TAKE_DOWN_FROM)))
+        .for('update');
+      if (before === undefined) return null;
+
+      const [row] = await tx
+        .update(listings)
+        .set({ status: 'rejected', reviewedBy, reviewerFeedback, reviewedAt: new Date() })
+        .where(eq(listings.id, id))
+        .returning(SELECT_LISTING);
+
+      const closed = await tx
+        .update(listingReports)
+        .set({ resolvedAt: new Date(), resolvedBy: reviewedBy, resolution: 'taken_down' })
+        .where(and(eq(listingReports.listingId, id), isNull(listingReports.resolvedAt)))
+        .returning({ id: listingReports.id });
+
+      await alsoInTransaction?.(tx, {
+        postedByUserId: row!.postedByUserId,
+        listingCode: row!.listingCode,
+        title: row!.title,
+        reviewerFeedback,
+      });
+      return { listing: row!, previousStatus: before.status, reportsClosed: closed.length };
+    });
+  }
 }
+
+/** Every state an admin can take a listing down from. */
+const TAKE_DOWN_FROM: ListingStatus[] = ['published', 'paused', 'unavailable', 'under_review', 'expired'];
 
 /** "2,3" is two or three bedrooms; 4 stands for four or more. */
 /** Whitefield, Marathahalli → either place, in the title or the locality. Three at most. */

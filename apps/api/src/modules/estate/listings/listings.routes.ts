@@ -3,6 +3,7 @@ import {
   zSetListingAvailabilityRequest,
   zSetListingPausedRequest,
   zSubmitListingRequest,
+  zTakeDownListingRequest,
   zUpdateListingRequest,
 } from '@buybuild/contracts/schemas';
 import { type RequestHandler, Router } from 'express';
@@ -10,6 +11,7 @@ import { type RequestHandler, Router } from 'express';
 import { BadRequestError } from '../../../platform/http/app-error.js';
 import type { IdentityService } from '../../identity/identity.service.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
+import { uuidParam } from '../photos/listing-photos.routes.js';
 import { parseSearchQuery } from './search-query.js';
 import type { EstateService } from './listings.service.js';
 
@@ -20,6 +22,7 @@ type Estate = Pick<
   | 'listMine'
   | 'moderate'
   | 'moderationQueue'
+  | 'takeDown'
   | 'search'
   | 'setAvailability'
   | 'setPaused'
@@ -168,6 +171,18 @@ export function createEstateRouter(
     await identity.requireAdmin(readSessionToken(request));
 
     response.status(200).json(await estate.moderationQueue());
+  });
+
+  router.post('/admin/:listingId/take-down', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const listingId = uuidParam(request.params.listingId);
+    const parsed = zTakeDownListingRequest.safeParse(request.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'reason must be text of at most 1000 characters');
+    }
+
+    response.status(200).json(await estate.takeDown(listingId, parsed.data, admin.id));
   });
 
   router.patch('/admin/:listingId/moderate', async (request, response) => {
