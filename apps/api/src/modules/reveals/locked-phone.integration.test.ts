@@ -20,6 +20,9 @@ import { EstateService } from '../estate/listings/listings.service.js';
 import { TradesRepository } from '../trades/trades.repository.js';
 import { createTradesRouter } from '../trades/trades.routes.js';
 import { TradesService } from '../trades/trades.service.js';
+import { ServicesRepository } from '../trades/work/services.repository.js';
+import { createServicesRouter } from '../trades/work/services.routes.js';
+import { ServicesService } from '../trades/work/services.service.js';
 
 /**
  * Contact gating, end to end: an owner's phone number never reaches a stranger.
@@ -35,6 +38,7 @@ const NEIGHBOUR_DIGITS = '9822233344';
 const LISTING_CODE = 'PROP-2026-000777';
 const NEIGHBOUR_CODE = 'PROP-2026-000778';
 const PROVIDER_CODE = 'SRV-2026-000777';
+const PACKAGE_TITLE = 'Tap inspection';
 const track = closeAfterEach();
 
 const nobody = {
@@ -85,12 +89,25 @@ async function setup() {
   };
   await publish(owner, LISTING_CODE);
   await publish(neighbour, NEIGHBOUR_CODE);
+  const provider = (
+    await pg.query<{ id: string }>(
+      `insert into trades.providers
+         (listing_code, posted_by_user_id, status, business_name, category, locality, city,
+          rating_sum, rating_count, published_at)
+       values ($1, $2, 'published', 'Owner Plumbing', 'plumbers', 'Vidyanagar', 'Hubballi', 8, 2, now())
+       returning id`,
+      [PROVIDER_CODE, owner],
+    )
+  ).rows[0]!.id;
+  // A package saved before packages were checked, with the owner's number in it.
   await pg.query(
-    `insert into trades.providers
-       (listing_code, posted_by_user_id, status, business_name, category, locality, city,
-        rating_sum, rating_count, published_at)
-     values ($1, $2, 'published', 'Owner Plumbing', 'plumbers', 'Vidyanagar', 'Hubballi', 8, 2, now())`,
-    [PROVIDER_CODE, owner],
+    `insert into trades.service_offerings (provider_id, service_id, title, price_paise, unit, inclusions, pincodes)
+     values ($1, 'plumbers', $2, 15000, 'visit', $3, '{580021}')`,
+    [
+      provider,
+      `${PACKAGE_TITLE} ${OWNER_DIGITS}`,
+      `Call +91 ${OWNER_DIGITS.slice(0, 5)} ${OWNER_DIGITS.slice(5)}`,
+    ],
   );
 
   const app = express();
@@ -98,6 +115,11 @@ async function setup() {
   app.use(
     '/v1/providers',
     createTradesRouter(new TradesService(new TradesRepository(db as never)), nobody as never),
+  );
+  const services = new ServicesRepository(db as never);
+  app.use(
+    '/v1/services',
+    createServicesRouter(new ServicesService(services), nobody as never, services, {} as never),
   );
   app.use(createErrorHandler(pino({ enabled: false })));
   const server = app.listen(0);
@@ -112,6 +134,8 @@ const PUBLIC_ENDPOINTS = [
   [`/v1/listings/public/${LISTING_CODE}/similar`, NEIGHBOUR_CODE],
   [`/v1/providers/search?city=Hubballi`, PROVIDER_CODE],
   [`/v1/providers/${PROVIDER_CODE}`, PROVIDER_CODE],
+  [`/v1/services/offerings?providerCode=${PROVIDER_CODE}`, PACKAGE_TITLE],
+  [`/v1/services/offerings?serviceId=plumbers`, PACKAGE_TITLE],
 ] as const;
 
 test('no public listing or business endpoint carries the owner’s phone number', async (t) => {

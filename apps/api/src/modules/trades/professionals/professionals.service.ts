@@ -12,6 +12,7 @@ import { hasExpertRoleSpecialization } from '@buybuild/contracts/expert-roles';
 import { ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
 import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
+import { scrubContactDetails as clean } from '@buybuild/contracts/contact-details';
 import { toPublicProvider } from '../trades.service.js';
 import type { ServicesRepository } from '../work/services.repository.js';
 import type { ServicesService } from '../work/services.service.js';
@@ -21,7 +22,6 @@ const missing = (): never => {
 const refuse = (message: string): never => {
   throw new ConflictError('PROFESSIONAL_ACTION_REFUSED', message);
 };
-const clean = (text: string) => text.replace(/(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}/g, '[removed]');
 function safeImage(url: string) {
   if (!url) return '';
   let parsed: URL;
