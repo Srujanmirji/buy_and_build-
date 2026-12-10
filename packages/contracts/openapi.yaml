@@ -7333,8 +7333,8 @@ components:
           description: Rent only. A monthly rental or a lease.
         occupancy:
           type: string
-          enum: [whole, sharing]
-          description: Rent only. The whole home, or a share of it.
+          enum: [whole, sharing, flatmates]
+          description: Rent only. The whole home, a share of it, or a room for a flatmate.
         areaUnit:
           type: string
           enum: [sqft, sqyd, sqm, acre, hectare, cents, marla, bigha]
@@ -7378,6 +7378,60 @@ components:
         hasSimilarUnits: { type: boolean }
         isDepositNegotiable: { type: boolean }
         noBrokerResponses: { type: boolean, description: Owners only. Keep brokers from contacting the owner. Not shown publicly. }
+        zoneType: { type: string, enum: [industrial, commercial, residential, special_economic_zone, open_spaces, agricultural, transport_communication, public_utilities, other], description: Commercial only. }
+        locationHub: { type: string, enum: [it_park, business_park, other], description: Commercial only. }
+        buildingType: { type: string, enum: [independent_house, business_park, mall, standalone_building, independent_shop], description: Commercial only. }
+        pantry: { type: string, enum: [dry, wet, none], description: Commercial only. }
+        electricityConnection: { type: string, enum: [board, solar, both, none], description: Plot or land only. }
+        sewage: { type: string, enum: [open, underground, none], description: Plot or land only. }
+        foodCharges: { type: string, enum: [included, per_meal, fixed_monthly], description: PG only. }
+        pgManagedBy: { type: string, enum: [landlord, caretaker, professional], description: PG only. }
+        flatmateRoomType: { type: string, enum: [private_room, shared_room], description: Flatmates only. }
+        locatedNear: { type: array, maxItems: 3, uniqueItems: true, items: { type: string, enum: [entrance, elevator, stairs] }, description: Commercial only. }
+        constructionTypes: { type: array, maxItems: 4, uniqueItems: true, items: { type: string, enum: [shed, rooms, washroom, other] }, description: Plot or land only. }
+        weekendMeals: { type: array, maxItems: 3, uniqueItems: true, items: { type: string, enum: [breakfast, lunch, dinner] }, description: PG only. }
+        pgRentIncludes: { type: array, maxItems: 6, uniqueItems: true, items: { type: string, enum: [laundry, electricity, water, wifi, housekeeping, dth] }, description: PG only. }
+        commonAreas: { type: array, maxItems: 5, uniqueItems: true, items: { type: string, enum: [living_room, kitchen, dining_hall, study_room, breakout_room] }, description: PG only. }
+        allowedInHouse: { type: array, maxItems: 5, uniqueItems: true, items: { type: string, enum: [smoking, drinking, pets, visitors, party] }, description: Rent only. }
+        pgServices: { type: array, maxItems: 3, uniqueItems: true, items: { type: string, enum: [laundry, room_cleaning, warden] }, description: PG only. }
+        flatmateRoomFeatures: { type: array, maxItems: 3, uniqueItems: true, items: { type: string, enum: [attached_bathroom, ac, balcony] }, description: Flatmates only. }
+        idealFor: { type: array, maxItems: 20, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 60 }, description: Commercial only. }
+        currentBusiness: { type: array, maxItems: 20, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 60 }, description: Commercial only. }
+        seatsMin: { type: integer, minimum: 0, maximum: 10000, description: Commercial only. }
+        seatsMax: { type: integer, minimum: 0, maximum: 10000, description: Commercial only. }
+        cabins: { type: integer, minimum: 0, maximum: 500, description: Commercial only. }
+        meetingRooms: { type: integer, minimum: 0, maximum: 500, description: Commercial only. }
+        passengerLifts: { type: integer, minimum: 0, maximum: 50, description: Commercial only. }
+        serviceLifts: { type: integer, minimum: 0, maximum: 50, description: Commercial only. }
+        staircases: { type: integer, minimum: 0, maximum: 50, description: Commercial only. }
+        privateWashrooms: { type: integer, minimum: 0, maximum: 100, description: Commercial only. }
+        sharedWashrooms: { type: integer, minimum: 0, maximum: 100, description: Commercial only. }
+        entranceWidthFt: { type: integer, minimum: 1, maximum: 500, description: Commercial only. }
+        ceilingHeightFt: { type: integer, minimum: 1, maximum: 200, description: Commercial only. }
+        floorsAllowed: { type: integer, minimum: 0, maximum: 200, description: Plot or land only. }
+        openSides: { type: integer, minimum: 1, maximum: 4 }
+        roadWidthFt: { type: integer, minimum: 1, maximum: 1000 }
+        leaseDurationYears: { type: integer, minimum: 1, maximum: 99, description: Rent only. }
+        leaseYearsRemaining: { type: integer, minimum: 0, maximum: 99, description: Sale only. }
+        pgTotalBeds: { type: integer, minimum: 1, maximum: 5000, description: PG only. }
+        pgNoticeDays: { type: integer, minimum: 0, maximum: 365, description: PG only. }
+        pgLockInDays: { type: integer, minimum: 0, maximum: 730, description: PG only. }
+        plotLengthFt: { type: integer, minimum: 1, maximum: 100000, description: Plot or land only. }
+        plotBreadthFt: { type: integer, minimum: 1, maximum: 100000, description: Plot or land only. }
+        expectedRoiBp: { type: integer, minimum: 0, maximum: 2000, description: Sale only. }
+        rentEscalationBp: { type: integer, minimum: 0, maximum: 10000, description: Rent only. }
+        currentLeaseRentPaise: { type: integer, minimum: 0, maximum: 100000000000, description: Sale only. }
+        foodChargePaise: { type: integer, minimum: 0, maximum: 100000000000, description: PG only. }
+        moveInChargePaise: { type: integer, minimum: 0, maximum: 100000000000, description: PG only. }
+        electricityChargePaise: { type: integer, minimum: 0, maximum: 100000000000, description: PG only. }
+        willModifyInteriors: { type: boolean, description: Commercial only. }
+        isCornerProperty: { type: boolean }
+        isMainRoadFacing: { type: boolean }
+        hasFireNoc: { type: boolean, description: Commercial only. }
+        hasOccupancyCertificate: { type: boolean, description: Commercial only. }
+        isPreLeased: { type: boolean, description: Sale only. }
+        isDgUpsIncluded: { type: boolean, description: Rent only. }
+        isManagerOnSite: { type: boolean, description: PG only. }
         pgFor:
           type: string
           enum: [men, women, anyone]
@@ -7447,9 +7501,9 @@ components:
         nonVegAllowed: { type: boolean, description: A house rule the owner sets, not a label on tenants. }
         petsAllowed: { type: boolean }
         isMaintenanceIncluded: { type: boolean, description: True when the rent already covers maintenance. }
-        waterSupply: { type: string, enum: [corporation, borewell, both] }
+        waterSupply: { type: string, enum: [corporation, borewell, both, none] }
         hasGatedSecurity: { type: boolean }
-        lockInMonths: { type: integer, minimum: 0, maximum: 60 }
+        lockInMonths: { type: integer, minimum: 0, maximum: 120 }
         noticeMonths: { type: integer, minimum: 0, maximum: 12 }
         possessionStatus:
           type: string
@@ -7611,8 +7665,8 @@ components:
           description: Rent only. A monthly rental or a lease.
         occupancy:
           type: string
-          enum: [whole, sharing]
-          description: Rent only. The whole home, or a share of it.
+          enum: [whole, sharing, flatmates]
+          description: Rent only. The whole home, a share of it, or a room for a flatmate.
         areaUnit:
           type: string
           enum: [sqft, sqyd, sqm, acre, hectare, cents, marla, bigha]
@@ -7656,6 +7710,60 @@ components:
         hasSimilarUnits: { type: boolean }
         isDepositNegotiable: { type: boolean }
         noBrokerResponses: { type: boolean, description: Owners only. Keep brokers from contacting the owner. Not shown publicly. }
+        zoneType: { type: string, enum: [industrial, commercial, residential, special_economic_zone, open_spaces, agricultural, transport_communication, public_utilities, other], description: Commercial only. }
+        locationHub: { type: string, enum: [it_park, business_park, other], description: Commercial only. }
+        buildingType: { type: string, enum: [independent_house, business_park, mall, standalone_building, independent_shop], description: Commercial only. }
+        pantry: { type: string, enum: [dry, wet, none], description: Commercial only. }
+        electricityConnection: { type: string, enum: [board, solar, both, none], description: Plot or land only. }
+        sewage: { type: string, enum: [open, underground, none], description: Plot or land only. }
+        foodCharges: { type: string, enum: [included, per_meal, fixed_monthly], description: PG only. }
+        pgManagedBy: { type: string, enum: [landlord, caretaker, professional], description: PG only. }
+        flatmateRoomType: { type: string, enum: [private_room, shared_room], description: Flatmates only. }
+        locatedNear: { type: array, maxItems: 3, uniqueItems: true, items: { type: string, enum: [entrance, elevator, stairs] }, description: Commercial only. }
+        constructionTypes: { type: array, maxItems: 4, uniqueItems: true, items: { type: string, enum: [shed, rooms, washroom, other] }, description: Plot or land only. }
+        weekendMeals: { type: array, maxItems: 3, uniqueItems: true, items: { type: string, enum: [breakfast, lunch, dinner] }, description: PG only. }
+        pgRentIncludes: { type: array, maxItems: 6, uniqueItems: true, items: { type: string, enum: [laundry, electricity, water, wifi, housekeeping, dth] }, description: PG only. }
+        commonAreas: { type: array, maxItems: 5, uniqueItems: true, items: { type: string, enum: [living_room, kitchen, dining_hall, study_room, breakout_room] }, description: PG only. }
+        allowedInHouse: { type: array, maxItems: 5, uniqueItems: true, items: { type: string, enum: [smoking, drinking, pets, visitors, party] }, description: Rent only. }
+        pgServices: { type: array, maxItems: 3, uniqueItems: true, items: { type: string, enum: [laundry, room_cleaning, warden] }, description: PG only. }
+        flatmateRoomFeatures: { type: array, maxItems: 3, uniqueItems: true, items: { type: string, enum: [attached_bathroom, ac, balcony] }, description: Flatmates only. }
+        idealFor: { type: array, maxItems: 20, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 60 }, description: Commercial only. }
+        currentBusiness: { type: array, maxItems: 20, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 60 }, description: Commercial only. }
+        seatsMin: { type: integer, minimum: 0, maximum: 10000, description: Commercial only. }
+        seatsMax: { type: integer, minimum: 0, maximum: 10000, description: Commercial only. }
+        cabins: { type: integer, minimum: 0, maximum: 500, description: Commercial only. }
+        meetingRooms: { type: integer, minimum: 0, maximum: 500, description: Commercial only. }
+        passengerLifts: { type: integer, minimum: 0, maximum: 50, description: Commercial only. }
+        serviceLifts: { type: integer, minimum: 0, maximum: 50, description: Commercial only. }
+        staircases: { type: integer, minimum: 0, maximum: 50, description: Commercial only. }
+        privateWashrooms: { type: integer, minimum: 0, maximum: 100, description: Commercial only. }
+        sharedWashrooms: { type: integer, minimum: 0, maximum: 100, description: Commercial only. }
+        entranceWidthFt: { type: integer, minimum: 1, maximum: 500, description: Commercial only. }
+        ceilingHeightFt: { type: integer, minimum: 1, maximum: 200, description: Commercial only. }
+        floorsAllowed: { type: integer, minimum: 0, maximum: 200, description: Plot or land only. }
+        openSides: { type: integer, minimum: 1, maximum: 4 }
+        roadWidthFt: { type: integer, minimum: 1, maximum: 1000 }
+        leaseDurationYears: { type: integer, minimum: 1, maximum: 99, description: Rent only. }
+        leaseYearsRemaining: { type: integer, minimum: 0, maximum: 99, description: Sale only. }
+        pgTotalBeds: { type: integer, minimum: 1, maximum: 5000, description: PG only. }
+        pgNoticeDays: { type: integer, minimum: 0, maximum: 365, description: PG only. }
+        pgLockInDays: { type: integer, minimum: 0, maximum: 730, description: PG only. }
+        plotLengthFt: { type: integer, minimum: 1, maximum: 100000, description: Plot or land only. }
+        plotBreadthFt: { type: integer, minimum: 1, maximum: 100000, description: Plot or land only. }
+        expectedRoiBp: { type: integer, minimum: 0, maximum: 2000, description: Sale only. }
+        rentEscalationBp: { type: integer, minimum: 0, maximum: 10000, description: Rent only. }
+        currentLeaseRentPaise: { type: integer, minimum: 0, maximum: 100000000000, description: Sale only. }
+        foodChargePaise: { type: integer, minimum: 0, maximum: 100000000000, description: PG only. }
+        moveInChargePaise: { type: integer, minimum: 0, maximum: 100000000000, description: PG only. }
+        electricityChargePaise: { type: integer, minimum: 0, maximum: 100000000000, description: PG only. }
+        willModifyInteriors: { type: boolean, description: Commercial only. }
+        isCornerProperty: { type: boolean }
+        isMainRoadFacing: { type: boolean }
+        hasFireNoc: { type: boolean, description: Commercial only. }
+        hasOccupancyCertificate: { type: boolean, description: Commercial only. }
+        isPreLeased: { type: boolean, description: Sale only. }
+        isDgUpsIncluded: { type: boolean, description: Rent only. }
+        isManagerOnSite: { type: boolean, description: PG only. }
         pgFor:
           type: string
           enum: [men, women, anyone]
@@ -7722,9 +7830,9 @@ components:
         nonVegAllowed: { type: boolean, description: A house rule the owner sets, not a label on tenants. }
         petsAllowed: { type: boolean }
         isMaintenanceIncluded: { type: boolean, description: True when the rent already covers maintenance. }
-        waterSupply: { type: string, enum: [corporation, borewell, both] }
+        waterSupply: { type: string, enum: [corporation, borewell, both, none] }
         hasGatedSecurity: { type: boolean }
-        lockInMonths: { type: integer, minimum: 0, maximum: 60 }
+        lockInMonths: { type: integer, minimum: 0, maximum: 120 }
         noticeMonths: { type: integer, minimum: 0, maximum: 12 }
         possessionStatus:
           type: string
@@ -8118,6 +8226,13 @@ components:
         hasAttachedBath: { type: boolean }
         hasAc: { type: boolean }
         bedsAvailable: { type: integer, minimum: 0, maximum: 500, nullable: true }
+        depositPaise: { type: integer, minimum: 0, maximum: 100000000000, description: Per bed. }
+        totalBeds: { type: integer, minimum: 1, maximum: 500, description: Beds of this kind in the PG. }
+        facilities:
+          type: array
+          maxItems: 8
+          uniqueItems: true
+          items: { type: string, enum: [cupboard, tv, bedding, geyser, ac, attached_bathroom, attached_balcony, study_table] }
 
     VideoUpload:
       type: object
@@ -8189,7 +8304,7 @@ components:
           description: Where a shop or showroom sits.
         transactionType: { type: string, enum: [new, resale] }
         rentMode: { type: string, enum: [rent, lease] }
-        occupancy: { type: string, enum: [whole, sharing] }
+        occupancy: { type: string, enum: [whole, sharing, flatmates] }
         areaUnit:
           type: string
           enum: [sqft, sqyd, sqm, acre, hectare, cents, marla, bigha]
@@ -8228,6 +8343,60 @@ components:
         isUnderLoan: { type: boolean, nullable: true }
         hasSimilarUnits: { type: boolean, nullable: true }
         isDepositNegotiable: { type: boolean, nullable: true }
+        zoneType: { type: string, enum: [industrial, commercial, residential, special_economic_zone, open_spaces, agricultural, transport_communication, public_utilities, other] }
+        locationHub: { type: string, enum: [it_park, business_park, other] }
+        buildingType: { type: string, enum: [independent_house, business_park, mall, standalone_building, independent_shop] }
+        pantry: { type: string, enum: [dry, wet, none] }
+        electricityConnection: { type: string, enum: [board, solar, both, none] }
+        sewage: { type: string, enum: [open, underground, none] }
+        foodCharges: { type: string, enum: [included, per_meal, fixed_monthly] }
+        pgManagedBy: { type: string, enum: [landlord, caretaker, professional] }
+        flatmateRoomType: { type: string, enum: [private_room, shared_room] }
+        locatedNear: { type: array, items: { type: string, enum: [entrance, elevator, stairs] } }
+        constructionTypes: { type: array, items: { type: string, enum: [shed, rooms, washroom, other] } }
+        weekendMeals: { type: array, items: { type: string, enum: [breakfast, lunch, dinner] } }
+        pgRentIncludes: { type: array, items: { type: string, enum: [laundry, electricity, water, wifi, housekeeping, dth] } }
+        commonAreas: { type: array, items: { type: string, enum: [living_room, kitchen, dining_hall, study_room, breakout_room] } }
+        allowedInHouse: { type: array, items: { type: string, enum: [smoking, drinking, pets, visitors, party] } }
+        pgServices: { type: array, items: { type: string, enum: [laundry, room_cleaning, warden] } }
+        flatmateRoomFeatures: { type: array, items: { type: string, enum: [attached_bathroom, ac, balcony] } }
+        idealFor: { type: array, items: { type: string } }
+        currentBusiness: { type: array, items: { type: string } }
+        seatsMin: { type: integer, nullable: true }
+        seatsMax: { type: integer, nullable: true }
+        cabins: { type: integer, nullable: true }
+        meetingRooms: { type: integer, nullable: true }
+        passengerLifts: { type: integer, nullable: true }
+        serviceLifts: { type: integer, nullable: true }
+        staircases: { type: integer, nullable: true }
+        privateWashrooms: { type: integer, nullable: true }
+        sharedWashrooms: { type: integer, nullable: true }
+        entranceWidthFt: { type: integer, nullable: true }
+        ceilingHeightFt: { type: integer, nullable: true }
+        floorsAllowed: { type: integer, nullable: true }
+        openSides: { type: integer, nullable: true }
+        roadWidthFt: { type: integer, nullable: true }
+        leaseDurationYears: { type: integer, nullable: true }
+        leaseYearsRemaining: { type: integer, nullable: true }
+        pgTotalBeds: { type: integer, nullable: true }
+        pgNoticeDays: { type: integer, nullable: true }
+        pgLockInDays: { type: integer, nullable: true }
+        plotLengthFt: { type: integer, nullable: true }
+        plotBreadthFt: { type: integer, nullable: true }
+        expectedRoiBp: { type: integer, nullable: true }
+        rentEscalationBp: { type: integer, nullable: true }
+        currentLeaseRentPaise: { type: integer, nullable: true }
+        foodChargePaise: { type: integer, nullable: true }
+        moveInChargePaise: { type: integer, nullable: true }
+        electricityChargePaise: { type: integer, nullable: true }
+        willModifyInteriors: { type: boolean, nullable: true }
+        isCornerProperty: { type: boolean, nullable: true }
+        isMainRoadFacing: { type: boolean, nullable: true }
+        hasFireNoc: { type: boolean, nullable: true }
+        hasOccupancyCertificate: { type: boolean, nullable: true }
+        isPreLeased: { type: boolean, nullable: true }
+        isDgUpsIncluded: { type: boolean, nullable: true }
+        isManagerOnSite: { type: boolean, nullable: true }
         pgFor:
           type: string
           enum: [men, women, anyone]
@@ -8298,7 +8467,7 @@ components:
         nonVegAllowed: { type: boolean, nullable: true }
         petsAllowed: { type: boolean, nullable: true }
         isMaintenanceIncluded: { type: boolean, nullable: true }
-        waterSupply: { type: string, nullable: true, enum: [corporation, borewell, both, null] }
+        waterSupply: { type: string, nullable: true, enum: [corporation, borewell, both, none, null] }
         hasGatedSecurity: { type: boolean, nullable: true }
         lockInMonths: { type: integer, nullable: true }
         noticeMonths: { type: integer, nullable: true }
