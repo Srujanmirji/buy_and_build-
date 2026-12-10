@@ -529,3 +529,40 @@ test('a suspended seller sees no orders', async () => {
   await assert.rejects(service.orders('user-1', {}), { code: 'SELLER_SUSPENDED' });
   assert.equal(asked, false);
 });
+
+test('a suspended seller sees no statement (decision C9)', async () => {
+  const repository = {
+    async findSellerForUser() {
+      return { id: 'seller-1', status: 'suspended', commissionBp: 250 };
+    },
+  };
+  let asked = false;
+  const service = new SellerService(repository as never, {} as never, undefined, undefined, {
+    async statement() {
+      asked = true;
+      return {} as never;
+    },
+  });
+
+  await assert.rejects(service.statement('user-1', {}), { code: 'SELLER_SUSPENDED' });
+  assert.equal(asked, false);
+});
+
+test("an active seller's statement is asked for by their own seller id, not the request's", async () => {
+  const repository = {
+    async findSellerForUser() {
+      return { id: 'seller-1', status: 'active', commissionBp: 250 };
+    },
+  };
+  const asked: unknown[] = [];
+  const service = new SellerService(repository as never, {} as never, undefined, undefined, {
+    async statement(sellerId: string, query: Record<string, unknown>) {
+      asked.push({ sellerId, query });
+      return {} as never;
+    },
+  });
+
+  await service.statement('user-1', { sellerId: 'someone-else', page: '2' });
+
+  assert.deepEqual(asked, [{ sellerId: 'seller-1', query: { sellerId: 'someone-else', page: '2' } }]);
+});

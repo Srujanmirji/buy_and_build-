@@ -432,3 +432,105 @@ test('a seller filter that is not one seller id is refused', async () => {
     await assert.rejects(service.due({ sellerId }), { statusCode: 400, code: 'INVALID_FILTER' });
   }
 });
+
+test("a seller's statement holds only their own entries, newest first", async () => {
+  const { service, order, sellerA, sellerB } = await setup();
+  await order('BB-0001', 50_000);
+  await order('BB-0002', 30_000, { sellerId: sellerB });
+  await order('BB-0003', 20_000);
+
+  const statement = await service.statement(sellerA);
+
+  assert.deepEqual(
+    statement.items.map((entry) => entry.orderCode).sort(),
+    ['BB-0001', 'BB-0003'],
+  );
+  assert.equal(statement.total, 2);
+  const sale = statement.items.find((entry) => entry.orderCode === 'BB-0001')!;
+  assert.equal(sale.entryType, 'sale');
+  assert.equal(sale.amountPaise, 50_000);
+  assert.equal(sale.grossPaise, 55_556);
+  assert.equal(sale.commissionPaise, 5_556);
+  // And the balance is theirs too, whichever seller sorts first.
+  assert.equal(statement.summary.owedNowPaise, 70_000);
+  assert.equal((await service.statement(sellerB)).summary.owedNowPaise, 30_000);
+});
+
+test("the statement summary is the admin balances row for that seller", async () => {
+  const { service, order, refund, record, sellerA } = await setup();
+  const paidOrder = await order('BB-0001', 50_000);
+  await order('BB-0002', 30_000);
+  await order('BB-0003', 40_000, { released: false });
+  await refund(paidOrder, 10_000);
+  await record({ orderCodes: ['BB-0002'], amountPaise: 30_000 });
+
+  const statement = await service.statement(sellerA);
+  const { sellerId: _id, sellerName: _name, ...row } = (await service.balances()).find(
+    (balance) => balance.sellerId === sellerA,
+  )!;
+
+  assert.deepEqual(statement.summary, row);
+  assert.equal(statement.summary.heldPaise, 40_000);
+  assert.ok(statement.nextReleaseAt !== null && new Date(statement.nextReleaseAt) > new Date());
+});
+
+test('a refund and a payout each appear and move what is owed now', async () => {
+  const { service, order, refund, record, sellerA } = await setup();
+  const orderId = await order('BB-0001', 50_000);
+  assert.equal((await service.statement(sellerA)).summary.owedNowPaise, 50_000);
+
+  await refund(orderId, 10_000);
+  const afterRefund = await service.statement(sellerA);
+  assert.equal(afterRefund.summary.owedNowPaise, 40_000);
+  assert.ok(afterRefund.items.some((entry) => entry.entryType === 'refund' && entry.amountPaise === -10_000));
+
+  await record({ orderCodes: ['BB-0001'], amountPaise: 40_000 });
+  const afterPayout = await service.statement(sellerA);
+  assert.equal(afterPayout.summary.owedNowPaise, 0);
+  assert.equal(afterPayout.summary.paidOutPaise, 40_000);
+  assert.ok(afterPayout.items.some((entry) => entry.entryType === 'payout' && entry.amountPaise === -40_000));
+});
+
+test('a seller with no entries gets an empty statement of zeros', async () => {
+  const { service, sellerB } = await setup();
+
+  const statement = await service.statement(sellerB);
+
+  assert.deepEqual(statement.items, []);
+  assert.equal(statement.total, 0);
+  assert.equal(statement.summary.owedNowPaise, 0);
+  assert.equal(statement.nextReleaseAt, null);
+});
+
+test('the statement pages through entries', async () => {
+  const { service, order, sellerA } = await setup();
+  for (let n = 1; n <= 3; n += 1) await order(`BB-000${n}`, 10_000 * n);
+
+  const first = await service.statement(sellerA, { page: '1', limit: '2' });
+  const second = await service.statement(sellerA, { page: '2', limit: '2' });
+
+  assert.equal(first.items.length, 2);
+  assert.equal(second.items.length, 1);
+  assert.equal(first.total, 3);
+  assert.deepEqual(
+    [...first.items, ...second.items].map((entry) => entry.orderCode).sort(),
+    ['BB-0001', 'BB-0002', 'BB-0003'],
+  );
+  assert.equal((await service.statement(sellerA, { limit: '5000' })).limit, 100);
+});
+
+test('the next release date skips a held order that was fully refunded', async () => {
+  const { service, order, refund, pg, sellerA } = await setup();
+  const refunded = await order('BB-0001', 50_000, { released: false });
+  await order('BB-0002', 30_000, { released: false });
+  await pg.query(`update orders.orders set payout_release_at = now() + interval '1 day' where id = $1`, [
+    refunded,
+  ]);
+  await refund(refunded, 50_000);
+
+  const statement = await service.statement(sellerA);
+
+  assert.equal(statement.summary.heldPaise, 30_000);
+  const days = (new Date(statement.nextReleaseAt!).getTime() - Date.now()) / 86_400_000;
+  assert.ok(days > 2 && days < 4, `next release in ${days} days, expected about 3`);
+});

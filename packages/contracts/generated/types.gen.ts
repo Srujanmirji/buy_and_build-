@@ -2351,6 +2351,71 @@ export type SetGstRequest = {
 };
 
 /**
+ * All amounts are integer paise, worked out as on the admin balances screen (`SellerBalance`).
+ */
+export type SellerStatementSummary = {
+    /**
+     * Paid for, not yet delivered. The clock has not started.
+     */
+    awaitingDeliveryPaise: number;
+    /**
+     * Delivered, still inside the damage window.
+     */
+    heldPaise: number;
+    /**
+     * The window has closed. This may be sent.
+     */
+    releasablePaise: number;
+    /**
+     * Already sent, as a positive number.
+     */
+    paidOutPaise: number;
+    /**
+     * Corrections made by hand. Either sign.
+     */
+    adjustmentPaise: number;
+    /**
+     * Payable right now — releasable, less paid out, plus corrections.
+     */
+    owedNowPaise: number;
+};
+
+/**
+ * One row of the seller's ledger. Amounts are signed integer paise from the seller's side.
+ */
+export type SellerStatementEntry = {
+    id: string;
+    /**
+     * sale, refund, payout or adjustment today. Not a closed set: more kinds (tax withheld, for example) will be added, and a client must show one it does not know rather than fail.
+     */
+    entryType: string;
+    amountPaise: number;
+    /**
+     * On a sale, what the customer paid.
+     */
+    grossPaise: number | null;
+    /**
+     * On a sale, what the platform kept.
+     */
+    commissionPaise: number | null;
+    orderCode: string | null;
+    note: string;
+    createdAt: string;
+};
+
+export type SellerStatement = {
+    summary: SellerStatementSummary;
+    /**
+     * When the earliest held money comes out of its hold. Null when nothing is held.
+     */
+    nextReleaseAt: string | null;
+    items: Array<SellerStatementEntry>;
+    total: number;
+    page: number;
+    limit: number;
+};
+
+/**
  * One page of the orders placed with a seller.
  */
 export type SellerOrderPage = {
@@ -7091,6 +7156,38 @@ export type ListSellerOrdersResponses = {
 };
 
 export type ListSellerOrdersResponse = ListSellerOrdersResponses[keyof ListSellerOrdersResponses];
+
+export type GetSellerStatementData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        limit?: number;
+    };
+    url: '/v1/seller/statement';
+};
+
+export type GetSellerStatementErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetSellerStatementError = GetSellerStatementErrors[keyof GetSellerStatementErrors];
+
+export type GetSellerStatementResponses = {
+    /**
+     * The summary and one page of ledger entries.
+     */
+    200: SellerStatement;
+};
+
+export type GetSellerStatementResponse = GetSellerStatementResponses[keyof GetSellerStatementResponses];
 
 export type ListCategoriesData = {
     body?: never;

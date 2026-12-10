@@ -3499,6 +3499,39 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/seller/statement:
+    get:
+      operationId: getSellerStatement
+      summary: What this seller is owed and what has been paid
+      description: >-
+        The signed-in seller's own statement; the seller comes from the
+        session, never from the request. The summary is worked out exactly as
+        the admin balances screen works it out, so the two cannot disagree.
+        Entries are newest first, one page at a time. A suspended seller is
+        refused, as on every seller route.
+      tags: [seller]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: The summary and one page of ledger entries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerStatement'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /v1/catalogue/categories:
     get:
       operationId: listCategories
@@ -9903,6 +9936,80 @@ components:
           type: array
           maxItems: 500
           items: { type: string, format: uuid }
+
+    SellerStatementSummary:
+      type: object
+      additionalProperties: false
+      description: >-
+        All amounts are integer paise, worked out as on the admin balances
+        screen (`SellerBalance`).
+      required:
+        [awaitingDeliveryPaise, heldPaise, releasablePaise, paidOutPaise, adjustmentPaise, owedNowPaise]
+      properties:
+        awaitingDeliveryPaise:
+          type: integer
+          description: Paid for, not yet delivered. The clock has not started.
+        heldPaise:
+          type: integer
+          description: Delivered, still inside the damage window.
+        releasablePaise:
+          type: integer
+          description: The window has closed. This may be sent.
+        paidOutPaise:
+          type: integer
+          description: Already sent, as a positive number.
+        adjustmentPaise:
+          type: integer
+          description: Corrections made by hand. Either sign.
+        owedNowPaise:
+          type: integer
+          description: Payable right now — releasable, less paid out, plus corrections.
+
+    SellerStatementEntry:
+      type: object
+      additionalProperties: false
+      description: One row of the seller's ledger. Amounts are signed integer paise from the seller's side.
+      required: [id, entryType, amountPaise, grossPaise, commissionPaise, orderCode, note, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        entryType:
+          type: string
+          description: >-
+            sale, refund, payout or adjustment today. Not a closed set: more
+            kinds (tax withheld, for example) will be added, and a client must
+            show one it does not know rather than fail.
+        amountPaise: { type: integer }
+        grossPaise:
+          type: integer
+          nullable: true
+          description: On a sale, what the customer paid.
+        commissionPaise:
+          type: integer
+          nullable: true
+          description: On a sale, what the platform kept.
+        orderCode: { type: string, nullable: true }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    SellerStatement:
+      type: object
+      additionalProperties: false
+      required: [summary, nextReleaseAt, items, total, page, limit]
+      properties:
+        summary:
+          $ref: '#/components/schemas/SellerStatementSummary'
+        nextReleaseAt:
+          type: string
+          nullable: true
+          format: date-time
+          description: When the earliest held money comes out of its hold. Null when nothing is held.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerStatementEntry'
+        total: { type: integer, minimum: 0 }
+        page: { type: integer, minimum: 1 }
+        limit: { type: integer, minimum: 1 }
 
     SellerOrderPage:
       type: object
