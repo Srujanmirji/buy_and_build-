@@ -952,6 +952,112 @@ export const zSubmitListingRequest = z.object({
     exactAddressPrivate: z.string().max(300).register(z.globalRegistry, {
         description: 'The full written address. Never shown to the public.'
     }).optional(),
+    bedroomSizes: z.array(z.object({
+        lengthFt: z.int().gte(1).lte(200),
+        breadthFt: z.int().gte(1).lte(200)
+    })).max(20).register(z.globalRegistry, {
+        description: 'Each bedroom\'s size in whole feet.'
+    }).optional(),
+    flooring: z.array(z.enum([
+        'vitrified_tiles',
+        'ceramic_tiles',
+        'mosaic',
+        'marble',
+        'italian_marble',
+        'granite',
+        'wooden',
+        'cement',
+        'concrete',
+        'polished_concrete',
+        'other'
+    ])).max(11).optional(),
+    otherRooms: z.array(z.enum([
+        'pooja',
+        'study',
+        'servant',
+        'store'
+    ])).max(4).optional(),
+    overlooking: z.array(z.enum([
+        'pool',
+        'park',
+        'club',
+        'main_road',
+        'other'
+    ])).max(5).optional(),
+    priceIncludes: z.array(z.enum([
+        'plc',
+        'car_parking',
+        'club_membership'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'Sale only.'
+    }).optional(),
+    utilitiesIncluded: z.array(z.enum(['electricity', 'water'])).max(2).register(z.globalRegistry, {
+        description: 'Rent only. Charges included in the rent.'
+    }).optional(),
+    rentOffers: z.array(z.enum([
+        'free_rental_agreement',
+        'free_police_verification',
+        'zero_brokerage',
+        'fifteen_days_rent_off',
+        'one_month_rent_off',
+        'one_month_deposit',
+        'deposit_10_percent_off',
+        'deposit_30_percent_off',
+        'free_deep_cleaning',
+        'free_painting'
+    ])).max(10).register(z.globalRegistry, {
+        description: 'Rent only.'
+    }).optional(),
+    kitchenType: z.enum([
+        'modular',
+        'semi_modular',
+        'regular'
+    ]).optional(),
+    currentCondition: z.enum([
+        'vacant',
+        'rented',
+        'own_business',
+        'new'
+    ]).optional(),
+    priceDisplay: z.enum([
+        'fixed',
+        'negotiable',
+        'onwards',
+        'call_for_price'
+    ]).optional(),
+    maintenancePeriod: z.enum([
+        'monthly',
+        'quarterly',
+        'half_yearly',
+        'yearly',
+        'one_time'
+    ]).optional(),
+    parkingCharges: z.enum(['included', 'separate']).register(z.globalRegistry, {
+        description: 'Rent only.'
+    }).optional(),
+    paintingCharges: z.enum([
+        'none',
+        'as_per_cost',
+        'one_month',
+        'custom'
+    ]).register(z.globalRegistry, {
+        description: 'Rent only.'
+    }).optional(),
+    coveredParking: z.int().gte(0).lte(50).optional(),
+    openParking: z.int().gte(0).lte(50).optional(),
+    brokerageBp: z.int().gte(0).lte(1000).register(z.globalRegistry, {
+        description: 'Agents and builders only. Brokerage in basis points of the price (100 = 1%).'
+    }).optional(),
+    membershipChargePaise: z.int().gte(0).lte(100000000000).optional(),
+    expectedRentalPaise: z.int().gte(0).lte(100000000000).register(z.globalRegistry, {
+        description: 'Sale only. What the property could rent for a month.'
+    }).optional(),
+    isUnderLoan: z.boolean().optional(),
+    hasSimilarUnits: z.boolean().optional(),
+    isDepositNegotiable: z.boolean().optional(),
+    noBrokerResponses: z.boolean().register(z.globalRegistry, {
+        description: 'Owners only. Keep brokers from contacting the owner. Not shown publicly.'
+    }).optional(),
     pgFor: z.enum([
         'men',
         'women',
@@ -1150,6 +1256,112 @@ export const zUpdateListingRequest = z.object({
     }).optional(),
     exactAddressPrivate: z.string().max(300).register(z.globalRegistry, {
         description: 'The full written address. Never shown to the public.'
+    }).optional(),
+    bedroomSizes: z.array(z.object({
+        lengthFt: z.int().gte(1).lte(200),
+        breadthFt: z.int().gte(1).lte(200)
+    })).max(20).register(z.globalRegistry, {
+        description: 'Each bedroom\'s size in whole feet.'
+    }).optional(),
+    flooring: z.array(z.enum([
+        'vitrified_tiles',
+        'ceramic_tiles',
+        'mosaic',
+        'marble',
+        'italian_marble',
+        'granite',
+        'wooden',
+        'cement',
+        'concrete',
+        'polished_concrete',
+        'other'
+    ])).max(11).optional(),
+    otherRooms: z.array(z.enum([
+        'pooja',
+        'study',
+        'servant',
+        'store'
+    ])).max(4).optional(),
+    overlooking: z.array(z.enum([
+        'pool',
+        'park',
+        'club',
+        'main_road',
+        'other'
+    ])).max(5).optional(),
+    priceIncludes: z.array(z.enum([
+        'plc',
+        'car_parking',
+        'club_membership'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'Sale only.'
+    }).optional(),
+    utilitiesIncluded: z.array(z.enum(['electricity', 'water'])).max(2).register(z.globalRegistry, {
+        description: 'Rent only. Charges included in the rent.'
+    }).optional(),
+    rentOffers: z.array(z.enum([
+        'free_rental_agreement',
+        'free_police_verification',
+        'zero_brokerage',
+        'fifteen_days_rent_off',
+        'one_month_rent_off',
+        'one_month_deposit',
+        'deposit_10_percent_off',
+        'deposit_30_percent_off',
+        'free_deep_cleaning',
+        'free_painting'
+    ])).max(10).register(z.globalRegistry, {
+        description: 'Rent only.'
+    }).optional(),
+    kitchenType: z.enum([
+        'modular',
+        'semi_modular',
+        'regular'
+    ]).optional(),
+    currentCondition: z.enum([
+        'vacant',
+        'rented',
+        'own_business',
+        'new'
+    ]).optional(),
+    priceDisplay: z.enum([
+        'fixed',
+        'negotiable',
+        'onwards',
+        'call_for_price'
+    ]).optional(),
+    maintenancePeriod: z.enum([
+        'monthly',
+        'quarterly',
+        'half_yearly',
+        'yearly',
+        'one_time'
+    ]).optional(),
+    parkingCharges: z.enum(['included', 'separate']).register(z.globalRegistry, {
+        description: 'Rent only.'
+    }).optional(),
+    paintingCharges: z.enum([
+        'none',
+        'as_per_cost',
+        'one_month',
+        'custom'
+    ]).register(z.globalRegistry, {
+        description: 'Rent only.'
+    }).optional(),
+    coveredParking: z.int().gte(0).lte(50).optional(),
+    openParking: z.int().gte(0).lte(50).optional(),
+    brokerageBp: z.int().gte(0).lte(1000).register(z.globalRegistry, {
+        description: 'Agents and builders only. Brokerage in basis points of the price (100 = 1%).'
+    }).optional(),
+    membershipChargePaise: z.int().gte(0).lte(100000000000).optional(),
+    expectedRentalPaise: z.int().gte(0).lte(100000000000).register(z.globalRegistry, {
+        description: 'Sale only. What the property could rent for a month.'
+    }).optional(),
+    isUnderLoan: z.boolean().optional(),
+    hasSimilarUnits: z.boolean().optional(),
+    isDepositNegotiable: z.boolean().optional(),
+    noBrokerResponses: z.boolean().register(z.globalRegistry, {
+        description: 'Owners only. Keep brokers from contacting the owner. Not shown publicly.'
     }).optional(),
     pgFor: z.enum([
         'men',
@@ -1362,6 +1574,93 @@ export const zPublicListing = z.object({
     towerName: z.string().nullish(),
     projectName: z.string().nullish(),
     directions: z.string().nullish(),
+    bedroomSizes: z.array(z.object({
+        lengthFt: z.int(),
+        breadthFt: z.int()
+    })).optional(),
+    flooring: z.array(z.enum([
+        'vitrified_tiles',
+        'ceramic_tiles',
+        'mosaic',
+        'marble',
+        'italian_marble',
+        'granite',
+        'wooden',
+        'cement',
+        'concrete',
+        'polished_concrete',
+        'other'
+    ])).optional(),
+    otherRooms: z.array(z.enum([
+        'pooja',
+        'study',
+        'servant',
+        'store'
+    ])).optional(),
+    overlooking: z.array(z.enum([
+        'pool',
+        'park',
+        'club',
+        'main_road',
+        'other'
+    ])).optional(),
+    priceIncludes: z.array(z.enum([
+        'plc',
+        'car_parking',
+        'club_membership'
+    ])).optional(),
+    utilitiesIncluded: z.array(z.enum(['electricity', 'water'])).optional(),
+    rentOffers: z.array(z.enum([
+        'free_rental_agreement',
+        'free_police_verification',
+        'zero_brokerage',
+        'fifteen_days_rent_off',
+        'one_month_rent_off',
+        'one_month_deposit',
+        'deposit_10_percent_off',
+        'deposit_30_percent_off',
+        'free_deep_cleaning',
+        'free_painting'
+    ])).optional(),
+    kitchenType: z.enum([
+        'modular',
+        'semi_modular',
+        'regular'
+    ]).optional(),
+    currentCondition: z.enum([
+        'vacant',
+        'rented',
+        'own_business',
+        'new'
+    ]).optional(),
+    priceDisplay: z.enum([
+        'fixed',
+        'negotiable',
+        'onwards',
+        'call_for_price'
+    ]).optional(),
+    maintenancePeriod: z.enum([
+        'monthly',
+        'quarterly',
+        'half_yearly',
+        'yearly',
+        'one_time'
+    ]).optional(),
+    parkingCharges: z.enum(['included', 'separate']).optional(),
+    paintingCharges: z.enum([
+        'none',
+        'as_per_cost',
+        'one_month',
+        'custom'
+    ]).optional(),
+    coveredParking: z.int().nullish(),
+    openParking: z.int().nullish(),
+    brokerageBp: z.int().nullish(),
+    membershipChargePaise: z.int().nullish(),
+    expectedRentalPaise: z.int().nullish(),
+    isUnderLoan: z.boolean().nullish(),
+    hasSimilarUnits: z.boolean().nullish(),
+    isDepositNegotiable: z.boolean().nullish(),
     pgFor: z.enum([
         'men',
         'women',
