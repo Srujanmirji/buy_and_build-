@@ -2475,6 +2475,43 @@ export const zPayoutDue = z.object({
     description: 'One order whose hold has ended, net of its refunds. Fully refunded orders are left out.'
 });
 
+export const zPayoutDuePage = z.object({
+    items: z.array(zPayoutDue),
+    total: z.int().register(z.globalRegistry, {
+        description: 'Matching this filter, across all pages.'
+    }),
+    owedBackPaise: z.int().nullable(),
+    page: z.int(),
+    limit: z.int()
+});
+
+export const zPayoutRequest = z.object({
+    payoutId: z.uuid().register(z.globalRegistry, {
+        description: 'Made by the client once per payout, so a retry is recognised.'
+    }),
+    sellerId: z.uuid(),
+    orderCodes: z.array(z.string().min(1).max(40)).min(1).max(200),
+    reference: z.string().min(4).max(64).register(z.globalRegistry, {
+        description: 'The bank\'s reference for the transfer (UTR).'
+    }),
+    amountPaise: z.int().gte(1).register(z.globalRegistry, {
+        description: 'What was sent, in paise. Must equal the computed amount exactly.'
+    })
+});
+
+export const zPayoutBatch = z.object({
+    payoutId: z.uuid(),
+    sellerId: z.uuid(),
+    amountPaise: z.int().register(z.globalRegistry, {
+        description: 'What was sent'
+    }),
+    paidOrderCodes: z.array(z.string()),
+    nettedOrderCodes: z.array(z.string()).register(z.globalRegistry, {
+        description: 'Orders whose money owed back after a refund came off this batch.'
+    }),
+    recordedAt: z.iso.datetime()
+});
+
 /**
  * A product as the admin sees it, retired ones included.
  */
@@ -4582,12 +4619,22 @@ export const zListSellerBalancesResponse = z.array(zSellerBalance).register(z.gl
     description: 'One row per seller who has ever sold anything.'
 });
 
-/**
- * Orders past their release date.
- */
-export const zListPayoutsDueResponse = z.array(zPayoutDue).register(z.globalRegistry, {
-    description: 'Orders past their release date.'
+export const zListPayoutsDueQuery = z.object({
+    sellerId: z.uuid().optional(),
+    page: z.int().gte(1).optional().default(1)
 });
+
+/**
+ * One page of orders past their release date.
+ */
+export const zListPayoutsDueResponse = zPayoutDuePage;
+
+export const zRecordPayoutBody = zPayoutRequest;
+
+/**
+ * This payoutId was already recorded; the batch as it was.
+ */
+export const zRecordPayoutResponse = zPayoutBatch;
 
 /**
  * Every category.

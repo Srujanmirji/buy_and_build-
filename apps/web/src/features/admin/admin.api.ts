@@ -17,7 +17,7 @@ import {
   zAdminSeller,
   zAdminBrand,
   zAdminProduct,
-  zPayoutDue,
+  zPayoutDuePage,
   zPayoutSettings,
   zSellerBalance,
   zAdminProductPage,
@@ -526,14 +526,17 @@ export async function fetchSellerBalances(): Promise<SellerBalance[]> {
   return parsed.data;
 }
 
-/** The orders somebody works from when settling up by hand. */
+/**
+ * The orders somebody works from when settling up by hand: the first page,
+ * oldest release first. Paging and the seller filter arrive with M2's screen.
+ */
 export async function fetchPayoutsDue(): Promise<PayoutDue[]> {
   const response = await fetch('/v1/admin/payouts/due', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load what is due.');
 
-  const parsed = zPayoutDue.array().safeParse(await response.json());
+  const parsed = zPayoutDuePage.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
-  return parsed.data;
+  return parsed.data.items;
 }
 
 

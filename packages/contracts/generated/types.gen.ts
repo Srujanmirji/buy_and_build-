@@ -2331,6 +2331,52 @@ export type PayoutDue = {
     releaseAt?: string | null;
 };
 
+export type PayoutDuePage = {
+    items: Array<PayoutDue>;
+    /**
+     * Matching this filter, across all pages.
+     */
+    total: number;
+    /**
+     * With a sellerId filter, what that seller owes back after refunds on orders already paid out. A payout to them is the sum of the orders chosen less this. Null without the filter.
+     */
+    owedBackPaise: number | null;
+    page: number;
+    limit: number;
+};
+
+export type PayoutRequest = {
+    /**
+     * Made by the client once per payout, so a retry is recognised.
+     */
+    payoutId: string;
+    sellerId: string;
+    orderCodes: Array<string>;
+    /**
+     * The bank's reference for the transfer (UTR).
+     */
+    reference: string;
+    /**
+     * What was sent, in paise. Must equal the computed amount exactly.
+     */
+    amountPaise: number;
+};
+
+export type PayoutBatch = {
+    payoutId: string;
+    sellerId: string;
+    /**
+     * What was sent
+     */
+    amountPaise: number;
+    paidOrderCodes: Array<string>;
+    /**
+     * Orders whose money owed back after a refund came off this batch.
+     */
+    nettedOrderCodes: Array<string>;
+    recordedAt: string;
+};
+
 /**
  * One page of products, with the totals the screen needs to say what it is showing.
  */
@@ -7034,7 +7080,10 @@ export type ListSellerBalancesResponse = ListSellerBalancesResponses[keyof ListS
 export type ListPayoutsDueData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        sellerId?: string;
+        page?: number;
+    };
     url: '/v1/admin/payouts/due';
 };
 
@@ -7049,12 +7098,49 @@ export type ListPayoutsDueError = ListPayoutsDueErrors[keyof ListPayoutsDueError
 
 export type ListPayoutsDueResponses = {
     /**
-     * Orders past their release date.
+     * One page of orders past their release date.
      */
-    200: Array<PayoutDue>;
+    200: PayoutDuePage;
 };
 
 export type ListPayoutsDueResponse = ListPayoutsDueResponses[keyof ListPayoutsDueResponses];
+
+export type RecordPayoutData = {
+    body: PayoutRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/payouts';
+};
+
+export type RecordPayoutErrors = {
+    /**
+     * INVALID_PAYOUT. The body is not a payout.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * ORDER_NOT_PAYABLE (the detail names the order and why), AMOUNT_MISMATCH (the detail gives the computed amount), NOTHING_TO_PAY (the seller owes back as much as these orders come to), or PAYOUT_ID_REUSED (this payoutId was recorded for a different payout). Nothing is written.
+     */
+    409: Problem;
+};
+
+export type RecordPayoutError = RecordPayoutErrors[keyof RecordPayoutErrors];
+
+export type RecordPayoutResponses = {
+    /**
+     * This payoutId was already recorded; the batch as it was.
+     */
+    200: PayoutBatch;
+    /**
+     * Recorded.
+     */
+    201: PayoutBatch;
+};
+
+export type RecordPayoutResponse = RecordPayoutResponses[keyof RecordPayoutResponses];
 
 export type ListCategoriesForAdminData = {
     body?: never;
