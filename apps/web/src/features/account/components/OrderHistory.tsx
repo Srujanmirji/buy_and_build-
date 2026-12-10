@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Order } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { fetchMyOrders } from '../../../shared/api/orders.api';
 import { formatINR } from '@buybuild/utils/formatters';
+import { isAwaitingPayment, UnpaidOrderActions } from './UnpaidOrderActions';
 
 /**
  * The orders this customer has placed.
@@ -29,11 +30,72 @@ const STATUS_STYLE: Record<Order['status'], string> = {
   cancelled: 'bg-slate-200 text-slate-700',
 };
 
+/** Whether money has moved, which the order status alone doesn't say. */
+const PAYMENT_LABEL: Record<Order['paymentStatus'], string> = {
+  unpaid: 'Not paid',
+  pending: 'Not paid',
+  paid: 'Paid',
+  failed: 'Payment failed',
+  refunded: 'Refunded',
+};
+
+const PAYMENT_STYLE: Record<Order['paymentStatus'], string> = {
+  unpaid: 'bg-amber-100 text-amber-900',
+  pending: 'bg-amber-100 text-amber-900',
+  paid: 'bg-emerald-100 text-emerald-800',
+  failed: 'bg-red-100 text-red-800',
+  refunded: 'bg-slate-200 text-slate-700',
+};
+
 export function OrderHistory() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [openCode, setOpenCode] = useState<string | null>(null);
+  // Said aloud once an order is paid or cancelled: the buttons that had
+  // focus are gone, and the change is otherwise silent.
+  const [announcement, setAnnouncement] = useState('');
+  const [focusCode, setFocusCode] = useState<string | null>(null);
+
+  const settle = useCallback((order: Order) => {
+    if (isAwaitingPayment(order)) return;
+    const outcome =
+      order.status === 'cancelled'
+        ? 'cancelled'
+        : order.paymentStatus === 'paid'
+          ? 'paid'
+          : STATUS_LABEL[order.status].toLowerCase();
+    setAnnouncement(`Order ${order.orderCode} ${outcome}.`);
+    setFocusCode(order.orderCode);
+  }, []);
+
+  /** Fetches the list again. Null when it couldn't, which callers say in their own words. */
+  const reload = useCallback(
+    async (orderCode: string) => {
+      let found: Order[];
+      try {
+        found = await fetchMyOrders();
+      } catch {
+        return null;
+      }
+      setOrders(found);
+      const latest = found.find((order) => order.orderCode === orderCode);
+      if (latest) settle(latest);
+      return found;
+    },
+    [settle],
+  );
+
+  const replaceOrder = (updated: Order) => {
+    setOrders((current) => current.map((order) => (order.id === updated.id ? updated : order)));
+    settle(updated);
+  };
+
+  useEffect(() => {
+    if (!focusCode) return;
+    document.getElementById(`order-${focusCode}-details`)?.focus();
+    setFocusCode(null);
+  }, [focusCode]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -85,6 +147,9 @@ export function OrderHistory() {
       <h2 id="orders-heading" className="font-heading font-black text-lg text-on-surface">
         Your orders
       </h2>
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
 
       {orders.length === 0 ? (
         <Card>
@@ -112,6 +177,13 @@ export function OrderHistory() {
                         >
                           {STATUS_LABEL[order.status]}
                         </span>
+                        {PAYMENT_LABEL[order.paymentStatus] && (
+                          <span
+                            className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${PAYMENT_STYLE[order.paymentStatus]}`}
+                          >
+                            {PAYMENT_LABEL[order.paymentStatus]}
+                          </span>
+                        )}
                       </div>
                       <p className="text-sm font-bold text-on-surface mt-2">
                         {order.items.length} {order.items.length === 1 ? 'product' : 'products'} ·{' '}
@@ -129,6 +201,7 @@ export function OrderHistory() {
                       </span>
                       <button
                         type="button"
+                        id={`order-${order.orderCode}-details`}
                         onClick={() => setOpenCode(isOpen ? null : order.orderCode)}
                         aria-expanded={isOpen}
                         className="text-xs font-bold text-primary hover:underline cursor-pointer bg-transparent border-none p-0 mt-1"
@@ -159,6 +232,14 @@ export function OrderHistory() {
                         then.
                       </p>
                     </div>
+                  )}
+
+                  {isAwaitingPayment(order) && (
+                    <UnpaidOrderActions
+                      order={order}
+                      onCancelled={replaceOrder}
+                      onReload={reload}
+                    />
                   )}
 
                   {isOpen && (

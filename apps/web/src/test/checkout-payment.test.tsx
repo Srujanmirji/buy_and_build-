@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { Order, Sku } from '@buybuild/contracts/types';
 import { CheckoutPage } from '../features/materials/routes/CheckoutPage';
@@ -9,7 +9,7 @@ import {
   placeOrder,
   startOrderPayment,
 } from '../shared/api/orders.api';
-import { payWithCashfree } from '../features/materials/cashfree-checkout';
+import { payWithCashfree } from '../shared/lib/cashfree-checkout';
 import { ApiError } from '../shared/api/problem';
 import { addToCart, clearCart } from '../shared/stores/cart.store';
 
@@ -24,7 +24,9 @@ vi.mock('../shared/api/orders.api', async () => {
     confirmOrderPayment: vi.fn(),
   };
 });
-vi.mock('../features/materials/cashfree-checkout', () => ({
+// Only the popup is faked: confirming afterwards is the real shared code.
+vi.mock('../shared/lib/cashfree-checkout', async (original) => ({
+  ...(await original<typeof import('../shared/lib/cashfree-checkout')>()),
   payWithCashfree: vi.fn(),
 }));
 
@@ -120,8 +122,13 @@ describe('checkout after Cashfree takes the money', () => {
     vi.mocked(confirmOrderPayment).mockRejectedValue(new ApiError(402, 'not verified'));
     await placeTheOrder();
 
-    expect(await screen.findByTestId('order-unpaid')).toBeInTheDocument();
+    const unpaid = await screen.findByTestId('order-unpaid');
     expect(confirmOrderPayment).toHaveBeenCalledTimes(1);
+    // Where the buyer can still pay for it, or cancel it.
+    expect(within(unpaid).getByRole('link', { name: 'your orders' })).toHaveAttribute(
+      'href',
+      '/account/orders',
+    );
   });
 
   it('says it cannot tell yet when the popup was closed and no check reached Cashfree', async () => {
@@ -136,7 +143,7 @@ describe('checkout after Cashfree takes the money', () => {
 
     const unknown = await screen.findByTestId('order-payment-unknown');
     expect(unknown).toHaveTextContent(
-      'We could not check your payment yet. If money left your account, this order will show as confirmed in your account and we will send you a notification — please do not pay again. If it did not, a member of the team will call to confirm stock and collect payment before dispatch.',
+      'We could not check your payment yet. If money left your account, this order will show as confirmed in your account and we will send you a notification — please do not pay again. If it did not, you can pay for it or cancel it from your orders. An order not paid within 3 days is cancelled.',
     );
     // Announced, since it arrives after the buyer has stopped looking.
     expect(unknown).toHaveAttribute('role', 'status');
@@ -208,6 +215,42 @@ describe('checkout after Cashfree takes the money', () => {
     const placed = screen.getByTestId('placed-orders');
     expect(placed).toHaveTextContent('BNB-A · Hubballi Traders · Paid');
     expect(placed).toHaveTextContent('BNB-B · Asian Depot · Payment not confirmed yet');
+  });
+
+  it('sends the buyer to their orders for the part of a split basket left unpaid', async () => {
+    clearCart();
+    const fromHubballi = { ...CEMENT, sellerId: 'seller-a', sellerName: 'Hubballi Traders' };
+    const fromAsian = {
+      ...CEMENT,
+      id: '33333333-3333-4333-8333-333333333333',
+      offerId: 'offer-paint',
+      skuCode: 'mat-202',
+      name: 'Primer',
+      sellerId: 'seller-b',
+      sellerName: 'Asian Depot',
+    };
+    addToCart(fromHubballi as never, 5);
+    addToCart(fromAsian as never, 5);
+    vi.mocked(fetchCatalogue).mockResolvedValue([fromHubballi, fromAsian]);
+    vi.mocked(placeOrder)
+      .mockResolvedValueOnce({ ...ORDER, orderCode: 'BNB-A' })
+      .mockResolvedValueOnce({ ...ORDER, orderCode: 'BNB-B' });
+    // Paid for the first seller; closed the second popup, and Cashfree took nothing.
+    vi.mocked(payWithCashfree).mockResolvedValueOnce('finished').mockResolvedValueOnce('closed');
+    vi.mocked(confirmOrderPayment).mockImplementation(async ({ orderCode }) => {
+      if (orderCode === 'BNB-A') return { ...ORDER, orderCode, paymentStatus: 'paid' };
+      throw new ApiError(402, 'No payment');
+    });
+    await placeTheOrder();
+
+    const partPaid = await screen.findByTestId('order-part-paid');
+    // Nobody calls to collect: unpaid orders are cancelled after 3 days.
+    expect(partPaid).toHaveTextContent('An order not paid within 3 days is cancelled.');
+    expect(partPaid).not.toHaveTextContent(/call/i);
+    expect(within(partPaid).getByRole('link', { name: 'your orders' })).toHaveAttribute(
+      'href',
+      '/account/orders',
+    );
   });
 
   it('does not say nothing was taken while a UPI payment is still awaiting approval', async () => {

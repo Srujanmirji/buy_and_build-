@@ -115,6 +115,20 @@ export function startOrderPayment(orderCode: string): Promise<PaymentIntent> {
 }
 
 /**
+ * Cancels an order nobody has paid for. The server ends any payment window
+ * open at Cashfree first, and refuses (409) if a payment is still going
+ * through or the order turns out to be paid.
+ */
+export function cancelOrder(orderCode: string): Promise<Order> {
+  return request(
+    `/v1/orders/${encodeURIComponent(orderCode)}/cancel`,
+    { method: 'POST' },
+    zOrder,
+    'Could not cancel the order.',
+  );
+}
+
+/**
  * Asks the server whether the order is paid. The server asks Cashfree before
  * believing it; nothing here decides that a payment happened.
  */
