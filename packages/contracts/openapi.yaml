@@ -9556,14 +9556,17 @@ components:
     PayoutDue:
       type: object
       additionalProperties: false
-      required: [orderCode, sellerId, sellerName, amountPaise, grossPaise, commissionPaise]
+      description: One order whose hold has ended, net of its refunds. Fully refunded orders are left out.
+      required:
+        [orderCode, sellerId, sellerName, amountPaise, grossPaise, commissionPaise, refundedPaise]
       properties:
         orderCode: { type: string }
         sellerId: { type: string, format: uuid }
         sellerName: { type: string }
-        amountPaise: { type: integer, description: The seller's share, in paise. }
+        amountPaise: { type: integer, description: "The seller's share left after refunds, in paise." }
         grossPaise: { type: integer, description: What the customer paid. }
-        commissionPaise: { type: integer, description: What the platform kept. }
+        commissionPaise: { type: integer, description: What the platform keeps after giving back its share of refunds. }
+        refundedPaise: { type: integer, description: What went back to the buyer. Zero when nothing did. }
         deliveredAt: { type: string, format: date-time, nullable: true }
         releaseAt: { type: string, format: date-time, nullable: true }
 

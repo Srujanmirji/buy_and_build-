@@ -37,6 +37,10 @@ const ALLOWED = new Set([
   'orders/orders.repository.ts -> catalogue/catalogue.schema.js',
   'orders/orders.repository.ts -> identity/identity.schema.js',
   'orders/orders.repository.ts -> payouts/payouts.schema.js',
+  // A refund's ledger entry is written in the transaction that settles the
+  // refund, as the sale entry is in markPaid: money owed must never drift
+  // from the money that moved.
+  'orders/refunds.repository.ts -> payouts/payouts.schema.js',
   'payouts/payouts.repository.ts -> identity/identity.schema.js',
   'payouts/payouts.repository.ts -> orders/orders.schema.js',
   'premium/premium.repository.ts -> identity/identity.schema.js',

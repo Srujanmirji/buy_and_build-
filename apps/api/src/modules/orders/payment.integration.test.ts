@@ -303,7 +303,11 @@ test('the reconciler records a successful payment nobody reported', async (t) =>
     payments({ id: 'pay_failed', status: 'FAILED' }, { id: 'pay_9', status: 'SUCCESS' }),
   );
 
-  assert.deepEqual(await service.reconcilePendingPayments(), { checked: 1, recorded: 1 });
+  assert.deepEqual(await service.reconcilePendingPayments(), {
+    checked: 1,
+    failures: [],
+    recorded: 1,
+  });
   assert.deepEqual(await state(), {
     payment_status: 'paid',
     gateway_order_id: 'cf_A',
@@ -311,14 +315,54 @@ test('the reconciler records a successful payment nobody reported', async (t) =>
     stock_qty: 35,
   });
   // Nothing left pending: a second run asks Cashfree about nothing.
-  assert.deepEqual(await service.reconcilePendingPayments(), { checked: 0, recorded: 0 });
+  assert.deepEqual(await service.reconcilePendingPayments(), {
+    checked: 0,
+    failures: [],
+    recorded: 0,
+  });
+});
+
+test('one order Cashfree keeps failing on does not stop the reconciler recording the others', async (t) => {
+  const { pg, service, userId } = await setup('pending', 20);
+  // Older, so asked about first: before the fix its error ended the whole run.
+  await pg.exec(`insert into orders.orders (user_id, order_code, delivery_name, delivery_phone,
+      delivery_pincode, delivery_address, delivery_slot, subtotal_paise, gst_paise, delivery_paise,
+      total_paise, payment_status, gateway_order_id, updated_at)
+    values ('${userId}', 'BB-0002', 'Asha', '9800000001', '580020', 'Dharwad', 'morning',
+      200000, 56000, 0, 256000, 'pending', 'cf_Z', now() - interval '30 minutes')`);
+  stubCashfree(t, (call) => {
+    if (call.url.includes('/orders/cf_Z/')) throw new Error('connection reset');
+    return payments({ id: 'pay_9', status: 'SUCCESS' });
+  });
+
+  const result = await service.reconcilePendingPayments();
+
+  assert.equal(result.checked, 2);
+  assert.equal(result.recorded, 1);
+  assert.deepEqual(
+    result.failures.map((failure) => failure.id),
+    ['cf_Z'],
+  );
+  const statuses = (
+    await pg.query<{ order_code: string; payment_status: string }>(
+      `select order_code, payment_status from orders.orders order by order_code`,
+    )
+  ).rows;
+  assert.deepEqual(statuses, [
+    { order_code: 'BB-0001', payment_status: 'paid' },
+    { order_code: 'BB-0002', payment_status: 'pending' },
+  ]);
 });
 
 test('the reconciler leaves a payment that is still in progress alone', async (t) => {
   const { service, state } = await setup('pending', 5);
   const calls = stubCashfree(t, () => []);
 
-  assert.deepEqual(await service.reconcilePendingPayments(), { checked: 0, recorded: 0 });
+  assert.deepEqual(await service.reconcilePendingPayments(), {
+    checked: 0,
+    failures: [],
+    recorded: 0,
+  });
   assert.equal(calls.length, 0);
   assert.equal((await state()).payment_status, 'pending');
 });

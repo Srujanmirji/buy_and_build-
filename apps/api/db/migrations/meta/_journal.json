@@ -470,6 +470,13 @@
       "when": 1796820741163,
       "tag": "0066_order_refunds",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796874632132,
+      "tag": "0067_refund_ledger_entries",
+      "breakpoints": true
     }
   ]
 }

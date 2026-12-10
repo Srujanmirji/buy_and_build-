@@ -21,6 +21,7 @@ import {
   findSuccessfulPayment,
   getCashfreeOrder,
   readCashfreeConfig,
+  type ReconcileFailure,
 } from '../payments/cashfree.js';
 import type { DeliveryRateRow, GeoRepository } from '../geo/geo.repository.js';
 import type { NewOrderLine, OrdersRepository, SkuPage, SkuQuery, SkuSort } from './orders.repository.js';
@@ -662,10 +663,16 @@ export class OrdersService {
    * The last safety net under the browser and the webhook: an order left
    * pending for a while is looked up, and a successful payment is recorded.
    * Recording is idempotent, so running beside the webhook is harmless.
+   *
+   * Each order is asked about on its own: one Cashfree error is reported in
+   * `failures` and tried again next run, instead of stopping every order
+   * behind it.
    */
-  async reconcilePendingPayments(now = new Date()): Promise<{ checked: number; recorded: number }> {
+  async reconcilePendingPayments(
+    now = new Date(),
+  ): Promise<{ checked: number; failures: ReconcileFailure[]; recorded: number }> {
     const config = readCashfreeConfig();
-    if (!config) return { checked: 0, recorded: 0 };
+    if (!config) return { checked: 0, failures: [], recorded: 0 };
 
     const pending = await this.repository.listAwaitingPayment(
       new Date(now.getTime() - RECONCILE_AFTER_MS),
@@ -674,10 +681,15 @@ export class OrdersService {
     );
 
     let recorded = 0;
+    const failures: ReconcileFailure[] = [];
     for (const gatewayOrderId of pending) {
-      if (await this.reconcile(config, gatewayOrderId)) recorded += 1;
+      try {
+        if (await this.reconcile(config, gatewayOrderId)) recorded += 1;
+      } catch (error) {
+        failures.push({ error, id: gatewayOrderId });
+      }
     }
-    return { checked: pending.length, recorded };
+    return { checked: pending.length, failures, recorded };
   }
 
   private async reconcile(

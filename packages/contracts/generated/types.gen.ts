@@ -2181,12 +2181,15 @@ export type SellerBalance = {
     owedNowPaise: number;
 };
 
+/**
+ * One order whose hold has ended, net of its refunds. Fully refunded orders are left out.
+ */
 export type PayoutDue = {
     orderCode: string;
     sellerId: string;
     sellerName: string;
     /**
-     * The seller's share
+     * The seller's share left after refunds, in paise.
      */
     amountPaise: number;
     /**
@@ -2194,9 +2197,13 @@ export type PayoutDue = {
      */
     grossPaise: number;
     /**
-     * What the platform kept.
+     * What the platform keeps after giving back its share of refunds.
      */
     commissionPaise: number;
+    /**
+     * What went back to the buyer. Zero when nothing did.
+     */
+    refundedPaise: number;
     deliveredAt?: string | null;
     releaseAt?: string | null;
 };

@@ -1,7 +1,10 @@
 import { and, asc, eq, lt, ne, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { ledgerEntries } from '../payouts/payouts.schema.js';
 import { orders, refunds } from './orders.schema.js';
+
+type Tx = Parameters<Parameters<NodePgDatabase['transaction']>[0]>[0];
 
 const RETURN_REFUND = {
   amountPaise: refunds.amountPaise,
@@ -117,7 +120,12 @@ export class RefundsRepository {
    * same outcome and only the first one counts.
    *
    * Once the refunds that went through add up to the whole order, the order
-   * itself is marked refunded.
+   * itself is marked refunded, and cancelled if it was never delivered: nobody
+   * will deliver an order that is not paid, so it would otherwise stay open
+   * for ever and block both accounts from being deleted.
+   *
+   * A refund that went through also takes the seller's share off what the
+   * seller is owed, in the same transaction (see `takeSellerShare`).
    */
   async settle(
     refundId: string,
@@ -147,20 +155,24 @@ export class RefundsRepository {
           status: outcome.status,
         })
         .where(and(eq(refunds.refundId, refundId), eq(refunds.status, 'pending')))
-        .returning({ ...RETURN_REFUND, orderId: refunds.orderId });
+        .returning({ ...RETURN_REFUND, id: refunds.id, orderId: refunds.orderId });
 
       if (!settled) return null;
 
       if (settled.status === 'succeeded') {
         await tx.execute(sql`
           update orders.orders as o
-             set payment_status = 'refunded', updated_at = now()
+             set payment_status = 'refunded',
+                 status = case when o.status in ('placed', 'confirmed', 'dispatched')
+                               then 'cancelled' else o.status end,
+                 updated_at = now()
            where o.id = ${settled.orderId}
              and o.payment_status = 'paid'
              and o.total_paise = (
                select coalesce(sum(r.amount_paise), 0) from orders.refunds r
                 where r.order_id = o.id and r.status = 'succeeded')
         `);
+        await takeSellerShare(tx, settled);
       }
 
       return {
@@ -186,4 +198,62 @@ export class RefundsRepository {
       .orderBy(asc(refunds.createdAt))
       .limit(limit);
   }
+}
+
+/**
+ * Takes the seller's share of a refund off what the seller is owed.
+ *
+ * Shared pro rata: refunding a tenth of an order takes a tenth of the seller's
+ * share and the platform gives back a tenth of its commission. The share is
+ * worked out over everything refunded on the order so far and only the change
+ * is written, so partial refunds add up exactly and a full refund brings the
+ * order to nothing for the seller. Rounding goes the seller's way until then.
+ *
+ * Runs under the order lock `settle` takes, once per refund. An order of the
+ * platform's own stock has no sale entry and nobody to charge.
+ */
+async function takeSellerShare(
+  tx: Tx,
+  refund: { amountPaise: bigint; id: string; orderId: string; refundId: string },
+) {
+  const [sale] = await tx
+    .select({
+      grossPaise: ledgerEntries.grossPaise,
+      orderCode: orders.orderCode,
+      sellerId: ledgerEntries.sellerId,
+      sharePaise: ledgerEntries.amountPaise,
+    })
+    .from(ledgerEntries)
+    .innerJoin(orders, eq(orders.id, ledgerEntries.orderId))
+    .where(and(eq(ledgerEntries.orderId, refund.orderId), eq(ledgerEntries.entryType, 'sale')));
+  const grossPaise = sale?.grossPaise;
+  if (!sale || !grossPaise) return;
+
+  const [earlier] = await tx
+    .select({ paise: sql<string>`coalesce(sum(${refunds.amountPaise}), 0)` })
+    .from(refunds)
+    .where(
+      and(
+        eq(refunds.orderId, refund.orderId),
+        eq(refunds.status, 'succeeded'),
+        ne(refunds.id, refund.id),
+      ),
+    );
+  const before = BigInt(earlier?.paise ?? 0);
+  // bigint division rounds down, which for these non-negative amounts is floor.
+  const shareOf = (refunded: bigint) => (sale.sharePaise * refunded) / grossPaise;
+  const sellerPaise = shareOf(before + refund.amountPaise) - shareOf(before);
+  // A refund too small to move the seller's share by a paisa is the platform's.
+  if (sellerPaise === 0n) return;
+
+  await tx.insert(ledgerEntries).values({
+    amountPaise: -sellerPaise,
+    commissionPaise: refund.amountPaise - sellerPaise,
+    entryType: 'refund',
+    grossPaise: refund.amountPaise,
+    note: `Refund ${refund.refundId} on order ${sale.orderCode}`,
+    orderId: refund.orderId,
+    refundId: refund.id,
+    sellerId: sale.sellerId,
+  });
 }

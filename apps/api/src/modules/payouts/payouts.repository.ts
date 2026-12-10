@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { sellers } from '../identity/identity.schema.js';
@@ -54,6 +54,10 @@ export class PayoutsRepository {
    * - `releasablePaise` — the window has closed. This is what can be sent.
    * - `paidOutPaise` — already sent, as a positive number for reading.
    *
+   * A refund is counted with its order's sale, so each bucket is net of what
+   * went back to buyers. A refund after the seller was paid can take
+   * `owedNow` below zero: the seller owes it back from the next payout.
+   *
    * A `payout` entry has no order, so it is counted on its own rather than
    * through the join.
    */
@@ -61,10 +65,10 @@ export class PayoutsRepository {
     const money = (condition: ReturnType<typeof and>) =>
       sql<string>`coalesce(sum(${ledgerEntries.amountPaise}) filter (where ${condition}), 0)`;
 
-    const isSale = eq(ledgerEntries.entryType, 'sale');
-    const undelivered = and(isSale, isNull(orders.payoutReleaseAt));
-    const stillHeld = and(isSale, isNotNull(orders.payoutReleaseAt), sql`${orders.payoutReleaseAt} > now()`);
-    const released = and(isSale, lte(orders.payoutReleaseAt, sql`now()`));
+    const isOrderMoney = inArray(ledgerEntries.entryType, ['sale', 'refund']);
+    const undelivered = and(isOrderMoney, isNull(orders.payoutReleaseAt));
+    const stillHeld = and(isOrderMoney, isNotNull(orders.payoutReleaseAt), sql`${orders.payoutReleaseAt} > now()`);
+    const released = and(isOrderMoney, lte(orders.payoutReleaseAt, sql`now()`));
 
     return this.database
       .select({
@@ -87,24 +91,39 @@ export class PayoutsRepository {
    * Orders whose window has closed and whose money has not been sent.
    *
    * The list somebody works from when settling up by hand, which is how this
-   * happens until Cashfree Payouts is live.
+   * happens until Cashfree Payouts is live. One row per order, net of its
+   * refunds: `amountPaise` is the seller's share left, `commissionPaise` what
+   * the platform still keeps and `refundedPaise` what went back to the buyer.
+   * A fully refunded order has nothing left to send and is not listed.
    */
   async dueForRelease(limit = 200) {
+    const isSale = sql`${ledgerEntries.entryType} = 'sale'`;
+    const isRefund = sql`${ledgerEntries.entryType} = 'refund'`;
+
     return this.database
       .select({
         orderCode: orders.orderCode,
         sellerId: sellers.id,
         sellerName: sellers.businessName,
-        amountPaise: ledgerEntries.amountPaise,
-        grossPaise: ledgerEntries.grossPaise,
-        commissionPaise: ledgerEntries.commissionPaise,
+        amountPaise: sql<string>`sum(${ledgerEntries.amountPaise})`,
+        grossPaise: sql<string>`sum(${ledgerEntries.grossPaise}) filter (where ${isSale})`,
+        commissionPaise: sql<string>`sum(${ledgerEntries.commissionPaise}) filter (where ${isSale})
+          - coalesce(sum(${ledgerEntries.commissionPaise}) filter (where ${isRefund}), 0)`,
+        refundedPaise: sql<string>`coalesce(sum(${ledgerEntries.grossPaise}) filter (where ${isRefund}), 0)`,
         deliveredAt: orders.deliveredAt,
         releaseAt: orders.payoutReleaseAt,
       })
       .from(ledgerEntries)
       .innerJoin(orders, eq(orders.id, ledgerEntries.orderId))
       .innerJoin(sellers, eq(sellers.id, ledgerEntries.sellerId))
-      .where(and(eq(ledgerEntries.entryType, 'sale'), lte(orders.payoutReleaseAt, sql`now()`)))
+      .where(
+        and(
+          inArray(ledgerEntries.entryType, ['sale', 'refund']),
+          lte(orders.payoutReleaseAt, sql`now()`),
+        ),
+      )
+      .groupBy(orders.id, sellers.id)
+      .having(sql`sum(${ledgerEntries.amountPaise}) > 0`)
       .orderBy(orders.payoutReleaseAt)
       .limit(limit);
   }

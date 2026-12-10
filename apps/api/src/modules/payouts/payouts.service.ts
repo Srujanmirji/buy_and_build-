@@ -75,7 +75,7 @@ export class PayoutsService {
     }));
   }
 
-  /** The orders somebody works from when settling up by hand. */
+  /** The orders somebody works from when settling up by hand, net of refunds. */
   async due() {
     const rows = await this.repository.dueForRelease();
 
@@ -86,6 +86,7 @@ export class PayoutsService {
       amountPaise: paise(row.amountPaise),
       grossPaise: paise(row.grossPaise),
       commissionPaise: paise(row.commissionPaise),
+      refundedPaise: paise(row.refundedPaise),
       deliveredAt: row.deliveredAt?.toISOString() ?? null,
       releaseAt: row.releaseAt?.toISOString() ?? null,
     }));

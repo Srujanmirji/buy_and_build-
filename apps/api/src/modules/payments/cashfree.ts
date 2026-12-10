@@ -197,6 +197,9 @@ export async function findSuccessfulPayment(
 /** Where a refund stands, in our words. */
 export type RefundState = 'pending' | 'succeeded' | 'failed';
 
+/** One order or refund a reconciliation run could not ask Cashfree about, for the log. */
+export type ReconcileFailure = { error: unknown; id: string };
+
 export interface CashfreeRefund {
   /** Cashfree's own id for it, for finding it in the dashboard. */
   cfRefundId: string | null;
