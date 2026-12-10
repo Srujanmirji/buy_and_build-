@@ -12,6 +12,7 @@ import type {
   ModerationResult,
   SetListingAvailabilityRequest,
   SetListingPausedRequest,
+  StartListingDraftRequest,
   SubmitListingRequest,
   TakeDownListingRequest,
   UpdateListingRequest,
@@ -37,6 +38,7 @@ type Repository = Pick<
   | 'findOwned'
   | 'listForUser'
   | 'moveStatus'
+  | 'publishDraft'
   | 'updateOwned'
   | 'listAwaitingReview'
   | 'listMediaFor'
@@ -307,7 +309,8 @@ function assertWholePoint(latitude: number | null | undefined, longitude: number
   }
 }
 
-function assertCoherent(listing: ListingShape): void {
+/** `priced` is false while a listing is a draft: it needs its price only to be published. */
+function assertCoherent(listing: ListingShape, priced = true): void {
   if (listing.propertySubtype != null && listing.propertyType !== undefined) {
     if (!(PROPERTY_SUBTYPES[listing.propertyType] ?? []).includes(listing.propertySubtype)) {
       throw new BadRequestError('INVALID_SUBTYPE', 'That kind does not fit this property type');
@@ -344,10 +347,10 @@ function assertCoherent(listing: ListingShape): void {
   }
   // A sale needs a price and a rental needs a rent; the database enforces this
   // too, but a 400 here reads better than a constraint violation.
-  if (listing.purpose === 'sale' && listing.salePricePaise == null) {
+  if (priced && listing.purpose === 'sale' && listing.salePricePaise == null) {
     throw new BadRequestError('PRICE_REQUIRED', 'A sale listing needs a sale price');
   }
-  if (listing.purpose === 'rent' && listing.monthlyRentPaise == null) {
+  if (priced && listing.purpose === 'rent' && listing.monthlyRentPaise == null) {
     throw new BadRequestError('RENT_REQUIRED', 'A rental listing needs a monthly rent');
   }
   if (
@@ -432,6 +435,43 @@ function staleKindDetails(kind: { propertyType?: string | null; occupancy?: stri
   ];
 }
 
+/** Owners go live at once; an agent's or builder's listing waits for an admin (decided 2026-12-11). */
+function goesLiveAs(relationship: string): 'published' | 'pending_review' {
+  return relationship === 'owner' ? 'published' : 'pending_review';
+}
+
+type OwnedListing = NonNullable<Awaited<ReturnType<Repository['findOwned']>>>;
+
+/** The listing an edit would leave: each field from the patch if it has one, else as stored. */
+function mergedShape(current: OwnedListing, patch: UpdateListingRequest): ListingShape {
+  return {
+    purpose: current.purpose,
+    salePricePaise: patch.salePricePaise ?? numberOrNull(current.salePricePaise),
+    monthlyRentPaise: patch.monthlyRentPaise ?? numberOrNull(current.monthlyRentPaise),
+    propertyFloor: patch.propertyFloor ?? current.propertyFloor,
+    totalFloors: patch.totalFloors ?? current.totalFloors,
+    carpetAreaSqft: patch.carpetAreaSqft ?? current.carpetAreaSqft,
+    builtUpAreaSqft: patch.builtUpAreaSqft ?? current.builtUpAreaSqft,
+    propertyType: current.propertyType,
+    propertySubtype: patch.propertySubtype ?? current.propertySubtype,
+    locatedIn: patch.locatedIn ?? current.locatedIn,
+    ownershipType: patch.ownershipType,
+    transactionType: patch.transactionType ?? current.transactionType,
+    rentMode: patch.rentMode ?? current.rentMode,
+    occupancy: patch.occupancy ?? current.occupancy,
+    relationship: current.relationship,
+    expectedRentalPaise: patch.expectedRentalPaise ?? current.expectedRentalPaise,
+    priceIncludes: patch.priceIncludes ?? current.priceIncludes,
+    isDepositNegotiable: patch.isDepositNegotiable ?? current.isDepositNegotiable,
+    utilitiesIncluded: patch.utilitiesIncluded ?? current.utilitiesIncluded,
+    parkingCharges: patch.parkingCharges ?? current.parkingCharges,
+    paintingCharges: patch.paintingCharges ?? current.paintingCharges,
+    rentOffers: patch.rentOffers ?? current.rentOffers,
+    brokerageBp: patch.brokerageBp ?? current.brokerageBp,
+    noBrokerResponses: patch.noBrokerResponses ?? current.noBrokerResponses,
+  };
+}
+
 type PgShape = {
   purpose: 'sale' | 'rent';
   propertyType?: string;
@@ -443,8 +483,9 @@ type PgShape = {
  * A PG rents beds: it is a rental, says who it takes, and lists one to six
  * kinds of room. Anything else carries none of that. Returns the monthly rent
  * a PG must store, the cheapest bed, so search and sorting price it per bed.
+ * A draft (`complete` false) may not have its rooms or tenants yet.
  */
-export function pgRent(listing: PgShape): number | undefined {
+export function pgRent(listing: PgShape, complete = true): number | undefined {
   const options = listing.pgRoomOptions ?? [];
   if (listing.propertyType !== 'pg') {
     if (listing.pgFor != null || options.length > 0) {
@@ -453,7 +494,8 @@ export function pgRent(listing: PgShape): number | undefined {
     return undefined;
   }
   if (listing.purpose !== 'rent') throw new BadRequestError('PG_RENT_ONLY', 'A PG is listed for rent');
-  if (listing.pgFor == null) {
+  if (!complete && options.length === 0) return undefined;
+  if (complete && listing.pgFor == null) {
     throw new BadRequestError('PG_FOR_REQUIRED', 'Say whether the PG is for men, women or anyone');
   }
   if (options.length < 1 || options.length > 6) {
@@ -518,7 +560,53 @@ export class EstateService {
     assertKindDetails(listing, listing);
     assertWholePoint(listing.latitude, listing.longitude);
 
-    return toListing(await this.repository.create({ ...listing, postedByUserId: userId }));
+    return toListing(
+      await this.repository.create({ ...listing, postedByUserId: userId, status: goesLiveAs(listing.relationship) }),
+    );
+  }
+
+  /**
+   * The form's first step, saved so the poster can carry on later or on
+   * another device. The text the listing must end with is blank until a later
+   * step fills it in; `publish` refuses it until then.
+   */
+  async startDraft(input: StartListingDraftRequest, userId: string): Promise<Listing> {
+    pgRent(input, false);
+
+    return toListing(
+      await this.repository.create({
+        ...input,
+        title: '',
+        localityPublic: '',
+        city: input.city ?? '',
+        state: input.state ?? '',
+        postedByUserId: userId,
+        status: 'draft',
+      }),
+    );
+  }
+
+  /**
+   * A finished draft becomes a listing. Each saved step was checked as it was
+   * given; this checks the whole is complete, as submit would.
+   */
+  async publish(listingId: string, userId: string): Promise<Listing> {
+    const draft = await this.mine(listingId, userId);
+    const refusal = 'Only a draft can be published.';
+    if (draft.status !== 'draft') throw new ConflictError('LISTING_STATE', refusal);
+
+    const missing = (['title', 'localityPublic', 'city', 'state'] as const).filter((field) => !draft[field].trim());
+    if (missing.length > 0) {
+      throw new BadRequestError('DRAFT_INCOMPLETE', `Still to fill in: ${missing.join(', ')}`);
+    }
+    pgRent(draft);
+    assertCoherent(mergedShape(draft, {}));
+
+    const published = await this.repository.publishDraft(listingId, userId, goesLiveAs(draft.relationship));
+    // Published or deleted between the read and the write.
+    if (!published) throw new ConflictError('LISTING_STATE', refusal);
+
+    return toListing(published);
   }
 
   /** The public marketplace browse. No session, no seller details. */
@@ -594,35 +682,10 @@ export class EstateService {
       propertyType: patch.propertyType ?? current.propertyType,
       pgFor: patch.pgFor === undefined ? current.pgFor : patch.pgFor,
       pgRoomOptions: patch.pgRoomOptions ?? current.pgRoomOptions,
-    });
+    }, current.status !== 'draft');
     if (bedRent !== undefined) patch = { ...patch, monthlyRentPaise: bedRent };
 
-    assertCoherent({
-      purpose: current.purpose,
-      salePricePaise: patch.salePricePaise ?? numberOrNull(current.salePricePaise),
-      monthlyRentPaise: patch.monthlyRentPaise ?? numberOrNull(current.monthlyRentPaise),
-      propertyFloor: patch.propertyFloor ?? current.propertyFloor,
-      totalFloors: patch.totalFloors ?? current.totalFloors,
-      carpetAreaSqft: patch.carpetAreaSqft ?? current.carpetAreaSqft,
-      builtUpAreaSqft: patch.builtUpAreaSqft ?? current.builtUpAreaSqft,
-      propertyType: current.propertyType,
-      propertySubtype: patch.propertySubtype ?? current.propertySubtype,
-      locatedIn: patch.locatedIn ?? current.locatedIn,
-      ownershipType: patch.ownershipType,
-      transactionType: patch.transactionType ?? current.transactionType,
-      rentMode: patch.rentMode ?? current.rentMode,
-      occupancy: patch.occupancy ?? current.occupancy,
-      relationship: current.relationship,
-      expectedRentalPaise: patch.expectedRentalPaise ?? current.expectedRentalPaise,
-      priceIncludes: patch.priceIncludes ?? current.priceIncludes,
-      isDepositNegotiable: patch.isDepositNegotiable ?? current.isDepositNegotiable,
-      utilitiesIncluded: patch.utilitiesIncluded ?? current.utilitiesIncluded,
-      parkingCharges: patch.parkingCharges ?? current.parkingCharges,
-      paintingCharges: patch.paintingCharges ?? current.paintingCharges,
-      rentOffers: patch.rentOffers ?? current.rentOffers,
-      brokerageBp: patch.brokerageBp ?? current.brokerageBp,
-      noBrokerResponses: patch.noBrokerResponses ?? current.noBrokerResponses,
-    });
+    assertCoherent(mergedShape(current, patch), current.status !== 'draft');
 
     const kind = {
       purpose: current.purpose,

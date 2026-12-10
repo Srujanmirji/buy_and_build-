@@ -9,8 +9,9 @@ import { listingReports, listings, pageReports, projects, savedSearches, shortli
  * What was only theirs goes: the shortlist, saved searches and reports they
  * filed. What they posted comes down but stays on record, archived, because a
  * listing is also what other people's reveals and leads point at. A draft was
- * never public and cannot be archived without a price, so it is left a draft
- * that nobody can reach any more.
+ * never public and holds the private address and unit number, so it is deleted.
+ * shortcut: a draft's photos stay in storage unreferenced (this runs inside the
+ * identity transaction, which cannot remove files); sweep unreferenced keys if that matters.
  *
  * Safe to run twice: every statement is a delete or an update to the same end.
  */
@@ -21,6 +22,8 @@ export async function eraseEstateAccount(tx: Executor, userId: string): Promise<
   await tx.delete(savedSearches).where(eq(savedSearches.userId, userId));
   await tx.delete(listingReports).where(eq(listingReports.reporterUserId, userId));
   await tx.delete(pageReports).where(eq(pageReports.reporterUserId, userId));
+
+  await tx.delete(listings).where(and(eq(listings.postedByUserId, userId), eq(listings.status, 'draft')));
 
   await tx
     .update(listings)

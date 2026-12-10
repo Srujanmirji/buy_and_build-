@@ -533,6 +533,13 @@
       "when": 1796932124663,
       "tag": "0075_listing_kinds_commercial_plot_pg",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796935823922,
+      "tag": "0076_listing_drafts",
+      "breakpoints": true
     }
   ]
 }

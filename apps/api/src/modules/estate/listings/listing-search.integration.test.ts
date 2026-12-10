@@ -95,7 +95,7 @@ test('every detail a poster gives is saved and shown on the public page', async 
 });
 
 test('the public page says owner, agent or builder — never who', async () => {
-  const { estate, post } = await setup();
+  const { pg, estate, post } = await setup();
 
   for (const [relationship, listedBy] of [
     ['owner', 'owner'],
@@ -104,6 +104,8 @@ test('the public page says owner, agent or builder — never who', async () => {
     ['developer_rep', 'builder'],
   ] as const) {
     const posted = await post({ relationship });
+    // An agent's or builder's listing waits for an admin; let it through.
+    await pg.query(`update estate.listings set status = 'published', published_at = now() where id = $1 and status = 'pending_review'`, [posted.id]);
     const page = await estate.findPublic(posted.listingCode);
 
     assert.equal(page.listedBy, listedBy);

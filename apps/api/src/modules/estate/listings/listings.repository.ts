@@ -247,6 +247,8 @@ export interface NewListing extends ListingDetails {
   purpose: 'sale' | 'rent';
   relationship: (typeof listings.relationship.enumValues)[number];
   referralCode?: string;
+  /** Published unless it is a draft, or an agent's listing waiting for an admin. */
+  status?: 'draft' | 'published' | 'pending_review';
   salePricePaise?: number;
   state: string;
   title: string;
@@ -550,11 +552,11 @@ export class EstateRepository {
           // Generated here rather than by the client: a caller-supplied code
           // could collide with, or impersonate, an existing listing.
           listingCode,
-          // Live immediately — sellers should not wait on a queue to be visible.
-          // `reviewedAt` staying null is what marks it as not yet checked, so no
-          // extra column is needed to tell "live" from "live and reviewed".
-          status: 'published',
-          publishedAt: new Date(),
+          // An owner is live immediately and reviewed afterwards: `reviewedAt`
+          // staying null is what marks it as not yet checked. A draft, or an
+          // agent's listing waiting for an admin, has no publish date yet.
+          status: input.status ?? 'published',
+          publishedAt: (input.status ?? 'published') === 'published' ? new Date() : null,
           // The columns are bigint-mode, so drizzle wants a BigInt rather than a
           // string. Money stays integer paise either way.
           salePricePaise:
@@ -1275,6 +1277,10 @@ export class EstateRepository {
         rentMode: listings.rentMode,
         occupancy: listings.occupancy,
         relationship: listings.relationship,
+        title: listings.title,
+        localityPublic: listings.localityPublic,
+        city: listings.city,
+        state: listings.state,
         expectedRentalPaise: listings.expectedRentalPaise,
         priceIncludes: listings.priceIncludes,
         isDepositNegotiable: listings.isDepositNegotiable,
@@ -1479,6 +1485,19 @@ export class EstateRepository {
    * still in `from`: a listing our team hid meanwhile is not brought back by a
    * click made on a page loaded before. Null when it was not in `from`.
    */
+  /** A draft becomes a listing: live at once, or waiting for an admin. Null if it is no longer a draft. */
+  async publishDraft(listingId: string, userId: string, to: 'published' | 'pending_review') {
+    const [row] = await this.database
+      .update(listings)
+      .set({ status: to, publishedAt: to === 'published' ? new Date() : null, updatedAt: new Date() })
+      .where(
+        and(eq(listings.id, listingId), eq(listings.postedByUserId, userId), eq(listings.status, 'draft')),
+      )
+      .returning(SELECT_LISTING);
+
+    return row ?? null;
+  }
+
   async moveStatus(
     listingId: string,
     userId: string,
@@ -1520,17 +1539,18 @@ export class EstateRepository {
   }
 
   /**
-   * Listings that are live but have not been reviewed yet.
+   * Listings an admin has not reviewed yet.
    *
-   * Post-moderation: nothing here is waiting for permission to be seen. The
-   * queue exists so bad listings can be taken down and so the referral award
-   * has a checkpoint that cannot be farmed by simply posting.
+   * An owner's listing is already live (post-moderation): the queue exists so
+   * bad listings can be taken down and so the referral award has a checkpoint
+   * that cannot be farmed by simply posting. An agent's or builder's listing
+   * waits here in `pending_review`, unseen, until it is approved.
    */
   async listAwaitingReview(limit = 100) {
     return this.database
       .select({ ...SELECT_LISTING, description: listings.description })
       .from(listings)
-      .where(and(eq(listings.status, 'published'), isNull(listings.reviewedAt)))
+      .where(AWAITING_REVIEW)
       .orderBy(asc(listings.createdAt))
       .limit(limit);
   }
@@ -1539,9 +1559,7 @@ export class EstateRepository {
     const [row] = await this.database
       .select(SELECT_LISTING)
       .from(listings)
-      .where(
-        and(eq(listings.id, id), eq(listings.status, 'published'), isNull(listings.reviewedAt)),
-      )
+      .where(and(eq(listings.id, id), AWAITING_REVIEW))
       .limit(1);
 
     return row ?? null;
@@ -1582,10 +1600,10 @@ export class EstateRepository {
           reviewedBy,
           reviewerFeedback,
           reviewedAt: new Date(),
+          // An approved agent's listing goes live now; an owner's keeps its date.
+          ...(status === 'published' ? { publishedAt: sql`coalesce(${listings.publishedAt}, now())` } : {}),
         })
-        .where(
-          and(eq(listings.id, id), eq(listings.status, 'published'), isNull(listings.reviewedAt)),
-        )
+        .where(and(eq(listings.id, id), AWAITING_REVIEW))
         .returning(SELECT_LISTING);
 
       if (row === undefined) return null;
@@ -1649,6 +1667,12 @@ export class EstateRepository {
     });
   }
 }
+
+/** Live and not yet checked, or an agent's listing waiting to be let through. */
+const AWAITING_REVIEW = or(
+  and(eq(listings.status, 'published'), isNull(listings.reviewedAt)),
+  eq(listings.status, 'pending_review'),
+);
 
 /** Every state an admin can take a listing down from. */
 const TAKE_DOWN_FROM: ListingStatus[] = ['published', 'paused', 'unavailable', 'under_review', 'expired'];
