@@ -2760,8 +2760,10 @@ paths:
       operationId: listDeliveryWork
       summary: Paid orders a driver can collect, plus the ones he is carrying
       description: >-
-        Unpaid orders are not jobs — driving to a seller for goods nobody has
-        bought is a wasted morning.
+        The driver's own jobs first, then at most 100 paid orders nobody has
+        taken, oldest paid first. Unpaid orders are not jobs — driving to a
+        seller for goods nobody has bought is a wasted morning. The buyer's
+        name, phone and address are given only on the driver's own jobs.
       tags: [delivery]
       security:
         - sessionCookie: []
@@ -9577,7 +9579,10 @@ components:
     DeliveryJob:
       type: object
       additionalProperties: false
-      description: One order as the driver carrying it sees it.
+      description: >-
+        One order as a driver sees it. On a job nobody has taken yet the
+        buyer's name, phone and address are null; they are filled in once this
+        driver takes it.
       required: [orderCode, status, deliveryName, deliveryPhone, deliveryAddress, deliveryPincode]
       properties:
         orderCode: { type: string }
@@ -9586,9 +9591,9 @@ components:
           type: string
           nullable: true
           description: Where to collect. Null is the platform's own stock.
-        deliveryName: { type: string }
-        deliveryPhone: { type: string }
-        deliveryAddress: { type: string }
+        deliveryName: { type: string, nullable: true }
+        deliveryPhone: { type: string, nullable: true }
+        deliveryAddress: { type: string, nullable: true }
         deliveryPincode: { type: string }
         deliverySlot: { type: string }
         totalPaise: { type: integer }

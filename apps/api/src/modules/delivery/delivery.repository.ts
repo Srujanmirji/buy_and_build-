@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { sellers } from '../identity/identity.schema.js';
@@ -7,13 +7,11 @@ import type { OrderAudience } from '../notifications/order-messages.js';
 import { orderAudience } from '../orders/orders.repository.js';
 import { orders } from '../orders/orders.schema.js';
 
-const DELIVERY_VIEW = {
+/** What any driver may see of a job: where, when and how much — not who. */
+const OPEN_JOB_VIEW = {
   orderCode: orders.orderCode,
   status: orders.status,
   sellerName: sellers.businessName,
-  deliveryName: orders.deliveryName,
-  deliveryPhone: orders.deliveryPhone,
-  deliveryAddress: orders.deliveryAddress,
   deliveryPincode: orders.deliveryPincode,
   deliverySlot: orders.deliverySlot,
   totalPaise: orders.totalPaise,
@@ -22,29 +20,67 @@ const DELIVERY_VIEW = {
   deliveredAt: orders.deliveredAt,
 };
 
+const DELIVERY_VIEW = {
+  ...OPEN_JOB_VIEW,
+  deliveryName: orders.deliveryName,
+  deliveryPhone: orders.deliveryPhone,
+  deliveryAddress: orders.deliveryAddress,
+};
+
+/** Enough open work to choose from, without handing out the whole country's. */
+const OPEN_JOBS_SHOWN = 100;
+
+const PAID_AND_MOVING = and(
+  eq(orders.paymentStatus, 'paid'),
+  inArray(orders.status, ['confirmed', 'dispatched']),
+);
+
 export class DeliveryRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
   /**
-   * What a driver can act on: work nobody has taken, plus his own.
+   * What a driver can act on: his own jobs first, then work nobody has taken.
    *
    * Only paid orders. An unpaid one is not a job — the customer has not
    * committed to it, and driving to a seller for goods nobody has bought is
    * how a delivery team wastes a morning.
+   *
+   * The buyer's name, phone and address are for the driver carrying their
+   * goods. Open work is read without them, so they never leave the database
+   * for a driver who has not taken the job. Open work is capped; the driver's
+   * own jobs are read separately, so the cap can never hide one.
    */
   async listForDriver(driverId: string) {
-    return this.database
-      .select(DELIVERY_VIEW)
-      .from(orders)
-      .leftJoin(sellers, eq(sellers.id, orders.sellerId))
-      .where(
-        and(
-          eq(orders.paymentStatus, 'paid'),
-          or(isNull(orders.driverId), eq(orders.driverId, driverId)),
-          or(eq(orders.status, 'confirmed'), eq(orders.status, 'dispatched')),
-        ),
-      )
-      .orderBy(asc(orders.paidAt));
+    const [own, open] = await Promise.all([
+      this.database
+        .select(DELIVERY_VIEW)
+        .from(orders)
+        .leftJoin(sellers, eq(sellers.id, orders.sellerId))
+        .where(and(PAID_AND_MOVING, eq(orders.driverId, driverId)))
+        .orderBy(asc(orders.paidAt)),
+      this.database
+        .select(OPEN_JOB_VIEW)
+        .from(orders)
+        .leftJoin(sellers, eq(sellers.id, orders.sellerId))
+        .where(and(PAID_AND_MOVING, isNull(orders.driverId)))
+        // ponytail: no index on this; fine while orders are few. Add a partial
+        // index on paid_at where driver_id is null when the list gets slow.
+        .orderBy(asc(orders.paidAt))
+        .limit(OPEN_JOBS_SHOWN),
+    ]);
+
+    // Money as a number, like every other order response: a bigint cannot be
+    // written as JSON, so the list failed as soon as it had a job in it.
+    return [
+      ...own.map((job) => ({ ...job, totalPaise: Number(job.totalPaise) })),
+      ...open.map((job) => ({
+        ...job,
+        totalPaise: Number(job.totalPaise),
+        deliveryName: null,
+        deliveryPhone: null,
+        deliveryAddress: null,
+      })),
+    ];
   }
 
   async findForDriver(orderCode: string) {
