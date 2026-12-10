@@ -133,7 +133,7 @@ test('a reviewed listing tells its poster, linking to where they can see it', as
     `insert into estate.listings
        (listing_code, posted_by_user_id, purpose, status, title, locality_public, city, state,
         property_type, relationship, sale_price_paise)
-     values ('PROP-2026-000001', $1, 'sale', 'pending_review', '3 BHK near Gokul Road', 'Gokul Road',
+     values ('PROP-2026-000001', $1, 'sale', 'published', '3 BHK near Gokul Road', 'Gokul Road',
              'Hubballi', 'Karnataka', 'apartment', 'owner', 750000000) returning id`,
     [applicant],
   );
