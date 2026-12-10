@@ -7,12 +7,13 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  TooManyRequestsError,
 } from '../../platform/http/app-error.js';
 import type { DeliveryRepository } from './delivery.repository.js';
 
 type Repository = Pick<
   DeliveryRepository,
-  'deliver' | 'dispatch' | 'findForDriver' | 'listForDriver'
+  'deliver' | 'dispatch' | 'findForDriver' | 'listForDriver' | 'tryDeliveryCode'
 >;
 
 /**
@@ -152,8 +153,30 @@ export class DeliveryService {
       );
     }
 
-    if (given !== order.deliveryCode) {
+    // Before the code is compared, so another driver learns nothing about a
+    // guess — and a refusal that is not a wrong code is never counted as one.
+    if (order.driverId !== user.id) {
+      throw new ConflictError('NOT_YOURS', 'That order is not assigned to you.');
+    }
+    if (order.paymentStatus !== 'paid') {
+      throw new ConflictError(
+        'ORDER_NOT_PAID',
+        'This order’s payment was refunded or is not complete. Do not hand it over — call the office.',
+      );
+    }
+
+    const verdict = await this.repository.tryDeliveryCode(orderCode, user.id, given);
+    if (verdict === 'locked') {
+      throw new TooManyRequestsError(
+        'DELIVERY_CODE_LOCKED',
+        'Too many wrong codes for this order. Try again in an hour, or call the office.',
+      );
+    }
+    if (verdict === 'wrong') {
       throw new BadRequestError('DELIVERY_CODE_WRONG', 'That code does not match this order.');
+    }
+    if (verdict === null) {
+      throw new ConflictError('NOT_YOURS', 'That order is not assigned to you.');
     }
 
     // The hold period is read once and used twice: to stamp the seller's
@@ -177,6 +200,14 @@ export class DeliveryService {
     // Scoped to this driver, so a matching code from somebody else's phone
     // still cannot close the job.
     if (delivered === null) {
+      // A refund that landed after the checks above: say so, not "not yours".
+      const now = await this.repository.findForDriver(orderCode);
+      if (now !== null && now.paymentStatus !== 'paid') {
+        throw new ConflictError(
+          'ORDER_NOT_PAID',
+          'This order’s payment was refunded or is not complete. Do not hand it over — call the office.',
+        );
+      }
       throw new ConflictError('NOT_YOURS', 'That order is not assigned to you.');
     }
 

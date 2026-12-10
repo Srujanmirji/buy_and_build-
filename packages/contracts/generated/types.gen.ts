@@ -6150,9 +6150,13 @@ export type DeliverOrderErrors = {
      */
     403: Problem;
     /**
-     * Not collected yet, already delivered, or another driver's.
+     * NOT_DISPATCHED (not collected yet, or already delivered), NOT_YOURS (another driver's job — said before any code is compared, so it reveals nothing about the code), or ORDER_NOT_PAID (the payment was refunded or is not complete; the goods must not be handed over). None of these counts as a wrong code.
      */
     409: Problem;
+    /**
+     * DELIVERY_CODE_LOCKED. Five wrong codes for this order lock it for an hour, even against the right code; after that each further wrong code locks it again. 400 DELIVERY_CODE_WRONG is a counted try.
+     */
+    429: Problem;
 };
 
 export type DeliverOrderError = DeliverOrderErrors[keyof DeliverOrderErrors];

@@ -1,0 +1,2 @@
+ALTER TABLE "orders"."orders" ADD COLUMN "delivery_code_attempts" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "orders"."orders" ADD COLUMN "delivery_code_locked_until" timestamp with time zone;
