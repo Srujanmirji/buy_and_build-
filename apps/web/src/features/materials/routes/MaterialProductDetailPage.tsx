@@ -173,7 +173,21 @@ export function MaterialProductDetailPage() {
     [catalogue, productId],
   );
   const product = sellersOfThis?.offers[0];
-  const [quantity, setQuantity] = useState(1);
+  /**
+   * The quantity the buyer chose, remembered against the product it was chosen
+   * on, and never below that product's minimum order.
+   *
+   * Worked out on each render rather than reset by an effect: the effect drew 1
+   * for a frame before the minimum, and it ran again whenever prices reloaded
+   * (moving pincode), quietly putting the buyer's choice back to the minimum.
+   */
+  const [chosen, setChosen] = useState<{ productId: string; quantity: number } | null>(null);
+  const minimum = product?.minOrderQty ?? 1;
+  const quantityOf = (pick: typeof chosen) =>
+    pick !== null && pick.productId === productId ? Math.max(minimum, pick.quantity) : minimum;
+  const quantity = quantityOf(chosen);
+  const changeQuantity = (delta: number) =>
+    setChosen((pick) => ({ productId: productId ?? '', quantity: quantityOf(pick) + delta }));
   const [activeImage, setActiveImage] = useState(0);
   const [isAdded, setIsAdded] = useState(false);
   /** Which seller's line was just added, so only that row says so. */
@@ -184,7 +198,6 @@ export function MaterialProductDetailPage() {
       document.title = `${product.name} — Buy N Build`;
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0;
-      setQuantity(product.minOrderQty);
       setActiveImage(0);
       setIsAdded(false);
     }
@@ -364,7 +377,7 @@ export function MaterialProductDetailPage() {
                     type="button"
                     aria-label="Decrease quantity"
                     disabled={quantity <= product.minOrderQty}
-                    onClick={() => setQuantity((current) => Math.max(product.minOrderQty, current - 1))}
+                    onClick={() => changeQuantity(-1)}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-lg font-black text-on-surface transition-colors hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-35"
                   >
                     −
@@ -373,7 +386,7 @@ export function MaterialProductDetailPage() {
                   <button
                     type="button"
                     aria-label="Increase quantity"
-                    onClick={() => setQuantity((current) => current + 1)}
+                    onClick={() => changeQuantity(1)}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-lg font-black text-on-surface transition-colors hover:bg-surface-container-low"
                   >
                     +
