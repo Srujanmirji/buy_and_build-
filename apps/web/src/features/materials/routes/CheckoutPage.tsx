@@ -9,13 +9,16 @@ import { formatINR } from '@buybuild/utils/formatters';
 import { removeFromCart, setQuantity, useCart } from '../../../shared/stores/cart.store';
 import { useIsHydrated } from '../../../shared/hooks/use-is-hydrated';
 import {
-  confirmOrderPayment,
   fetchCataloguePage,
   placeOrder,
   startOrderPayment,
 } from '../../../shared/api/orders.api';
-import { payWithCashfree, type CheckoutOutcome } from '../cashfree-checkout';
-import { ApiError } from '../../../shared/api/problem';
+import {
+  confirmPaymentWithRetries,
+  payWithCashfree,
+  type CheckoutOutcome,
+  type PaymentState,
+} from '../../../shared/lib/cashfree-checkout';
 import { priceCart, type PricedLine } from '../pricing';
 import type { Sku } from '@buybuild/contracts/types';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
@@ -24,19 +27,8 @@ export const meta: MetaFunction = () => [
   { title: 'Checkout — Buy N Build' },
 ];
 
-/** Waits between tries at confirming a payment Cashfree already took. */
-const CONFIRM_RETRY_DELAYS_MS = [1_000, 3_000, 9_000] as const;
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 /** A fetch that never reached the server, as opposed to one the server refused. */
 const isConnectionLost = (error: unknown) => error instanceof TypeError;
-
-/**
- * What we know about one order's payment once checkout is over. 'unknown': the
- * popup was closed and no check reached Cashfree, so it may or may not be paid.
- */
-type PaymentState = 'paid' | 'unpaid' | 'checking' | 'unknown';
 
 const DELIVERY_SLOTS = [
   'Today, 2 PM – 6 PM',
@@ -331,42 +323,13 @@ export function CheckoutPage() {
 
         // Even a closed popup is checked once: a buyer can pay by UPI and
         // close the window before it says so.
-        const state = await confirmWithRetries(order.orderCode, outcome);
+        const state = await confirmPaymentWithRetries(order.orderCode, outcome);
         setPayments((current) => ({ ...current, [order.orderCode]: state }));
         if (outcome === 'closed') return;
       }
     } finally {
       setIsPaying(false);
     }
-  };
-
-  /**
-   * Asks the server, which asks Cashfree, whether the payment went through.
-   *
-   * After a finished checkout the money has moved, so a failure is retried and
-   * never reported as "no payment taken". After a closed popup, Cashfree having
-   * no successful payment and none in progress (402) is the ordinary answer:
-   * nothing was taken. Only that answer says so. A UPI request still awaiting
-   * approval (409) is checked again, and like a check that never got an answer
-   * leaves it unknown.
-   */
-  const confirmWithRetries = async (
-    orderCode: string,
-    outcome: CheckoutOutcome,
-  ): Promise<PaymentState> => {
-    for (const delay of [0, ...CONFIRM_RETRY_DELAYS_MS]) {
-      await wait(delay);
-      try {
-        const paid = await confirmOrderPayment({ orderCode });
-        return paid.paymentStatus === 'paid' ? 'paid' : 'checking';
-      } catch (error) {
-        if (outcome === 'closed' && error instanceof ApiError && error.status === 402) {
-          return 'unpaid';
-        }
-        // Tried again below; after the last try the webhook still records it.
-      }
-    }
-    return outcome === 'closed' ? 'unknown' : 'checking';
   };
 
   const paymentOf = (orderCode: string): PaymentState => payments[orderCode] ?? 'unpaid';
@@ -417,7 +380,7 @@ export function CheckoutPage() {
                       paid: 'Paid',
                       checking: 'Confirming payment',
                       unknown: 'Payment not confirmed yet',
-                      unpaid: 'Pay on delivery',
+                      unpaid: 'Not paid yet',
                     }[paymentOf(order.orderCode)]
                   }
                 </li>
@@ -500,24 +463,36 @@ export function CheckoutPage() {
             >
               We could not check your payment yet. If money left your account, {unsureOrder} will
               show as confirmed in your account and we will send you a notification — please do not
-              pay again. If it did not, a member of the team will call to confirm stock and collect
-              payment before dispatch.
+              pay again. If it did not, you can pay for it or cancel it from your orders. An order not
+              paid within 3 days is cancelled.
             </p>
           ) : placedOrders.some((order) => paymentOf(order.orderCode) === 'paid') ? (
             <p
               data-testid="order-part-paid"
               className="text-xs text-on-surface-variant mt-6 leading-relaxed"
             >
-              Payment received for the orders marked paid. For the rest, a member of the team will
-              call to confirm stock and collect payment before dispatch.
+              Payment received for the orders marked paid. You can pay for the rest, or cancel them,
+              from{' '}
+              <Link
+                to="/account/orders"
+                className="font-bold text-primary underline underline-offset-2"
+              >
+                your orders
+              </Link>
+              . An order not paid within 3 days is cancelled.
             </p>
           ) : (
             <p
               data-testid="order-unpaid"
               className="text-xs text-on-surface-variant mt-6 leading-relaxed"
             >
-              No payment has been taken. A member of the team will call to confirm stock and
-              collect payment before dispatch.
+              No payment has been taken. You can pay for{' '}
+              {placedOrders.length > 1 ? 'these orders' : 'this order'}, or cancel{' '}
+              {placedOrders.length > 1 ? 'them' : 'it'}, from{' '}
+              <Link to="/account/orders" className="font-bold text-primary underline underline-offset-2">
+                your orders
+              </Link>
+              . An order not paid within 3 days is cancelled.
             </p>
           )}
 
@@ -894,9 +869,12 @@ export function CheckoutPage() {
               {catalogue === null ? 'Loading prices…' : 'Place order'}
             </Button>
 
+            {/* Final wording waits on decision C2 (cash on delivery). Until then
+                it promises no payment window, which only opens when online payment
+                is switched on, and states the 3-day cancel the server enforces. */}
             <p className="text-xs text-on-surface-variant mt-3 leading-relaxed">
-              No payment is taken online. We call to confirm stock and collect payment before
-              dispatch.
+              Nothing is charged until you pay. An order not paid within 3 days is cancelled; you
+              can pay for it or cancel it from your orders.
             </p>
           </Card>
         </aside>

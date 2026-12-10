@@ -1,4 +1,6 @@
 import type { PaymentIntent } from '@buybuild/contracts/types';
+import { confirmOrderPayment } from '../api/orders.api';
+import { ApiError } from '../api/problem';
 
 /**
  * Opens Cashfree's checkout and reports how it ended.
@@ -37,6 +39,18 @@ declare global {
  *   Cashfree's own page.
  */
 export type CheckoutOutcome = 'finished' | 'closed' | 'redirected';
+
+/**
+ * What we know about one order's payment once the popup is gone. 'unknown':
+ * the popup was closed and no check reached Cashfree, so it may or may not be
+ * paid.
+ */
+export type PaymentState = 'paid' | 'unpaid' | 'checking' | 'unknown';
+
+/** Waits between tries at confirming a payment Cashfree already took. */
+const CONFIRM_RETRY_DELAYS_MS = [1_000, 3_000, 9_000] as const;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let scriptPromise: Promise<void> | null = null;
 
@@ -90,4 +104,33 @@ export async function payWithCashfree(intent: PaymentIntent): Promise<CheckoutOu
   if (result.paymentDetails) return 'finished';
   if (result.redirect) return 'redirected';
   return 'closed';
+}
+
+/**
+ * Asks the server, which asks Cashfree, whether the payment went through.
+ *
+ * After a finished checkout the money has moved, so a failure is retried and
+ * never reported as "no payment taken". After a closed popup, Cashfree having
+ * no successful payment and none in progress (402) is the ordinary answer:
+ * nothing was taken. Only that answer says so. A UPI request still awaiting
+ * approval (409) is checked again, and like a check that never got an answer
+ * leaves it unknown.
+ */
+export async function confirmPaymentWithRetries(
+  orderCode: string,
+  outcome: CheckoutOutcome,
+): Promise<PaymentState> {
+  for (const delay of [0, ...CONFIRM_RETRY_DELAYS_MS]) {
+    await wait(delay);
+    try {
+      const paid = await confirmOrderPayment({ orderCode });
+      return paid.paymentStatus === 'paid' ? 'paid' : 'checking';
+    } catch (error) {
+      if (outcome === 'closed' && error instanceof ApiError && error.status === 402) {
+        return 'unpaid';
+      }
+      // Tried again below; after the last try the webhook still records it.
+    }
+  }
+  return outcome === 'closed' ? 'unknown' : 'checking';
 }
