@@ -1012,7 +1012,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Listing'
+                  $ref: '#/components/schemas/ModerationQueueItem'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -7809,6 +7809,39 @@ components:
           type: object
           description: The filters exactly as sent to /v1/listings/search.
           additionalProperties: { type: string }
+
+    ModerationQueueItem:
+      description: >-
+        A listing as a moderator sees it before deciding: what the public sees,
+        so "Keep" is decided on the content and not on the title alone.
+      allOf:
+        - $ref: '#/components/schemas/Listing'
+        - type: object
+          required: [description, photos, video, voiceOver, hasContactDetails]
+          properties:
+            description: { type: string }
+            photos:
+              type: array
+              description: Cover first, then in the order they were added.
+              items:
+                $ref: '#/components/schemas/ListingPhoto'
+            video:
+              nullable: true
+              description: A finished MP4 or WebM; null while uploading or for any other type.
+              allOf:
+                - $ref: '#/components/schemas/ListingVideo'
+            voiceOver:
+              nullable: true
+              description: The finished voice-over, if any; null while uploading.
+              allOf:
+                - $ref: '#/components/schemas/ListingVoiceOver'
+            hasContactDetails:
+              type: boolean
+              description: >-
+                The title or description looks like it carries a phone number,
+                email, link or "WhatsApp me", which would let buyers skip contact
+                gating. A hint for the moderator: a price or date written as one
+                long run of digits also trips it; platform codes do not.
 
     ListingVideo:
       type: object

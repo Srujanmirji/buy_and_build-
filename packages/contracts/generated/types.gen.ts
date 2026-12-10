@@ -992,6 +992,29 @@ export type CreateSavedSearchRequest = {
     };
 };
 
+/**
+ * A listing as a moderator sees it before deciding: what the public sees, so "Keep" is decided on the content and not on the title alone.
+ */
+export type ModerationQueueItem = Listing & {
+    description: string;
+    /**
+     * Cover first, then in the order they were added.
+     */
+    photos: Array<ListingPhoto>;
+    /**
+     * A finished MP4 or WebM; null while uploading or for any other type.
+     */
+    video: ListingVideo | null;
+    /**
+     * The finished voice-over, if any; null while uploading.
+     */
+    voiceOver: ListingVoiceOver | null;
+    /**
+     * The title or description looks like it carries a phone number, email, link or "WhatsApp me", which would let buyers skip contact gating. A hint for the moderator: a price or date written as one long run of digits also trips it; platform codes do not.
+     */
+    hasContactDetails: boolean;
+};
+
 export type ListingVideo = {
     id: string;
     /**
@@ -3974,7 +3997,7 @@ export type GetModerationQueueResponses = {
     /**
      * Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.
      */
-    200: Array<Listing>;
+    200: Array<ModerationQueueItem>;
 };
 
 export type GetModerationQueueResponse = GetModerationQueueResponses[keyof GetModerationQueueResponses];

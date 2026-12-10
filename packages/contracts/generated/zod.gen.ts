@@ -1180,6 +1180,21 @@ export const zListingPhoto = z.object({
 });
 
 /**
+ * A listing as a moderator sees it before deciding: what the public sees, so "Keep" is decided on the content and not on the title alone.
+ */
+export const zModerationQueueItem = zListing.and(z.object({
+    description: z.string(),
+    photos: z.array(zListingPhoto).register(z.globalRegistry, {
+        description: 'Cover first, then in the order they were added.'
+    }),
+    video: zListingVideo.nullable(),
+    voiceOver: zListingVoiceOver.nullable(),
+    hasContactDetails: z.boolean().register(z.globalRegistry, {
+        description: 'The title or description looks like it carries a phone number, email, link or "WhatsApp me", which would let buyers skip contact gating. A hint for the moderator: a price or date written as one long run of digits also trips it; platform codes do not.'
+    })
+}));
+
+/**
  * A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.
  */
 export const zPublicListing = z.object({
@@ -3465,7 +3480,7 @@ export const zGetLocalityPlaceResponse = zPlaceSummary;
 /**
  * Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.
  */
-export const zGetModerationQueueResponse = z.array(zListing).register(z.globalRegistry, {
+export const zGetModerationQueueResponse = z.array(zModerationQueueItem).register(z.globalRegistry, {
     description: 'Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.'
 });
 

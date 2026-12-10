@@ -81,6 +81,11 @@ const PENDING_LISTING = {
   reviewerFeedback: null,
   isVerified: false,
   createdAt: '2026-08-17T12:00:00.000Z',
+  description: '',
+  photos: [],
+  video: null,
+  voiceOver: null,
+  hasContactDetails: false,
 };
 
 vi.mock('../shared/api/listings-search.api', () => ({
