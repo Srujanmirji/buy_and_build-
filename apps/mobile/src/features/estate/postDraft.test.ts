@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EMPTY_DRAFT, stepProblem, suggestedTitle, toRequest } from './postDraft.ts';
+import { EMPTY_DRAFT, POST_TYPES, stepProblem, suggestedTitle, toRequest } from './postDraft.ts';
 
 const ready = {
   ...EMPTY_DRAFT,
@@ -46,4 +46,21 @@ test('a plot sends no rooms, and a sale no deposit or tenant rules', () => {
   assert.ok(!('bedrooms' in request));
   assert.ok(!('securityDepositPaise' in request));
   assert.ok(!('preferredTenants' in request));
+});
+
+test('a PG is not offered, because the app cannot send what a PG needs', () => {
+  // The API refuses a PG without who it is for and its room options, and this
+  // form collects neither, so a PG picked here could only fail on submit.
+  const offered = POST_TYPES.map((type) => type.id);
+  assert.ok(!offered.includes('pg'));
+  assert.deepEqual(offered, [
+    'apartment',
+    'villa',
+    'builder_floor',
+    'plot',
+    'commercial_office',
+    'commercial_shop',
+    'warehouse',
+  ]);
+  assert.ok(offered.includes(EMPTY_DRAFT.propertyType));
 });

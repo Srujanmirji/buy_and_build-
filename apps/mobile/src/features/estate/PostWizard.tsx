@@ -14,7 +14,7 @@ import { submitListing, uploadListingPhoto } from './estate.client';
 import { FurnishingItemsPicker } from './FurnishingItemsPicker';
 import type { PickedPhoto } from './listingPhotos';
 import { PhotoPicker } from './PhotoPicker';
-import { EMPTY_DRAFT, POST_STEPS, isHome, stepProblem, suggestedTitle, toRequest, type PostDraft } from './postDraft';
+import { EMPTY_DRAFT, POST_STEPS, POST_TYPES, isHome, stepProblem, suggestedTitle, toRequest, type PostDraft } from './postDraft';
 
 type FurnishingItems = NonNullable<SubmitListingRequest['furnishingItems']>;
 
@@ -23,16 +23,6 @@ const RELATIONSHIPS: readonly { id: SubmitListingRequest['relationship']; label:
   { id: 'authorized_agent', label: 'An authorised agent' },
   { id: 'exclusive_agent', label: 'The exclusive agent' },
   { id: 'developer_rep', label: "The developer's representative" },
-];
-const TYPES: readonly { id: PostDraft['propertyType']; label: string }[] = [
-  { id: 'apartment', label: 'Flat' },
-  { id: 'villa', label: 'House or villa' },
-  { id: 'builder_floor', label: 'Builder floor' },
-  { id: 'plot', label: 'Plot' },
-  { id: 'pg', label: 'PG' },
-  { id: 'commercial_office', label: 'Office' },
-  { id: 'commercial_shop', label: 'Shop' },
-  { id: 'warehouse', label: 'Warehouse' },
 ];
 const FURNISHING = [
   { id: 'unfurnished', label: 'Unfurnished' },
@@ -138,7 +128,7 @@ export function PostWizard() {
             </Group>
             <Group label="Property type">
               <View style={styles.wrap}>
-                {TYPES.map((type) => (
+                {POST_TYPES.map((type) => (
                   <Chip key={type.id} label={type.label} isSelected={draft.propertyType === type.id} onPress={() => set('propertyType', type.id)} />
                 ))}
               </View>
