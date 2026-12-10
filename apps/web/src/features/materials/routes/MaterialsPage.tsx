@@ -6,8 +6,10 @@ import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { fetchCataloguePage, type CatalogueQuery, type CatalogueSort } from '../../../shared/api/orders.api';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
-import { CATEGORY_LABEL, CATEGORY_SLUG, toMaterialSKU } from '../../../shared/lib/catalogue';
+import { CATEGORY_LABEL, toMaterialSKU } from '../../../shared/lib/catalogue';
+import { MATERIAL_CATEGORIES, categoryPath } from '../categories';
 import { groupByProduct } from '../grouping';
+import { groupCartBySeller } from '../pricing';
 import { isBuyable, type BuyableSKU, type MaterialSKU } from '../../../shared/types/materials';
 import { formatINR } from '@buybuild/utils/formatters';
 import {
@@ -17,7 +19,20 @@ import {
   setQuantity,
   useCart,
 } from '../../../shared/stores/cart.store';
-import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import {
+  AppBand,
+  BrandGrid,
+  BulkStrip,
+  BuyingGuides,
+  FeaturedProducts,
+  HowItWorks,
+  NewArrivals,
+  SellerBand,
+  StorefrontHero,
+  Testimonials,
+  WhyBuyHere,
+} from '../components/MaterialsStorefront';
 
 export const meta: MetaFunction = () => [
   { title: 'Construction Materials — Buy N Build' },
@@ -34,6 +49,29 @@ export function headers() {
 
 /** Products per request, and per press of "Show more". */
 const PAGE_SIZE = 24;
+
+/** Category cards shown before "Show all", so the products are not pushed off the screen. */
+const COLLAPSED_CATEGORY_COUNT = 10;
+
+/** Brand pills shown before "Show all brands". */
+const COLLAPSED_BRAND_COUNT = 8;
+
+/** One applied filter, with a way to take it off. */
+function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 py-1 pl-3 pr-1.5 text-xs font-bold text-slate-800">
+      {label}
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`Remove filter ${label}`}
+        className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-slate-500 hover:text-slate-900 cursor-pointer"
+      >
+        ×
+      </button>
+    </span>
+  );
+}
 
 /** A pause after typing, so a search is one request rather than one per key. */
 const SEARCH_PAUSE_MS = 250;
@@ -79,12 +117,25 @@ export function MaterialsPage() {
   // crawled, and the back button undoes the last filter.
   const searchQuery = searchParams.get('search') || '';
   const categorySlug = searchParams.get('category') || '';
-  const selectedCategory: string = CATEGORY_LABEL[categorySlug as keyof typeof CATEGORY_LABEL] ?? 'All';
+  const selectedCategory: string = CATEGORY_LABEL[categorySlug] ?? 'All';
   const brandKey = searchParams.get('brand') || '';
   const selectedBrands = brandKey.split(',').filter(Boolean);
   const inStockOnly = searchParams.get('inStock') === 'true';
   const sortParam = searchParams.get('sort') || 'relevance';
   const sortBy = Object.keys(SORT_PARAM).find((key) => SORT_PARAM[key] === sortParam) ?? 'Relevance';
+
+  /**
+   * The storefront is the page until the buyer asks for something: a search, a
+   * filter, a sort, or "View all products". It is all in the URL, so a filtered
+   * listing is shareable and the storefront is what a bare /materials shows.
+   */
+  const isBrowsing =
+    searchQuery.trim() !== '' ||
+    categorySlug !== '' ||
+    brandKey !== '' ||
+    inStockOnly ||
+    sortParam !== 'relevance' ||
+    searchParams.get('view') === 'all';
 
   /** Sets one filter in the URL, keeping the others. Typing replaces history rather than adding to it. */
   const updateFilter = (name: string, value: string | null) => {
@@ -118,6 +169,9 @@ export function MaterialsPage() {
     }),
     [place.pincode, searchQuery, categorySlug, brandKey, inStockOnly, sortBy],
   );
+  const [showAllCategories, setShowAllCategories] = useState(false);
+  const [showAllBrands, setShowAllBrands] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [catalogue, setCatalogue] = useState<MaterialSKU[]>([]);
   const [total, setTotal] = useState(0);
   const [isCatalogueLoading, setIsCatalogueLoading] = useState(true);
@@ -187,38 +241,50 @@ export function MaterialsPage() {
   };
 
   const addToCart = (sku: BuyableSKU, delta = 1) => {
-    const existing = cart.find((i) => i.sku.id === sku.id);
+    // By offer: the cart holds one line per seller's offer, and the store's
+    // quantity setter is keyed the same way. Matching on the product's id never
+    // found an existing line, so the plus and minus buttons did nothing.
+    const existing = cart.find((i) => i.sku.offerId === sku.offerId);
     if (existing) {
-      setQuantity(sku.id, existing.quantity + delta);
+      setQuantity(sku.offerId, existing.quantity + delta);
       return;
     }
     if (delta > 0) storeAddToCart(sku, Math.max(sku.minOrderQty || 1, delta));
   };
 
-  const getCartQuantity = (skuId: string) => {
-    const found = cart.find((i) => i.sku.id === skuId);
+  const getCartQuantity = (offerId: string | null) => {
+    if (offerId === null) return 0;
+    const found = cart.find((i) => i.sku.offerId === offerId);
     return found ? found.quantity : 0;
   };
 
   const cartTotalPaise = cart.reduce((sum, item) => sum + item.sku.pricePaise * item.quantity, 0);
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const freeDeliveryThresholdPaise = FREE_DELIVERY_THRESHOLD_PAISE;
-  const remainingForFreeDelivery = Math.max(0, freeDeliveryThresholdPaise - cartTotalPaise);
+  const cartGroups = groupCartBySeller(cart);
 
   const clearAllFilters = () => {
     setSearchParams(new URLSearchParams());
   };
 
-  const materialCategories: { label: string; icon: MarketplaceIconName; subtitle: string }[] = [
-    { label: 'Plywood', icon: 'layers', subtitle: 'BWP & HDHMR' },
-    { label: 'Electrical', icon: 'zap', subtitle: 'Wires & Coils' },
-    { label: 'Cement', icon: 'brick', subtitle: 'OPC 53 & PPC' },
-    { label: 'Plumbing', icon: 'droplet', subtitle: 'CPVC & Pipes' },
-    { label: 'Paints', icon: 'brush', subtitle: 'Emulsion & Primer' },
-    { label: 'Hardware', icon: 'tool', subtitle: 'Tools & Cutters' },
-    { label: 'Kitchen & Bath', icon: 'home', subtitle: 'Sinks & Fittings' },
-    { label: 'Steel', icon: 'crane', subtitle: 'TMT Rebars' },
-  ];
+  // Shared with the category page, so a card and the page it opens agree.
+  const materialCategories = MATERIAL_CATEGORIES;
+
+  const activeFilterCount =
+    (selectedCategory !== 'All' ? 1 : 0) + selectedBrands.length + (inStockOnly ? 1 : 0);
+
+  // A picked brand stays on screen even when it is past the cut.
+  const visibleBrands = showAllBrands
+    ? FILTER_BRANDS
+    : FILTER_BRANDS.filter(
+        (brand, index) => index < COLLAPSED_BRAND_COUNT || selectedBrands.includes(brand.slug),
+      );
+
+  // The picked category stays on screen even when it is past the cut.
+  const visibleCategories = showAllCategories
+    ? materialCategories
+    : materialCategories.filter(
+        (cat, index) => index < COLLAPSED_CATEGORY_COUNT || cat.label === selectedCategory,
+      );
 
 
   /**
@@ -329,6 +395,7 @@ export function MaterialsPage() {
         </div>
       </header>
 
+      {isBrowsing ? (
       <section className="relative bg-slate-900 text-white overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-brand-ink via-emerald-900 to-slate-950 opacity-95" />
         <div className="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/40 to-transparent pointer-events-none" />
@@ -351,6 +418,9 @@ export function MaterialsPage() {
           </div>
         </div>
       </section>
+      ) : (
+        <StorefrontHero />
+      )}
 
       <section className="bg-white border-b border-slate-200 py-6 px-4 md:px-8">
         <div className="max-w-7xl mx-auto space-y-3">
@@ -369,98 +439,186 @@ export function MaterialsPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-8 gap-3">
-            {materialCategories.map((cat) => {
+          {/* One card per category: what it is, then a clear "Shop Now" bar. */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+            {visibleCategories.map((cat) => {
               const isSelected = selectedCategory === cat.label;
               return (
-                <button
-                  key={cat.label}
-                  type="button"
-                  onClick={() => updateFilter('category', isSelected ? null : (CATEGORY_SLUG[cat.label] ?? null))}
-                  className={`p-3 rounded-2xl text-center transition cursor-pointer border flex flex-col items-center justify-center gap-1.5 ${
-                    isSelected
-                      ? 'bg-brand-ink text-white border-brand-ink shadow-md scale-105'
-                      : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
+                // Each card opens the category's own page; the listing below only
+                // shows which one the shelf is currently filtered to.
+                <Link
+                  key={cat.slug}
+                  to={categoryPath(cat.slug)}
+                  aria-current={isSelected ? 'true' : undefined}
+                  className={`group flex flex-col overflow-hidden rounded-2xl border bg-white text-left no-underline shadow-sm transition cursor-pointer hover:shadow-md ${
+                    isSelected ? 'border-[var(--color-accent)] ring-2 ring-[var(--color-accent)]' : 'border-slate-200'
                   }`}
                 >
-                  <div
-                    className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                      isSelected ? 'bg-white/20' : 'bg-white border border-slate-200'
-                    }`}
-                  >
-                    <MarketplaceIcon name={cat.icon} className="h-6 w-6" />
+                  <div className="flex flex-1 flex-col gap-2 bg-gradient-to-b from-slate-50 to-slate-200 p-4">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800">
+                      <MarketplaceIcon name={cat.icon} className="h-6 w-6" />
+                    </div>
+                    <span className="block font-black text-sm leading-tight text-slate-900">{cat.label}</span>
+                    <span className="block text-xs font-semibold leading-snug text-slate-500">{cat.subtitle}</span>
                   </div>
-                  <span className="font-black text-xs leading-tight block">{cat.label}</span>
-                  <span
-                    className={`text-[9px] font-semibold block ${
-                      isSelected ? 'text-emerald-200' : 'text-slate-400'
-                    }`}
-                  >
-                    {cat.subtitle}
-                  </span>
-                </button>
+                  <div className="flex items-center justify-between bg-[var(--color-accent)] px-4 py-2.5 text-xs font-black text-white">
+                    {isSelected ? 'Showing' : 'Shop Now'}
+                    <span
+                      aria-hidden="true"
+                      className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[var(--color-accent)] transition-transform group-hover:translate-x-0.5"
+                    >
+                      →
+                    </span>
+                  </div>
+                </Link>
               );
             })}
           </div>
+          {materialCategories.length > COLLAPSED_CATEGORY_COUNT && (
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                onClick={() => setShowAllCategories((current) => !current)}
+                aria-expanded={showAllCategories}
+                className="text-xs font-bold text-emerald-800 hover:underline cursor-pointer"
+              >
+                {showAllCategories ? 'Show fewer categories' : `Show all ${materialCategories.length} categories`}
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <aside className="lg:col-span-3 space-y-6 bg-white p-5 rounded-3xl border border-slate-200 shadow-sm h-fit">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="font-heading font-black text-base text-slate-900">Filter Materials</h2>
-            <button
-              type="button"
-              onClick={clearAllFilters}
-              className="text-xs font-bold text-brand-ink hover:underline cursor-pointer"
-            >
-              Reset Filters
-            </button>
+      {!isBrowsing ? (
+        <>
+          <BulkStrip />
+          <FeaturedProducts
+            items={shelf.slice(0, 8)}
+            isLoading={isCatalogueLoading}
+            error={catalogueError}
+            allProductsHref="/materials?view=all"
+          />
+          <BrandGrid brands={FILTER_BRANDS} />
+          <NewArrivals
+            items={shelf.slice(8, 16)}
+            isLoading={isCatalogueLoading}
+            error={catalogueError}
+            allProductsHref="/materials?view=all"
+          />
+          <HowItWorks />
+          <WhyBuyHere />
+          <Testimonials />
+          <BuyingGuides />
+          <SellerBand />
+          <AppBand />
+        </>
+      ) : (
+      <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-x-8 gap-y-4">
+        {/*
+          On a phone the filters sit behind one button, as they do in the services
+          directory, so the products are the first thing under the categories
+          instead of a long box of checkboxes.
+        */}
+        <div className="lg:hidden flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((current) => !current)}
+            aria-expanded={filtersOpen}
+            aria-controls="material-filters"
+            className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-black text-slate-900 cursor-pointer"
+          >
+            <MarketplaceIcon name="sliders" className="h-4 w-4" />
+            Filters
+            {activeFilterCount > 0 && (
+              <span className="rounded-full bg-[var(--color-accent)] px-2 py-0.5 text-[10px] text-white">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+          <p className="text-xs font-semibold text-slate-500">
+            {total} {total === 1 ? 'product' : 'products'}
+          </p>
+        </div>
+
+        <aside
+          id="material-filters"
+          aria-label="Material filters"
+          className={`${filtersOpen ? 'block' : 'hidden'} lg:block lg:col-span-3 space-y-6 bg-white p-5 rounded-3xl border border-slate-200 shadow-sm h-fit lg:sticky lg:top-24`}
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <h2 className="font-heading font-black text-base text-slate-900">Filters</h2>
+            <div className="flex items-center gap-3">
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="text-xs font-bold text-[var(--color-primary)] hover:underline cursor-pointer"
+                >
+                  Clear all
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                aria-label="Close filters"
+                className="lg:hidden text-lg leading-none text-slate-500 cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
           </div>
 
           <div className="pb-4 border-b border-slate-100">
-            <label className="flex items-center justify-between cursor-pointer">
-              <span className="text-xs font-black text-slate-900">In Stock at Hub Only</span>
+            <label className="flex items-center justify-between gap-3 cursor-pointer">
+              <span className="text-xs font-black text-slate-900">In stock only</span>
               <input
                 type="checkbox"
                 checked={inStockOnly}
                 onChange={(e) => updateFilter('inStock', e.target.checked ? 'true' : null)}
-                className="w-4 h-4 text-brand-ink rounded focus:ring-brand-ink"
+                className="h-5 w-5 rounded accent-[var(--color-primary)]"
               />
             </label>
           </div>
 
-          <div className="space-y-3">
-            <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-              Brand
-            </h3>
-            <div className="space-y-2 text-xs font-semibold text-slate-700 max-h-60 overflow-y-auto pr-1">
-              {FILTER_BRANDS.map((brand) => {
+          {/* Brands as pills that wrap, not a checkbox list with its own scrollbar. */}
+          <fieldset className="space-y-3">
+            <legend className="text-xs font-black text-slate-900 uppercase tracking-wider">Brand</legend>
+            <div className="flex flex-wrap gap-2">
+              {visibleBrands.map((brand) => {
                 const isChecked = selectedBrands.includes(brand.slug);
                 return (
-                  <label
+                  <button
                     key={brand.slug}
-                    className="flex items-center justify-between cursor-pointer hover:text-slate-900"
+                    type="button"
+                    aria-pressed={isChecked}
+                    onClick={() => {
+                      const next = isChecked
+                        ? selectedBrands.filter((slug) => slug !== brand.slug)
+                        : [...selectedBrands, brand.slug];
+                      updateFilter('brand', next.join(',') || null);
+                    }}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                      isChecked
+                        ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100'
+                    }`}
                   >
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => {
-                          const next = isChecked
-                            ? selectedBrands.filter((slug) => slug !== brand.slug)
-                            : [...selectedBrands, brand.slug];
-                          updateFilter('brand', next.join(',') || null);
-                        }}
-                        className="w-4 h-4 rounded text-brand-ink focus:ring-brand-ink"
-                      />
-                      <span>{brand.name}</span>
-                    </div>
-                  </label>
+                    {brand.name}
+                  </button>
                 );
               })}
             </div>
-          </div>
+            {FILTER_BRANDS.length > COLLAPSED_BRAND_COUNT && (
+              <button
+                type="button"
+                onClick={() => setShowAllBrands((current) => !current)}
+                aria-expanded={showAllBrands}
+                className="text-xs font-bold text-[var(--color-primary)] hover:underline cursor-pointer"
+              >
+                {showAllBrands ? 'Show fewer brands' : `Show all ${FILTER_BRANDS.length} brands`}
+              </button>
+            )}
+          </fieldset>
         </aside>
 
         <div className="lg:col-span-9 space-y-6">
@@ -489,6 +647,41 @@ export function MaterialsPage() {
             </div>
           </div>
 
+          {activeFilterCount > 0 && (
+            <ul aria-label="Active filters" className="flex flex-wrap items-center gap-2">
+              {selectedCategory !== 'All' && (
+                <li>
+                  <FilterChip label={selectedCategory} onRemove={() => updateFilter('category', null)} />
+                </li>
+              )}
+              {selectedBrands.map((slug) => (
+                <li key={slug}>
+                  <FilterChip
+                    label={FILTER_BRANDS.find((brand) => brand.slug === slug)?.name ?? slug}
+                    onRemove={() => {
+                      const next = selectedBrands.filter((item) => item !== slug);
+                      updateFilter('brand', next.join(',') || null);
+                    }}
+                  />
+                </li>
+              ))}
+              {inStockOnly && (
+                <li>
+                  <FilterChip label="In stock only" onRemove={() => updateFilter('inStock', null)} />
+                </li>
+              )}
+              <li>
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="text-xs font-bold text-[var(--color-primary)] hover:underline cursor-pointer"
+                >
+                  Clear all
+                </button>
+              </li>
+            </ul>
+          )}
+
           {isCatalogueLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
               <Skeleton variant="rectangular" className="h-80 rounded-3xl" />
@@ -506,13 +699,30 @@ export function MaterialsPage() {
           ) : shelf.length === 0 ? (
             <EmptyState
               title="No Construction Materials Found"
-              description={`No materials match your filters or query "${searchQuery}".`}
+              description={
+                searchQuery
+                  ? `No materials match "${searchQuery}" with these filters.`
+                  : activeFilterCount > 0
+                    ? 'Nothing matches these filters yet. Try another category or brand.'
+                    : 'Nothing is listed for this pincode yet.'
+              }
+              action={
+                activeFilterCount > 0 || searchQuery ? (
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="rounded-full bg-[var(--color-primary)] px-5 py-2 text-xs font-black text-white cursor-pointer"
+                  >
+                    Clear filters
+                  </button>
+                ) : undefined
+              }
             />
           ) : (
             <>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
               {shelf.map((prod) => {
-                const qtyInCart = getCartQuantity(prod.id);
+                const qtyInCart = getCartQuantity(prod.offerId);
                 const isWishlisted = wishlist.includes(prod.id);
                 return (
                   <div
@@ -704,6 +914,7 @@ export function MaterialsPage() {
           )}
         </div>
       </div>
+      )}
 
       {cartItemCount > 0 && (
         <div className="fixed bottom-4 left-4 right-4 md:hidden z-40">
@@ -741,30 +952,7 @@ export function MaterialsPage() {
               </button>
             </div>
 
-            {/* The platform's free-delivery rule; it matches what checkout charges. */}
-            <div className="bg-emerald-50 border-b border-emerald-100 p-4 text-xs font-bold text-emerald-900 space-y-1.5">
-              {remainingForFreeDelivery > 0 ? (
-                <p>
-                  Add{' '}
-                  <span className="font-black text-brand-ink">
-                    {formatINR(remainingForFreeDelivery)}
-                  </span>{' '}
-                  more for free delivery.
-                </p>
-              ) : (
-                <p className="text-emerald-800">Delivery is free on this order.</p>
-              )}
-              <div className="w-full bg-emerald-200 h-2 rounded-full overflow-hidden">
-                <div
-                  className="bg-brand-ink h-full transition-[width] duration-300"
-                  style={{
-                    width: `${Math.min(100, (cartTotalPaise / freeDeliveryThresholdPaise) * 100)}%`,
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-5 divide-y divide-slate-100">
+            <div className="flex-1 overflow-y-auto p-5 space-y-6" data-testid="cart-drawer-items">
               {cart.length === 0 ? (
                 <div className="text-center py-12 space-y-3">
                   <MarketplaceIcon name="cart" className="mx-auto h-12 w-12 text-slate-300" />
@@ -774,69 +962,121 @@ export function MaterialsPage() {
                   </p>
                 </div>
               ) : (
-                cart.map((item) => (
-                  <div key={item.sku.id} className="py-4 flex gap-3 items-center">
-                    {item.sku.imageUrl ? (
-                      <img
-                        src={item.sku.imageUrl}
-                        alt={item.sku.name}
-                        loading="lazy"
-                        className="w-14 h-14 object-contain bg-slate-50 p-1 rounded-xl border border-slate-200 shrink-0"
-                      />
-                    ) : (
-                      <div
-                        aria-hidden
-                        className="w-14 h-14 bg-slate-100 rounded-xl flex items-center justify-center font-heading text-lg font-black text-slate-400 shrink-0"
-                      >
-                        {item.sku.name.trim().charAt(0).toUpperCase()}
-                      </div>
-                    )}
-                    <div className="flex-1 space-y-1">
-                      <h4 className="font-bold text-xs text-slate-900 leading-snug line-clamp-1">
-                        {item.sku.name}
-                      </h4>
-                      <p className="text-[11px] text-slate-500 font-semibold">
-                        {formatINR(item.sku.pricePaise)} / {item.sku.unit}
-                      </p>
+                <>
+                  {cartGroups.length > 1 && (
+                    <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600 leading-relaxed">
+                      Your items come from {cartGroups.length} sellers. You check out once; each
+                      seller delivers their own items.
+                    </p>
+                  )}
 
-                      <div className="flex items-center gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => addToCart(item.sku, -1)}
-                          className="w-6 h-6 rounded bg-slate-200 font-black text-slate-700 text-xs"
-                        >
-                          -
-                        </button>
-                        <span className="font-mono font-bold text-xs text-slate-900">
-                          {item.quantity}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => addToCart(item.sku, 1)}
-                          className="w-6 h-6 rounded bg-slate-200 font-black text-slate-700 text-xs"
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <span className="font-black text-xs text-slate-900 block">
-                        {formatINR(item.sku.pricePaise * item.quantity)}
-                      </span>
-                    </div>
-                  </div>
-                ))
+                  {cartGroups.map((group) => {
+                    const toFree = FREE_DELIVERY_THRESHOLD_PAISE - group.subtotalPaise;
+
+                    return (
+                      <section
+                        key={group.sellerKey}
+                        aria-label={`Sold by ${group.sellerName}`}
+                        data-testid="cart-seller-group"
+                      >
+                        <div className="space-y-1.5 rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-xs font-bold text-emerald-900">
+                          <div className="flex items-center justify-between gap-2">
+                            <span>Sold by {group.sellerName}</span>
+                            <span className="text-emerald-800">
+                              {group.deliveryPaise === 0
+                                ? 'Free delivery'
+                                : `Delivery ${formatINR(group.deliveryPaise)}`}
+                            </span>
+                          </div>
+                          {toFree > 0 && (
+                            <p className="font-semibold text-emerald-800">
+                              Add {formatINR(toFree)} more from this seller for free delivery.
+                            </p>
+                          )}
+                          <div className="w-full bg-emerald-200 h-1.5 rounded-full overflow-hidden">
+                            <div
+                              className="bg-emerald-700 h-full transition-[width] duration-300"
+                              style={{
+                                width: `${Math.min(100, (group.subtotalPaise / FREE_DELIVERY_THRESHOLD_PAISE) * 100)}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="divide-y divide-slate-100">
+                          {group.items.map((item) => (
+                            <div key={item.sku.offerId} className="py-4 flex gap-3 items-center">
+                              {item.sku.imageUrl ? (
+                                <img
+                                  src={item.sku.imageUrl}
+                                  alt={item.sku.name}
+                                  loading="lazy"
+                                  className="w-14 h-14 object-contain bg-slate-50 p-1 rounded-xl border border-slate-200 shrink-0"
+                                />
+                              ) : (
+                                <div
+                                  aria-hidden
+                                  className="w-14 h-14 bg-slate-100 rounded-xl flex items-center justify-center font-heading text-lg font-black text-slate-500 shrink-0"
+                                >
+                                  {item.sku.name.trim().charAt(0).toUpperCase()}
+                                </div>
+                              )}
+                              <div className="flex-1 space-y-1">
+                                <h4 className="font-bold text-xs text-slate-900 leading-snug line-clamp-1">
+                                  {item.sku.name}
+                                </h4>
+                                <p className="text-[11px] text-slate-500 font-semibold">
+                                  {formatINR(item.sku.pricePaise)} / {item.sku.unit}
+                                </p>
+
+                                <div className="flex items-center gap-2 pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => addToCart(item.sku, -1)}
+                                    aria-label={`Fewer ${item.sku.name}`}
+                                    className="w-6 h-6 rounded bg-slate-200 font-black text-slate-700 text-xs"
+                                  >
+                                    -
+                                  </button>
+                                  <span className="font-mono font-bold text-xs text-slate-900">
+                                    {item.quantity}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => addToCart(item.sku, 1)}
+                                    aria-label={`More ${item.sku.name}`}
+                                    className="w-6 h-6 rounded bg-slate-200 font-black text-slate-700 text-xs"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+                              <div className="text-right shrink-0">
+                                <span className="font-black text-xs text-slate-900 block">
+                                  {formatINR(item.sku.pricePaise * item.quantity)}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    );
+                  })}
+                </>
               )}
             </div>
 
             {cart.length > 0 && (
               <div className="p-5 border-t border-slate-200 bg-slate-50 space-y-4">
                 <div className="flex justify-between items-center text-base font-black text-slate-900 pt-1">
-                  <span>Total Payable:</span>
+                  <span>Subtotal</span>
                   <span className="text-brand-ink text-xl font-heading">
                     {formatINR(cartTotalPaise)}
                   </span>
                 </div>
+                <p className="text-[11px] text-slate-500 -mt-2">
+                  GST and delivery are added at checkout.
+                </p>
 
                 <button
                   type="button"

@@ -9,7 +9,7 @@ import type { MaterialSKU } from '../types/materials';
  * — see features/orders/pricing.ts — so changing the identity here would
  * silently orphan every basket already saved in someone's browser.
  */
-export const CATEGORY_LABEL: Record<Sku['category'], MaterialSKU['category']> = {
+export const CATEGORY_LABEL: Record<string, string> = {
   cement: 'Cement',
   steel: 'Steel',
   plywood: 'Plywood',
@@ -18,6 +18,21 @@ export const CATEGORY_LABEL: Record<Sku['category'], MaterialSKU['category']> = 
   plumbing: 'Plumbing',
   hardware: 'Hardware',
   kitchen_bath: 'Kitchen & Bath',
+  // Added in migration 0068. Keep the slugs in step with it.
+  tiles: 'Tiles',
+  waterproofing: 'Waterproofing',
+  adhesives: 'Adhesives',
+  walling: 'Bricks & Blocks',
+  aggregates: 'Sand & Aggregates',
+  concrete: 'Concrete',
+  roofing: 'Roofing',
+  doors_windows: 'Doors & Windows',
+  modular_kitchen: 'Modular Kitchen',
+  laminates_decor: 'Laminates & Decor',
+  fans_appliances: 'Fans & Appliances',
+  cctv_networking: 'CCTV & Networking',
+  tools: 'Tools',
+  safety: 'Safety & Workwear',
 };
 
 /** The other way: what the server and the URL call a category the screen labels. */
@@ -34,9 +49,12 @@ export function toMaterialSKU(sku: Sku): MaterialSKU {
   return {
     id: sku.skuCode,
     offerId: sku.offerId,
+    sellerId: sku.sellerId ?? null,
     sellerName: sku.sellerName ?? null,
     name: sku.name,
-    category: CATEGORY_LABEL[sku.category],
+    // A category the admin added after this screen was written has no label
+    // here yet; its own name beats showing nothing.
+    category: CATEGORY_LABEL[sku.category] ?? sku.categoryName,
     // The name, not the slug. `brand` is a key now; rendering it would put
     // "ultratech" on the shelf.
     brand: sku.brandName,

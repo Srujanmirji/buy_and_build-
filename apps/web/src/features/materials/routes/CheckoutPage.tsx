@@ -6,7 +6,7 @@ import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { formatINR } from '@buybuild/utils/formatters';
-import { clearCart, removeFromCart, setQuantity, useCart } from '../../../shared/stores/cart.store';
+import { removeFromCart, setQuantity, useCart } from '../../../shared/stores/cart.store';
 import { useIsHydrated } from '../../../shared/hooks/use-is-hydrated';
 import {
   confirmOrderPayment,
@@ -32,11 +32,20 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** A fetch that never reached the server, as opposed to one the server refused. */
 const isConnectionLost = (error: unknown) => error instanceof TypeError;
 
+/** What we know about one order's payment once checkout is over. */
+type PaymentState = 'paid' | 'unpaid' | 'checking';
+
 const DELIVERY_SLOTS = [
   'Today, 2 PM – 6 PM',
   'Tomorrow, 8 AM – 12 PM',
   'Tomorrow, 2 PM – 6 PM',
 ] as const;
+
+/** One order the server created: a basket becomes one of these per seller. */
+interface PlacedOrder {
+  orderCode: string;
+  sellerName: string;
+}
 
 interface FormErrors {
   fullName?: string;
@@ -44,6 +53,35 @@ interface FormErrors {
   pincode?: string;
   address?: string;
 }
+
+const PAYMENT_METHODS = [
+  {
+    id: 'cod',
+    label: 'Pay on delivery',
+    note: 'Our team calls to confirm stock, then you pay when it arrives.',
+    available: true,
+  },
+  { id: 'upi', label: 'UPI', note: 'Pay with any UPI app.', available: false },
+  { id: 'card', label: 'Credit or debit card', note: 'Visa, Mastercard and RuPay.', available: false },
+  { id: 'netbanking', label: 'Net banking', note: 'Pay from your bank account.', available: false },
+] as const;
+
+/** A numbered section heading, so the page reads as steps from top to bottom. */
+function StepHeading({ id, step, title }: { id: string; step: number; title: string }) {
+  return (
+    <h2 id={id} className="flex items-center gap-3 font-heading font-black text-lg text-on-surface">
+      <span
+        aria-hidden
+        className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-black text-on-primary"
+      >
+        {step}
+      </span>
+      {title}
+    </h2>
+  );
+}
+
+const ORDER_STAGES = ['Placed', 'Confirmed', 'Dispatched', 'Delivered'] as const;
 
 export function CheckoutPage() {
   const cart = useCart();
@@ -59,6 +97,10 @@ export function CheckoutPage() {
    */
   const [catalogue, setCatalogue] = useState<Sku[] | null>(null);
   const [loadError, setLoadError] = useState('');
+  // Apart from loadError: placing removes items from the cart, which refetches
+  // prices, and that refetch clears loadError. A message about which orders
+  // went through must survive it.
+  const [placeError, setPlaceError] = useState('');
   const totals = priceCart(cart, catalogue ?? []);
 
   const [fullName, setFullName] = useState('');
@@ -68,15 +110,15 @@ export function CheckoutPage() {
   const [slot, setSlot] = useState<string>(DELIVERY_SLOTS[0]);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isPlacing, setIsPlacing] = useState(false);
-  const [orderRef, setOrderRef] = useState<string | null>(null);
-  // 'checking': Cashfree said the payment went through but we could not confirm
-  // it yet. The webhook records it regardless, so the buyer is never told that
-  // nothing was taken.
-  const [paymentState, setPaymentState] = useState<'paid' | 'unpaid' | 'checking'>('unpaid');
-  // One key per checkout attempt: the same basket and address retried after a
-  // dropped connection reuses it, so the server returns the order it already
-  // placed rather than a second one. Anything changed is a new attempt.
-  const attempt = useRef<{ payload: string; key: string } | null>(null);
+  const [placedOrders, setPlacedOrders] = useState<PlacedOrder[]>([]);
+  // By order code. 'checking': Cashfree said the payment went through but we
+  // could not confirm it yet. The webhook records it regardless, so the buyer
+  // is never told that nothing was taken.
+  const [payments, setPayments] = useState<Record<string, PaymentState>>({});
+  // One key per seller's order, by what is sent: the same order retried after a
+  // dropped connection reuses its key, so the server returns the order it
+  // already placed rather than a second one. Anything changed is a new attempt.
+  const attemptKeys = useRef(new Map<string, string>());
   const [isPaying, setIsPaying] = useState(false);
 
   const place = useSelectedPlace();
@@ -131,76 +173,110 @@ export function CheckoutPage() {
 
     setIsPlacing(true);
     setLoadError('');
+    setPlaceError('');
+    const placed: PlacedOrder[] = [];
+    let failedSeller = '';
     try {
-      // Ids and quantities only. Every amount is the server's to decide, and it
-      // will refuse anything it cannot price from its own catalogue. The id is
-      // the offer's, because a product no longer has one price.
-      const request = {
-        items: totals.lines.map((line) => ({ offerId: line.offerId, quantity: line.quantity })),
-        deliveryName: fullName.trim(),
-        deliveryPhone: phone.trim().replace(/[-\s]/g, '').replace(/^\+91/, ''),
-        deliveryPincode: pincode.trim(),
-        deliveryAddress: address.trim(),
-        deliverySlot: slot,
-      };
-      const payload = JSON.stringify(request);
-      if (attempt.current?.payload !== payload) {
-        attempt.current = { payload, key: crypto.randomUUID() };
-      }
-      const order = await placeOrder(request, attempt.current.key);
-
-      // Cleared only after the server confirms. Clearing first would lose the
-      // basket on a failed request and leave nothing to retry with.
-      setOrderRef(order.orderCode);
-      clearCart();
-
       /**
-       * The order exists either way; paying is a separate step.
+       * One order per seller, from the one basket.
+       *
+       * Each seller ships from their own depot with their own delivery, driver
+       * and payout, and the server refuses an order that mixes them. Splitting
+       * here lets the buyer fill one cart and fill in the form once.
+       *
+       * Ids and quantities only. Every amount is the server's to decide, and it
+       * will refuse anything it cannot price from its own catalogue.
+       */
+      for (const group of totals.groups) {
+        failedSeller = group.sellerName;
+        const request = {
+          items: group.lines.map((line) => ({ offerId: line.offerId, quantity: line.quantity })),
+          deliveryName: fullName.trim(),
+          deliveryPhone: phone.trim().replace(/[-\s]/g, '').replace(/^\+91/, ''),
+          deliveryPincode: pincode.trim(),
+          deliveryAddress: address.trim(),
+          deliverySlot: slot,
+        };
+        const payload = JSON.stringify(request);
+        let key = attemptKeys.current.get(payload);
+        if (!key) {
+          key = crypto.randomUUID();
+          attemptKeys.current.set(payload, key);
+        }
+        const order = await placeOrder(request, key);
+
+        placed.push({ orderCode: order.orderCode, sellerName: group.sellerName });
+        // Removed only once the server confirms this seller's order. Clearing
+        // first would lose the basket on a failed request and leave nothing to
+        // retry with, and a later seller failing must not lose this one's items
+        // from the order history or double-order them on a retry.
+        for (const line of group.lines) removeFromCart(line.offerId);
+      }
+
+      setPlacedOrders(placed);
+      /**
+       * The orders exist either way; paying is a separate step.
        *
        * Placing and paying are deliberately not one action. If they were, a
-       * customer who abandoned the payment window would lose an order the
-       * server had already priced and stored — and would have to fill the
-       * whole form again to try paying a second time.
+       * customer who abandoned the payment window would lose orders the server
+       * had already priced and stored.
        */
-      await attemptPayment(order.orderCode);
+      await payOrders(placed);
     } catch (error) {
-      setLoadError(
-        isConnectionLost(error)
-          ? 'Your connection dropped before we heard back. Press Place order again — you will not get a second order.'
-          : error instanceof Error
-            ? error.message
-            : 'Could not place your order.',
-      );
+      const reason = isConnectionLost(error)
+        ? 'Your connection dropped before we heard back. Press Place order again — you will not get a second order.'
+        : error instanceof Error
+          ? error.message
+          : 'Could not place your order.';
+      if (placed.length === 0) {
+        setPlaceError(reason);
+      } else {
+        // Some sellers' orders went through. Say which, so nobody orders twice.
+        setPlaceError(
+          `${placed.length} of ${totals.groups.length} orders were placed (${placed
+            .map((order) => order.orderCode)
+            .join(', ')}). The order from ${failedSeller} could not be placed: ${reason} ` +
+            'Those items are still in your cart.',
+        );
+      }
     } finally {
       setIsPlacing(false);
     }
   };
 
   /**
-   * Tries to collect payment for an order that already exists.
+   * Tries to collect payment through Cashfree for orders that already exist,
+   * one at a time.
    *
-   * Every outcome leaves the order intact. Payments not being switched on yet —
-   * the client's merchant KYC is still in progress — is not an error the
-   * customer should see; it means we collect on delivery, which is what the
-   * page has always said.
+   * Every outcome leaves the orders intact. Payments not being switched on is
+   * not an error the customer should see; it means we collect on delivery,
+   * which is what the page has always said. Closing the window stops the rest:
+   * asking again for the next seller would feel like being chased. A redirect
+   * to Cashfree's own page stops it too, since the browser is leaving; the
+   * webhook records whatever happens there, and the rest are paid on delivery.
    */
-  const attemptPayment = async (orderCode: string) => {
+  const payOrders = async (orders: PlacedOrder[]) => {
     setIsPaying(true);
     try {
-      const intent = await startOrderPayment(orderCode);
-      const outcome = await payWithCashfree(intent);
-      // The browser is leaving for Cashfree's own page; the webhook records
-      // whatever happens there.
-      if (outcome === 'redirected') return;
+      for (const order of orders) {
+        let outcome: CheckoutOutcome;
+        try {
+          const intent = await startOrderPayment(order.orderCode);
+          outcome = await payWithCashfree(intent);
+        } catch {
+          // This happened before Cashfree took money — payments switched off,
+          // a dropped connection opening it — so this order stands unpaid and
+          // is collected on delivery. The next may still go through.
+          continue;
+        }
+        if (outcome === 'redirected') return;
 
-      // Even a closed popup is checked once: a buyer can pay by UPI and close
-      // the window before it says so.
-      setPaymentState(await confirmWithRetries(orderCode, outcome));
-    } catch {
-      // This happened before Cashfree took money — payments switched off, a
-      // dropped connection opening it — so the order stands unpaid and we
-      // collect on delivery.
-      setPaymentState('unpaid');
+        // Even a closed popup is checked once: a buyer can pay by UPI and
+        // close the window before it says so.
+        const state = await confirmWithRetries(order.orderCode, outcome);
+        setPayments((current) => ({ ...current, [order.orderCode]: state }));
+        if (outcome === 'closed') return;
+      }
     } finally {
       setIsPaying(false);
     }
@@ -213,28 +289,36 @@ export function CheckoutPage() {
    * never reported as "no payment taken". After a closed popup, Cashfree having
    * no successful payment (402) is the ordinary answer: nothing was taken.
    */
-  const confirmWithRetries = async (orderCode: string, outcome: CheckoutOutcome) => {
+  const confirmWithRetries = async (
+    orderCode: string,
+    outcome: CheckoutOutcome,
+  ): Promise<PaymentState> => {
     for (const delay of [0, ...CONFIRM_RETRY_DELAYS_MS]) {
       await wait(delay);
       try {
         const paid = await confirmOrderPayment({ orderCode });
-        return paid.paymentStatus === 'paid' ? ('paid' as const) : ('checking' as const);
+        return paid.paymentStatus === 'paid' ? 'paid' : 'checking';
       } catch (error) {
         if (outcome === 'closed' && error instanceof ApiError && error.status === 402) {
-          return 'unpaid' as const;
+          return 'unpaid';
         }
         // Tried again below; after the last try the webhook still records it.
       }
     }
-    return outcome === 'closed' ? ('unpaid' as const) : ('checking' as const);
+    return outcome === 'closed' ? 'unpaid' : 'checking';
   };
+
+  const paymentOf = (orderCode: string): PaymentState => payments[orderCode] ?? 'unpaid';
+  const allPaid =
+    placedOrders.length > 0 && placedOrders.every((order) => paymentOf(order.orderCode) === 'paid');
+  const anyChecking = placedOrders.some((order) => paymentOf(order.orderCode) === 'checking');
 
   const inputClass =
     'w-full px-4 py-2.5 rounded-xl border border-outline-variant text-sm bg-surface-container-lowest font-medium focus:outline-none focus:ring-2 focus:ring-primary-container';
 
   // Confirmation replaces the whole page — the cart is gone by this point, so
   // showing the form again would be misleading.
-  if (orderRef) {
+  if (placedOrders.length > 0) {
     return (
       <div className="bg-surface min-h-screen px-4 sm:px-6 lg:px-8 py-14">
         <div className="max-w-2xl mx-auto text-center" data-testid="order-confirmation">
@@ -243,10 +327,30 @@ export function CheckoutPage() {
             Order placed
           </h1>
           <p className="text-on-surface-variant text-sm mt-3 leading-relaxed">
-            Your order reference is{' '}
-            <strong className="text-on-surface font-mono">{orderRef}</strong>. Quote it when
-            contacting support about this delivery.
+            {placedOrders.length === 1
+              ? 'Your order reference is'
+              : `Your basket was split into ${placedOrders.length} orders, one per seller. Each is delivered separately. Quote its reference when contacting support.`}
           </p>
+          <ul className="mt-3 space-y-1.5 text-sm" data-testid="placed-orders">
+            {placedOrders.map((order) => (
+              <li key={order.orderCode} className="text-on-surface-variant">
+                <strong className="text-on-surface font-mono">{order.orderCode}</strong>
+                {placedOrders.length > 1 && <> · {order.sellerName}</>}
+                {placedOrders.length > 1 && (
+                  <>
+                    {' · '}
+                    {
+                      {
+                        paid: 'Paid',
+                        checking: 'Confirming payment',
+                        unpaid: 'Pay on delivery',
+                      }[paymentOf(order.orderCode)]
+                    }
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
 
           <Card padding="none" className="p-5 mt-6 text-left">
             <p className="text-xs font-bold text-on-surface">Delivering to</p>
@@ -261,6 +365,34 @@ export function CheckoutPage() {
             <p className="text-sm text-on-surface-variant mt-1">{slot}</p>
           </Card>
 
+          <ol
+            aria-label="What happens next"
+            data-testid="order-stages"
+            className="mx-auto mt-6 flex max-w-md items-center justify-between text-[11px] font-bold"
+          >
+            {ORDER_STAGES.map((stage, position) => (
+              <li
+                key={stage}
+                aria-current={position === 0 ? 'step' : undefined}
+                className={`flex flex-1 flex-col items-center gap-1 ${
+                  position === 0 ? 'text-emerald-700' : 'text-on-surface-variant'
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] ${
+                    position === 0
+                      ? 'bg-emerald-600 text-white'
+                      : 'border border-outline-variant bg-surface-container-lowest'
+                  }`}
+                >
+                  {position === 0 ? '✓' : position + 1}
+                </span>
+                {stage}
+              </li>
+            ))}
+          </ol>
+
           {/*
             Says what actually happened rather than always claiming nothing was
             taken. An order can now be paid or not, and telling a customer who
@@ -271,14 +403,14 @@ export function CheckoutPage() {
             <p role="status" className="text-xs font-bold text-on-surface-variant mt-6">
               Waiting for the payment to finish…
             </p>
-          ) : paymentState === 'paid' ? (
+          ) : allPaid ? (
             <p
               data-testid="order-paid"
               className="text-xs font-bold text-emerald-700 mt-6 leading-relaxed"
             >
               Payment received. We will call to confirm stock before dispatch.
             </p>
-          ) : paymentState === 'checking' ? (
+          ) : anyChecking ? (
             <p
               role="status"
               data-testid="order-payment-checking"
@@ -286,6 +418,14 @@ export function CheckoutPage() {
             >
               Your payment went through and we are confirming it. It will show as paid in your
               account within a few minutes — please do not pay again.
+            </p>
+          ) : placedOrders.some((order) => paymentOf(order.orderCode) === 'paid') ? (
+            <p
+              data-testid="order-part-paid"
+              className="text-xs text-on-surface-variant mt-6 leading-relaxed"
+            >
+              Payment received for the orders marked paid. For the rest, a member of the team will
+              call to confirm stock and collect payment before dispatch.
             </p>
           ) : (
             <p
@@ -349,8 +489,6 @@ export function CheckoutPage() {
     );
   }
 
-  const remainingForFreeDelivery = FREE_DELIVERY_THRESHOLD_PAISE - totals.subtotalPaise;
-
   return (
     <div className="bg-surface min-h-screen">
       <header className="px-4 sm:px-6 lg:px-8 py-8 border-b border-outline-variant">
@@ -367,73 +505,8 @@ export function CheckoutPage() {
         className="max-w-container-max mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 lg:grid-cols-3 gap-8"
       >
         <div className="lg:col-span-2 space-y-8">
-          <section aria-labelledby="items-heading">
-            <h2 id="items-heading" className="font-heading font-black text-lg text-on-surface">
-              Your items
-            </h2>
-
-            <ul className="mt-4 space-y-3" data-testid="checkout-items">
-              {cart.map(({ sku, quantity }) => {
-                // The priced line is what will be billed; the cart entry only
-                // supplies the controls' identity and the fallback name while
-                // the catalogue is still loading.
-                const line = totals.lines.find((entry) => entry.skuCode === sku.id);
-                const unitPricePaise = line?.unitPricePaise ?? sku.pricePaise;
-
-                return (
-                <li key={sku.id}>
-                  <Card padding="none" className="p-4 flex flex-wrap items-center gap-4">
-                    <div className="min-w-0 grow">
-                      <p className="font-bold text-sm text-on-surface">{sku.name}</p>
-                      <p className="text-xs text-on-surface-variant mt-0.5">
-                        {sku.brand} ·{' '}
-                        {line?.wasPricePaise !== undefined && (
-                          <s className="text-on-surface-variant/70">
-                            {formatINR(line.wasPricePaise)}
-                          </s>
-                        )}{' '}
-                        {formatINR(unitPricePaise)} per {sku.unit}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <label htmlFor={`qty-${sku.id}`} className="sr-only">
-                        Quantity for {sku.name}
-                      </label>
-                      <input
-                        id={`qty-${sku.id}`}
-                        type="number"
-                        min={1}
-                        value={quantity}
-                        onChange={(e) => setQuantity(sku.id, Number(e.target.value))}
-                        className="w-20 px-3 py-2 rounded-lg border border-outline-variant text-sm font-bold text-center bg-surface-container-lowest"
-                      />
-                      <span className="text-xs text-on-surface-variant">{sku.unit}</span>
-                    </div>
-
-                    <p className="font-black text-sm text-on-surface w-24 text-right">
-                      {formatINR(unitPricePaise * quantity)}
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={() => removeFromCart(sku.id)}
-                      aria-label={`Remove ${sku.name}`}
-                      className="text-xs font-bold text-error hover:underline"
-                    >
-                      Remove
-                    </button>
-                  </Card>
-                </li>
-                );
-              })}
-            </ul>
-          </section>
-
           <section aria-labelledby="delivery-heading">
-            <h2 id="delivery-heading" className="font-heading font-black text-lg text-on-surface">
-              Delivery details
-            </h2>
+            <StepHeading id="delivery-heading" step={1} title="Delivery details" />
 
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
@@ -528,6 +601,144 @@ export function CheckoutPage() {
               </div>
             </div>
           </section>
+
+          <section aria-labelledby="items-heading">
+            <StepHeading id="items-heading" step={2} title="Review your items" />
+
+            {catalogue === null ? (
+              <p role="status" className="mt-4 text-sm text-on-surface-variant">
+                Loading current prices…
+              </p>
+            ) : (
+              <div className="mt-4 space-y-6" data-testid="checkout-items">
+                {totals.groups.length > 1 && (
+                  <p
+                    data-testid="split-note"
+                    className="text-xs text-on-surface-variant leading-relaxed bg-surface-container-low rounded-xl p-3"
+                  >
+                    These items come from {totals.groups.length} sellers. You check out once;
+                    each seller delivers their own items, so they can arrive on different days.
+                  </p>
+                )}
+
+                {totals.groups.map((group) => {
+                  const toFree = FREE_DELIVERY_THRESHOLD_PAISE - group.subtotalPaise;
+
+                  return (
+                    <div key={group.sellerKey} data-testid="seller-group">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <h3 className="font-bold text-sm text-on-surface">
+                          Sold by {group.sellerName}
+                        </h3>
+                        <p className="text-xs text-on-surface-variant">
+                          Delivery {group.deliveryPaise === 0 ? 'free' : formatINR(group.deliveryPaise)}
+                          {toFree > 0 && <> · add {formatINR(toFree)} for free delivery</>}
+                        </p>
+                      </div>
+
+                      <ul className="mt-2 space-y-3">
+                        {group.lines.map((line) => {
+                          const quantityId = `qty-${line.offerId}`;
+
+                          return (
+                            <li key={line.offerId}>
+                              <Card
+                                padding="none"
+                                className="p-4 flex flex-wrap items-center gap-4"
+                              >
+                                <div className="min-w-0 grow">
+                                  <p className="font-bold text-sm text-on-surface">{line.name}</p>
+                                  <p className="text-xs text-on-surface-variant mt-0.5">
+                                    {line.wasPricePaise !== undefined && (
+                                      <s className="text-on-surface-variant/70">
+                                        {formatINR(line.wasPricePaise)}
+                                      </s>
+                                    )}{' '}
+                                    {formatINR(line.unitPricePaise)} per {line.unit}
+                                  </p>
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                  <label htmlFor={quantityId} className="sr-only">
+                                    Quantity for {line.name}
+                                  </label>
+                                  <input
+                                    id={quantityId}
+                                    type="number"
+                                    min={1}
+                                    value={line.quantity}
+                                    onChange={(e) =>
+                                      setQuantity(line.offerId, Number(e.target.value))
+                                    }
+                                    className="w-20 px-3 py-2 rounded-lg border border-outline-variant text-sm font-bold text-center bg-surface-container-lowest"
+                                  />
+                                  <span className="text-xs text-on-surface-variant">
+                                    {line.unit}
+                                  </span>
+                                </div>
+
+                                <p className="font-black text-sm text-on-surface w-24 text-right">
+                                  {formatINR(line.subtotalPaise)}
+                                </p>
+
+                                <button
+                                  type="button"
+                                  onClick={() => removeFromCart(line.offerId)}
+                                  aria-label={`Remove ${line.name}`}
+                                  className="text-xs font-bold text-error hover:underline"
+                                >
+                                  Remove
+                                </button>
+                              </Card>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section aria-labelledby="payment-heading" data-testid="payment-methods">
+            <StepHeading id="payment-heading" step={3} title="Payment" />
+
+            {/* Choosing how to pay is not wired up yet. Only paying on delivery
+                is real, so it is the only choice that can be picked; the rest
+                say they are coming rather than pretending to work. */}
+            <fieldset className="mt-4 space-y-2">
+              <legend className="sr-only">Payment method</legend>
+              {PAYMENT_METHODS.map((method) => (
+                <label
+                  key={method.id}
+                  className={`flex items-center gap-3 rounded-xl border p-4 text-sm ${
+                    method.available
+                      ? 'border-primary bg-primary/5 cursor-pointer'
+                      : 'border-outline-variant bg-surface-container-low text-on-surface-variant cursor-not-allowed'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="payment-method"
+                    value={method.id}
+                    defaultChecked={method.available}
+                    disabled={!method.available}
+                    className="h-4 w-4"
+                  />
+                  <span className="grow">
+                    <span className="block font-bold text-on-surface">{method.label}</span>
+                    <span className="block text-xs text-on-surface-variant">{method.note}</span>
+                  </span>
+                  {!method.available && (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-amber-900">
+                      Coming soon
+                    </span>
+                  )}
+                </label>
+              ))}
+            </fieldset>
+          </section>
         </div>
 
         <aside className="lg:col-span-1">
@@ -560,10 +771,22 @@ export function CheckoutPage() {
               </div>
             </dl>
 
-            {remainingForFreeDelivery > 0 && (
-              <p className="text-xs text-on-surface-variant mt-3 leading-relaxed">
-                Add {formatINR(remainingForFreeDelivery)} more for free delivery.
-              </p>
+            {totals.groups.length > 1 && (
+              <div className="mt-4 border-t border-outline-variant pt-4" data-testid="order-split">
+                <p className="text-xs font-bold text-on-surface">
+                  {totals.groups.length} orders, one per seller
+                </p>
+                <ul className="mt-2 space-y-1.5 text-xs text-on-surface-variant">
+                  {totals.groups.map((group) => (
+                    <li key={group.sellerKey} className="flex justify-between gap-3">
+                      <span className="truncate">{group.sellerName}</span>
+                      <span className="font-bold text-on-surface">
+                        {formatINR(group.totalPaise)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
 
             {totals.warnings.length > 0 && (
@@ -578,13 +801,13 @@ export function CheckoutPage() {
               </ul>
             )}
 
-            {loadError && (
+            {(loadError || placeError) && (
               <p
                 role="alert"
                 data-testid="checkout-error"
                 className="mt-4 text-xs font-bold text-error bg-error-container/40 border border-error/30 rounded-xl p-3"
               >
-                {loadError}
+                {placeError || loadError}
               </p>
             )}
 

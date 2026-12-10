@@ -42,6 +42,7 @@ export default [
     index('features/home/routes/HomePage.tsx'),
 
     route('materials', 'features/materials/routes/MaterialsPage.tsx'),
+    route('materials/category/:categorySlug', 'features/materials/routes/MaterialCategoryPage.tsx'),
     route('materials/:productId', 'features/materials/routes/MaterialProductDetailPage.tsx'),
     route('checkout', 'features/materials/routes/CheckoutPage.tsx'),
 
