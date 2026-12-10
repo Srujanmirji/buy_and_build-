@@ -53,6 +53,17 @@ describe('Materials storefront', () => {
     expect(card).toHaveAttribute('href', '/materials/mat-101');
   });
 
+  it('prices the featured products with GST, as checkout will bill them', async () => {
+    await renderAt('/materials');
+    const featured = await screen.findByTestId('featured-products');
+    // ₹380 + 28%.
+    expect((await within(featured).findAllByText('₹486.40')).length).toBeGreaterThan(0);
+    expect(within(featured).queryByText('₹380')).toBeNull();
+    // The old promise, "GST shown per item", was not true of any card.
+    expect(screen.queryByText('GST shown per item')).toBeNull();
+    expect(screen.getByText('Prices include GST')).toBeInTheDocument();
+  });
+
   it('a brand tile opens the listing filtered to that brand', async () => {
     await renderAt('/materials');
 

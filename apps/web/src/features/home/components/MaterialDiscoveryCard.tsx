@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { addToCart, useCart } from '../../../shared/stores/cart.store';
 import { formatINR } from '@buybuild/utils/formatters';
+import { withGstPaise } from '../../../shared/lib/catalogue';
 import { isBuyable, type MaterialSKU } from '../../../shared/types/materials';
 import { MarketplaceImage } from './MarketplaceImage';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
@@ -26,11 +27,14 @@ export function MaterialDiscoveryCard({
         </h3>
         <p className="discovery-specification">{item.specification}</p>
         <p className="discovery-price">
-          {item.pricePaise === null ? 'Enquire for price' : formatINR(item.pricePaise)}
-          {item.pricePaise !== null && <small> /{item.unit}</small>}
-          {item.pricePaise !== null &&
-            item.mrpPaise !== null &&
-            item.mrpPaise > item.pricePaise && <del>{formatINR(item.mrpPaise)}</del>}
+          {item.pricePaise === null
+            ? 'Enquire for price'
+            : formatINR(withGstPaise(item.pricePaise, item.gstRateBp))}
+          {item.pricePaise !== null && <small> /{item.unit} incl. GST</small>}
+          {/* Set only when above the price with GST (toMaterialSKU). */}
+          {item.pricePaise !== null && item.mrpPaise !== null && (
+            <del>MRP {formatINR(item.mrpPaise)}</del>
+          )}
         </p>
         <button
           type="button"

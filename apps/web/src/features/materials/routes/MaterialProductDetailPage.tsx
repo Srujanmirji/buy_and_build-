@@ -10,7 +10,7 @@ import { fetchCataloguePage } from '../../../shared/api/orders.api';
 import { groupByProduct } from '../grouping';
 import { isBuyable } from '../../../shared/types/materials';
 import { addToCart } from '../../../shared/stores/cart.store';
-import { CATEGORY_SLUG, toMaterialSKU } from '../../../shared/lib/catalogue';
+import { CATEGORY_SLUG, toMaterialSKU, withGstPaise } from '../../../shared/lib/catalogue';
 import type { MaterialSKU } from '../../../shared/types/materials';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
@@ -134,9 +134,12 @@ export function MaterialProductDetailPage() {
         : [];
       const category = own[0] ? CATEGORY_SLUG[own[0].category] : undefined;
       // A related shelf that fails to load is a missing extra, not a broken page.
+      // The category page usually holds this product too. `own` already has
+      // every offer of it; counted again, one seller showed as two.
+      const ownIds = new Set(own.map((sku) => sku.id));
       const related = category
         ? await fetchCataloguePage({ pincode: place.pincode, category, limit: RELATED_COUNT + 1 })
-            .then((page) => page.items.map(toMaterialSKU))
+            .then((page) => page.items.map(toMaterialSKU).filter((sku) => !ownIds.has(sku.id)))
             .catch(() => [])
         : [];
       return [...own, ...related];
@@ -254,7 +257,9 @@ export function MaterialProductDetailPage() {
   // buyer something they are not ordering.
   const galleryImages = product.imageUrl ? [product.imageUrl] : [];
   const specifications = getSpecifications(product);
-  const totalPaise = product.pricePaise === null ? null : product.pricePaise * quantity;
+  // GST worked on the whole line, as the server bills it, not per unit.
+  const totalPaise =
+    product.pricePaise === null ? null : withGstPaise(product.pricePaise * quantity, product.gstRateBp);
 
   return (
     <div className="min-h-screen bg-surface pb-20 md:pb-0" data-testid="material-product-detail-page">
@@ -332,8 +337,10 @@ export function MaterialProductDetailPage() {
                       'Price on request'
                     ) : (
                       <>
-                        {formatINR(product.pricePaise)}
-                        <span className="ml-1 text-sm font-semibold text-on-surface-variant">/ {product.unit}</span>
+                        {formatINR(withGstPaise(product.pricePaise, product.gstRateBp))}
+                        <span className="ml-1 whitespace-nowrap text-sm font-semibold text-on-surface-variant">
+                          / {product.unit} incl. GST
+                        </span>
                       </>
                     )}
                   </p>
@@ -347,7 +354,7 @@ export function MaterialProductDetailPage() {
                   </div>
                 </div>
                 <p className="text-right text-xs font-bold text-on-surface-variant">
-                  Total
+                  {totalPaise === null ? 'Total' : 'Total incl. GST'}
                   <span className="mt-0.5 block font-heading text-xl font-black text-brand-ink">
                     {totalPaise === null ? 'On request' : formatINR(totalPaise)}
                   </span>
@@ -457,9 +464,9 @@ export function MaterialProductDetailPage() {
                             <p className="font-heading text-base font-black text-brand-ink">
                               {candidate.pricePaise === null
                                 ? '—'
-                                : formatINR(candidate.pricePaise)}
+                                : formatINR(withGstPaise(candidate.pricePaise, candidate.gstRateBp))}
                               <span className="ml-1 text-xs font-semibold text-on-surface-variant">
-                                / {candidate.unit}
+                                / {candidate.unit} incl. GST
                               </span>
                             </p>
                             <button
@@ -519,14 +526,15 @@ export function MaterialProductDetailPage() {
           <section className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6">
             <h2 className="font-heading text-xl font-extrabold text-brand-ink">Product Description</h2>
             <p className="mt-4 text-sm font-medium leading-7 text-on-surface-variant">
-              {product.name} is selected for dependable site performance, consistent quality and manufacturer-backed traceability. {product.specification}. Every order is fulfilled by a verified supplier with GST invoicing and batch-level authenticity checks.
+              {[product.name, product.specification.trim().replace(/\.+$/, '')].filter(Boolean).join(', ')}.
+              {/* Only when the list above is there to compare. */}
+              {sellersOfThis !== undefined && sellersOfThis.sellerCount > 1 &&
+                ' Compare the sellers above, each at its own price for your pincode.'}
             </p>
             <ul className="mt-5 space-y-3">
               {[
                 'Consistent quality and site performance',
-                'Manufacturer-sealed, traceable packaging',
                 'Suitable for professional construction use',
-                'Stored and dispatched through verified depots',
               ].map((benefit) => (
                 <li key={benefit} className="flex items-center gap-3 text-sm font-semibold text-on-surface">
                   <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary-fixed text-primary">
@@ -627,8 +635,10 @@ export function MaterialProductDetailPage() {
                       'Price on request'
                     ) : (
                       <>
-                        {formatINR(item.pricePaise)}
-                        <span className="ml-1 text-xs font-semibold text-on-surface-variant">/ {item.unit}</span>
+                        {formatINR(withGstPaise(item.pricePaise, item.gstRateBp))}
+                        <span className="ml-1 text-xs font-semibold text-on-surface-variant">
+                          / {item.unit} incl. GST
+                        </span>
                       </>
                     )}
                   </p>

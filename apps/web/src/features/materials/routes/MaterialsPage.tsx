@@ -6,7 +6,7 @@ import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { fetchCataloguePage, type CatalogueQuery, type CatalogueSort } from '../../../shared/api/orders.api';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
-import { CATEGORY_LABEL, toMaterialSKU } from '../../../shared/lib/catalogue';
+import { CATEGORY_LABEL, toMaterialSKU, withGstPaise } from '../../../shared/lib/catalogue';
 import { MATERIAL_CATEGORIES, categoryPath } from '../categories';
 import { groupByProduct } from '../grouping';
 import { groupCartBySeller } from '../pricing';
@@ -387,7 +387,7 @@ export function MaterialsPage() {
               )}
               {cartTotalPaise > 0 && (
                 <span className="text-emerald-200 border-l border-emerald-800 pl-2 font-bold">
-                  {formatINR(cartTotalPaise)}
+                  {formatINR(cartTotalPaise)} + GST
                 </span>
               )}
             </button>
@@ -799,8 +799,8 @@ export function MaterialsPage() {
                       </div>
 
                       <div className="space-y-3 pt-2 border-t border-slate-100">
-                        <div className="flex items-baseline justify-between">
-                          <div className="flex items-baseline gap-2">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                          <div className="flex flex-wrap items-baseline gap-x-2">
                             <span className="text-xl font-black font-heading text-slate-900">
                               {prod.pricePaise === null ? (
                                 'Price on request'
@@ -814,13 +814,16 @@ export function MaterialsPage() {
                                       from
                                     </span>
                                   )}
-                                  {formatINR(prod.pricePaise)}
+                                  {formatINR(withGstPaise(prod.pricePaise, prod.gstRateBp))}
+                                  <span className="ml-1 whitespace-nowrap text-xs font-bold text-slate-500">
+                                    incl. GST
+                                  </span>
                                 </>
                               )}
                             </span>
-                            {prod.pricePaise !== null && prod.mrpPaise && (
+                            {prod.pricePaise !== null && prod.mrpPaise !== null && (
                               <span className="text-xs text-slate-400 line-through font-semibold">
-                                {formatINR(prod.mrpPaise)}
+                                MRP {formatINR(prod.mrpPaise)}
                               </span>
                             )}
                           </div>
@@ -929,7 +932,7 @@ export function MaterialsPage() {
               </span>
               <span>View Cart</span>
             </div>
-            <span className="text-brand-gold text-base">{formatINR(cartTotalPaise)} →</span>
+            <span className="text-brand-gold text-base">{formatINR(cartTotalPaise)} + GST →</span>
           </button>
         </div>
       )}
@@ -1026,7 +1029,7 @@ export function MaterialsPage() {
                                   {item.sku.name}
                                 </h4>
                                 <p className="text-[11px] text-slate-500 font-semibold">
-                                  {formatINR(item.sku.pricePaise)} / {item.sku.unit}
+                                  {formatINR(item.sku.pricePaise)} / {item.sku.unit} + GST
                                 </p>
 
                                 <div className="flex items-center gap-2 pt-1">
@@ -1053,7 +1056,7 @@ export function MaterialsPage() {
                               </div>
                               <div className="text-right shrink-0">
                                 <span className="font-black text-xs text-slate-900 block">
-                                  {formatINR(item.sku.pricePaise * item.quantity)}
+                                  {formatINR(item.sku.pricePaise * item.quantity)} + GST
                                 </span>
                               </div>
                             </div>

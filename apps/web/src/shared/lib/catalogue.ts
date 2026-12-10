@@ -40,11 +40,31 @@ export const CATEGORY_SLUG = Object.fromEntries(
   Object.entries(CATEGORY_LABEL).map(([slug, label]) => [label, slug]),
 ) as Record<string, Sku['category']>;
 
+/**
+ * A price with its GST, rounded to the paisa as the server bills a line
+ * (orders.service.ts: Math.round(subtotal * rate / 10_000)). Applied to a
+ * line's subtotal it gives exactly what checkout charges for that line.
+ */
+export function withGstPaise(paise: number, gstRateBp: number): number {
+  return paise + Math.round((paise * gstRateBp) / 10_000);
+}
+
 export function toMaterialSKU(sku: Sku): MaterialSKU {
   // No offer, no price. Everything downstream branches on this rather than
   // guessing from a zero, which would render as "₹0" on a card.
   const isEnquiryOnly = sku.offerId === null;
-  const mrpPaise = sku.mrpPaise ?? sku.pricePaise;
+  const priceWithGst = sku.pricePaise === null ? null : withGstPaise(sku.pricePaise, sku.gstRateBp);
+  // An MRP includes GST, so it is compared with the price including GST.
+  // Against the bare price it advertised discounts nobody got: ₹475 cement is
+  // ₹608 with its 28%, and an MRP of ₹520 read as "9% off". With no MRP it
+  // used to fall back to the price itself, struck through beside itself.
+  // Rounded down, so the badge never claims more than the saving; under 1% is
+  // no discount, and its MRP is not struck through either.
+  const savingPercent =
+    sku.mrpPaise != null && priceWithGst !== null && sku.mrpPaise > priceWithGst
+      ? Math.floor(((sku.mrpPaise - priceWithGst) / sku.mrpPaise) * 100)
+      : 0;
+  const isDiscounted = savingPercent >= 1;
 
   return {
     id: sku.skuCode,
@@ -60,7 +80,8 @@ export function toMaterialSKU(sku: Sku): MaterialSKU {
     brand: sku.brandName,
     specification: sku.specification,
     pricePaise: sku.pricePaise,
-    mrpPaise,
+    mrpPaise: isDiscounted ? (sku.mrpPaise ?? null) : null,
+    gstRateBp: sku.gstRateBp,
     unit: sku.unit,
     // Nobody stocks what nobody sells, and a minimum of one is the honest
     // default for a quantity no seller has yet had an opinion about.
@@ -75,10 +96,7 @@ export function toMaterialSKU(sku: Sku): MaterialSKU {
     badge: sku.badge ?? undefined,
     // Derived, not stored: a saved percentage drifts the moment either price
     // changes, and then the badge advertises a discount nobody is getting.
-    discountPercent:
-      mrpPaise !== null && sku.pricePaise !== null && mrpPaise > sku.pricePaise
-        ? Math.round(((mrpPaise - sku.pricePaise) / mrpPaise) * 100)
-        : undefined,
+    discountPercent: isDiscounted ? savingPercent : undefined,
     isEnquiryOnly,
   };
 }

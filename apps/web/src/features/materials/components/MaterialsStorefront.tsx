@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { formatINR } from '@buybuild/utils/formatters';
+import { withGstPaise } from '../../../shared/lib/catalogue';
 import {
   MarketplaceIcon,
   type MarketplaceIconName,
@@ -277,7 +278,6 @@ export function FeaturedProducts({
             <Link
               key={item.id}
               to={`/materials/${item.id}`}
-              aria-label={item.name}
               className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white no-underline shadow-sm transition hover:shadow-md"
             >
               <div className="flex h-36 items-center justify-center bg-slate-100">
@@ -313,7 +313,8 @@ export function FeaturedProducts({
                       {item.sellerCount > 1 && (
                         <span className="mr-1 text-xs font-bold text-slate-500">from</span>
                       )}
-                      {formatINR(item.pricePaise)}
+                      {formatINR(withGstPaise(item.pricePaise, item.gstRateBp))}
+                      <span className="ml-1 whitespace-nowrap text-xs font-bold text-slate-500">incl. GST</span>
                     </>
                   )}
                 </span>
@@ -435,8 +436,8 @@ const REASONS: { icon: MarketplaceIconName; title: string; body: string }[] = [
   },
   {
     icon: 'file',
-    title: 'GST shown per item',
-    body: 'Each item is taxed at its own rate, and the total is the sum of what you see.',
+    title: 'Prices include GST',
+    body: 'Each item carries its own GST rate, and checkout lists the GST on your order.',
   },
   {
     icon: 'headset',

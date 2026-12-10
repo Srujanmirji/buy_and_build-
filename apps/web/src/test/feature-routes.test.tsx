@@ -119,9 +119,13 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     expect(
       screen.getByRole('heading', { name: 'Construction Materials Marketplace' }),
     ).toBeInTheDocument();
-    // The price shown is the server's, which is also the one checkout bills.
+    // The price shown is the server's with its GST, which is what checkout
+    // bills: ₹380 + 28% is ₹486.40. Its MRP of ₹420 is below that, so no discount.
     expect(await screen.findByText('UltraTech Super Cement (OPC 53 Grade)')).toBeInTheDocument();
-    expect(screen.getAllByText('₹380')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('₹486.40')[0]).toBeInTheDocument();
+    expect(screen.queryByText('₹380')).toBeNull();
+    expect(screen.queryByText(/% OFF/)).toBeNull();
+    expect(screen.queryByText('₹420')).toBeNull();
   });
 
   it('renders /properties and never ships a phone number to the public list', async () => {

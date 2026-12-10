@@ -32,9 +32,19 @@ export interface MaterialSKU {
    * Six hundred of the catalogue's products have no seller, so the shelf shows
    * them as an enquiry rather than hiding them. Nothing may invent a number to
    * fill this: a price on a card is what a customer expects to be charged.
+   *
+   * Before GST, as the catalogue and the cart hold it. Screens show it with
+   * GST (withGstPaise), which is what checkout bills; the cart drawer is the
+   * one place it appears without, marked "+ GST".
    */
   pricePaise: number | null;
+  /**
+   * Printed on the pack, so GST is already in it. Set only when it is above the
+   * price with GST: below that there is no discount, and nothing to strike out.
+   */
   mrpPaise: number | null;
+  /** The GST rate in basis points, as the server bills it. */
+  gstRateBp: number;
   unit: string;
   inStock: boolean;
   minOrderQty: number;

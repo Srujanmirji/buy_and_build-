@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { MaterialProductDetailPage } from '../routes/MaterialProductDetailPage';
@@ -47,7 +47,88 @@ describe('Product detail page', () => {
 
     // The name appears in the heading and the breadcrumb.
     expect((await screen.findAllByText('UltraTech Cement')).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/₹475/)[0]).toBeInTheDocument();
+    // With its 28% GST, as checkout adds it: ₹475 is ₹608.
+    expect(screen.getAllByText(/₹608/)[0]).toBeInTheDocument();
+    expect(screen.queryByText(/₹475/)).toBeNull();
+  });
+
+  it('prices with GST, and claims no discount an MRP below that price does not give', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      { ...sku('mat-101', 'UltraTech Cement', 47500), mrpPaise: 52000 },
+    ] as never);
+
+    renderAt('mat-101');
+
+    // The main price, and the same seller's row in the list below it.
+    expect((await screen.findAllByText('₹608')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/incl\. GST/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/% off/i)).toBeNull();
+    expect(screen.queryByText(/MRP/)).toBeNull();
+    // The minimum order of 5, with GST worked on the line as the server does.
+    expect(await screen.findByText('₹3,040')).toBeInTheDocument();
+  });
+
+  it('shows the discount when the MRP is above the price with GST', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      { ...sku('mat-101', 'UltraTech Cement', 30000), mrpPaise: 40000, gstRateBp: 1800 },
+    ] as never);
+
+    renderAt('mat-101');
+
+    expect((await screen.findAllByText('₹354')).length).toBeGreaterThan(0);
+    expect(screen.getByText('MRP ₹400')).toBeInTheDocument();
+    expect(screen.getByText('11% off')).toBeInTheDocument();
+  });
+
+  it('works GST out on the whole line for the Total, as the server bills it', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([sku('mat-101', 'UltraTech Cement', 10001)] as never);
+
+    renderAt('mat-101');
+
+    // 5 × ₹100.01 is ₹500.05, plus 28% of it is ₹640.06. GST per bag, times
+    // five, would be ₹640.05.
+    expect(await screen.findByText('₹640.06')).toBeInTheDocument();
+  });
+
+  it('prices related products with GST too', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      sku('mat-101', 'UltraTech Cement', 47500),
+      sku('mat-102', 'ACC Cement', 40000),
+    ] as never);
+
+    renderAt('mat-101');
+
+    const related = (await screen.findByRole('heading', { name: /you may also need/i })).closest('section');
+    // ₹400 + 28%.
+    expect(await within(related as HTMLElement).findByText('₹512')).toBeInTheDocument();
+    expect(within(related as HTMLElement).queryByText('₹400')).toBeNull();
+  });
+
+  it('asks nobody to compare sellers when there is only one', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([sku('mat-101', 'UltraTech Cement', 47500)] as never);
+
+    renderAt('mat-101');
+
+    const description = (await screen.findByRole('heading', { name: 'Product Description' }))
+      .nextElementSibling;
+    expect(description?.textContent).toBe('UltraTech Cement, 50kg bag.');
+    // The category fetch returns this product again; it is still one seller.
+    expect(screen.queryByText(/sellers deliver this to you/)).toBeNull();
+  });
+
+  it('makes no promises about suppliers, invoices or packaging that nothing checks', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([sku('mat-101', 'UltraTech Cement', 47500)] as never);
+
+    renderAt('mat-101');
+
+    await screen.findByText('Product Description');
+    expect(screen.queryByText(/batch-level|authenticity|traceab|verified (supplier|depot)|GST invoic/i)).toBeNull();
   });
 
   it('waits for the catalogue instead of bouncing straight back to the list', async () => {

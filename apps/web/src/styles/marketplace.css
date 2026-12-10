@@ -593,6 +593,10 @@
   font-weight: 400;
   color: var(--marketplace-muted);
 }
+.discovery-price small,
+.discovery-price del {
+  white-space: nowrap;
+}
 .discovery-price del {
   margin-left: 0.5rem;
 }
