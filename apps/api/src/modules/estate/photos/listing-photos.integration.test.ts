@@ -289,3 +289,60 @@ test('a photo with no copies yet is served whole when a width is asked for', asy
   assert.equal(served.contentType, 'image/jpeg');
   assert.equal(served.isSized, false);
 });
+
+/** Marks the listing reviewed, as approving it in the moderation queue does. */
+async function approve(pg: PGlite, listingId: string) {
+  await pg.query(`update estate.listings set reviewed_at = now() where id = $1`, [listingId]);
+}
+
+async function reviewedAt(pg: PGlite, listingId: string) {
+  return (await pg.query<{ reviewed_at: Date | null }>(
+    `select reviewed_at from estate.listings where id = $1`,
+    [listingId],
+  )).rows[0]!.reviewed_at;
+}
+
+test('a photo added after review puts the listing back in the review queue', async () => {
+  // A reviewer approved the photos they saw. One added afterwards has not been
+  // looked at, so the listing goes back in the queue, as an edit to its text does.
+  const { pg, photos, repository, listing, owner } = await setup();
+  await approve(pg, listing.id);
+  assert.equal(await repository.findAwaitingReview(listing.id), null);
+
+  await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
+
+  assert.equal(await reviewedAt(pg, listing.id), null);
+  assert.notEqual(await repository.findAwaitingReview(listing.id), null);
+});
+
+test('a video or voice-over finished after review puts the listing back in the queue', async () => {
+  for (const kind of ['video', 'voice_over'] as const) {
+    const { pg, repository, listing } = await setup();
+    await approve(pg, listing.id);
+
+    const upload = await repository.startVideo(
+      listing.id,
+      { storageKey: `uploads/${kind}.part`, contentType: kind === 'video' ? 'video/mp4' : 'audio/mpeg', sizeBytes: 1_000 },
+      kind,
+    );
+    // Half an upload shows nothing to buyers, so nothing new needs reviewing yet.
+    assert.notEqual(await reviewedAt(pg, listing.id), null, kind);
+
+    await repository.finishVideo(upload.id, listing.id, `listings/${kind}.bin`, `/media/${kind}`, kind);
+
+    assert.equal(await reviewedAt(pg, listing.id), null, kind);
+    assert.notEqual(await repository.findAwaitingReview(listing.id), null, kind);
+  }
+});
+
+test('choosing a cover or removing a photo shows nothing new, so review stands', async () => {
+  const { pg, photos, listing, owner } = await setup();
+  const first = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
+  const second = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
+  await approve(pg, listing.id);
+
+  await photos.makeCover(listing.id, second.id, owner);
+  await photos.remove(listing.id, first.id, owner);
+
+  assert.notEqual(await reviewedAt(pg, listing.id), null);
+});
