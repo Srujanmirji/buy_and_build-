@@ -891,6 +891,32 @@ export class EstateRepository {
     return row ?? null;
   }
 
+  /**
+   * Photos, finished videos and voice-overs for a page of listings in one query, so the
+   * review queue never asks once per listing. Same order as `listPhotos`.
+   */
+  async listMediaFor(listingIds: string[]) {
+    if (listingIds.length === 0) return [];
+    return this.database
+      .select({
+        listingId: listingMedia.listingId,
+        id: listingMedia.id,
+        kind: listingMedia.kind,
+        url: listingMedia.url,
+        isCover: listingMedia.isCover,
+        contentType: listingMedia.contentType,
+      })
+      .from(listingMedia)
+      .where(
+        and(
+          inArray(listingMedia.listingId, listingIds),
+          inArray(listingMedia.kind, ['photo', 'video', 'voice_over']),
+          sql`${listingMedia.url} <> ''`,
+        ),
+      )
+      .orderBy(desc(listingMedia.isCover), asc(listingMedia.sortOrder), asc(listingMedia.createdAt));
+  }
+
   async removeVideos(listingId: string, kind: StreamedMediaKind = 'video') {
     const removed = await this.database
       .delete(listingMedia)
@@ -1130,7 +1156,7 @@ export class EstateRepository {
    */
   async listAwaitingReview(limit = 100) {
     return this.database
-      .select(SELECT_LISTING)
+      .select({ ...SELECT_LISTING, description: listings.description })
       .from(listings)
       .where(and(eq(listings.status, 'published'), isNull(listings.reviewedAt)))
       .orderBy(asc(listings.createdAt))
