@@ -72,7 +72,6 @@ const finished = {
 
 async function readyToSubmit(service: AgentApplicationsService, userId: string) {
   await service.startDraft({ agentType: 'independent_agent' }, userId);
-  await service.saveDocument(userId, 'aadhaar', PDF, 'application/pdf', 'aadhaar.pdf');
   await service.saveDocument(userId, 'pan', PDF, 'application/pdf', 'pan.pdf');
 }
 
@@ -107,13 +106,48 @@ test('the invented numbers the old wizard filled in are refused', async () => {
   );
 });
 
-test('an application cannot be submitted without its Aadhaar and PAN scans', async () => {
+test('an application cannot be submitted without its PAN scan', async () => {
   const { service, user } = await setup();
   const applicant = await user();
   await service.startDraft({ agentType: 'independent_agent' }, applicant);
-  await service.saveDocument(applicant, 'aadhaar', PDF, 'application/pdf', 'aadhaar.pdf');
+  await service.saveDocument(applicant, 'address_proof', PDF, 'application/pdf', 'bill.pdf');
 
-  await assert.rejects(service.submit(finished, applicant), { code: 'DOCUMENTS_REQUIRED' });
+  await assert.rejects(service.submit(finished, applicant), {
+    code: 'DOCUMENTS_REQUIRED',
+    message: 'Upload your PAN card.',
+  });
+});
+
+test('an Aadhaar card image is refused and nothing is stored', async () => {
+  // Collecting a copy of the card breaks PRD.md:63 and the Aadhaar Act; the
+  // last four digits of the number are all the application keeps.
+  const { pg, service, user } = await setup();
+  const applicant = await user();
+  await service.startDraft({ agentType: 'independent_agent' }, applicant);
+
+  await assert.rejects(
+    service.saveDocument(applicant, 'aadhaar', PDF, 'application/pdf', 'aadhaar.pdf'),
+    { code: 'DOCUMENT_KIND_UNKNOWN' },
+  );
+  const { rows } = await pg.query(`select id from identity.agent_application_documents`);
+  assert.equal(rows.length, 0);
+});
+
+test('a draft that already holds an old Aadhaar scan can still be submitted', async () => {
+  // Scans sent before this change stay until the purge; they must not trap
+  // an applicant whose draft predates it.
+  const { pg, service, user } = await setup();
+  const applicant = await user();
+  await readyToSubmit(service, applicant);
+  await pg.query(
+    `insert into identity.agent_application_documents
+       (application_id, kind, storage_key, content_type, size_bytes, original_name)
+     select id, 'aadhaar', 'kyc/old.pdf', 'application/pdf', 8, 'aadhaar.pdf'
+       from identity.agent_applications`,
+  );
+
+  const submitted = await service.submit(finished, applicant);
+  assert.equal(submitted.status, 'submitted');
 });
 
 test('the applicant cannot set their own status', async () => {

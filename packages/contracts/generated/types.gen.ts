@@ -5890,7 +5890,10 @@ export type UploadApplicationDocumentData = {
      */
     body: Blob | File;
     path: {
-        kind: 'aadhaar' | 'pan' | 'address_proof' | 'gst_certificate' | 'business_proof' | 'bank_proof';
+        /**
+         * No Aadhaar card image; the number's last four digits are all that is kept.
+         */
+        kind: 'pan' | 'address_proof' | 'gst_certificate' | 'business_proof' | 'bank_proof';
     };
     query?: {
         /**
@@ -6202,7 +6205,10 @@ export type UploadAgentApplicationDocumentData = {
      */
     body: Blob | File;
     path: {
-        kind: 'aadhaar' | 'pan' | 'address_proof';
+        /**
+         * No Aadhaar card image; the number's last four digits are all that is kept.
+         */
+        kind: 'pan' | 'address_proof';
     };
     query?: {
         /**

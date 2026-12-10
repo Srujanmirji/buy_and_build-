@@ -352,7 +352,7 @@ export function SellerOnboardingLanding({
           <p>
             {isMaterialsSelected
               ? 'Selling Materials requires full business verification (GSTIN, Business PAN, & Bank Details). Service listings require personal identity verification and review approval.'
-              : 'Service listings require personal identity verification (Aadhaar & PAN). Submitting verification documents enables review but does not guarantee automatic approval.'}
+              : 'Service listings require personal identity verification (Aadhaar number & PAN card). Submitting verification documents enables review but does not guarantee automatic approval.'}
           </p>
         </div>
 
@@ -389,7 +389,7 @@ export function SellerOnboardingLanding({
               {
                 step: '2',
                 title: 'Complete Verification',
-                desc: 'Upload personal KYC (Aadhaar/PAN) or full business documents based on selected selling paths.',
+                desc: 'Upload your PAN card or full business documents based on selected selling paths.',
               },
               {
                 step: '3',

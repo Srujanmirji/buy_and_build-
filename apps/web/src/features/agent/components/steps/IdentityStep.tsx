@@ -8,13 +8,14 @@ import { aadhaarError, formatAadhaar, panError, type OnboardingForm } from '../.
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import { TextField } from './TextField';
 
+// No Aadhaar card image: the number's last four digits are all we keep, and
+// a copy of the card is not ours to hold (PRD.md:63, the Aadhaar Act).
 const DOCUMENT_KINDS = [
-  { kind: 'aadhaar', label: 'Aadhaar card (front and back)' },
   { kind: 'pan', label: 'PAN card' },
   { kind: 'address_proof', label: 'Address proof (optional)' },
 ];
 
-const REQUIRED_KINDS = ['aadhaar', 'pan'];
+const REQUIRED_KINDS = ['pan'];
 
 interface IdentityStepProps {
   form: OnboardingForm;
@@ -24,7 +25,7 @@ interface IdentityStepProps {
 }
 
 /**
- * Aadhaar, PAN, and a scan of each.
+ * The Aadhaar and PAN numbers, and a scan of the PAN card.
  *
  * This step used to show read-only fields with `•••• •••• 4821` already in
  * them — nobody could enter their own number — and upload boxes that reported
@@ -60,8 +61,8 @@ export function IdentityStep({ form, onChange, onNext, onBack }: IdentityStepPro
         </Badge>
         <h2 className="font-heading font-black text-2xl text-slate-900">Identity (KYC)</h2>
         <p className="text-xs text-slate-600 font-medium mt-1">
-          We keep only the last 4 digits of your Aadhaar. Your scans can be opened by our
-          verification team and nobody else.
+          We keep only the last 4 digits of your Aadhaar and never ask for a copy of the card.
+          Your scans can be opened by our verification team and nobody else.
         </p>
       </div>
 
@@ -94,8 +95,7 @@ export function IdentityStep({ form, onChange, onNext, onBack }: IdentityStepPro
       {hasTried && missingDocuments.length > 0 && (
         <p role="alert" className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl">
           <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" /> Upload
-          your {missingDocuments.map((kind) => (kind === 'pan' ? 'PAN card' : 'Aadhaar card')).join(' and ')}{' '}
-          to continue.
+          your PAN card to continue.
         </p>
       )}
 

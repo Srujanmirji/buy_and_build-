@@ -142,9 +142,11 @@ export class SellerService {
    * The list is here rather than only in the database CHECK because a kind the
    * server does not recognise should be a 400 with a readable message, not a
    * constraint violation surfacing as a 500.
+   *
+   * No Aadhaar card image, for the reason in AGENT_DOCUMENT_KINDS; scans sent
+   * before this stay readable to reviewers until they are purged.
    */
   static readonly DOCUMENT_KINDS = new Map([
-    ['aadhaar', 'Aadhaar card'],
     ['pan', 'PAN card'],
     ['address_proof', 'Address proof'],
     ['gst_certificate', 'GST registration certificate'],

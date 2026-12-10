@@ -2656,9 +2656,10 @@ paths:
         - name: kind
           in: path
           required: true
+          description: No Aadhaar card image; the number's last four digits are all that is kept.
           schema:
             type: string
-            enum: [aadhaar, pan, address_proof, gst_certificate, business_proof, bank_proof]
+            enum: [pan, address_proof, gst_certificate, business_proof, bank_proof]
         - name: name
           in: query
           required: false
@@ -2956,9 +2957,10 @@ paths:
         - name: kind
           in: path
           required: true
+          description: No Aadhaar card image; the number's last four digits are all that is kept.
           schema:
             type: string
-            enum: [aadhaar, pan, address_proof]
+            enum: [pan, address_proof]
         - name: name
           in: query
           required: false

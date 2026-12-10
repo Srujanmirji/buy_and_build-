@@ -42,14 +42,18 @@ const AGENT_TYPES = new Set<string>([
   'builder_representative',
 ]);
 
+/**
+ * No Aadhaar card image: collecting one breaks PRD.md:63, DECISIONS.md:632
+ * and the Aadhaar Act. The application keeps the number's last four digits.
+ * Scans sent before this stay readable to reviewers until they are purged.
+ */
 export const AGENT_DOCUMENT_KINDS = new Map([
-  ['aadhaar', 'Aadhaar card'],
   ['pan', 'PAN card'],
   ['address_proof', 'Address proof'],
 ]);
 
-/** Both are needed before anybody can check the numbers against them. */
-const REQUIRED_DOCUMENTS = ['aadhaar', 'pan'];
+/** Needed before anybody can check the PAN number against it. */
+const REQUIRED_DOCUMENTS = ['pan'];
 
 /**
  * Nothing changes once it is sent: a submitted application is in the review

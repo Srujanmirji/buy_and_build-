@@ -187,8 +187,8 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
 
       <DocumentUpload
           api={SELLER_DOCUMENTS}
+        // No Aadhaar card image: the number's last four digits are all we keep.
         kinds={[
-          { kind: 'aadhaar', label: 'Aadhaar card copy' },
           { kind: 'pan', label: 'PAN card copy' },
           { kind: 'address_proof', label: 'Address proof' },
         ]}
