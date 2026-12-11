@@ -40,8 +40,9 @@ from it loses up to a day (RPO 24 h) unless point-in-time recovery is enabled
    rm /tmp/ids.txt
    ```
    It erases exactly what account deletion erases and prints one line per id.
-   It does not delete files; it prints the keys of identity documents it found
-   so you can check they are already gone from R2.
+   It does not delete files; it prints the keys of the files it found
+   (identity documents and service request attachments) so you can check they
+   are already gone from R2.
 7. **Point the API at it.** Set the API service's `DATABASE_URL` to the new
    database (reference variable), redeploy, scale back up. The pre-deploy step
    applies any migration newer than the dump.

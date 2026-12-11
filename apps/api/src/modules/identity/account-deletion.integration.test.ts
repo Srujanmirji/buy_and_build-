@@ -4,26 +4,20 @@ import test from 'node:test';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { accountDeletionModules } from '../../account-deletion-modules.js';
 import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
-import { eraseBlocksAccount } from '../blocks/account-erasure.js';
-import { eraseEstateAccount } from '../estate/account-erasure.js';
 import { EstateRepository } from '../estate/listings/listings.repository.js';
 import { EstateService } from '../estate/listings/listings.service.js';
-import { eraseNotificationsAccount } from '../notifications/account-erasure.js';
 import { NotificationsRepository } from '../notifications/notifications.repository.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { countOpenOrders } from '../orders/account-erasure.js';
 import { unpaidSellerBalancePaise } from '../payouts/account-erasure.js';
-import { unpaidAgentRupees } from '../referral/account-erasure.js';
-import { eraseRevealsAccount } from '../reveals/account-erasure.js';
 import { RevealsRepository } from '../reveals/reveals.repository.js';
 import { RevealsService } from '../reveals/reveals.service.js';
-import { eraseSupportAccount } from '../support/account-erasure.js';
-import { eraseTradesAccount } from '../trades/account-erasure.js';
 import { TradesRepository } from '../trades/trades.repository.js';
 import { TradesService } from '../trades/trades.service.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
@@ -39,7 +33,16 @@ const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../..
 
 const track = closeAfterEach();
 
-async function setup(overrides: Partial<AccountDeletionModules> = {}) {
+/**
+ * The modules are the API's own list (account-deletion-modules.ts), so a new
+ * eraser is tested here without anyone remembering to add it. `overrides`
+ * may be a function of that list, to add to it.
+ */
+async function setup(
+  overrides:
+    | Partial<AccountDeletionModules>
+    | ((modules: AccountDeletionModules) => Partial<AccountDeletionModules>) = {},
+) {
   const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
@@ -67,23 +70,19 @@ async function setup(overrides: Partial<AccountDeletionModules> = {}) {
   );
 
   const removed: string[] = [];
-  const deletion = new AccountDeletionService(identity, identityRepository, {
-    countOpenOrders: (userId, sellerId) => countOpenOrders(db as never, userId, sellerId),
-    unpaidSellerBalancePaise: (sellerId) => unpaidSellerBalancePaise(db as never, sellerId),
-    unpaidAgentRupees: (userId) => unpaidAgentRupees(db as never, userId),
-    erasers: [
-      (tx, account) => eraseRevealsAccount(tx, account.id, account.phone),
-      (tx, account) => eraseEstateAccount(tx, account.id),
-      (tx, account) => eraseTradesAccount(tx, account.id, new NotificationsService(new NotificationsRepository())),
-      (tx, account) => eraseNotificationsAccount(tx, account.id),
-      (tx, account) => eraseBlocksAccount(tx, account.id),
-      (tx, account) => eraseSupportAccount(tx, account.id),
-    ],
-    removeFile: async (key) => {
-      removed.push(key);
+  const modules = accountDeletionModules(
+    db as never,
+    {
+      removeFile: async (key) => {
+        removed.push(key);
+      },
+      onFileRemovalFailed: () => {},
     },
-    onFileRemovalFailed: () => {},
-    ...overrides,
+    new NotificationsService(new NotificationsRepository()),
+  );
+  const deletion = new AccountDeletionService(identity, identityRepository, {
+    ...modules,
+    ...(typeof overrides === 'function' ? overrides(modules) : overrides),
   });
 
   const post = async (ownerId: string) => {
@@ -194,7 +193,7 @@ test('a second call is harmless', async () => {
   // Retried with the same token: refused as signed out, nothing changed.
   await assert.rejects(deletion.deleteAccount(buyer.token, { accessToken: BUYER }), /expired|sign in/i);
   // Run again underneath, as a racing request would: nothing left to erase.
-  assert.equal(await identityRepository.eraseAccount(buyer.id, async () => {}), null);
+  assert.equal(await identityRepository.eraseAccount(buyer.id, async () => []), null);
 
   assert.deepEqual((await pg.query('select * from identity.users')).rows, before.rows);
 });
@@ -268,4 +267,73 @@ test('after a restore, re-erasing needs no code and erases the same things', asy
   const sessionRows = await pg.query('select 1 from identity.sessions where user_id = $1', [buyer.id]);
   assert.equal(sessionRows.rows.length, 0);
   assert.equal(await deletion.eraseRestored(buyer.id), false);
+});
+
+/** A service request with two attached files, as the upload route stores them. */
+async function requestWithFiles(pg: PGlite, customerId: string) {
+  const { rows } = await pg.query<{ id: string }>(
+    `insert into trades.service_requests (customer_id, service_id, brief, pincode, address)
+     values ($1, 'plumbers', 'Fix a leaking tap', '580021', 'House 12, Vidyanagar') returning id`,
+    [customerId],
+  );
+  await pg.query(
+    `insert into trades.service_attachments (request_id, storage_key, file_name) values
+       ($1, 'service_requests/tap.jpg', 'tap.jpg'), ($1, 'service_requests/bill.pdf', 'bill.pdf')`,
+    [rows[0]!.id],
+  );
+}
+
+test('a deleted customer’s service files are removed once the deletion has committed', async () => {
+  const { pg, signIn, deletion, removed } = await setup();
+  const buyer = await signIn(BUYER);
+  await requestWithFiles(pg, buyer.id);
+
+  await deletion.deleteAccount(buyer.token, { accessToken: BUYER });
+
+  assert.deepEqual([...removed].sort(), ['service_requests/bill.pdf', 'service_requests/tap.jpg']);
+  const left = await pg.query('select 1 from trades.service_attachments');
+  assert.equal(left.rows.length, 0);
+});
+
+test('if a later part of the deletion fails, nothing is erased and no file is removed', async () => {
+  const { pg, signIn, deletion, removed } = await setup((modules) => ({
+    erasers: [
+      ...modules.erasers,
+      async () => {
+        throw new Error('the last module failed');
+      },
+    ],
+  }));
+  const buyer = await signIn(BUYER);
+  await requestWithFiles(pg, buyer.id);
+
+  await assert.rejects(
+    deletion.deleteAccount(buyer.token, { accessToken: BUYER }),
+    /the last module failed/,
+  );
+
+  assert.deepEqual(removed, [], 'a file is never removed for a deletion that rolled back');
+  const left = await pg.query('select 1 from trades.service_attachments');
+  assert.equal(left.rows.length, 2);
+});
+
+test('every module’s eraser runs, the catalogue’s included', async () => {
+  const { pg, signIn, deletion } = await setup();
+  const buyer = await signIn(BUYER);
+  await pg.query(
+    `insert into catalogue.brands (slug, name) values ('acme', 'Acme') on conflict do nothing`,
+  );
+  const { rows } = await pg.query<{ id: string }>(
+    `insert into catalogue.skus (sku_code, name, brand, category, unit)
+     values ('CEM-1', 'OPC 53', 'acme', 'cement', 'bag') returning id`,
+  );
+  await pg.query(
+    `insert into catalogue.product_reports (sku_id, reporter_user_id, reason) values ($1, $2, 'wrong_info')`,
+    [rows[0]!.id, buyer.id],
+  );
+
+  await deletion.deleteAccount(buyer.token, { accessToken: BUYER });
+
+  const reports = await pg.query('select 1 from catalogue.product_reports');
+  assert.equal(reports.rows.length, 0);
 });

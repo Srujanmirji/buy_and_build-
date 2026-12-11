@@ -1,13 +1,22 @@
-import { and, eq, inArray, notInArray, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, notInArray, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Executor } from '../notifications/notifications.repository.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
+import {
+  jobMeetings,
+  jobMessages,
+  providerEnquiries,
+} from './professionals/professionals.schema.js';
 import { providerInterests, providerReports, providers } from './trades.schema.js';
 import {
   requestRecipients,
+  serviceAttachments,
+  serviceEvents,
   serviceJobs,
+  serviceMessages,
   serviceQuotes,
   serviceRequests,
+  serviceReviews,
   serviceSlots,
 } from './work/services.schema.js';
 
@@ -119,6 +128,81 @@ async function closeCustomerWork(tx: Executor, userId: string): Promise<string[]
 }
 
 /**
+ * Erases what the person wrote or sent in services, on both sides, and
+ * returns the storage keys of their attached files for removal after commit.
+ *
+ * As a customer: request briefs and addresses, job addresses and the
+ * consultation notes at the end of a job's scope (the `Mode:` line stays,
+ * rebooking and meetings match on it), review text (the star rating stays),
+ * and the reasons they gave for a cancellation or dispute. Whole threads go,
+ * the business's replies included, as do their jobs' messages and meeting
+ * links. As a business: the threads, job messages, meeting links and proposed
+ * scope changes of their businesses.
+ */
+async function eraseServicesData(
+  tx: Executor,
+  userId: string,
+  phone: string,
+  providerIds: string[],
+): Promise<string[]> {
+  const ownRequests = tx
+    .select({ id: serviceRequests.id })
+    .from(serviceRequests)
+    .where(eq(serviceRequests.customerId, userId));
+  const ofTheirBusinesses = (
+    column: typeof serviceJobs.providerId | typeof serviceMessages.providerId,
+  ) => (providerIds.length ? [inArray(column, providerIds)] : []);
+  const theirJobs = tx
+    .select({ id: serviceJobs.id })
+    .from(serviceJobs)
+    .where(or(eq(serviceJobs.customerId, userId), ...ofTheirBusinesses(serviceJobs.providerId)));
+  const ownJobs = tx
+    .select({ id: serviceJobs.id })
+    .from(serviceJobs)
+    .where(eq(serviceJobs.customerId, userId));
+
+  await tx
+    .update(serviceRequests)
+    .set({ brief: '', address: '' })
+    .where(eq(serviceRequests.customerId, userId));
+  await tx
+    .update(serviceJobs)
+    .set({ address: '', scope: sql`regexp_replace(${serviceJobs.scope}, ${'\nNotes: .*$'}, '')` })
+    .where(eq(serviceJobs.customerId, userId));
+  await tx
+    .update(serviceJobs)
+    .set({ pendingScope: null })
+    .where(inArray(serviceJobs.id, theirJobs));
+  await tx.update(serviceEvents).set({ detail: '' }).where(eq(serviceEvents.actorId, userId));
+  await tx.update(serviceReviews).set({ body: '' }).where(inArray(serviceReviews.jobId, ownJobs));
+
+  await tx
+    .delete(serviceMessages)
+    .where(
+      or(
+        eq(serviceMessages.senderId, userId),
+        inArray(serviceMessages.requestId, ownRequests),
+        ...ofTheirBusinesses(serviceMessages.providerId),
+      ),
+    );
+  await tx
+    .delete(jobMessages)
+    .where(or(eq(jobMessages.senderId, userId), inArray(jobMessages.jobId, theirJobs)));
+  await tx.delete(jobMeetings).where(inArray(jobMeetings.jobId, theirJobs));
+
+  // Enquiry phones are stored without +91 (professionals.service.ts).
+  await tx
+    .delete(providerEnquiries)
+    .where(inArray(providerEnquiries.phone, [phone, phone.replace(/^\+91/, '')]));
+
+  const files = await tx
+    .delete(serviceAttachments)
+    .where(inArray(serviceAttachments.requestId, ownRequests))
+    .returning({ key: serviceAttachments.storageKey });
+  return files.map((file) => file.key);
+}
+
+/**
  * Trades' part of deleting an account, run inside identity's transaction.
  *
  * The "I'm interested" requests and the reports they sent go. Businesses they
@@ -127,17 +211,21 @@ async function closeCustomerWork(tx: Executor, userId: string): Promise<string[]
  * as a customer, their open requests are withdrawn and their jobs cancelled;
  * as a business, their quotes are withdrawn and their customers' jobs
  * cancelled. Finished jobs stay as the record of the work. Each person on the
- * other side is told once.
+ * other side is told once. What they wrote or sent is then erased (see
+ * eraseServicesData), and the storage keys of their attached files returned
+ * for identity to remove after commit.
  *
- * Safe to run twice: closed work is not closed again, and the notices carry
- * one dedupe key per erased person and recipient. After a backup restore the
- * script passes a notifier that sends nothing.
+ * Safe to run twice: closed work is not closed again, the notices carry one
+ * dedupe key per erased person and recipient, and a second run finds no files
+ * left to return. After a backup restore the script passes a notifier that
+ * sends nothing.
  */
 export async function eraseTradesAccount(
   tx: Executor,
   userId: string,
+  phone: string,
   notifier: ErasureNotifier,
-): Promise<void> {
+): Promise<string[]> {
   await tx.delete(providerInterests).where(eq(providerInterests.userId, userId));
   await tx.delete(providerReports).where(eq(providerReports.reporterUserId, userId));
 
@@ -177,4 +265,11 @@ export async function eraseTradesAccount(
       dedupeKey: `account-erased:${userId}:${recipient}`,
     });
   }
+
+  return eraseServicesData(
+    tx,
+    userId,
+    phone,
+    owned.map((p) => p.id),
+  );
 }

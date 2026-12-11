@@ -33,6 +33,14 @@ async function setup() {
         ('+919800009101'),('+919800009102'),('+919800009103'),('+919800009104') returning id`,
     )
   ).rows.map((r) => r.id) as [string, string, string, string];
+  const phones = new Map([
+    [customer, '+919800009101'],
+    [owner, '+919800009102'],
+    [other, '+919800009103'],
+    [otherOwner, '+919800009104'],
+  ]);
+  /** The number the account had, as identity passes it to the erasers. */
+  const phone = (userId: string) => phones.get(userId)!;
   const addProvider = async (code: string, userId: string) =>
     (
       await pg.query<{ id: string }>(
@@ -119,6 +127,7 @@ async function setup() {
   return {
     pg,
     db,
+    phone,
     notifier,
     service,
     customer,
@@ -152,7 +161,7 @@ test('an erased customer: open request and offered quote are withdrawn, unfinish
   await x.setJob(started.job, 'in_progress');
   await x.setJob(done.job, 'completed');
 
-  await eraseTradesAccount(x.db as never, x.customer, x.notifier);
+  await eraseTradesAccount(x.db as never, x.customer, x.phone(x.customer), x.notifier);
 
   assert.equal(await x.row('service_requests', request.id), 'withdrawn');
   assert.equal(await x.row('service_quotes', quote.id), 'withdrawn');
@@ -188,7 +197,7 @@ test('a job with no slot is cancelled without touching any slot count', async ()
   const job = await x.service.acceptQuote(x.customer, quote.id, crypto.randomUUID());
   const booked = await x.book(x.other);
 
-  await eraseTradesAccount(x.db as never, x.customer, x.notifier);
+  await eraseTradesAccount(x.db as never, x.customer, x.phone(x.customer), x.notifier);
 
   assert.equal(await x.row('service_jobs', job.id), 'cancelled');
   assert.equal(
@@ -217,7 +226,7 @@ test('an erased provider: their customers’ jobs are cancelled, their quotes wi
   const accepted = await x.quote(x.owner, agreed.id, x.provider);
   const hired = await x.service.acceptQuote(x.customer, accepted.id, crypto.randomUUID());
 
-  await eraseTradesAccount(x.db as never, x.owner, x.notifier);
+  await eraseTradesAccount(x.db as never, x.owner, x.phone(x.owner), x.notifier);
 
   assert.equal(await x.row('service_jobs', hired.id), 'cancelled');
   assert.equal(await x.row('providers', x.provider), 'archived', 'the business comes down');
@@ -249,9 +258,9 @@ test('running it twice changes nothing more', async () => {
   await x.quote(x.owner, request.id, x.provider);
   const booked = await x.book(x.customer);
 
-  await eraseTradesAccount(x.db as never, x.customer, x.notifier);
+  await eraseTradesAccount(x.db as never, x.customer, x.phone(x.customer), x.notifier);
   const notices = await x.notificationCount();
-  await eraseTradesAccount(x.db as never, x.customer, x.notifier);
+  await eraseTradesAccount(x.db as never, x.customer, x.phone(x.customer), x.notifier);
 
   assert.equal(await x.notificationCount(), notices);
   assert.equal(await x.reserved(booked.slot), 0);
@@ -264,7 +273,9 @@ test('the post-restore script’s silent notifier closes the same work and notif
   const booked = await x.book(x.customer);
   const notices = await x.notificationCount();
 
-  await eraseTradesAccount(x.db as never, x.customer, { record: async () => null });
+  await eraseTradesAccount(x.db as never, x.customer, x.phone(x.customer), {
+    record: async () => null,
+  });
 
   assert.equal(await x.row('service_requests', request.id), 'withdrawn');
   assert.equal(await x.row('service_jobs', booked.job), 'cancelled');
@@ -280,7 +291,7 @@ test('the erased person is never notified about their own work', async () => {
     own.job,
   ]);
 
-  await eraseTradesAccount(x.db as never, x.owner, x.notifier);
+  await eraseTradesAccount(x.db as never, x.owner, x.phone(x.owner), x.notifier);
 
   assert.equal(await x.row('service_jobs', own.job), 'cancelled');
   assert.equal(await x.reserved(own.slot), 0, 'released once, not once per side');
@@ -292,13 +303,13 @@ test('if closed work comes back, say from a backup, erasing again still tells ea
   const request = await x.ask(x.customer, ['SRV-ERASE']);
   await x.quote(x.owner, request.id, x.provider);
   const booked = await x.book(x.customer);
-  await eraseTradesAccount(x.db as never, x.customer, x.notifier);
+  await eraseTradesAccount(x.db as never, x.customer, x.phone(x.customer), x.notifier);
 
   await x.pg.query(`update trades.service_requests set status = 'open' where id = $1`, [
     request.id,
   ]);
   await x.setJob(booked.job, 'scheduled');
-  await eraseTradesAccount(x.db as never, x.customer, x.notifier);
+  await eraseTradesAccount(x.db as never, x.customer, x.phone(x.customer), x.notifier);
 
   assert.equal(await x.row('service_jobs', booked.job), 'cancelled');
   assert.deepEqual(await x.erasureNotices(), [x.owner]);
@@ -309,8 +320,197 @@ test('a business invited to a withdrawn request is told, even before it quoted',
   const request = await x.ask(x.customer, ['SRV-ERASE', 'SRV-OTHER']);
   await x.quote(x.owner, request.id, x.provider);
 
-  await eraseTradesAccount(x.db as never, x.customer, x.notifier);
+  await eraseTradesAccount(x.db as never, x.customer, x.phone(x.customer), x.notifier);
 
   assert.equal(await x.row('service_requests', request.id), 'withdrawn');
   assert.deepEqual(await x.erasureNotices(), [x.owner, x.otherOwner].sort());
+});
+
+/** One of everything a customer leaves in services, on one request and one finished job. */
+async function servicesHistory(x: Awaited<ReturnType<typeof setup>>) {
+  const request = await x.ask(x.customer, ['SRV-ERASE']);
+  const booked = await x.book(x.customer);
+  await x.setJob(booked.job, 'completed');
+  await x.pg.query(
+    `update trades.service_jobs
+     set scope = 'Video consultation · 1 session' || chr(10) || 'One hour' || chr(10) || 'Mode: video'
+       || chr(10) || 'Notes: my back hurts' || chr(10) || 'since March',
+       pending_scope = 'Extra visit for the back'
+     where id = $1`,
+    [booked.job],
+  );
+  const providerJob = await x.book(x.other);
+  await x.pg.query(
+    `update trades.service_jobs set pending_scope = 'Bring a ladder' where id = $1`,
+    [providerJob.job],
+  );
+  const sql = (statement: string, params: unknown[]) => x.pg.query(statement, params);
+  await sql(
+    `insert into trades.service_reviews (job_id, rating, body) values ($1, 4, 'Came on time, fixed it')`,
+    [booked.job],
+  );
+  await sql(
+    `insert into trades.service_events (job_id, actor_id, action, detail) values
+       ($1, $2, 'dispute', 'They broke my sink'), ($1, $3, 'note', 'Customer was not home')`,
+    [booked.job, x.customer, x.owner],
+  );
+  await sql(
+    `insert into trades.service_messages (request_id, provider_id, sender_id, body) values
+       ($1, $2, $3, 'Can you come Tuesday?'), ($1, $2, $4, 'Yes, at 10')`,
+    [request.id, x.provider, x.customer, x.owner],
+  );
+  await sql(
+    `insert into trades.service_job_messages (job_id, sender_id, body) values ($1, $2, 'Gate code 4411'), ($1, $3, 'On my way')`,
+    [booked.job, x.customer, x.owner],
+  );
+  await sql(
+    `insert into trades.service_job_meetings (job_id, meeting_url) values ($1, 'https://meet.example/abc')`,
+    [booked.job],
+  );
+  await sql(
+    `insert into trades.service_attachments (request_id, storage_key, file_name) values
+       ($1, 'service_requests/a.jpg', 'kitchen.jpg'), ($1, 'service_requests/b.pdf', 'quote.pdf')`,
+    [request.id],
+  );
+  await sql(
+    `insert into trades.provider_enquiries (name, phone, email) values
+       ('Asha', '9800009101', 'asha@example.com'), ('Ravi', '9800009199', 'ravi@example.com')`,
+    [],
+  );
+  return { request, booked, providerJob };
+}
+
+test('erasing a customer blanks what they wrote, keeps the star rating, and returns their files', async () => {
+  const x = await setup();
+  const h = await servicesHistory(x);
+  // A message of theirs in a thread that is neither their request nor their business.
+  const elsewhere = await x.ask(x.other, ['SRV-OTHER']);
+  await x.pg.query(
+    `insert into trades.service_messages (request_id, provider_id, sender_id, body) values ($1, $2, $3, 'Asha here')`,
+    [elsewhere.id, x.otherProvider, x.customer],
+  );
+
+  const keys = await eraseTradesAccount(x.db as never, x.customer, x.phone(x.customer), x.notifier);
+
+  assert.deepEqual([...keys].sort(), ['service_requests/a.jpg', 'service_requests/b.pdf']);
+  const one = async <T>(statement: string, params: unknown[]) =>
+    (await x.pg.query<T>(statement, params)).rows[0]!;
+  assert.deepEqual(
+    await one(`select brief, address from trades.service_requests where id = $1`, [h.request.id]),
+    { brief: '', address: '' },
+  );
+  const job = await one<{ address: string; scope: string; pending_scope: string | null }>(
+    `select address, scope, pending_scope from trades.service_jobs where id = $1`,
+    [h.booked.job],
+  );
+  assert.equal(job.address, '');
+  assert.equal(
+    job.scope,
+    'Video consultation · 1 session\nOne hour\nMode: video',
+    'the mode stays, the notes go',
+  );
+  assert.equal(job.pending_scope, null);
+  assert.deepEqual(
+    await one(`select rating, body from trades.service_reviews where job_id = $1`, [h.booked.job]),
+    {
+      rating: 4,
+      body: '',
+    },
+  );
+  const details = (
+    await x.pg.query<{ actor_id: string; detail: string }>(
+      `select actor_id, detail from trades.service_events where job_id = $1 and action in ('dispute', 'note')`,
+      [h.booked.job],
+    )
+  ).rows;
+  assert.equal(details.find((e) => e.actor_id === x.customer)!.detail, '');
+  assert.equal(
+    details.find((e) => e.actor_id === x.owner)!.detail,
+    'Customer was not home',
+    "the business's own note stays",
+  );
+
+  const count = async (table: string) =>
+    (await one<{ n: number }>(`select count(*)::int as n from trades.${table}`, [])).n;
+  assert.equal(await count('service_messages'), 0, "the business's replies go with the thread");
+  assert.equal(await count('service_job_messages'), 0);
+  assert.equal(await count('service_job_meetings'), 0);
+  assert.equal(await count('service_attachments'), 0);
+  const enquiries = (
+    await x.pg.query<{ phone: string }>(`select phone from trades.provider_enquiries`)
+  ).rows;
+  assert.deepEqual(
+    enquiries.map((e) => e.phone),
+    ['9800009199'],
+    'matched without the +91',
+  );
+
+  // Someone else's job keeps its text.
+  assert.equal(
+    (
+      await one<{ pending_scope: string }>(
+        `select pending_scope from trades.service_jobs where id = $1`,
+        [h.providerJob.job],
+      )
+    ).pending_scope,
+    'Bring a ladder',
+  );
+
+  assert.deepEqual(
+    await eraseTradesAccount(x.db as never, x.customer, x.phone(x.customer), x.notifier),
+    [],
+    'nothing left to remove the second time',
+  );
+});
+
+test('erasing a business owner removes the threads and job messages of their businesses', async () => {
+  const x = await setup();
+  const h = await servicesHistory(x);
+
+  await eraseTradesAccount(x.db as never, x.owner, x.phone(x.owner), x.notifier);
+
+  const count = async (table: string) =>
+    (await x.pg.query<{ n: number }>(`select count(*)::int as n from trades.${table}`)).rows[0]!.n;
+  assert.equal(await count('service_messages'), 0);
+  assert.equal(await count('service_job_messages'), 0);
+  assert.equal(await count('service_job_meetings'), 0);
+  const pending = (
+    await x.pg.query<{ pending_scope: string | null }>(
+      `select pending_scope from trades.service_jobs where id = $1`,
+      [h.providerJob.job],
+    )
+  ).rows[0]!.pending_scope;
+  assert.equal(pending, null, 'a change the business proposed is its own text');
+  const brief = (
+    await x.pg.query<{ brief: string }>(`select brief from trades.service_requests where id = $1`, [
+      h.request.id,
+    ])
+  ).rows[0]!.brief;
+  assert.equal(brief, 'Fix a leaking kitchen tap', "the customer's own request is theirs to erase");
+});
+
+test('service job history still refuses every change except blanking a reason', async () => {
+  const x = await setup();
+  const booked = await x.book(x.customer);
+  const { rows } = await x.pg.query<{ id: string }>(
+    `insert into trades.service_events (job_id, actor_id, action, detail) values ($1, $2, 'dispute', 'Broke my sink') returning id`,
+    [booked.job, x.customer],
+  );
+  const id = rows[0]!.id;
+
+  for (const change of [
+    `detail = 'Something else'`,
+    `action = 'note'`,
+    `detail = '', action = 'note'`,
+  ]) {
+    await assert.rejects(
+      x.pg.query(`update trades.service_events set ${change} where id = $1`, [id]),
+      /append-only/,
+    );
+  }
+  await assert.rejects(
+    x.pg.query(`delete from trades.service_events where id = $1`, [id]),
+    /append-only/,
+  );
+  await x.pg.query(`update trades.service_events set detail = '' where id = $1`, [id]);
 });
