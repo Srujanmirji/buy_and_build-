@@ -511,6 +511,149 @@ export type AdminWithdrawalRequest = WithdrawalRequest & {
     agentCode: string;
 };
 
+export type BuyerRequirementRequest = {
+    intent: 'buy' | 'rent';
+    propertyTypes: Array<'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse'>;
+    city: string;
+    localities?: Array<string>;
+    budgetMinPaise?: number;
+    budgetMaxPaise?: number;
+    areaMinSqft?: number;
+    areaMaxSqft?: number;
+    /**
+     * As search counts them, 0 a 1 RK or studio and 4 four or more.
+     */
+    bedrooms?: Array<number>;
+    furnishing?: Array<'unfurnished' | 'semi_furnished' | 'fully_furnished'>;
+    /**
+     * Buying only.
+     */
+    possession?: 'ready' | 'under_construction';
+    note?: string;
+    /**
+     * share_phone gives the buyer's number to each person who responds; in_app never does.
+     */
+    contactPreference: 'share_phone' | 'in_app';
+};
+
+export type UpdateBuyerRequirementRequest = {
+    intent?: 'buy' | 'rent';
+    propertyTypes?: Array<'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse'>;
+    city?: string;
+    localities?: Array<string>;
+    budgetMinPaise?: number;
+    budgetMaxPaise?: number;
+    areaMinSqft?: number;
+    areaMaxSqft?: number;
+    /**
+     * As search counts them, 0 a 1 RK or studio and 4 four or more.
+     */
+    bedrooms?: Array<number>;
+    furnishing?: Array<'unfurnished' | 'semi_furnished' | 'fully_furnished'>;
+    /**
+     * Buying only.
+     */
+    possession?: 'ready' | 'under_construction';
+    note?: string;
+    contactPreference?: 'share_phone' | 'in_app';
+    status?: 'open' | 'closed';
+};
+
+export type MyBuyerRequirement = {
+    id: string;
+    status: 'open' | 'closed' | 'removed';
+    intent: 'buy' | 'rent';
+    propertyTypes: Array<'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse'>;
+    city: string;
+    localities: Array<string>;
+    budgetMinPaise?: number;
+    budgetMaxPaise?: number;
+    areaMinSqft?: number;
+    areaMaxSqft?: number;
+    /**
+     * As search counts them, 0 a 1 RK or studio and 4 four or more.
+     */
+    bedrooms: Array<number>;
+    furnishing: Array<'unfurnished' | 'semi_furnished' | 'fully_furnished'>;
+    /**
+     * Buying only.
+     */
+    possession?: 'ready' | 'under_construction';
+    note?: string;
+    contactPreference: 'share_phone' | 'in_app';
+    removedReason?: string | null;
+    responseCount: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+/**
+ * What an agent, builder or owner sees. Never who the buyer is.
+ */
+export type BuyerRequirementForSeller = {
+    id: string;
+    intent: 'buy' | 'rent';
+    propertyTypes: Array<'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse'>;
+    city: string;
+    localities: Array<string>;
+    budgetMinPaise?: number;
+    budgetMaxPaise?: number;
+    areaMinSqft?: number;
+    areaMaxSqft?: number;
+    /**
+     * As search counts them, 0 a 1 RK or studio and 4 four or more.
+     */
+    bedrooms: Array<number>;
+    furnishing: Array<'unfurnished' | 'semi_furnished' | 'fully_furnished'>;
+    /**
+     * Buying only.
+     */
+    possession?: 'ready' | 'under_construction';
+    note?: string;
+    hasResponded: boolean;
+    /**
+     * Only once the viewer has responded, and only if the buyer chose share_phone.
+     */
+    buyerPhone: string | null;
+    createdAt: string;
+};
+
+export type BuyerRequirementPage = {
+    items: Array<BuyerRequirementForSeller>;
+    total: number;
+};
+
+export type RespondToRequirementRequest = {
+    message: string;
+    /**
+     * One of your own live listings that fits.
+     */
+    listingCode?: string;
+};
+
+export type RequirementResponseResult = {
+    /**
+     * The buyer's number if they chose share_phone; otherwise null.
+     */
+    buyerPhone: string | null;
+};
+
+/**
+ * A response as the buyer sees it. Not the responder's number.
+ */
+export type RequirementResponse = {
+    id: string;
+    responderName: string | null;
+    responderKind: 'agent' | 'owner';
+    listingCode: string | null;
+    message: string;
+    createdAt: string;
+};
+
+export type RemoveBuyerRequirementRequest = {
+    reason: string;
+};
+
 export type StartListingDraftRequest = {
     /**
      * How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.
@@ -4592,6 +4735,286 @@ export type PublishListingDraftResponses = {
 };
 
 export type PublishListingDraftResponse = PublishListingDraftResponses[keyof PublishListingDraftResponses];
+
+export type BrowseBuyerRequirementsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        city?: string;
+        intent?: 'buy' | 'rent';
+        propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse';
+        limit?: number;
+        offset?: number;
+    };
+    url: '/v1/listings/requirements';
+};
+
+export type BrowseBuyerRequirementsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type BrowseBuyerRequirementsError = BrowseBuyerRequirementsErrors[keyof BrowseBuyerRequirementsErrors];
+
+export type BrowseBuyerRequirementsResponses = {
+    /**
+     * A page of requirements.
+     */
+    200: BuyerRequirementPage;
+};
+
+export type BrowseBuyerRequirementsResponse = BrowseBuyerRequirementsResponses[keyof BrowseBuyerRequirementsResponses];
+
+export type PostBuyerRequirementData = {
+    body: BuyerRequirementRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/requirements';
+};
+
+export type PostBuyerRequirementErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requirement is in a state that does not allow this; the code says which.
+     */
+    409: unknown;
+};
+
+export type PostBuyerRequirementError = PostBuyerRequirementErrors[keyof PostBuyerRequirementErrors];
+
+export type PostBuyerRequirementResponses = {
+    /**
+     * The requirement.
+     */
+    201: MyBuyerRequirement;
+};
+
+export type PostBuyerRequirementResponse = PostBuyerRequirementResponses[keyof PostBuyerRequirementResponses];
+
+export type ListMyBuyerRequirementsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/requirements/mine';
+};
+
+export type ListMyBuyerRequirementsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListMyBuyerRequirementsError = ListMyBuyerRequirementsErrors[keyof ListMyBuyerRequirementsErrors];
+
+export type ListMyBuyerRequirementsResponses = {
+    /**
+     * Newest first, removed ones included so the buyer sees why.
+     */
+    200: Array<MyBuyerRequirement>;
+};
+
+export type ListMyBuyerRequirementsResponse = ListMyBuyerRequirementsResponses[keyof ListMyBuyerRequirementsResponses];
+
+export type DeleteBuyerRequirementData = {
+    body?: never;
+    path: {
+        requirementId: string;
+    };
+    query?: never;
+    url: '/v1/listings/requirements/{requirementId}';
+};
+
+export type DeleteBuyerRequirementErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type DeleteBuyerRequirementError = DeleteBuyerRequirementErrors[keyof DeleteBuyerRequirementErrors];
+
+export type DeleteBuyerRequirementResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+
+export type DeleteBuyerRequirementResponse = DeleteBuyerRequirementResponses[keyof DeleteBuyerRequirementResponses];
+
+export type UpdateBuyerRequirementData = {
+    body: UpdateBuyerRequirementRequest;
+    path: {
+        requirementId: string;
+    };
+    query?: never;
+    url: '/v1/listings/requirements/{requirementId}';
+};
+
+export type UpdateBuyerRequirementErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The requirement is in a state that does not allow this; the code says which.
+     */
+    409: unknown;
+};
+
+export type UpdateBuyerRequirementError = UpdateBuyerRequirementErrors[keyof UpdateBuyerRequirementErrors];
+
+export type UpdateBuyerRequirementResponses = {
+    /**
+     * The requirement, as it now stands.
+     */
+    200: MyBuyerRequirement;
+};
+
+export type UpdateBuyerRequirementResponse = UpdateBuyerRequirementResponses[keyof UpdateBuyerRequirementResponses];
+
+export type ListBuyerRequirementResponsesData = {
+    body?: never;
+    path: {
+        requirementId: string;
+    };
+    query?: never;
+    url: '/v1/listings/requirements/{requirementId}/responses';
+};
+
+export type ListBuyerRequirementResponsesErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ListBuyerRequirementResponsesError = ListBuyerRequirementResponsesErrors[keyof ListBuyerRequirementResponsesErrors];
+
+export type ListBuyerRequirementResponsesResponses = {
+    /**
+     * Newest first.
+     */
+    200: Array<RequirementResponse>;
+};
+
+export type ListBuyerRequirementResponsesResponse = ListBuyerRequirementResponsesResponses[keyof ListBuyerRequirementResponsesResponses];
+
+export type RespondToBuyerRequirementData = {
+    body: RespondToRequirementRequest;
+    path: {
+        requirementId: string;
+    };
+    query?: never;
+    url: '/v1/listings/requirements/{requirementId}/responses';
+};
+
+export type RespondToBuyerRequirementErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The requirement is in a state that does not allow this; the code says which.
+     */
+    409: unknown;
+};
+
+export type RespondToBuyerRequirementError = RespondToBuyerRequirementErrors[keyof RespondToBuyerRequirementErrors];
+
+export type RespondToBuyerRequirementResponses = {
+    /**
+     * Responded.
+     */
+    201: RequirementResponseResult;
+};
+
+export type RespondToBuyerRequirementResponse = RespondToBuyerRequirementResponses[keyof RespondToBuyerRequirementResponses];
+
+export type RemoveBuyerRequirementData = {
+    body: RemoveBuyerRequirementRequest;
+    path: {
+        requirementId: string;
+    };
+    query?: never;
+    url: '/v1/listings/requirements/{requirementId}/remove';
+};
+
+export type RemoveBuyerRequirementErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type RemoveBuyerRequirementError = RemoveBuyerRequirementErrors[keyof RemoveBuyerRequirementErrors];
+
+export type RemoveBuyerRequirementResponses = {
+    /**
+     * Removed.
+     */
+    204: void;
+};
+
+export type RemoveBuyerRequirementResponse = RemoveBuyerRequirementResponses[keyof RemoveBuyerRequirementResponses];
 
 export type DeleteListingData = {
     body?: never;

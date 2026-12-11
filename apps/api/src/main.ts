@@ -30,6 +30,9 @@ import { EstateRepository } from './modules/estate/listings/listings.repository.
 import { createEstateRouter } from './modules/estate/listings/listings.routes.js';
 import { createListingPhotosRouter } from './modules/estate/photos/listing-photos.routes.js';
 import { createSavedSearchesRouter } from './modules/estate/saved-searches/saved-searches.routes.js';
+import { RequirementsRepository } from './modules/estate/requirements/requirements.repository.js';
+import { createRequirementsRouter } from './modules/estate/requirements/requirements.routes.js';
+import { RequirementsService } from './modules/estate/requirements/requirements.service.js';
 import { SavedSearchesRepository } from './modules/estate/saved-searches/saved-searches.repository.js';
 import { SavedSearchesService } from './modules/estate/saved-searches/saved-searches.service.js';
 import { createListingVideoRouter } from './modules/estate/photos/listing-video.routes.js';
@@ -262,6 +265,19 @@ const savedSearches = new SavedSearchesService(
   logger,
 );
 estateRouter.use(createSavedSearchesRouter(savedSearches, identityService));
+// What buyers are looking for. The buyer's number comes from reveals, which owns reading phones.
+const requirementPhones = new RevealsRepository(database);
+estateRouter.use(
+  createRequirementsRouter(
+    new RequirementsService(
+      new RequirementsRepository(database),
+      (userId) => requirementPhones.findPhone(userId),
+      notificationsService,
+      auditRepository,
+    ),
+    identityService,
+  ),
+);
 // Same /v1/listings prefix: photos are part of a listing, not a module of their own.
 estateRouter.use(
   createListingPhotosRouter(new ListingPhotosService(estateRepository, storage), identityService),

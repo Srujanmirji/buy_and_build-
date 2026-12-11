@@ -583,6 +583,99 @@ export const shortlistedListings = estateSchema.table(
  * matches. `apiQuery` is exactly what the web sent to /v1/listings/search, so
  * the alert job runs the same search; `url` is where it opens on the site.
  */
+/**
+ * What a buyer or tenant is looking for (part 1e of the onboarding spec,
+ * decided 2026-12-12). Approved agents and builders, and owners with a live
+ * listing, browse it without the buyer's name or number; the buyer's number
+ * reaches a responder only when `contact_preference` is `share_phone`, read
+ * live from identity, never copied here.
+ */
+export const buyerRequirements = estateSchema.table(
+  'buyer_requirements',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: text('status').notNull().default('open'),
+    intent: text('intent').notNull(),
+    propertyTypes: text('property_types').array().notNull(),
+    city: text('city').notNull(),
+    localities: text('localities').array().notNull().default(sql`'{}'::text[]`),
+    budgetMinPaise: bigint('budget_min_paise', { mode: 'number' }),
+    budgetMaxPaise: bigint('budget_max_paise', { mode: 'number' }),
+    areaMinSqft: integer('area_min_sqft'),
+    areaMaxSqft: integer('area_max_sqft'),
+    /** As search counts them: 0 is a 1 RK or studio, 4 is four or more. */
+    bedrooms: smallint('bedrooms').array().notNull().default(sql`'{}'::smallint[]`),
+    furnishing: text('furnishing').array().notNull().default(sql`'{}'::text[]`),
+    possession: text('possession'),
+    contactPreference: text('contact_preference').notNull(),
+    note: text('note'),
+    removedReason: text('removed_reason'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('buyer_requirements_status_check', sql`${table.status} in ('open', 'closed', 'removed')`),
+    check('buyer_requirements_intent_check', sql`${table.intent} in ('buy', 'rent')`),
+    check(
+      'buyer_requirements_property_types_check',
+      sql`cardinality(${table.propertyTypes}) between 1 and 10 and ${table.propertyTypes} <@ array[${sql.raw(
+        propertyType.enumValues.map((value) => `'${value}'`).join(', '),
+      )}]::text[]`,
+    ),
+    check('buyer_requirements_city_check', sql`char_length(${table.city}) between 1 and 120`),
+    check('buyer_requirements_localities_check', sql`cardinality(${table.localities}) <= 10`),
+    check(
+      'buyer_requirements_budget_check',
+      sql`${table.budgetMinPaise} >= 0 and ${table.budgetMaxPaise} >= 0 and ${table.budgetMinPaise} <= ${table.budgetMaxPaise}`,
+    ),
+    check(
+      'buyer_requirements_area_check',
+      sql`${table.areaMinSqft} >= 1 and ${table.areaMaxSqft} >= 1 and ${table.areaMinSqft} <= ${table.areaMaxSqft}`,
+    ),
+    check('buyer_requirements_bedrooms_check', sql`${table.bedrooms} <@ array[0, 1, 2, 3, 4]::smallint[]`),
+    check(
+      'buyer_requirements_furnishing_check',
+      sql`${table.furnishing} <@ array['unfurnished', 'semi_furnished', 'fully_furnished']::text[]`,
+    ),
+    check(
+      'buyer_requirements_possession_check',
+      sql`${table.possession} is null or (${table.intent} = 'buy' and ${table.possession} in ('ready', 'under_construction'))`,
+    ),
+    check(
+      'buyer_requirements_contact_preference_check',
+      sql`${table.contactPreference} in ('share_phone', 'in_app')`,
+    ),
+    check('buyer_requirements_note_check', sql`char_length(${table.note}) <= 1000`),
+    index('buyer_requirements_browse_idx').on(table.status, table.city, table.updatedAt.desc()),
+    index('buyer_requirements_user_idx').on(table.userId),
+  ],
+);
+
+/** One per responder per requirement; the listing, if any, is the responder's own live one. */
+export const requirementResponses = estateSchema.table(
+  'requirement_responses',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    requirementId: uuid('requirement_id')
+      .notNull()
+      .references(() => buyerRequirements.id, { onDelete: 'cascade' }),
+    responderUserId: uuid('responder_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    listingId: uuid('listing_id').references(() => listings.id, { onDelete: 'set null' }),
+    message: text('message').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('requirement_responses_once_idx').on(table.requirementId, table.responderUserId),
+    index('requirement_responses_responder_idx').on(table.responderUserId),
+    check('requirement_responses_message_check', sql`char_length(${table.message}) between 1 and 1000`),
+  ],
+);
+
 export const savedSearches = estateSchema.table(
   'saved_searches',
   {

@@ -1,0 +1,242 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+
+import { NotificationsRepository } from '../../notifications/notifications.repository.js';
+import { NotificationsService } from '../../notifications/notifications.service.js';
+import { eraseEstateAccount } from '../account-erasure.js';
+import { EstateRepository } from '../listings/listings.repository.js';
+import { EstateService } from '../listings/listings.service.js';
+import { RequirementsRepository } from './requirements.repository.js';
+import { RequirementsService } from './requirements.service.js';
+import { closeAfterEach } from '../../../platform/database/test-databases.js';
+
+/**
+ * The property onboarding spec, part 1e: a buyer or tenant posts what they are
+ * looking for. Approved agents and builders, and owners with a live listing,
+ * can browse it without the buyer's name or number and respond; the buyer
+ * decides per requirement whether responders get their number (decided
+ * 2026-12-12).
+ */
+const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../../db/migrations');
+
+const track = closeAfterEach();
+
+const WANT = {
+  intent: 'buy',
+  propertyTypes: ['apartment', 'independent_house'],
+  city: 'Hubballi',
+  localities: ['Vidyanagar', 'Gokul Road'],
+  budgetMinPaise: 40_00_000_00,
+  budgetMaxPaise: 70_00_000_00,
+  bedrooms: [2, 3],
+  furnishing: ['semi_furnished'],
+  possession: 'ready',
+  contactPreference: 'share_phone',
+  note: 'Near a school, east facing preferred',
+} as const;
+
+async function setup() {
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
+  const db = drizzle(pg);
+  await migrate(db, { migrationsFolder });
+  let phone = 9800000700;
+  const user = async (name = 'Asha Rao') =>
+    (
+      await pg.query<{ id: string }>(`insert into identity.users (phone, full_name) values ($1, $2) returning id`, [
+        `+91${(phone += 1)}`,
+        name,
+      ])
+    ).rows[0]!.id;
+  const buyer = await user('Meera Joshi');
+  const agent = await user('Ravi Kulkarni');
+  const owner = await user('Suresh Patil');
+  const stranger = await user('Anil Desai');
+  await pg.query(
+    `insert into identity.agent_applications (user_id, reference_number, agent_type, status, wizard_data)
+     values ($1, 'AG-TEST-1', 'independent_agent', 'approved', '{"professional":{"publicDisplayName":"Sunrise Realty"}}')`,
+    [agent],
+  );
+  const estate = new EstateService(new EstateRepository(db as never));
+  const listing = await estate.submit(
+    {
+      title: 'Three bedroom flat',
+      purpose: 'sale',
+      propertyType: 'apartment',
+      localityPublic: 'Vidyanagar',
+      city: 'Hubballi',
+      state: 'Karnataka',
+      relationship: 'owner',
+      salePricePaise: 60_00_000_00,
+    } as never,
+    owner,
+  );
+  const phones = new Map<string, string>([[buyer, '+919800000701']]);
+  const requirements = new RequirementsService(
+    new RequirementsRepository(db as never),
+    async (userId) => phones.get(userId) ?? null,
+    new NotificationsService(new NotificationsRepository()),
+  );
+  const inbox = async (userId: string) =>
+    (await pg.query<{ kind: string; body: string }>(`select kind, body from notifications.notifications where user_id = $1`, [userId])).rows;
+  return { db, pg, buyer, agent, owner, stranger, estate, listing, requirements, inbox };
+}
+
+const as = (id: string) => ({ id, role: 'buyer' as const });
+
+test('a buyer posts what they want and sees it in their own list', async () => {
+  const { buyer, requirements } = await setup();
+
+  const posted = await requirements.create(buyer, WANT as never);
+
+  assert.equal(posted.status, 'open');
+  assert.deepEqual(posted.propertyTypes, ['apartment', 'independent_house']);
+  const mine = await requirements.listMine(buyer);
+  assert.deepEqual(mine.map((item) => [item.id, item.responseCount]), [[posted.id, 0]]);
+});
+
+test('the wishes must make sense', async () => {
+  const { buyer, requirements } = await setup();
+
+  await assert.rejects(requirements.create(buyer, { ...WANT, budgetMinPaise: 90_00_000_00 } as never), {
+    code: 'BUDGET_RANGE',
+  });
+  await assert.rejects(requirements.create(buyer, { ...WANT, intent: 'rent', possession: 'ready' } as never), {
+    code: 'POSSESSION_FOR_BUY_ONLY',
+  });
+});
+
+test('a phone number typed into the note does not reach agents', async () => {
+  const { buyer, agent, requirements } = await setup();
+  await requirements.create(buyer, { ...WANT, note: 'Call me on 98450 12345' } as never);
+
+  const { items } = await requirements.browse(as(agent), {});
+
+  assert.doesNotMatch(items[0]!.note ?? '', /98450|12345/);
+});
+
+test('only approved agents and owners with a live listing can browse, and never see who the buyer is', async () => {
+  const { buyer, agent, owner, stranger, requirements, estate } = await setup();
+  await requirements.create(buyer, WANT as never);
+  const draft = await estate.startDraft({ purpose: 'rent', propertyType: 'apartment', relationship: 'owner' } as never, stranger);
+  assert.equal(draft.status, 'draft');
+
+  await assert.rejects(requirements.browse(as(stranger), {}), { code: 'REQUIREMENTS_FOR_SELLERS' });
+  await assert.rejects(requirements.browse(as(buyer), {}), { code: 'REQUIREMENTS_FOR_SELLERS' });
+  for (const viewer of [agent, owner]) {
+    const { items, total } = await requirements.browse(as(viewer), { city: 'Hubballi' });
+    assert.equal(total, 1);
+    const shown = JSON.stringify(items[0]);
+    assert.doesNotMatch(shown, /Meera|9800000701|userId/);
+    assert.equal(items[0]!.buyerPhone, null);
+  }
+  assert.equal((await requirements.browse({ id: stranger, role: 'admin' }, {})).total, 1);
+});
+
+test('responding shares the buyer\'s number only when the buyer chose that', async () => {
+  const { buyer, agent, owner, listing, requirements } = await setup();
+  const shares = await requirements.create(buyer, WANT as never);
+  const inApp = await requirements.create(buyer, { ...WANT, contactPreference: 'in_app' } as never);
+
+  const reply = await requirements.respond(as(agent), shares.id, { message: 'I have three flats that fit.' } as never);
+  assert.equal(reply.buyerPhone, '+919800000701');
+  const quiet = await requirements.respond(as(owner), inApp.id, {
+    message: 'Mine is on Gokul Road.',
+    listingCode: listing.listingCode,
+  } as never);
+  assert.equal(quiet.buyerPhone, null);
+
+  const seenByAgent = (await requirements.browse(as(agent), {})).items;
+  assert.equal(seenByAgent.find((item) => item.id === shares.id)!.buyerPhone, '+919800000701');
+  assert.equal(seenByAgent.find((item) => item.id === inApp.id)!.buyerPhone, null);
+  const seenByOwner = (await requirements.browse(as(owner), {})).items;
+  assert.equal(seenByOwner.find((item) => item.id === shares.id)!.buyerPhone, null, 'the owner did not respond to it');
+});
+
+test('one response each, never to your own, and only with your own live listing', async () => {
+  const { buyer, agent, owner, listing, requirements } = await setup();
+  const wanted = await requirements.create(buyer, WANT as never);
+  const agentsOwn = await requirements.create(agent, WANT as never);
+
+  await requirements.respond(as(agent), wanted.id, { message: 'Hello' } as never);
+  await assert.rejects(requirements.respond(as(agent), wanted.id, { message: 'Again' } as never), {
+    code: 'ALREADY_RESPONDED',
+  });
+  await assert.rejects(requirements.respond(as(agent), agentsOwn.id, { message: 'Me' } as never), {
+    code: 'OWN_REQUIREMENT',
+  });
+  const second = await requirements.create(buyer, { ...WANT, city: 'Dharwad' } as never);
+  await assert.rejects(
+    requirements.respond(as(agent), second.id, { message: 'Hi', listingCode: listing.listingCode } as never),
+    { code: 'LISTING_NOT_YOURS' },
+  );
+  await requirements.respond(as(owner), second.id, { message: 'Mine', listingCode: listing.listingCode } as never);
+});
+
+test('the buyer is told about a response and sees who it was from', async () => {
+  const { buyer, agent, owner, listing, requirements, inbox } = await setup();
+  const wanted = await requirements.create(buyer, WANT as never);
+
+  await requirements.respond(as(agent), wanted.id, { message: 'Call me, 98450 12345' } as never);
+  await requirements.respond(as(owner), wanted.id, { message: 'See my flat', listingCode: listing.listingCode } as never);
+
+  const responses = await requirements.responses(buyer, wanted.id);
+  assert.deepEqual(
+    responses.map((item) => [item.responderName, item.responderKind, item.listingCode]).sort(),
+    [
+      ['Sunrise Realty', 'agent', null],
+      ['Suresh P.', 'owner', listing.listingCode],
+    ],
+  );
+  assert.ok(responses.every((item) => !/98450/.test(item.message)));
+  assert.equal((await inbox(buyer)).filter((row) => row.kind === 'requirement_response').length, 2);
+  await assert.rejects(requirements.responses(agent, wanted.id), { code: 'REQUIREMENT_NOT_FOUND' });
+  assert.equal((await requirements.listMine(buyer))[0]!.responseCount, 2);
+});
+
+test('closed and removed requirements leave the browse list, and a removed one is locked', async () => {
+  const { buyer, agent, stranger, requirements } = await setup();
+  const closed = await requirements.create(buyer, WANT as never);
+  const removed = await requirements.create(buyer, { ...WANT, city: 'Dharwad' } as never);
+
+  await requirements.update(buyer, closed.id, { status: 'closed' } as never);
+  await requirements.adminRemove(stranger, removed.id, 'Not a real requirement');
+
+  assert.equal((await requirements.browse(as(agent), {})).total, 0);
+  await assert.rejects(requirements.respond(as(agent), closed.id, { message: 'Hi' } as never), {
+    code: 'REQUIREMENT_NOT_FOUND',
+  });
+  await assert.rejects(requirements.update(buyer, removed.id, { status: 'open' } as never), {
+    code: 'REQUIREMENT_REMOVED',
+  });
+  await requirements.update(buyer, closed.id, { status: 'open' } as never);
+  assert.equal((await requirements.browse(as(agent), {})).total, 1);
+});
+
+test('a buyer can keep only so many requirements open', async () => {
+  const { buyer, requirements } = await setup();
+  for (let index = 0; index < 10; index += 1) await requirements.create(buyer, WANT as never);
+
+  await assert.rejects(requirements.create(buyer, WANT as never), { code: 'TOO_MANY_REQUIREMENTS' });
+});
+
+test('deleting an account removes its requirements and the responses it wrote', async () => {
+  const { db, pg, buyer, agent, requirements } = await setup();
+  const theirs = await requirements.create(buyer, WANT as never);
+  const agentsOwn = await requirements.create(agent, { ...WANT, city: 'Dharwad' } as never);
+  await requirements.respond(as(agent), theirs.id, { message: 'Hello' } as never);
+  await requirements.respond({ id: buyer, role: 'admin' }, agentsOwn.id, { message: 'From the buyer' } as never);
+
+  await db.transaction((tx) => eraseEstateAccount(tx as never, agent));
+
+  const left = async (sql: string, id: string) => (await pg.query(sql, [id])).rows.length;
+  assert.equal(await left(`select 1 from estate.buyer_requirements where user_id = $1`, agent), 0);
+  assert.equal(await left(`select 1 from estate.requirement_responses where responder_user_id = $1`, agent), 0);
+  assert.equal(await left(`select 1 from estate.buyer_requirements where user_id = $1`, buyer), 1);
+});

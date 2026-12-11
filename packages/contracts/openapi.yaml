@@ -667,6 +667,225 @@ paths:
         '409':
           $ref: '#/components/responses/ListingStateConflict'
 
+  /v1/listings/requirements:
+    get:
+      tags:
+        - Requirements
+      operationId: browseBuyerRequirements
+      summary: Browse what buyers and tenants are looking for
+      description: >-
+        Open requirements, newest first. Only for approved agents and builders,
+        owners with a live listing, and admins; anyone else gets 403
+        `REQUIREMENTS_FOR_SELLERS`. Never the buyer's name or account; the
+        buyer's number appears only to someone who has responded, and only when
+        the buyer chose `share_phone`.
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: city, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: intent, in: query, schema: { type: string, enum: [buy, rent] } }
+        - { name: propertyType, in: query, schema: { $ref: '#/components/schemas/SubmitListingRequest/properties/propertyType' } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 10000, default: 0 } }
+      responses:
+        '200':
+          description: A page of requirements.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerRequirementPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Requirements
+      operationId: postBuyerRequirement
+      summary: Post what you are looking for
+      description: >-
+        At most 10 open at once (409 `TOO_MANY_REQUIREMENTS`). Contact details
+        typed into the note are removed: how responders reach the buyer is
+        `contactPreference`, not the note.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuyerRequirementRequest'
+      responses:
+        '201':
+          description: The requirement.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyBuyerRequirement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409': { description: The requirement is in a state that does not allow this; the code says which. }
+
+  /v1/listings/requirements/mine:
+    get:
+      tags:
+        - Requirements
+      operationId: listMyBuyerRequirements
+      summary: The signed-in user's own requirements, with how many responses each has
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Newest first, removed ones included so the buyer sees why.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MyBuyerRequirement'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/listings/requirements/{requirementId}:
+    patch:
+      tags:
+        - Requirements
+      operationId: updateBuyerRequirement
+      summary: Change, close or reopen your requirement
+      description: A requirement an admin removed cannot be changed (409 `REQUIREMENT_REMOVED`).
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: requirementId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBuyerRequirementRequest'
+      responses:
+        '200':
+          description: The requirement, as it now stands.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyBuyerRequirement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409': { description: The requirement is in a state that does not allow this; the code says which. }
+    delete:
+      tags:
+        - Requirements
+      operationId: deleteBuyerRequirement
+      summary: Delete your requirement and its responses for good
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: requirementId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Deleted. }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/requirements/{requirementId}/responses:
+    post:
+      tags:
+        - Requirements
+      operationId: respondToBuyerRequirement
+      summary: Respond to a requirement
+      description: >-
+        Once per requirement (409 `ALREADY_RESPONDED`), never to your own (400
+        `OWN_REQUIREMENT`). A listing quoted must be one of yours and live (400
+        `LISTING_NOT_YOURS`). The buyer is told someone responded, not who.
+        Contact details typed into the message are removed.
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: requirementId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RespondToRequirementRequest'
+      responses:
+        '201':
+          description: Responded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequirementResponseResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409': { description: The requirement is in a state that does not allow this; the code says which. }
+    get:
+      tags:
+        - Requirements
+      operationId: listBuyerRequirementResponses
+      summary: The responses to your own requirement
+      description: Someone else's requirement answers 404.
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: requirementId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RequirementResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/requirements/{requirementId}/remove:
+    post:
+      tags:
+        - Requirements
+      operationId: removeBuyerRequirement
+      summary: Admin removes a requirement
+      description: It leaves the browse list and its owner can no longer change it. Audited.
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: requirementId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveBuyerRequirementRequest'
+      responses:
+        '204': { description: Removed. }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/listings/{listingId}:
     delete:
       tags:
@@ -7688,6 +7907,260 @@ components:
           properties:
             agentCode:
               type: string
+
+    BuyerRequirementRequest:
+      type: object
+      additionalProperties: false
+      required: [intent, propertyTypes, city, contactPreference]
+      properties:
+        intent:
+          type: string
+          enum: [buy, rent]
+        propertyTypes:
+          type: array
+          minItems: 1
+          maxItems: 10
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/SubmitListingRequest/properties/propertyType'
+        city:
+          $ref: '#/components/schemas/SubmitListingRequest/properties/city'
+        localities:
+          type: array
+          maxItems: 10
+          items: { type: string, minLength: 1, maxLength: 160 }
+        budgetMinPaise: { type: integer, minimum: 0 }
+        budgetMaxPaise: { type: integer, minimum: 0 }
+        areaMinSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        areaMaxSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        bedrooms:
+          type: array
+          description: As search counts them, 0 a 1 RK or studio and 4 four or more.
+          maxItems: 5
+          uniqueItems: true
+          items: { type: integer, minimum: 0, maximum: 4 }
+        furnishing:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/SubmitListingRequest/properties/furnishing'
+        possession:
+          description: Buying only.
+          allOf:
+            - $ref: '#/components/schemas/SubmitListingRequest/properties/possessionStatus'
+        note:
+          type: string
+          maxLength: 1000
+        contactPreference:
+          type: string
+          enum: [share_phone, in_app]
+          description: >-
+            share_phone gives the buyer's number to each person who responds;
+            in_app never does.
+
+    UpdateBuyerRequirementRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        intent:
+          type: string
+          enum: [buy, rent]
+        propertyTypes:
+          type: array
+          minItems: 1
+          maxItems: 10
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/SubmitListingRequest/properties/propertyType'
+        city:
+          $ref: '#/components/schemas/SubmitListingRequest/properties/city'
+        localities:
+          type: array
+          maxItems: 10
+          items: { type: string, minLength: 1, maxLength: 160 }
+        budgetMinPaise: { type: integer, minimum: 0 }
+        budgetMaxPaise: { type: integer, minimum: 0 }
+        areaMinSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        areaMaxSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        bedrooms:
+          type: array
+          description: As search counts them, 0 a 1 RK or studio and 4 four or more.
+          maxItems: 5
+          uniqueItems: true
+          items: { type: integer, minimum: 0, maximum: 4 }
+        furnishing:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/SubmitListingRequest/properties/furnishing'
+        possession:
+          description: Buying only.
+          allOf:
+            - $ref: '#/components/schemas/SubmitListingRequest/properties/possessionStatus'
+        note:
+          type: string
+          maxLength: 1000
+        contactPreference:
+          type: string
+          enum: [share_phone, in_app]
+        status:
+          type: string
+          enum: [open, closed]
+
+    MyBuyerRequirement:
+      type: object
+      required: [id, status, intent, propertyTypes, city, localities, bedrooms, furnishing, contactPreference, responseCount, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [open, closed, removed] }
+        intent:
+          type: string
+          enum: [buy, rent]
+        propertyTypes:
+          type: array
+          minItems: 1
+          maxItems: 10
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/SubmitListingRequest/properties/propertyType'
+        city:
+          $ref: '#/components/schemas/SubmitListingRequest/properties/city'
+        localities:
+          type: array
+          maxItems: 10
+          items: { type: string, minLength: 1, maxLength: 160 }
+        budgetMinPaise: { type: integer, minimum: 0 }
+        budgetMaxPaise: { type: integer, minimum: 0 }
+        areaMinSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        areaMaxSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        bedrooms:
+          type: array
+          description: As search counts them, 0 a 1 RK or studio and 4 four or more.
+          maxItems: 5
+          uniqueItems: true
+          items: { type: integer, minimum: 0, maximum: 4 }
+        furnishing:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/SubmitListingRequest/properties/furnishing'
+        possession:
+          description: Buying only.
+          allOf:
+            - $ref: '#/components/schemas/SubmitListingRequest/properties/possessionStatus'
+        note:
+          type: string
+          maxLength: 1000
+        contactPreference: { type: string, enum: [share_phone, in_app] }
+        removedReason: { type: string, nullable: true }
+        responseCount: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    BuyerRequirementForSeller:
+      type: object
+      description: What an agent, builder or owner sees. Never who the buyer is.
+      required: [id, intent, propertyTypes, city, localities, bedrooms, furnishing, hasResponded, buyerPhone, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        intent:
+          type: string
+          enum: [buy, rent]
+        propertyTypes:
+          type: array
+          minItems: 1
+          maxItems: 10
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/SubmitListingRequest/properties/propertyType'
+        city:
+          $ref: '#/components/schemas/SubmitListingRequest/properties/city'
+        localities:
+          type: array
+          maxItems: 10
+          items: { type: string, minLength: 1, maxLength: 160 }
+        budgetMinPaise: { type: integer, minimum: 0 }
+        budgetMaxPaise: { type: integer, minimum: 0 }
+        areaMinSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        areaMaxSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        bedrooms:
+          type: array
+          description: As search counts them, 0 a 1 RK or studio and 4 four or more.
+          maxItems: 5
+          uniqueItems: true
+          items: { type: integer, minimum: 0, maximum: 4 }
+        furnishing:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/SubmitListingRequest/properties/furnishing'
+        possession:
+          description: Buying only.
+          allOf:
+            - $ref: '#/components/schemas/SubmitListingRequest/properties/possessionStatus'
+        note:
+          type: string
+          maxLength: 1000
+        hasResponded: { type: boolean }
+        buyerPhone:
+          type: string
+          nullable: true
+          description: Only once the viewer has responded, and only if the buyer chose share_phone.
+        createdAt: { type: string, format: date-time }
+
+    BuyerRequirementPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BuyerRequirementForSeller'
+        total: { type: integer, minimum: 0 }
+
+    RespondToRequirementRequest:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        message: { type: string, minLength: 1, maxLength: 1000 }
+        listingCode:
+          type: string
+          maxLength: 40
+          description: One of your own live listings that fits.
+
+    RequirementResponseResult:
+      type: object
+      required: [buyerPhone]
+      properties:
+        buyerPhone:
+          type: string
+          nullable: true
+          description: The buyer's number if they chose share_phone; otherwise null.
+
+    RequirementResponse:
+      type: object
+      description: A response as the buyer sees it. Not the responder's number.
+      required: [id, responderName, responderKind, listingCode, message, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        responderName: { type: string, nullable: true }
+        responderKind: { type: string, enum: [agent, owner] }
+        listingCode: { type: string, nullable: true }
+        message: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    RemoveBuyerRequirementRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 500 }
 
     StartListingDraftRequest:
       type: object
