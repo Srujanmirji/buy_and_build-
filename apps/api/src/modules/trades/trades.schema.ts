@@ -165,3 +165,47 @@ export const providerReports = tradesSchema.table(
     index('provider_reports_open_idx').on(table.createdAt).where(sql`${table.resolvedAt} is null`),
   ],
 );
+/**
+ * The evidence behind a business's Verified badge: one row per business and
+ * kind of check (see verification/verification-rules.ts). The owner sends a
+ * reference and a file; our team approves or rejects it with a note.
+ * `providers.is_verified` stays the stored badge, recomputed in the same
+ * transaction as every change here, so no read path changes.
+ *
+ * No Aadhaar: identity is a PAN card, and the kinds below are the only ones.
+ */
+export const providerVerificationChecks = tradesSchema.table(
+  'provider_verification_checks',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    providerId: uuid('provider_id')
+      .notNull()
+      .references(() => providers.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    reference: text('reference').notNull(),
+    storageKey: text('storage_key').notNull(),
+    fileName: text('file_name').notNull(),
+    status: text('status').notNull().default('pending'),
+    reviewerNote: text('reviewer_note'),
+    reviewedBy: uuid('reviewed_by').references(() => users.id),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      'provider_verification_checks_kind_check',
+      sql`${table.kind} in ('identity', 'gstin', 'trade_licence', 'coa')`,
+    ),
+    check(
+      'provider_verification_checks_status_check',
+      sql`${table.status} in ('pending', 'approved', 'rejected')`,
+    ),
+    check('provider_verification_checks_reference_check', sql`length(${table.reference}) between 3 and 40`),
+    // A rejection always tells the owner why.
+    check(
+      'provider_verification_checks_rejected_note_check',
+      sql`${table.status} <> 'rejected' or coalesce(length(${table.reviewerNote}), 0) >= 10`,
+    ),
+    uniqueIndex('provider_verification_checks_one_per_kind_idx').on(table.providerId, table.kind),
+  ],
+);

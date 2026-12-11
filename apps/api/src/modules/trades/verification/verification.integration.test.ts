@@ -1,0 +1,338 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+
+import { closeAfterEach } from '../../../platform/database/test-databases.js';
+import { StorageService } from '../../../platform/storage/storage.service.js';
+import { NotificationsRepository } from '../../notifications/notifications.repository.js';
+import { NotificationsService } from '../../notifications/notifications.service.js';
+import { ProfessionalsService } from '../professionals/professionals.service.js';
+import { TradesRepository } from '../trades.repository.js';
+import { TradesService } from '../trades.service.js';
+import { ServicesRepository } from '../work/services.repository.js';
+import { ServicesService } from '../work/services.service.js';
+import { VerificationService } from './verification.service.js';
+
+/** S5: owners send evidence for each check, our team decides, and the badge follows. */
+const migrationsFolder = fileURLToPath(new URL('../../../../db/migrations', import.meta.url));
+const track = closeAfterEach();
+const PDF = Buffer.from('%PDF-1.4 evidence');
+
+async function setup(category = 'plumbers') {
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
+  const db = drizzle(pg);
+  await migrate(db, { migrationsFolder });
+  const [owner, stranger, admin] = (
+    await pg.query<{ id: string }>(
+      `insert into identity.users(phone, role) values
+        ('+919800009301','buyer'),('+919800009302','buyer'),('+919800009303','admin') returning id`,
+    )
+  ).rows.map((r) => r.id) as [string, string, string];
+  const providerId = (
+    await pg.query<{ id: string }>(
+      `insert into trades.providers(listing_code,posted_by_user_id,business_name,category,city,locality,status,published_at)
+       values ('SRV-CHECKS',$1,'Local repairs',$2,'Hubballi','Vidyanagar','published',now()) returning id`,
+      [owner, category],
+    )
+  ).rows[0]!.id;
+
+  const folder = await mkdtemp(join(tmpdir(), 'checks-'));
+  const storage = new StorageService(folder);
+  const audits: { action: string; subjectId: string; detail?: unknown }[] = [];
+  const store = new ServicesRepository(db as never);
+  const services = new ServicesService(store, undefined, {
+    record: async (e) => void audits.push(e),
+  });
+  const checks = new VerificationService(store, storage, {
+    record: async (e) => void audits.push(e),
+  });
+  const professionals = new ProfessionalsService(store, services, storage);
+
+  const send = (
+    kind: string,
+    reference: string,
+    who = owner,
+    bytes = PDF,
+    type = 'application/pdf',
+  ) => checks.upload(who, providerId, kind, reference, bytes, type, 'evidence.pdf');
+  /** Decides on the file as it stands now, the way an admin who just opened it would. */
+  const seen = async (kind: string) =>
+    (await checks.forReview(providerId)).checks.find((c) => c.kind === kind)?.uploadedAt ??
+    '2026-01-01T00:00:00.000Z';
+  const approve = async (kind: string) =>
+    checks.decide(admin, providerId, kind, { status: 'approved', uploadedAt: await seen(kind) });
+  const badge = async () =>
+    (
+      await pg.query<{ is_verified: boolean }>(
+        `select is_verified from trades.providers where id = $1`,
+        [providerId],
+      )
+    ).rows[0]!.is_verified;
+  const rows = async () =>
+    (
+      await pg.query(`select * from trades.provider_verification_checks where provider_id = $1`, [
+        providerId,
+      ])
+    ).rows;
+  const files = async () => (await readdir(join(folder, 'kyc')).catch(() => [])).length;
+
+  return {
+    pg,
+    db,
+    seen,
+    owner,
+    stranger,
+    admin,
+    providerId,
+    checks,
+    services,
+    professionals,
+    audits,
+    send,
+    approve,
+    badge,
+    rows,
+    files,
+    storage,
+  };
+}
+
+test('approving identity and a GSTIN sets the badge; replacing a file takes it away', async () => {
+  const t = await setup();
+  await t.send('identity', 'abcde1234f');
+  await t.send('gstin', '29ABCDE1234F1Z5');
+
+  await t.approve('identity');
+  assert.equal(await t.badge(), false, 'identity alone is not enough');
+  await t.approve('gstin');
+  assert.equal(await t.badge(), true);
+
+  const replaced = await t.send('gstin', '29ABCDE1234F1Z5');
+  assert.equal(replaced.status, 'pending');
+  assert.equal(await t.badge(), false, 'a new file is checked again before it counts');
+  assert.equal(await t.files(), 2, 'the replaced file is removed');
+});
+
+test('a rejection needs a note, which the owner sees, and clears the badge', async () => {
+  const t = await setup();
+  await t.send('identity', 'ABCDE1234F');
+  await t.send('trade_licence', 'HDMC/TL/2024/1182');
+  await t.approve('identity');
+  await t.approve('trade_licence');
+  assert.equal(await t.badge(), true);
+
+  await assert.rejects(
+    t.checks.decide(t.admin, t.providerId, 'trade_licence', {
+      status: 'rejected',
+      note: 'too short',
+      uploadedAt: await t.seen('trade_licence'),
+    }),
+    { code: 'REVIEW_NOTE_REQUIRED' },
+  );
+  await t.checks.decide(t.admin, t.providerId, 'trade_licence', {
+    status: 'rejected',
+    note: 'The licence has expired. Send the renewed one.',
+    uploadedAt: await t.seen('trade_licence'),
+  });
+
+  assert.equal(await t.badge(), false);
+  const mine = await t.checks.mine(t.owner, t.providerId);
+  const licence = mine.checks.find((c) => c.kind === 'trade_licence');
+  assert.equal(licence?.status, 'rejected');
+  assert.equal(licence?.reviewerNote, 'The licence has expired. Send the renewed one.');
+  assert.deepEqual(
+    t.audits.map((a) => a.action),
+    ['provider.check_approved', 'provider.check_approved', 'provider.check_rejected'],
+  );
+});
+
+test('a check with no file on it cannot be approved', async () => {
+  const t = await setup();
+
+  await assert.rejects(t.approve('identity'), { code: 'NO_FILE_TO_CHECK' });
+  assert.equal(await t.badge(), false);
+});
+
+test('a GSTIN in the wrong shape writes nothing and stores no file', async () => {
+  const t = await setup();
+
+  await assert.rejects(t.send('gstin', '29ABCDE1234F1Y5'), { code: 'INVALID_REFERENCE' });
+
+  assert.equal((await t.rows()).length, 0);
+  assert.equal(await t.files(), 0);
+});
+
+test('an Aadhaar upload is refused', async () => {
+  const t = await setup();
+
+  await assert.rejects(t.send('aadhaar', '123412341234'), { code: 'UNKNOWN_CHECK_KIND' });
+  assert.equal(await t.files(), 0);
+});
+
+test('a file stored before a failed write is removed', async () => {
+  const t = await setup();
+  // Break the table, so the write fails after the file is already saved.
+  await t.pg.exec(
+    `alter table trades.provider_verification_checks add constraint no_rows check (false)`,
+  );
+
+  await assert.rejects(t.send('identity', 'ABCDE1234F'));
+  assert.equal(await t.files(), 0);
+});
+
+test('only the owner can send evidence or see the list', async () => {
+  const t = await setup();
+
+  await assert.rejects(t.send('identity', 'ABCDE1234F', t.stranger), { code: 'SERVICE_NOT_FOUND' });
+  await assert.rejects(t.checks.mine(t.stranger, t.providerId), { code: 'SERVICE_NOT_FOUND' });
+});
+
+test('the file is served to its owner and our team only', async () => {
+  const t = await setup();
+  await t.send('identity', 'ABCDE1234F');
+
+  const own = await t.checks.file({ id: t.owner, role: 'buyer' }, t.providerId, 'identity');
+  assert.equal(own.contentType, 'application/pdf');
+  assert.equal(own.fileName, 'evidence.pdf');
+  own.stream.destroy();
+  const admins = await t.checks.file({ id: t.admin, role: 'admin' }, t.providerId, 'identity');
+  admins.stream.destroy();
+  await assert.rejects(t.checks.file({ id: t.stranger, role: 'buyer' }, t.providerId, 'identity'), {
+    code: 'CHECK_NOT_FOUND',
+  });
+  await assert.rejects(t.checks.file({ id: t.owner, role: 'buyer' }, t.providerId, 'gstin'), {
+    code: 'CHECK_NOT_FOUND',
+  });
+});
+
+test('an architect is asked for four checks and a plumber for three', async () => {
+  const architect = await setup('architects');
+  const plumber = await setup('plumbers');
+
+  assert.equal(
+    (await architect.checks.mine(architect.owner, architect.providerId)).kinds.length,
+    4,
+  );
+  assert.equal((await plumber.checks.mine(plumber.owner, plumber.providerId)).kinds.length, 3);
+});
+
+test('adding Architect to an expert’s types clears the badge until the Council of Architecture check is approved', async () => {
+  const t = await setup('expert_advisory');
+  const profile = (expertTypes: string[]) =>
+    t.professionals.saveProfile(t.owner, t.providerId, {
+      isExpert: true,
+      expertTypes,
+      specializations: [],
+      languages: [],
+      headline: 'Plans and approvals',
+      credentials: '',
+    } as never);
+  await profile(['Civil Engineer']);
+  await t.send('identity', 'ABCDE1234F');
+  await t.send('gstin', '29ABCDE1234F1Z5');
+  await t.approve('identity');
+  await t.approve('gstin');
+  assert.equal(await t.badge(), true);
+
+  await profile(['Civil Engineer', 'Architect']);
+  assert.equal(await t.badge(), false);
+
+  await t.send('coa', 'CA/2010/12345');
+  await t.approve('coa');
+  assert.equal(await t.badge(), true);
+});
+
+test('the team’s review no longer sets the badge, whatever it sends', async () => {
+  const t = await setup();
+
+  await t.services.reviewProvider(t.admin, t.providerId, {
+    status: 'published',
+    isVerified: true,
+    reason: 'Looked at the photos',
+  });
+
+  assert.equal(await t.badge(), false);
+});
+
+test('our team sees each reference; the public profile never does', async () => {
+  const t = await setup();
+  await t.send('identity', 'ABCDE1234F');
+  await t.approve('identity');
+
+  const review = await t.checks.forReview(t.providerId);
+  assert.equal(review.checks[0]?.reference, 'ABCDE1234F');
+  const trades = new TradesService(
+    new TradesRepository(t.db as never),
+    new NotificationsService(new NotificationsRepository()),
+  );
+  const profile = JSON.stringify(await trades.findPublic('SRV-CHECKS'));
+  assert.equal(profile.includes('ABCDE1234F'), false);
+  assert.equal(profile.includes('evidence.pdf'), false);
+});
+
+test('an approval is refused when the owner has sent a new file since the admin opened it', async () => {
+  const t = await setup();
+  await t.send('identity', 'ABCDE1234F');
+  await t.send('gstin', '29ABCDE1234F1Z5');
+  await t.approve('identity');
+  const looked = await t.seen('gstin');
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await t.send('gstin', '29ABCDE1234F1Z5');
+
+  await assert.rejects(
+    t.checks.decide(t.admin, t.providerId, 'gstin', { status: 'approved', uploadedAt: looked }),
+    { code: 'CHECK_CHANGED' },
+  );
+  assert.equal(await t.badge(), false);
+});
+
+test('an upload that finds the business unlisted under the lock stores nothing', async () => {
+  const t = await setup();
+  // Unlisted after the owner check but before the write, as account erasure does.
+  const store = new ServicesRepository(t.db as never);
+  const transaction = store.transaction.bind(store);
+  store.transaction = async (fn) => {
+    await t.pg.query(`update trades.providers set status = 'archived' where id = $1`, [
+      t.providerId,
+    ]);
+    return transaction(fn);
+  };
+  const racing = new VerificationService(store, t.storage);
+
+  await assert.rejects(
+    racing.upload(
+      t.owner,
+      t.providerId,
+      'identity',
+      'ABCDE1234F',
+      PDF,
+      'application/pdf',
+      'pan.pdf',
+    ),
+    { code: 'SERVICE_NOT_FOUND' },
+  );
+  assert.equal((await t.rows()).length, 0);
+  assert.equal(await t.files(), 0);
+});
+
+test('the team’s review is audited without the badge field it ignores', async () => {
+  const t = await setup();
+
+  await t.services.reviewProvider(t.admin, t.providerId, {
+    status: 'published',
+    isVerified: true,
+    reason: 'Looked at the photos',
+  });
+
+  const entry = t.audits.find((a) => a.action === 'service.provider_reviewed') as
+    { detail: Record<string, unknown> } | undefined;
+  assert.deepEqual(entry?.detail, { status: 'published', reason: 'Looked at the photos' });
+});

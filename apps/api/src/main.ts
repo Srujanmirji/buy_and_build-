@@ -410,7 +410,7 @@ const server = createApp(
     identityService,
     auditRepository,
   ),
-  createServicesRouter(new ServicesService(servicesStore, notificationsService, auditRepository), identityService, servicesStore, storage),
+  createServicesRouter(new ServicesService(servicesStore, notificationsService, auditRepository), identityService, servicesStore, storage, auditRepository),
   projectsRouter,
   createBlocksRouter(blocksService, identityService),
   createAdsRouter(

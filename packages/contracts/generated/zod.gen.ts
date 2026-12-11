@@ -4427,8 +4427,63 @@ export const zSaveServiceDefinition = z.object({
 
 export const zServiceProviderReview = z.object({
     status: z.enum(['published', 'paused']),
-    isVerified: z.boolean(),
+    isVerified: z.boolean().register(z.globalRegistry, {
+        description: 'Ignored. The Verified badge comes from the business\'s approved checks (/v1/services/admin/providers/{id}/checks). Kept so older admin pages that still send it are not refused.'
+    }).optional(),
     reason: z.string().min(10).max(2000)
+});
+
+/**
+ * identity is a PAN card. There is no Aadhaar check: no Aadhaar image or number is stored.
+ */
+export const zProviderCheckKind = z.enum([
+    'identity',
+    'gstin',
+    'trade_licence',
+    'coa'
+]).register(z.globalRegistry, {
+    description: 'identity is a PAN card. There is no Aadhaar check: no Aadhaar image or number is stored.'
+});
+
+/**
+ * One piece of evidence. Shown to its owner and our team, never on a public page.
+ */
+export const zProviderVerificationCheck = z.object({
+    kind: zProviderCheckKind,
+    reference: z.string().register(z.globalRegistry, {
+        description: 'The PAN, GSTIN, licence or Council of Architecture number, in capitals.'
+    }),
+    fileName: z.string(),
+    status: z.enum([
+        'pending',
+        'approved',
+        'rejected'
+    ]),
+    reviewerNote: z.string().nullable(),
+    uploadedAt: z.iso.datetime(),
+    reviewedAt: z.iso.datetime().nullable()
+}).register(z.globalRegistry, {
+    description: 'One piece of evidence. Shown to its owner and our team, never on a public page.'
+});
+
+export const zProviderVerificationChecks = z.object({
+    kinds: z.array(zProviderCheckKind).register(z.globalRegistry, {
+        description: 'The checks this business is asked for, in order: identity, a GSTIN or a trade licence, and the Council of Architecture number for architects.'
+    }),
+    checks: z.array(zProviderVerificationCheck),
+    isVerified: z.boolean().register(z.globalRegistry, {
+        description: 'The badge as it stands.'
+    })
+});
+
+export const zProviderCheckDecision = z.object({
+    uploadedAt: z.iso.datetime().register(z.globalRegistry, {
+        description: 'The check\'s uploadedAt as the admin saw it. If the owner has sent a new file since, the decision is refused (409 CHECK_CHANGED).'
+    }),
+    status: z.enum(['approved', 'rejected']),
+    note: z.string().max(2000).register(z.globalRegistry, {
+        description: 'Required, at least 10 characters, when rejecting.'
+    }).optional()
 });
 
 export const zServiceProviderReviewItem = z.object({
@@ -6687,6 +6742,81 @@ export const zAdminServiceWorkspaceResponse = zServiceWorkspace;
  */
 export const zServiceProviderReviewListResponse = z.array(zServiceProviderReviewItem).register(z.globalRegistry, {
     description: 'Success'
+});
+
+export const zListMyProviderChecksPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * What this business is asked for, and what was sent.
+ */
+export const zListMyProviderChecksResponse = zProviderVerificationChecks;
+
+export const zUploadProviderCheckBody = z.string();
+
+export const zUploadProviderCheckHeaders = z.object({
+    'X-Reference': z.string().min(3).max(40).register(z.globalRegistry, {
+        description: 'The PAN, GSTIN, licence or Council of Architecture number.'
+    }),
+    'X-File-Name': z.string().max(120).register(z.globalRegistry, {
+        description: 'The file\'s name, as the owner sees it.'
+    }).optional()
+});
+
+export const zUploadProviderCheckPath = z.object({
+    id: z.uuid(),
+    kind: zProviderCheckKind
+});
+
+/**
+ * The check as stored, waiting for review.
+ */
+export const zUploadProviderCheckResponse = zProviderVerificationCheck;
+
+export const zGetMyProviderCheckFilePath = z.object({
+    id: z.uuid(),
+    kind: zProviderCheckKind
+});
+
+/**
+ * The file.
+ */
+export const zGetMyProviderCheckFileResponse = z.string().register(z.globalRegistry, {
+    description: 'The file.'
+});
+
+export const zListProviderChecksForReviewPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * What this business is asked for, and what was sent.
+ */
+export const zListProviderChecksForReviewResponse = zProviderVerificationChecks;
+
+export const zDecideProviderCheckBody = zProviderCheckDecision;
+
+export const zDecideProviderCheckPath = z.object({
+    id: z.uuid(),
+    kind: zProviderCheckKind
+});
+
+/**
+ * The check as decided.
+ */
+export const zDecideProviderCheckResponse = zProviderVerificationCheck;
+
+export const zGetProviderCheckFileForReviewPath = z.object({
+    id: z.uuid(),
+    kind: zProviderCheckKind
+});
+
+/**
+ * The file.
+ */
+export const zGetProviderCheckFileForReviewResponse = z.string().register(z.globalRegistry, {
+    description: 'The file.'
 });
 
 export const zReviewServiceProviderBody = zServiceProviderReview;

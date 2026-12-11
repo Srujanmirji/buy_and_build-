@@ -3835,8 +3835,61 @@ export type SaveServiceDefinition = {
 
 export type ServiceProviderReview = {
     status: 'published' | 'paused';
-    isVerified: boolean;
+    /**
+     * Ignored. The Verified badge comes from the business's approved checks (/v1/services/admin/providers/{id}/checks). Kept so older admin pages that still send it are not refused.
+     *
+     * @deprecated
+     */
+    isVerified?: boolean;
     reason: string;
+};
+
+/**
+ * identity is a PAN card. There is no Aadhaar check: no Aadhaar image or number is stored.
+ */
+export type ProviderCheckKind = 'identity' | 'gstin' | 'trade_licence' | 'coa';
+
+/**
+ * One piece of evidence. Shown to its owner and our team, never on a public page.
+ */
+export type ProviderVerificationCheck = {
+    kind: ProviderCheckKind;
+    /**
+     * The PAN, GSTIN, licence or Council of Architecture number, in capitals.
+     */
+    reference: string;
+    fileName: string;
+    status: 'pending' | 'approved' | 'rejected';
+    /**
+     * Why our team rejected it, for the owner to act on.
+     */
+    reviewerNote: string | null;
+    uploadedAt: string;
+    reviewedAt: string | null;
+};
+
+export type ProviderVerificationChecks = {
+    /**
+     * The checks this business is asked for, in order: identity, a GSTIN or a trade licence, and the Council of Architecture number for architects.
+     */
+    kinds: Array<ProviderCheckKind>;
+    checks: Array<ProviderVerificationCheck>;
+    /**
+     * The badge as it stands.
+     */
+    isVerified: boolean;
+};
+
+export type ProviderCheckDecision = {
+    /**
+     * The check's uploadedAt as the admin saw it. If the owner has sent a new file since, the decision is refused (409 CHECK_CHANGED).
+     */
+    uploadedAt: string;
+    status: 'approved' | 'rejected';
+    /**
+     * Required, at least 10 characters, when rejecting.
+     */
+    note?: string;
 };
 
 export type ServiceProviderReviewItem = {
@@ -10507,6 +10560,230 @@ export type ServiceProviderReviewListResponses = {
 };
 
 export type ServiceProviderReviewListResponse = ServiceProviderReviewListResponses[keyof ServiceProviderReviewListResponses];
+
+export type ListMyProviderChecksData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/providers/{id}/checks';
+};
+
+export type ListMyProviderChecksErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ListMyProviderChecksError = ListMyProviderChecksErrors[keyof ListMyProviderChecksErrors];
+
+export type ListMyProviderChecksResponses = {
+    /**
+     * What this business is asked for, and what was sent.
+     */
+    200: ProviderVerificationChecks;
+};
+
+export type ListMyProviderChecksResponse = ListMyProviderChecksResponses[keyof ListMyProviderChecksResponses];
+
+export type UploadProviderCheckData = {
+    body: Blob | File;
+    headers: {
+        /**
+         * The PAN, GSTIN, licence or Council of Architecture number.
+         */
+        'X-Reference': string;
+        /**
+         * The file's name, as the owner sees it.
+         */
+        'X-File-Name'?: string;
+    };
+    path: {
+        id: string;
+        kind: ProviderCheckKind;
+    };
+    query?: never;
+    url: '/v1/services/providers/{id}/checks/{kind}';
+};
+
+export type UploadProviderCheckErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type UploadProviderCheckError = UploadProviderCheckErrors[keyof UploadProviderCheckErrors];
+
+export type UploadProviderCheckResponses = {
+    /**
+     * The check as stored, waiting for review.
+     */
+    200: ProviderVerificationCheck;
+};
+
+export type UploadProviderCheckResponse = UploadProviderCheckResponses[keyof UploadProviderCheckResponses];
+
+export type GetMyProviderCheckFileData = {
+    body?: never;
+    path: {
+        id: string;
+        kind: ProviderCheckKind;
+    };
+    query?: never;
+    url: '/v1/services/providers/{id}/checks/{kind}/file';
+};
+
+export type GetMyProviderCheckFileErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetMyProviderCheckFileError = GetMyProviderCheckFileErrors[keyof GetMyProviderCheckFileErrors];
+
+export type GetMyProviderCheckFileResponses = {
+    /**
+     * The file.
+     */
+    200: Blob | File;
+};
+
+export type GetMyProviderCheckFileResponse = GetMyProviderCheckFileResponses[keyof GetMyProviderCheckFileResponses];
+
+export type ListProviderChecksForReviewData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/admin/providers/{id}/checks';
+};
+
+export type ListProviderChecksForReviewErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ListProviderChecksForReviewError = ListProviderChecksForReviewErrors[keyof ListProviderChecksForReviewErrors];
+
+export type ListProviderChecksForReviewResponses = {
+    /**
+     * What this business is asked for, and what was sent.
+     */
+    200: ProviderVerificationChecks;
+};
+
+export type ListProviderChecksForReviewResponse = ListProviderChecksForReviewResponses[keyof ListProviderChecksForReviewResponses];
+
+export type DecideProviderCheckData = {
+    body: ProviderCheckDecision;
+    path: {
+        id: string;
+        kind: ProviderCheckKind;
+    };
+    query?: never;
+    url: '/v1/services/admin/providers/{id}/checks/{kind}';
+};
+
+export type DecideProviderCheckErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The owner hasn't sent anything for this check yet, so there is nothing to approve (NO_FILE_TO_CHECK), or they sent a new file since the admin opened this one (CHECK_CHANGED).
+     */
+    409: Problem;
+};
+
+export type DecideProviderCheckError = DecideProviderCheckErrors[keyof DecideProviderCheckErrors];
+
+export type DecideProviderCheckResponses = {
+    /**
+     * The check as decided.
+     */
+    200: ProviderVerificationCheck;
+};
+
+export type DecideProviderCheckResponse = DecideProviderCheckResponses[keyof DecideProviderCheckResponses];
+
+export type GetProviderCheckFileForReviewData = {
+    body?: never;
+    path: {
+        id: string;
+        kind: ProviderCheckKind;
+    };
+    query?: never;
+    url: '/v1/services/admin/providers/{id}/checks/{kind}/file';
+};
+
+export type GetProviderCheckFileForReviewErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetProviderCheckFileForReviewError = GetProviderCheckFileForReviewErrors[keyof GetProviderCheckFileForReviewErrors];
+
+export type GetProviderCheckFileForReviewResponses = {
+    /**
+     * The file.
+     */
+    200: Blob | File;
+};
+
+export type GetProviderCheckFileForReviewResponse = GetProviderCheckFileForReviewResponses[keyof GetProviderCheckFileForReviewResponses];
 
 export type ReviewServiceProviderData = {
     body: ServiceProviderReview;

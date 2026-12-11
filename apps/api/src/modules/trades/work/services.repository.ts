@@ -101,7 +101,7 @@ export class ServicesRepository {
   async reviewProvider(
     id: string,
     adminId: string,
-    input: { status: 'published' | 'paused'; isVerified: boolean; reason: string },
+    input: { status: 'published' | 'paused'; reason: string },
   ) {
     const from =
       input.status === 'published'
@@ -111,7 +111,6 @@ export class ServicesRepository {
       .update(providers)
       .set({
         status: input.status,
-        isVerified: input.isVerified,
         reviewerFeedback: input.reason,
         reviewedBy: adminId,
         reviewedAt: sql`now()`,

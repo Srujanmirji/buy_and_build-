@@ -16,6 +16,7 @@ import { scrubContactDetails as clean } from '@buybuild/contracts/contact-detail
 import { toPublicProvider } from '../trades.service.js';
 import type { ServicesRepository } from '../work/services.repository.js';
 import type { ServicesService } from '../work/services.service.js';
+import { VerificationRepository } from '../verification/verification.repository.js';
 const missing = (): never => {
   throw new NotFoundError('PROFESSIONAL_NOT_FOUND', 'No such professional record.');
 };
@@ -73,13 +74,25 @@ export class ProfessionalsService {
       !hasExpertRoleSpecialization(input.specializations)
     )
       refuse('Choose an expert type.');
-    return this.store.saveProfile(id, {
-      providerId: id,
-      ...input,
-      headline: clean(input.headline),
-      credentials: clean(input.credentials),
-      specializations: input.specializations.map(clean),
-      languages: input.languages.map(clean),
+    return this.store.transaction(async (tx) => {
+      await tx.lockProvider(id);
+      const before = (await tx.profile(id))?.expertTypes ?? [];
+      const saved = await tx.saveProfile(id, {
+        providerId: id,
+        ...input,
+        headline: clean(input.headline),
+        credentials: clean(input.credentials),
+        specializations: input.specializations.map(clean),
+        languages: input.languages.map(clean),
+      });
+      // Becoming an architect adds the Council of Architecture check, so the
+      // badge is worked out again. Only then: a badge from before the checks
+      // existed stays until something it depends on changes.
+      const changed =
+        before.length !== input.expertTypes.length ||
+        before.some((type) => !input.expertTypes.includes(type));
+      if (changed) await new VerificationRepository(tx.executor).refreshBadge(id);
+      return saved;
     });
   }
   async settings(userId: string, id: string) {
