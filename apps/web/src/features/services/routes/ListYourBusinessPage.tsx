@@ -190,7 +190,8 @@ export function ListYourBusinessPage() {
     myBusinesses()
       .then((value) => {
         if (current) {
-          setBusinesses(value);
+          // An unlisted business is gone: listing in its trade again starts a new one.
+          setBusinesses(value.filter((business) => business.status !== 'archived'));
           setBusinessesOwner(userId);
         }
       })
