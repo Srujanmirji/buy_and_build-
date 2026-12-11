@@ -636,6 +636,31 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
 
+  /v1/listings/{listingId}/edit:
+    get:
+      tags:
+        - Listings
+      operationId: getOwnListing
+      summary: Your own listing as you edit it, in any status, private fields included
+      description: >-
+        For the post form to resume a draft on any device, and for editing.
+        Only ever served to the listing's poster; anyone else gets 404.
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The listing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnedListing'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/listings/{listingId}/publish:
     post:
       tags:
@@ -8161,6 +8186,22 @@ components:
       required: [reason]
       properties:
         reason: { type: string, minLength: 3, maxLength: 500 }
+
+    OwnedListing:
+      type: object
+      description: >-
+        The poster's own listing: everything the public sees, plus its status,
+        how it was posted and the private fields. Never served to anyone else.
+      required: [listing, status, relationship]
+      properties:
+        listing:
+          $ref: '#/components/schemas/PublicListing'
+        status: { type: string }
+        relationship:
+          $ref: '#/components/schemas/SubmitListingRequest/properties/relationship'
+        unitNoPrivate: { type: string }
+        exactAddressPrivate: { type: string }
+        noBrokerResponses: { type: boolean }
 
     StartListingDraftRequest:
       type: object

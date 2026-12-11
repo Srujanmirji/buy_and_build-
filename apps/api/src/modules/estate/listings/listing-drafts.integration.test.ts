@@ -184,3 +184,18 @@ test('deleting an account removes its drafts, private details and all', async ()
   const { rows } = await pg.query(`select 1 from estate.listings where id = $1`, [draft.id]);
   assert.equal(rows.length, 0);
 });
+
+test('the poster reads their own draft back, private fields included; nobody else can', async () => {
+  const { owner, agent, estate } = await setup();
+  const draft = await estate.startDraft({ purpose: 'sale', propertyType: 'apartment', relationship: 'owner' } as never, owner);
+  await estate.update(draft.id, owner, { ...COMPLETE, monthlyRentPaise: undefined, unitNoPrivate: 'B-404', towerName: 'Tower B' } as never);
+
+  const own = await estate.findOwn(draft.id, owner);
+
+  assert.equal(own.status, 'draft');
+  assert.equal(own.relationship, 'owner');
+  assert.equal(own.unitNoPrivate, 'B-404');
+  assert.equal(own.listing.towerName, 'Tower B');
+  assert.equal(own.listing.title, COMPLETE.title);
+  await assert.rejects(estate.findOwn(draft.id, agent), { code: 'LISTING_NOT_FOUND' });
+});
