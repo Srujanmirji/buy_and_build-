@@ -1,0 +1,126 @@
+import { zOwnProvider } from '@buybuild/contracts/schemas';
+import type { OwnProvider, ProviderStatusChange } from '@buybuild/contracts/types';
+// Type-only, so it is erased: these rules run in tests without a phone.
+import type { StatusTone } from '@/features/ui/StatusPill';
+
+/**
+ * The owner's side of a business in the app: what its status is, what they
+ * can do from it, and how an unlist is confirmed. Pure, so the rules are
+ * tested without a phone. The web's business dashboard says the same.
+ */
+
+type Status = OwnProvider['status'];
+export type BusinessAction = Exclude<ProviderStatusChange['action'], 'request_review'>;
+
+/** Businesses this account has listed, keeping the status and our team's reason. */
+export function parseMyBusinesses(json: unknown): OwnProvider[] {
+  const unexpected = () => new Error('The server returned an unexpected response.');
+  if (!Array.isArray(json)) throw unexpected();
+  return json.map((row) => {
+    const parsed = zOwnProvider.safeParse(row);
+    if (!parsed.success) throw unexpected();
+    return parsed.data;
+  });
+}
+
+/**
+ * The status as the owner should read it. `publishedAt` stays set after our
+ * team pauses a business, so only `status` says whether it is live.
+ */
+export function businessStatus(business: Pick<OwnProvider, 'status' | 'reviewerFeedback'>): {
+  label: string;
+  tone: StatusTone;
+  note: string;
+} {
+  switch (business.status) {
+    case 'published':
+      return { label: 'Live', tone: 'success', note: 'People can find it in search.' };
+    case 'unavailable':
+      return { label: 'Paused by you', tone: 'neutral', note: 'Hidden from search until you resume it.' };
+    case 'paused':
+      return {
+        label: 'Paused by our team',
+        tone: 'error',
+        // The owner moves it on (request_review); our team doesn't look again unasked.
+        note: `${business.reviewerFeedback ? `Hidden from search. Our team says: ${business.reviewerFeedback}` : 'Hidden from search.'} Fix it, then send it for review on the website.`,
+      };
+    case 'pending_review':
+      return { label: 'Under review', tone: 'progress', note: 'Hidden from search until our team publishes it.' };
+    case 'archived':
+      return { label: 'Unlisted', tone: 'neutral', note: 'Its quotes and bookings were closed.' };
+    default:
+      return { label: 'Not live', tone: 'warning', note: 'Hidden from search.' };
+  }
+}
+
+/** Only a live business has a public page; any other would 404. */
+export const canOpenProfile = (status: Status) => status === 'published';
+
+/**
+ * Only what the API accepts from each status. It refuses to unlist a
+ * business our team paused or is reviewing, so a team pause can't be dodged
+ * by unlisting and listing again. Unlist is last: it can't be undone.
+ */
+export function businessActions(status: Status): BusinessAction[] {
+  switch (status) {
+    case 'published':
+      return ['pause', 'unlist'];
+    case 'unavailable':
+      return ['resume', 'unlist'];
+    default:
+      return [];
+  }
+}
+
+export const BUSINESS_ACTION_LABEL: Record<BusinessAction, string> = {
+  pause: 'Pause',
+  resume: 'Resume',
+  unlist: 'Unlist',
+};
+
+export interface AlertButton {
+  text: string;
+  style?: 'default' | 'cancel' | 'destructive';
+  onPress?: () => void;
+}
+
+/** What to tell the owner once a change has worked; the web's dashboard says the same. */
+const DONE: Record<BusinessAction, string> = {
+  pause: 'Paused. It’s hidden from search until you resume it.',
+  resume: 'Live again. People can find it in search.',
+  unlist: 'Unlisted. Its quotes were withdrawn, unfinished bookings cancelled, and each customer told.',
+};
+
+interface ActionDeps {
+  /** Alert.alert, passed in so tests can press the buttons. */
+  alert: (title: string, message?: string, buttons?: AlertButton[]) => void;
+  /** AccessibilityInfo.announceForAccessibility: the row's pill changes without a word. */
+  announce: (message: string) => void;
+  /** Sends the change; rejects with the server's reason. */
+  change: (action: BusinessAction) => Promise<unknown>;
+}
+
+/**
+ * Runs a chosen action. Pause and resume can be undone, so they go straight
+ * through (HIG Alerts: no alert for common, undoable actions). Unlisting
+ * can't, so it asks first, with Cancel and an Unlist button that isn't drawn
+ * as destructive, because the owner chose it on purpose (HIG Alerts, the
+ * Empty Trash example). Android shows the same two buttons as a dialog.
+ */
+export function chooseBusinessAction(action: BusinessAction, business: OwnProvider, deps: ActionDeps): void {
+  const run = () =>
+    void deps.change(action).then(
+      () => deps.announce(DONE[action]),
+      (error: unknown) =>
+        deps.alert('That didn’t work', error instanceof Error ? error.message : 'Could not change your business.'),
+    );
+  if (action !== 'unlist') return run();
+  deps.alert(
+    `Unlist ${business.businessName}?`,
+    'People won’t find it any more. Its quotes are withdrawn and unfinished bookings cancelled, and each customer is told. This can’t be undone.',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Unlist', style: 'default', onPress: run },
+    ],
+  );
+}

@@ -187,6 +187,35 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-11 — Sell hub: a business's true status, and pause, resume, unlist (S4).**
+"Your business" rows now read the owner's status, not `publishedAt`, which
+stays set after our team pauses a business. Labels: Live, Paused by you,
+Paused by our team (with the team's reason), Under review, Unlisted, and Not
+live for anything else. Only a live business opens its public page; the others
+show a note on why they are hidden. The section gets a loading skeleton and the
+same error and refresh states as Your listings.
+- Actions live in the row's ⋯ `ActionMenu`, like My listings: Pause and Unlist
+  from live, Resume and Unlist when paused by the owner. Nothing from a team
+  pause or review, because the API refuses to unlist those. Editing details
+  stays on the website for now.
+- Pause and resume go straight through: HIG Alerts says not to alert for
+  common actions people can undo.
+- A change that worked is announced to VoiceOver and TalkBack, in the web
+  dashboard's words, because the only visible sign is the pill changing (and
+  after Unlist the ⋯ button the owner was on is gone).
+- Paused by our team: the note gives the team's reason and says to fix it and
+  send it for review on the website, since the app can't edit details yet.
+- Unlist asks first in a system alert (HIG Alerts: confirm an uncommon
+  destructive action that can't be undone). The buttons are "Cancel", as the
+  HIG asks, and "Unlist" in the default style, because the owner chose Unlist
+  on purpose (the HIG's Empty Trash example). The ⋯ menu draws Unlist red, as
+  My listings does with Delete. Android shows the same two buttons as a dialog
+  with confirm and dismiss buttons (Compose dialog docs).
+- Sources: https://developer.apple.com/design/human-interface-guidelines/alerts,
+  https://developer.android.com/develop/ui/compose/components/dialog.
+  Material 3's dialog guidelines page is rendered by JavaScript and could not
+  be read: unverified.
+
 **2026-12-11 — Order details: cancel an unpaid order, pay on the website (M7).**
 A placed order nobody has paid for gets a "Not paid yet" card in place of the
 "arrives with task 3.5" line. It holds two buttons:
