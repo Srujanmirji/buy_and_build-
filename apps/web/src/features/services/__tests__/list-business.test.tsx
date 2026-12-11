@@ -308,6 +308,24 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
     await screen.findByRole('heading', { name: 'Your service provider profile is ready' });
     expect(listProvider).not.toHaveBeenCalled();
   });
+  it('starts a new listing when the owner’s business in that trade was unlisted', async () => {
+    vi.mocked(myBusinesses).mockResolvedValue([
+      { ...provider, status: 'archived', reviewerFeedback: null },
+    ]);
+    render(
+      <MemoryRouter initialEntries={['/services/list-your-business?category=plumbers']}>
+        <ListYourBusinessPage />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(myBusinesses).toHaveBeenCalled());
+    await screen.findByLabelText('Years of experience');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(serviceCall).not.toHaveBeenCalledWith(
+      `/professionals/${provider.id}/settings`,
+      expect.anything(),
+    );
+    expect(screen.getByLabelText('Years of experience')).toBeEnabled();
+  });
   it('keeps the catalogue retry usable when the trade list fails to load', async () => {
     vi.mocked(catalogue)
       .mockRejectedValueOnce(new Error('Catalogue unavailable'))

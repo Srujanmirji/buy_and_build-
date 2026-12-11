@@ -18,6 +18,7 @@ import {
   zAcceptServiceQuote,
   zBookServicePackage,
   zSaveServiceOffering,
+  zUpdateServiceOffering,
   zAddServiceSlot,
   zServiceJobAction,
   zSendServiceMessage,
@@ -138,6 +139,16 @@ export function createServicesRouter(
   router.post('/offerings', async (r, s) => {
     const u = await user(r);
     s.json(await service.offering(u.id, parse(zSaveServiceOffering, r.body)));
+  });
+  router.put('/offerings/:id', async (r, s) => {
+    const u = await user(r);
+    s.json(
+      await service.updateOffering(
+        u.id,
+        uuid(String(r.params.id)),
+        parse(zUpdateServiceOffering, r.body),
+      ),
+    );
   });
   router.put('/offerings/:id/active', async (r, s) => {
     const u = await user(r);

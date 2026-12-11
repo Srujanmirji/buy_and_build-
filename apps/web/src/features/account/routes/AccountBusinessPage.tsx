@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { OwnProvider, ProviderInterestSummary, PublicProvider } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
@@ -7,6 +7,8 @@ import { interestSummary, timeAgo } from '../../../shared/api/interests.api';
 import { myBusinesses } from '../../../shared/api/businesses.api';
 import { EXAMPLE_NOTE, exampleBusiness, exampleSummary } from '../../../shared/lib/example-business';
 import { showExampleProviders } from '../../../shared/lib/provider-contact';
+import { BusinessEditForm } from '../components/BusinessEditForm';
+import { BusinessStatusPanel } from '../components/BusinessStatusPanel';
 import '../../../styles/services-reference.css';
 
 export const meta = () => [{ title: 'My business — Buy N Build' }];
@@ -188,6 +190,22 @@ export function AccountBusinessPage() {
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [params, setParams] = useSearchParams();
+  /** The business whose edit form is open. Keyed, so switching business never shows it on another. */
+  const [editing, setEditing] = useState<string | null>(null);
+  /**
+   * The outcome of the owner's last change, kept across the reload a failure
+   * triggers. Keyed to its business, so a change that lands after the owner
+   * switched to another one is not reported on the wrong dashboard.
+   */
+  const [notice, setNotice] = useState<{ code: string; text: string; isError: boolean } | null>(
+    null,
+  );
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+
+  // The button pressed is gone by now; move focus to the outcome so it is read out.
+  useEffect(() => {
+    if (notice) noticeRef.current?.focus();
+  }, [notice]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -258,6 +276,26 @@ export function AccountBusinessPage() {
   const shareText = `Find ${current.businessName} on Buy N Build: ${
     typeof window === 'undefined' ? '' : window.location.origin
   }${profileHref(current)}`;
+  // The example has no status; a real business links out only while people can see it.
+  const isLive = current.status === undefined || current.status === 'published';
+  const isUnlisted = current.status === 'archived';
+  const owned = isExample ? null : (current as OwnProvider);
+  const isEditing = editing === current.listingCode;
+  const shownNotice = notice?.code === current.listingCode ? notice : null;
+
+  /** Swap in the business as the server now has it, and say what happened. */
+  const replace = (next: OwnProvider, message: string) => {
+    setBusinesses((all) =>
+      all ? all.map((business) => (business.id === next.id ? next : business)) : all,
+    );
+    setEditing((code) => (code === next.listingCode ? null : code));
+    setNotice({ code: next.listingCode, text: message, isError: false });
+  };
+  /** A change failed, perhaps because the business moved under us: say why and reload it. */
+  const failed = (code: string, message: string) => {
+    setNotice({ code, text: message, isError: true });
+    setAttempt((count) => count + 1);
+  };
 
   return (
     <section className="services-reference biz-dashboard" aria-labelledby="business-heading">
@@ -276,27 +314,53 @@ export function AccountBusinessPage() {
         </div>
         <div className="biz-head-actions">
           <TrustBadge subscribed={false} verified={current.isVerified} />
-          <Link className="svc-btn svc-btn-outline" to={profileHref(current)}>
-            View my listing
-          </Link>
-          <a
-            className="svc-btn svc-btn-primary"
-            href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Share on WhatsApp
-          </a>
+          {isLive ? (
+            <>
+              <Link className="svc-btn svc-btn-outline" to={profileHref(current)}>
+                View my listing
+              </Link>
+              <a
+                className="svc-btn svc-btn-primary"
+                href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Share on WhatsApp
+              </a>
+            </>
+          ) : null}
         </div>
       </div>
 
-      {current.status === 'paused' ? (
-        <p role="alert" className="service-result-note">
-          {current.reviewerFeedback
-            ? `Paused by our team, so people cannot find it: ${current.reviewerFeedback}`
-            : 'Paused by our team, so people cannot find it.'}{' '}
-          <Link to="/support">Contact support</Link>
+      {shownNotice ? (
+        <p
+          ref={noticeRef}
+          tabIndex={-1}
+          className={shownNotice.isError ? 'biz-notice' : 'biz-notice biz-notice-done'}
+          role={shownNotice.isError ? 'alert' : 'status'}
+        >
+          {shownNotice.text}
         </p>
+      ) : null}
+
+      {owned ? (
+        <BusinessStatusPanel
+          key={owned.listingCode}
+          business={owned}
+          isLocked={isEditing}
+          onEdit={() => setEditing(owned.listingCode)}
+          onChanged={replace}
+          onFailed={failed}
+        />
+      ) : null}
+
+      {owned && isEditing && !isUnlisted ? (
+        <BusinessEditForm
+          key={`edit-${owned.listingCode}`}
+          business={owned}
+          onSaved={(next) => replace(next, 'Saved. Our team will check the changes.')}
+          onCancel={() => setEditing(null)}
+        />
       ) : null}
 
       {businesses.length > 1 ? (
@@ -304,7 +368,10 @@ export function AccountBusinessPage() {
           Business
           <select
             value={current.listingCode}
-            onChange={(event) => setParams({ business: event.target.value }, { replace: true })}
+            onChange={(event) => {
+              setEditing(null);
+              setParams({ business: event.target.value }, { replace: true });
+            }}
           >
             {businesses.map((business) => (
               <option key={business.listingCode} value={business.listingCode}>
@@ -315,14 +382,17 @@ export function AccountBusinessPage() {
         </label>
       ) : null}
 
-      <InterestPanel provider={current} />
+      {isUnlisted ? null : (
+        <>
+          <InterestPanel provider={current} />
 
-      <nav className="biz-quick" aria-label="Manage your business">
-        <Link to="/services/workspace">Edit details and services</Link>
-        <Link to="/services/workspace">Add work photos</Link>
-        <Link to={`${profileHref(current)}#reviews`}>See reviews</Link>
-        <Link to="/services/plans">Plans</Link>
-      </nav>
+          <nav className="biz-quick" aria-label="Manage your business">
+            <Link to="/services/workspace">Services and work photos</Link>
+            {isLive ? <Link to={`${profileHref(current)}#reviews`}>See reviews</Link> : null}
+            <Link to="/services/plans">Plans</Link>
+          </nav>
+        </>
+      )}
     </section>
   );
 }

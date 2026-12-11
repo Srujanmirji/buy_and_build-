@@ -3519,6 +3519,10 @@ export type BookExpertConsultation = {
     slotId: string;
     mode: 'video' | 'chat' | 'site_visit';
     notes?: string;
+    /**
+     * The fee the customer was shown. If the consultation now costs something else, the booking is refused with PRICE_CHANGED.
+     */
+    expectedPricePaise?: number;
     address?: string;
     pincode?: string;
     idempotencyKey: string;
@@ -3725,6 +3729,10 @@ export type BookServicePackage = {
     offeringId: string;
     slotId: string;
     quantity: number;
+    /**
+     * The unit price the customer was shown. If the package now costs something else, the booking is refused with PRICE_CHANGED.
+     */
+    expectedPricePaise?: number;
     pincode: string;
     address: string;
     idempotencyKey: string;
@@ -3738,6 +3746,17 @@ export type SaveServiceOffering = {
     unit: string;
     inclusions: string;
     pincodes: Array<string>;
+};
+
+/**
+ * The fields of a package to change, with the same limits as SaveServiceOffering.
+ */
+export type UpdateServiceOffering = {
+    title?: string;
+    pricePaise?: number;
+    unit?: string;
+    inclusions?: string;
+    pincodes?: Array<string>;
 };
 
 export type AddServiceSlot = {
@@ -9944,6 +9963,41 @@ export type SaveServiceOfferingResponses = {
 };
 
 export type SaveServiceOfferingResponse = SaveServiceOfferingResponses[keyof SaveServiceOfferingResponses];
+
+export type UpdateServiceOfferingData = {
+    body: UpdateServiceOffering;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/offerings/{id}';
+};
+
+export type UpdateServiceOfferingErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type UpdateServiceOfferingError = UpdateServiceOfferingErrors[keyof UpdateServiceOfferingErrors];
+
+export type UpdateServiceOfferingResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type UpdateServiceOfferingResponse = UpdateServiceOfferingResponses[keyof UpdateServiceOfferingResponses];
 
 export type AddServiceSlotData = {
     body: AddServiceSlot;
