@@ -49,7 +49,7 @@ async function setup(t: TestContext) {
     let swept!: () => void;
     const sweptOnce = new Promise<void>((resolve) => (swept = resolve));
     const erasure = db.transaction(async (tx) => {
-      await eraseTradesAccount(tx as never, owner, notifier);
+      await eraseTradesAccount(tx as never, owner, '+919800000902', notifier);
       swept();
       await gate;
     });
@@ -208,7 +208,7 @@ test(
         .catch(() => null);
       await until(1);
       const erasure = x.db.transaction((tx) =>
-        eraseTradesAccount(tx as never, x.owner, x.notifier),
+        eraseTradesAccount(tx as never, x.owner, '+919800000902', x.notifier),
       );
       await until(2);
       await gate.query('rollback');

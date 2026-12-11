@@ -188,23 +188,36 @@ export const serviceEvents = tradesSchema.table(
     detail: text('detail').notNull().default(''),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('service_event_job').on(t.jobId, t.createdAt)],
+  (t) => [
+    index('service_event_job').on(t.jobId, t.createdAt),
+    // Account deletion blanks the reasons a person gave.
+    index('service_event_actor').on(t.actorId),
+  ],
 );
 
-export const serviceMessages = tradesSchema.table('service_messages', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  requestId: uuid('request_id')
-    .notNull()
-    .references(() => serviceRequests.id),
-  providerId: uuid('provider_id')
-    .notNull()
-    .references(() => providers.id),
-  senderId: uuid('sender_id')
-    .notNull()
-    .references(() => users.id),
-  body: text('body').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
+export const serviceMessages = tradesSchema.table(
+  'service_messages',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => serviceRequests.id),
+    providerId: uuid('provider_id')
+      .notNull()
+      .references(() => providers.id),
+    senderId: uuid('sender_id')
+      .notNull()
+      .references(() => users.id),
+    body: text('body').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  // Account deletion removes whole threads, by request, business and sender.
+  (t) => [
+    index('service_message_request').on(t.requestId),
+    index('service_message_provider').on(t.providerId),
+    index('service_message_sender').on(t.senderId),
+  ],
+);
 export const serviceReviews = tradesSchema.table(
   'service_reviews',
   {
@@ -221,11 +234,15 @@ export const serviceReviews = tradesSchema.table(
   ],
 );
 
-export const serviceAttachments = tradesSchema.table('service_attachments', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  requestId: uuid('request_id')
-    .notNull()
-    .references(() => serviceRequests.id),
-  storageKey: text('storage_key').notNull(),
-  fileName: text('file_name').notNull(),
-});
+export const serviceAttachments = tradesSchema.table(
+  'service_attachments',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => serviceRequests.id),
+    storageKey: text('storage_key').notNull(),
+    fileName: text('file_name').notNull(),
+  },
+  (t) => [index('service_attachment_request').on(t.requestId)],
+);

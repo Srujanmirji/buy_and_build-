@@ -180,7 +180,11 @@ export const orders = ordersSchema.table(
       'orders_total_is_sum_of_parts',
       sql`${table.totalPaise} = ${table.subtotalPaise} + ${table.gstPaise} + ${table.deliveryPaise}`,
     ),
-    check('orders_delivery_phone_check', sql`${table.deliveryPhone} ~ '^[6-9][0-9]{9}$'`),
+    // Empty once the buyer deletes their account (orders/account-erasure.ts).
+    check(
+      'orders_delivery_phone_check',
+      sql`${table.deliveryPhone} ~ '^[6-9][0-9]{9}$' or ${table.deliveryPhone} = ''`,
+    ),
     index('orders_by_user_idx').on(table.userId, table.placedAt.desc()),
     // A seller's order list, newest first.
     index('orders_by_seller_idx').on(table.sellerId, table.placedAt.desc()),

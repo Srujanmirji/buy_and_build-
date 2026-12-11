@@ -379,8 +379,9 @@ export class IdentityRepository {
   }
 
   /** The seller this account runs, if any: orders and payouts are keyed by it. */
-  async findSellerId(userId: string): Promise<string | null> {
-    const [row] = await this.database
+  /** On `db` when given, such as account deletion's own transaction. */
+  async findSellerId(userId: string, db: Executor = this.database): Promise<string | null> {
+    const [row] = await db
       .select({ id: sellers.id })
       .from(sellers)
       .where(eq(sellers.userId, userId))
@@ -431,13 +432,14 @@ export class IdentityRepository {
    *
    * The row is locked first, so two deletions racing each other run one after
    * the other, and the second finds the account already disabled and does
-   * nothing. Returns the storage keys of identity documents whose rows were
-   * deleted, for the caller to remove once the transaction has committed, or
-   * null when there was nothing left to erase.
+   * nothing. Returns the storage keys of files whose rows were deleted, for
+   * the caller to remove once the transaction has committed: identity
+   * documents, and whatever `alsoInTransaction` returned for the other
+   * modules. Null when there was nothing left to erase.
    */
   async eraseAccount(
     userId: string,
-    alsoInTransaction: (tx: Executor, account: { id: string; phone: string }) => Promise<void>,
+    alsoInTransaction: (tx: Executor, account: { id: string; phone: string }) => Promise<string[]>,
   ): Promise<{ storageKeys: string[] } | null> {
     return this.database.transaction(async (tx) => {
       const [user] = await tx
@@ -448,7 +450,7 @@ export class IdentityRepository {
         .limit(1);
       if (!user || user.disabledAt !== null) return null;
 
-      await alsoInTransaction(tx, { id: userId, phone: user.phone });
+      const moduleKeys = await alsoInTransaction(tx, { id: userId, phone: user.phone });
 
       const now = new Date();
       // Deleted, not revoked: a session row holds the IP address and device it
@@ -516,7 +518,9 @@ export class IdentityRepository {
         })
         .where(eq(users.id, userId));
 
-      return { storageKeys: [...sellerDocs, ...agentDocs].map((doc) => doc.key) };
+      return {
+        storageKeys: [...[...sellerDocs, ...agentDocs].map((doc) => doc.key), ...moduleKeys],
+      };
     });
   }
 }

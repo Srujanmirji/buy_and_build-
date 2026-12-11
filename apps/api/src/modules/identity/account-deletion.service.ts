@@ -17,12 +17,17 @@ export interface ErasedAccount {
  * identity never imports their tables. Each one touches only its own schema.
  */
 export interface AccountDeletionModules {
-  countOpenOrders: (userId: string, sellerId: string | null) => Promise<number>;
+  /** On `db` when given: the deletion's own transaction, for its last look. */
+  countOpenOrders: (userId: string, sellerId: string | null, db?: Executor) => Promise<number>;
   unpaidSellerBalancePaise: (sellerId: string) => Promise<number>;
   unpaidAgentRupees: (userId: string) => Promise<number>;
-  /** Run in identity's transaction, before identity anonymises the user. */
-  erasers: ((tx: Executor, account: ErasedAccount) => Promise<void>)[];
-  /** Removes identity-document files once the transaction has committed. */
+  /**
+   * Run in identity's transaction, before identity anonymises the user. An
+   * eraser may return the storage keys of files whose rows it deleted; they
+   * are removed with identity's own once the transaction has committed.
+   */
+  erasers: ((tx: Executor, account: ErasedAccount) => Promise<string[] | void>)[];
+  /** Removes an erased account's files once the transaction has committed. */
   removeFile: (storageKey: string) => Promise<void>;
   /** Told about a file that could not be removed; the account is still deleted. */
   onFileRemovalFailed: (storageKey: string, error: unknown) => void;
@@ -35,6 +40,17 @@ export interface DeleteAccountInput {
   accessToken?: string;
   phone?: string;
   code?: string;
+}
+
+/**
+ * Why open orders block. The count covers orders they sold as well as bought,
+ * so it speaks to both; a seller with steady orders has to stop new ones, as a
+ * seller cannot cancel a buyer's unpaid order.
+ */
+function openOrdersMessage(count: number): string {
+  return count === 1
+    ? 'You have 1 order that is still open. If it’s unpaid, the buyer can cancel it from their orders, or it’s cancelled automatically after 3 days. If it’s paid, wait for it to arrive, or contact support and we’ll cancel and refund it. If you sell, stop taking new orders first (mark your offers out of stock), so unpaid ones can clear.'
+    : `You have ${count} orders that are still open. Unpaid ones can be cancelled by the buyer from their orders, or are cancelled automatically after 3 days. Paid ones must arrive first, or contact support and we’ll cancel and refund them. If you sell, stop taking new orders first (mark your offers out of stock), so unpaid ones can clear.`;
 }
 
 function rupees(amount: number): string {
@@ -84,7 +100,7 @@ export class AccountDeletionService {
       throw new ForbiddenError('OTP_WRONG_NUMBER', 'That code was for a different number from this account’s.');
     }
 
-    await this.erase(user.id);
+    await this.erase(user.id, true);
   }
 
   /**
@@ -97,9 +113,25 @@ export class AccountDeletionService {
     return this.erase(userId);
   }
 
-  private async erase(userId: string): Promise<boolean> {
+  /**
+   * With `recheckOrders`, open orders are counted again under the account's
+   * lock: one placed after the first check would otherwise lose its buyer's
+   * phone and still be paid for and delivered. Placing an order share-locks
+   * the same row (orders.repository.ts), so none can slip in after this look.
+   * A re-erase after a restore skips it: that deletion was already granted.
+   */
+  private async erase(userId: string, recheckOrders = false): Promise<boolean> {
     const erased = await this.repository.eraseAccount(userId, async (tx, account) => {
-      for (const erase of this.modules.erasers) await erase(tx, account);
+      if (recheckOrders) {
+        const sellerId = await this.repository.findSellerId(userId, tx);
+        const open = await this.modules.countOpenOrders(userId, sellerId, tx);
+        if (open > 0) {
+          throw new ConflictError('ACCOUNT_DELETION_BLOCKED', openOrdersMessage(open));
+        }
+      }
+      const keys: string[] = [];
+      for (const erase of this.modules.erasers) keys.push(...((await erase(tx, account)) ?? []));
+      return keys;
     });
 
     // After the commit: a file cannot be un-deleted if the transaction rolls
@@ -127,10 +159,7 @@ export class AccountDeletionService {
     if (openOrders > 0) {
       blockers.push({
         kind: 'open_order',
-        message:
-          openOrders === 1
-            ? 'You have 1 order that is not delivered yet. Wait for it to arrive, or if it’s stuck, contact support and we’ll cancel and refund it.'
-            : `You have ${openOrders} orders that are not delivered yet. Wait for them to arrive, or if one is stuck, contact support and we’ll cancel and refund it.`,
+        message: openOrdersMessage(openOrders),
       });
     }
     if (sellerOwed > 0) {

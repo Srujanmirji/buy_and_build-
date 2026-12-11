@@ -8,6 +8,7 @@ import { ledgerEntries } from '../payouts/payouts.schema.js';
 import type { Executor } from '../notifications/notifications.repository.js';
 import type { OrderAudience } from '../notifications/order-messages.js';
 import { withFreshCode } from '../../platform/database/unique-code.js';
+import { ConflictError } from '../../platform/http/app-error.js';
 import { orderItems, orders, orderStatus } from './orders.schema.js';
 
 /**
@@ -461,9 +462,20 @@ export class OrdersRepository {
    * order row with no lines is a charge with nothing to deliver, and lines with
    * no order are unreachable. The database also checks the arithmetic on both
    * tables as they are written.
+   *
+   * The buyer's row is share-locked first. Account deletion locks it for
+   * update, so an order placed at that moment either lands before the
+   * deletion looks at orders, or waits and finds the account deleted.
    */
   async create(input: NewOrder) {
     return this.database.transaction(async (tx) => {
+      const [buyer] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.id, input.userId), isNull(users.disabledAt)))
+        .for('share');
+      if (!buyer) throw new ConflictError('ACCOUNT_DELETED', 'This account has been deleted.');
+
       const order = await withFreshCode('BNB', async (orderCode) => {
         const [row] = await tx
           .insert(orders)
