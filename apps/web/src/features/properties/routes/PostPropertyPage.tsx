@@ -2,11 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { MetaFunction } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
-import { submitListing, uploadListingPhoto, uploadListingVideo, type StreamedMedia } from '../../../shared/api/listings.api';
+import {
+  deleteListing,
+  fetchMyListings,
+  fetchOwnListing,
+  publishListingDraft,
+  startListingDraft,
+  updateListing,
+  uploadListingPhoto,
+  uploadListingVideo,
+  type StreamedMedia,
+} from '../../../shared/api/listings.api';
+import { draftKey, fromOwnedListing, startRequest, toDraftPatch } from '../post-draft';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { SignInDialog } from '../../../shared/components/SignInDialog';
-import { toListingRequest } from '../../../shared/lib/listing-request';
 import { useSession } from '../../../shared/stores/session.store';
 import '../post-property.css';
 import { BasicsStep } from '../components/post/BasicsStep';
@@ -23,7 +33,6 @@ import {
   loadDraft,
   saveDraft,
   stepErrors,
-  toFields,
   type OwnerListingDraft,
   type PostStep,
   propertyScore,
@@ -87,7 +96,10 @@ export function PostPropertyPage() {
   const [video, setVideo] = useState<File | null>(null);
   const [photoProblem, setPhotoProblem] = useState('');
   const [submission, setSubmission] = useState<Submission>({ state: 'editing' });
+  /** A draft saved to this account on another visit or device, offered before starting again. */
+  const [elsewhere, setElsewhere] = useState<Listing | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const requestedDraft = params.get('draft');
 
   const requested = params.get('step');
   const step: PostStep = POST_STEPS.includes(requested as PostStep)
@@ -110,6 +122,52 @@ export function PostPropertyPage() {
   useEffect(() => {
     if (isRestored && submission.state !== 'done') setCanSave(saveDraft(draft));
   }, [draft, isRestored, submission.state]);
+
+  // Signed in, the server copy is the truth: a draft named in the link, else the
+  // one this browser was saving to. With neither, a draft saved elsewhere is offered.
+  const sessionId = session?.user.id;
+  const serverIdRef = useRef(draft.serverId);
+  serverIdRef.current = draft.serverId;
+  const resume = useCallback((id: string, isCurrent: () => boolean) => {
+    fetchOwnListing(id)
+      .then((owned) => {
+        if (!isCurrent()) return;
+        if (owned.status === 'draft') setDraft(fromOwnedListing(owned));
+        // Posted already, here or elsewhere: this browser stops saving to it.
+        else setDraft((current) => ({ ...current, serverId: '', serverKey: '' }));
+      })
+      .catch(() => {
+        if (isCurrent()) setDraft((current) => ({ ...current, serverId: '', serverKey: '' }));
+      });
+  }, []);
+
+  // Once per sign-in: this browser's own draft, or an offer of one saved elsewhere.
+  useEffect(() => {
+    if (!sessionId || !isRestored || requestedDraft) return;
+    let isCurrent = true;
+    if (serverIdRef.current) resume(serverIdRef.current, () => isCurrent);
+    else
+      fetchMyListings()
+        .then((mine) => {
+          if (isCurrent) setElsewhere(mine.find((listing) => listing.status === 'draft') ?? null);
+        })
+        .catch(() => undefined);
+    return () => {
+      isCurrent = false;
+    };
+    // requestedDraft is left out on purpose: it is handled below, and re-running
+    // this whenever a step changes the URL would reload over unsaved typing.
+  }, [sessionId, isRestored, resume]);
+
+  // A draft opened by its link, from "Continue it" or from the account's listings.
+  useEffect(() => {
+    if (!sessionId || !isRestored || !requestedDraft) return;
+    let isCurrent = true;
+    resume(requestedDraft, () => isCurrent);
+    return () => {
+      isCurrent = false;
+    };
+  }, [sessionId, isRestored, requestedDraft, resume]);
 
   // A step reached by URL with an earlier one unfinished goes back to that one.
   // Not on being signed out: right after a server render the session reads
@@ -143,6 +201,41 @@ export function PostPropertyPage() {
         ?.focus(),
     );
 
+  /**
+   * Saves what is said so far to the server draft, starting one first if
+   * needed. Purpose and who is posting cannot change on a draft, so a change
+   * to either starts a new one in place of the old. Returns the draft's id, or
+   * null with the reason shown.
+   */
+  const saveToServer = async (): Promise<string | null> => {
+    setSubmission({ state: 'sending', message: 'Saving…' });
+    try {
+      let id = draft.serverId;
+      if (!id || draft.serverKey !== draftKey(draft)) {
+        if (id) await deleteListing(id).catch(() => undefined);
+        id = (await startListingDraft(startRequest(draft))).id;
+        const serverKey = draftKey(draft);
+        setDraft((current) => ({ ...current, serverId: id, serverKey }));
+      }
+      await updateListing(id, toDraftPatch(draft));
+      setSubmission({ state: 'editing' });
+      return id;
+    } catch (cause) {
+      setSubmission({
+        state: 'failed',
+        message: cause instanceof Error ? cause.message : 'Could not save your answers. Try again.',
+      });
+      return null;
+    }
+  };
+
+  const advance = async () => {
+    const id = await saveToServer();
+    if (id === null) return;
+    if (step === 'amenities') await publish(id);
+    else goTo(POST_STEPS[stepIndex + 1]!);
+  };
+
   const next = () => {
     if (Object.keys(stepErrors(step, draft)).length > 0) {
       setShowErrors(true);
@@ -154,11 +247,7 @@ export function PostPropertyPage() {
       setIsSigningIn(true);
       return;
     }
-    if (step === 'amenities') {
-      void publish();
-      return;
-    }
-    goTo(POST_STEPS[stepIndex + 1]!);
+    void advance();
   };
 
   const upload = async (listing: Listing, queue: PickedPhoto[]) => {
@@ -184,11 +273,11 @@ export function PostPropertyPage() {
     return failed;
   };
 
-  const publish = async () => {
+  const publish = async (id: string) => {
     setSubmission({ state: 'sending', message: 'Posting your listing…' });
     let listing: Listing;
     try {
-      listing = await submitListing(toListingRequest(toFields(draft)));
+      listing = await publishListingDraft(id);
     } catch (cause) {
       setSubmission({
         state: 'failed',
@@ -299,6 +388,30 @@ export function PostPropertyPage() {
             </div>
           </div>
 
+          {elsewhere && !draft.serverId ? (
+            <div className="property-post-resume" role="region" aria-label="Unfinished listing">
+              <p>
+                <strong>Continue where you left off?</strong> You started{' '}
+                {elsewhere.title ? `“${elsewhere.title}”` : 'a listing'} and did not post it yet.
+              </p>
+              <div className="property-post-resume-actions">
+                <button
+                  type="button"
+                  className="property-primary-button"
+                  onClick={() => {
+                    setElsewhere(null);
+                    setParams({ draft: elsewhere.id });
+                  }}
+                >
+                  Continue it
+                </button>
+                <button type="button" className="property-outline-button" onClick={() => setElsewhere(null)}>
+                  Start a new one
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           {step === 'basics' ? <BasicsStep draft={draft} errors={errors} update={update} /> : null}
           {step === 'location' ? <LocationStep draft={draft} errors={errors} update={update} /> : null}
           {step === 'details' ? (
@@ -353,7 +466,9 @@ export function PostPropertyPage() {
           <p className="property-post-hint" role="status">
             {isSending
               ? ''
-              : canSave
+              : draft.serverId
+                ? 'Saved to your account as you go, so you can finish on any device. Photos are not kept until you post.'
+                : canSave
                 ? 'Saved on this device as you go. Photos are not kept until you post.'
                 : 'This browser is not saving your answers. Finish in one go, or allow site storage.'}
           </p>
@@ -388,8 +503,7 @@ export function PostPropertyPage() {
         onSignedIn={() => {
           setIsSigningIn(false);
           // Carry on with what they pressed: the next step, or posting.
-          if (step === 'amenities') void publish();
-          else goTo(POST_STEPS[stepIndex + 1]!);
+          void advance();
         }}
       />
     </div>

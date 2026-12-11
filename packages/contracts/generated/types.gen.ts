@@ -654,6 +654,21 @@ export type RemoveBuyerRequirementRequest = {
     reason: string;
 };
 
+/**
+ * The poster's own listing: everything the public sees, plus its status, how it was posted and the private fields. Never served to anyone else.
+ */
+export type OwnedListing = {
+    listing: PublicListing;
+    status: string;
+    /**
+     * How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.
+     */
+    relationship: 'owner' | 'authorized_agent' | 'exclusive_agent' | 'developer_rep';
+    unitNoPrivate?: string;
+    exactAddressPrivate?: string;
+    noBrokerResponses?: boolean;
+};
+
 export type StartListingDraftRequest = {
     /**
      * How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.
@@ -4696,6 +4711,37 @@ export type StartListingDraftResponses = {
 };
 
 export type StartListingDraftResponse = StartListingDraftResponses[keyof StartListingDraftResponses];
+
+export type GetOwnListingData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/edit';
+};
+
+export type GetOwnListingErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetOwnListingError = GetOwnListingErrors[keyof GetOwnListingErrors];
+
+export type GetOwnListingResponses = {
+    /**
+     * The listing.
+     */
+    200: OwnedListing;
+};
+
+export type GetOwnListingResponse = GetOwnListingResponses[keyof GetOwnListingResponses];
 
 export type PublishListingDraftData = {
     body?: never;

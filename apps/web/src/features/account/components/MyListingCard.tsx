@@ -172,6 +172,12 @@ export function MyListingCard({
                   View
                 </Link>
               )}
+              {listing.status === 'draft' && (
+                <Link to={`/properties/post?draft=${encodeURIComponent(listing.id)}`} className={ACTION}>
+                  <MarketplaceIcon name="edit" className="h-4 w-4" />
+                  Continue posting
+                </Link>
+              )}
               <MoreMenu
                 label="More"
                 items={present<MoreMenuItem>([

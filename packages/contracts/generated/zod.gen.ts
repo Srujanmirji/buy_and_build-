@@ -2662,6 +2662,27 @@ export const zPublicListing = z.object({
 });
 
 /**
+ * The poster's own listing: everything the public sees, plus its status, how it was posted and the private fields. Never served to anyone else.
+ */
+export const zOwnedListing = z.object({
+    listing: zPublicListing,
+    status: z.string(),
+    relationship: z.enum([
+        'owner',
+        'authorized_agent',
+        'exclusive_agent',
+        'developer_rep'
+    ]).register(z.globalRegistry, {
+        description: 'How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.'
+    }),
+    unitNoPrivate: z.string().optional(),
+    exactAddressPrivate: z.string().optional(),
+    noBrokerResponses: z.boolean().optional()
+}).register(z.globalRegistry, {
+    description: 'The poster\'s own listing: everything the public sees, plus its status, how it was posted and the private fields. Never served to anyone else.'
+});
+
+/**
  * A city or a locality, worked out from its live listings and nothing else. Every number is computed; none is written by hand.
  */
 export const zPlaceSummary = z.object({
@@ -4880,6 +4901,15 @@ export const zStartListingDraftBody = zStartListingDraftRequest;
  * The draft.
  */
 export const zStartListingDraftResponse = zListing;
+
+export const zGetOwnListingPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The listing.
+ */
+export const zGetOwnListingResponse = zOwnedListing;
 
 export const zPublishListingDraftPath = z.object({
     listingId: z.uuid()

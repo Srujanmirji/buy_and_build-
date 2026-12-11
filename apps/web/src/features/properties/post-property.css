@@ -386,6 +386,23 @@
   background: var(--property-error-pale);
   font-size: var(--property-text-sm);
 }
+/* A draft saved on another visit or device, offered before starting over. */
+.property-post-resume {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--property-orange-line);
+  border-radius: var(--property-card-radius);
+  background: var(--property-orange-pale);
+  font-size: var(--property-text-sm);
+  color: var(--property-ink);
+}
+.property-post-resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 /* Said once, where it matters: agents and builders wait for approval. */
 .property-post-note {
   margin: -12px 0 0;

@@ -1,6 +1,7 @@
 import { problemError, problemFrom } from './problem';
 import {
   zListing,
+  zOwnedListing,
   zListingDocument,
   zListingPhoto,
   zListingVideo,
@@ -30,6 +31,8 @@ import type {
   ResolveListingReportsRequest,
   ResolveListingReportsResult,
   SubmitListingRequest,
+  StartListingDraftRequest,
+  OwnedListing,
   ListingVideo,
   ListingVoiceOver,
 } from '@buybuild/contracts/types';
@@ -91,6 +94,36 @@ export function submitListing(listing: SubmitListingRequest): Promise<Listing> {
     },
     zListing,
     'Could not submit your listing.',
+  );
+}
+
+/** The post form's first step, saved as a server draft that only its poster can see. */
+export function startListingDraft(body: StartListingDraftRequest): Promise<Listing> {
+  return request(
+    '/v1/listings/drafts',
+    { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' }, method: 'POST' },
+    zListing,
+    'Could not save your draft.',
+  );
+}
+
+/** A finished draft becomes a listing: live, or waiting for approval for an agent or builder. */
+export function publishListingDraft(listingId: string): Promise<Listing> {
+  return request(
+    `/v1/listings/${encodeURIComponent(listingId)}/publish`,
+    { method: 'POST' },
+    zListing,
+    'Could not post your listing.',
+  );
+}
+
+/** Your own listing in any status, private fields included, to resume or edit it. */
+export function fetchOwnListing(listingId: string): Promise<OwnedListing> {
+  return request(
+    `/v1/listings/${encodeURIComponent(listingId)}/edit`,
+    {},
+    zOwnedListing,
+    'Could not load your listing.',
   );
 }
 

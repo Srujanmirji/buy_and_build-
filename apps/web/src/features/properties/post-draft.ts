@@ -1,0 +1,150 @@
+import type { OwnedListing, StartListingDraftRequest, UpdateListingRequest } from '@buybuild/contracts/types';
+import { toListingRequest } from '../../shared/lib/listing-request';
+import {
+  CATEGORIES,
+  EMPTY_DRAFT,
+  newPgRoom,
+  relationshipOf,
+  toFields,
+  type OwnerListingDraft,
+  type PgRoomDraft,
+} from './post-property';
+
+/**
+ * The post form's server draft (onboarding PR 2b): what starts it, what each
+ * step saves, and how a saved draft becomes the form again on any device.
+ * `fromOwnedListing(toDraftPatch(x))` must give back what was sent; the
+ * round-trip test holds every later field to that.
+ */
+
+/** What the server sets when a draft starts and never takes in an edit. */
+const FIXED_ON_DRAFT = new Set(['purpose', 'relationship', 'referralCode']);
+
+/** Purpose and relationship, which a server draft keeps for life. */
+export function draftKey(draft: OwnerListingDraft): string {
+  return `${draft.purpose}|${relationshipOf(draft)}`;
+}
+
+export function startRequest(draft: OwnerListingDraft): StartListingDraftRequest {
+  return {
+    purpose: draft.purpose,
+    propertyType: draft.propertyType as StartListingDraftRequest['propertyType'],
+    relationship: relationshipOf(draft) || 'owner',
+    city: draft.city.trim() || undefined,
+    state: draft.state.trim() || undefined,
+  };
+}
+
+/**
+ * Everything said so far, as an edit the server accepts mid-way: no purpose,
+ * relationship or referral code (fixed when the draft started), and nothing
+ * the contract would refuse for being too short yet.
+ */
+export function toDraftPatch(draft: OwnerListingDraft): UpdateListingRequest {
+  const patch = Object.fromEntries(
+    Object.entries(toListingRequest(toFields(draft))).filter(([key]) => !FIXED_ON_DRAFT.has(key)),
+  ) as UpdateListingRequest;
+  if ((patch.title ?? '').length < 3) delete patch.title;
+  for (const key of ['localityPublic', 'city', 'state', 'pincode', 'description'] as const) {
+    if (!patch[key]) delete patch[key];
+  }
+  // A room whose rent is not typed yet is not a room the server can price.
+  if (patch.pgRoomOptions) {
+    const priced = patch.pgRoomOptions.filter((room) => room.rentPaise > 0);
+    if (priced.length > 0) patch.pgRoomOptions = priced;
+    else delete patch.pgRoomOptions;
+  }
+  return patch;
+}
+
+const rupees = (paise: number | null | undefined) => (paise == null ? '' : String(paise / 100));
+const text = (value: number | null | undefined) => (value == null ? '' : String(value));
+const yesNo = (value: boolean | null | undefined) => (value == null ? '' : value ? 'yes' : 'no');
+
+/** A saved draft as the form holds it. The confirmation box is always ticked again. */
+export function fromOwnedListing(owned: OwnedListing): OwnerListingDraft {
+  const l = owned.listing;
+  const category = CATEGORIES.find((option) => option.types.some((type) => type.value === l.propertyType));
+  const isPlot = category?.id === 'plot';
+  const relationship = owned.relationship;
+  const role = relationship === 'owner' ? 'owner' : relationship === 'developer_rep' ? 'builder' : 'agent';
+  const draft: OwnerListingDraft = {
+    ...EMPTY_DRAFT,
+    serverId: l.id,
+    role,
+    agentMandate: role === 'agent' ? (relationship as OwnerListingDraft['agentMandate']) : '',
+    purpose: l.purpose,
+    category: category?.id ?? 'residential',
+    propertyType: category ? l.propertyType : '',
+    transactionType: l.transactionType ?? '',
+    occupancy: l.occupancy ?? '',
+    pincode: l.pincode ?? '',
+    city: l.city,
+    state: l.state,
+    locality: l.localityPublic,
+    subLocality: l.subLocality ?? '',
+    projectName: l.projectName ?? '',
+    towerName: l.towerName ?? '',
+    landmark: l.landmark ?? '',
+    directions: l.directions ?? '',
+    unitNoPrivate: owned.unitNoPrivate ?? '',
+    exactAddressPrivate: owned.exactAddressPrivate ?? '',
+    latitude: text(l.latitude),
+    longitude: text(l.longitude),
+    price: rupees(l.purpose === 'sale' ? l.salePricePaise : l.monthlyRentPaise),
+    bedrooms: text(l.bedrooms),
+    bathrooms: text(l.bathrooms),
+    area: text(isPlot ? l.plotAreaSqft : l.builtUpAreaSqft),
+    superBuiltUpArea: text(l.superBuiltUpAreaSqft),
+    carpetArea: text(l.carpetAreaSqft),
+    areaUnit: 'sqft',
+    furnishing: l.furnishing ?? '',
+    parking: (l.parking ?? '') as OwnerListingDraft['parking'],
+    availableFrom: l.availableFrom ?? '',
+    deposit: rupees(l.securityDepositPaise),
+    maintenance: l.maintenancePaise === 0 ? '' : rupees(l.maintenancePaise),
+    maintenanceIncluded: l.maintenancePaise === 0 ? 'none' : yesNo(l.isMaintenanceIncluded),
+    possession: l.possessionStatus ?? '',
+    ownershipType: l.ownershipType ?? '',
+    floor: text(l.propertyFloor),
+    totalFloors: text(l.totalFloors),
+    facing: (l.facing ?? '') as OwnerListingDraft['facing'],
+    ageYears: text(l.propertyAgeYears),
+    balconies: text(l.balconies),
+    amenities: l.amenities ?? [],
+    furnishingItems: l.furnishingItems ?? {},
+    tenants: l.preferredTenants ?? [],
+    nonVeg: yesNo(l.nonVegAllowed),
+    pets: yesNo(l.petsAllowed),
+    waterSupply: (l.waterSupply ?? '') as OwnerListingDraft['waterSupply'],
+    gatedSecurity: yesNo(l.hasGatedSecurity),
+    lockInMonths: text(l.lockInMonths),
+    noticeMonths: text(l.noticeMonths),
+    title: l.title,
+    description: l.description ?? '',
+    isNegotiable: l.isPriceNegotiable === true,
+    propertySubtype: l.propertySubtype ?? '',
+    locatedIn: l.locatedIn ?? '',
+    isAllInclusive: l.isAllInclusivePrice === true,
+    isTaxExcluded: l.isTaxExcluded === true,
+    bookingAmount: rupees(l.bookingAmountPaise),
+    annualDues: rupees(l.annualDuesPaise),
+    pgFor: l.pgFor ?? '',
+    pgSuitableFor: l.pgSuitableFor ?? [],
+    meals: l.meals ?? [],
+    gateClosesAt: l.gateClosesAt ?? '',
+    guests: yesNo(l.guestsAllowed),
+    pgName: l.pgName ?? '',
+    pgRooms: (l.pgRoomOptions ?? []).map(
+      (room): PgRoomDraft => ({
+        ...newPgRoom(String(Math.min(room.sharing, 4)) as PgRoomDraft['sharing']),
+        rent: rupees(room.rentPaise),
+        hasAttachedBath: room.hasAttachedBath === true,
+        hasAc: room.hasAc === true,
+        beds: text(room.bedsAvailable),
+      }),
+    ),
+    isOwner: false,
+  };
+  return { ...draft, serverKey: draftKey(draft) };
+}

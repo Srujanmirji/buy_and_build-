@@ -10,6 +10,7 @@ import type {
   ModerateListingRequest,
   ModerationQueueItem,
   ModerationResult,
+  OwnedListing as OwnListing,
   SetListingAvailabilityRequest,
   SetListingPausedRequest,
   StartListingDraftRequest,
@@ -39,6 +40,7 @@ type Repository = Pick<
   | 'listForUser'
   | 'moveStatus'
   | 'publishDraft'
+  | 'findOwnedFull'
   | 'updateOwned'
   | 'listAwaitingReview'
   | 'listMediaFor'
@@ -641,6 +643,21 @@ export class EstateService {
   }
 
   /** One published listing for the public detail page. */
+  /** The poster's own listing as the post form and editor read it. Someone else's is "not found". */
+  async findOwn(listingId: string, userId: string): Promise<OwnListing> {
+    const row = await this.repository.findOwnedFull(listingId, userId);
+    if (!row) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+    const { unitNoPrivate, exactAddressPrivate, noBrokerResponses } = row;
+    return {
+      listing: toPublicListing(row),
+      status: row.status,
+      relationship: row.relationship,
+      unitNoPrivate: unitNoPrivate ?? undefined,
+      exactAddressPrivate: exactAddressPrivate ?? undefined,
+      noBrokerResponses: noBrokerResponses ?? undefined,
+    };
+  }
+
   async findPublic(listingCode: string): Promise<PublicListing> {
     const row = await this.repository.findPublishedByCode(listingCode);
     if (!row) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');

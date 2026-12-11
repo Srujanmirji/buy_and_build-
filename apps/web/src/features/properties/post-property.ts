@@ -168,6 +168,10 @@ export const FACING_OPTIONS: ReadonlyArray<{ value: Facing; label: string }> = [
 
 
 export interface OwnerListingDraft {
+  /** The server draft this form saves to once signed in; '' before there is one. */
+  serverId: string;
+  /** Purpose and relationship the server draft was started with: neither can be changed on it. */
+  serverKey: string;
   role: PosterRole | '';
   /** Agents only. */
   agentMandate: AgentMandate | '';
@@ -254,6 +258,8 @@ export interface OwnerListingDraft {
 }
 
 export const EMPTY_DRAFT: OwnerListingDraft = {
+  serverId: '',
+  serverKey: '',
   role: '',
   agentMandate: '',
   purpose: 'rent',

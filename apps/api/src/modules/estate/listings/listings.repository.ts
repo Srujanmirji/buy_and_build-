@@ -815,6 +815,22 @@ export class EstateRepository {
    * also why this filters on status rather than letting the caller decide:
    * a 404 does not confirm that a hidden listing exists.
    */
+  /** The poster's own listing in any status, with the private fields; null when it is not theirs. */
+  async findOwnedFull(listingId: string, userId: string) {
+    const [row] = await this.database
+      .select({
+        ...SELECT_PUBLIC,
+        unitNoPrivate: listings.unitNoPrivate,
+        exactAddressPrivate: listings.exactAddressPrivate,
+        noBrokerResponses: listings.noBrokerResponses,
+      })
+      .from(listings)
+      .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
+      .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
+      .limit(1);
+    return row ?? null;
+  }
+
   async findPublishedByCode(listingCode: string) {
     const [row] = await this.database
       .select(SELECT_PUBLIC)

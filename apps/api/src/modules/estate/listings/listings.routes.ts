@@ -21,6 +21,7 @@ type Estate = Pick<
   | 'deleteOwned'
   | 'findPublic'
   | 'listMine'
+  | 'findOwn'
   | 'publish'
   | 'startDraft'
   | 'moderate'
@@ -128,6 +129,11 @@ export function createEstateRouter(
     }
 
     response.status(201).json(await estate.startDraft(parsed.data, user.id));
+  });
+
+  router.get('/:listingId/edit', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    response.status(200).json(await estate.findOwn(uuidParam(request.params.listingId), user.id));
   });
 
   router.post('/:listingId/publish', async (request, response) => {
