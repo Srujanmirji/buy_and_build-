@@ -3,7 +3,13 @@ import { and, eq, inArray, notInArray, sql, type SQL } from 'drizzle-orm';
 import type { Executor } from '../notifications/notifications.repository.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import { providerInterests, providerReports, providers } from './trades.schema.js';
-import { serviceJobs, serviceQuotes, serviceRequests, serviceSlots } from './work/services.schema.js';
+import {
+  requestRecipients,
+  serviceJobs,
+  serviceQuotes,
+  serviceRequests,
+  serviceSlots,
+} from './work/services.schema.js';
 
 /** A job in one of these is over; anything else is still live work. */
 const FINISHED_JOB = ['completed', 'cancelled', 'rejected'];
@@ -71,7 +77,9 @@ export async function closeProviderWork(tx: Executor, providerIds: string[]): Pr
 /**
  * Closes the erased person's own requests and jobs as a customer: open
  * requests and the quotes on them are withdrawn, unfinished jobs cancelled.
- * Returns the businesses affected.
+ * Returns the businesses affected: every business invited to a withdrawn
+ * request (each was told about it when it was made), and every business
+ * with a cancelled job.
  */
 async function closeCustomerWork(tx: Executor, userId: string): Promise<string[]> {
   const requests = await tx
@@ -94,9 +102,20 @@ async function closeCustomerWork(tx: Executor, userId: string): Promise<string[]
         )
         .returning({ providerId: serviceQuotes.providerId })
     : [];
+  const invited = requests.length
+    ? await tx
+        .select({ providerId: requestRecipients.providerId })
+        .from(requestRecipients)
+        .where(
+          inArray(
+            requestRecipients.requestId,
+            requests.map((r) => r.id),
+          ),
+        )
+    : [];
   const jobs = await cancelUnfinishedJobs(tx, eq(serviceJobs.customerId, userId));
 
-  return [...new Set([...quotes, ...jobs].map((row) => row.providerId))];
+  return [...new Set([...invited, ...quotes, ...jobs].map((row) => row.providerId))];
 }
 
 /**
@@ -122,10 +141,13 @@ export async function eraseTradesAccount(
   await tx.delete(providerInterests).where(eq(providerInterests.userId, userId));
   await tx.delete(providerReports).where(eq(providerReports.reporterUserId, userId));
 
+  // Locked first, so a booking or quote acceptance in flight either lands
+  // before the sweep below or waits and then finds the business archived.
   const owned = await tx
     .select({ id: providers.id })
     .from(providers)
-    .where(eq(providers.postedByUserId, userId));
+    .where(eq(providers.postedByUserId, userId))
+    .for('update');
   const customers = await closeProviderWork(
     tx,
     owned.map((p) => p.id),

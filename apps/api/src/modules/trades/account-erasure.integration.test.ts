@@ -303,3 +303,14 @@ test('if closed work comes back, say from a backup, erasing again still tells ea
   assert.equal(await x.row('service_jobs', booked.job), 'cancelled');
   assert.deepEqual(await x.erasureNotices(), [x.owner]);
 });
+
+test('a business invited to a withdrawn request is told, even before it quoted', async () => {
+  const x = await setup();
+  const request = await x.ask(x.customer, ['SRV-ERASE', 'SRV-OTHER']);
+  await x.quote(x.owner, request.id, x.provider);
+
+  await eraseTradesAccount(x.db as never, x.customer, x.notifier);
+
+  assert.equal(await x.row('service_requests', request.id), 'withdrawn');
+  assert.deepEqual(await x.erasureNotices(), [x.owner, x.otherOwner].sort());
+});

@@ -104,8 +104,8 @@ export class ServicesService {
   catalogue(all = false) {
     return this.repository.catalogue(all);
   }
-  private async provider(store: ServicesRepository, id: string, userId?: string) {
-    const p = await store.provider(id);
+  private async provider(store: ServicesRepository, id: string, userId?: string, share = false) {
+    const p = await store.provider(id, share);
     if (!p || p.status !== 'published' || (userId && p.postedByUserId !== userId)) missing();
     return p;
   }
@@ -209,7 +209,7 @@ export class ServicesService {
     return this.repository.transaction(async (store) => {
       const r = await store.lockRequest(id);
       if (!r || r.status !== 'open') missing();
-      await this.provider(store, input.providerId, userId);
+      await this.provider(store, input.providerId, userId, true);
       if (!(await store.recipients(id)).some((p) => p.id === input.providerId)) missing();
       const expires = new Date(input.expiresAt);
       if (expires <= new Date()) refuse('A quote must expire in the future.');
@@ -241,7 +241,7 @@ export class ServicesService {
       }
       if (r.status !== 'open' || q.status !== 'offered' || q.expiresAt <= new Date())
         refuse('This quote has expired or is no longer available.');
-      await this.provider(store, q.providerId);
+      await this.provider(store, q.providerId, undefined, true);
       const d = await this.definition(store, r.serviceId);
       await store.acceptQuote(r.id, id);
       const job = await store.insertJob({
@@ -269,6 +269,9 @@ export class ServicesService {
     consultation?: { mode: 'video' | 'chat' | 'site_visit'; notes: string },
   ) {
     return this.repository.transaction(async (store) => {
+      // The business first, then the slot: the order account erasure takes them in.
+      const offered = await store.offering(input.offeringId);
+      if (offered) await store.provider(offered.providerId, true);
       const slot = await store.lockSlot(input.slotId);
       if (!slot || slot.offeringId !== input.offeringId) missing();
       const existing = await store.existingJob(userId, input.idempotencyKey);
