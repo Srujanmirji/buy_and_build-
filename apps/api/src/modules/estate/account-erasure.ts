@@ -1,7 +1,16 @@
 import { and, eq, notInArray } from 'drizzle-orm';
 
 import type { Executor } from '../notifications/notifications.repository.js';
-import { listingReports, listings, pageReports, projects, savedSearches, shortlistedListings } from './estate.schema.js';
+import {
+  buyerRequirements,
+  listingReports,
+  listings,
+  pageReports,
+  projects,
+  requirementResponses,
+  savedSearches,
+  shortlistedListings,
+} from './estate.schema.js';
 
 /**
  * Estate's part of deleting an account, run inside identity's transaction.
@@ -20,6 +29,9 @@ export async function eraseEstateAccount(tx: Executor, userId: string): Promise<
 
   await tx.delete(shortlistedListings).where(eq(shortlistedListings.userId, userId));
   await tx.delete(savedSearches).where(eq(savedSearches.userId, userId));
+  // What they were looking for (its responses go with it), and what they said to other buyers.
+  await tx.delete(buyerRequirements).where(eq(buyerRequirements.userId, userId));
+  await tx.delete(requirementResponses).where(eq(requirementResponses.responderUserId, userId));
   await tx.delete(listingReports).where(eq(listingReports.reporterUserId, userId));
   await tx.delete(pageReports).where(eq(pageReports.reporterUserId, userId));
 

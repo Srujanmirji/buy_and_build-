@@ -589,6 +589,233 @@ export const zReferralAdminOverview = z.object({
     pendingWithdrawals: z.array(zAdminWithdrawalRequest)
 });
 
+export const zBuyerRequirementRequest = z.object({
+    intent: z.enum(['buy', 'rent']),
+    propertyTypes: z.array(z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial',
+        'pg',
+        'independent_house',
+        'duplex',
+        'penthouse'
+    ])).min(1).max(10),
+    city: z.string().min(1).max(120),
+    localities: z.array(z.string().min(1).max(160)).max(10).optional(),
+    budgetMinPaise: z.int().gte(0).optional(),
+    budgetMaxPaise: z.int().gte(0).optional(),
+    areaMinSqft: z.int().gte(1).lte(10000000).optional(),
+    areaMaxSqft: z.int().gte(1).lte(10000000).optional(),
+    bedrooms: z.array(z.int().gte(0).lte(4)).max(5).register(z.globalRegistry, {
+        description: 'As search counts them, 0 a 1 RK or studio and 4 four or more.'
+    }).optional(),
+    furnishing: z.array(z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ])).max(3).optional(),
+    possession: z.enum(['ready', 'under_construction']).register(z.globalRegistry, {
+        description: 'Buying only.'
+    }).optional(),
+    note: z.string().max(1000).optional(),
+    contactPreference: z.enum(['share_phone', 'in_app']).register(z.globalRegistry, {
+        description: 'share_phone gives the buyer\'s number to each person who responds; in_app never does.'
+    })
+});
+
+export const zUpdateBuyerRequirementRequest = z.object({
+    intent: z.enum(['buy', 'rent']).optional(),
+    propertyTypes: z.array(z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial',
+        'pg',
+        'independent_house',
+        'duplex',
+        'penthouse'
+    ])).min(1).max(10).optional(),
+    city: z.string().min(1).max(120).optional(),
+    localities: z.array(z.string().min(1).max(160)).max(10).optional(),
+    budgetMinPaise: z.int().gte(0).optional(),
+    budgetMaxPaise: z.int().gte(0).optional(),
+    areaMinSqft: z.int().gte(1).lte(10000000).optional(),
+    areaMaxSqft: z.int().gte(1).lte(10000000).optional(),
+    bedrooms: z.array(z.int().gte(0).lte(4)).max(5).register(z.globalRegistry, {
+        description: 'As search counts them, 0 a 1 RK or studio and 4 four or more.'
+    }).optional(),
+    furnishing: z.array(z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ])).max(3).optional(),
+    possession: z.enum(['ready', 'under_construction']).register(z.globalRegistry, {
+        description: 'Buying only.'
+    }).optional(),
+    note: z.string().max(1000).optional(),
+    contactPreference: z.enum(['share_phone', 'in_app']).optional(),
+    status: z.enum(['open', 'closed']).optional()
+});
+
+export const zMyBuyerRequirement = z.object({
+    id: z.uuid(),
+    status: z.enum([
+        'open',
+        'closed',
+        'removed'
+    ]),
+    intent: z.enum(['buy', 'rent']),
+    propertyTypes: z.array(z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial',
+        'pg',
+        'independent_house',
+        'duplex',
+        'penthouse'
+    ])).min(1).max(10),
+    city: z.string().min(1).max(120),
+    localities: z.array(z.string().min(1).max(160)).max(10),
+    budgetMinPaise: z.int().gte(0).optional(),
+    budgetMaxPaise: z.int().gte(0).optional(),
+    areaMinSqft: z.int().gte(1).lte(10000000).optional(),
+    areaMaxSqft: z.int().gte(1).lte(10000000).optional(),
+    bedrooms: z.array(z.int().gte(0).lte(4)).max(5).register(z.globalRegistry, {
+        description: 'As search counts them, 0 a 1 RK or studio and 4 four or more.'
+    }),
+    furnishing: z.array(z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ])).max(3),
+    possession: z.enum(['ready', 'under_construction']).register(z.globalRegistry, {
+        description: 'Buying only.'
+    }).optional(),
+    note: z.string().max(1000).optional(),
+    contactPreference: z.enum(['share_phone', 'in_app']),
+    removedReason: z.string().nullish(),
+    responseCount: z.int().gte(0),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime()
+});
+
+/**
+ * What an agent, builder or owner sees. Never who the buyer is.
+ */
+export const zBuyerRequirementForSeller = z.object({
+    id: z.uuid(),
+    intent: z.enum(['buy', 'rent']),
+    propertyTypes: z.array(z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial',
+        'pg',
+        'independent_house',
+        'duplex',
+        'penthouse'
+    ])).min(1).max(10),
+    city: z.string().min(1).max(120),
+    localities: z.array(z.string().min(1).max(160)).max(10),
+    budgetMinPaise: z.int().gte(0).optional(),
+    budgetMaxPaise: z.int().gte(0).optional(),
+    areaMinSqft: z.int().gte(1).lte(10000000).optional(),
+    areaMaxSqft: z.int().gte(1).lte(10000000).optional(),
+    bedrooms: z.array(z.int().gte(0).lte(4)).max(5).register(z.globalRegistry, {
+        description: 'As search counts them, 0 a 1 RK or studio and 4 four or more.'
+    }),
+    furnishing: z.array(z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ])).max(3),
+    possession: z.enum(['ready', 'under_construction']).register(z.globalRegistry, {
+        description: 'Buying only.'
+    }).optional(),
+    note: z.string().max(1000).optional(),
+    hasResponded: z.boolean(),
+    buyerPhone: z.string().nullable(),
+    createdAt: z.iso.datetime()
+}).register(z.globalRegistry, {
+    description: 'What an agent, builder or owner sees. Never who the buyer is.'
+});
+
+export const zBuyerRequirementPage = z.object({
+    items: z.array(zBuyerRequirementForSeller),
+    total: z.int().gte(0)
+});
+
+export const zRespondToRequirementRequest = z.object({
+    message: z.string().min(1).max(1000),
+    listingCode: z.string().max(40).register(z.globalRegistry, {
+        description: 'One of your own live listings that fits.'
+    }).optional()
+});
+
+export const zRequirementResponseResult = z.object({
+    buyerPhone: z.string().nullable()
+});
+
+/**
+ * A response as the buyer sees it. Not the responder's number.
+ */
+export const zRequirementResponse = z.object({
+    id: z.uuid(),
+    responderName: z.string().nullable(),
+    responderKind: z.enum(['agent', 'owner']),
+    listingCode: z.string().nullable(),
+    message: z.string(),
+    createdAt: z.iso.datetime()
+}).register(z.globalRegistry, {
+    description: 'A response as the buyer sees it. Not the responder\'s number.'
+});
+
+export const zRemoveBuyerRequirementRequest = z.object({
+    reason: z.string().min(3).max(500)
+});
+
 export const zStartListingDraftRequest = z.object({
     relationship: z.enum([
         'owner',
@@ -4662,6 +4889,109 @@ export const zPublishListingDraftPath = z.object({
  * The listing, as it now stands.
  */
 export const zPublishListingDraftResponse = zListing;
+
+export const zBrowseBuyerRequirementsQuery = z.object({
+    city: z.string().max(120).optional(),
+    intent: z.enum(['buy', 'rent']).optional(),
+    propertyType: z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial',
+        'pg',
+        'independent_house',
+        'duplex',
+        'penthouse'
+    ]).optional(),
+    limit: z.int().gte(1).lte(50).optional().default(20),
+    offset: z.int().gte(0).lte(10000).optional().default(0)
+});
+
+/**
+ * A page of requirements.
+ */
+export const zBrowseBuyerRequirementsResponse = zBuyerRequirementPage;
+
+export const zPostBuyerRequirementBody = zBuyerRequirementRequest;
+
+/**
+ * The requirement.
+ */
+export const zPostBuyerRequirementResponse = zMyBuyerRequirement;
+
+/**
+ * Newest first, removed ones included so the buyer sees why.
+ */
+export const zListMyBuyerRequirementsResponse = z.array(zMyBuyerRequirement).register(z.globalRegistry, {
+    description: 'Newest first, removed ones included so the buyer sees why.'
+});
+
+export const zDeleteBuyerRequirementPath = z.object({
+    requirementId: z.uuid()
+});
+
+/**
+ * Deleted.
+ */
+export const zDeleteBuyerRequirementResponse = z.void().register(z.globalRegistry, {
+    description: 'Deleted.'
+});
+
+export const zUpdateBuyerRequirementBody = zUpdateBuyerRequirementRequest;
+
+export const zUpdateBuyerRequirementPath = z.object({
+    requirementId: z.uuid()
+});
+
+/**
+ * The requirement, as it now stands.
+ */
+export const zUpdateBuyerRequirementResponse = zMyBuyerRequirement;
+
+export const zListBuyerRequirementResponsesPath = z.object({
+    requirementId: z.uuid()
+});
+
+/**
+ * Newest first.
+ */
+export const zListBuyerRequirementResponsesResponse = z.array(zRequirementResponse).register(z.globalRegistry, {
+    description: 'Newest first.'
+});
+
+export const zRespondToBuyerRequirementBody = zRespondToRequirementRequest;
+
+export const zRespondToBuyerRequirementPath = z.object({
+    requirementId: z.uuid()
+});
+
+/**
+ * Responded.
+ */
+export const zRespondToBuyerRequirementResponse = zRequirementResponseResult;
+
+export const zRemoveBuyerRequirementBody = zRemoveBuyerRequirementRequest;
+
+export const zRemoveBuyerRequirementPath = z.object({
+    requirementId: z.uuid()
+});
+
+/**
+ * Removed.
+ */
+export const zRemoveBuyerRequirementResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed.'
+});
 
 export const zDeleteListingPath = z.object({
     listingId: z.uuid()

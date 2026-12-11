@@ -31,6 +31,7 @@ export const NOTIFICATION_KINDS = [
   'enquiry_received',
   'saved_search_match',
   'project_reviewed',
+  'requirement_response',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
