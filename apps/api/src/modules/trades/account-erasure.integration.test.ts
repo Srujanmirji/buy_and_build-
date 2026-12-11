@@ -173,8 +173,12 @@ test('an erased customer: open request and offered quote are withdrawn, unfinish
     'one notice, however much work they shared',
   );
 
-  // Nobody can quote on, or accept a quote for, work that has been closed.
-  await assert.rejects(x.quote(x.otherOwner, request.id, x.otherProvider));
+  // The invited business quoted twice above; on the closed request it can't.
+  await assert.rejects(x.quote(x.owner, request.id, x.provider));
+  await assert.rejects(
+    x.service.acceptQuote(x.customer, quote.id, crypto.randomUUID()),
+    /no longer available/,
+  );
 });
 
 test('a job with no slot is cancelled without touching any slot count', async () => {
