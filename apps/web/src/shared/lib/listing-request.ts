@@ -75,6 +75,37 @@ export interface ListingFields {
   guestsAllowed?: boolean;
   pgName?: string;
   pgRoomOptions?: SubmitListingRequest['pgRoomOptions'];
+  /** The unit the poster typed areas in; the areas themselves are sq ft. */
+  areaUnit?: SubmitListingRequest['areaUnit'];
+  bedroomSizes?: SubmitListingRequest['bedroomSizes'];
+  kitchenType?: SubmitListingRequest['kitchenType'];
+  flooring?: SubmitListingRequest['flooring'];
+  coveredParking?: number;
+  openParking?: number;
+  openSides?: number;
+  roadWidthFt?: number;
+  currentCondition?: SubmitListingRequest['currentCondition'];
+  isUnderLoan?: boolean;
+  hasSimilarUnits?: boolean;
+  priceDisplay?: SubmitListingRequest['priceDisplay'];
+  priceIncludes?: SubmitListingRequest['priceIncludes'];
+  expectedRentalPaise?: number;
+  membershipChargePaise?: number;
+  maintenancePeriod?: SubmitListingRequest['maintenancePeriod'];
+  parkingCharges?: SubmitListingRequest['parkingCharges'];
+  paintingCharges?: SubmitListingRequest['paintingCharges'];
+  utilitiesIncluded?: SubmitListingRequest['utilitiesIncluded'];
+  rentOffers?: SubmitListingRequest['rentOffers'];
+  rentMode?: SubmitListingRequest['rentMode'];
+  /** Agents and builders only; 150 is 1.5%. */
+  brokerageBp?: number;
+  /** Owners only. */
+  noBrokerResponses?: boolean;
+}
+
+/** A list with something in it, or nothing. */
+function listed<T>(values: T[] | undefined): T[] | undefined {
+  return values?.length ? values : undefined;
 }
 
 /** Items with a count of at least one, or nothing when none are. */
@@ -135,7 +166,8 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     // 0 is a real answer: no maintenance charge at all.
     maintenancePaise: fields.maintenancePaise === 0 ? 0 : count(fields.maintenancePaise),
     securityDepositPaise: isSale ? undefined : count(fields.securityDepositPaise),
-    availableFrom: isSale ? undefined : fields.availableFrom || undefined,
+    // A sale says when it can be handed over, a rental when it can be moved into.
+    availableFrom: fields.availableFrom || undefined,
     isPriceNegotiable: fields.isPriceNegotiable,
 
     // 0 is a real answer here: a 1 RK has no separate bedroom.
@@ -176,6 +208,44 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     ...pgRequest(fields),
     lockInMonths: isSale ? undefined : fields.lockInMonths,
     noticeMonths: isSale ? undefined : fields.noticeMonths,
+    ...termsRequest(fields),
+  };
+}
+
+/** Home details and price terms (onboarding PR 3), each only where the server accepts it. */
+function termsRequest(fields: ListingFields): Partial<SubmitListingRequest> {
+  const isSale = fields.purpose === 'sale';
+  const isOwner = fields.relationship === 'owner';
+  return {
+    areaUnit: fields.areaUnit,
+    bedroomSizes: listed(fields.bedroomSizes),
+    kitchenType: fields.kitchenType,
+    // Lists the post form cleared arrive empty, so an edit clears them; left out, they stay as stored.
+    flooring: fields.flooring,
+    // 0 is a real answer: no covered or open car space.
+    coveredParking: fields.coveredParking,
+    openParking: fields.openParking,
+    openSides: count(fields.openSides),
+    roadWidthFt: count(fields.roadWidthFt),
+    currentCondition: fields.currentCondition,
+    hasSimilarUnits: fields.hasSimilarUnits,
+    // A period means nothing without an amount.
+    maintenancePeriod: (fields.maintenancePaise ?? 0) > 0 ? fields.maintenancePeriod : undefined,
+    membershipChargePaise: count(fields.membershipChargePaise),
+    // What a buyer weighs; the server refuses these on a rental.
+    isUnderLoan: isSale ? fields.isUnderLoan : undefined,
+    priceDisplay: isSale ? fields.priceDisplay : undefined,
+    priceIncludes: isSale ? fields.priceIncludes : undefined,
+    expectedRentalPaise: isSale ? count(fields.expectedRentalPaise) : undefined,
+    // A tenant's terms; the server refuses these on a sale.
+    parkingCharges: isSale ? undefined : fields.parkingCharges,
+    paintingCharges: isSale ? undefined : fields.paintingCharges,
+    utilitiesIncluded: isSale ? undefined : fields.utilitiesIncluded,
+    rentOffers: isSale ? undefined : fields.rentOffers,
+    rentMode: isSale ? undefined : fields.rentMode,
+    // Brokerage is charged by agents and builders; turning brokers away is an owner's choice.
+    brokerageBp: isOwner ? undefined : fields.brokerageBp,
+    noBrokerResponses: isOwner ? fields.noBrokerResponses : undefined,
   };
 }
 

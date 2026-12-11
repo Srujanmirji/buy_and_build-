@@ -90,5 +90,11 @@ test('a finished step reads back in one line', () => {
   expect(stepSummary('location', { ...SALE_FLAT, projectName: 'Prestige Lakeside' })).toBe(
     'Prestige Lakeside · Vidyanagar · Dharwad',
   );
-  expect(stepSummary('details', SALE_FLAT)).toBe('');
+  expect(stepSummary('details', SALE_FLAT)).toBe('3 BHK · 1,400 sq ft');
+  expect(stepSummary('details', { ...SALE_FLAT, furnishing: 'semi_furnished' })).toBe('3 BHK · 1,400 sq ft · Semi-furnished');
+  expect(stepSummary('pricing', { ...SALE_FLAT, priceDisplay: 'negotiable' })).toBe('₹65,00,000 · Negotiable');
+  expect(stepSummary('pricing', { ...SALE_FLAT, purpose: 'rent', price: '18000', deposit: '50000' })).toBe(
+    '₹18,000 a month · Deposit ₹50,000',
+  );
+  expect(stepSummary('amenities', SALE_FLAT)).toBe('');
 });

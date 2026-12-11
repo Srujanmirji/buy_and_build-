@@ -9,6 +9,8 @@ import {
   type OwnerListingDraft,
   type PgRoomDraft,
 } from './post-property';
+import { bighaDefault, fromSqft } from './land-units';
+import type { OpenSides } from './post-options';
 
 /**
  * The post form's server draft (onboarding PR 2b): what starts it, what each
@@ -66,6 +68,11 @@ export function fromOwnedListing(owned: OwnedListing): OwnerListingDraft {
   const l = owned.listing;
   const category = CATEGORIES.find((option) => option.types.some((type) => type.value === l.propertyType));
   const isPlot = category?.id === 'plot';
+  // Areas come back in the unit they were typed in. A bigha's size is the
+  // state's usual one; where the state has none, they come back in sq ft.
+  const bigha = l.areaUnit === 'bigha' ? bighaDefault(l.state) : undefined;
+  const areaUnit = l.areaUnit === 'bigha' && bigha === undefined ? 'sqft' : (l.areaUnit ?? 'sqft');
+  const area = (sqft: number | null | undefined) => fromSqft(sqft, areaUnit, bigha);
   const relationship = owned.relationship;
   const role = relationship === 'owner' ? 'owner' : relationship === 'developer_rep' ? 'builder' : 'agent';
   const draft: OwnerListingDraft = {
@@ -94,10 +101,11 @@ export function fromOwnedListing(owned: OwnedListing): OwnerListingDraft {
     price: rupees(l.purpose === 'sale' ? l.salePricePaise : l.monthlyRentPaise),
     bedrooms: text(l.bedrooms),
     bathrooms: text(l.bathrooms),
-    area: text(isPlot ? l.plotAreaSqft : l.builtUpAreaSqft),
-    superBuiltUpArea: text(l.superBuiltUpAreaSqft),
-    carpetArea: text(l.carpetAreaSqft),
-    areaUnit: 'sqft',
+    area: area(isPlot ? l.plotAreaSqft : l.builtUpAreaSqft),
+    superBuiltUpArea: area(l.superBuiltUpAreaSqft),
+    carpetArea: area(l.carpetAreaSqft),
+    areaUnit,
+    bighaSqft: bigha === undefined ? '' : String(bigha),
     furnishing: l.furnishing ?? '',
     parking: (l.parking ?? '') as OwnerListingDraft['parking'],
     availableFrom: l.availableFrom ?? '',
@@ -144,6 +152,30 @@ export function fromOwnedListing(owned: OwnedListing): OwnerListingDraft {
         beds: text(room.bedsAvailable),
       }),
     ),
+    bedroomSizes: (l.bedroomSizes ?? []).map((size) => ({ length: String(size.lengthFt), breadth: String(size.breadthFt) })),
+    kitchenType: l.kitchenType ?? '',
+    flooring: l.flooring ?? [],
+    coveredParking: text(l.coveredParking),
+    openParking: text(l.openParking),
+    openSides: l.openSides == null ? '' : (String(l.openSides) as OpenSides),
+    roadWidth: text(l.roadWidthFt),
+    roadWidthUnit: 'ft',
+    currentCondition: l.currentCondition ?? '',
+    isUnderLoan: yesNo(l.isUnderLoan),
+    hasSimilarUnits: l.hasSimilarUnits === true,
+    priceDisplay: l.priceDisplay ?? '',
+    priceIncludes: l.priceIncludes ?? [],
+    expectedRental: rupees(l.expectedRentalPaise),
+    membershipCharge: rupees(l.membershipChargePaise),
+    maintenancePeriod: l.maintenancePeriod ?? '',
+    parkingCharges: l.parkingCharges ?? '',
+    paintingCharges: l.paintingCharges ?? '',
+    utilitiesIncluded: l.utilitiesIncluded ?? [],
+    rentOffers: l.rentOffers ?? [],
+    rentMode: l.rentMode ?? '',
+    brokerage: l.brokerageBp == null ? '' : String(l.brokerageBp / 100),
+    // Kept beside the listing, not on it: the public never sees it.
+    noBrokerResponses: owned.noBrokerResponses === true,
     isOwner: false,
   };
   return { ...draft, serverKey: draftKey(draft) };

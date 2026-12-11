@@ -329,6 +329,7 @@
 }
 .property-post-input:focus-within,
 .property-post-field textarea:focus-visible,
+.property-post-size input:focus-visible,
 .property-post-rooms select:focus-visible {
   border-color: var(--property-action);
   box-shadow: 0 0 0 3px rgb(255 90 0 / 22%);
@@ -344,6 +345,9 @@
 }
 .property-post-input input {
   flex: 1;
+  /* Without a width the input keeps the browser's default size, and a
+     prefixed field in a two-column row grows past its column. */
+  width: 100%;
   min-width: 0;
   min-height: 44px;
   border: 0;
@@ -386,6 +390,43 @@
   background: var(--property-error-pale);
   font-size: var(--property-text-sm);
 }
+/* Bedroom sizes: one compact line per bedroom, "Bedroom 1  [12] × [10] ft". */
+.property-post-add {
+  justify-self: start;
+  min-height: 44px;
+  font-size: var(--property-text-sm);
+}
+.property-post-sizes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.property-post-size {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 96px) auto minmax(0, 96px) auto;
+  justify-content: start;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--property-text-sm);
+  color: var(--property-muted);
+}
+.property-post-size-name {
+  color: var(--property-ink);
+  font-weight: 600;
+}
+.property-post-size input {
+  min-height: 44px;
+  width: 100%;
+  padding: 0 10px;
+  border: 1px solid var(--property-control-border);
+  border-radius: 8px;
+  font: inherit;
+  color: var(--property-ink);
+  background: var(--property-white);
+}
+
 /* A draft saved on another visit or device, offered before starting over. */
 .property-post-resume {
   display: grid;

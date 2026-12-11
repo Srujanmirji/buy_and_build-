@@ -18,8 +18,12 @@ describe('post form extras', () => {
     expect(ratePerSqft({ ...home, purpose: 'rent' })).toBeNull();
   });
 
-  it('sends "price negotiable" only when ticked', () => {
-    expect(toFields({ ...home, isNegotiable: true }).isPriceNegotiable).toBe(true);
+  it('sends "price negotiable" only when said: a rental ticks it, a sale shows its price as negotiable', () => {
+    const rental = { ...home, purpose: 'rent' as const };
+    expect(toFields({ ...rental, isNegotiable: true }).isPriceNegotiable).toBe(true);
+    expect(toFields(rental).isPriceNegotiable).toBeUndefined();
+    expect(toFields({ ...home, priceDisplay: 'negotiable' }).isPriceNegotiable).toBe(true);
+    expect(toFields({ ...home, isNegotiable: true }).isPriceNegotiable).toBeUndefined();
     expect(toFields(home).isPriceNegotiable).toBeUndefined();
   });
 

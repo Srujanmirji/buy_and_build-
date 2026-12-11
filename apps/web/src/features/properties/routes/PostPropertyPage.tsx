@@ -22,15 +22,16 @@ import '../post-property.css';
 import { BasicsStep } from '../components/post/BasicsStep';
 import { DetailsStep } from '../components/post/DetailsStep';
 import { PhotosStep, type PickedPhoto } from '../components/post/PhotosStep';
+import { PricingStep } from '../components/post/PricingStep';
 import { AmenitiesStep } from '../components/post/AmenitiesStep';
 import { LocationStep } from '../components/post/LocationStep';
 import { PostDone } from '../components/post/PostDone';
 import { PostPreview } from '../components/post/PostPreview';
 import {
   EMPTY_DRAFT,
-  POST_STEPS,
   clearDraft,
   loadDraft,
+  postSteps,
   saveDraft,
   stepErrors,
   type OwnerListingDraft,
@@ -53,14 +54,16 @@ const STEP_LOOK: Record<PostStep, { icon: MarketplaceIconName; lead: string }> =
   basics: { icon: 'home', lead: 'Who you are, rent or sale, and what kind of property it is.' },
   location: { icon: 'pin', lead: 'Buyers search by area. Your exact address is never shown.' },
   details: { icon: 'sliders', lead: 'The details buyers compare first.' },
+  pricing: { icon: 'rupee', lead: 'What it costs, and the terms that come with it.' },
   photos: { icon: 'camera', lead: 'Clear photos and a plain title get far more enquiries.' },
-  amenities: { icon: 'star', lead: 'What comes with it, and your terms.' },
+  amenities: { icon: 'star', lead: 'What comes with it, and your rules.' },
 };
 
 const STEP_TITLES: Record<PostStep, string> = {
   basics: 'What are you listing?',
   location: 'Where is it?',
   details: 'Property profile',
+  pricing: 'Price and terms',
   photos: 'Photos and a title',
   amenities: 'Amenities and rules',
 };
@@ -79,8 +82,8 @@ type FailedMedia = { media: StreamedMedia; file: File }[];
  * button leads to.
  *
  * It used to lead to the materials-seller application, which never reached a
- * listing form at all. Five short steps instead: what, where, the details that
- * kind of property has, photos and a title, then amenities and rules. Signing in happens over
+ * listing form at all. Six short steps instead: what, where, the details that
+ * kind of property has, price and terms, photos and a title, then amenities and rules. Signing in happens over
  * the page after the first step, so the first thing asked is the property,
  * not the person.
  */
@@ -102,10 +105,12 @@ export function PostPropertyPage() {
   const requestedDraft = params.get('draft');
 
   const requested = params.get('step');
-  const step: PostStep = POST_STEPS.includes(requested as PostStep)
+  // A PG has no pricing step; every count and move below uses this list.
+  const steps = postSteps(draft);
+  const step: PostStep = steps.includes(requested as PostStep)
     ? (requested as PostStep)
     : 'basics';
-  const stepIndex = POST_STEPS.indexOf(step);
+  const stepIndex = steps.indexOf(step);
   const errors = showErrors ? stepErrors(step, draft) : {};
 
   const update = useCallback((patch: Partial<OwnerListingDraft>) => {
@@ -174,11 +179,11 @@ export function PostPropertyPage() {
   // as empty for a moment, and that is not a reason to throw away a step.
   useEffect(() => {
     if (!isRestored) return;
-    const unfinished = POST_STEPS.slice(0, stepIndex).find(
+    const unfinished = steps.slice(0, stepIndex).find(
       (earlier) => Object.keys(stepErrors(earlier, draft)).length > 0,
     );
     if (unfinished) setParams({ step: unfinished }, { replace: true });
-  }, [draft, isRestored, setParams, stepIndex]);
+  }, [draft, isRestored, setParams, stepIndex, steps]);
 
   // Previews hold memory until released, so let them go when the page closes.
   const photosRef = useRef(photos);
@@ -233,7 +238,7 @@ export function PostPropertyPage() {
     const id = await saveToServer();
     if (id === null) return;
     if (step === 'amenities') await publish(id);
-    else goTo(POST_STEPS[stepIndex + 1]!);
+    else goTo(steps[stepIndex + 1]!);
   };
 
   const next = () => {
@@ -338,7 +343,7 @@ export function PostPropertyPage() {
 
       <div className="property-post-layout">
         <ol className="property-post-steps" aria-label="Steps">
-          {POST_STEPS.map((name, index) => (
+          {steps.map((name, index) => (
             <li
               key={name}
               aria-current={index === stepIndex ? 'step' : undefined}
@@ -380,7 +385,7 @@ export function PostPropertyPage() {
             <div>
               <h1 ref={heading} tabIndex={-1}>
                 <span className="property-post-step-count">
-                  Step {stepIndex + 1} of {POST_STEPS.length}
+                  Step {stepIndex + 1} of {steps.length}
                 </span>
                 {STEP_TITLES[step]}
               </h1>
@@ -417,6 +422,7 @@ export function PostPropertyPage() {
           {step === 'details' ? (
             <DetailsStep draft={draft} errors={errors} update={update} />
           ) : null}
+          {step === 'pricing' ? <PricingStep draft={draft} errors={errors} update={update} /> : null}
           {step === 'photos' ? (
             <PhotosStep
               draft={draft}
@@ -446,7 +452,7 @@ export function PostPropertyPage() {
                 type="button"
                 className="property-outline-button"
                 disabled={isSending}
-                onClick={() => goTo(POST_STEPS[stepIndex - 1]!)}
+                onClick={() => goTo(steps[stepIndex - 1]!)}
               >
                 <MarketplaceIcon name="arrow" className="property-post-back-arrow h-4 w-4" />
                 Back

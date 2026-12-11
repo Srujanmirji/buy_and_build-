@@ -13,6 +13,7 @@ import {
   type OwnerListingDraft,
 } from '../../post-property';
 import { ChoiceGroup } from './PostFields';
+import { unitForCategory } from '../../post-terms';
 
 /** The picture on each kind's card. */
 const TYPE_ICONS = {
@@ -120,7 +121,12 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
           change(
             next === 'pg'
               ? { category: next, propertyType: 'pg', purpose: 'rent', transactionType: '', occupancy: '' }
-              : { category: next, propertyType: '', occupancy: next === 'residential' ? draft.occupancy : '' },
+              : {
+                  category: next,
+                  propertyType: '',
+                  occupancy: next === 'residential' ? draft.occupancy : '',
+                  ...unitForCategory(draft, next),
+                },
           )
         }
       />
