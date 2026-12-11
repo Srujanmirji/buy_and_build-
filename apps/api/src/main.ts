@@ -191,20 +191,6 @@ if (!msg91AuthKey && !useDevAuthBypass) {
 if (useDevAuthBypass) {
   logger.warn('AUTH_DEV_BYPASS=1 — OTP verification is DISABLED. Never run this in production.');
 }
-// Each module erases its own part, in identity's one transaction.
-const accountDeletion = new AccountDeletionService(
-  identityService,
-  identityRepository,
-  accountDeletionModules(database, {
-    removeFile: (key) => storage.remove(key),
-    onFileRemovalFailed: (key, error) =>
-      logger.error({ err: error, storageKey: key }, 'account deletion: identity document left in storage'),
-  }),
-);
-const identityRouter = createIdentityRouter(identityService, accountDeletion);
-
-// One recorder, shared: every admin action lands in the same log.
-const auditRepository = new AuditRepository(database, logger);
 
 /**
  * One notifier, shared. It writes inside the caller's transaction and talks
@@ -212,6 +198,24 @@ const auditRepository = new AuditRepository(database, logger);
  */
 const notificationsService = new NotificationsService(new NotificationsRepository());
 
+// Each module erases its own part, in identity's one transaction.
+const accountDeletion = new AccountDeletionService(
+  identityService,
+  identityRepository,
+  accountDeletionModules(
+    database,
+    {
+      removeFile: (key) => storage.remove(key),
+      onFileRemovalFailed: (key, error) =>
+        logger.error({ err: error, storageKey: key }, 'account deletion: identity document left in storage'),
+    },
+    notificationsService,
+  ),
+);
+const identityRouter = createIdentityRouter(identityService, accountDeletion);
+
+// One recorder, shared: every admin action lands in the same log.
+const auditRepository = new AuditRepository(database, logger);
 
 const referralService = new ReferralService(new ReferralRepository(database), auditRepository);
 const referralRouter = createReferralRouter(referralService, identityService);

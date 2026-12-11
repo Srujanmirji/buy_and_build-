@@ -9,16 +9,21 @@ import { unpaidSellerBalancePaise } from './modules/payouts/account-erasure.js';
 import { unpaidAgentRupees } from './modules/referral/account-erasure.js';
 import { eraseRevealsAccount } from './modules/reveals/account-erasure.js';
 import { eraseSupportAccount } from './modules/support/account-erasure.js';
-import { eraseTradesAccount } from './modules/trades/account-erasure.js';
+import { eraseTradesAccount, type ErasureNotifier } from './modules/trades/account-erasure.js';
 
 /**
  * What each module contributes to deleting an account, in one place so the API
  * and the post-restore script (scripts/re-erase-accounts.ts) erase the same
  * things. Each eraser touches only its own module's schema.
+ *
+ * `notifier` tells the other side when deleted work is closed. The
+ * post-restore script passes one that sends nothing, so a restore never
+ * notifies anyone twice.
  */
 export function accountDeletionModules(
   database: Executor,
   files: Pick<AccountDeletionModules, 'removeFile' | 'onFileRemovalFailed'>,
+  notifier: ErasureNotifier,
 ): AccountDeletionModules {
   return {
     countOpenOrders: (userId, sellerId) => countOpenOrders(database, userId, sellerId),
@@ -27,7 +32,7 @@ export function accountDeletionModules(
     erasers: [
       (tx, account) => eraseRevealsAccount(tx, account.id, account.phone),
       (tx, account) => eraseEstateAccount(tx, account.id),
-      (tx, account) => eraseTradesAccount(tx, account.id),
+      (tx, account) => eraseTradesAccount(tx, account.id, notifier),
       (tx, account) => eraseCatalogueAccount(tx, account.id),
       (tx, account) => eraseNotificationsAccount(tx, account.id),
       (tx, account) => eraseBlocksAccount(tx, account.id),

@@ -35,10 +35,15 @@ async function main(path: string | undefined): Promise<void> {
   const deletion = new AccountDeletionService(
     { requireUser: unused, verifyFreshOtp: unused },
     new IdentityRepository(database),
-    accountDeletionModules(database, {
-      removeFile: () => Promise.reject(new Error('left for checking')),
-      onFileRemovalFailed: (key) => process.stdout.write(`check file: ${key}\n`),
-    }),
+    accountDeletionModules(
+      database,
+      {
+        removeFile: () => Promise.reject(new Error('left for checking')),
+        onFileRemovalFailed: (key) => process.stdout.write(`check file: ${key}\n`),
+      },
+      // The other side was told when the account was first deleted.
+      { record: async () => null },
+    ),
   );
 
   let erased = 0;
