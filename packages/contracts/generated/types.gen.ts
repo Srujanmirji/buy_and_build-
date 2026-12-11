@@ -3519,6 +3519,10 @@ export type BookExpertConsultation = {
     slotId: string;
     mode: 'video' | 'chat' | 'site_visit';
     notes?: string;
+    /**
+     * The fee the customer was shown. If the consultation now costs something else, the booking is refused with PRICE_CHANGED.
+     */
+    expectedPricePaise?: number;
     address?: string;
     pincode?: string;
     idempotencyKey: string;

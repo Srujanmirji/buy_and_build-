@@ -11508,6 +11508,11 @@ components:
           type: string
           minLength: 0
           maxLength: 2000
+        expectedPricePaise:
+          type: integer
+          minimum: 1
+          maximum: 2000000000
+          description: The fee the customer was shown. If the consultation now costs something else, the booking is refused with PRICE_CHANGED.
         address:
           type: string
           minLength: 5

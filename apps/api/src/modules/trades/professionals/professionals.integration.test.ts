@@ -247,6 +247,47 @@ test('remote consultations reserve real slots, isolate sessions and have no phys
     await x.pg.close();
   }
 });
+test('a consultation booked at a fee that has since changed is refused, and books nothing', async () => {
+  const x = await setup();
+  try {
+    await x.experts.saveProfile(x.owner, x.provider, profile);
+    const offering = await x.work.offering(x.owner, {
+      providerId: x.provider,
+      serviceId: 'expert_civil_engineer',
+      title: 'Civil planning consultation',
+      pricePaise: 50000,
+      unit: 'session',
+      inclusions: 'Discuss site plans and requirements',
+      pincodes: ['580021'],
+    });
+    const slot = await x.work.slot(x.owner, offering.id, {
+      startsAt: new Date(Date.now() + 86400000).toISOString(),
+      endsAt: new Date(Date.now() + 90000000).toISOString(),
+      capacity: 1,
+    });
+    const input = { offeringId: offering.id, slotId: slot.id, mode: 'video' as const };
+    await x.work.updateOffering(x.owner, offering.id, { pricePaise: 80000 });
+
+    await assert.rejects(
+      x.experts.book(x.customer, {
+        ...input,
+        expectedPricePaise: 50000,
+        idempotencyKey: crypto.randomUUID(),
+      }),
+      { code: 'PRICE_CHANGED', statusCode: 409 },
+    );
+    assert.deepEqual((await x.work.workspace(x.customer)).jobs, []);
+
+    await x.experts.book(x.customer, {
+      ...input,
+      expectedPricePaise: 80000,
+      idempotencyKey: crypto.randomUUID(),
+    });
+    assert.equal((await x.work.workspace(x.customer)).jobs[0]!.pricePaise, 80000);
+  } finally {
+    await x.pg.close();
+  }
+});
 test('provider enquiries are private, rate limited and reviewable', async () => {
   const x = await setup();
   try {

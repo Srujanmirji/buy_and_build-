@@ -4,6 +4,7 @@ import type { ProfessionalDetail } from '@buybuild/contracts/types';
 import { zProfessionalDetail } from '@buybuild/contracts/schemas';
 import { formatINR } from '@buybuild/utils/formatters';
 import { serviceCall, mutateService } from '../services.api';
+import { ApiError } from '../../../shared/api/problem';
 import { ProfessionalAvatar } from '../components/ReferenceServices';
 import '../../../styles/services-reference.css';
 
@@ -33,6 +34,14 @@ export default function ConsultationBookingPage() {
     [busy, setBusy] = useState(false),
     [done, setDone] = useState(false);
   const idempotencyKey = useRef(crypto.randomUUID());
+  // The expert on screen now, so a late fee refresh can't land on another expert's page.
+  const shownExpert = useRef(providerCode);
+  shownExpert.current = providerCode;
+  const alertRef = useRef<HTMLDivElement>(null);
+  const [showAlert, setShowAlert] = useState(0);
+  useEffect(() => {
+    if (showAlert) alertRef.current?.focus();
+  }, [showAlert]);
   useEffect(() => {
     let current = true;
     serviceCall(`/professionals/${encodeURIComponent(providerCode ?? '')}`, zProfessionalDetail)
@@ -93,7 +102,7 @@ export default function ConsultationBookingPage() {
             </p>
           </header>
           {error ? (
-            <div role="alert" className="service-appointment-error">
+            <div ref={alertRef} tabIndex={-1} role="alert" className="service-appointment-error">
               <p>{error}</p>
               <button
                 className="service-button service-button-outline"
@@ -134,15 +143,38 @@ export default function ConsultationBookingPage() {
                   slotId: selectedSlot.id,
                   mode,
                   notes,
+                  expectedPricePaise: offering.pricePaise,
                   idempotencyKey: idempotencyKey.current,
                   ...(mode === 'site_visit' ? { address, pincode } : {}),
                 })
                   .then(() => setDone(true))
-                  .catch((err: unknown) =>
-                    setError(
-                      err instanceof Error ? err.message : 'Could not book this appointment.',
-                    ),
-                  )
+                  .catch((err: unknown) => {
+                    const message =
+                      err instanceof Error ? err.message : 'Could not book this appointment.';
+                    setError(message);
+                    setShowAlert((n) => n + 1);
+                    // A refused booking (fee changed): show the expert's consultations as they are now.
+                    if (!(err instanceof ApiError && err.status === 409)) return;
+                    const sentFor = providerCode;
+                    serviceCall(
+                      `/professionals/${encodeURIComponent(providerCode ?? '')}`,
+                      zProfessionalDetail,
+                    )
+                      .then((fresh) => {
+                        if (shownExpert.current !== sentFor) return;
+                        setData(fresh);
+                        const now = fresh.offerings.find((item) => item.id === offering.id);
+                        if (now && now.pricePaise !== offering.pricePaise)
+                          setError(
+                            `This consultation now costs ${formatINR(now.pricePaise)}, not ${formatINR(offering.pricePaise)}. Check the new fee and book again.`,
+                          );
+                      })
+                      .catch(() =>
+                        setError(
+                          `${message} We could not load the current fee; use Try again to reload.`,
+                        ),
+                      );
+                  })
                   .finally(() => setBusy(false));
               }}
             >

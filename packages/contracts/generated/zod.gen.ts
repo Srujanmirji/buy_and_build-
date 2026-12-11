@@ -4035,6 +4035,9 @@ export const zBookExpertConsultation = z.object({
         'site_visit'
     ]),
     notes: z.string().min(0).max(2000).optional(),
+    expectedPricePaise: z.int().gte(1).lte(2000000000).register(z.globalRegistry, {
+        description: 'The fee the customer was shown. If the consultation now costs something else, the booking is refused with PRICE_CHANGED.'
+    }).optional(),
     address: z.string().min(5).max(500).optional(),
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
     idempotencyKey: z.uuid()
