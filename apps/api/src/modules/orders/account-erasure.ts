@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 
 import type { Executor } from '../notifications/notifications.repository.js';
 import { orderItems, orders } from './orders.schema.js';
@@ -15,31 +15,23 @@ const paidOnItsWay = and(
 );
 
 /**
- * Pay on delivery: placed with no Cashfree order, collected when it arrives.
- * Nothing can cancel one yet, so one nobody delivers would block for ever;
- * after 14 days it stops counting.
- *
- * ponytail: a fixed 14 days, a guess at the longest a real delivery takes.
- * Replace with the order's real state once orders can be cancelled.
+ * Waiting for payment, online or on delivery, however old. Deleting would let
+ * a payment land for an order nobody can be reached about. The buyer can
+ * cancel one from their orders, and the daily expiry cancels it after 3 days
+ * (orders.service.ts), so neither side waits long.
  */
-const PAY_ON_DELIVERY_DAYS = 14;
-const payOnDeliveryPending = and(
+const awaitingPayment = and(
   eq(orders.status, 'placed'),
-  eq(orders.paymentStatus, 'unpaid'),
-  isNull(orders.gatewayOrderId),
-  gt(orders.placedAt, sql`now() - make_interval(days => ${PAY_ON_DELIVERY_DAYS})`),
+  inArray(orders.paymentStatus, ['unpaid', 'pending']),
 );
-
-// An online checkout nobody paid for counts neither way. A payment still
-// pending can be recorded after the account is gone; that was so before too.
 
 /**
  * How many orders are still on their way to or from this person: bought by
  * them, or carrying a line they sell. Deleting the account mid-delivery would
  * leave a driver with nobody to call and a seller with nobody to pay.
  *
- * Orders themselves are never erased: an order is a tax document, so it stays
- * with its delivery name and phone, as GST law requires.
+ * The orders stay once the account is gone: an order is a tax document. See
+ * eraseOrdersAccount for what leaves them.
  */
 export async function countOpenOrders(
   db: Executor,
@@ -57,7 +49,23 @@ export async function countOpenOrders(
   const [row] = await db
     .select({ open: sql<number>`count(*)::int` })
     .from(orders)
-    .where(and(or(paidOnItsWay, payOnDeliveryPending), or(eq(orders.userId, userId), sellsOnIt)));
+    .where(and(or(paidOnItsWay, awaitingPayment), or(eq(orders.userId, userId), sellsOnIt)));
 
   return row?.open ?? 0;
+}
+
+/**
+ * Orders' part of deleting an account, run inside identity's transaction.
+ *
+ * The orders they bought keep what the invoice needs (totals, GST, payment id,
+ * pincode and, until a lawyer says otherwise, the address, decision C12) and
+ * lose the buyer's name and phone. Orders they only sold are left alone: the
+ * person on those is the buyer. countOpenOrders has already refused anything
+ * still moving, so no driver is left calling an empty number. Safe to run twice.
+ */
+export async function eraseOrdersAccount(tx: Executor, userId: string): Promise<void> {
+  await tx
+    .update(orders)
+    .set({ deliveryName: 'Deleted account', deliveryPhone: '' })
+    .where(eq(orders.userId, userId));
 }

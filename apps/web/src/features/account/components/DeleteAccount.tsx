@@ -39,7 +39,7 @@ export function DeleteAccount() {
         <p className="mt-1 max-w-prose text-sm text-on-surface-variant">
           Permanently erase your personal details and what you wrote in services, take down
           everything you’ve posted, and close your open service work. Orders and invoices are kept
-          without your name, as tax law requires.
+          for tax law, without your name or phone number.
         </p>
         <Button type="button" className={`mt-4 ${DANGER}`} onClick={() => setIsOpen(true)}>
           Delete account…

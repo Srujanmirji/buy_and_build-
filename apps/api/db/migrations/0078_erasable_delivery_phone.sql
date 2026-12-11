@@ -1,0 +1,2 @@
+ALTER TABLE "orders"."orders" DROP CONSTRAINT "orders_delivery_phone_check";--> statement-breakpoint
+ALTER TABLE "orders"."orders" ADD CONSTRAINT "orders_delivery_phone_check" CHECK ("orders"."orders"."delivery_phone" ~ '^[6-9][0-9]{9}$' or "orders"."orders"."delivery_phone" = '');

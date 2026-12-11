@@ -23,9 +23,9 @@ export const DELETION_GROUPS = [
     ],
   },
   {
-    heading: 'Kept, without your name',
+    heading: 'Kept for tax records',
     items: [
-      'Orders, invoices and payment records, without your name attached. Indian tax and GST law requires us to keep them.',
+      'Orders, invoices and payment records. Your name and phone number are removed from them; the delivery address, pincode, totals, GST and payment reference stay, because Indian tax and GST law requires us to keep them.',
     ],
   },
 ] as const;

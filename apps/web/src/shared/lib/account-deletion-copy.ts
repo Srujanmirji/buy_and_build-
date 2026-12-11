@@ -20,11 +20,11 @@ export const DELETION_TAKEN_DOWN = [
 ] as const;
 
 export const DELETION_KEPT = [
-  'Orders, invoices and payment records, without your name attached. Indian tax and GST law requires us to keep them.',
+  'Orders, invoices and payment records. Your name and phone number are removed from them; the delivery address, pincode, totals, GST and payment reference stay, because Indian tax and GST law requires us to keep them.',
 ] as const;
 
 export const DELETION_FINAL =
   'Deletion happens straight away and cannot be undone. You can sign up again with the same number, as a new account.';
 
 export const DELETION_BLOCKED_NOTE =
-  'You can’t delete your account while an order is on its way or money is still owed to you. Settle those first.';
+  'You can’t delete your account while an order is unpaid or on its way, or money is still owed to you. Settle those first. The buyer can cancel an unpaid order from their orders, and it is cancelled automatically after 3 days. If you sell, stop taking new orders first.';

@@ -4,7 +4,7 @@ import { eraseCatalogueAccount } from './modules/catalogue/account-erasure.js';
 import { eraseEstateAccount } from './modules/estate/account-erasure.js';
 import { eraseNotificationsAccount } from './modules/notifications/account-erasure.js';
 import type { Executor } from './modules/notifications/notifications.repository.js';
-import { countOpenOrders } from './modules/orders/account-erasure.js';
+import { countOpenOrders, eraseOrdersAccount } from './modules/orders/account-erasure.js';
 import { unpaidSellerBalancePaise } from './modules/payouts/account-erasure.js';
 import { unpaidAgentRupees } from './modules/referral/account-erasure.js';
 import { eraseRevealsAccount } from './modules/reveals/account-erasure.js';
@@ -26,7 +26,7 @@ export function accountDeletionModules(
   notifier: ErasureNotifier,
 ): AccountDeletionModules {
   return {
-    countOpenOrders: (userId, sellerId) => countOpenOrders(database, userId, sellerId),
+    countOpenOrders: (userId, sellerId, db = database) => countOpenOrders(db, userId, sellerId),
     unpaidSellerBalancePaise: (sellerId) => unpaidSellerBalancePaise(database, sellerId),
     unpaidAgentRupees: (userId) => unpaidAgentRupees(database, userId),
     erasers: [
@@ -34,6 +34,7 @@ export function accountDeletionModules(
       (tx, account) => eraseEstateAccount(tx, account.id),
       (tx, account) => eraseTradesAccount(tx, account.id, account.phone, notifier),
       (tx, account) => eraseCatalogueAccount(tx, account.id),
+      (tx, account) => eraseOrdersAccount(tx, account.id),
       (tx, account) => eraseNotificationsAccount(tx, account.id),
       (tx, account) => eraseBlocksAccount(tx, account.id),
       (tx, account) => eraseSupportAccount(tx, account.id),

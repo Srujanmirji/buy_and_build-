@@ -8,7 +8,7 @@ import {
 const GROUPS = [
   { heading: 'Erased', items: DELETION_ERASED },
   { heading: 'Taken down', items: DELETION_TAKEN_DOWN },
-  { heading: 'Kept, without your name', items: DELETION_KEPT },
+  { heading: 'Kept for tax records', items: DELETION_KEPT },
 ] as const;
 
 /** What deleting an account does: shown before confirming and on the public page. */
