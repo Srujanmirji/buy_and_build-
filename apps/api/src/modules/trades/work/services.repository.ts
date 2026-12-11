@@ -232,6 +232,17 @@ export class ServicesRepository {
   async insertOffering(input: typeof offerings.$inferInsert) {
     return (await this.db.insert(offerings).values(input).returning({ id: offerings.id }))[0]!;
   }
+  async updateOffering(
+    id: string,
+    edit: Partial<
+      Pick<
+        typeof offerings.$inferInsert,
+        'title' | 'pricePaise' | 'unit' | 'inclusions' | 'pincodes'
+      >
+    >,
+  ) {
+    await this.db.update(offerings).set(edit).where(eq(offerings.id, id));
+  }
   async activeOffering(id: string, isActive: boolean) {
     await this.db.update(offerings).set({ isActive }).where(eq(offerings.id, id));
   }

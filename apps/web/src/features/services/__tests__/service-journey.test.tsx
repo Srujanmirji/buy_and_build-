@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
@@ -7,6 +7,7 @@ import ServiceWorkspacePage from '../routes/ServiceWorkspacePage';
 import { catalogue, serviceOfferings, mutateService, workspace } from '../services.api';
 import { myBusinesses } from '../../../shared/api/businesses.api';
 import { findProvider, searchProviders } from '../providers-search.api';
+import { ApiError } from '../../../shared/api/problem';
 vi.mock('../services.api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../services.api')>()),
   catalogue: vi.fn(),
@@ -126,6 +127,44 @@ describe('service customer journeys', () => {
     await waitFor(() => expect(workspace).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('No service requests yet.')).toBeInTheDocument();
   });
+  it('offers to edit packages only of the owner’s businesses still listed', async () => {
+    const pkg = (id: string, providerId: string, title: string) => ({
+      id,
+      providerId,
+      providerCode: 'SRV-TEST',
+      providerName: 'Local Plumbing',
+      serviceId: 'plumbers',
+      title,
+      pricePaise: 15000,
+      unit: 'visit',
+      inclusions: 'Inspect the leaking tap',
+      pincodes: ['580021'],
+      isActive: true,
+      slots: [],
+    });
+    const unlisted = '55555555-5555-4555-8555-555555555555';
+    vi.mocked(myBusinesses).mockResolvedValue([
+      { ...provider, status: 'published', reviewerFeedback: null },
+      { ...provider, id: unlisted, status: 'archived', reviewerFeedback: null },
+    ] as never);
+    vi.mocked(workspace).mockResolvedValue({
+      requests: [],
+      jobs: [],
+      offerings: [
+        pkg('66666666-6666-4666-8666-666666666666', provider.id, 'Tap inspection'),
+        pkg('77777777-7777-4777-8777-777777777777', unlisted, 'Old drain clean'),
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <ServiceWorkspacePage />
+      </MemoryRouter>,
+    );
+    const listed = (await screen.findByText(/^Tap inspection/)).closest('article')!;
+    const gone = screen.getByText(/^Old drain clean/).closest('article')!;
+    expect(within(listed).getByText('Edit package')).toBeInTheDocument();
+    expect(within(gone).queryByText('Edit package')).not.toBeInTheDocument();
+  });
 });
 
 it('keeps a profile-selected provider while changing to a compatible subservice', async () => {
@@ -146,8 +185,8 @@ it('keeps a profile-selected provider while changing to a compatible subservice'
   expect(await screen.findByRole('checkbox')).toBeChecked();
 });
 
-it('books a real provider slot with quantity and an idempotency key, leaving the total to the server', async () => {
-  const offering = {
+const bookablePackage = () => {
+  return {
     id: '33333333-3333-4333-8333-333333333333',
     providerId: provider.id,
     providerCode: provider.listingCode,
@@ -169,6 +208,11 @@ it('books a real provider slot with quantity and an idempotency key, leaving the
       },
     ],
   };
+};
+const requestBooking = async (
+  offering: ReturnType<typeof bookablePackage>,
+  beforeBooking = () => {},
+) => {
   vi.mocked(serviceOfferings).mockResolvedValue([offering]);
   const user = userEvent.setup();
   render(
@@ -190,7 +234,13 @@ it('books a real provider slot with quantity and an idempotency key, leaving the
     screen.getByRole('textbox', { name: 'Service address' }),
     'Test fixture house 12',
   );
+  beforeBooking();
   await user.click(screen.getByRole('button', { name: 'Request booking' }));
+};
+
+it('books a real provider slot with quantity and an idempotency key, leaving the total to the server', async () => {
+  const offering = bookablePackage();
+  await requestBooking(offering);
   expect(await screen.findByRole('status')).toHaveTextContent('Booking requested');
   expect(mutateService).toHaveBeenCalledWith(
     '/bookings',
@@ -198,6 +248,7 @@ it('books a real provider slot with quantity and an idempotency key, leaving the
       offeringId: offering.id,
       slotId: offering.slots[0]!.id,
       quantity: 2,
+      expectedPricePaise: 15000,
       idempotencyKey: expect.any(String),
     }),
   );
@@ -205,4 +256,58 @@ it('books a real provider slot with quantity and an idempotency key, leaving the
     '/bookings',
     expect.objectContaining({ pricePaise: expect.anything() }),
   );
+});
+
+it('a booking refused because the package was repriced shows the error and the current packages', async () => {
+  const offering = bookablePackage();
+  vi.mocked(mutateService).mockRejectedValueOnce(
+    new ApiError(409, 'This package’s price has changed. Check the new price and book again.'),
+  );
+  await requestBooking(offering, () =>
+    vi.mocked(serviceOfferings).mockResolvedValue([{ ...offering, pricePaise: 18000 }]),
+  );
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveFocus();
+  await waitFor(() =>
+    expect(alert).toHaveTextContent(
+      'This package now costs ₹180 per visit, not ₹150. Check the new total and book again.',
+    ),
+  );
+  expect(screen.getByText(/Package total/)).toHaveTextContent('₹360');
+});
+
+it('says so when the current price could not be loaded after a refused booking', async () => {
+  const offering = bookablePackage();
+  vi.mocked(mutateService).mockRejectedValueOnce(new ApiError(409, 'Price changed.'));
+  await requestBooking(offering, () =>
+    vi.mocked(serviceOfferings).mockRejectedValue(new Error('offline')),
+  );
+  await waitFor(() =>
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Price changed. We could not load the current price; use Try again to reload.',
+    ),
+  );
+});
+
+it('a late package refresh for a service the customer has left does not replace its packages', async () => {
+  vi.mocked(catalogue).mockResolvedValue({
+    ...cat,
+    services: [...cat.services, { ...cat.services[0]!, id: 'tap_repair', name: 'Tap repair' }],
+  });
+  const offering = bookablePackage();
+  let late = (_: (typeof offering)[]) => {};
+  vi.mocked(mutateService).mockRejectedValueOnce(new ApiError(409, 'Price changed.'));
+  await requestBooking(offering, () =>
+    vi
+      .mocked(serviceOfferings)
+      .mockImplementation((serviceId) =>
+        serviceId === 'plumbers' ? new Promise((resolve) => (late = resolve)) : Promise.resolve([]),
+      ),
+  );
+  await screen.findByRole('alert');
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Service' }), 'tap_repair');
+  await waitFor(() => expect(serviceOfferings).toHaveBeenLastCalledWith('tap_repair', undefined));
+  late([{ ...offering, pricePaise: 18000 }]);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(screen.queryByRole('option', { name: /Tap inspection/ })).not.toBeInTheDocument();
 });

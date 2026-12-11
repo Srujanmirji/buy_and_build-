@@ -188,6 +188,7 @@ export class ProfessionalsService {
         slotId: input.slotId,
         idempotencyKey: input.idempotencyKey,
         quantity: 1,
+        expectedPricePaise: input.expectedPricePaise,
         pincode: input.pincode ?? '',
         address: input.address ?? '',
       },
