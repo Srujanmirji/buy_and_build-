@@ -3369,6 +3369,31 @@ export type PlaceOrderRequest = {
 };
 
 /**
+ * The basket and where it goes: all that decides the price. Carries no amounts.
+ */
+export type OrderQuoteRequest = {
+    items: Array<PlaceOrderLine>;
+    deliveryPincode: string;
+};
+
+/**
+ * What placing the basket now would charge, in paise. Carries no commission: what the platform keeps is between it and the seller.
+ */
+export type OrderQuote = {
+    /**
+     * Null for the platform's own stock.
+     */
+    sellerName: string | null;
+    subtotalPaise: number;
+    gstPaise: number;
+    /**
+     * Zero means delivery costs nothing, not that it is unknown.
+     */
+    deliveryPaise: number;
+    totalPaise: number;
+};
+
+/**
  * Carries a payment session only. The client secret authenticates the server and signs webhooks, and never leaves the server.
  */
 export type PaymentIntent = {
@@ -9270,6 +9295,39 @@ export type PlaceOrderResponses = {
 };
 
 export type PlaceOrderResponse = PlaceOrderResponses[keyof PlaceOrderResponses];
+
+export type QuoteOrderData = {
+    body: OrderQuoteRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/orders/quote';
+};
+
+export type QuoteOrderErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The order cannot be placed as sent — an unknown or delisted SKU, one that is out of stock, or a quantity below the SKU's minimum.
+     */
+    409: Problem;
+};
+
+export type QuoteOrderError = QuoteOrderErrors[keyof QuoteOrderErrors];
+
+export type QuoteOrderResponses = {
+    /**
+     * What placing this basket now would charge.
+     */
+    200: OrderQuote;
+};
+
+export type QuoteOrderResponse = QuoteOrderResponses[keyof QuoteOrderResponses];
 
 export type StartOrderPaymentData = {
     body?: never;

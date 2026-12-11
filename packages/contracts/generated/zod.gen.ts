@@ -3845,6 +3845,31 @@ export const zPlaceOrderRequest = z.object({
 });
 
 /**
+ * The basket and where it goes: all that decides the price. Carries no amounts.
+ */
+export const zOrderQuoteRequest = z.object({
+    items: z.array(zPlaceOrderLine).min(1).max(50),
+    deliveryPincode: z.string().regex(/^[1-9][0-9]{5}$/)
+}).register(z.globalRegistry, {
+    description: 'The basket and where it goes: all that decides the price. Carries no amounts.'
+});
+
+/**
+ * What placing the basket now would charge, in paise. Carries no commission: what the platform keeps is between it and the seller.
+ */
+export const zOrderQuote = z.object({
+    sellerName: z.string().nullable(),
+    subtotalPaise: z.int(),
+    gstPaise: z.int(),
+    deliveryPaise: z.int().register(z.globalRegistry, {
+        description: 'Zero means delivery costs nothing, not that it is unknown.'
+    }),
+    totalPaise: z.int()
+}).register(z.globalRegistry, {
+    description: 'What placing the basket now would charge, in paise. Carries no commission: what the platform keeps is between it and the seller.'
+});
+
+/**
  * Carries a payment session only. The client secret authenticates the server and signs webhooks, and never leaves the server.
  */
 export const zPaymentIntent = z.object({
@@ -6299,6 +6324,13 @@ export const zPlaceOrderHeaders = z.object({
  * The order as recorded, priced by the server.
  */
 export const zPlaceOrderResponse = zOrder;
+
+export const zQuoteOrderBody = zOrderQuoteRequest;
+
+/**
+ * What placing this basket now would charge.
+ */
+export const zQuoteOrderResponse = zOrderQuote;
 
 export const zStartOrderPaymentPath = z.object({
     orderCode: z.string()
