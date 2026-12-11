@@ -5626,6 +5626,41 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SaveServiceOffering'
+  /v1/services/offerings/{id}:
+    put:
+      operationId: updateServiceOffering
+      description: >-
+        The owner edits one of their packages. Only the fields sent change; the
+        business and the service can't, and are ignored if sent. Jobs already
+        booked keep the price and scope they were booked at. Works while the
+        business is live, paused (by the owner or our team) or under review,
+        but not once it is unlisted.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateServiceOffering'
   /v1/services/offerings/{id}/slots:
     post:
       operationId: addServiceSlot
@@ -12143,6 +12178,11 @@ components:
           type: integer
           minimum: 1
           maximum: 100
+        expectedPricePaise:
+          type: integer
+          minimum: 1
+          maximum: 2000000000
+          description: The unit price the customer was shown. If the package now costs something else, the booking is refused with PRICE_CHANGED.
         pincode:
           type: string
           pattern: ^[1-9][0-9]{5}$
@@ -12200,6 +12240,34 @@ components:
         - unit
         - inclusions
         - pincodes
+    UpdateServiceOffering:
+      type: object
+      additionalProperties: false
+      description: The fields of a package to change, with the same limits as SaveServiceOffering.
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 100
+        pricePaise:
+          type: integer
+          minimum: 1
+          maximum: 2000000000
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 40
+        inclusions:
+          type: string
+          minLength: 5
+          maxLength: 2000
+        pincodes:
+          type: array
+          items:
+            type: string
+            pattern: ^[1-9][0-9]{5}$
+          minItems: 1
+          maxItems: 100
     AddServiceSlot:
       type: object
       additionalProperties: false

@@ -4275,6 +4275,9 @@ export const zBookServicePackage = z.object({
     offeringId: z.uuid(),
     slotId: z.uuid(),
     quantity: z.int().gte(1).lte(100),
+    expectedPricePaise: z.int().gte(1).lte(2000000000).register(z.globalRegistry, {
+        description: 'The unit price the customer was shown. If the package now costs something else, the booking is refused with PRICE_CHANGED.'
+    }).optional(),
     pincode: z.string().regex(/^[1-9][0-9]{5}$/),
     address: z.string().min(5).max(500),
     idempotencyKey: z.uuid()
@@ -4288,6 +4291,19 @@ export const zSaveServiceOffering = z.object({
     unit: z.string().min(1).max(40),
     inclusions: z.string().min(5).max(2000),
     pincodes: z.array(z.string().regex(/^[1-9][0-9]{5}$/)).min(1).max(100)
+});
+
+/**
+ * The fields of a package to change, with the same limits as SaveServiceOffering.
+ */
+export const zUpdateServiceOffering = z.object({
+    title: z.string().min(3).max(100).optional(),
+    pricePaise: z.int().gte(1).lte(2000000000).optional(),
+    unit: z.string().min(1).max(40).optional(),
+    inclusions: z.string().min(5).max(2000).optional(),
+    pincodes: z.array(z.string().regex(/^[1-9][0-9]{5}$/)).min(1).max(100).optional()
+}).register(z.globalRegistry, {
+    description: 'The fields of a package to change, with the same limits as SaveServiceOffering.'
 });
 
 export const zAddServiceSlot = z.object({
@@ -6495,6 +6511,17 @@ export const zSaveServiceOfferingBody = zSaveServiceOffering;
  * Success
  */
 export const zSaveServiceOfferingResponse = zServiceMutationResult;
+
+export const zUpdateServiceOfferingBody = zUpdateServiceOffering;
+
+export const zUpdateServiceOfferingPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zUpdateServiceOfferingResponse = zServiceMutationResult;
 
 export const zAddServiceSlotBody = zAddServiceSlot;
 

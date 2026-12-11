@@ -6,6 +6,7 @@ import { formatINR } from '@buybuild/utils/formatters';
 import { catalogue, serviceOfferings, mutateService, fieldClass } from '../services.api';
 import { findProvider, searchProviders } from '../providers-search.api';
 import { useSelectedPlace, placeLabel } from '../../../shared/stores/location.store';
+import { ApiError } from '../../../shared/api/problem';
 
 export default function ServiceRequestPage() {
   const [params, setParams] = useSearchParams();
@@ -33,6 +34,14 @@ export default function ServiceRequestPage() {
   const providerCode = params.get('provider');
   const definition = data?.services.find((s) => s.id === serviceId);
   const offer = offers.find((o) => o.id === offeringId);
+  // The service on screen now, so a late package refresh can't land on another service.
+  const shownService = useRef(serviceId);
+  shownService.current = serviceId;
+  const alertRef = useRef<HTMLDivElement>(null);
+  const [showAlert, setShowAlert] = useState(0);
+  useEffect(() => {
+    if (showAlert) alertRef.current?.focus();
+  }, [showAlert]);
   useEffect(() => {
     let current = true;
     setLoading(true);
@@ -81,6 +90,7 @@ export default function ServiceRequestPage() {
           offeringId: offer.id,
           slotId,
           quantity,
+          expectedPricePaise: offer.pricePaise,
           pincode: form.get('pincode'),
           address: form.get('address'),
           idempotencyKey: key.current,
@@ -117,7 +127,26 @@ export default function ServiceRequestPage() {
           : 'Request sent to your selected providers. Compare their quotes in My requests.',
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send your request.');
+      const message = e instanceof Error ? e.message : 'Could not send your request.';
+      setError(message);
+      setShowAlert((n) => n + 1);
+      // A refused booking (repriced package, slot gone): show the packages as they are now.
+      if (mode === 'package' && offer && e instanceof ApiError && e.status === 409) {
+        const sentFor = serviceId;
+        serviceOfferings(serviceId || undefined, providerCode ?? undefined)
+          .then((fresh) => {
+            if (shownService.current !== sentFor) return;
+            setOffers(fresh);
+            const now = fresh.find((o) => o.id === offer.id);
+            if (now && now.pricePaise !== offer.pricePaise)
+              setError(
+                `This package now costs ${formatINR(now.pricePaise)} per ${now.unit}, not ${formatINR(offer.pricePaise)}. Check the new total and book again.`,
+              );
+          })
+          .catch(() =>
+            setError(`${message} We could not load the current price; use Try again to reload.`),
+          );
+      }
     } finally {
       setSaving(false);
     }
@@ -156,7 +185,12 @@ export default function ServiceRequestPage() {
         provider.
       </p>
       {error ? (
-        <div role="alert" className="p-4 border border-rose-200 rounded-xl">
+        <div
+          ref={alertRef}
+          tabIndex={-1}
+          role="alert"
+          className="p-4 border border-rose-200 rounded-xl"
+        >
           {error}{' '}
           <Button variant="ghost" onClick={() => retry((n) => n + 1)}>
             Try again
