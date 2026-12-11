@@ -338,7 +338,7 @@ ordersRouter.use(
 const geoRouter = createGeoRouter(new GeoService(geoRepository), rareReadCache);
 
 const servicesStore = new ServicesRepository(database);
-const tradesService = new TradesService(new TradesRepository(database));
+const tradesService = new TradesService(new TradesRepository(database), notificationsService);
 const tradesRouter = createTradesRouter(tradesService, identityService, publicReadCache);
 tradesRouter.use(
   createSubjectReportsRouter(

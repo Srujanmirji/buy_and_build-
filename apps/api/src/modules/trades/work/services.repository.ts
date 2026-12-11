@@ -5,7 +5,7 @@ import {
   jobMessages,
   jobMeetings,
 } from '../professionals/professionals.schema.js';
-import { and, eq, inArray, or, desc, sql, count } from 'drizzle-orm';
+import { and, eq, inArray, ne, or, desc, sql, count } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { providers, serviceCategories } from '../trades.schema.js';
 import {
@@ -21,9 +21,19 @@ import {
   serviceReviews as reviews,
   serviceAttachments as attachments,
 } from './services.schema.js';
+import { ConflictError } from '../../../platform/http/app-error.js';
 import type { Executor } from '../../notifications/notifications.repository.js';
 
 /** SQL stays here; the service owns transactions and permissions. */
+/** Where our team may publish a business from. Pausing may also start from an owner's pause. */
+const REVIEW_PUBLISH_FROM = ['published', 'paused', 'pending_review'] as const;
+
+/**
+ * Edited by its owner after our team last looked. Never-reviewed businesses
+ * aren't "edited". Not `updatedAt`: a trigger stamps that on every update.
+ */
+const EDITED_SINCE_REVIEW = sql<boolean>`coalesce(${providers.editedAt} > ${providers.reviewedAt}, false)`;
+
 export class ServicesRepository {
   constructor(private readonly db: NodePgDatabase) {}
   get executor(): Executor {
@@ -81,24 +91,44 @@ export class ServicesRepository {
         .returning({ id: definitions.id })
     )[0]!;
   }
+  /**
+   * Our team publishes or pauses a business, only from where that makes sense:
+   * a publish can't undo an owner's pause or bring back an unlisted business,
+   * and nothing touches an unlisted one. Undefined when the id doesn't exist;
+   * a 409 when it's in the wrong state. Reviewed on the database's clock,
+   * the one owner edits are stamped with.
+   */
   async reviewProvider(
     id: string,
     adminId: string,
     input: { status: 'published' | 'paused'; isVerified: boolean; reason: string },
   ) {
-    return (
-      await this.db
-        .update(providers)
-        .set({
-          status: input.status,
-          isVerified: input.isVerified,
-          reviewerFeedback: input.reason,
-          reviewedBy: adminId,
-          reviewedAt: new Date(),
-        })
-        .where(eq(providers.id, id))
-        .returning({ id: providers.id })
-    )[0];
+    const from =
+      input.status === 'published'
+        ? REVIEW_PUBLISH_FROM
+        : ([...REVIEW_PUBLISH_FROM, 'unavailable'] as const);
+    const [row] = await this.db
+      .update(providers)
+      .set({
+        status: input.status,
+        isVerified: input.isVerified,
+        reviewerFeedback: input.reason,
+        reviewedBy: adminId,
+        reviewedAt: sql`now()`,
+      })
+      .where(and(eq(providers.id, id), inArray(providers.status, [...from])))
+      .returning({ id: providers.id });
+    if (row) return row;
+    const [exists] = await this.db
+      .select({ id: providers.id })
+      .from(providers)
+      .where(eq(providers.id, id));
+    if (exists)
+      throw new ConflictError(
+        'PROVIDER_STATE_CONFLICT',
+        'The owner paused or unlisted this business, so it can’t be published now.',
+      );
+    return undefined;
   }
   async providerReviewList() {
     return this.db
@@ -111,9 +141,15 @@ export class ServicesRepository {
         status: providers.status,
         isVerified: providers.isVerified,
         reviewerFeedback: providers.reviewerFeedback,
+        editedSinceReview: EDITED_SINCE_REVIEW,
       })
       .from(providers)
-      .orderBy(desc(providers.createdAt))
+      .where(ne(providers.status, 'archived'))
+      .orderBy(
+        desc(sql`${providers.status} = 'pending_review'`),
+        desc(EDITED_SINCE_REVIEW),
+        desc(providers.createdAt),
+      )
       .limit(200);
   }
   transaction<T>(fn: (store: ServicesRepository) => Promise<T>): Promise<T> {

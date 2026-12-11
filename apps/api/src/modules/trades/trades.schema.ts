@@ -70,6 +70,11 @@ export const providers = tradesSchema.table(
     reviewerFeedback: text('reviewer_feedback'),
     reviewedBy: uuid('reviewed_by').references(() => users.id),
     reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    /**
+     * When the owner last edited it. Not `updatedAt`: a trigger stamps that on
+     * every update, reviews and pauses included, so it can't say "edited".
+     */
+    editedAt: timestamp('edited_at', { withTimezone: true }),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

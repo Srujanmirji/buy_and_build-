@@ -7,11 +7,13 @@ import type {
   PublicProvider,
   ShowInterestRequest,
   ShowInterestResult,
+  UpdateProviderRequest,
 } from '@buybuild/contracts/types';
 import { CONTACT_DETAILS_MESSAGE, hasContactDetails } from '@buybuild/contracts/contact-details';
 
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
-import type { ProviderSearch, TradesRepository } from './trades.repository.js';
+import type { ErasureNotifier } from './account-erasure.js';
+import type { OwnerMove, ProviderSearch, TradesRepository } from './trades.repository.js';
 
 type Repository = Pick<
   TradesRepository,
@@ -30,7 +32,28 @@ type Repository = Pick<
   | 'listInterestSince'
   | 'listInterestsForUser'
   | 'countByCategory'
+  | 'assertActiveCategories'
+  | 'updateOwned'
+  | 'moveOwned'
+  | 'unlistOwned'
 >;
+
+/** A number in the name or the about line would reach every visitor and skip contact access. */
+function assertNoContactDetails(fields: (string | undefined)[]): void {
+  if (fields.some((field) => field !== undefined && hasContactDetails(field)))
+    throw new BadRequestError('CONTACT_DETAILS_IN_LISTING', CONTACT_DETAILS_MESSAGE);
+}
+
+/** Each other service once, and never the main trade again. */
+function otherServices(slugs: string[], category: string): string[] {
+  return [...new Set(slugs)].filter((slug) => slug !== category);
+}
+
+type OwnRow = NonNullable<Awaited<ReturnType<TradesRepository['updateOwned']>>>;
+
+function toOwnProvider(row: OwnRow): OwnProvider {
+  return { ...toPublicProvider(row), status: row.status, reviewerFeedback: row.reviewerFeedback };
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -73,7 +96,11 @@ export function toPublicProvider(row: ProviderRow): PublicProvider {
 }
 
 export class TradesService {
-  constructor(private readonly repository: Repository) {}
+  /** `notifier` tells customers when a business they use is unlisted. */
+  constructor(
+    private readonly repository: Repository,
+    private readonly notifier?: ErasureNotifier,
+  ) {}
 
   async search(filters: ProviderSearch, now = new Date()): Promise<ProviderSearchResult> {
     const { rows, total } = await this.repository.searchPublished(filters);
@@ -170,15 +197,7 @@ export class TradesService {
    * claiming a check nobody performed.
    */
   async list(input: ListProviderRequest, userId: string): Promise<PublicProvider> {
-    // A number in the name or the about line would reach every visitor and
-    // skip contact access, which is how a professional's number is revealed.
-    if (
-      [input.businessName, input.about ?? '', input.city, input.locality ?? ''].some(
-        hasContactDetails,
-      )
-    ) {
-      throw new BadRequestError('CONTACT_DETAILS_IN_LISTING', CONTACT_DETAILS_MESSAGE);
-    }
+    assertNoContactDetails([input.businessName, input.about, input.city, input.locality]);
     const existing = await this.repository.findByOwnerAndCategory(userId, input.category);
     if (existing) {
       throw new ConflictError(
@@ -196,10 +215,7 @@ export class TradesService {
         postedByUserId: userId,
         businessName: input.businessName.trim(),
         category: input.category,
-        // Once each, and never the main category again.
-        alsoCategories: [...new Set(input.alsoCategories ?? [])].filter(
-          (slug) => slug !== input.category,
-        ),
+        alsoCategories: otherServices(input.alsoCategories ?? [], input.category),
         about: input.about?.trim(),
         locality: input.locality?.trim() ?? '',
         city: input.city.trim(),
@@ -212,11 +228,58 @@ export class TradesService {
 
   /** The owner's own businesses, with where each stands and why our team paused it, if it did. */
   async listMine(userId: string): Promise<OwnProvider[]> {
-    return (await this.repository.listForUser(userId)).map((row) => ({
-      ...toPublicProvider(row),
-      status: row.status,
-      reviewerFeedback: row.reviewerFeedback,
-    }));
+    return (await this.repository.listForUser(userId)).map(toOwnProvider);
+  }
+
+  /**
+   * The owner edits a business. The trade can't change (C14), and the status
+   * doesn't either: it stays live and our team reviews the edit afterwards (C13).
+   * Fields outside the request, like isVerified, never reach the row: the
+   * edit is built field by field, as in list().
+   */
+  async update(
+    userId: string,
+    listingCode: string,
+    input: UpdateProviderRequest,
+  ): Promise<OwnProvider> {
+    const owned = await this.repository.findOwnedByCode(userId, listingCode);
+    if (!owned) throw new NotFoundError('PROVIDER_NOT_FOUND', 'No such provider');
+    assertNoContactDetails([input.businessName, input.about, input.city, input.locality]);
+
+    const alsoCategories =
+      input.alsoCategories && otherServices(input.alsoCategories, owned.category);
+    const edit = {
+      businessName: input.businessName?.trim(),
+      about: input.about?.trim(),
+      locality: input.locality?.trim(),
+      city: input.city?.trim(),
+      pincode: input.pincode,
+      experienceYears: input.experienceYears,
+      projectsCompleted: input.projectsCompleted,
+      alsoCategories,
+    };
+    if (Object.values(edit).every((value) => value === undefined))
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'Change at least one detail of the business.',
+      );
+    if (alsoCategories) await this.repository.assertActiveCategories(alsoCategories);
+
+    const row = await this.repository.updateOwned(userId, listingCode, edit);
+    if (!row) throw new NotFoundError('PROVIDER_NOT_FOUND', 'No such provider');
+    return toOwnProvider(row);
+  }
+
+  /** Pause, resume, unlist, or send a business our team paused back for review. */
+  async changeStatus(
+    userId: string,
+    listingCode: string,
+    action: OwnerMove | 'unlist',
+  ): Promise<OwnProvider> {
+    if (action !== 'unlist')
+      return toOwnProvider(await this.repository.moveOwned(userId, listingCode, action));
+    if (!this.notifier) throw new Error('Unlisting needs a notifier to tell customers');
+    return toOwnProvider(await this.repository.unlistOwned(userId, listingCode, this.notifier));
   }
 
   async findPublic(listingCode: string): Promise<PublicProvider> {

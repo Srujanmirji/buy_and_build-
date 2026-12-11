@@ -340,6 +340,12 @@ export class ServicesService {
   }
   async action(userId: string, id: string, input: ServiceJobAction, admin = false) {
     const result = await this.repository.transaction(async (store) => {
+      // Scheduling locks the business; take it before the job, the order
+      // unlisting and account deletion use, or the two can deadlock.
+      if (input.action === 'schedule' || input.action === 'next_visit') {
+        const known = await store.job(id);
+        if (known) await store.lockProvider(known.providerId);
+      }
       const j = await store.lockJob(id);
       if (!j) missing();
       const p = await store.provider(j.providerId);
@@ -490,7 +496,6 @@ export class ServicesService {
               end.getTime() !== j.scheduledEnd?.getTime())
           )
             refuse('Keep the booked package slot. Cancel and rebook to change it.');
-          await store.lockProvider(j.providerId);
           const appointments = await store.appointments(j.providerId, j.id);
           if (
             appointments.some(
