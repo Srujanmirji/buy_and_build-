@@ -17,6 +17,14 @@ vi.mock('../../../shared/api/interests.api', async (original) => ({
     recent: [],
   }),
 }));
+vi.mock('../../../shared/api/provider-checks.api', async (original) => ({
+  ...(await original<typeof import('../../../shared/api/provider-checks.api')>()),
+  myChecks: vi.fn().mockResolvedValue({
+    kinds: ['identity', 'gstin', 'trade_licence'],
+    checks: [],
+    isVerified: false,
+  }),
+}));
 
 import type { OwnProvider } from '@buybuild/contracts/types';
 import {

@@ -10600,7 +10600,7 @@ export type UploadProviderCheckData = {
          */
         'X-Reference': string;
         /**
-         * The file's name, as the owner sees it.
+         * The file's name, as the owner sees it, URI-encoded (encodeURIComponent): headers carry Latin-1 only. A value that doesn't decode is kept as sent.
          */
         'X-File-Name'?: string;
     };

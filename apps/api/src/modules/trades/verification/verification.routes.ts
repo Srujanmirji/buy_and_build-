@@ -16,6 +16,26 @@ function providerId(value: string) {
   return value;
 }
 
+/**
+ * Headers carry Latin-1 only, so clients send the name URI-encoded: a Kannada
+ * or Hindi name would otherwise fail in the browser before it left. A name
+ * that doesn't decode (an older client's plain "100% clear.pdf") is kept as sent.
+ * An empty result falls back in the service, which names it "document".
+ */
+function fileNameFrom(raw: string | undefined) {
+  if (!raw) return 'document';
+  let name = raw;
+  try {
+    name = decodeURIComponent(raw);
+  } catch {
+    // Kept as sent.
+  }
+  // Decoding can yield what a raw header can't carry: NUL (which Postgres
+  // refuses), line breaks, and direction overrides that make "x\u202Efdp.exe"
+  // read as a PDF to the admin.
+  return name.replace(/[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu, '');
+}
+
 /** Evidence files hold PAN and GST details: private, never cached, never sniffed. */
 function sendFile(response: Response, file: Awaited<ReturnType<VerificationService['file']>>) {
   response.status(200).set({
@@ -85,7 +105,7 @@ export function addVerificationRoutes(
           r.get('x-reference') ?? '',
           r.body,
           r.get('content-type') ?? '',
-          r.get('x-file-name') ?? 'document',
+          fileNameFrom(r.get('x-file-name')),
         ),
       );
     },
