@@ -397,3 +397,30 @@ test('a review, a pause or a resume is not an edit', async () => {
   await review('published');
   assert.equal(await edited(), false);
 });
+
+test('a pincode India Post doesn’t know is refused as a bad request, not a 500', async () => {
+  const { pg, owner, trades } = await setup();
+  await pg.query(
+    `insert into geo.pincodes (pincode, district, state) values ('580031', 'DHARWAD', 'KARNATAKA')`,
+  );
+
+  await assert.rejects(trades.update(owner, CODE, { pincode: '999999' }), {
+    code: 'UNKNOWN_PINCODE',
+    statusCode: 400,
+  });
+  await assert.rejects(
+    trades.list(
+      {
+        businessName: 'Dharwad Electricals',
+        category: 'electricians',
+        city: 'Dharwad',
+        pincode: '999999',
+      },
+      owner,
+    ),
+    { code: 'UNKNOWN_PINCODE', statusCode: 400 },
+  );
+
+  const saved = await trades.update(owner, CODE, { pincode: '580031' });
+  assert.equal(saved.pincode, '580031');
+});
