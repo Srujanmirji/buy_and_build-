@@ -27,25 +27,34 @@ from it loses up to a day (RPO 24 h) unless point-in-time recovery is enabled
 5. **Check it.** Table count and a few row counts against what you expect
    (`SELECT count(*) FROM identity.users;`, orders, listings), and that the
    newest `created_at` matches the backup time.
-6. **Re-erase** the accounts from step 2 before anyone can read them. Put the
-   ids in a file, one per line, inside the deployed API container, and run the
-   script there against the new database (its private URL from the new
-   Postgres service's Variables tab):
+6. **Migrate, then re-erase** the accounts from step 2 before anyone can read
+   them. The migrations come first: the script erases what today's code
+   erases, and an older dump may lack what that needs (for example migration
+   0077, which lets erasure blank a reason in service job history; without
+   it, erasing anyone with service history fails and rolls back). Put the ids
+   in a file, one per line, inside the deployed API container, and run both
+   there against the new database (its private URL from the new Postgres
+   service's Variables tab):
    ```bash
    railway ssh --service buy_and_build-
    # inside the container:
    cat > /tmp/ids.txt        # paste the ids, then Ctrl-D
-   cd apps/api && DATABASE_URL='<new database private URL>' \
-     node dist/src/scripts/re-erase-accounts.js /tmp/ids.txt
+   cd apps/api
+   export DATABASE_URL='<new database private URL>'
+   # The migrate config prefers DATABASE_PUBLIC_URL; unset it so this can
+   # only reach the new database, never the live one.
+   env -u DATABASE_PUBLIC_URL node ../../node_modules/drizzle-kit/bin.cjs migrate --config=db/drizzle.config.ts
+   node dist/src/scripts/re-erase-accounts.js /tmp/ids.txt
    rm /tmp/ids.txt
+   exit
    ```
    It erases exactly what account deletion erases and prints one line per id.
    It does not delete files; it prints the keys of the files it found
    (identity documents and service request attachments) so you can check they
    are already gone from R2.
 7. **Point the API at it.** Set the API service's `DATABASE_URL` to the new
-   database (reference variable), redeploy, scale back up. The pre-deploy step
-   applies any migration newer than the dump.
+   database (reference variable), redeploy, scale back up. The migrations
+   were applied in step 6; the pre-deploy step finds nothing left to apply.
 8. **Reconcile payments.** Orders placed after the backup are gone from the
    database but their payments exist at Cashfree, and the reconcile job only
    checks orders it still has. In the Cashfree dashboard, list successful
