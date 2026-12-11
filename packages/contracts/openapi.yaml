@@ -2046,6 +2046,84 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/providers/mine/{listingCode}:
+    patch:
+      tags:
+        - Trades
+      operationId: updateMyProvider
+      summary: Edit one of the signed-in user's businesses
+      description: >-
+        The trade can't be changed. The business stays as it is, live or
+        paused, and our team reviews the edit afterwards. An archived business
+        can't be edited.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: listingCode
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProviderRequest'
+      responses:
+        '200':
+          description: The business as edited.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnProvider'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/providers/mine/{listingCode}/status:
+    patch:
+      tags:
+        - Trades
+      operationId: changeMyProviderStatus
+      summary: Pause, resume or unlist one of the signed-in user's businesses, or send it back for review
+      description: >-
+        pause takes a live business out of search; resume brings it back.
+        request_review sends a business our team paused back to them, once the
+        owner has fixed it. unlist takes it down for good and closes its open
+        quotes and jobs, telling each customer; it isn't allowed while our team
+        has the business paused or under review.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: listingCode
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderStatusChange'
+      responses:
+        '200':
+          description: The business in its new state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnProvider'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProviderStateConflict'
+
   /v1/providers/{listingCode}/interest:
     post:
       tags:
@@ -5900,6 +5978,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProviderStateConflict'
       parameters:
         - name: id
           in: path
@@ -8773,6 +8855,38 @@ components:
             listing is found under each of them as well as under its category.
             Each must be an active service category other than the main one.
           items: { type: string, minLength: 2, maxLength: 80 }
+
+    UpdateProviderRequest:
+      type: object
+      additionalProperties: false
+      description: >-
+        Any of the fields a business was listed with, except its trade. Rating,
+        verification and the listing code stay the server's.
+      properties:
+        businessName: { type: string, minLength: 2, maxLength: 120 }
+        about: { type: string, maxLength: 2000 }
+        locality: { type: string, minLength: 2, maxLength: 80 }
+        city: { type: string, minLength: 2, maxLength: 80 }
+        pincode: { type: string, pattern: '^[1-9][0-9]{5}$' }
+        experienceYears: { type: integer, minimum: 0, maximum: 80 }
+        projectsCompleted: { type: integer, minimum: 0, maximum: 100000 }
+        alsoCategories:
+          type: array
+          maxItems: 10
+          uniqueItems: true
+          description: >-
+            Replaces the other services. Each must be an active service
+            category; the main one and repeats are dropped.
+          items: { type: string, minLength: 2, maxLength: 80 }
+
+    ProviderStatusChange:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [pause, resume, unlist, request_review]
 
     OwnProvider:
       description: >-
@@ -12315,6 +12429,9 @@ components:
         reviewerFeedback:
           type: string
           nullable: true
+        editedSinceReview:
+          type: boolean
+          description: The owner changed it after our team last reviewed it.
       required:
         - id
         - listingCode
@@ -12324,6 +12441,7 @@ components:
         - status
         - isVerified
         - reviewerFeedback
+        - editedSinceReview
     ServiceOfferingActive:
       type: object
       additionalProperties: false
@@ -12405,6 +12523,16 @@ components:
 
     EmailTaken:
       description: That email address already belongs to another account.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    ProviderStateConflict:
+      description: >-
+        The business isn't in a state that allows this: for example resuming a
+        business our team paused, or publishing one its owner paused or
+        unlisted (PROVIDER_STATE_CONFLICT).
       content:
         application/problem+json:
           schema:

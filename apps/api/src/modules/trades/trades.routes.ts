@@ -1,4 +1,9 @@
-import { zListProviderRequest, zShowInterestRequest } from '@buybuild/contracts/schemas';
+import {
+  zListProviderRequest,
+  zProviderStatusChange,
+  zShowInterestRequest,
+  zUpdateProviderRequest,
+} from '@buybuild/contracts/schemas';
 import { type RequestHandler, Router } from 'express';
 
 import { noCache } from '../../platform/cache/response-cache.js';
@@ -10,6 +15,7 @@ import type { TradesService } from './trades.service.js';
 type Trades = Pick<
   TradesService,
   | 'categoryCounts'
+  | 'changeStatus'
   | 'findPublic'
   | 'interestSummary'
   | 'list'
@@ -17,6 +23,7 @@ type Trades = Pick<
   | 'listMyInterests'
   | 'search'
   | 'showInterest'
+  | 'update'
 >;
 type Identity = Pick<IdentityService, 'requireUser'>;
 
@@ -78,6 +85,34 @@ export function createTradesRouter(
     const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json(await trades.listMine(user.id));
+  });
+
+  router.patch('/mine/:listingCode', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const parsed = zUpdateProviderRequest.safeParse(request.body);
+    if (!parsed.success)
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'Check the business details and try again.',
+      );
+
+    response
+      .status(200)
+      .json(await trades.update(user.id, request.params.listingCode, parsed.data));
+  });
+
+  router.patch('/mine/:listingCode/status', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const parsed = zProviderStatusChange.safeParse(request.body);
+    if (!parsed.success)
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'Choose pause, resume, unlist or request_review.',
+      );
+
+    response
+      .status(200)
+      .json(await trades.changeStatus(user.id, request.params.listingCode, parsed.data.action));
   });
 
   router.get('/mine/:listingCode/interests', async (request, response) => {

@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import type { OpenReportRow, ReportOutcome, SubjectReportsStore } from '../reports/subject-reports.js';
@@ -58,10 +58,11 @@ export class ProviderReportsRepository implements SubjectReportsStore {
             status: 'paused',
             reviewerFeedback: input.takeDownReason,
             reviewedBy: input.resolvedBy,
-            reviewedAt: now,
-            updatedAt: now,
+            // The database's clock, as owner edits use, so "edited since review" holds.
+            reviewedAt: sql`now()`,
           })
-          .where(eq(providers.id, input.subjectId));
+          // An unlisted business stays unlisted: paused, it could be sent back for review.
+          .where(and(eq(providers.id, input.subjectId), ne(providers.status, 'archived')));
       }
       return closed.length;
     });
