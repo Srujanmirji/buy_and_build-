@@ -3436,7 +3436,7 @@
 }
 .biz-quick {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
 }
 .biz-quick a {
@@ -3450,6 +3450,124 @@
 }
 .biz-quick a:hover {
   border-color: var(--svc-action);
+}
+
+/* Where the business stands, what the owner can do, and the edit form. */
+.biz-status,
+.biz-confirm {
+  display: grid;
+  gap: 12px;
+  padding: 16px 20px;
+  border: 1px solid var(--svc-line);
+  border-radius: 16px;
+  background: white;
+}
+.biz-status p,
+.biz-confirm p {
+  margin: 0;
+  color: var(--svc-ink);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.biz-status [role='alert'] {
+  color: var(--svc-error);
+  font-weight: 600;
+}
+.biz-confirm {
+  padding: 0;
+  border: 0;
+}
+.biz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.biz-actions .svc-btn {
+  min-height: 44px;
+}
+.biz-actions .svc-btn:focus-visible,
+.biz-status .svc-btn:focus-visible,
+.biz-edit input:focus-visible,
+.biz-edit textarea:focus-visible {
+  outline: 2px solid var(--svc-accent);
+  outline-offset: 2px;
+}
+.biz-btn-danger {
+  background: var(--svc-error);
+  color: white;
+}
+.biz-notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--svc-tint);
+  color: var(--svc-error);
+  font-size: 14px;
+  font-weight: 600;
+}
+.biz-notice-done {
+  background: var(--svc-secondary-tint);
+  color: var(--svc-ink);
+}
+.biz-notice:focus-visible {
+  outline: 2px solid var(--svc-accent);
+  outline-offset: 2px;
+}
+.biz-status-hint {
+  color: var(--svc-muted);
+  font-size: 13px;
+}
+.biz-edit-note {
+  margin: 0 0 14px;
+  color: var(--svc-muted);
+  font-size: 13.5px;
+}
+.biz-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+  margin-bottom: 14px;
+}
+.biz-field {
+  display: grid;
+  gap: 6px;
+}
+.biz-field-wide {
+  grid-column: 1 / -1;
+}
+.biz-field label {
+  color: var(--svc-ink);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.biz-field-hint {
+  color: var(--svc-muted);
+  font-weight: 500;
+}
+.biz-field input,
+.biz-field textarea {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--svc-border);
+  border-radius: 10px;
+  background: white;
+  color: var(--svc-ink);
+  font: inherit;
+  font-size: 15px;
+}
+.biz-field [aria-invalid='true'] {
+  border-color: var(--svc-error);
+}
+.biz-field-error {
+  margin: 0;
+  color: var(--svc-error);
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  .biz-edit-grid {
+    grid-template-columns: 1fr;
+  }
 }
 @media (max-width: 1024px) {
   .biz-stats,
