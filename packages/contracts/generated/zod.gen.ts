@@ -2535,6 +2535,33 @@ export const zListProviderRequest = z.object({
 });
 
 /**
+ * Any of the fields a business was listed with, except its trade. Rating, verification and the listing code stay the server's.
+ */
+export const zUpdateProviderRequest = z.object({
+    businessName: z.string().min(2).max(120).optional(),
+    about: z.string().max(2000).optional(),
+    locality: z.string().min(2).max(80).optional(),
+    city: z.string().min(2).max(80).optional(),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    experienceYears: z.int().gte(0).lte(80).optional(),
+    projectsCompleted: z.int().gte(0).lte(100000).optional(),
+    alsoCategories: z.array(z.string().min(2).max(80)).max(10).register(z.globalRegistry, {
+        description: 'Replaces the other services. Each must be an active service category; the main one and repeats are dropped.'
+    }).optional()
+}).register(z.globalRegistry, {
+    description: 'Any of the fields a business was listed with, except its trade. Rating, verification and the listing code stay the server\'s.'
+});
+
+export const zProviderStatusChange = z.object({
+    action: z.enum([
+        'pause',
+        'resume',
+        'unlist',
+        'request_review'
+    ])
+});
+
+/**
  * A trade provider as shown to the public. Carries no owner identity and no contact details.
  */
 export const zPublicProvider = z.object({
@@ -4368,7 +4395,10 @@ export const zServiceProviderReviewItem = z.object({
     city: z.string(),
     status: z.string(),
     isVerified: z.boolean(),
-    reviewerFeedback: z.string().nullable()
+    reviewerFeedback: z.string().nullable(),
+    editedSinceReview: z.boolean().register(z.globalRegistry, {
+        description: 'The owner changed it after our team last reviewed it.'
+    })
 });
 
 export const zServiceOfferingActive = z.object({
@@ -5128,6 +5158,28 @@ export const zGetProviderInterestSummaryPath = z.object({
  * The summary.
  */
 export const zGetProviderInterestSummaryResponse = zProviderInterestSummary;
+
+export const zUpdateMyProviderBody = zUpdateProviderRequest;
+
+export const zUpdateMyProviderPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * The business as edited.
+ */
+export const zUpdateMyProviderResponse = zOwnProvider;
+
+export const zChangeMyProviderStatusBody = zProviderStatusChange;
+
+export const zChangeMyProviderStatusPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * The business in its new state.
+ */
+export const zChangeMyProviderStatusResponse = zOwnProvider;
 
 export const zShowInterestBody = zShowInterestRequest;
 

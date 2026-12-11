@@ -2013,6 +2013,27 @@ export type ListProviderRequest = {
 };
 
 /**
+ * Any of the fields a business was listed with, except its trade. Rating, verification and the listing code stay the server's.
+ */
+export type UpdateProviderRequest = {
+    businessName?: string;
+    about?: string;
+    locality?: string;
+    city?: string;
+    pincode?: string;
+    experienceYears?: number;
+    projectsCompleted?: number;
+    /**
+     * Replaces the other services. Each must be an active service category; the main one and repeats are dropped.
+     */
+    alsoCategories?: Array<string>;
+};
+
+export type ProviderStatusChange = {
+    action: 'pause' | 'resume' | 'unlist' | 'request_review';
+};
+
+/**
  * A business as its owner sees it: the public fields, plus where it stands and, when our team paused it, why.
  */
 export type OwnProvider = PublicProvider & {
@@ -3783,6 +3804,10 @@ export type ServiceProviderReviewItem = {
     status: string;
     isVerified: boolean;
     reviewerFeedback: string | null;
+    /**
+     * The owner changed it after our team last reviewed it.
+     */
+    editedSinceReview: boolean;
 };
 
 export type ServiceOfferingActive = {
@@ -5912,6 +5937,80 @@ export type GetProviderInterestSummaryResponses = {
 };
 
 export type GetProviderInterestSummaryResponse = GetProviderInterestSummaryResponses[keyof GetProviderInterestSummaryResponses];
+
+export type UpdateMyProviderData = {
+    body: UpdateProviderRequest;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/providers/mine/{listingCode}';
+};
+
+export type UpdateMyProviderErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type UpdateMyProviderError = UpdateMyProviderErrors[keyof UpdateMyProviderErrors];
+
+export type UpdateMyProviderResponses = {
+    /**
+     * The business as edited.
+     */
+    200: OwnProvider;
+};
+
+export type UpdateMyProviderResponse = UpdateMyProviderResponses[keyof UpdateMyProviderResponses];
+
+export type ChangeMyProviderStatusData = {
+    body: ProviderStatusChange;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/providers/mine/{listingCode}/status';
+};
+
+export type ChangeMyProviderStatusErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The business isn't in a state that allows this: for example resuming a business our team paused, or publishing one its owner paused or unlisted (PROVIDER_STATE_CONFLICT).
+     */
+    409: Problem;
+};
+
+export type ChangeMyProviderStatusError = ChangeMyProviderStatusErrors[keyof ChangeMyProviderStatusErrors];
+
+export type ChangeMyProviderStatusResponses = {
+    /**
+     * The business in its new state.
+     */
+    200: OwnProvider;
+};
+
+export type ChangeMyProviderStatusResponse = ChangeMyProviderStatusResponses[keyof ChangeMyProviderStatusResponses];
 
 export type ShowInterestData = {
     body: ShowInterestRequest;
@@ -10315,6 +10414,14 @@ export type ReviewServiceProviderErrors = {
      * No valid Buy & Build session was provided.
      */
     401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The business isn't in a state that allows this: for example resuming a business our team paused, or publishing one its owner paused or unlisted (PROVIDER_STATE_CONFLICT).
+     */
+    409: Problem;
 };
 
 export type ReviewServiceProviderError = ReviewServiceProviderErrors[keyof ReviewServiceProviderErrors];

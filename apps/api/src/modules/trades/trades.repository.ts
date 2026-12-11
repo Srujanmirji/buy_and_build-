@@ -1,9 +1,10 @@
-import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { withFreshCode } from '../../platform/database/unique-code.js';
-import { BadRequestError } from '../../platform/http/app-error.js';
+import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import { serviceTypeAliases } from '@buybuild/contracts/service-taxonomy';
+import { closeProviderWork, type ErasureNotifier } from './account-erasure.js';
 import { providerInterests, serviceCategories, providers } from './trades.schema.js';
 
 export interface ProviderSearch {
@@ -47,6 +48,40 @@ const SELECT_PUBLIC = {
   isVerified: providers.isVerified,
   publishedAt: providers.publishedAt,
 };
+
+/** A business as its owner sees it: the public columns, where it stands, and our team's last word. */
+const SELECT_OWN = {
+  ...SELECT_PUBLIC,
+  status: providers.status,
+  reviewerFeedback: providers.reviewerFeedback,
+};
+
+/** Where each owner action may start, and where it takes the business. Unlisting is separate. */
+const OWNER_MOVES = {
+  pause: { from: ['published'], to: 'unavailable' },
+  resume: { from: ['unavailable'], to: 'published' },
+  // Only a business our team paused; the owner has fixed it and wants it looked at.
+  request_review: { from: ['paused'], to: 'pending_review' },
+} as const;
+
+export type OwnerMove = keyof typeof OWNER_MOVES;
+
+/** An owner can edit a business in these; an unlisted one is gone. */
+const EDITABLE = ['published', 'unavailable', 'paused', 'pending_review'] as const;
+
+export type ProviderEdit = Partial<
+  Pick<
+    NewProvider,
+    | 'about'
+    | 'alsoCategories'
+    | 'businessName'
+    | 'city'
+    | 'experienceYears'
+    | 'locality'
+    | 'pincode'
+    | 'projectsCompleted'
+  >
+>;
 
 export interface NewProvider {
   about?: string;
@@ -209,17 +244,7 @@ export class TradesRepository {
     if (!category.length)
       throw new BadRequestError('INVALID_CATEGORY', 'Choose an active service category.');
     const also = input.alsoCategories ?? [];
-    if (also.length) {
-      const known = await this.database
-        .select({ slug: serviceCategories.slug })
-        .from(serviceCategories)
-        .where(and(inArray(serviceCategories.slug, also), eq(serviceCategories.isActive, true)));
-      if (known.length !== also.length)
-        throw new BadRequestError(
-          'INVALID_CATEGORY',
-          'Choose active service categories for the other services you do.',
-        );
-    }
+    await this.assertActiveCategories(also);
     return withFreshCode('SRV', async (listingCode) => {
       const [row] = await this.database
         .insert(providers)
@@ -244,22 +269,142 @@ export class TradesRepository {
     });
   }
 
+  /** The other services a business does: each must be an active category, given once. */
+  async assertActiveCategories(slugs: string[]): Promise<void> {
+    if (!slugs.length) return;
+    const known = await this.database
+      .select({ slug: serviceCategories.slug })
+      .from(serviceCategories)
+      .where(and(inArray(serviceCategories.slug, slugs), eq(serviceCategories.isActive, true)));
+    if (known.length !== slugs.length)
+      throw new BadRequestError(
+        'INVALID_CATEGORY',
+        'Choose active service categories for the other services you do.',
+      );
+  }
+
+  /**
+   * Edits one of the owner's businesses where it stands: its status never
+   * changes, so a business our team paused stays paused. `editedAt` later
+   * than `reviewedAt` is how the admin list knows it was edited since review;
+   * both are the database's clock, so an app server's drift can't flip it.
+   * Null when they have no editable business by that code.
+   */
+  async updateOwned(userId: string, listingCode: string, edit: ProviderEdit) {
+    const [row] = await this.database
+      .update(providers)
+      .set({ ...edit, editedAt: sql`now()` })
+      .where(
+        and(
+          eq(providers.listingCode, listingCode),
+          eq(providers.postedByUserId, userId),
+          inArray(providers.status, [...EDITABLE]),
+        ),
+      )
+      .returning(SELECT_OWN);
+    return row ?? null;
+  }
+
+  /**
+   * Moves one of the owner's businesses, in one conditional UPDATE so two
+   * moves can't both win. `editedAt` is left alone: a pause is not an edit.
+   */
+  async moveOwned(userId: string, listingCode: string, move: OwnerMove) {
+    const { from, to } = OWNER_MOVES[move];
+    const [row] = await this.database
+      .update(providers)
+      .set({ status: to })
+      .where(
+        and(
+          eq(providers.listingCode, listingCode),
+          eq(providers.postedByUserId, userId),
+          inArray(providers.status, [...from]),
+        ),
+      )
+      .returning(SELECT_OWN);
+    return row ?? this.cannotMove(userId, listingCode);
+  }
+
+  /**
+   * Takes one of the owner's businesses down for good. Its offered quotes are
+   * withdrawn and unfinished jobs cancelled in the same transaction, each
+   * customer told once; their requests stay open for other businesses.
+   * Locked first, as account deletion does, so a booking or quote acceptance
+   * in flight lands before the sweep or then finds the business archived.
+   *
+   * Not while our team has it paused or under review: unlisted, it could be
+   * listed again in the same trade and go live without that review.
+   */
+  async unlistOwned(userId: string, listingCode: string, notifier: ErasureNotifier) {
+    const row = await this.database.transaction(async (tx) => {
+      const [owned] = await tx
+        .select({ id: providers.id })
+        .from(providers)
+        .where(
+          and(
+            eq(providers.listingCode, listingCode),
+            eq(providers.postedByUserId, userId),
+            notInArray(providers.status, ['archived', 'paused', 'pending_review']),
+          ),
+        )
+        .for('update');
+      if (!owned) return null;
+
+      const customers = await closeProviderWork(tx, [owned.id]);
+      const [archived] = await tx
+        .update(providers)
+        .set({ status: 'archived' })
+        .where(eq(providers.id, owned.id))
+        .returning(SELECT_OWN);
+      for (const customer of customers) {
+        if (customer === userId) continue;
+        await notifier.record(tx, {
+          userId: customer,
+          kind: 'service_update',
+          title: 'A business closed its listing',
+          body: 'Its quotes were withdrawn and its bookings cancelled. Your request stays open for other businesses.',
+          link: '/services/workspace',
+          dedupeKey: `provider-unlisted:${owned.id}:${customer}`,
+        });
+      }
+      return archived ?? null;
+    });
+    // Outside the transaction: the check reads on its own connection.
+    return row ?? this.cannotMove(userId, listingCode);
+  }
+
+  /** Why a move found no row: not theirs gives 404, otherwise it's in the wrong state. */
+  private async cannotMove(userId: string, listingCode: string): Promise<never> {
+    if (!(await this.findOwnedByCode(userId, listingCode)))
+      throw new NotFoundError('PROVIDER_NOT_FOUND', 'No such provider');
+    throw new ConflictError(
+      'PROVIDER_STATE_CONFLICT',
+      'This business can’t do that from where it stands now.',
+    );
+  }
+
   /** Everything this user has listed, whatever its status. */
   async listForUser(userId: string, limit = 50) {
     return this.database
-      .select({ ...SELECT_PUBLIC, status: providers.status, reviewerFeedback: providers.reviewerFeedback })
+      .select(SELECT_OWN)
       .from(providers)
       .where(eq(providers.postedByUserId, userId))
       .orderBy(desc(providers.createdAt))
       .limit(limit);
   }
 
-  /** One business per person per trade — the guard against listing spam. */
+  /** One business per person per trade — the guard against listing spam. An unlisted one doesn't count. */
   async findByOwnerAndCategory(userId: string, category: string) {
     const [row] = await this.database
       .select({ listingCode: providers.listingCode })
       .from(providers)
-      .where(and(eq(providers.postedByUserId, userId), eq(providers.category, category)))
+      .where(
+        and(
+          eq(providers.postedByUserId, userId),
+          eq(providers.category, category),
+          ne(providers.status, 'archived'),
+        ),
+      )
       .limit(1);
 
     return row ?? null;
@@ -366,7 +511,7 @@ export class TradesRepository {
   /** One of this user's own businesses, whatever its status. */
   async findOwnedByCode(userId: string, listingCode: string) {
     const [row] = await this.database
-      .select({ id: providers.id })
+      .select({ id: providers.id, category: providers.category })
       .from(providers)
       .where(and(eq(providers.listingCode, listingCode), eq(providers.postedByUserId, userId)))
       .limit(1);

@@ -1,5 +1,5 @@
 {
-  "id": "ad6229cf-970d-4f62-93ec-142067a9a907",
+  "id": "37420efe-bdde-430c-96fd-677865104096",
   "prevId": "954a9a31-ca86-4177-821d-6946108410d6",
   "version": "7",
   "dialect": "postgresql",
@@ -8794,21 +8794,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "service_job_messages_sender": {
-          "name": "service_job_messages_sender",
-          "columns": [
-            {
-              "expression": "sender_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -9592,6 +9577,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "edited_at": {
+          "name": "edited_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "published_at": {
           "name": "published_at",
           "type": "timestamp with time zone",
@@ -9952,23 +9943,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "service_attachment_request": {
-          "name": "service_attachment_request",
-          "columns": [
-            {
-              "expression": "request_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "service_attachments_request_id_service_requests_id_fk": {
           "name": "service_attachments_request_id_service_requests_id_fk",
@@ -10123,21 +10098,6 @@
             },
             {
               "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "service_event_actor": {
-          "name": "service_event_actor",
-          "columns": [
-            {
-              "expression": "actor_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -10554,53 +10514,7 @@
           "default": "now()"
         }
       },
-      "indexes": {
-        "service_message_request": {
-          "name": "service_message_request",
-          "columns": [
-            {
-              "expression": "request_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "service_message_provider": {
-          "name": "service_message_provider",
-          "columns": [
-            {
-              "expression": "provider_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "service_message_sender": {
-          "name": "service_message_sender",
-          "columns": [
-            {
-              "expression": "sender_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "service_messages_request_id_service_requests_id_fk": {
           "name": "service_messages_request_id_service_requests_id_fk",

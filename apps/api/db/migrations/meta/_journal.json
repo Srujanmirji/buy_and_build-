@@ -544,15 +544,22 @@
     {
       "idx": 77,
       "version": "7",
-      "when": 1796954170248,
-      "tag": "0077_erasable_service_data",
+      "when": 1797001946053,
+      "tag": "0077_provider_edited_at",
       "breakpoints": true
     },
     {
       "idx": 78,
       "version": "7",
-      "when": 1796954823137,
-      "tag": "0078_erasable_delivery_phone",
+      "when": 1797008729325,
+      "tag": "0078_erasable_service_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797008729756,
+      "tag": "0079_erasable_delivery_phone",
       "breakpoints": true
     }
   ]

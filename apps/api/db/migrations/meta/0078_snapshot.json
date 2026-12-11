@@ -1,6 +1,6 @@
 {
-  "id": "046918f1-afb3-41ea-9cbd-1a43b24476b0",
-  "prevId": "ad6229cf-970d-4f62-93ec-142067a9a907",
+  "id": "dc0a1fd8-dec1-422c-92c4-bda9ff652086",
+  "prevId": "37420efe-bdde-430c-96fd-677865104096",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6968,7 +6968,7 @@
         },
         "orders_delivery_phone_check": {
           "name": "orders_delivery_phone_check",
-          "value": "\"orders\".\"orders\".\"delivery_phone\" ~ '^[6-9][0-9]{9}$' or \"orders\".\"orders\".\"delivery_phone\" = ''"
+          "value": "\"orders\".\"orders\".\"delivery_phone\" ~ '^[6-9][0-9]{9}$'"
         },
         "orders_paid_needs_evidence": {
           "name": "orders_paid_needs_evidence",
@@ -9588,6 +9588,12 @@
         },
         "reviewed_at": {
           "name": "reviewed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "edited_at": {
+          "name": "edited_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
