@@ -1,10 +1,12 @@
-import { zProviderSearchResult, zPublicProvider } from '@buybuild/contracts/schemas';
+import { zOwnProvider, zProviderSearchResult, zPublicProvider } from '@buybuild/contracts/schemas';
 import type {
   ListProviderRequest,
+  OwnProvider,
   ProviderSearchResult,
   PublicProvider,
 } from '@buybuild/contracts/types';
 import { apiRequest, parsedWith } from '@/lib/api';
+import { parseMyBusinesses, type BusinessAction } from './myBusinesses';
 
 /**
  * Lists a business in the trade directory.
@@ -56,14 +58,18 @@ export function getPublicProvider(listingCode: string): Promise<PublicProvider> 
   );
 }
 
-/** Businesses this account has listed. */
-export function listMyProviders(): Promise<PublicProvider[]> {
+/** Businesses this account has listed, with their status and our team's reason. */
+export function listMyProviders(): Promise<OwnProvider[]> {
+  return apiRequest('/v1/providers/mine', parseMyBusinesses, {
+    fallbackError: 'Could not load your businesses.',
+  });
+}
+
+/** Pause, resume or unlist one of this account's businesses. A 409 says why not. */
+export function changeBusinessStatus(listingCode: string, action: BusinessAction): Promise<OwnProvider> {
   return apiRequest(
-    '/v1/providers/mine',
-    (json) => {
-      if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
-      return json.map((row) => parsedWith(zPublicProvider)(row));
-    },
-    { fallbackError: 'Could not load your businesses.' },
+    `/v1/providers/mine/${encodeURIComponent(listingCode)}/status`,
+    parsedWith(zOwnProvider),
+    { method: 'PATCH', body: { action }, fallbackError: 'Could not change your business.' },
   );
 }
