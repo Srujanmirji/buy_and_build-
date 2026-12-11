@@ -13,6 +13,7 @@ import {
 /** An owner's form, filled in as far as each test needs. */
 const RENT_FLAT: OwnerListingDraft = {
   ...EMPTY_DRAFT,
+  role: 'owner' as const,
   purpose: 'rent',
   category: 'residential',
   propertyType: 'apartment',
@@ -38,7 +39,7 @@ describe('what each step still needs', () => {
   test('basics needs the type; location a pincode we found and a locality', () => {
     const draft = { ...EMPTY_DRAFT, pincode: '58002' };
 
-    expect(Object.keys(stepErrors('basics', draft))).toEqual(['propertyType']);
+    expect(Object.keys(stepErrors('basics', draft))).toEqual(['role', 'propertyType']);
     expect(Object.keys(stepErrors('location', draft)).sort()).toEqual(['locality', 'pincode']);
   });
 

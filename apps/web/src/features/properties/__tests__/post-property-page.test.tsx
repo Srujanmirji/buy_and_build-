@@ -16,6 +16,7 @@ import { EMPTY_DRAFT, saveDraft } from '../post-property';
  */
 const READY = {
   ...EMPTY_DRAFT,
+  role: 'owner' as const,
   propertyType: 'apartment' as const,
   pincode: '580029',
   city: 'Dharwad',
@@ -82,6 +83,38 @@ describe('posting a property', () => {
 
     expect(screen.getByRole('dialog', { name: 'Sign in to post your property' })).toHaveAttribute('open');
     expect(listingsApi.submitListing).not.toHaveBeenCalled();
+  });
+
+  test('an agent is told the listing waits for approval, with no public link to share', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, role: 'agent', agentMandate: 'exclusive_agent', isOwner: true });
+    vi.mocked(listingsApi.submitListing).mockResolvedValue({ ...LISTING, status: 'pending_review' });
+    renderAt('amenities');
+
+    expect(screen.getByLabelText('The owner has authorised me to list this property.')).toBeChecked();
+    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
+
+    expect(await screen.findByRole('heading', { name: 'Waiting for approval' })).toBeInTheDocument();
+    expect(listingsApi.submitListing).toHaveBeenCalledWith(expect.objectContaining({ relationship: 'exclusive_agent' }));
+    expect(screen.getByRole('link', { name: 'See your listings' })).toHaveAttribute('href', '/account/listings');
+    expect(screen.queryByRole('button', { name: 'Copy link' })).not.toBeInTheDocument();
+  });
+
+  test('changing what it is after later answers asks first', async () => {
+    const user = userEvent.setup();
+    saveDraft(READY);
+    renderAt();
+
+    await user.click(await screen.findByRole('radio', { name: 'Sell it' }));
+    expect(screen.getByRole('dialog', { name: 'Change what you are listing?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Keep it as it was' }));
+    expect(screen.getByRole('radio', { name: 'Rent it out' })).toBeChecked();
+
+    await user.click(screen.getByRole('radio', { name: 'Sell it' }));
+    await user.click(screen.getByRole('button', { name: 'Change it' }));
+    expect(screen.getByRole('radio', { name: 'Sell it' })).toBeChecked();
+    expect(screen.getByRole('group', { name: /New or resale/ })).toBeInTheDocument();
   });
 
   test('posting sends an owner listing, then each photo in the order chosen', async () => {

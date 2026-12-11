@@ -1,5 +1,5 @@
 import { amenitiesFor, amenityOptions, amenityQuestions, propertyKind } from '../../amenities';
-import { FACING_OPTIONS, TENANT_OPTIONS, type YesNo } from '../../post-property';
+import { CONFIRMATION, FACING_OPTIONS, TENANT_OPTIONS, type YesNo } from '../../post-property';
 import type { StepProps } from './BasicsStep';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 import { OwnerVerificationCard } from './OwnerVerificationCard';
@@ -199,9 +199,7 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
             aria-invalid={errors.isOwner ? true : undefined}
             aria-describedby={errors.isOwner ? 'post-owner-error' : undefined}
           />
-          <span>
-            I own this property. <a href="/agent">Agent or builder? Use the agent portal.</a>
-          </span>
+          <span>{CONFIRMATION[draft.role || 'owner'].label}</span>
         </label>
         {errors.isOwner ? (
           <p id="post-owner-error" className="property-post-error">
@@ -209,7 +207,8 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
           </p>
         ) : null}
       </div>
-      <OwnerVerificationCard />
+      {/* The Verified badge is proof of ownership, so only an owner is offered it. */}
+      {draft.role === 'agent' || draft.role === 'builder' ? null : <OwnerVerificationCard />}
     </>
   );
 }

@@ -21,6 +21,16 @@ export interface ListingFields {
   latitude?: number;
   longitude?: number;
   referralCode?: string;
+  transactionType?: SubmitListingRequest['transactionType'];
+  occupancy?: SubmitListingRequest['occupancy'];
+  subLocality?: string;
+  projectName?: string;
+  towerName?: string;
+  landmark?: string;
+  directions?: string;
+  /** Never shown to the public. */
+  unitNoPrivate?: string;
+  exactAddressPrivate?: string;
   salePricePaise?: number;
   monthlyRentPaise?: number;
   maintenancePaise?: number;
@@ -109,6 +119,16 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     latitude: hasPoint ? fields.latitude : undefined,
     longitude: hasPoint ? fields.longitude : undefined,
     referralCode: referralCode || undefined,
+    // New or resale is a buyer's question; whole, shared or flatmate a tenant's.
+    transactionType: isSale ? fields.transactionType : undefined,
+    occupancy: isSale ? undefined : fields.occupancy,
+    subLocality: fields.subLocality?.trim() || undefined,
+    projectName: fields.projectName?.trim() || undefined,
+    towerName: fields.towerName?.trim() || undefined,
+    landmark: fields.landmark?.trim() || undefined,
+    directions: fields.directions?.trim() || undefined,
+    unitNoPrivate: fields.unitNoPrivate?.trim() || undefined,
+    exactAddressPrivate: fields.exactAddressPrivate?.trim() || undefined,
 
     salePricePaise: isSale ? count(fields.salePricePaise) : undefined,
     monthlyRentPaise: isSale ? undefined : count(fields.monthlyRentPaise),

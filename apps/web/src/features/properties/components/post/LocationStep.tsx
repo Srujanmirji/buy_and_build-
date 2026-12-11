@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react';
+import type { ProjectCard } from '@buybuild/contracts/types';
 import { lookupPincode } from '../../../../shared/api/geo.api';
+import { searchProjects } from '../../../../shared/api/projects.api';
 import { LocationPin } from '../../../../shared/components/LocationPin';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import type { StepProps } from './BasicsStep';
 import { TextField } from './PostFields';
 
-/** Where it is: the pincode fills in the city, the pin is optional. */
+/**
+ * Where it is: the pincode fills in the city, a project fills in the locality,
+ * and the unit number and full address are kept private.
+ */
 export function LocationStep({ draft, errors, update }: StepProps) {
   const lookup = usePincodePlace(draft.pincode, update);
   const localities = lookup.status === 'idle' ? lookup.localities : [];
+  const projects = useProjectSuggestions(draft.city, draft.projectName);
+  const isLand = draft.category === 'plot';
 
   return (
     <>
@@ -57,6 +65,124 @@ export function LocationStep({ draft, errors, update }: StepProps) {
         )}
       </div>
 
+      <TextField
+        id="post-project"
+        label="Society or project"
+        optional
+        maxLength={160}
+        autoComplete="off"
+        placeholder="e.g. Prestige Lakeside"
+        list={projects.length > 0 ? PROJECT_OPTIONS_ID : undefined}
+        value={draft.projectName}
+        onChange={(projectName) => {
+          // Picking a published project fills in its locality, unless one is already typed.
+          const picked = projects.find((project) => project.name === projectName);
+          update(picked && draft.locality.trim() === '' ? { projectName, locality: picked.localityPublic } : { projectName });
+        }}
+        hint={
+          draft.city
+            ? `Projects on Buy N Build in ${draft.city} appear as you type. Any other name is fine too.`
+            : 'Enter the pincode first to see projects near it.'
+        }
+      />
+      {projects.length > 0 && (
+        <datalist id={PROJECT_OPTIONS_ID}>
+          {projects.map((project) => (
+            <option key={project.projectCode} value={project.name}>
+              {project.localityPublic}
+            </option>
+          ))}
+        </datalist>
+      )}
+
+      <div className="property-post-row">
+        <TextField
+          id="post-sub-locality"
+          label="Sub-locality"
+          optional
+          maxLength={160}
+          placeholder="e.g. Shirur Park"
+          value={draft.subLocality}
+          onChange={(subLocality) => update({ subLocality })}
+        />
+        {isLand ? (
+          <TextField
+            id="post-landmark"
+            label="Landmark"
+            optional
+            maxLength={160}
+            placeholder="e.g. Opposite the water tank"
+            value={draft.landmark}
+            onChange={(landmark) => update({ landmark })}
+          />
+        ) : (
+          <TextField
+            id="post-tower"
+            label="Tower or block"
+            optional
+            maxLength={80}
+            placeholder="e.g. Tower B"
+            value={draft.towerName}
+            onChange={(towerName) => update({ towerName })}
+          />
+        )}
+      </div>
+
+      {isLand ? null : (
+        <TextField
+          id="post-landmark"
+          label="Landmark"
+          optional
+          maxLength={160}
+          placeholder="e.g. Near Unkal Lake"
+          value={draft.landmark}
+          onChange={(landmark) => update({ landmark })}
+        />
+      )}
+
+      <div className="property-post-field">
+        <label htmlFor="post-directions">
+          Directions for visitors <span className="property-post-optional">(optional)</span>
+        </label>
+        <textarea
+          id="post-directions"
+          rows={3}
+          maxLength={500}
+          value={draft.directions}
+          onChange={(event) => update({ directions: event.target.value })}
+          placeholder="e.g. Second left after the bus stop, the blue gate."
+        />
+      </div>
+
+      <fieldset className="property-post-private">
+        <legend>
+          <MarketplaceIcon name="lock" className="property-post-private-mark h-4 w-4" />
+          Only you and our team see these
+        </legend>
+        <p className="property-post-hint">Buyers see the locality, never the door number or the full address.</p>
+        <div className="property-post-row">
+          <TextField
+            id="post-unit"
+            label={isLand ? 'Plot no.' : 'Unit no.'}
+            optional
+            maxLength={40}
+            placeholder={isLand ? 'e.g. 27' : 'e.g. B-404'}
+            autoComplete="address-line2"
+            value={draft.unitNoPrivate}
+            onChange={(unitNoPrivate) => update({ unitNoPrivate })}
+          />
+          <TextField
+            id="post-address"
+            label="Full address"
+            optional
+            maxLength={300}
+            autoComplete="street-address"
+            value={draft.exactAddressPrivate}
+            onChange={(exactAddressPrivate) => update({ exactAddressPrivate })}
+          />
+        </div>
+      </fieldset>
+
       <LocationPin
         near={[draft.locality, draft.city, draft.state, draft.pincode].filter(Boolean).join(', ')}
         // Kept as text in the draft so a saved draft restores it.
@@ -78,6 +204,40 @@ export function LocationStep({ draft, errors, update }: StepProps) {
 }
 
 const LOCALITY_OPTIONS_ID = 'post-locality-options';
+const PROJECT_OPTIONS_ID = 'post-project-options';
+const NO_PROJECTS: readonly ProjectCard[] = [];
+
+/**
+ * Published projects in the city whose name matches what is typed, after a
+ * short pause. A failed search only means no suggestions: the name is still typed.
+ */
+function useProjectSuggestions(city: string, typed: string): readonly ProjectCard[] {
+  const [projects, setProjects] = useState<readonly ProjectCard[]>(NO_PROJECTS);
+  const q = typed.trim();
+
+  useEffect(() => {
+    if (!city || q.length < 2) {
+      setProjects(NO_PROJECTS);
+      return;
+    }
+    let isCurrent = true;
+    const timer = setTimeout(() => {
+      searchProjects({ city, q, limit: 8 })
+        .then((result) => {
+          if (isCurrent) setProjects(result.items);
+        })
+        .catch(() => {
+          if (isCurrent) setProjects(NO_PROJECTS);
+        });
+    }, 250);
+    return () => {
+      isCurrent = false;
+      clearTimeout(timer);
+    };
+  }, [city, q]);
+
+  return projects;
+}
 const NO_LOCALITIES: readonly string[] = [];
 
 type Lookup =

@@ -5,6 +5,7 @@ import { EMPTY_DRAFT, loadDraft, toFields, type OwnerListingDraft } from '../pos
 /** The extra details and house rules, from the form to what the API receives. */
 const RENTAL: OwnerListingDraft = {
   ...EMPTY_DRAFT,
+  role: 'owner' as const,
   purpose: 'rent',
   category: 'residential',
   propertyType: 'apartment',

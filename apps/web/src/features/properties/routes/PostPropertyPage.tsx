@@ -27,6 +27,7 @@ import {
   type OwnerListingDraft,
   type PostStep,
   propertyScore,
+  stepSummary,
 } from '../post-property';
 
 export const meta: MetaFunction = () => [
@@ -34,13 +35,13 @@ export const meta: MetaFunction = () => [
   {
     name: 'description',
     content:
-      'List your flat, house, shop or plot for rent or sale. Free, and live as soon as you post.',
+      'List your flat, house, shop or plot for rent or sale. Free for owners, agents and builders.',
   },
 ];
 
 /** Each step's icon and the line under its title. Presentation only. */
 const STEP_LOOK: Record<PostStep, { icon: MarketplaceIconName; lead: string }> = {
-  basics: { icon: 'home', lead: 'Rent it out or sell it, and what kind of property it is.' },
+  basics: { icon: 'home', lead: 'Who you are, rent or sale, and what kind of property it is.' },
   location: { icon: 'pin', lead: 'Buyers search by area. Your exact address is never shown.' },
   details: { icon: 'sliders', lead: 'The details buyers compare first.' },
   photos: { icon: 'camera', lead: 'Clear photos and a plain title get far more enquiries.' },
@@ -255,7 +256,12 @@ export function PostPropertyPage() {
               data-done={index < stepIndex}
             >
               <span aria-hidden="true">{index < stepIndex ? <MarketplaceIcon name="check" className="h-3.5 w-3.5" /> : index + 1}</span>
-              <span className="property-post-step-name">{STEP_TITLES[name]}</span>
+              <span className="property-post-step-name">
+                {STEP_TITLES[name]}
+                {index < stepIndex && stepSummary(name, draft) ? (
+                  <span className="property-post-step-summary">{stepSummary(name, draft)}</span>
+                ) : null}
+              </span>
               {index < stepIndex ? (
                 <button
                   type="button"
@@ -372,7 +378,7 @@ export function PostPropertyPage() {
       </div>
 
       <p className="property-post-aside">
-        Agent, builder or developer? <Link to="/agent">Post from the agent portal</Link> instead.
+        Posting many listings? The <Link to="/agent">agent portal</Link> keeps them, your leads and referrals in one place.
       </p>
 
       <SignInDialog
