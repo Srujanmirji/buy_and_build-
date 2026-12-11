@@ -134,8 +134,14 @@ export class ServicesRepository {
   async definition(id: string) {
     return (await this.db.select().from(definitions).where(eq(definitions.id, id)))[0];
   }
-  async provider(id: string) {
-    return (await this.db.select().from(providers).where(eq(providers.id, id)))[0];
+  /**
+   * With `share`, holds the business row until commit, so a business being
+   * archived (its owner deleting their account, say) can't close its work
+   * while this transaction adds to it: one waits for the other.
+   */
+  async provider(id: string, share = false) {
+    const query = this.db.select().from(providers).where(eq(providers.id, id));
+    return (await (share ? query.for('share') : query))[0];
   }
   async providersByCodes(codes: string[]) {
     return this.db.select().from(providers).where(inArray(providers.listingCode, codes));

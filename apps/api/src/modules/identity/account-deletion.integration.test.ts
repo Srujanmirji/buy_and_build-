@@ -74,7 +74,7 @@ async function setup(overrides: Partial<AccountDeletionModules> = {}) {
     erasers: [
       (tx, account) => eraseRevealsAccount(tx, account.id, account.phone),
       (tx, account) => eraseEstateAccount(tx, account.id),
-      (tx, account) => eraseTradesAccount(tx, account.id),
+      (tx, account) => eraseTradesAccount(tx, account.id, new NotificationsService(new NotificationsRepository())),
       (tx, account) => eraseNotificationsAccount(tx, account.id),
       (tx, account) => eraseBlocksAccount(tx, account.id),
       (tx, account) => eraseSupportAccount(tx, account.id),
