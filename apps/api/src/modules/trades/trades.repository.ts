@@ -97,6 +97,24 @@ export interface NewProvider {
   projectsCompleted?: number;
 }
 
+/** The foreign key from a business's pincode to the ones India Post knows. */
+const PINCODE_FK = 'providers_pincode_pincodes_pincode_fk';
+
+/**
+ * Turns the pincode foreign key's refusal into a 400. Left alone it surfaces
+ * as a 500; the constraint is the authority on which pincodes exist, so trades
+ * needn't read geo's tables to check first. Anything else is rethrown as is.
+ */
+function refuseUnknownPincode(error: unknown, pincode: string | undefined): never {
+  // Drizzle wraps the driver's error; the Postgres code is on the cause.
+  for (let cause: unknown = error; cause instanceof Error; cause = cause.cause) {
+    const { code, constraint } = cause as { code?: string; constraint?: string };
+    if (code === '23503' && constraint === PINCODE_FK)
+      throw new BadRequestError('UNKNOWN_PINCODE', `${pincode} is not a pincode we recognise.`);
+  }
+  throw error;
+}
+
 export class TradesRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
@@ -264,7 +282,8 @@ export class TradesRepository {
           publishedAt: new Date(),
         })
         .onConflictDoNothing({ target: providers.listingCode })
-        .returning(SELECT_PUBLIC);
+        .returning(SELECT_PUBLIC)
+        .catch((error: unknown) => refuseUnknownPincode(error, input.pincode));
       return row;
     });
   }
@@ -301,7 +320,8 @@ export class TradesRepository {
           inArray(providers.status, [...EDITABLE]),
         ),
       )
-      .returning(SELECT_OWN);
+      .returning(SELECT_OWN)
+      .catch((error: unknown) => refuseUnknownPincode(error, edit.pincode));
     return row ?? null;
   }
 
