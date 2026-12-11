@@ -379,8 +379,9 @@ export class IdentityRepository {
   }
 
   /** The seller this account runs, if any: orders and payouts are keyed by it. */
-  async findSellerId(userId: string): Promise<string | null> {
-    const [row] = await this.database
+  /** On `db` when given, such as account deletion's own transaction. */
+  async findSellerId(userId: string, db: Executor = this.database): Promise<string | null> {
+    const [row] = await db
       .select({ id: sellers.id })
       .from(sellers)
       .where(eq(sellers.userId, userId))

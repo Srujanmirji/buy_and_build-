@@ -223,9 +223,9 @@ test('an undelivered order blocks deletion, before any code is spent', async () 
   // It may be stuck rather than slow, so the person is told who can end it.
   assert.equal(
     check.blockers[0]?.message,
-    'You have 1 order that is not delivered yet. Wait for it to arrive, or if it’s stuck, contact support and we’ll cancel and refund it.',
+    'You have 1 order that is still open. If it’s unpaid, the buyer can cancel it from their orders, or it’s cancelled automatically after 3 days. If it’s paid, wait for it to arrive, or contact support and we’ll cancel and refund it. If you sell, stop taking new orders first (mark your offers out of stock), so unpaid ones can clear.',
   );
-  await assert.rejects(deletion.deleteAccount(buyer.token, { accessToken: BUYER }), /not delivered yet/);
+  await assert.rejects(deletion.deleteAccount(buyer.token, { accessToken: BUYER }), /still open/);
   assert.equal(codesChecked, 0);
 });
 
@@ -236,7 +236,7 @@ test('more than one undelivered order is counted in the message', async () => {
   const check = await deletion.check(buyer.token);
   assert.equal(
     check.blockers[0]?.message,
-    'You have 2 orders that are not delivered yet. Wait for them to arrive, or if one is stuck, contact support and we’ll cancel and refund it.',
+    'You have 2 orders that are still open. Unpaid ones can be cancelled by the buyer from their orders, or are cancelled automatically after 3 days. Paid ones must arrive first, or contact support and we’ll cancel and refund them. If you sell, stop taking new orders first (mark your offers out of stock), so unpaid ones can clear.',
   );
 });
 
@@ -336,4 +336,93 @@ test('every module’s eraser runs, the catalogue’s included', async () => {
 
   const reports = await pg.query('select 1 from catalogue.product_reports');
   assert.equal(reports.rows.length, 0);
+});
+
+/** An order the account bought, as checkout stores it. */
+async function placeOrder(pg: PGlite, buyerId: string, status: string, payment: string) {
+  await pg.exec(
+    `insert into geo.pincodes (pincode, district, state) values ('580020', 'DHARWAD', 'KARNATAKA') on conflict do nothing`,
+  );
+  const paid = payment === 'paid';
+  const { rows } = await pg.query<{ id: string }>(
+    `insert into orders.orders (user_id, order_code, status, delivery_name, delivery_phone,
+       delivery_pincode, delivery_address, delivery_slot, subtotal_paise, gst_paise, delivery_paise,
+       total_paise, payment_status, gateway_order_id, gateway_payment_id, paid_at)
+     values ($1, $2, $3, 'Asha', '9800000102', '580020', 'Dharwad', 'morning',
+       100000, 18000, 0, 118000, $4, 'cf_1', $5, $6)
+     returning id`,
+    [
+      buyerId,
+      `BB-${randomUUID().slice(0, 8)}`,
+      status,
+      payment,
+      paid ? `pay_${randomUUID()}` : null,
+      paid ? new Date() : null,
+    ],
+  );
+  return rows[0]!.id;
+}
+
+test('a deleted buyer’s orders keep the invoice but lose their name and phone', async () => {
+  const { pg, signIn, deletion } = await setup();
+  const buyer = await signIn(BUYER);
+  const id = await placeOrder(pg, buyer.id, 'delivered', 'paid');
+
+  await deletion.deleteAccount(buyer.token, { accessToken: BUYER });
+
+  const { rows } = await pg.query(
+    `select delivery_name, delivery_phone, delivery_address, total_paise, gst_paise from orders.orders where id = $1`,
+    [id],
+  );
+  assert.deepEqual(rows[0], {
+    delivery_name: 'Deleted account',
+    delivery_phone: '',
+    delivery_address: 'Dharwad',
+    total_paise: 118000,
+    gst_paise: 18000,
+  });
+});
+
+test('an unpaid order blocks deletion until it is cancelled', async () => {
+  const { pg, signIn, deletion } = await setup();
+  const buyer = await signIn(BUYER);
+  const id = await placeOrder(pg, buyer.id, 'placed', 'pending');
+
+  await assert.rejects(deletion.deleteAccount(buyer.token, { accessToken: BUYER }), /still open/);
+
+  await pg.query(`update orders.orders set status = 'cancelled' where id = $1`, [id]);
+  await deletion.deleteAccount(buyer.token, { accessToken: BUYER });
+  const { rows } = await pg.query<{ disabled_at: Date | null }>(
+    'select disabled_at from identity.users where id = $1',
+    [buyer.id],
+  );
+  assert.notEqual(rows[0]!.disabled_at, null);
+});
+
+test('an order placed after the first check still blocks, from inside the deletion', async () => {
+  // The early check ran before the order existed; the deletion looks again
+  // under the account's lock and finds it, so nothing is erased.
+  const { pg, signIn, deletion } = await setup((modules) => ({
+    countOpenOrders: (userId, sellerId, db) =>
+      db ? modules.countOpenOrders(userId, sellerId, db) : Promise.resolve(0),
+  }));
+  const buyer = await signIn(BUYER);
+  await placeOrder(pg, buyer.id, 'placed', 'unpaid');
+
+  await assert.rejects(deletion.deleteAccount(buyer.token, { accessToken: BUYER }), /still open/);
+
+  const { rows } = await pg.query<{ disabled_at: Date | null; delivery_name: string }>(
+    `select disabled_at, delivery_name from identity.users, orders.orders
+     where identity.users.id = $1 and orders.orders.user_id = $1`,
+    [buyer.id],
+  );
+  assert.deepEqual(rows[0], { disabled_at: null, delivery_name: 'Asha' });
+});
+
+test('re-erasing after a restore is never blocked by orders', async () => {
+  const { pg, signIn, deletion } = await setup();
+  const buyer = await signIn(BUYER);
+  await placeOrder(pg, buyer.id, 'placed', 'unpaid');
+
+  assert.equal(await deletion.eraseRestored(buyer.id), true);
 });

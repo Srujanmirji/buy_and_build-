@@ -9,27 +9,30 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { closeAfterEach } from '../../platform/database/test-databases.js';
-import { countOpenOrders } from './account-erasure.js';
+import { countOpenOrders, eraseOrdersAccount } from './account-erasure.js';
+import { OrdersRepository } from './orders.repository.js';
 
 /**
- * Which orders stop a person deleting their account, against real Postgres
- * and the real migrations. A paid order that is confirmed or out for delivery
- * does, for as long as it takes. So does a pay-on-delivery order, but only for
- * 14 days after it was placed: nothing can cancel one yet, so one nobody will
- * deliver would otherwise block for ever. An online checkout nobody paid for,
- * or an order already refunded in full, never does.
+ * Which orders stop a person deleting their account, and what deleting does to
+ * the orders they bought, against real Postgres and the real migrations. A
+ * paid order that is confirmed or out for delivery blocks for as long as it
+ * takes. So does any order still waiting for payment, online or on delivery:
+ * the buyer can cancel it, and the daily expiry cancels it after 3 days. An
+ * order already refunded in full never does.
  */
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
 const track = closeAfterEach();
 
 type Status = 'placed' | 'confirmed' | 'dispatched' | 'delivered' | 'cancelled';
-type Payment = 'unpaid' | 'pending' | 'paid' | 'refunded';
+type Payment = 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded';
 type Placed = {
   /** False for a pay-on-delivery order: it never reached Cashfree. */
   viaGateway?: boolean;
   daysAgo?: number;
   /** The seller is on a line of the order, not on the order itself. */
   sellerOnLine?: boolean;
+  /** Who bought it; the test's buyer unless said otherwise. */
+  by?: string;
 };
 
 async function setup() {
@@ -68,7 +71,7 @@ async function setup() {
   const order = async (
     status: Status,
     payment: Payment,
-    { viaGateway = true, daysAgo = 0, sellerOnLine = false }: Placed = {},
+    { viaGateway = true, daysAgo = 0, sellerOnLine = false, by = buyerId }: Placed = {},
   ) => {
     made += 1;
     // A paid order always has the payment that proves it (orders_paid_needs_evidence).
@@ -81,7 +84,7 @@ async function setup() {
          100000, 0, 0, 100000, $5, $6, $7, $8, now() - make_interval(days => $9))
        returning id`,
       [
-        buyerId,
+        by,
         sellerOnLine ? null : sellerId,
         `BB-${String(made).padStart(4, '0')}`,
         status,
@@ -101,6 +104,7 @@ async function setup() {
         [orderId, offerId, skuId, sellerId],
       );
     }
+    return orderId;
   };
 
   const open = async () => ({
@@ -108,28 +112,41 @@ async function setup() {
     seller: await countOpenOrders(db as never, sellerUser, sellerId),
   });
 
-  return { order, open };
+  const otherBuyer = await one(
+    `insert into identity.users (phone) values ('+919800000004') returning id`,
+  );
+  const row = async (orderId: string) =>
+    (
+      await pg.query<Record<string, unknown>>(
+        `select delivery_name, delivery_phone, delivery_pincode, delivery_address, total_paise,
+           gst_paise, gateway_payment_id from orders.orders where id = $1`,
+        [orderId],
+      )
+    ).rows[0]!;
+
+  return { pg, db, order, open, row, buyerId, sellerUser, otherBuyer };
 }
 
-test('a pay-on-delivery order blocks the buyer and the seller for 14 days after it is placed', async () => {
+test('an order waiting for payment blocks the buyer and the seller however old it is', async () => {
   const { order, open } = await setup();
   await order('placed', 'unpaid', { viaGateway: false });
-  await order('placed', 'unpaid', { viaGateway: false, daysAgo: 13 });
+  await order('placed', 'unpaid', { viaGateway: false, daysAgo: 30 });
+  // Opening Cashfree's checkout marks the order pending; a payment can still land.
+  await order('placed', 'pending', { daysAgo: 30 });
 
-  assert.deepEqual(await open(), { buyer: 2, seller: 2 });
+  assert.deepEqual(await open(), { buyer: 3, seller: 3 });
 });
 
-test('a pay-on-delivery order placed more than 14 days ago no longer blocks', async () => {
+test('a seller is blocked by an unpaid order carrying one of their lines', async () => {
   const { order, open } = await setup();
-  await order('placed', 'unpaid', { viaGateway: false, daysAgo: 15 });
+  await order('placed', 'unpaid', { sellerOnLine: true });
 
-  assert.deepEqual(await open(), { buyer: 0, seller: 0 });
+  assert.deepEqual(await open(), { buyer: 1, seller: 1 });
 });
 
-test('an online checkout nobody paid for does not block', async () => {
+test('a checkout whose payment failed does not block', async () => {
   const { order, open } = await setup();
-  // Opening Cashfree's checkout marks the order pending; walking away leaves it there.
-  await order('placed', 'pending');
+  await order('placed', 'failed');
 
   assert.deepEqual(await open(), { buyer: 0, seller: 0 });
 });
@@ -166,4 +183,68 @@ test('a delivered or cancelled order does not block', async () => {
   await order('cancelled', 'unpaid', { viaGateway: false });
 
   assert.deepEqual(await open(), { buyer: 0, seller: 0 });
+});
+
+test('erasing a buyer removes their name and phone from their orders, and keeps the tax record', async () => {
+  const { db, order, row, buyerId, otherBuyer } = await setup();
+  const mine = await order('delivered', 'paid');
+  const theirs = await order('delivered', 'paid', { by: otherBuyer });
+  const before = await row(mine);
+
+  await eraseOrdersAccount(db as never, buyerId);
+
+  assert.deepEqual(await row(mine), {
+    ...before,
+    delivery_name: 'Deleted account',
+    delivery_phone: '',
+  });
+  assert.equal((await row(theirs)).delivery_name, 'Asha', "another buyer's order is untouched");
+
+  await eraseOrdersAccount(db as never, buyerId);
+  assert.equal((await row(mine)).delivery_name, 'Deleted account', 'running it twice is harmless');
+});
+
+test('erasing a seller leaves the orders they sold alone', async () => {
+  const { db, order, row, sellerUser } = await setup();
+  const sold = await order('delivered', 'paid');
+  const soldOnLine = await order('delivered', 'paid', { sellerOnLine: true });
+
+  await eraseOrdersAccount(db as never, sellerUser);
+
+  assert.equal((await row(sold)).delivery_phone, '9800000001');
+  assert.equal((await row(soldOnLine)).delivery_phone, '9800000001');
+});
+
+test('a delivery phone is a mobile number or, once erased, empty', async () => {
+  const { pg, order } = await setup();
+  const id = await order('delivered', 'paid');
+  const setPhone = (phone: string) =>
+    pg.query(`update orders.orders set delivery_phone = $2 where id = $1`, [id, phone]);
+
+  await setPhone('');
+  await setPhone('9876543210');
+  await assert.rejects(setPhone('12345'), /orders_delivery_phone_check/);
+});
+
+test('a deleted account cannot place an order', async () => {
+  const { pg, db, buyerId } = await setup();
+  await pg.query(`update identity.users set disabled_at = now() where id = $1`, [buyerId]);
+
+  await assert.rejects(
+    new OrdersRepository(db as never).create({
+      userId: buyerId,
+      sellerId: null,
+      deliveryName: 'Asha',
+      deliveryPhone: '9800000001',
+      deliveryPincode: '580020',
+      deliveryAddress: 'Dharwad',
+      deliverySlot: 'morning',
+      subtotalPaise: 40000,
+      gstPaise: 0,
+      deliveryPaise: 0,
+      totalPaise: 40000,
+      items: [],
+    }),
+    /deleted/,
+  );
 });
