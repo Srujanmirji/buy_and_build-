@@ -7,12 +7,11 @@ import { askedByCode, askedThisMonth } from '@/features/estate/myListings';
 import { useMyListings } from '@/features/estate/useListings';
 import { LeadRow } from '@/features/reveals/LeadRow';
 import { useReceivedRevealCounts, useReceivedReveals } from '@/features/reveals/useReveals';
-import { tradeLabel } from '@/features/trades/providerDisplay';
+import { MyBusinessRow } from '@/features/trades/MyBusinessRow';
 import { useMyProviders } from '@/features/trades/useProviders';
 import { Button } from '@/features/ui/Button';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
-import { StatusPill } from '@/features/ui/StatusPill';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
@@ -129,28 +128,19 @@ export default function Sell() {
       </Section>
 
       <Section title="Your business">
-        {providers.error ? (
-          <Text style={[textStyles.subheadline, { color: c.error }]}>{providers.error.message}</Text>
+        {providers.isPending ? <LoadingSkeleton label="Loading your businesses" variant="row" count={1} /> : null}
+        {providers.error && !providers.data ? (
+          <ScreenState
+            kind="error"
+            title="Couldn’t load your businesses"
+            message={providers.error.message}
+            action={{ label: 'Try again', onPress: () => void providers.refetch() }}
+          />
         ) : null}
-        {providers.data?.map((provider) => {
-          const isLive = provider.publishedAt != null;
-          return (
-            <Pressable
-              key={provider.listingCode}
-              disabled={!isLive}
-              onPress={() => router.push(`/services/${provider.listingCode}`)}
-              accessibilityRole={isLive ? 'button' : undefined}
-              accessibilityLabel={`${provider.businessName}, ${isLive ? 'Live' : 'Not live yet'}`}
-              style={[styles.business, { borderColor: c.border }]}
-            >
-              <View style={styles.businessWords}>
-                <Text style={[textStyles.headline, { color: c.ink }]}>{provider.businessName}</Text>
-                <Text style={[textStyles.footnote, { color: c.muted }]}>{tradeLabel(provider.category)}</Text>
-              </View>
-              <StatusPill label={isLive ? 'Live' : 'Not live yet'} tone={isLive ? 'success' : 'warning'} />
-            </Pressable>
-          );
-        })}
+        {providers.error && providers.data ? (
+          <RefreshError message={providers.error.message} onRetry={() => void providers.refetch()} />
+        ) : null}
+        {providers.data?.map((business) => <MyBusinessRow key={business.listingCode} business={business} />)}
         <TextLink label="List your business" onPress={() => router.push('/sell/service')} />
       </Section>
 
@@ -212,15 +202,4 @@ const styles = StyleSheet.create({
   section: { gap: 12 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   link: { minHeight: minTouch, justifyContent: 'center', alignSelf: 'flex-start' },
-  business: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    minHeight: minTouch,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-  },
-  businessWords: { flex: 1, gap: 2 },
 });
