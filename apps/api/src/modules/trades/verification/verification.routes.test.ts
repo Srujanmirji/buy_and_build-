@@ -138,3 +138,40 @@ test('signed out gets a 401', async (t) => {
 
   assert.equal((await fetch(base)).status, 401);
 });
+
+test('a file name in any script arrives URI-encoded and is stored as the owner wrote it', async (t) => {
+  const { owner, base } = await setup(t);
+  const send = (name: string) =>
+    fetch(`${base}/identity`, {
+      method: 'PUT',
+      headers: {
+        authorization: `Bearer ${owner}`,
+        'content-type': 'application/pdf',
+        'x-reference': 'ABCDE1234F',
+        'x-file-name': name,
+      },
+      body: '%PDF-1.4 pan',
+    });
+
+  const encoded = await send(encodeURIComponent('ಪ್ಯಾನ್ ಕಾರ್ಡ್.pdf'));
+  assert.equal(((await encoded.json()) as { fileName: string }).fileName, 'ಪ್ಯಾನ್ ಕಾರ್ಡ್.pdf');
+  // An older client's plain name with a stray % is kept, not refused.
+  const plain = await send('100% clear.pdf');
+  assert.equal(((await plain.json()) as { fileName: string }).fileName, '100% clear.pdf');
+});
+
+test('control and direction characters smuggled in by escaping are dropped from the name', async (t) => {
+  const { owner, base } = await setup(t);
+  const sent = await fetch(`${base}/identity`, {
+    method: 'PUT',
+    headers: {
+      authorization: `Bearer ${owner}`,
+      'content-type': 'application/pdf',
+      'x-reference': 'ABCDE1234F',
+      'x-file-name': 'pan%00%0A%E2%80%AEfdp.pdf',
+    },
+    body: '%PDF-1.4 pan',
+  });
+  assert.equal(sent.status, 200);
+  assert.equal(((await sent.json()) as { fileName: string }).fileName, 'panfdp.pdf');
+});

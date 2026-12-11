@@ -6081,8 +6081,11 @@ paths:
           schema: { type: string, minLength: 3, maxLength: 40 }
         - name: X-File-Name
           in: header
-          description: The file's name, as the owner sees it.
-          schema: { type: string, maxLength: 120 }
+          description: >-
+            The file's name, as the owner sees it, URI-encoded
+            (encodeURIComponent): headers carry Latin-1 only. A value that
+            doesn't decode is kept as sent.
+          schema: { type: string }
       requestBody:
         required: true
         content:

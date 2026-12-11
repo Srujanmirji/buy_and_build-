@@ -14,6 +14,8 @@
   --svc-blue: var(--color-primary);
   --svc-green: var(--color-primary);
   --svc-error: #ba1a1a;
+  --svc-success: #0e6b45;
+  --svc-success-tint: #e3f4ea;
   --svc-secondary-tint: #eef7fa;
   --svc-secondary-container: #dceef4;
   --svc-neutral-tint: #edf2f4;
@@ -3235,6 +3237,11 @@
 
 /* Business dashboard (Account → My business). */
 .biz-dashboard {
+  /* The biz-* rules use these, but they were only set on .svc-page, which the
+     account dashboard is not inside: its cards had no borders and the upsell
+     no navy. Same values as .svc-page. */
+  --svc-navy: #102744;
+  --svc-line: #e6e8ec;
   display: grid;
   gap: 20px;
 }
@@ -3563,6 +3570,147 @@
   color: var(--svc-error);
   font-size: 13px;
   font-weight: 600;
+}
+.biz-check-list {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.biz-checks-intro {
+  margin: 0;
+  color: var(--svc-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.biz-checks-intro strong {
+  color: var(--svc-success);
+}
+.biz-check {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--svc-line);
+  border-radius: 12px;
+}
+.biz-check-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.biz-check h4 {
+  margin: 0;
+  color: var(--svc-navy);
+  font-size: 15px;
+  font-weight: 800;
+}
+/* The one place colour carries meaning here: where each check stands. */
+.biz-check-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.biz-check-none {
+  background: var(--svc-neutral-tint);
+  color: var(--svc-muted);
+}
+.biz-check-pending {
+  background: var(--svc-secondary-container);
+  color: var(--svc-navy);
+}
+.biz-check-approved {
+  background: var(--svc-success-tint);
+  color: var(--svc-success);
+}
+.biz-check-rejected {
+  background: var(--svc-tint);
+  color: var(--svc-error);
+}
+.biz-check p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.biz-check-sent {
+  color: var(--svc-muted);
+  overflow-wrap: anywhere;
+}
+.biz-check-sent a {
+  color: var(--svc-accent);
+  font-weight: 700;
+}
+.biz-check-note,
+.biz-check-failure {
+  color: var(--svc-error);
+  font-weight: 600;
+}
+.biz-check-done {
+  color: var(--svc-ink);
+  font-weight: 600;
+}
+.biz-check-warning {
+  color: var(--svc-ink);
+}
+.biz-check-form {
+  display: grid;
+  gap: 10px;
+  max-width: 36rem;
+}
+.biz-check-form .biz-field {
+  color: var(--svc-ink);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+/* A grid item's inputs keep their built-in width otherwise, and push the
+   whole dashboard past a phone's screen. */
+.biz-checks,
+.biz-check-form input {
+  min-width: 0;
+}
+.biz-check-form input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.biz-check-form input[type='file'] {
+  padding: 8px 10px;
+  font-size: 14px;
+}
+.biz-check a:focus-visible,
+.biz-check input:focus-visible,
+.biz-check .svc-btn:focus-visible,
+.biz-checks-failed .svc-btn:focus-visible {
+  outline: 2px solid var(--svc-accent);
+  outline-offset: 2px;
+}
+.biz-checks-failed {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.biz-checks-failed .svc-btn {
+  min-height: 44px;
+}
+.biz-check-done:focus-visible {
+  outline: 2px solid var(--svc-accent);
+  outline-offset: 2px;
+}
+.biz-checks-failed p {
+  margin: 0;
+  color: var(--svc-error);
+  font-weight: 600;
+}
+.biz-checks-loading {
+  display: grid;
+  gap: 10px;
+}
+.biz-checks-loading span {
+  height: 52px;
+  border-radius: 12px;
+  background: var(--svc-neutral-tint);
 }
 @media (max-width: 560px) {
   .biz-edit-grid {

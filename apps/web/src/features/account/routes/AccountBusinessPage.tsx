@@ -9,6 +9,7 @@ import { EXAMPLE_NOTE, exampleBusiness, exampleSummary } from '../../../shared/l
 import { showExampleProviders } from '../../../shared/lib/provider-contact';
 import { BusinessEditForm } from '../components/BusinessEditForm';
 import { BusinessStatusPanel } from '../components/BusinessStatusPanel';
+import { VerificationChecks } from '../components/VerificationChecks';
 import '../../../styles/services-reference.css';
 
 export const meta = () => [{ title: 'My business — Buy N Build' }];
@@ -384,6 +385,21 @@ export function AccountBusinessPage() {
 
       {isUnlisted ? null : (
         <>
+          {owned ? (
+            <VerificationChecks
+              key={owned.id}
+              providerId={owned.id}
+              onBadgeChange={(isVerified) =>
+                setBusinesses((all) =>
+                  all
+                    ? all.map((business) =>
+                        business.id === owned.id ? { ...business, isVerified } : business,
+                      )
+                    : all,
+                )
+              }
+            />
+          ) : null}
           <InterestPanel provider={current} />
 
           <nav className="biz-quick" aria-label="Manage your business">

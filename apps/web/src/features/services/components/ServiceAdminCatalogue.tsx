@@ -3,6 +3,7 @@ import type { ServiceCategory, ServiceProviderReviewItem } from '@buybuild/contr
 import { zServiceProviderReviewItem } from '@buybuild/contracts/schemas';
 import { Button } from '@buybuild/ui/Button';
 import { fieldClass, serviceCall } from '../services.api';
+import { ProviderEvidencePanel } from './ProviderEvidencePanel';
 
 /** A business's status in words, for the reviewer. */
 const STATUS_TEXT: Record<string, string> = {
@@ -149,79 +150,77 @@ export function ServiceAdminCatalogue({
         <p role="status">Loading providers to review…</p>
       ) : people?.length ? (
         people.map((p) => (
-          <form
-            key={p.id}
-            className="rounded-xl border border-slate-200 bg-white p-4 grid md:grid-cols-4 gap-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              void run(
-                `/admin/providers/${p.id}`,
-                {
-                  status: f.get('status'),
-                  isVerified: f.get('verified') === 'on',
-                  reason: f.get('reason'),
-                },
-                'PUT',
-              ).then(() => retry((n) => n + 1));
-            }}
-          >
-            <div>
-              <h3 className="font-bold">{p.businessName}</h3>
-              <p className="text-sm">
-                {p.category} · {p.city} · {STATUS_TEXT[p.status] ?? p.status}
-              </p>
-              {p.editedSinceReview ? (
-                <p className="text-sm font-bold">Edited since last review</p>
-              ) : null}
-            </div>
-            <div>
+          <div key={p.id} className="space-y-2">
+            <form
+              className="rounded-xl border border-slate-200 bg-white p-4 grid md:grid-cols-4 gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                void run(
+                  `/admin/providers/${p.id}`,
+                  {
+                    // The badge isn't set here: it follows the evidence approved below.
+                    status: f.get('status'),
+                    reason: f.get('reason'),
+                  },
+                  'PUT',
+                ).then(() => retry((n) => n + 1));
+              }}
+            >
+              <div>
+                <h3 className="font-bold">{p.businessName}</h3>
+                <p className="text-sm">
+                  {p.category} · {p.city} · {STATUS_TEXT[p.status] ?? p.status}
+                </p>
+                {p.editedSinceReview ? (
+                  <p className="text-sm font-bold">Edited since last review</p>
+                ) : null}
+              </div>
+              <div>
+                <label>
+                  Visibility
+                  <select
+                    name="status"
+                    className={fieldClass}
+                    required
+                    defaultValue={
+                      p.status === 'pending_review'
+                        ? ''
+                        : p.status === 'published'
+                          ? 'published'
+                          : 'paused'
+                    }
+                  >
+                    {p.status === 'pending_review' ? (
+                      <option value="" disabled>
+                        Choose…
+                      </option>
+                    ) : null}
+                    {visibilityOptions(p.status).map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
               <label>
-                Visibility
-                <select
-                  name="status"
+                Review reason
+                <textarea
+                  name="reason"
                   className={fieldClass}
+                  defaultValue={p.reviewerFeedback ?? ''}
                   required
-                  defaultValue={
-                    p.status === 'pending_review'
-                      ? ''
-                      : p.status === 'published'
-                        ? 'published'
-                        : 'paused'
-                  }
-                >
-                  {p.status === 'pending_review' ? (
-                    <option value="" disabled>
-                      Choose…
-                    </option>
-                  ) : null}
-                  {visibilityOptions(p.status).map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                  minLength={10}
+                  maxLength={2000}
+                />
               </label>
-              <label className="block">
-                <input type="checkbox" name="verified" defaultChecked={p.isVerified} /> Evidence
-                checked
-              </label>
-            </div>
-            <label>
-              Review reason / evidence checked
-              <textarea
-                name="reason"
-                className={fieldClass}
-                defaultValue={p.reviewerFeedback ?? ''}
-                required
-                minLength={10}
-                maxLength={2000}
-              />
-            </label>
-            <Button type="submit" disabled={busy}>
-              Save review
-            </Button>
-          </form>
+              <Button type="submit" disabled={busy}>
+                Save review
+              </Button>
+            </form>
+            <ProviderEvidencePanel providerId={p.id} businessName={p.businessName} />
+          </div>
         ))
       ) : (
         <p>No providers to review.</p>

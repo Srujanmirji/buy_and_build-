@@ -6759,8 +6759,8 @@ export const zUploadProviderCheckHeaders = z.object({
     'X-Reference': z.string().min(3).max(40).register(z.globalRegistry, {
         description: 'The PAN, GSTIN, licence or Council of Architecture number.'
     }),
-    'X-File-Name': z.string().max(120).register(z.globalRegistry, {
-        description: 'The file\'s name, as the owner sees it.'
+    'X-File-Name': z.string().register(z.globalRegistry, {
+        description: 'The file\'s name, as the owner sees it, URI-encoded (encodeURIComponent): headers carry Latin-1 only. A value that doesn\'t decode is kept as sent.'
     }).optional()
 });
 

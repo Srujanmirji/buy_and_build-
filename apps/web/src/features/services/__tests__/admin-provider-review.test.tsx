@@ -1,7 +1,14 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('../services.api', () => ({ fieldClass: 'field', serviceCall: vi.fn() }));
+vi.mock('../../../shared/api/provider-checks.api', async (original) => ({
+  ...(await original<typeof import('../../../shared/api/provider-checks.api')>()),
+  checksForReview: vi
+    .fn()
+    .mockResolvedValue({ kinds: ['identity'], checks: [], isVerified: false }),
+}));
 
 import type { ServiceProviderReviewItem } from '@buybuild/contracts/types';
 import { ServiceAdminCatalogue } from '../components/ServiceAdminCatalogue';
@@ -19,9 +26,13 @@ const ROW: ServiceProviderReviewItem = {
   editedSinceReview: false,
 };
 
-const renderList = (rows: ServiceProviderReviewItem[]) => {
+const renderList = (
+  rows: ServiceProviderReviewItem[],
+  run = vi.fn().mockResolvedValue(undefined),
+) => {
   vi.mocked(serviceCall).mockResolvedValue(rows);
-  render(<ServiceAdminCatalogue categories={[]} run={vi.fn()} busy={false} />);
+  render(<ServiceAdminCatalogue categories={[]} run={run} busy={false} />);
+  return run;
 };
 
 const visibility = async (name: string) =>
@@ -61,5 +72,31 @@ describe('the team’s provider review list', () => {
     renderList([{ ...ROW, editedSinceReview: true }]);
     expect(await screen.findByText('Edited since last review')).toBeInTheDocument();
     expect(screen.getByText(/Live/)).toBeInTheDocument();
+  });
+
+  test('the badge is no longer a box to tick: the review sends status and reason only', async () => {
+    const user = userEvent.setup();
+    const run = renderList([{ ...ROW, isVerified: true }]);
+    const form = (await screen.findByRole('heading', { name: ROW.businessName })).closest(
+      'form',
+    ) as HTMLFormElement;
+
+    expect(within(form).queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByText(/Evidence checked/)).toBeNull();
+    await user.type(within(form).getByLabelText('Review reason'), 'Photos match the address.');
+    await user.click(within(form).getByRole('button', { name: 'Save review' }));
+
+    expect(run).toHaveBeenCalledWith(
+      `/admin/providers/${ROW.id}`,
+      { status: 'published', reason: 'Photos match the address.' },
+      'PUT',
+    );
+  });
+
+  test('each business shows its evidence beside the review', async () => {
+    renderList([ROW]);
+    expect(
+      await screen.findByRole('region', { name: `Evidence from ${ROW.businessName}` }),
+    ).toBeInTheDocument();
   });
 });
