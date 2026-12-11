@@ -1,4 +1,8 @@
-import { zConfirmPaymentRequest, zPlaceOrderRequest } from '@buybuild/contracts/schemas';
+import {
+  zConfirmPaymentRequest,
+  zOrderQuoteRequest,
+  zPlaceOrderRequest,
+} from '@buybuild/contracts/schemas';
 import express, { type RequestHandler, Router } from 'express';
 
 import { BadRequestError, ServiceUnavailableError } from '../../platform/http/app-error.js';
@@ -22,6 +26,7 @@ type Orders = Pick<
   | 'findMine'
   | 'listMine'
   | 'place'
+  | 'quote'
   | 'recordWebhookPayment'
   | 'startPayment'
 >;
@@ -86,6 +91,23 @@ export function createOrdersRouter(
     }
 
     response.status(201).json(await orders.place(parsed.data, user.id, idempotencyKey));
+  });
+
+  // Checkout's price, worked out by the same code that will charge it. Signed
+  // in, like placing the order; it stores nothing, so an Idempotency-Key is
+  // simply ignored.
+  router.post('/orders/quote', async (request, response) => {
+    await identity.requireUser(readSessionToken(request));
+    const parsed = zOrderQuoteRequest.safeParse(request.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'Request body is not a valid quote — it needs items and a delivery pincode',
+      );
+    }
+
+    response.status(200).json(await orders.quote(parsed.data));
   });
 
   router.get('/orders', async (request, response) => {

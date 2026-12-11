@@ -7,6 +7,8 @@ import { orderConfirmed, orderReceived } from '../notifications/order-messages.j
 import type {
   ConfirmPaymentRequest,
   Order,
+  OrderQuote,
+  OrderQuoteRequest,
   PaymentIntent,
   PlaceOrderRequest,
   SellerOrderPage,
@@ -380,10 +382,53 @@ export class OrdersService {
       if (existing) return toOrder(existing);
     }
 
+    const priced = await this.price(input.items, input.deliveryPincode);
+
+    return toOrder({
+      // The name comes from the offers just priced rather than a second query:
+      // an insert cannot join, and this code already knows whose goods these
+      // are — it refused the basket a moment ago if they were not all his.
+      sellerName: priced.sellerName,
+      ...(await this.repository.create({
+        userId,
+        idempotencyKey: idempotencyKey ?? null,
+        sellerId: priced.sellerId,
+        items: priced.items,
+        deliveryName: input.deliveryName.trim(),
+        deliveryPhone: input.deliveryPhone.trim(),
+        deliveryPincode: priced.deliveryPincode,
+        deliveryAddress: input.deliveryAddress.trim(),
+        deliverySlot: input.deliverySlot.trim(),
+        subtotalPaise: priced.subtotalPaise,
+        gstPaise: priced.gstPaise,
+        deliveryPaise: priced.deliveryPaise,
+        totalPaise: priced.totalPaise,
+      })),
+    });
+  }
+
+  /**
+   * What placing this basket now would charge, without placing it.
+   *
+   * The same pricing as `place()`, refusals and all, so the delivery charge a
+   * buyer sees at checkout is the one they are billed. Commission stays out:
+   * what the platform keeps is between it and the seller.
+   */
+  async quote(input: OrderQuoteRequest): Promise<OrderQuote> {
+    const { sellerName, subtotalPaise, gstPaise, deliveryPaise, totalPaise } = await this.price(
+      input.items,
+      input.deliveryPincode,
+    );
+
+    return { sellerName, subtotalPaise, gstPaise, deliveryPaise, totalPaise };
+  }
+
+  /** Prices a basket for one delivery pincode, refusing what cannot be sold there. */
+  private async price(lines: PlaceOrderRequest['items'], pincode: string) {
     // Two lines naming the same offer would each price correctly and together
     // slip past a per-line minimum-quantity check, so fold them first.
     const wanted = new Map<string, number>();
-    for (const line of input.items) {
+    for (const line of lines) {
       wanted.set(line.offerId, (wanted.get(line.offerId) ?? 0) + line.quantity);
     }
 
@@ -491,7 +536,7 @@ export class OrdersService {
 
     const subtotalPaise = items.reduce((sum, item) => sum + item.lineSubtotalPaise, 0);
     const gstPaise = items.reduce((sum, item) => sum + item.lineGstPaise, 0);
-    const deliveryPincode = input.deliveryPincode.trim();
+    const deliveryPincode = pincode.trim();
     const rate = (await this.geo?.findDeliveryRate(deliveryPincode)) ?? null;
 
     if (rate !== null && !rate.isServiceable) {
@@ -526,27 +571,16 @@ export class OrdersService {
 
     const deliveryPaise = quoteDelivery(rate, subtotalPaise, seller);
 
-    return toOrder({
-      // The name comes from the offers just priced rather than a second query:
-      // an insert cannot join, and this code already knows whose goods these
-      // are — it refused the basket a moment ago if they were not all his.
+    return {
+      sellerId,
       sellerName: seller?.businessName ?? null,
-      ...(await this.repository.create({
-        userId,
-        idempotencyKey: idempotencyKey ?? null,
-        sellerId,
-        items,
-        deliveryName: input.deliveryName.trim(),
-        deliveryPhone: input.deliveryPhone.trim(),
-        deliveryPincode,
-        deliveryAddress: input.deliveryAddress.trim(),
-        deliverySlot: input.deliverySlot.trim(),
-        subtotalPaise,
-        gstPaise,
-        deliveryPaise,
-        totalPaise: subtotalPaise + gstPaise + deliveryPaise,
-      })),
-    });
+      items,
+      deliveryPincode,
+      subtotalPaise,
+      gstPaise,
+      deliveryPaise,
+      totalPaise: subtotalPaise + gstPaise + deliveryPaise,
+    };
   }
 
   /**

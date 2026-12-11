@@ -5019,6 +5019,40 @@ paths:
         '409':
           $ref: '#/components/responses/OrderNotAllowed'
 
+  /v1/orders/quote:
+    post:
+      tags:
+        - Orders
+      operationId: quoteOrder
+      summary: Price a basket the way placing it would
+      description: >-
+        Runs the same pricing as placing the order and stores nothing, so the
+        delivery charge a buyer sees at checkout is the one they are billed.
+        Name, phone, address and slot don't change the price, so they aren't
+        asked for. Refused with the same 409 codes placing the order would
+        give. An Idempotency-Key header is ignored.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderQuoteRequest'
+      responses:
+        '200':
+          description: What placing this basket now would charge.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderQuote'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/OrderNotAllowed'
+
   /v1/orders/{orderCode}/payment:
     post:
       tags:
@@ -11031,6 +11065,50 @@ components:
           type: string
           minLength: 1
           maxLength: 80
+
+    OrderQuoteRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - deliveryPincode
+      description: >-
+        The basket and where it goes: all that decides the price. Carries no
+        amounts.
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/PlaceOrderLine'
+        deliveryPincode:
+          type: string
+          pattern: '^[1-9][0-9]{5}$'
+
+    OrderQuote:
+      type: object
+      additionalProperties: false
+      required:
+        - sellerName
+        - subtotalPaise
+        - gstPaise
+        - deliveryPaise
+        - totalPaise
+      description: >-
+        What placing the basket now would charge, in paise. Carries no
+        commission: what the platform keeps is between it and the seller.
+      properties:
+        sellerName:
+          type: string
+          nullable: true
+          description: Null for the platform's own stock.
+        subtotalPaise: { type: integer }
+        gstPaise: { type: integer }
+        deliveryPaise:
+          type: integer
+          description: Zero means delivery costs nothing, not that it is unknown.
+        totalPaise: { type: integer }
 
     PaymentIntent:
       type: object
