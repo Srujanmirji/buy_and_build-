@@ -139,6 +139,13 @@ async function closeCustomerWork(tx: Executor, userId: string): Promise<string[]
  * links. As a business: the threads, job messages, meeting links and proposed
  * scope changes of their businesses.
  */
+/**
+ * The customer's notes at the end of a consultation booking's scope, matched
+ * after the Mode line the server writes (services.service.ts), so text the
+ * business wrote, which may hold a "Notes:" line of its own, is never cut.
+ */
+const CONSULTATION_NOTES = '(\nMode: (?:video|chat|site_visit))\nNotes: .*$';
+
 async function eraseServicesData(
   tx: Executor,
   userId: string,
@@ -167,7 +174,7 @@ async function eraseServicesData(
     .where(eq(serviceRequests.customerId, userId));
   await tx
     .update(serviceJobs)
-    .set({ address: '', scope: sql`regexp_replace(${serviceJobs.scope}, ${'\nNotes: .*$'}, '')` })
+    .set({ address: '', scope: sql`regexp_replace(${serviceJobs.scope}, ${CONSULTATION_NOTES}, '\\1')` })
     .where(eq(serviceJobs.customerId, userId));
   await tx
     .update(serviceJobs)

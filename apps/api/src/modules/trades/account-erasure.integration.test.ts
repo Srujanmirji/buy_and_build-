@@ -514,3 +514,35 @@ test('service job history still refuses every change except blanking a reason', 
   );
   await x.pg.query(`update trades.service_events set detail = '' where id = $1`, [id]);
 });
+
+test("only the customer's consultation notes leave a job's scope, never the business's own text", async () => {
+  const x = await setup();
+  const quoted = await x.book(x.customer);
+  const consult = await x.book(x.customer);
+  const quoteScope =
+    'Repaint walls\nNotes: two coats\nExclusions: ceiling\nMaterials: Asian Paints';
+  const consultScope =
+    'Consultation · 1 session\nNotes: bring floor plans\nMode: video\nNotes: my back hurts\nsince March';
+  const setScope = (job: string, scope: string) =>
+    x.pg.query(`update trades.service_jobs set scope = $2 where id = $1`, [job, scope]);
+  await setScope(quoted.job, quoteScope);
+  await setScope(consult.job, consultScope);
+
+  await eraseTradesAccount(x.db as never, x.customer, x.phone(x.customer), x.notifier);
+
+  const scope = async (job: string) =>
+    (
+      await x.pg.query<{ scope: string }>(`select scope from trades.service_jobs where id = $1`, [
+        job,
+      ])
+    ).rows[0]!.scope;
+  assert.equal(
+    await scope(quoted.job),
+    quoteScope,
+    'a quote job has no consultation notes to strip',
+  );
+  assert.equal(
+    await scope(consult.job),
+    'Consultation · 1 session\nNotes: bring floor plans\nMode: video',
+  );
+});
