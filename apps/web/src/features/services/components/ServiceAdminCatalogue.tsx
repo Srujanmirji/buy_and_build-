@@ -3,6 +3,35 @@ import type { ServiceCategory, ServiceProviderReviewItem } from '@buybuild/contr
 import { zServiceProviderReviewItem } from '@buybuild/contracts/schemas';
 import { Button } from '@buybuild/ui/Button';
 import { fieldClass, serviceCall } from '../services.api';
+
+/** A business's status in words, for the reviewer. */
+const STATUS_TEXT: Record<string, string> = {
+  published: 'Live',
+  unavailable: 'Paused by owner',
+  paused: 'Paused by team',
+  pending_review: 'Waiting for review',
+  archived: 'Unlisted',
+};
+
+/**
+ * What the reviewer may choose for each status. A business its owner paused
+ * can only be paused by the team; publishing it would undo the owner (the API
+ * refuses that). One waiting for review starts with nothing chosen, so a save
+ * is always a decision.
+ */
+function visibilityOptions(status: string): { value: string; label: string }[] {
+  if (status === 'unavailable') return [{ value: 'paused', label: 'Pause (team)' }];
+  if (status === 'pending_review')
+    return [
+      { value: 'published', label: 'Publish' },
+      { value: 'paused', label: 'Keep paused' },
+    ];
+  return [
+    { value: 'published', label: 'Published' },
+    { value: 'paused', label: 'Paused' },
+  ];
+}
+
 export function ServiceAdminCatalogue({
   categories,
   run,
@@ -12,7 +41,7 @@ export function ServiceAdminCatalogue({
   run: (path: string, input: unknown, method?: string) => Promise<void>;
   busy: boolean;
 }) {
-  const [people, setPeople] = useState<ServiceProviderReviewItem[]>([]),
+  const [people, setPeople] = useState<ServiceProviderReviewItem[] | null>(null),
     [error, setError] = useState(''),
     [attempt, retry] = useState(0);
   useEffect(() => {
@@ -116,7 +145,9 @@ export function ServiceAdminCatalogue({
           </Button>
         </p>
       ) : null}
-      {people.length ? (
+      {people === null && !error ? (
+        <p role="status">Loading providers to review…</p>
+      ) : people?.length ? (
         people.map((p) => (
           <form
             key={p.id}
@@ -138,24 +169,44 @@ export function ServiceAdminCatalogue({
             <div>
               <h3 className="font-bold">{p.businessName}</h3>
               <p className="text-sm">
-                {p.category} · {p.city}
+                {p.category} · {p.city} · {STATUS_TEXT[p.status] ?? p.status}
               </p>
+              {p.editedSinceReview ? (
+                <p className="text-sm font-bold">Edited since last review</p>
+              ) : null}
             </div>
-            <label>
-              Visibility
-              <select
-                name="status"
-                className={fieldClass}
-                defaultValue={p.status === 'published' ? 'published' : 'paused'}
-              >
-                <option value="published">Published</option>
-                <option value="paused">Paused</option>
-              </select>
-              <span className="block">
+            <div>
+              <label>
+                Visibility
+                <select
+                  name="status"
+                  className={fieldClass}
+                  required
+                  defaultValue={
+                    p.status === 'pending_review'
+                      ? ''
+                      : p.status === 'published'
+                        ? 'published'
+                        : 'paused'
+                  }
+                >
+                  {p.status === 'pending_review' ? (
+                    <option value="" disabled>
+                      Choose…
+                    </option>
+                  ) : null}
+                  {visibilityOptions(p.status).map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
                 <input type="checkbox" name="verified" defaultChecked={p.isVerified} /> Evidence
                 checked
-              </span>
-            </label>
+              </label>
+            </div>
             <label>
               Review reason / evidence checked
               <textarea
