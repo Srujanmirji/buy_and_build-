@@ -74,7 +74,10 @@ export const jobMessages = tradesSchema.table(
     body: text('body').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('service_job_messages_job').on(t.jobId, t.createdAt)],
+  (t) => [
+    index('service_job_messages_job').on(t.jobId, t.createdAt),
+    index('service_job_messages_sender').on(t.senderId),
+  ],
 );
 export const jobMeetings = tradesSchema.table('service_job_meetings', {
   jobId: uuid('job_id')

@@ -207,7 +207,7 @@ const accountDeletion = new AccountDeletionService(
     {
       removeFile: (key) => storage.remove(key),
       onFileRemovalFailed: (key, error) =>
-        logger.error({ err: error, storageKey: key }, 'account deletion: identity document left in storage'),
+        logger.error({ err: error, storageKey: key }, 'account deletion: file left in storage'),
     },
     notificationsService,
   ),

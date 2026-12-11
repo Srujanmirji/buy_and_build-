@@ -20,9 +20,13 @@ export interface AccountDeletionModules {
   countOpenOrders: (userId: string, sellerId: string | null) => Promise<number>;
   unpaidSellerBalancePaise: (sellerId: string) => Promise<number>;
   unpaidAgentRupees: (userId: string) => Promise<number>;
-  /** Run in identity's transaction, before identity anonymises the user. */
-  erasers: ((tx: Executor, account: ErasedAccount) => Promise<void>)[];
-  /** Removes identity-document files once the transaction has committed. */
+  /**
+   * Run in identity's transaction, before identity anonymises the user. An
+   * eraser may return the storage keys of files whose rows it deleted; they
+   * are removed with identity's own once the transaction has committed.
+   */
+  erasers: ((tx: Executor, account: ErasedAccount) => Promise<string[] | void>)[];
+  /** Removes an erased account's files once the transaction has committed. */
   removeFile: (storageKey: string) => Promise<void>;
   /** Told about a file that could not be removed; the account is still deleted. */
   onFileRemovalFailed: (storageKey: string, error: unknown) => void;
@@ -99,7 +103,9 @@ export class AccountDeletionService {
 
   private async erase(userId: string): Promise<boolean> {
     const erased = await this.repository.eraseAccount(userId, async (tx, account) => {
-      for (const erase of this.modules.erasers) await erase(tx, account);
+      const keys: string[] = [];
+      for (const erase of this.modules.erasers) keys.push(...((await erase(tx, account)) ?? []));
+      return keys;
     });
 
     // After the commit: a file cannot be un-deleted if the transaction rolls

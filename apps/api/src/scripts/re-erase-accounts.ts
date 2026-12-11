@@ -4,10 +4,12 @@
  *
  *   node dist/src/scripts/re-erase-accounts.js <file of user ids, one per line>
  *
- * Run with the restored database as DATABASE_URL, before the API takes traffic.
+ * Run with the restored database as DATABASE_URL, before the API takes traffic,
+ * and after migrating it: erasure needs today's schema (migration 0077 at least).
  * It erases exactly what account deletion erases (account-deletion-modules.ts).
- * Identity-document files are not removed here: the original deletion already
- * removed them, so their keys are printed for checking instead.
+ * Files are not removed here (identity documents, service request
+ * attachments): the original deletion already removed them, so their keys are
+ * printed for checking instead.
  */
 import { readFileSync } from 'node:fs';
 

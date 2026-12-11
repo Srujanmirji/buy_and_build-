@@ -11,10 +11,12 @@ export const DELETION_ERASED = [
   'Saved homes, saved searches and your notifications',
   'Identity documents you uploaded for seller or agent checks',
   'Your name and number in other people’s leads, and any number of yours that buyers were given',
+  'What you wrote in service requests and reviews: briefs, addresses, messages, review text and attached files. Your star ratings stay.',
 ] as const;
 
 export const DELETION_TAKEN_DOWN = [
   'Your property listings, projects and business pages come down and stop appearing anywhere',
+  'Open service requests are withdrawn and unfinished service jobs cancelled. The other side is told.',
 ] as const;
 
 export const DELETION_KEPT = [
