@@ -7,6 +7,7 @@ import type {
   CreateServiceQuote,
   BookServicePackage,
   SaveServiceOffering,
+  UpdateServiceOffering,
   AddServiceSlot,
   ServiceJobAction,
   ReviewServiceJob,
@@ -36,6 +37,12 @@ const shown = <T extends { title: string; unit: string; inclusions: string }>(o:
   inclusions: clean(o.inclusions),
 });
 const terminal = new Set(['completed', 'cancelled', 'rejected']);
+/**
+ * Where an owner can still manage a business's packages: live, paused by them
+ * or by our team, or under review — fixing a price is often what a pause is
+ * for. Not once unlisted. Customer-facing paths keep requiring `published`.
+ */
+const OWNER_MANAGEABLE = new Set(['published', 'unavailable', 'paused', 'pending_review']);
 /** One workflow domain, with transactions covering terms, capacity and state history. */
 export class ServicesService {
   constructor(
@@ -109,6 +116,12 @@ export class ServicesService {
     if (!p || p.status !== 'published' || (userId && p.postedByUserId !== userId)) missing();
     return p;
   }
+  /** The owner's own business, in any state they can still manage it in. */
+  private async ownProvider(store: ServicesRepository, id: string, userId: string) {
+    const p = await store.provider(id);
+    if (!p || !OWNER_MANAGEABLE.has(p.status) || p.postedByUserId !== userId) missing();
+    return p;
+  }
   private async definition(store: ServicesRepository, id: string) {
     const d = await store.definition(id);
     if (!d || !d.isActive) missing();
@@ -139,8 +152,35 @@ export class ServicesService {
   async setActive(userId: string, id: string, isActive: boolean) {
     const o = await this.repository.offering(id);
     if (!o) missing();
-    await this.provider(this.repository, o.providerId, userId);
+    await this.ownProvider(this.repository, o.providerId, userId);
     await this.repository.activeOffering(id, isActive);
+    return { id };
+  }
+  /**
+   * The owner edits a package in place, so its link survives a price change.
+   * The edit is built field by field: the business and the service never
+   * change, even if sent. Booked jobs copied their price and scope at booking.
+   */
+  async updateOffering(userId: string, id: string, input: UpdateServiceOffering) {
+    const edit = {
+      title: input.title,
+      pricePaise: input.pricePaise,
+      unit: input.unit,
+      inclusions: input.inclusions,
+      pincodes: input.pincodes,
+    };
+    if (Object.values(edit).every((value) => value === undefined))
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'Change at least one detail of the package.',
+      );
+    // Refused as on create: a package is public, and a number in it would skip contact access.
+    if ([edit.title, edit.unit, edit.inclusions].some((text) => text && hasContactDetails(text)))
+      throw new BadRequestError('CONTACT_DETAILS_IN_LISTING', CONTACT_DETAILS_MESSAGE);
+    const o = await this.repository.offering(id);
+    if (!o) missing();
+    await this.ownProvider(this.repository, o.providerId, userId);
+    await this.repository.updateOffering(id, edit);
     return { id };
   }
   async slot(userId: string, id: string, input: AddServiceSlot) {
@@ -286,6 +326,12 @@ export class ServicesService {
       }
       const o = await store.offering(input.offeringId);
       if (!o || !o.isActive) missing();
+      // An owner can reprice a package while a customer is looking at it.
+      if (input.expectedPricePaise !== undefined && input.expectedPricePaise !== o.pricePaise)
+        throw new ConflictError(
+          'PRICE_CHANGED',
+          'This package’s price has changed. Check the new price and book again.',
+        );
       const p = await this.provider(store, o.providerId);
       if (p.postedByUserId === userId) refuse('You cannot book your own business.');
       const d = await this.definition(store, o.serviceId);

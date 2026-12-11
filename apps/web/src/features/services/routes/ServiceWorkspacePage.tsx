@@ -1,11 +1,12 @@
 import { JobSessionPanel } from '../components/JobSessionPanel';
+import { OfferingEditor } from '../components/OfferingEditor';
 import { ProfessionalEditor } from '../components/ProfessionalEditor';
 import { ProviderEnquiryAdmin } from '../components/ProviderEnquiryAdmin';
 import { ServiceAdminCatalogue } from '../components/ServiceAdminCatalogue';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type {
-  PublicProvider,
+  OwnProvider,
   ServiceCatalogue,
   ServiceJob,
   ServiceRequest,
@@ -482,7 +483,7 @@ export function ServiceWorkspacePage({ admin = false }: { admin?: boolean }) {
   const [businessId, setBusinessId] = useState('');
   const [data, setData] = useState<ServiceWorkspace | null>(null),
     [cat, setCat] = useState<ServiceCatalogue | null>(null),
-    [businesses, setBusinesses] = useState<PublicProvider[]>([]),
+    [businesses, setBusinesses] = useState<OwnProvider[]>([]),
     [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false),
@@ -695,6 +696,15 @@ export function ServiceWorkspacePage({ admin = false }: { admin?: boolean }) {
                   >
                     {o.isActive ? 'Withdraw package' : 'Put back on sale'}
                   </Button>
+                  {businesses.some((b) => b.id === o.providerId && b.status !== 'archived') ? (
+                    <OfferingEditor
+                      offering={o}
+                      save={async (changes) => {
+                        await mutateService(`/offerings/${o.id}`, changes, 'PUT');
+                        retry((n) => n + 1);
+                      }}
+                    />
+                  ) : null}
                   <ul className="text-sm">
                     {o.slots.map((s) => (
                       <li key={s.id}>

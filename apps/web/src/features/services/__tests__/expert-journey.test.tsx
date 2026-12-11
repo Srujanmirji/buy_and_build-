@@ -1,12 +1,14 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Routes, Route } from 'react-router';
+import { Link, MemoryRouter, Routes, Route } from 'react-router';
 import { beforeEach, it, expect, vi } from 'vitest';
 import type { ProfessionalDetail, ProfessionalSettings } from '@buybuild/contracts/types';
 import ConsultationBookingPage from '../routes/ConsultationBookingPage';
 import { ProfessionalProfileTabs } from '../components/ProfessionalProfileTabs';
 import { ProfessionalEditor } from '../components/ProfessionalEditor';
 import { serviceCall, mutateService, uploadPortfolioImage } from '../services.api';
+import { ApiError } from '../../../shared/api/problem';
+import { formatINR } from '@buybuild/utils/formatters';
 vi.mock('../services.api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../services.api')>()),
   serviceCall: vi.fn(),
@@ -113,9 +115,116 @@ it('books a remote consultation using real dates, times and notes without a phys
       slotId: slot.id,
       mode: 'video',
       notes: 'Review a house extension',
+      expectedPricePaise: offer.pricePaise,
       idempotencyKey: expect.any(String),
     }),
   );
+});
+it('a consultation refused because its fee changed states the new fee and shows it for review', async () => {
+  vi.mocked(mutateService).mockRejectedValueOnce(new ApiError(409, 'Fee changed.'));
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/services/experts/EXPERT-TEST/book']}>
+      <Routes>
+        <Route path="/services/experts/:providerCode/book" element={<ConsultationBookingPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  await user.click(
+    await screen.findByRole('button', {
+      name: new Date(slot.startsAt).toLocaleDateString(undefined, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      }),
+    }),
+  );
+  await user.click(screen.getByRole('radio'));
+  await user.click(screen.getByRole('button', { name: 'Next: review appointment' }));
+  vi.mocked(serviceCall).mockResolvedValue({
+    ...detail,
+    offerings: [{ ...offer, pricePaise: offer.pricePaise + 30000 }],
+  });
+  await user.click(screen.getByRole('button', { name: 'Request consultation' }));
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveFocus();
+  const before = formatINR(offer.pricePaise);
+  const after = formatINR(offer.pricePaise + 30000);
+  await waitFor(() =>
+    expect(alert).toHaveTextContent(
+      `This consultation now costs ${after}, not ${before}. Check the new fee and book again.`,
+    ),
+  );
+  expect(screen.getByText('Review your appointment')).toBeInTheDocument();
+  expect(screen.getAllByText(after).length).toBeGreaterThan(0);
+});
+it('says so when the current fee could not be loaded after a refused consultation', async () => {
+  vi.mocked(mutateService).mockRejectedValueOnce(new ApiError(409, 'Fee changed.'));
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/services/experts/EXPERT-TEST/book']}>
+      <Routes>
+        <Route path="/services/experts/:providerCode/book" element={<ConsultationBookingPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  await user.click(
+    await screen.findByRole('button', {
+      name: new Date(slot.startsAt).toLocaleDateString(undefined, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      }),
+    }),
+  );
+  await user.click(screen.getByRole('radio'));
+  await user.click(screen.getByRole('button', { name: 'Next: review appointment' }));
+  vi.mocked(serviceCall).mockRejectedValue(new Error('offline'));
+  await user.click(screen.getByRole('button', { name: 'Request consultation' }));
+  await waitFor(() =>
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Fee changed. We could not load the current fee; use Try again to reload.',
+    ),
+  );
+});
+it('a late fee refresh for an expert the customer has left does not replace the new expert', async () => {
+  vi.mocked(mutateService).mockRejectedValueOnce(new ApiError(409, 'Fee changed.'));
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/services/experts/EXPERT-TEST/book']}>
+      <Link to="/services/experts/EXPERT-OTHER/book">Other expert</Link>
+      <Routes>
+        <Route path="/services/experts/:providerCode/book" element={<ConsultationBookingPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  await user.click(
+    await screen.findByRole('button', {
+      name: new Date(slot.startsAt).toLocaleDateString(undefined, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      }),
+    }),
+  );
+  await user.click(screen.getByRole('radio'));
+  await user.click(screen.getByRole('button', { name: 'Next: review appointment' }));
+  let late = (_: ProfessionalDetail) => {};
+  vi.mocked(serviceCall).mockImplementation((path) =>
+    path.includes('EXPERT-OTHER')
+      ? Promise.resolve({
+          ...detail,
+          provider: { ...provider, businessName: 'Other Consulting' },
+        })
+      : new Promise((resolve) => (late = resolve as typeof late)),
+  );
+  await user.click(screen.getByRole('button', { name: 'Request consultation' }));
+  await screen.findByRole('alert');
+  await user.click(screen.getByRole('link', { name: 'Other expert' }));
+  expect(await screen.findByRole('heading', { name: 'Other Consulting' })).toBeInTheDocument();
+  late(detail);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(screen.getByRole('heading', { name: 'Other Consulting' })).toBeInTheDocument();
 });
 it('uses the real profile services, portfolio and completed-job review empty states', async () => {
   const user = userEvent.setup();
