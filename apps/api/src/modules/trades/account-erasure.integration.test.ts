@@ -546,3 +546,36 @@ test("only the customer's consultation notes leave a job's scope, never the busi
     'Consultation · 1 session\nNotes: bring floor plans\nMode: video',
   );
 });
+
+test('erasing a business owner deletes the evidence behind their badge, returns its files, and takes the badge down', async () => {
+  const x = await setup();
+  const evidence = (providerId: string, key: string) =>
+    x.pg.query(
+      `insert into trades.provider_verification_checks (provider_id, kind, reference, storage_key, file_name, status)
+       values ($1, 'identity', 'ABCDE1234F', $2, 'pan.pdf', 'approved')`,
+      [providerId, key],
+    );
+  await evidence(x.provider, 'kyc/11111111-1111-4111-8111-111111111111.pdf');
+  await evidence(x.otherProvider, 'kyc/22222222-2222-4222-8222-222222222222.pdf');
+  await x.pg.query(`update trades.providers set is_verified = true`);
+
+  const keys = await eraseTradesAccount(x.db as never, x.owner, x.phone(x.owner), x.notifier);
+
+  assert.ok(keys.includes('kyc/11111111-1111-4111-8111-111111111111.pdf'));
+  assert.ok(!keys.includes('kyc/22222222-2222-4222-8222-222222222222.pdf'));
+  const left = await x.pg.query<{ provider_id: string }>(
+    `select provider_id from trades.provider_verification_checks`,
+  );
+  assert.deepEqual(
+    left.rows.map((r) => r.provider_id),
+    [x.otherProvider],
+    'only another owner’s evidence stays',
+  );
+  const badges = await x.pg.query<{ id: string; is_verified: boolean }>(
+    `select id, is_verified from trades.providers order by listing_code`,
+  );
+  assert.deepEqual(Object.fromEntries(badges.rows.map((r) => [r.id, r.is_verified])), {
+    [x.provider]: false,
+    [x.otherProvider]: true,
+  });
+});

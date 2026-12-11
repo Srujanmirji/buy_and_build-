@@ -136,7 +136,7 @@ test('every admin route refuses no session with 401 and a buyer with 403', async
 
   const routes = adminRoutes();
   assert.ok(
-    routes.length >= 31,
+    routes.length >= 77,
     `found only ${routes.length} admin routes; is the route list being read?`,
   );
 

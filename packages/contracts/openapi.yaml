@@ -6027,6 +6027,223 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /v1/services/providers/{id}/checks:
+    get:
+      tags:
+        - Services
+      operationId: listMyProviderChecks
+      summary: The evidence an owner has sent for the Verified badge
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: What this business is asked for, and what was sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderVerificationChecks'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/services/providers/{id}/checks/{kind}:
+    put:
+      tags:
+        - Services
+      operationId: uploadProviderCheck
+      summary: Send or replace one piece of evidence
+      description: >-
+        JPEG, PNG, WebP or PDF, up to 8MB, as the raw request body. The number
+        goes in the X-Reference header, never the URL. Replacing a file sends
+        it back for review, so the badge waits until it is approved again. A
+        PAN or GSTIN in the wrong shape is refused before anything is stored.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: kind
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ProviderCheckKind' }
+        - name: X-Reference
+          in: header
+          required: true
+          description: The PAN, GSTIN, licence or Council of Architecture number.
+          schema: { type: string, minLength: 3, maxLength: 40 }
+        - name: X-File-Name
+          in: header
+          description: The file's name, as the owner sees it.
+          schema: { type: string, maxLength: 120 }
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+          application/pdf: { schema: { type: string, format: binary } }
+      responses:
+        '200':
+          description: The check as stored, waiting for review.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderVerificationCheck'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/services/providers/{id}/checks/{kind}/file:
+    get:
+      tags:
+        - Services
+      operationId: getMyProviderCheckFile
+      summary: The file the owner sent for one check
+      description: >-
+        The owner's own file. Anyone else gets the same 404 as a check with no file. Sent
+        private and no-store.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: kind
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ProviderCheckKind' }
+      responses:
+        '200':
+          description: The file.
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+            application/pdf: { schema: { type: string, format: binary } }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/services/admin/providers/{id}/checks:
+    get:
+      tags:
+        - Services
+      operationId: listProviderChecksForReview
+      summary: The evidence our team decides the badge on
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: What this business is asked for, and what was sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderVerificationChecks'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/services/admin/providers/{id}/checks/{kind}:
+    put:
+      tags:
+        - Services
+      operationId: decideProviderCheck
+      summary: Approve or reject one piece of evidence
+      description: >-
+        Approving needs a file to have been sent (409 NO_FILE_TO_CHECK).
+        Rejecting needs a note of at least 10 characters (400
+        REVIEW_NOTE_REQUIRED). The badge is worked out again in the same
+        transaction, and every decision is audited.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: kind
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ProviderCheckKind' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderCheckDecision'
+      responses:
+        '200':
+          description: The check as decided.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderVerificationCheck'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoFileToCheck'
+
+  /v1/services/admin/providers/{id}/checks/{kind}/file:
+    get:
+      tags:
+        - Services
+      operationId: getProviderCheckFileForReview
+      summary: The file behind one check, for our team
+      description: >-
+        For admins; anyone else gets 403. Sent private and no-store.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: kind
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ProviderCheckKind' }
+      responses:
+        '200':
+          description: The file.
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+            application/pdf: { schema: { type: string, format: binary } }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/services/admin/providers/{id}:
     put:
       operationId: reviewServiceProvider
@@ -12550,14 +12767,81 @@ components:
             - paused
         isVerified:
           type: boolean
+          deprecated: true
+          description: >-
+            Ignored. The Verified badge comes from the business's approved
+            checks (/v1/services/admin/providers/{id}/checks). Kept so older
+            admin pages that still send it are not refused.
         reason:
           type: string
           minLength: 10
           maxLength: 2000
       required:
         - status
-        - isVerified
         - reason
+    ProviderCheckKind:
+      type: string
+      enum: [identity, gstin, trade_licence, coa]
+      description: >-
+        identity is a PAN card. There is no Aadhaar check: no Aadhaar image or
+        number is stored.
+    ProviderVerificationCheck:
+      type: object
+      additionalProperties: false
+      description: One piece of evidence. Shown to its owner and our team, never on a public page.
+      required: [kind, reference, fileName, status, reviewerNote, uploadedAt, reviewedAt]
+      properties:
+        kind: { $ref: '#/components/schemas/ProviderCheckKind' }
+        reference:
+          type: string
+          description: The PAN, GSTIN, licence or Council of Architecture number, in capitals.
+        fileName: { type: string }
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        reviewerNote:
+          type: string
+          nullable: true
+          description: Why our team rejected it, for the owner to act on.
+        uploadedAt: { type: string, format: date-time }
+        reviewedAt: { type: string, format: date-time, nullable: true }
+    ProviderVerificationChecks:
+      type: object
+      additionalProperties: false
+      required: [kinds, checks, isVerified]
+      properties:
+        kinds:
+          type: array
+          description: >-
+            The checks this business is asked for, in order: identity, a GSTIN
+            or a trade licence, and the Council of Architecture number for
+            architects.
+          items: { $ref: '#/components/schemas/ProviderCheckKind' }
+        checks:
+          type: array
+          items: { $ref: '#/components/schemas/ProviderVerificationCheck' }
+        isVerified:
+          type: boolean
+          description: The badge as it stands.
+    ProviderCheckDecision:
+      type: object
+      additionalProperties: false
+      required: [status, uploadedAt]
+      properties:
+        uploadedAt:
+          type: string
+          format: date-time
+          description: >-
+            The check's uploadedAt as the admin saw it. If the owner has sent
+            a new file since, the decision is refused (409 CHECK_CHANGED).
+
+        status:
+          type: string
+          enum: [approved, rejected]
+        note:
+          type: string
+          maxLength: 2000
+          description: Required, at least 10 characters, when rejecting.
     ServiceProviderReviewItem:
       type: object
       additionalProperties: false
@@ -12679,6 +12963,15 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
 
+    NoFileToCheck:
+      description: >-
+        The owner hasn't sent anything for this check yet, so there is nothing
+        to approve (NO_FILE_TO_CHECK), or they sent a new file since the admin
+        opened this one (CHECK_CHANGED).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     ProviderStateConflict:
       description: >-
         The business isn't in a state that allows this: for example resuming a

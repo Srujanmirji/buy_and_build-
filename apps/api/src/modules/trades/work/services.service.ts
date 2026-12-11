@@ -42,7 +42,7 @@ const terminal = new Set(['completed', 'cancelled', 'rejected']);
  * or by our team, or under review — fixing a price is often what a pause is
  * for. Not once unlisted. Customer-facing paths keep requiring `published`.
  */
-const OWNER_MANAGEABLE = new Set(['published', 'unavailable', 'paused', 'pending_review']);
+export const OWNER_MANAGEABLE = new Set(['published', 'unavailable', 'paused', 'pending_review']);
 /** One workflow domain, with transactions covering terms, capacity and state history. */
 export class ServicesService {
   constructor(
@@ -101,7 +101,8 @@ export class ServicesService {
       actorUserId: userId,
       subjectType: 'provider',
       subjectId: id,
-      detail: input,
+      // Not the old isVerified field: it is ignored, and the log says what happened.
+      detail: { status: input.status, reason: input.reason },
     });
     return result;
   }

@@ -34,6 +34,9 @@ import type { IdentityService } from '../../identity/identity.service.js';
 import type { ServicesService } from './services.service.js';
 import type { ServicesRepository } from './services.repository.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
+import type { AuditRepository } from '../../admin/audit.repository.js';
+import { addVerificationRoutes } from '../verification/verification.routes.js';
+import { VerificationService } from '../verification/verification.service.js';
 
 const uuid = (value: string) => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))
@@ -57,9 +60,11 @@ export function createServicesRouter(
   identity: Pick<IdentityService, 'requireUser' | 'requireAdmin'>,
   store: ServicesRepository,
   storage: StorageService,
+  audit?: Pick<AuditRepository, 'record'>,
 ) {
   const router = Router();
   const professionals = new ProfessionalsService(store, service, storage);
+  addVerificationRoutes(router, new VerificationService(store, storage, audit), identity);
   const user = (r: Request) => identity.requireUser(readSessionToken(r));
   router.post('/admin/catalogue', async (r, s) => {
     const u = await identity.requireAdmin(readSessionToken(r));

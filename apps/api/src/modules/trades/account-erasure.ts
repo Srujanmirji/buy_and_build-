@@ -19,6 +19,7 @@ import {
   serviceReviews,
   serviceSlots,
 } from './work/services.schema.js';
+import { VerificationRepository } from './verification/verification.repository.js';
 
 /** A job in one of these is over; anything else is still live work. */
 const FINISHED_JOB = ['completed', 'cancelled', 'rejected'];
@@ -273,10 +274,15 @@ export async function eraseTradesAccount(
     });
   }
 
-  return eraseServicesData(
-    tx,
-    userId,
-    phone,
-    owned.map((p) => p.id),
-  );
+  // The evidence behind their Verified badges goes too: PAN and GST files.
+  const checkFiles = await new VerificationRepository(tx).erase(owned.map((p) => p.id));
+  return [
+    ...checkFiles,
+    ...(await eraseServicesData(
+      tx,
+      userId,
+      phone,
+      owned.map((p) => p.id),
+    )),
+  ];
 }
