@@ -97,6 +97,7 @@ describe('rules by kind of property', () => {
 describe('what is sent', () => {
   const answered: OwnerListingDraft = {
     ...EMPTY_DRAFT,
+  role: 'owner' as const,
     purpose: 'rent',
     category: 'commercial',
     propertyType: 'commercial_shop',

@@ -202,6 +202,22 @@
   }
 }
 
+/* A finished step reads back what it said, so the whole listing so far is
+   visible without going back. Desktop only: below a laptop the names are
+   numbers, and the summary is read out with the name. */
+.property-post-step-name {
+  min-width: 0;
+}
+.property-post-step-summary {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--property-text-xs);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--property-muted);
+  overflow-wrap: anywhere;
+}
+
 /* ── The card ──────────────────────────────────────────────────────────── */
 .property-post-card {
   display: grid;
@@ -370,6 +386,39 @@
   background: var(--property-error-pale);
   font-size: var(--property-text-sm);
 }
+/* Said once, where it matters: agents and builders wait for approval. */
+.property-post-note {
+  margin: -12px 0 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--property-action);
+  border-radius: 0 var(--property-card-radius) var(--property-card-radius) 0;
+  background: var(--property-mist);
+  font-size: var(--property-text-sm);
+  color: var(--property-ink);
+}
+
+/* The unit number and full address: visibly set apart as private. */
+.property-post-private {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--property-control-border);
+  border-radius: var(--property-card-radius);
+}
+.property-post-private legend {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 6px;
+  font-size: var(--property-text-sm);
+  font-weight: 700;
+  color: var(--property-ink);
+}
+.property-post-private-mark {
+  color: var(--property-action);
+}
+
 .property-post-row {
   display: grid;
   gap: 24px;

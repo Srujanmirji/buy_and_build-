@@ -28,6 +28,8 @@ export function PostDone({ listing, uploadedPhotos, failed, failedMedia, isRetry
   // Only ever rendered in the browser, after posting.
   const url = typeof window === 'undefined' ? path : `${window.location.origin}${path}`;
   const whatsApp = `https://wa.me/?text=${encodeURIComponent(`${listing.title} — ${url}`)}`;
+  // An agent's or builder's listing waits for our team: no public page to share yet.
+  const isWaiting = listing.status === 'pending_review';
 
   // The form that had focus is gone; put the reader on the outcome.
   useEffect(() => heading.current?.focus(), []);
@@ -47,12 +49,19 @@ export function PostDone({ listing, uploadedPhotos, failed, failedMedia, isRetry
         <MarketplaceIcon name="check" className="h-6 w-6" />
       </span>
       <h2 ref={heading} tabIndex={-1}>
-        Your listing is live
+        {isWaiting ? 'Waiting for approval' : 'Your listing is live'}
       </h2>
-      <p>
-        Buyers can find <strong>{listing.title}</strong> now. Our team checks new listings after they
-        go live; if anything needs changing, you will see a note in your account.
-      </p>
+      {isWaiting ? (
+        <p>
+          Our team checks listings from agents and builders before buyers see them, usually within a working day.
+          We will tell you when <strong>{listing.title}</strong> is live.
+        </p>
+      ) : (
+        <p>
+          Buyers can find <strong>{listing.title}</strong> now. Our team checks new listings after they
+          go live; if anything needs changing, you will see a note in your account.
+        </p>
+      )}
 
       {failed.length > 0 || failedMedia.length > 0 ? (
         <div className="property-post-warning" role="alert">
@@ -64,14 +73,23 @@ export function PostDone({ listing, uploadedPhotos, failed, failedMedia, isRetry
       ) : null}
 
       <div className="property-post-actions">
-        <Link className="property-primary-button" to={path}>
-          See your listing
-        </Link>
-        <Link className="property-outline-button" to="/account/listings">
-          Manage your listings
-        </Link>
+        {isWaiting ? (
+          <Link className="property-primary-button" to="/account/listings">
+            See your listings
+          </Link>
+        ) : (
+          <>
+            <Link className="property-primary-button" to={path}>
+              See your listing
+            </Link>
+            <Link className="property-outline-button" to="/account/listings">
+              Manage your listings
+            </Link>
+          </>
+        )}
       </div>
 
+      {isWaiting ? null : (
       <section className="property-post-share" aria-labelledby="post-share-heading">
         <h3 id="post-share-heading">Share it</h3>
         <div className="property-post-share-actions">
@@ -90,6 +108,7 @@ export function PostDone({ listing, uploadedPhotos, failed, failedMedia, isRetry
               : ''}
         </p>
       </section>
+      )}
 
       <section className="property-post-next" aria-labelledby="post-next-heading">
         <h3 id="post-next-heading">Next steps</h3>

@@ -14,6 +14,7 @@ import { listingQueryFromParams } from '../property-filters';
 
 const PG: OwnerListingDraft = {
   ...EMPTY_DRAFT,
+  role: 'owner' as const,
   category: 'pg',
   propertyType: 'pg',
   purpose: 'rent',

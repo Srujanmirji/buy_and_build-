@@ -27,7 +27,11 @@ export const CATEGORIES: ReadonlyArray<{
     label: 'Residential',
     types: [
       { value: 'apartment', label: 'Flat / Apartment' },
-      { value: 'villa', label: 'Independent house / Villa' },
+      // Separate since 2026-12-11: a house on its own plot is not a villa in a gated community.
+      { value: 'independent_house', label: 'Independent house' },
+      { value: 'villa', label: 'Villa' },
+      { value: 'duplex', label: 'Duplex' },
+      { value: 'penthouse', label: 'Penthouse' },
       { value: 'builder_floor', label: 'Builder floor' },
       { value: 'serviced_apartment', label: 'Serviced apartment' },
       { value: 'farmhouse', label: 'Farmhouse' },
@@ -60,6 +64,39 @@ export const CATEGORIES: ReadonlyArray<{
     types: [{ value: 'pg', label: 'PG / Hostel' }],
   },
 ];
+
+/** Who is posting. Agents and builders post here too, and wait for approval (decided 2026-12-11). */
+export type PosterRole = 'owner' | 'agent' | 'builder';
+export const ROLE_OPTIONS: ReadonlyArray<{ value: PosterRole; label: string }> = [
+  { value: 'owner', label: 'Owner' },
+  { value: 'agent', label: 'Agent' },
+  { value: 'builder', label: 'Builder' },
+];
+
+/** Who authorised an agent: a legal question, so it is asked, never assumed. */
+export type AgentMandate = 'authorized_agent' | 'exclusive_agent';
+export const MANDATE_OPTIONS: ReadonlyArray<{ value: AgentMandate; label: string }> = [
+  { value: 'authorized_agent', label: 'Authorised by the owner' },
+  { value: 'exclusive_agent', label: 'Exclusive mandate' },
+];
+
+export const TRANSACTION_OPTIONS = [
+  { value: 'new', label: 'New property' },
+  { value: 'resale', label: 'Resale' },
+] as const;
+
+export const OCCUPANCY_OPTIONS = [
+  { value: 'whole', label: 'The whole place' },
+  { value: 'sharing', label: 'On sharing basis' },
+  { value: 'flatmates', label: 'Looking for a flatmate' },
+] as const;
+
+/** The relationship the API stores, from who is posting; '' until it is fully said. */
+export function relationshipOf(draft: Pick<OwnerListingDraft, 'role' | 'agentMandate'>): ListingFields['relationship'] | '' {
+  if (draft.role === 'owner') return 'owner';
+  if (draft.role === 'builder') return 'developer_rep';
+  return draft.role === 'agent' ? draft.agentMandate : '';
+}
 
 /** One kind of room in a PG, as the form holds it. */
 export interface PgRoomDraft {
@@ -131,7 +168,14 @@ export const FACING_OPTIONS: ReadonlyArray<{ value: Facing; label: string }> = [
 
 
 export interface OwnerListingDraft {
+  role: PosterRole | '';
+  /** Agents only. */
+  agentMandate: AgentMandate | '';
   purpose: 'rent' | 'sale';
+  /** Sale only. */
+  transactionType: '' | 'new' | 'resale';
+  /** A home for rent only: the whole place, a shared one, or a flatmate wanted. */
+  occupancy: '' | 'whole' | 'sharing' | 'flatmates';
   category: Category;
   propertyType: PropertyType | '';
   pincode: string;
@@ -139,6 +183,15 @@ export interface OwnerListingDraft {
   city: string;
   state: string;
   locality: string;
+  subLocality: string;
+  /** The society or project, typed or picked from published projects. */
+  projectName: string;
+  towerName: string;
+  landmark: string;
+  directions: string;
+  /** Never shown to the public: only the poster and our team see these. */
+  unitNoPrivate: string;
+  exactAddressPrivate: string;
   /** From "Use my current location", as text so a saved draft restores it; '' when not taken. */
   latitude: string;
   longitude: string;
@@ -201,13 +254,24 @@ export interface OwnerListingDraft {
 }
 
 export const EMPTY_DRAFT: OwnerListingDraft = {
+  role: '',
+  agentMandate: '',
   purpose: 'rent',
+  transactionType: '',
+  occupancy: '',
   category: 'residential',
   propertyType: '',
   pincode: '',
   city: '',
   state: '',
   locality: '',
+  subLocality: '',
+  projectName: '',
+  towerName: '',
+  landmark: '',
+  directions: '',
+  unitNoPrivate: '',
+  exactAddressPrivate: '',
   latitude: '',
   longitude: '',
   price: '',
@@ -284,6 +348,10 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
   const errors: Partial<Record<keyof OwnerListingDraft, string>> = {};
 
   if (step === 'basics') {
+    if (draft.role === '') errors.role = 'Say whether you are the owner, an agent or the builder.';
+    else if (draft.role === 'agent' && draft.agentMandate === '') {
+      errors.agentMandate = 'Say how the owner authorised you to list it.';
+    }
     if (draft.propertyType === '') errors.propertyType = 'Choose what kind of property it is.';
   }
 
@@ -331,10 +399,33 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
   }
 
   if (step === 'amenities') {
-    if (!draft.isOwner) errors.isOwner = 'Confirm that you own this property.';
+    if (!draft.isOwner) errors.isOwner = CONFIRMATION[draft.role || 'owner'].error;
   }
 
   return errors;
+}
+
+/**
+ * One line of what a finished step said, shown beside it in the step list:
+ * "Owner · Sell · Flat / Apartment · Resale". Empty when there is nothing to show.
+ */
+export function stepSummary(step: PostStep, draft: OwnerListingDraft): string {
+  const labelOf = <T extends string>(options: ReadonlyArray<{ value: T; label: string }>, value: string) =>
+    options.find((option) => option.value === value)?.label ?? '';
+  const parts =
+    step === 'basics'
+      ? [
+          labelOf(ROLE_OPTIONS, draft.role),
+          draft.purpose === 'sale' ? 'Sell' : 'Rent out',
+          labelOf(CATEGORIES.flatMap((category) => category.types), draft.propertyType),
+          draft.purpose === 'sale' ? labelOf(TRANSACTION_OPTIONS, draft.transactionType) : '',
+        ]
+      : step === 'location'
+        ? [draft.projectName, draft.locality, draft.city]
+        : step === 'photos'
+          ? [draft.title]
+          : [];
+  return parts.map((part) => part.trim()).filter(Boolean).join(' · ');
 }
 
 /** "2 BHK flat for rent in Vidyanagar" — a title nobody has to think of. */
@@ -369,9 +460,17 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
   return {
     purpose: draft.purpose,
     propertyType: draft.propertyType as PropertyType,
-    // Only owners post here — agents have their own portal. The checkbox on
-    // the last step is what makes this true.
-    relationship: 'owner',
+    // Who is posting, confirmed by the checkbox on the last step.
+    relationship: relationshipOf(draft) || 'owner',
+    transactionType: draft.purpose === 'sale' ? draft.transactionType || undefined : undefined,
+    occupancy: asksOccupancy(draft) ? draft.occupancy || undefined : undefined,
+    subLocality: text(draft.subLocality),
+    projectName: text(draft.projectName),
+    towerName: text(draft.towerName),
+    landmark: text(draft.landmark),
+    directions: text(draft.directions),
+    unitNoPrivate: text(draft.unitNoPrivate),
+    exactAddressPrivate: text(draft.exactAddressPrivate),
     title: draft.title,
     description: draft.description,
     localityPublic: draft.locality,
@@ -431,6 +530,29 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     ...(isPg(draft) ? pgFields(draft) : {}),
   };
 }
+
+/** Trimmed, or not sent at all. */
+function text(value: string): string | undefined {
+  return value.trim() || undefined;
+}
+
+/** Whole place, sharing or flatmate: asked of a home for rent, not of a PG, which is always shared. */
+export function asksOccupancy(draft: Pick<OwnerListingDraft, 'purpose' | 'category'>): boolean {
+  return draft.purpose === 'rent' && draft.category === 'residential';
+}
+
+/** What the poster confirms on the last step, in their own role's words. */
+export const CONFIRMATION: Record<PosterRole, { label: string; error: string }> = {
+  owner: { label: 'I own this property.', error: 'Confirm that you own this property.' },
+  agent: {
+    label: 'The owner has authorised me to list this property.',
+    error: "Confirm that the owner authorised you to list it.",
+  },
+  builder: {
+    label: 'I represent the developer of this property.',
+    error: 'Confirm that you represent the developer.',
+  },
+};
 
 /** A PG prices per bed and has none of a home's rooms or areas; the server sets the rent to the cheapest bed. */
 function pgFields(draft: OwnerListingDraft): Partial<ListingFields> {
@@ -500,6 +622,10 @@ export function loadDraft(): OwnerListingDraft {
     // rather than sent: the server would refuse it at the very last step.
     const category = CATEGORIES.find((option) => option.id === restored.category);
     if (restored.purpose !== 'rent' && restored.purpose !== 'sale') restored.purpose = EMPTY_DRAFT.purpose;
+    if (!ROLE_OPTIONS.some((option) => option.value === restored.role)) restored.role = '';
+    if (!MANDATE_OPTIONS.some((option) => option.value === restored.agentMandate)) restored.agentMandate = '';
+    if (!TRANSACTION_OPTIONS.some((option) => option.value === restored.transactionType)) restored.transactionType = '';
+    if (!OCCUPANCY_OPTIONS.some((option) => option.value === restored.occupancy)) restored.occupancy = '';
     if (!category) restored.category = EMPTY_DRAFT.category;
     if (!category?.types.some((option) => option.value === restored.propertyType)) restored.propertyType = '';
     // Lists from an older or edited draft keep only values this form offers.
