@@ -68,7 +68,10 @@ type BranchKey =
   | 'isManagerOnSite'
   | 'flatmateRoomType'
   | 'flatmateRoomFeatures'
-  | 'allowedInHouse';
+  | 'allowedInHouse'
+  // Other rooms and what the home overlooks (onboarding PR 5a).
+  | 'otherRooms'
+  | 'overlooking';
 
 /**
  * A listing as a form holds it, before it becomes a request.
@@ -250,7 +253,8 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     // guess, not an answer, so anything outside the list is not sent.
     parking: PARKING.find((value) => value === fields.parking),
     possessionStatus: isSale ? fields.possession : undefined,
-    amenities: amenities.length ? amenities : undefined,
+    // Empty when the form cleared them (a "None" power backup included), so an edit clears them; left out, they stay.
+    amenities: fields.amenities === undefined ? undefined : amenities,
     furnishingItems: furnishingItems(fields.furnishingItems),
     carpetAreaSqft: count(fields.carpetAreaSqft),
     superBuiltUpAreaSqft: count(fields.superBuiltUpAreaSqft),
@@ -293,6 +297,8 @@ function termsRequest(fields: ListingFields): Partial<SubmitListingRequest> {
     kitchenType: fields.kitchenType,
     // Lists the post form cleared arrive empty, so an edit clears them; left out, they stay as stored.
     flooring: fields.flooring,
+    otherRooms: fields.otherRooms,
+    overlooking: fields.overlooking,
     // 0 is a real answer: no covered or open car space.
     coveredParking: fields.coveredParking,
     openParking: fields.openParking,

@@ -1,4 +1,15 @@
-import { amenitiesFor, amenityOptions, amenityQuestions, propertyKind } from '../../amenities';
+import { Fragment } from 'react';
+import {
+  OTHER_ROOM_OPTIONS,
+  OVERLOOKING_OPTIONS,
+  POWER_BACKUP_OPTIONS,
+  amenityGroups,
+  amenityQuestions,
+  powerBackupOf,
+  propertyKind,
+  withPowerBackup,
+  type AmenityGroup,
+} from '../../amenities';
 import { CONFIRMATION, FACING_OPTIONS, TENANT_OPTIONS, type OwnerListingDraft, type YesNo } from '../../post-property';
 import type { StepProps } from './BasicsStep';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
@@ -38,8 +49,10 @@ const RULES_HEADING: Record<string, string> = {
  */
 export function AmenitiesStep({ draft, errors, update }: StepProps) {
   const ask = amenityQuestions(draft.propertyType, draft.purpose);
-  const options = amenityOptions(draft.propertyType);
+  const groups = amenityGroups(draft.propertyType);
   const kind = propertyKind(draft.propertyType);
+  // "None" stores no amenity key, so the draft remembers it; Partial and Full come from the amenities.
+  const powerBackup = powerBackupOf(draft.amenities) || (draft.noPowerBackup ? 'none' : '');
   const isLand = kind === 'plot' || kind === 'agricultural';
   // A commercial lease runs longer: up to 120 months of lock-in.
   const lockInDigits = draft.category === 'commercial' ? 3 : 2;
@@ -48,6 +61,8 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
   const living = livingAsks(draft);
   // Pets and visitors have their own questions; any the listing holds already go back untouched.
   const keptAllowed = draft.allowedInHouse.filter((value) => !OFFERED.has(value));
+  // Each group changes only its own ticks: the others, an old plain "Power backup" and any tick from another kind stay.
+  const inGroup = (group: AmenityGroup, key: string) => group.options.some((option) => option.value === key);
 
   return (
     <>
@@ -92,15 +107,54 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
           optional
         />
       ) : null}
-      {options.length > 0 ? (
-        <CheckGroup
-          name="amenities"
-          legend={kind === 'plot' || kind === 'agricultural' ? 'Features' : 'Amenities'}
-          options={options}
-          // A tick from another kind of property stays in the draft, unseen and unsent.
-          values={amenitiesFor(draft.propertyType, draft.amenities)}
-          onChange={(amenities) => update({ amenities })}
-        />
+      {groups.map((group) => (
+        <Fragment key={group.name}>
+          <CheckGroup
+            name={group.name === 'amenities' ? 'amenities' : `amenity-${group.name}`}
+            legend={group.legend}
+            options={group.options}
+            values={draft.amenities.filter((key) => inGroup(group, key))}
+            onChange={(values) =>
+              update({ amenities: [...draft.amenities.filter((key) => !inGroup(group, key)), ...values] })
+            }
+          />
+          {/* Straight after the amenities it belongs with, before features and what is nearby. */}
+          {group.name === 'amenities' && ask.powerBackup ? (
+            <ChoiceGroup
+              name="power-backup"
+              legend="Power backup"
+              options={POWER_BACKUP_OPTIONS}
+              value={powerBackup}
+              onChange={(level) =>
+                update({ amenities: withPowerBackup(draft.amenities, level), noPowerBackup: level === 'none' })
+              }
+              optional
+            />
+          ) : null}
+        </Fragment>
+      ))}
+      {ask.otherRooms || ask.overlooking ? (
+        <>
+          <h2 className="property-post-subhead">{ask.overlooking ? 'Rooms and views' : 'Rooms'}</h2>
+          {ask.otherRooms ? (
+            <CheckGroup
+              name="other-rooms"
+              legend="Other rooms"
+              options={OTHER_ROOM_OPTIONS}
+              values={draft.otherRooms}
+              onChange={(otherRooms) => update({ otherRooms })}
+            />
+          ) : null}
+          {ask.overlooking ? (
+            <CheckGroup
+              name="overlooking"
+              legend="Overlooking"
+              options={OVERLOOKING_OPTIONS}
+              values={draft.overlooking}
+              onChange={(overlooking) => update({ overlooking })}
+            />
+          ) : null}
+        </>
       ) : null}
 
       {hasRules ? (

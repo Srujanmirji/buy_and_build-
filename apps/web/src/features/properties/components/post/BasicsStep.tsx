@@ -47,7 +47,9 @@ export interface StepProps {
 function hasLaterAnswers(draft: OwnerListingDraft): boolean {
   return [draft.price, draft.area, draft.bedrooms, draft.title].some((value) => value.trim() !== '') ||
     draft.pgRooms.length > 0 ||
-    draft.amenities.length > 0;
+    draft.amenities.length > 0 ||
+    draft.otherRooms.length > 0 ||
+    draft.overlooking.length > 0;
 }
 
 /**

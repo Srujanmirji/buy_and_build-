@@ -206,7 +206,7 @@ export function branchAsks(draft: OwnerListingDraft) {
     office: is('commercial_office'),
     shop: is('commercial_shop'),
     zone: is('commercial_office', 'warehouse', 'industrial', 'other_commercial'),
-    pantry: is('commercial_office', 'commercial_shop'),
+    pantry: is('commercial_office', 'commercial_shop', 'other_commercial'),
     ceiling: is('commercial_shop', 'warehouse', 'industrial'),
     currentBusiness: isCommercial && (condition === 'rented' || condition === 'own_business'),
     land: isLand,
