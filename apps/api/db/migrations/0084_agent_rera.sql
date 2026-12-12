@@ -1,0 +1,11 @@
+ALTER TABLE "identity"."agent_application_documents" DROP CONSTRAINT "agent_application_documents_kind_check";--> statement-breakpoint
+ALTER TABLE "identity"."agent_applications" ADD COLUMN "rera_number" text;--> statement-breakpoint
+ALTER TABLE "identity"."agent_applications" ADD COLUMN "rera_state" text;--> statement-breakpoint
+ALTER TABLE "identity"."agent_applications" ADD COLUMN "rera_verified_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "identity"."agent_applications" ADD COLUMN "rera_verified_by" uuid;--> statement-breakpoint
+ALTER TABLE "identity"."agent_applications" ADD CONSTRAINT "agent_applications_rera_verified_by_users_id_fk" FOREIGN KEY ("rera_verified_by") REFERENCES "identity"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "identity"."agent_application_documents" ADD CONSTRAINT "agent_application_documents_kind_check" CHECK ("identity"."agent_application_documents"."kind" in ('aadhaar','pan','address_proof','rera_certificate'));--> statement-breakpoint
+ALTER TABLE "identity"."agent_applications" ADD CONSTRAINT "agent_applications_rera_number_check" CHECK ("identity"."agent_applications"."rera_number" ~ '^[A-Z0-9/-]{1,60}$');--> statement-breakpoint
+ALTER TABLE "identity"."agent_applications" ADD CONSTRAINT "agent_applications_rera_state_check" CHECK (char_length("identity"."agent_applications"."rera_state") between 1 and 60);--> statement-breakpoint
+ALTER TABLE "identity"."agent_applications" ADD CONSTRAINT "agent_applications_rera_state_needed_check" CHECK ("identity"."agent_applications"."rera_number" is null or "identity"."agent_applications"."rera_state" is not null);--> statement-breakpoint
+ALTER TABLE "identity"."agent_applications" ADD CONSTRAINT "agent_applications_rera_verified_check" CHECK ("identity"."agent_applications"."rera_verified_at" is null or ("identity"."agent_applications"."rera_number" is not null and "identity"."agent_applications"."rera_verified_by" is not null));

@@ -589,6 +589,13 @@
       "when": 1797074224732,
       "tag": "0083_listing_rera_number",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797087067733,
+      "tag": "0084_agent_rera",
+      "breakpoints": true
     }
   ]
 }

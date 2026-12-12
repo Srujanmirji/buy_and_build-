@@ -227,6 +227,15 @@ export const agentApplications = identitySchema.table(
     bnbVerifiedAt: timestamp('bnb_verified_at', { withTimezone: true }),
     bnbVerifiedBy: uuid('bnb_verified_by').references(() => users.id),
     bnbVerifiedReason: text('bnb_verified_reason'),
+    /**
+     * The agent's own RERA registration, optional (C18). Verified means staff
+     * found the number on the state RERA register, as for projects; a changed
+     * number is not verified until they look again.
+     */
+    reraNumber: text('rera_number'),
+    reraState: text('rera_state'),
+    reraVerifiedAt: timestamp('rera_verified_at', { withTimezone: true }),
+    reraVerifiedBy: uuid('rera_verified_by').references(() => users.id),
     submittedAt: timestamp('submitted_at', { withTimezone: true }),
     reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -237,6 +246,13 @@ export const agentApplications = identitySchema.table(
     check(
       'agent_applications_pan_number_check',
       sql`${table.panNumber} ~ '^[A-Z]{5}[0-9]{4}[A-Z]$'`,
+    ),
+    check('agent_applications_rera_number_check', sql`${table.reraNumber} ~ '^[A-Z0-9/-]{1,60}$'`),
+    check('agent_applications_rera_state_check', sql`char_length(${table.reraState}) between 1 and 60`),
+    check('agent_applications_rera_state_needed_check', sql`${table.reraNumber} is null or ${table.reraState} is not null`),
+    check(
+      'agent_applications_rera_verified_check',
+      sql`${table.reraVerifiedAt} is null or (${table.reraNumber} is not null and ${table.reraVerifiedBy} is not null)`,
     ),
     index('agent_applications_status_idx').on(table.status, table.submittedAt.desc().nullsFirst()),
   ],
@@ -295,7 +311,7 @@ export const agentApplicationDocuments = identitySchema.table(
   (table) => [
     check(
       'agent_application_documents_kind_check',
-      sql`${table.kind} in ('aadhaar','pan','address_proof')`,
+      sql`${table.kind} in ('aadhaar','pan','address_proof','rera_certificate')`,
     ),
     check('agent_application_documents_size_check', sql`${table.sizeBytes} between 1 and 8388608`),
     uniqueIndex('agent_application_documents_one_per_kind').on(table.applicationId, table.kind),

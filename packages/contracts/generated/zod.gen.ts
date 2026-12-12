@@ -1036,7 +1036,35 @@ export const zApprovedAgent = z.object({
     primaryCity: z.string().nullable(),
     reviewedAt: z.iso.datetime().nullable(),
     bnbVerifiedAt: z.iso.datetime().nullable(),
-    bnbVerifiedReason: z.string().nullable()
+    bnbVerifiedReason: z.string().nullable(),
+    reraNumber: z.string().nullish(),
+    reraState: z.string().nullish(),
+    reraVerifiedAt: z.iso.datetime().nullish()
+});
+
+export const zAgentRera = z.object({
+    reraNumber: z.string().nullable(),
+    reraState: z.string().nullable(),
+    reraVerifiedAt: z.iso.datetime().nullable()
+});
+
+export const zVerifyAgentReraRequest = z.object({
+    isVerified: z.boolean(),
+    reraNumber: z.string().max(60).register(z.globalRegistry, {
+        description: 'The number staff found on the state register. Required to verify.'
+    }).optional()
+});
+
+/**
+ * The agent's RERA registration, optional. An empty number clears it. Stored upper-cased; letters, digits, / and - only.
+ */
+export const zAgentReraInput = z.object({
+    number: z.string().max(60),
+    state: z.string().max(60).register(z.globalRegistry, {
+        description: 'The state whose RERA register lists the number.'
+    })
+}).register(z.globalRegistry, {
+    description: 'The agent\'s RERA registration, optional. An empty number clears it. Stored upper-cased; letters, digits, / and - only.'
 });
 
 export const zSetAgentDesignationRequest = z.object({
@@ -2984,7 +3012,8 @@ export const zApplicationDocument = z.object({
         'address_proof',
         'gst_certificate',
         'business_proof',
-        'bank_proof'
+        'bank_proof',
+        'rera_certificate'
     ]),
     contentType: z.string(),
     sizeBytes: z.int(),
@@ -3011,11 +3040,15 @@ export const zAgentApplicationStatus = z.object({
     agentType: zAgentApplicationType,
     primaryCity: z.string().nullable(),
     submittedAt: z.iso.datetime().nullable(),
-    reviewerFeedback: z.string().nullable()
+    reviewerFeedback: z.string().nullable(),
+    reraNumber: z.string().nullish(),
+    reraState: z.string().nullish(),
+    reraVerifiedAt: z.iso.datetime().nullish()
 });
 
 export const zSubmitAgentApplicationRequest = z.object({
     agentType: zAgentApplicationType.optional(),
+    rera: zAgentReraInput.optional(),
     details: z.object({
         fullName: z.string(),
         displayName: z.string().optional(),
@@ -3046,7 +3079,10 @@ export const zAgentApplicationReview = z.object({
     displayName: z.string().nullable(),
     applicantName: z.string().nullable(),
     applicantPhone: z.string(),
-    submittedAt: z.iso.datetime().nullable()
+    submittedAt: z.iso.datetime().nullable(),
+    reraNumber: z.string().nullish(),
+    reraState: z.string().nullish(),
+    reraVerifiedAt: z.iso.datetime().nullish()
 });
 
 export const zAgentApplicationDecision = z.object({
@@ -6111,7 +6147,8 @@ export const zGetMyAgentApplicationResponse = z.union([
 ]).nullable();
 
 export const zStartAgentApplicationBody = z.object({
-    agentType: zAgentApplicationType
+    agentType: zAgentApplicationType,
+    rera: zAgentReraInput.optional()
 });
 
 /**
@@ -6125,6 +6162,13 @@ export const zSubmitAgentApplicationBody = zSubmitAgentApplicationRequest;
  * The submitted application
  */
 export const zSubmitAgentApplicationResponse = zAgentApplicationStatus;
+
+export const zSetMyAgentReraBody = zAgentReraInput;
+
+/**
+ * The application
+ */
+export const zSetMyAgentReraResponse = zAgentApplicationStatus;
 
 /**
  * What has been uploaded so far, metadata only
@@ -6141,7 +6185,11 @@ export const zUploadAgentApplicationDocumentBody = z.string().register(z.globalR
 });
 
 export const zUploadAgentApplicationDocumentPath = z.object({
-    kind: z.enum(['pan', 'address_proof']).register(z.globalRegistry, {
+    kind: z.enum([
+        'pan',
+        'address_proof',
+        'rera_certificate'
+    ]).register(z.globalRegistry, {
         description: 'No Aadhaar card image; the number\'s last four digits are all that is kept.'
     })
 });
@@ -6192,6 +6240,17 @@ export const zSetAgentDesignationPath = z.object({
  * The agent after the change
  */
 export const zSetAgentDesignationResponse = zApprovedAgent;
+
+export const zVerifyAgentReraBody = zVerifyAgentReraRequest;
+
+export const zVerifyAgentReraPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * The application's RERA registration after the change
+ */
+export const zVerifyAgentReraResponse = zAgentRera;
 
 export const zListAgentApplicationDocumentsForReviewPath = z.object({
     id: z.uuid()

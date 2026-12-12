@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import {
@@ -23,6 +23,40 @@ export interface NewAgentApplication {
 }
 
 export type AgentDecision = 'approved' | 'rejected' | 'more_info_required';
+
+/** The agent's RERA registration: null clears it, undefined leaves it as it is. */
+export type AgentRera = { number: string; state: string } | null | undefined;
+
+/**
+ * The columns a RERA change sets. Verification belongs to the number staff
+ * checked: the same number keeps it, any other (or none) clears it. Compared
+ * in the database against the stored value, so it holds whatever was read
+ * before.
+ */
+function reraColumns(rera: AgentRera) {
+  if (rera === undefined) return {};
+  const number = rera?.number ?? null;
+  const state = rera?.state ?? null;
+  // Staff checked this number on this state's register; either changing means they have not.
+  const same = sql`(${agentApplications.reraNumber} is not distinct from ${number} and ${agentApplications.reraState} is not distinct from ${state})`;
+  return {
+    reraNumber: number,
+    reraState: state,
+    reraVerifiedAt: sql`case when ${same} then ${agentApplications.reraVerifiedAt} end`,
+    reraVerifiedBy: sql`case when ${same} then ${agentApplications.reraVerifiedBy} end`,
+  };
+}
+
+/** For a new row, which has nothing verified to keep. */
+function reraValues(rera: AgentRera) {
+  return rera ? { reraNumber: rera.number, reraState: rera.state } : {};
+}
+
+const RERA_COLUMNS = {
+  reraNumber: agentApplications.reraNumber,
+  reraState: agentApplications.reraState,
+  reraVerifiedAt: agentApplications.reraVerifiedAt,
+};
 
 const DOCUMENT_COLUMNS = {
   id: agentApplicationDocuments.id,
@@ -75,13 +109,14 @@ export class AgentApplicationsRepository {
    * Opens the account's application, or changes its agent type. The status is
    * left alone, so this never pulls a submitted application back to draft.
    */
-  async saveDraft(input: { userId: string; agentType: AgentType; referenceNumber: string }) {
+  async saveDraft(input: { userId: string; agentType: AgentType; referenceNumber: string; rera?: AgentRera }) {
+    const { rera, ...draft } = input;
     const [row] = await this.database
       .insert(agentApplications)
-      .values({ ...input, status: 'draft' })
+      .values({ ...draft, ...reraValues(rera), status: 'draft' })
       .onConflictDoUpdate({
         target: agentApplications.userId,
-        set: { agentType: input.agentType, updatedAt: new Date() },
+        set: { agentType: input.agentType, ...reraColumns(rera), updatedAt: new Date() },
       })
       .returning();
 
@@ -89,13 +124,15 @@ export class AgentApplicationsRepository {
   }
 
   /** One application per account, replaced on resubmission — as for sellers. */
-  async submit(input: NewAgentApplication) {
+  async submit(input: NewAgentApplication & { rera?: AgentRera }) {
+    const { rera, ...application } = input;
     const [row] = await this.database
       .insert(agentApplications)
-      .values({ ...input, status: 'submitted' })
+      .values({ ...application, ...reraValues(rera), status: 'submitted' })
       .onConflictDoUpdate({
         target: agentApplications.userId,
         set: {
+          ...reraColumns(rera),
           agentType: input.agentType,
           aadhaarLast4: input.aadhaarLast4,
           panNumber: input.panNumber,
@@ -115,6 +152,41 @@ export class AgentApplicationsRepository {
     return row;
   }
 
+  /** An approved agent's own change. Null when the application is not approved. */
+  async setRera(userId: string, rera: AgentRera) {
+    const [row] = await this.database
+      .update(agentApplications)
+      .set({ ...reraColumns(rera), updatedAt: new Date() })
+      .where(and(eq(agentApplications.userId, userId), eq(agentApplications.status, 'approved')))
+      .returning();
+    return row ?? null;
+  }
+
+  /**
+   * Staff found the number on the state register, or take that back. Verifying
+   * only touches the row while it still holds the number they checked. Null
+   * when nothing changed: no such application, no number, or another number.
+   */
+  async setReraVerified(input: { id: string; isVerified: boolean; checkedNumber: string | null; adminUserId: string }) {
+    const [row] = await this.database
+      .update(agentApplications)
+      .set(
+        input.isVerified
+          ? { reraVerifiedAt: new Date(), reraVerifiedBy: input.adminUserId }
+          : { reraVerifiedAt: null, reraVerifiedBy: null },
+      )
+      .where(
+        and(
+          eq(agentApplications.id, input.id),
+          input.checkedNumber === null
+            ? isNotNull(agentApplications.reraNumber)
+            : eq(agentApplications.reraNumber, input.checkedNumber),
+        ),
+      )
+      .returning({ referenceNumber: agentApplications.referenceNumber, ...RERA_COLUMNS });
+    return row ?? null;
+  }
+
   async findById(id: string) {
     const [row] = await this.database
       .select({
@@ -122,6 +194,7 @@ export class AgentApplicationsRepository {
         userId: agentApplications.userId,
         referenceNumber: agentApplications.referenceNumber,
         status: agentApplications.status,
+        reraNumber: agentApplications.reraNumber,
       })
       .from(agentApplications)
       .where(eq(agentApplications.id, id))
@@ -218,6 +291,7 @@ export class AgentApplicationsRepository {
         reviewedAt: agentApplications.reviewedAt,
         bnbVerifiedAt: agentApplications.bnbVerifiedAt,
         bnbVerifiedReason: agentApplications.bnbVerifiedReason,
+        ...RERA_COLUMNS,
       })
       .from(agentApplications)
       .innerJoin(users, eq(agentApplications.userId, users.id))
@@ -262,6 +336,7 @@ export class AgentApplicationsRepository {
         applicantName: users.fullName,
         applicantPhone: users.phone,
         submittedAt: agentApplications.submittedAt,
+        ...RERA_COLUMNS,
       })
       .from(agentApplications)
       .innerJoin(users, eq(agentApplications.userId, users.id))
