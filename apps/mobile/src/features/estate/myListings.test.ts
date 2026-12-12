@@ -6,9 +6,12 @@ import {
   askedThisMonth,
   asLeadStatus,
   asListingFilter,
+  actionLabel,
+  expiryNote,
   filterListings,
   listingActions,
   listingStrength,
+  ownerStatus,
 } from './myListings.ts';
 
 const listing = (overrides: Partial<Listing> = {}): Listing => ({
@@ -47,12 +50,45 @@ test('each filter shows only its state, and an unknown one shows all', () => {
   assert.equal(asListingFilter('live'), 'live');
 });
 
+const NOW = new Date('2026-12-12T10:00:00Z');
+const DAY = 24 * 60 * 60 * 1000;
+const inDays = (days: number) => new Date(NOW.getTime() + days * DAY).toISOString();
+
 test('the menu offers only what the API accepts from each state, delete last', () => {
-  assert.deepEqual(listingActions('published'), ['pause', 'mark_unavailable', 'delete']);
-  assert.deepEqual(listingActions('paused'), ['resume', 'delete']);
-  assert.deepEqual(listingActions('unavailable'), ['put_back', 'delete']);
+  assert.deepEqual(listingActions({ status: 'published', expiresAt: inDays(30) }, NOW), ['pause', 'mark_unavailable', 'delete']);
+  assert.deepEqual(listingActions({ status: 'paused', expiresAt: inDays(3) }, NOW), ['resume', 'delete']);
+  assert.deepEqual(listingActions({ status: 'unavailable' }, NOW), ['put_back', 'delete']);
   // Taken down by our team: the owner cannot bring it back this way.
-  assert.deepEqual(listingActions('rejected'), ['delete']);
+  assert.deepEqual(listingActions({ status: 'rejected' }, NOW), ['delete']);
+});
+
+test('an expired listing offers Renew, and a live one Keep it live in its last week only', () => {
+  assert.deepEqual(listingActions({ status: 'expired', expiresAt: inDays(-1) }, NOW), ['renew', 'delete']);
+  const due = ['keep_live', 'pause', 'mark_unavailable', 'delete'];
+  assert.deepEqual(listingActions({ status: 'published', expiresAt: inDays(7) }, NOW), due);
+  assert.deepEqual(listingActions({ status: 'published', expiresAt: inDays(1) }, NOW), due);
+  // Past its date but the nightly job hasn't run yet: still worth keeping live.
+  assert.deepEqual(listingActions({ status: 'published', expiresAt: inDays(-0.1) }, NOW), due);
+  assert.deepEqual(listingActions({ status: 'published', expiresAt: inDays(7.01) }, NOW), ['pause', 'mark_unavailable', 'delete']);
+  assert.deepEqual(listingActions({ status: 'published', expiresAt: null }, NOW), ['pause', 'mark_unavailable', 'delete']);
+  assert.deepEqual(listingActions({ status: 'published' }, NOW), ['pause', 'mark_unavailable', 'delete']);
+});
+
+test('renew and keep-live have their own words, and expired is its own status', () => {
+  assert.equal(actionLabel('renew', 'sale'), 'Renew');
+  assert.equal(actionLabel('keep_live', 'rent'), 'Keep it live');
+  assert.deepEqual(ownerStatus({ status: 'expired', purpose: 'rent' }), { label: 'Expired', tone: 'warning' });
+});
+
+test('the row says when a listing leaves search, and that an expired one is out of it', () => {
+  assert.equal(expiryNote({ status: 'expired', expiresAt: inDays(-2) }, NOW), 'Out of search. Renew to bring it back.');
+  assert.equal(
+    expiryNote({ status: 'published', expiresAt: '2026-12-18T10:00:00Z' }, NOW),
+    `Leaves search on ${new Date('2026-12-18T10:00:00Z').getDate()} Dec 2026 unless you keep it live.`,
+  );
+  assert.equal(expiryNote({ status: 'published', expiresAt: inDays(-0.1) }, NOW), 'Leaving search now unless you keep it live.');
+  assert.equal(expiryNote({ status: 'published', expiresAt: inDays(30) }, NOW), null);
+  assert.equal(expiryNote({ status: 'paused', expiresAt: inDays(2) }, NOW), null);
 });
 
 test('asked counts come from one response, listings only', () => {

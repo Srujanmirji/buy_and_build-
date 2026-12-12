@@ -9,7 +9,7 @@ import { imageUri } from '@/lib/images';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { listingPrice, listingStatusLabel } from './listingDisplay';
-import { actionLabel, askedLabel, listingActions, listingStrength, ownerStatus, type ListingAction } from './myListings';
+import { actionLabel, askedLabel, expiryNote, listingActions, listingStrength, ownerStatus, type ListingAction } from './myListings';
 import { useListingAction } from './useListings';
 
 const PHOTO_SIZE = 72;
@@ -37,6 +37,7 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
   const strength = listingStrength(listing);
   const canOpen = listing.status === 'published' || listing.status === 'unavailable';
   const price = listingPrice(listing);
+  const expiry = expiryNote(listing);
 
   const run = (chosen: ListingAction) =>
     action.mutate(
@@ -51,14 +52,14 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
       { text: 'Delete', style: 'destructive', onPress: () => run('delete') },
     ]);
 
-  const menuItems = listingActions(listing.status).map((each) => ({
+  const menuItems = listingActions(listing).map((each) => ({
     label: actionLabel(each, listing.purpose),
     isDestructive: each === 'delete',
     onPress: () => (each === 'delete' ? confirmDelete() : run(each)),
   }));
 
   const asked = askedCount === null ? null : askedLabel(askedCount);
-  const summary = [listing.title, status.label, price, asked].filter(Boolean).join(', ');
+  const summary = [listing.title, status.label, price, asked, expiry].filter(Boolean).join(', ');
 
   const body = (
     <>
@@ -82,6 +83,7 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
             <Text style={[textStyles.caption, { color: c.muted }]}>Hidden from buyers</Text>
           ) : null}
         </View>
+        {expiry ? <Text style={[textStyles.footnote, { color: c.warning }]}>{expiry}</Text> : null}
       </View>
     </>
   );
