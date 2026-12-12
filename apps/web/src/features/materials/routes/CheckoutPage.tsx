@@ -20,7 +20,8 @@ import {
   type PaymentState,
 } from '../../../shared/lib/cashfree-checkout';
 import { priceCart, type PricedLine } from '../pricing';
-import type { Sku } from '@buybuild/contracts/types';
+import type { OrderQuote, Sku } from '@buybuild/contracts/types';
+import { useDeliveryQuotes, type DeliveryQuote } from '../use-delivery-quotes';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 export const meta: MetaFunction = () => [
@@ -170,6 +171,15 @@ export function CheckoutPage() {
   // already placed rather than a second one. Anything changed is a new attempt.
   const attemptKeys = useRef(new Map<string, string>());
   const [isPaying, setIsPaying] = useState(false);
+
+  const quotes = useDeliveryQuotes(totals.groups, pincode);
+  const quoted = quotes.flatMap((quote) => (quote?.kind === 'quoted' ? [quote.quote] : []));
+  // Until every seller is quoted, the summary keeps saying delivery is added later.
+  const isAllQuoted = totals.groups.length > 0 && quoted.length === totals.groups.length;
+  const quotedSum = (pick: (quote: OrderQuote) => number) =>
+    quoted.reduce((sum, quote) => sum + pick(quote), 0);
+  // A refusal is the answer placing would get, so there is no point offering it.
+  const isRefused = quotes.some((quote) => quote?.kind === 'refused');
 
   const place = useSelectedPlace();
 
@@ -680,17 +690,21 @@ export function CheckoutPage() {
                   </p>
                 )}
 
-                {totals.groups.map((group) => {
+                {totals.groups.map((group, index) => {
+                  const quote = quotes[index];
                   return (
                     <div key={group.sellerKey} data-testid="seller-group">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <h3 className="font-bold text-sm text-on-surface">
                           Sold by {group.sellerName}
                         </h3>
-                        <p className="text-xs text-on-surface-variant">
-                          Delivery added when you place the order
-                        </p>
+                        <GroupDelivery quote={quote} />
                       </div>
+                      {quote?.kind === 'refused' && (
+                        <p role="alert" className="mt-1 text-xs font-bold text-error">
+                          {quote.message} Remove these items or change the pincode.
+                        </p>
+                      )}
 
                       <ul className="mt-2 space-y-3">
                         {group.lines.map((line) => {
@@ -793,27 +807,39 @@ export function CheckoutPage() {
             <h2 className="font-heading font-black text-base text-on-surface">Order summary</h2>
 
             <dl className="mt-4 space-y-2 text-sm" data-testid="order-summary">
+              {/* Once every seller is quoted, every figure is the server's: the
+                  quote runs the code that prices the order. */}
               <div className="flex justify-between">
                 <dt className="text-on-surface-variant">Subtotal</dt>
-                <dd className="font-bold text-on-surface">{formatINR(totals.subtotalPaise)}</dd>
+                <dd className="font-bold text-on-surface">
+                  {formatINR(isAllQuoted ? quotedSum((q) => q.subtotalPaise) : totals.subtotalPaise)}
+                </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-on-surface-variant">GST</dt>
-                <dd className="font-bold text-on-surface">{formatINR(totals.gstPaise)}</dd>
+                <dd className="font-bold text-on-surface">
+                  {formatINR(isAllQuoted ? quotedSum((q) => q.gstPaise) : totals.gstPaise)}
+                </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-on-surface-variant">Delivery</dt>
-                {/* Each seller's own rate for this pincode, priced by the server when the
-                    order is placed. No figure is shown before then; D6 adds a quote. */}
-                <dd className="text-right text-on-surface-variant">Added when you place the order</dd>
+                {isAllQuoted ? (
+                  <dd className="font-bold text-on-surface">
+                    {formatINR(quotedSum((q) => q.deliveryPaise))}
+                  </dd>
+                ) : (
+                  <dd className="text-right text-on-surface-variant">Added when you place the order</dd>
+                )}
               </div>
               <div className="flex justify-between pt-3 mt-1 border-t border-outline-variant">
-                <dt className="font-black text-on-surface">Total before delivery</dt>
+                <dt className="font-black text-on-surface">
+                  {isAllQuoted ? 'Total' : 'Total before delivery'}
+                </dt>
                 <dd
                   data-testid="order-total"
                   className="font-black text-lg text-on-surface"
                 >
-                  {formatINR(totals.totalPaise)}
+                  {formatINR(isAllQuoted ? quotedSum((q) => q.totalPaise) : totals.totalPaise)}
                 </dd>
               </div>
             </dl>
@@ -821,14 +847,14 @@ export function CheckoutPage() {
             {totals.groups.length > 1 && (
               <div className="mt-4 border-t border-outline-variant pt-4" data-testid="order-split">
                 <p className="text-xs font-bold text-on-surface">
-                  {totals.groups.length} orders, one per seller, before delivery
+                  {totals.groups.length} orders, one per seller{isAllQuoted ? '' : ', before delivery'}
                 </p>
                 <ul className="mt-2 space-y-1.5 text-xs text-on-surface-variant">
-                  {totals.groups.map((group) => (
+                  {totals.groups.map((group, index) => (
                     <li key={group.sellerKey} className="flex justify-between gap-3">
                       <span className="truncate">{group.sellerName}</span>
                       <span className="font-bold text-on-surface">
-                        {formatINR(group.totalPaise)}
+                        {formatINR(isAllQuoted ? quoted[index]!.totalPaise : group.totalPaise)}
                       </span>
                     </li>
                   ))}
@@ -862,7 +888,7 @@ export function CheckoutPage() {
               type="submit"
               variant="primary"
               size="lg"
-              disabled={isPlacing || catalogue === null || totals.lines.length === 0}
+              disabled={isPlacing || catalogue === null || totals.lines.length === 0 || isRefused}
               isLoading={isPlacing}
               className="w-full mt-5"
             >
@@ -880,6 +906,28 @@ export function CheckoutPage() {
         </aside>
       </form>
     </div>
+  );
+}
+
+/** One seller's delivery, as far as checkout knows it. A refusal is shown under the group. */
+function GroupDelivery({ quote }: { quote: DeliveryQuote | undefined }) {
+  const text =
+    quote === undefined
+      ? 'Delivery added when you place the order'
+      : quote.kind === 'loading'
+        ? 'Working out delivery…'
+        : quote.kind === 'signed_out'
+          ? 'Sign in to see delivery'
+          : quote.kind === 'failed'
+            ? 'Couldn’t work out delivery. It will be shown before you pay.'
+            : quote.kind === 'quoted'
+              ? // ₹0 is the server's answer, shown as it is: never "Free".
+                `Delivery ${formatINR(quote.quote.deliveryPaise)}`
+              : 'Delivery not available';
+  return (
+    <p className="text-xs text-on-surface-variant" aria-live="polite">
+      {text}
+    </p>
   );
 }
 

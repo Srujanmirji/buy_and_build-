@@ -187,6 +187,19 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-12 — Checkout: the server's quote in the summary (D6).** Once a
+valid pincode is in, checkout asks the server what the basket would cost as one
+order, and the summary shows its Subtotal, GST, Delivery and "Total". A ₹0
+delivery reads "₹0", never "Free". While it works, Delivery reads "Working out
+delivery…" in place of a figure; Apple's HIG Loading page says to "show
+something as soon as possible" rather than a blank (checked 2026-12-12). The
+Material 3 progress-indicator page didn't render for the check, so Google's
+guidance is unverified here. A refusal (a pincode nobody serves, or items from
+two sellers) shows in the error colour under the summary and greys out Place
+order; a failed quote or a signed-out visitor never blocks it, because placing
+prices the order again. "Estimated total" and the "final total is on the next
+screen" line are gone.
+
 **2026-12-12 — My listings: listing expiry, Renew and Keep it live (X3).**
 A listing leaves search 60 days after it goes live (X1). The app follows the
 website's rules so the two never disagree.

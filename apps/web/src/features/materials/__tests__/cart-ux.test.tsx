@@ -8,7 +8,7 @@ import { CheckoutPage } from '../routes/CheckoutPage';
 vi.mock('../../../shared/api/orders.api', async () => {
   const { pagedFrom } = await import('../../../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();
-  return { fetchCatalogue, fetchCataloguePage: pagedFrom(fetchCatalogue), placeOrder: vi.fn() };
+  return { fetchCatalogue, fetchCataloguePage: pagedFrom(fetchCatalogue), placeOrder: vi.fn(), quoteOrder: vi.fn(() => new Promise(() => {})) };
 });
 
 const BASE = {

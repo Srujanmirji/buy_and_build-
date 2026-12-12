@@ -1,9 +1,11 @@
 import { apiUrl } from './api-origin';
 import { problemError } from './problem';
-import { zOrder, zPaymentIntent, zSku } from '@buybuild/contracts/schemas';
+import { zOrder, zOrderQuote, zPaymentIntent, zSku } from '@buybuild/contracts/schemas';
 import type {
   ConfirmPaymentRequest,
   Order,
+  OrderQuote,
+  OrderQuoteRequest,
   PaymentIntent,
   PlaceOrderRequest,
   Sku,
@@ -73,6 +75,19 @@ export function fetchCatalogue(pincode?: string): Promise<Sku[]> {
     {},
     arrayOf(zSku),
     'Could not load the materials catalogue.',
+  );
+}
+
+/**
+ * What placing this basket at this pincode would charge, from the same code
+ * that prices the order. Writes nothing; a 409 is the refusal placing would get.
+ */
+export function quoteOrder(quote: OrderQuoteRequest): Promise<OrderQuote> {
+  return request(
+    '/v1/orders/quote',
+    { body: JSON.stringify(quote), headers: { 'Content-Type': 'application/json' }, method: 'POST' },
+    zOrderQuote,
+    'Could not work out delivery.',
   );
 }
 

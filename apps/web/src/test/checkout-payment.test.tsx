@@ -20,6 +20,7 @@ vi.mock('../shared/api/orders.api', async () => {
     fetchCatalogue,
     fetchCataloguePage: pagedFrom(fetchCatalogue),
     placeOrder: vi.fn(),
+    quoteOrder: vi.fn(() => new Promise(() => {})),
     startOrderPayment: vi.fn(),
     confirmOrderPayment: vi.fn(),
   };
