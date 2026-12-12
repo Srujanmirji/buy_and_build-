@@ -992,7 +992,9 @@ button.property-post-upload:focus-visible {
 }
 .property-post-room-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  /* Two by two in a room card: type and rent, then beds in all and beds free. */
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: start;
   gap: 12px;
   min-width: 0;
 }

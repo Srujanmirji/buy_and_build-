@@ -11,6 +11,8 @@ import {
 } from './post-property';
 import { bighaDefault, fromSqft } from './land-units';
 import { branchesFromListing } from './post-branches';
+import { ROOM_FACILITY_OPTIONS, livingFromListing } from './post-living';
+import { someOf } from './post-options';
 import type { OpenSides } from './post-options';
 
 /**
@@ -79,6 +81,7 @@ export function fromOwnedListing(owned: OwnedListing): OwnerListingDraft {
   const draft: OwnerListingDraft = {
     ...EMPTY_DRAFT,
     ...branchesFromListing(l),
+    ...livingFromListing(l),
     serverId: l.id,
     role,
     agentMandate: role === 'agent' ? (relationship as OwnerListingDraft['agentMandate']) : '',
@@ -149,9 +152,13 @@ export function fromOwnedListing(owned: OwnedListing): OwnerListingDraft {
       (room): PgRoomDraft => ({
         ...newPgRoom(String(Math.min(room.sharing, 4)) as PgRoomDraft['sharing']),
         rent: rupees(room.rentPaise),
-        hasAttachedBath: room.hasAttachedBath === true,
-        hasAc: room.hasAc === true,
+        // Another client may have said bath or AC only in facilities; keep it as the room's kind.
+        hasAttachedBath: room.hasAttachedBath === true || (room.facilities ?? []).includes('attached_bathroom'),
+        hasAc: room.hasAc === true || (room.facilities ?? []).includes('ac'),
         beds: text(room.bedsAvailable),
+        totalBeds: text(room.totalBeds),
+        // Bath and AC come back as the room's kind, not as facilities.
+        facilities: someOf(ROOM_FACILITY_OPTIONS, room.facilities),
       }),
     ),
     bedroomSizes: (l.bedroomSizes ?? []).map((size) => ({ length: String(size.lengthFt), breadth: String(size.breadthFt) })),

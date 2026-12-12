@@ -31,6 +31,21 @@ import {
   restoreBranches,
   type BranchDraft,
 } from './post-branches';
+import {
+  EMPTY_LIVING,
+  flatmateSummary,
+  livingAmenityErrors,
+  livingErrors,
+  livingFields,
+  livingPricingErrors,
+  pgPricingSummary,
+  restoreLiving,
+  restoreRoom,
+  roomBeds,
+  roomFacilities,
+  type LivingDraft,
+  type RoomFacility,
+} from './post-living';
 
 // Moved to land-units.ts; still importable from here.
 export { AREA_UNITS, inSqft, type AreaUnit } from './land-units';
@@ -48,10 +63,9 @@ export type Category = 'residential' | 'commercial' | 'plot' | 'pg';
 export type PostStep = 'basics' | 'location' | 'details' | 'pricing' | 'photos' | 'amenities';
 export const POST_STEPS: readonly PostStep[] = ['basics', 'location', 'details', 'pricing', 'photos', 'amenities'];
 
-/** The steps this draft goes through: a PG prices its rooms on the details step, so it has no pricing step. */
-const PG_STEPS = POST_STEPS.filter((step) => step !== 'pricing');
-export function postSteps(draft: Pick<OwnerListingDraft, 'propertyType'>): readonly PostStep[] {
-  return isPg(draft) ? PG_STEPS : POST_STEPS;
+/** The steps this draft goes through: every kind has all six (a PG's charges are on the pricing step since PR 4b). */
+export function postSteps(_draft: Pick<OwnerListingDraft, 'propertyType'>): readonly PostStep[] {
+  return POST_STEPS;
 }
 
 export const CATEGORIES: ReadonlyArray<{
@@ -146,6 +160,9 @@ export interface PgRoomDraft {
   hasAc: boolean;
   /** How many beds are free; '' is not saying. */
   beds: string;
+  /** Beds of this kind in all, 1–500; '' is not saying. */
+  totalBeds: string;
+  facilities: RoomFacility[];
 }
 
 export const SHARING_OPTIONS: ReadonlyArray<{ value: PgRoomDraft['sharing']; label: string }> = [
@@ -163,6 +180,8 @@ export const newPgRoom = (sharing: PgRoomDraft['sharing'] = '2'): PgRoomDraft =>
   hasAttachedBath: false,
   hasAc: false,
   beds: '',
+  totalBeds: '',
+  facilities: [],
 });
 
 export const PG_FOR_OPTIONS = [
@@ -204,8 +223,8 @@ export const FACING_OPTIONS: ReadonlyArray<{ value: Facing; label: string }> = [
 
 
 
-/** The commercial, land and lease answers (PR 4a) live in post-branches.ts. */
-export interface OwnerListingDraft extends BranchDraft {
+/** The commercial, land and lease answers (PR 4a) live in post-branches.ts; a PG's and a flatmate's (PR 4b) in post-living.ts. */
+export interface OwnerListingDraft extends BranchDraft, LivingDraft {
   /** The server draft this form saves to once signed in; '' before there is one. */
   serverId: string;
   /** Purpose and relationship the server draft was started with: neither can be changed on it. */
@@ -329,6 +348,7 @@ export interface OwnerListingDraft extends BranchDraft {
 
 export const EMPTY_DRAFT: OwnerListingDraft = {
   ...EMPTY_BRANCHES,
+  ...EMPTY_LIVING,
   serverId: '',
   serverKey: '',
   role: '',
@@ -448,6 +468,9 @@ function wholeNumber(text: string): number | undefined {
   return text.trim() !== '' && Number.isInteger(value) && value > 0 ? value : undefined;
 }
 
+/** The longest notice in months the contract takes. */
+const MAX_NOTICE_MONTHS = 12;
+
 /** What is still missing on a step, as words the owner can act on. Empty means done. */
 export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Record<keyof OwnerListingDraft, string>> {
   const errors: Partial<Record<keyof OwnerListingDraft, string>> = {};
@@ -473,10 +496,10 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
     if (draft.deposit.trim() !== '' && parseRupeesToPaise(draft.deposit) === null) {
       errors.deposit = 'Enter an amount in rupees, or leave it empty.';
     }
-    return errors;
+    return { ...livingErrors(draft), ...errors };
   }
 
-  if (step === 'pricing') return { ...pricingErrors(draft), ...branchPricingErrors(draft) };
+  if (step === 'pricing') return { ...pricingErrors(draft), ...branchPricingErrors(draft), ...livingPricingErrors(draft) };
 
   if (step === 'details') {
     if (isHome(draft) && draft.bedrooms === '') errors.bedrooms = 'Choose how many bedrooms.';
@@ -509,6 +532,11 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
     if (asksLockIn && draft.lockInMonths.trim() !== '' && upTo(draft.lockInMonths, MAX_LOCK_IN_MONTHS) === undefined) {
       errors.lockInMonths = 'Enter a lock-in of up to 120 months, or leave it empty.';
     }
+    const asksNotice = amenityQuestions(draft.propertyType, draft.purpose).notice && !isPg(draft);
+    if (asksNotice && draft.noticeMonths.trim() !== '' && upTo(draft.noticeMonths, MAX_NOTICE_MONTHS) === undefined) {
+      errors.noticeMonths = 'Enter a notice of up to 12 months, or leave it empty.';
+    }
+    Object.assign(errors, livingAmenityErrors(draft));
   }
 
   return errors;
@@ -547,9 +575,13 @@ const FURNISHING_LABELS: Record<string, string> = {
   fully_furnished: 'Fully furnished',
 };
 
-/** "3 BHK", "1,400 sq ft", "Semi-furnished"; a PG's name. */
+/** "3 BHK", "1,400 sq ft", "Semi-furnished"; a PG's name, who it is for and its kinds of room. */
 function detailsSummary(draft: OwnerListingDraft): string[] {
-  if (isPg(draft)) return [draft.pgName];
+  if (isPg(draft)) {
+    const kinds = draft.pgRooms.length;
+    const audience = PG_FOR_OPTIONS.find((option) => option.value === draft.pgFor)?.label ?? '';
+    return [draft.pgName.trim(), audience, kinds ? `${kinds} kind${kinds === 1 ? '' : 's'} of room` : ''];
+  }
   const rooms =
     !isHome(draft) || draft.bedrooms === ''
       ? ''
@@ -563,11 +595,12 @@ function detailsSummary(draft: OwnerListingDraft): string[] {
     const type = CATEGORIES.flatMap((category) => category.types).find((option) => option.value === draft.propertyType);
     return [type?.label ?? '', area, branchSummary(draft)];
   }
-  return [rooms, area, FURNISHING_LABELS[draft.furnishing] ?? ''];
+  return [flatmateSummary(draft, rooms) || rooms, area, FURNISHING_LABELS[draft.furnishing] ?? ''];
 }
 
 /** "₹65,00,000 · Negotiable", or "₹18,000 a month · Deposit ₹50,000". */
 function pricingSummary(draft: OwnerListingDraft): string[] {
+  if (isPg(draft)) return pgPricingSummary(draft);
   const price = parseRupeesToPaise(draft.price);
   if (price === null) return [];
   if (draft.purpose === 'sale') {
@@ -664,7 +697,8 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
       !isPlot(draft) && (draft.furnishing === 'semi_furnished' || draft.furnishing === 'fully_furnished')
         ? draft.furnishingItems
         : undefined,
-    preferredTenants: ask.homeRules && draft.tenants.length ? draft.tenants : undefined,
+    // A flatmate is not asked who may rent: the poster already lives there.
+    preferredTenants: ask.homeRules && draft.occupancy !== 'flatmates' && draft.tenants.length ? draft.tenants : undefined,
     nonVegAllowed: ask.nonVeg ? yesNo(draft.nonVeg) : undefined,
     petsAllowed: ask.homeRules ? yesNo(draft.pets) : undefined,
     isMaintenanceIncluded:
@@ -672,12 +706,14 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     waterSupply: ask.water && (draft.waterSupply !== 'none' || isPlot(draft)) ? draft.waterSupply || undefined : undefined,
     hasGatedSecurity: ask.gated ? yesNo(draft.gatedSecurity) : undefined,
     lockInMonths: ask.lockIn ? upTo(draft.lockInMonths, MAX_LOCK_IN_MONTHS) : undefined,
-    noticeMonths: ask.notice ? countOf(draft.noticeMonths) : undefined,
+    // A PG's notice is in days (pgNoticeDays).
+    noticeMonths: ask.notice && !isPg(draft) ? upTo(draft.noticeMonths, MAX_NOTICE_MONTHS) : undefined,
     ...profileFields(draft),
     ...pricingFields(draft, relationship),
     ...commercialFields(draft),
     ...plotFields(draft),
     ...commercialPricingFields(draft),
+    ...livingFields(draft),
     ...(isPg(draft) ? pgFields(draft) : {}),
   };
 }
@@ -713,6 +749,8 @@ function pgFields(draft: OwnerListingDraft): Partial<ListingFields> {
     hasAttachedBath: room.hasAttachedBath,
     hasAc: room.hasAc,
     bedsAvailable: countOf(room.beds) ?? null,
+    totalBeds: roomBeds(room),
+    facilities: roomFacilities(room),
   }));
   return {
     purpose: 'rent',
@@ -803,12 +841,19 @@ export function loadDraft(): OwnerListingDraft {
       ? saved.pgRooms
           .filter((room): room is PgRoomDraft => SHARING_OPTIONS.some((option) => option.value === (room as PgRoomDraft)?.sharing))
           .slice(0, MAX_PG_ROOMS)
-          .map((room) => ({ ...newPgRoom(room.sharing), rent: String(room.rent ?? ''), beds: String(room.beds ?? ''), hasAttachedBath: room.hasAttachedBath === true, hasAc: room.hasAc === true }))
+          .map((room) => ({
+            ...newPgRoom(room.sharing),
+            rent: String(room.rent ?? ''),
+            beds: String(room.beds ?? ''),
+            hasAttachedBath: room.hasAttachedBath === true,
+            hasAc: room.hasAc === true,
+            ...restoreRoom(room),
+          }))
       : [];
     restored.tenants = Array.isArray(saved.tenants)
       ? saved.tenants.filter((value): value is TenantKind => TENANT_OPTIONS.some((option) => option.value === value))
       : [];
-    return { ...restored, ...restoreTerms(saved, restored), ...restoreBranches(saved) };
+    return { ...restored, ...restoreTerms(saved, restored), ...restoreBranches(saved), ...restoreLiving(saved) };
   } catch {
     return EMPTY_DRAFT;
   }

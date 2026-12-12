@@ -4,7 +4,7 @@ import { zSubmitListingRequest, zUpdateListingRequest } from '@buybuild/contract
 import { toListingRequest } from '../../../shared/lib/listing-request';
 import { amenityOptions } from '../amenities';
 import { draftKey, fromOwnedListing, startRequest, toDraftPatch } from '../post-draft';
-import { EMPTY_DRAFT, newPgRoom, toFields, type OwnerListingDraft } from '../post-property';
+import { EMPTY_DRAFT, newPgRoom, postSteps, stepErrors, toFields, type OwnerListingDraft } from '../post-property';
 
 /**
  * A server draft must come back as the same listing on any device. Each kind
@@ -131,6 +131,68 @@ const SAMPLES: Record<string, OwnerListingDraft> = {
       { ...newPgRoom('2'), rent: '8000', hasAc: true, beds: '3' },
       { ...newPgRoom('1'), rent: '12000', hasAttachedBath: true },
     ],
+  },
+  'a PG with its charges, rules and rooms': {
+    ...BASE,
+    role: 'agent',
+    agentMandate: 'authorized_agent',
+    purpose: 'rent',
+    category: 'pg',
+    propertyType: 'pg',
+    pgName: 'Lakeview PG',
+    pgFor: 'men',
+    meals: ['breakfast', 'lunch', 'dinner'],
+    weekendMeals: ['lunch'],
+    foodCharges: 'fixed_monthly',
+    foodCharge: '3000',
+    pgRentIncludes: ['water', 'wifi'],
+    moveInCharge: '5000',
+    electricityCharge: '800',
+    pgTotalBeds: '40',
+    commonAreas: ['living_room', 'dining_hall'],
+    pgServices: ['laundry', 'warden'],
+    pgManagedBy: 'caretaker',
+    isManagerOnSite: 'no',
+    pgNoticeDays: '30',
+    pgLockInDays: '0',
+    allowedInHouse: ['smoking'],
+    furnishing: 'fully_furnished',
+    parking: 'two_wheeler',
+    brokerage: '2',
+    guests: 'yes',
+    nonVeg: 'yes',
+    pgRooms: [
+      { ...newPgRoom('3'), rent: '7000', totalBeds: '24', beds: '4', facilities: ['cupboard', 'bedding'] },
+      { ...newPgRoom('1'), rent: '11000', hasAc: true, totalBeds: '6', facilities: ['tv', 'study_table', 'geyser'] },
+    ],
+  },
+  'a PG from its owner, who wants no brokers': {
+    ...BASE,
+    purpose: 'rent',
+    category: 'pg',
+    propertyType: 'pg',
+    pgFor: 'anyone',
+    noBrokerResponses: true,
+    pgRentIncludes: ['electricity'],
+    // Included in rent, so its own charge is not asked or sent.
+    electricityCharge: '500',
+    pgRooms: [{ ...newPgRoom('2'), rent: '6000' }],
+  },
+  'a flat for a flatmate, with house rules': {
+    ...BASE,
+    purpose: 'rent',
+    propertyType: 'apartment',
+    occupancy: 'flatmates',
+    price: '9000',
+    bedrooms: '3',
+    area: '1400',
+    flatmateRoomType: 'private_room',
+    flatmateRoomFeatures: ['attached_bathroom', 'balcony'],
+    // A flatmate is not asked who may rent.
+    tenants: ['family'],
+    nonVeg: 'no',
+    pets: 'yes',
+    allowedInHouse: ['drinking', 'party'],
   },
   'a plot for sale': {
     ...BASE,
@@ -428,6 +490,10 @@ const COMMERCIAL_ONLY = ['zoneType', 'locationHub', 'buildingType', 'pantry', 's
 const PLOT_ONLY = ['plotLengthFt', 'plotBreadthFt', 'floorsAllowed', 'constructionTypes', 'electricityConnection', 'sewage'];
 const SALE_ONLY = ['isPreLeased', 'currentLeaseRentPaise', 'leaseYearsRemaining', 'expectedRoiBp'];
 const RENT_ONLY = ['leaseDurationYears', 'rentEscalationBp', 'isDgUpsIncluded', 'allowedInHouse'];
+const PG_ONLY = ['pgTotalBeds', 'weekendMeals', 'foodCharges', 'foodChargePaise', 'pgRentIncludes', 'moveInChargePaise', 'electricityChargePaise', 'pgNoticeDays', 'pgLockInDays', 'commonAreas', 'pgServices', 'pgManagedBy', 'isManagerOnSite'];
+const FLATMATES_ONLY = ['flatmateRoomType', 'flatmateRoomFeatures'];
+/** pgRent: who a PG is for and its rooms, on a PG only. */
+const PG_RENT = ['pgFor', 'pgRoomOptions'];
 
 /** A value the poster actually gave: not left out, not null, not an empty list. */
 function given(value: unknown): boolean {
@@ -444,6 +510,9 @@ function refused(draft: OwnerListingDraft, sent: object): string[] {
     ...wrong(PLOT_ONLY, API_LAND_TYPES.has(type)),
     ...wrong(SALE_ONLY, draft.purpose === 'sale'),
     ...wrong(RENT_ONLY, draft.purpose === 'rent'),
+    ...wrong([...PG_ONLY, ...PG_RENT], type === 'pg'),
+    // The occupancy the listing is sent with, which the server checks against.
+    ...wrong(FLATMATES_ONLY, toFields(draft).occupancy === 'flatmates'),
     ...(draft.purpose === 'sale' && given(fields.isDepositNegotiable) ? ['isDepositNegotiable'] : []),
   ];
 }
@@ -458,6 +527,21 @@ const CHANGED: Record<string, OwnerListingDraft> = {
   'an office for sale switched to rent': { ...office, purpose: 'rent', transactionType: '' },
   'an office to rent switched to sale': { ...officeToRent, purpose: 'sale', transactionType: 'resale' },
   'a shop switched to a warehouse': { ...SAMPLES['a shop for sale, not rented out']!, propertyType: 'warehouse' },
+  'a PG switched to a flat to rent': {
+    ...SAMPLES['a PG with its charges, rules and rooms']!,
+    category: 'residential',
+    propertyType: 'apartment',
+    price: '15000',
+    bedrooms: '2',
+    area: '1000',
+  },
+  'a flatmate listing switched to the whole place': { ...SAMPLES['a flat for a flatmate, with house rules']!, occupancy: 'whole' },
+  'a flat to rent with house rules switched to sale': {
+    ...SAMPLES['a flat for a flatmate, with house rules']!,
+    purpose: 'sale',
+    transactionType: 'resale',
+    occupancy: '',
+  },
 };
 
 describe('sends nothing the API refuses for its kind', () => {
@@ -525,5 +609,122 @@ describe('sends nothing the API refuses for its kind', () => {
     const farm = toListingRequest(toFields(SAMPLES['agricultural land with its land details']!));
     expect(farm).toMatchObject({ electricityConnection: 'solar', sewage: 'none', isPreLeased: false });
     for (const key of ['floorsAllowed', 'constructionTypes', 'expectedRoiBp']) expect(farm).not.toHaveProperty(key, expect.anything());
+  });
+
+  test('none of a switched PG\'s, flatmate\'s or rental\'s answers are sent', () => {
+    const flat = toListingRequest(toFields(CHANGED['a PG switched to a flat to rent']!));
+    for (const key of [...PG_ONLY, ...PG_RENT]) expect(flat).not.toHaveProperty(key, expect.anything());
+    // House rules still belong to a flat for rent.
+    expect(flat).toMatchObject({ allowedInHouse: ['smoking'] });
+    const whole = toListingRequest(toFields(CHANGED['a flatmate listing switched to the whole place']!));
+    for (const key of FLATMATES_ONLY) expect(whole).not.toHaveProperty(key, expect.anything());
+    expect(whole).toMatchObject({ occupancy: 'whole', preferredTenants: ['family'] });
+    const sold = toListingRequest(toFields(CHANGED['a flat to rent with house rules switched to sale']!));
+    for (const key of [...RENT_ONLY, ...FLATMATES_ONLY, 'petsAllowed', 'nonVegAllowed']) {
+      expect(sold).not.toHaveProperty(key, expect.anything());
+    }
+  });
+
+  test('every PG and flatmate answer reaches the request, 0 and false included', () => {
+    const pg = toListingRequest(toFields(SAMPLES['a PG with its charges, rules and rooms']!));
+    expect(pg).toMatchObject({
+      pgTotalBeds: 40,
+      weekendMeals: ['lunch'],
+      foodCharges: 'fixed_monthly',
+      foodChargePaise: 3_000_00,
+      pgRentIncludes: ['water', 'wifi'],
+      moveInChargePaise: 5_000_00,
+      electricityChargePaise: 800_00,
+      commonAreas: ['living_room', 'dining_hall'],
+      pgServices: ['laundry', 'warden'],
+      pgManagedBy: 'caretaker',
+      isManagerOnSite: false,
+      pgNoticeDays: 30,
+      pgLockInDays: 0,
+      allowedInHouse: ['smoking'],
+      furnishing: 'fully_furnished',
+      parking: 'two_wheeler',
+      brokerageBp: 200,
+      monthlyRentPaise: 7_000_00,
+    });
+    expect(pg.pgRoomOptions?.[0]).toMatchObject({ sharing: 3, totalBeds: 24, bedsAvailable: 4, facilities: ['cupboard', 'bedding'] });
+    expect(pg.pgRoomOptions?.[1]).toMatchObject({ sharing: 1, hasAc: true, totalBeds: 6, facilities: ['tv', 'geyser', 'study_table'] });
+    // Days, not months, for a PG.
+    expect(pg).not.toHaveProperty('noticeMonths', expect.anything());
+    expect(pg).not.toHaveProperty('lockInMonths', expect.anything());
+    expect(pg).not.toHaveProperty('furnishingItems', expect.anything());
+    const owner = toListingRequest(toFields(SAMPLES['a PG from its owner, who wants no brokers']!));
+    expect(owner).toMatchObject({ noBrokerResponses: true, pgRentIncludes: ['electricity'] });
+    for (const key of ['electricityChargePaise', 'foodCharges', 'weekendMeals', 'brokerageBp']) {
+      expect(owner).not.toHaveProperty(key, expect.anything());
+    }
+    expect(owner.pgRoomOptions?.[0]).not.toHaveProperty('facilities', expect.anything());
+    const flatmate = toListingRequest(toFields(SAMPLES['a flat for a flatmate, with house rules']!));
+    expect(flatmate).toMatchObject({
+      occupancy: 'flatmates',
+      flatmateRoomType: 'private_room',
+      flatmateRoomFeatures: ['attached_bathroom', 'balcony'],
+      allowedInHouse: ['drinking', 'party'],
+      nonVegAllowed: false,
+      petsAllowed: true,
+    });
+    expect(flatmate).not.toHaveProperty('preferredTenants', expect.anything());
+  });
+
+  test('a PG saved with its notice in months comes back in days, and is sent in days', () => {
+    const owned = asOwned(SAMPLES['a PG']!);
+    const back = fromOwnedListing({ ...owned, listing: { ...owned.listing, noticeMonths: 1, lockInMonths: 2 } });
+    expect(back).toMatchObject({ pgNoticeDays: '30', pgLockInDays: '60' });
+    const patch = toDraftPatch(back);
+    expect(patch).toMatchObject({ pgNoticeDays: 30, pgLockInDays: 60 });
+    expect(patch).not.toHaveProperty('noticeMonths', expect.anything());
+    expect(patch).not.toHaveProperty('lockInMonths', expect.anything());
+  });
+
+  test('a long lock-in in months comes back as the most days the form takes', () => {
+    const owned = asOwned(SAMPLES['a PG']!);
+    const back = fromOwnedListing({ ...owned, listing: { ...owned.listing, noticeMonths: 13, lockInMonths: 25 } });
+    expect(back).toMatchObject({ pgNoticeDays: '365', pgLockInDays: '730' });
+    expect(stepErrors('amenities', { ...back, isOwner: true })).toEqual({});
+  });
+
+  test('a room that lists AC or a bathroom only in its facilities keeps them as its kind', () => {
+    const owned = asOwned(SAMPLES['a PG with its charges, rules and rooms']!);
+    const room = owned.listing.pgRoomOptions![0]!;
+    const listing = { ...owned.listing, pgRoomOptions: [{ ...room, hasAc: false, hasAttachedBath: false, facilities: ['ac', 'attached_bathroom', 'cupboard'] as typeof room.facilities }] };
+    const back = fromOwnedListing({ ...owned, listing });
+    expect(back.pgRooms[0]).toMatchObject({ hasAc: true, hasAttachedBath: true, facilities: ['cupboard'] });
+    expect(toDraftPatch(back).pgRoomOptions?.[0]).toMatchObject({ hasAc: true, hasAttachedBath: true });
+  });
+
+  test('a notice of more than 12 months is refused before the API sees it', () => {
+    const house = { ...SAMPLES['a house to rent, shared, with house rules']!, isOwner: true };
+    expect(stepErrors('amenities', { ...house, noticeMonths: '13' })).toMatchObject({
+      noticeMonths: 'Enter a notice of up to 12 months, or leave it empty.',
+    });
+    expect(toFields({ ...house, noticeMonths: '13' }).noticeMonths).toBeUndefined();
+    expect(toFields({ ...house, noticeMonths: '12' }).noticeMonths).toBe(12);
+  });
+
+  test('pets and visitors a listing allows stay allowed through an edit', () => {
+    const owned = asOwned(SAMPLES['a flat for a flatmate, with house rules']!);
+    const back = fromOwnedListing({ ...owned, listing: { ...owned.listing, allowedInHouse: ['pets', 'smoking', 'visitors'] } });
+    expect(back.allowedInHouse).toEqual(['pets', 'smoking', 'visitors']);
+    expect(toDraftPatch(back).allowedInHouse).toEqual(['smoking', 'pets', 'visitors']);
+  });
+
+  test('a PG goes through all six steps, and its price step checks only its charges', () => {
+    const pg = SAMPLES['a PG with its charges, rules and rooms']!;
+    expect(postSteps(pg)).toEqual(['basics', 'location', 'details', 'pricing', 'photos', 'amenities']);
+    expect(stepErrors('pricing', pg)).toEqual({});
+    expect(stepErrors('pricing', { ...pg, foodCharge: 'abc', moveInCharge: '5k', electricityCharge: 'x' })).toEqual({
+      foodCharge: expect.any(String),
+      moveInCharge: expect.any(String),
+      electricityCharge: expect.any(String),
+    });
+    expect(stepErrors('amenities', { ...pg, isOwner: true, pgNoticeDays: '366', pgLockInDays: '731' })).toEqual({
+      pgNoticeDays: 'Enter a notice of up to 365 days, or leave it empty.',
+      pgLockInDays: 'Enter a lock-in of up to 730 days, or leave it empty.',
+    });
   });
 });
