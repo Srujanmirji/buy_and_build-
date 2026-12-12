@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import {
   bigint,
   check,
@@ -202,6 +202,15 @@ export const orders = ordersSchema.table(
         or (${table.gatewayPaymentId} is not null and ${table.paidAt} is not null)`,
     ),
   ],
+);
+
+/**
+ * Paid and not yet delivered: a driver's work, and the admin Deliveries list.
+ * An unpaid order is not a job: nobody has bought those goods yet.
+ */
+export const PAID_AND_MOVING = and(
+  eq(orders.paymentStatus, 'paid'),
+  inArray(orders.status, ['confirmed', 'dispatched']),
 );
 
 /**

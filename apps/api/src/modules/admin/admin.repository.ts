@@ -1,10 +1,22 @@
-import { and, asc, count, desc, eq, ilike, isNull, or, type SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  isNotNull,
+  isNull,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { listings } from '../estate/estate.schema.js';
-import { agentApplications, users } from '../identity/identity.schema.js';
+import { agentApplications, sellers, users } from '../identity/identity.schema.js';
 import { normalisePhone } from '../identity/identity.service.js';
-import { orders, refunds } from '../orders/orders.schema.js';
+import { orders, PAID_AND_MOVING, refunds } from '../orders/orders.schema.js';
 import { contactReveals } from '../reveals/reveals.schema.js';
 import { agents, ledgerEntries } from '../referral/referral.schema.js';
 import { providers } from '../trades/trades.schema.js';
@@ -275,6 +287,61 @@ export class AdminRepository {
       .offset(input.offset);
 
     return { rows: rows.slice(0, input.limit), hasMore: rows.length > input.limit };
+  }
+
+  /**
+   * Paid orders not yet delivered, oldest payment first; or, for `returns`,
+   * orders refunded in full while a driver had them (a full refund turns a
+   * dispatched order `cancelled`), so the goods go back to the seller.
+   *
+   * Never the customer's delivery code, its attempts or lock: with the code an
+   * admin could mark delivered without the customer and start the seller's
+   * payout clock. Nor the customer's name, phone or address.
+   */
+  async deliveriesForAdmin(input: { view: 'open' | 'returns'; limit: number; offset: number }) {
+    const isReturns = input.view === 'returns';
+    const rows = await this.database
+      .select({
+        orderCode: orders.orderCode,
+        status: orders.status,
+        paidAt: orders.paidAt,
+        sellerName: sellers.businessName,
+        deliveryPincode: orders.deliveryPincode,
+        deliverySlot: orders.deliverySlot,
+        totalPaise: orders.totalPaise,
+        dispatchedAt: orders.dispatchedAt,
+        collectorId: users.id,
+        collectorName: users.fullName,
+        collectorRole: users.role,
+      })
+      .from(orders)
+      .leftJoin(sellers, eq(orders.sellerId, sellers.id))
+      .leftJoin(users, eq(orders.driverId, users.id))
+      .where(
+        isReturns
+          ? // A refund cancels only an order never delivered, so dispatched is enough.
+            and(eq(orders.status, 'cancelled'), isNotNull(orders.dispatchedAt))
+          : PAID_AND_MOVING,
+      )
+      // Stable across pages: ties on the time break on the order code.
+      .orderBy(isReturns ? asc(orders.dispatchedAt) : asc(orders.paidAt), asc(orders.orderCode))
+      // One more than asked for says whether there is a next page, without a count.
+      .limit(input.limit + 1)
+      .offset(input.offset);
+
+    return {
+      items: rows
+        .slice(0, input.limit)
+        .map(({ collectorId, collectorName, collectorRole, ...row }) => ({
+          ...row,
+          totalPaise: Number(row.totalPaise),
+          collectedBy:
+            collectorId === null
+              ? null
+              : { id: collectorId, name: collectorName, role: collectorRole },
+        })),
+      hasMore: rows.length > input.limit,
+    };
   }
 
   async findUser(userId: string) {

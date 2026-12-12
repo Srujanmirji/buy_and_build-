@@ -3082,6 +3082,47 @@ export const zSellerApplicationReview = z.object({
     submittedAt: z.iso.datetime().nullable()
 });
 
+/**
+ * One order as the office sees it on the Deliveries page. No delivery code and nothing that identifies the customer.
+ */
+export const zAdminDelivery = z.object({
+    orderCode: z.string(),
+    status: z.enum([
+        'placed',
+        'confirmed',
+        'dispatched',
+        'delivered',
+        'cancelled'
+    ]),
+    paidAt: z.iso.datetime().nullable(),
+    sellerName: z.string().nullable(),
+    deliveryPincode: z.string(),
+    deliverySlot: z.string(),
+    totalPaise: z.int().register(z.globalRegistry, {
+        description: 'The order total, in paise.'
+    }),
+    dispatchedAt: z.iso.datetime().nullable(),
+    collectedBy: z.object({
+        id: z.uuid(),
+        name: z.string().nullable(),
+        role: z.enum([
+            'buyer',
+            'agent',
+            'admin',
+            'driver'
+        ])
+    }).nullable()
+}).register(z.globalRegistry, {
+    description: 'One order as the office sees it on the Deliveries page. No delivery code and nothing that identifies the customer.'
+});
+
+export const zAdminDeliveryPage = z.object({
+    items: z.array(zAdminDelivery),
+    hasMore: z.boolean().register(z.globalRegistry, {
+        description: 'Whether a next page exists.'
+    })
+});
+
 export const zAdminListing = z.object({
     id: z.uuid(),
     listingCode: z.string(),
@@ -6513,6 +6554,19 @@ export const zSearchAdminListingsQuery = z.object({
  * One page of matching listings.
  */
 export const zSearchAdminListingsResponse = zAdminListingPage;
+
+export const zListAdminDeliveriesQuery = z.object({
+    view: z.enum(['open', 'returns']).optional().default('open'),
+    limit: z.int().gte(1).lte(50).optional().default(25),
+    offset: z.int().gte(0).lte(10000).register(z.globalRegistry, {
+        description: 'Rows to skip, for the second page onwards.'
+    }).optional().default(0)
+});
+
+/**
+ * One page of orders.
+ */
+export const zListAdminDeliveriesResponse = zAdminDeliveryPage;
 
 export const zListAdminUsersQuery = z.object({
     q: z.string().optional(),

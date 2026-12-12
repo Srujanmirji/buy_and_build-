@@ -4661,6 +4661,46 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/admin/deliveries:
+    get:
+      tags:
+        - Admin
+      operationId: listAdminDeliveries
+      summary: Paid orders not yet delivered, or refunded while a driver had them
+      description: >-
+        The default view lists paid orders that are confirmed or dispatched,
+        oldest payment first. `view=returns` lists instead orders refunded in
+        full after collection: the goods are with a driver and go back to the
+        seller. Rows never carry the customer's delivery code, its attempts or
+        lock, or the customer's name, phone or address. Collecting and
+        delivering use the delivery routes, which admit admins.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: view
+          in: query
+          schema: { type: string, enum: [open, returns], default: open }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 25 }
+        - name: offset
+          in: query
+          description: Rows to skip, for the second page onwards.
+          schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }
+      responses:
+        '200':
+          description: One page of orders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDeliveryPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /v1/admin/users:
     get:
       operationId: listAdminUsers
@@ -10256,6 +10296,50 @@ components:
           type: string
           format: date-time
           nullable: true
+    AdminDeliveryPage:
+      type: object
+      additionalProperties: false
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminDelivery'
+        hasMore:
+          type: boolean
+          description: Whether a next page exists.
+    AdminDelivery:
+      type: object
+      additionalProperties: false
+      description: >-
+        One order as the office sees it on the Deliveries page. No delivery
+        code and nothing that identifies the customer.
+      required:
+        [orderCode, status, paidAt, sellerName, deliveryPincode, deliverySlot, totalPaise, dispatchedAt, collectedBy]
+      properties:
+        orderCode: { type: string }
+        status:
+          type: string
+          enum: [placed, confirmed, dispatched, delivered, cancelled]
+        paidAt: { type: string, format: date-time, nullable: true }
+        sellerName:
+          type: string
+          nullable: true
+          description: Where to collect. Null is the platform's own stock.
+        deliveryPincode: { type: string }
+        deliverySlot: { type: string }
+        totalPaise: { type: integer, description: 'The order total, in paise.' }
+        dispatchedAt: { type: string, format: date-time, nullable: true }
+        collectedBy:
+          type: object
+          nullable: true
+          additionalProperties: false
+          description: Who collected it from the seller; null while nobody has.
+          required: [id, name, role]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string, nullable: true }
+            role: { type: string, enum: [buyer, agent, admin, driver] }
     AdminListingPage:
       type: object
       additionalProperties: false
