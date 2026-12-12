@@ -100,6 +100,17 @@ export function setListingPaused(listingId: string, isPaused: boolean): Promise<
   });
 }
 
+/**
+ * Another 60 days in search, for an expired listing or a live one in its last
+ * week. Anything else is a 409 whose detail says why.
+ */
+export function renewListing(listingId: string): Promise<Listing> {
+  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/renew`, parsedWith(zListing), {
+    method: 'POST',
+    fallbackError: 'Could not renew this listing.',
+  });
+}
+
 /** Sold or rented (false), or back on the market (true). Its page stays up and says so. */
 export function setListingAvailability(listingId: string, isAvailable: boolean): Promise<Listing> {
   return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/availability`, parsedWith(zListing), {
