@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Listing, UpdateListingRequest } from '@buybuild/contracts/types';
+import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 
 type PropertyType = NonNullable<UpdateListingRequest['propertyType']>;
 import { Button } from '@buybuild/ui/Button';
@@ -9,7 +10,9 @@ import { ListingVideoManager } from './ListingVideoManager';
 import { LocationPin, type MapPoint } from './LocationPin';
 import { FurnishingItemsPicker } from './FurnishingItemsPicker';
 import { renewalDue } from '../lib/listing-status';
+import { ApiError } from '../api/problem';
 import {
+  fetchOwnListing,
   setListingAvailability,
   renewListing,
   setListingPaused,
@@ -89,6 +92,10 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{ title?: string; videoUrl?: string }>({});
+  /** The saved YouTube link ('' for none), read when editing opens; null until then. */
+  const [savedVideoUrl, setSavedVideoUrl] = useState<string | null>(null);
+  const [isVideoUrlUnread, setIsVideoUrlUnread] = useState(false);
   const noticeRef = useRef<HTMLParagraphElement>(null);
 
   // Renewing or marking sold from the prompt removes the button that was
@@ -117,7 +124,28 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
     pincode: listing.pincode ?? '',
     price: toRupees(isForSale ? listing.salePricePaise : listing.monthlyRentPaise),
     reraNumber: listing.reraNumber ?? '',
+    videoUrl: '',
   });
+
+  // The listing row carries no video link; the owner's own read does.
+  useEffect(() => {
+    if (!isEditing) return;
+    let isCurrent = true;
+    setIsVideoUrlUnread(false);
+    fetchOwnListing(listing.id)
+      .then((owned) => {
+        if (!isCurrent) return;
+        const saved = owned.listing.videoUrl ?? '';
+        setSavedVideoUrl(saved);
+        setForm((current) => ({ ...current, videoUrl: saved }));
+      })
+      .catch(() => {
+        if (isCurrent) setIsVideoUrlUnread(true);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [isEditing, listing.id]);
   // Asked of an under-construction sale only; older ones were listed before it was.
   const asksRera = isForSale && listing.possessionStatus === 'under_construction';
   const savedPoint: MapPoint | null =
@@ -130,8 +158,13 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
   const savedItems = (listing.furnishingItems ?? {}) as Record<string, number>;
   const [items, setItems] = useState<Record<string, number>>(savedItems);
 
-  const change = (field: keyof typeof form) => (value: string) =>
+  const change = (field: keyof typeof form) => (value: string) => {
     setForm((current) => ({ ...current, [field]: value }));
+    if (field === 'title' || field === 'videoUrl') setFieldErrors((current) => ({ ...current, [field]: undefined }));
+  };
+
+  /** The link as it would be stored: '' for none, null when it is not a YouTube link. */
+  const typedVideoUrl = form.videoUrl.trim() === '' ? '' : normaliseYouTubeUrl(form.videoUrl);
 
   /** Only what actually changed: an edit should not rewrite untouched fields. */
   function patchFrom(): UpdateListingRequest {
@@ -146,6 +179,10 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
     if (form.city !== listing.city) patch.city = form.city.trim();
     if (form.state !== listing.state) patch.state = form.state.trim();
     if (form.pincode !== (listing.pincode ?? '')) patch.pincode = form.pincode.trim();
+    // Sent only once the saved link is known, and only when it changed; null removes it.
+    if (savedVideoUrl !== null && typedVideoUrl !== null && typedVideoUrl !== savedVideoUrl) {
+      patch.videoUrl = typedVideoUrl || null;
+    }
     if (asksRera && form.reraNumber.trim() !== (listing.reraNumber ?? '')) {
       patch.reraNumber = form.reraNumber.trim();
     }
@@ -170,6 +207,15 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
+    const formElement = event.currentTarget;
+    // A refused field takes focus, so the reader hears why rather than staying on Save.
+    const focusInvalid = () =>
+      requestAnimationFrame(() => formElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+    if (typedVideoUrl === null) {
+      setFieldErrors({ videoUrl: 'Paste a YouTube link.' });
+      focusInvalid();
+      return;
+    }
     const patch = patchFrom();
 
     if (Object.keys(patch).length === 0) {
@@ -182,10 +228,17 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
     try {
       const saved = await updateListing(listing.id, patch);
       onChanged(saved);
+      if (patch.videoUrl !== undefined) setSavedVideoUrl(patch.videoUrl ?? '');
       setIsEditing(false);
       setNotice('Saved. Our team looks at edited listings again before they count as reviewed.');
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'Could not save your changes.');
+      // A refused title or link is said on its field; anything else above the form.
+      const code = cause instanceof ApiError ? cause.code : undefined;
+      const message = cause instanceof Error ? cause.message : 'Could not save your changes.';
+      if (code === 'TITLE_HAS_CONTACT_DETAILS') setFieldErrors({ title: message });
+      else if (code === 'VIDEO_URL_INVALID') setFieldErrors({ videoUrl: message });
+      else setError(message);
+      if (code === 'TITLE_HAS_CONTACT_DETAILS' || code === 'VIDEO_URL_INVALID') focusInvalid();
     } finally {
       setIsSaving(false);
     }
@@ -380,6 +433,7 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
             minLength={3}
             maxLength={200}
             required
+            error={fieldErrors.title}
           />
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -444,6 +498,22 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
               pattern="[1-9][0-9]{5}"
               helperText="Six digits"
             />
+            {savedVideoUrl !== null && (
+              <Input
+                label="YouTube link (optional)"
+                inputMode="url"
+                maxLength={2000}
+                value={form.videoUrl}
+                onChange={(event) => change('videoUrl')(event.target.value)}
+                helperText="A walkthrough on YouTube. Paste the link from Share."
+                error={fieldErrors.videoUrl}
+              />
+            )}
+            {isVideoUrlUnread && (
+              <p className="text-xs text-on-surface-variant">
+                The YouTube link could not be loaded. Close and edit again to change it.
+              </p>
+            )}
             {asksRera && (
               <Input
                 label="RERA registration number"

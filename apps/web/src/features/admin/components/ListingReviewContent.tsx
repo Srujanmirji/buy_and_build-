@@ -1,30 +1,56 @@
-import { useState } from 'react';
-import type { ModerationQueueItem } from '@buybuild/contracts/types';
+import { useId, useRef, useState, type FormEvent } from 'react';
+import type { ListingPhoto, ModerationQueueItem } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
+import { removeListingPhotoByAdmin } from '../../../shared/api/listings.api';
+import { PHOTO_TAG_LABELS } from '../../../shared/lib/photo-tags';
 import { photoAt } from '../../../shared/lib/photo-size';
 
 /** Longer than about three lines of the card; shorter text is shown whole. */
 const CLAMP_AFTER_CHARS = 280;
 
+/** What the API takes as the reason a photo was removed. */
+const REASON_MIN = 3;
+const REASON_MAX = 300;
+
 type Props = Pick<
   ModerationQueueItem,
-  'title' | 'listingCode' | 'description' | 'photos' | 'video' | 'voiceOver'
->;
+  'title' | 'listingCode' | 'description' | 'photos' | 'video' | 'voiceOver' | 'videoUrl'
+> & { listingId: string };
 
 /**
  * What the public sees, shown to the moderator before "Keep & pay". The
  * description is rendered as text: whatever a poster typed stays text here.
  */
 export function ListingReviewContent({
+  listingId,
   title,
   listingCode,
   description,
   photos,
   video,
   voiceOver,
+  videoUrl,
 }: Props) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
+  const [announcement, setAnnouncement] = useState('');
+  const statusRef = useRef<HTMLParagraphElement>(null);
   const isLong = description.length > CLAMP_AFTER_CHARS;
+
+  // Removed here leaves the strip at once. A removed cover passes to the next
+  // photo, as the server does.
+  const left = photos.filter((photo) => !removed.has(photo.id));
+  const coverGone = photos.some((photo) => photo.isCover && removed.has(photo.id));
+  const livePhotos = left
+    .filter((photo) => photo.kind === 'photo')
+    .map((photo, at) => (coverGone && at === 0 ? { ...photo, isCover: true } : photo));
+  const floorPlans = left.filter((photo) => photo.kind === 'floor_plan');
+  // Said aloud, and where focus lands when the strip has nothing left to focus.
+  const removedFrom = (noun: string) => (id: string, hasNeighbour: boolean) => {
+    setRemoved((was) => new Set(was).add(id));
+    setAnnouncement(`${noun} removed.`);
+    if (!hasNeighbour) requestAnimationFrame(() => statusRef.current?.focus());
+  };
 
   return (
     <div className="mt-4 space-y-3">
@@ -51,32 +77,32 @@ export function ListingReviewContent({
         <p className="text-sm text-slate-500 italic">No description given.</p>
       )}
 
-      {photos.length === 0 ? (
+      {livePhotos.length === 0 ? (
         <p className="text-xs font-semibold text-slate-500">No photos yet.</p>
       ) : (
-        <ul className="flex gap-2 overflow-x-auto pb-1" aria-label={`Photos of ${title}`}>
-          {photos.map((photo, at) => (
-            <li key={photo.id} className="shrink-0">
-              <a
-                href={photo.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
-              >
-                <img
-                  src={photoAt(photo.url, 480)}
-                  alt={`Photo ${at + 1} of ${photos.length}, ${title}${photo.isCover ? ' (cover)' : ''}`}
-                  loading="lazy"
-                  width={112}
-                  height={80}
-                  className="h-20 w-28 rounded-lg object-cover bg-slate-100"
-                />
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <MediaStrip
+          listingId={listingId}
+          title={title}
+          label={`Photos of ${title}`}
+          noun="Photo"
+          items={livePhotos}
+          onRemoved={removedFrom('Photo')}
+        />
       )}
+
+      {floorPlans.length > 0 && (
+        <MediaStrip
+          listingId={listingId}
+          title={title}
+          label={`Floor plans of ${title}`}
+          noun="Floor plan"
+          items={floorPlans}
+          onRemoved={removedFrom('Floor plan')}
+        />
+      )}
+      <p ref={statusRef} role="status" tabIndex={-1} className="text-xs font-semibold text-slate-600">
+        {announcement}
+      </p>
 
       {video && (
         <video
@@ -101,6 +127,18 @@ export function ListingReviewContent({
         </audio>
       )}
 
+      {videoUrl && (
+        <a
+          href={videoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center text-xs font-bold text-sky-800 underline underline-offset-2 hover:text-sky-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+        >
+          YouTube video
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      )}
+
       <a
         href={`/properties/${listingCode}`}
         target="_blank"
@@ -110,6 +148,152 @@ export function ListingReviewContent({
         Open public page
         <span className="sr-only"> (opens in a new tab)</span>
       </a>
+    </div>
+  );
+}
+
+/**
+ * One strip of photos or floor plans, each with a Remove that asks for the
+ * reason the owner will read. The form opens under the strip, for one item.
+ */
+function MediaStrip({
+  listingId,
+  title,
+  label,
+  noun,
+  items,
+  onRemoved,
+}: {
+  listingId: string;
+  title: string;
+  label: string;
+  noun: 'Photo' | 'Floor plan';
+  items: ListingPhoto[];
+  onRemoved: (id: string, hasNeighbour: boolean) => void;
+}) {
+  const baseId = useId();
+  const formId = `${baseId}-form`;
+  const reasonId = `${baseId}-reason`;
+  const hintId = `${baseId}-hint`;
+  const errorId = `${baseId}-error`;
+  const toggleId = (id: string) => `${baseId}-toggle-${id}`;
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState('');
+  const open = items.find((item) => item.id === openId);
+  const openAt = open ? items.indexOf(open) + 1 : 0;
+  const trimmed = reason.trim();
+
+  const close = (focusId: string | null = openId) => {
+    setOpenId(null);
+    setReason('');
+    setError('');
+    if (focusId) document.getElementById(toggleId(focusId))?.focus();
+  };
+
+  const confirm = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!open || trimmed.length < REASON_MIN) return;
+    setIsBusy(true);
+    setError('');
+    try {
+      await removeListingPhotoByAdmin(listingId, open.id, trimmed);
+      // Its button goes with it; the reader lands on the one beside it.
+      const beside = items[items.indexOf(open) + 1] ?? items[items.indexOf(open) - 1];
+      setOpenId(null);
+      setReason('');
+      onRemoved(open.id, Boolean(beside));
+      if (beside) requestAnimationFrame(() => document.getElementById(toggleId(beside.id))?.focus());
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not remove that photo.');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <ul className="flex gap-2 overflow-x-auto pb-1" aria-label={label}>
+        {items.map((item, at) => (
+          <li key={item.id} className="shrink-0 w-28 space-y-1">
+            <a
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+            >
+              <img
+                src={photoAt(item.url, 480)}
+                alt={`${noun} ${at + 1} of ${items.length}, ${title}${item.isCover ? ' (cover)' : ''}`}
+                loading="lazy"
+                width={112}
+                height={80}
+                className="h-20 w-28 rounded-lg object-cover bg-slate-100"
+              />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            {item.tag && <p className="text-xs font-semibold text-slate-600">{PHOTO_TAG_LABELS[item.tag]}</p>}
+            <button
+              type="button"
+              id={toggleId(item.id)}
+              aria-expanded={openId === item.id}
+              aria-controls={formId}
+              aria-label={`Remove ${noun.toLowerCase()} ${at + 1}`}
+              disabled={isBusy}
+              onClick={() => {
+                if (openId === item.id) return close();
+                setOpenId(item.id);
+                setReason('');
+                setError('');
+              }}
+              className="min-h-11 w-full rounded-lg border border-slate-300 text-xs font-bold text-rose-800 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+            >
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {open && (
+        <form id={formId} onSubmit={(event) => void confirm(event)} className="space-y-3 border-t border-slate-100 pt-3">
+          <label htmlFor={reasonId} className="block text-sm font-bold text-slate-800">
+            Reason the owner will see<span className="sr-only">{`, ${noun.toLowerCase()} ${openAt}`}</span>
+          </label>
+          <textarea
+            id={reasonId}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            minLength={REASON_MIN}
+            maxLength={REASON_MAX}
+            required
+            autoFocus
+            aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+            className="w-full min-h-20 rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          />
+          <p id={hintId} className="text-xs text-slate-600">
+            {REASON_MIN} to {REASON_MAX} characters. {noun} {openAt} leaves the listing at once.
+          </p>
+          {error && (
+            <p id={errorId} role="alert" className="text-sm font-bold text-rose-800">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="submit"
+              isLoading={isBusy}
+              disabled={trimmed.length < REASON_MIN}
+              className="font-black bg-rose-700 text-white hover:bg-rose-800"
+            >
+              Confirm removal
+            </Button>
+            <Button variant="ghost" disabled={isBusy} onClick={() => close()}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

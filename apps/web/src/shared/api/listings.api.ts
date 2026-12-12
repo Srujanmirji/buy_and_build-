@@ -19,7 +19,9 @@ import type {
   Listing,
   ListingDocument,
   ListingPhoto,
+  ListingPhotoTag,
   OwnListingPhoto,
+  UpdateListingPhotoRequest,
   ListingVerificationResult,
   SetListingAvailabilityRequest,
   SetListingPausedRequest,
@@ -381,14 +383,25 @@ async function requestList(path: string, fallback: string): Promise<ListingDocum
 /** The photo types the server takes, and how big one may be. */
 export const LISTING_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const LISTING_PHOTO_MAX_BYTES = 8 * 1024 * 1024;
+/** How many live photos and floor plans a listing holds; media an admin removed does not count. */
+export const MAX_PHOTOS = 30;
+export const MAX_FLOOR_PLANS = 10;
 
 /**
- * One photo, sent as the request body. The first photo a listing gets is its
- * cover; the server keeps one cover while there are photos.
+ * One photo or floor plan, sent as the request body. The first photo a listing
+ * gets is its cover; the server keeps one cover while there are photos.
  */
-export function uploadListingPhoto(listingId: string, file: File): Promise<ListingPhoto> {
+export function uploadListingPhoto(
+  listingId: string,
+  file: File,
+  options: { kind?: 'photo' | 'floor_plan'; tag?: ListingPhotoTag | null } = {},
+): Promise<ListingPhoto> {
+  const query = new URLSearchParams();
+  if (options.kind === 'floor_plan') query.set('kind', 'floor_plan');
+  if (options.tag) query.set('tag', options.tag);
+  const search = query.toString() ? `?${query.toString()}` : '';
   return request(
-    `/v1/listings/${encodeURIComponent(listingId)}/photos`,
+    `/v1/listings/${encodeURIComponent(listingId)}/photos${search}`,
     { body: file, headers: { 'Content-Type': file.type }, method: 'POST' },
     zListingPhoto,
     'Could not upload that photo.',
@@ -396,8 +409,8 @@ export function uploadListingPhoto(listingId: string, file: File): Promise<Listi
 }
 
 /**
- * The owner's live photos of one listing, cover first. The server also sends
- * floor plans and photos an admin removed; the editor does not show those yet.
+ * Everything the owner has on one listing: photos (cover first), floor plans,
+ * and media an admin removed (removedReason set).
  */
 export async function fetchListingPhotos(listingId: string): Promise<OwnListingPhoto[]> {
   const response = await fetch(`/v1/listings/${encodeURIComponent(listingId)}/photos`, { credentials: 'include' });
@@ -406,21 +419,55 @@ export async function fetchListingPhotos(listingId: string): Promise<OwnListingP
 
   const parsed = zOwnListingPhoto.array().safeParse(json);
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
-  return parsed.data.filter((photo) => photo.kind === 'photo' && photo.removedReason === null);
+  return parsed.data;
 }
 
-/** Makes this photo the cover; the old cover stays as an ordinary photo. */
-export async function setListingCover(listingId: string, photoId: string): Promise<void> {
+/** Changes one photo: makes it the cover, or sets or clears its tag. */
+export async function updateListingPhoto(
+  listingId: string,
+  photoId: string,
+  patch: UpdateListingPhotoRequest,
+  fallback = 'Could not save that photo.',
+): Promise<void> {
   const response = await fetch(
     `/v1/listings/${encodeURIComponent(listingId)}/photos/${encodeURIComponent(photoId)}`,
     {
       method: 'PATCH',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ isCover: true }),
+      body: JSON.stringify(patch),
     },
   );
-  if (!response.ok) throw await problemFrom(response, 'Could not make that the cover photo.');
+  if (!response.ok) throw await problemFrom(response, fallback);
+}
+
+/** Makes this photo the cover; the old cover stays as an ordinary photo. */
+export function setListingCover(listingId: string, photoId: string): Promise<void> {
+  return updateListingPhoto(listingId, photoId, { isCover: true }, 'Could not make that the cover photo.');
+}
+
+/** Sets what a photo shows, or clears it with null. */
+export function setListingPhotoTag(listingId: string, photoId: string, tag: ListingPhotoTag | null): Promise<void> {
+  return updateListingPhoto(listingId, photoId, { tag }, 'Could not save what this photo shows.');
+}
+
+/**
+ * An admin takes one photo or floor plan off a listing; the owner sees the
+ * reason. A 409 means it was already removed, which is the outcome wanted.
+ */
+export async function removeListingPhotoByAdmin(listingId: string, photoId: string, reason: string): Promise<void> {
+  const response = await fetch(
+    `/v1/listings/admin/${encodeURIComponent(listingId)}/photos/${encodeURIComponent(photoId)}/remove`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason }),
+    },
+  );
+  if (!response.ok && response.status !== 409) {
+    throw await problemFrom(response, 'Could not remove that photo.');
+  }
 }
 
 /** Removes a photo; if it was the cover, the next one takes its place. */

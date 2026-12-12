@@ -41,6 +41,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** The problem's stable code (VIDEO_URL_INVALID…), when the body was a problem document. */
+    readonly code?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -49,7 +51,12 @@ export class ApiError extends Error {
 
 /** The error to throw for a response that was not ok, once its body is read. */
 export function problemError(response: Response, json: unknown, fallback: string): ApiError {
-  return new ApiError(response.status, problemMessage(json, fallback));
+  const parsed = zProblem.safeParse(json);
+  return new ApiError(
+    response.status,
+    problemMessage(json, fallback),
+    parsed.success ? parsed.data.code : undefined,
+  );
 }
 
 /**

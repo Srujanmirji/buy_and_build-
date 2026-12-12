@@ -7,12 +7,15 @@ import {
   fetchMyListings,
   fetchOwnListing,
   publishListingDraft,
+  setListingCover,
   startListingDraft,
   updateListing,
   uploadListingPhoto,
   uploadListingVideo,
   type StreamedMedia,
 } from '../../../shared/api/listings.api';
+import { listingTextProblem } from '@buybuild/contracts/contact-details';
+import { ApiError } from '../../../shared/api/problem';
 import { draftKey, fromOwnedListing, startRequest, toDraftPatch } from '../post-draft';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
@@ -77,6 +80,14 @@ type Submission =
 /** A video that did not go up with the listing, kept to try again. */
 type FailedMedia = { media: StreamedMedia; file: File }[];
 
+/** Fields on the photos step the server refuses by code; its message goes on the field. */
+type RefusedField = 'title' | 'description' | 'videoUrl';
+const FIELD_FOR_CODE: Partial<Record<string, RefusedField>> = {
+  TITLE_HAS_CONTACT_DETAILS: 'title',
+  DESCRIPTION_HAS_CONTACT_DETAILS: 'description',
+  VIDEO_URL_INVALID: 'videoUrl',
+};
+
 /**
  * An owner posting their own property — the page every "Post Property"
  * button leads to.
@@ -87,6 +98,19 @@ type FailedMedia = { media: StreamedMedia; file: File }[];
  * the page after the first step, so the first thing asked is the property,
  * not the person.
  */
+const focusFirstError = () =>
+  requestAnimationFrame(() =>
+    document
+      .querySelector<HTMLElement>(
+        '[aria-invalid="true"] input, input[aria-invalid="true"], textarea[aria-invalid="true"]',
+      )
+      ?.focus(),
+  );
+
+/** One picked photo or floor plan, with what it shows. */
+const uploadPicked = (listingId: string, photo: PickedPhoto) =>
+  uploadListingPhoto(listingId, photo.file, { kind: photo.kind, tag: photo.tag });
+
 export function PostPropertyPage() {
   const session = useSession();
   const [params, setParams] = useSearchParams();
@@ -96,12 +120,23 @@ export function PostPropertyPage() {
   const [showErrors, setShowErrors] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [floorPlans, setFloorPlans] = useState<PickedPhoto[]>([]);
   const [video, setVideo] = useState<File | null>(null);
+  const [voiceOver, setVoiceOver] = useState<File | null>(null);
+  /** The server's refusal of a field, shown on it until the field is changed. */
+  const [serverErrors, setServerErrors] = useState<Partial<Record<RefusedField, string>>>({});
+  /**
+   * The title and description the server draft holds, as last sent or loaded.
+   * Left out of a save while unchanged, so a draft saved before contact
+   * details were refused does not block every step; publishing still checks.
+   */
+  const sentText = useRef<{ title?: string; description?: string }>({});
   const [photoProblem, setPhotoProblem] = useState('');
   const [submission, setSubmission] = useState<Submission>({ state: 'editing' });
   /** A draft saved to this account on another visit or device, offered before starting again. */
   const [elsewhere, setElsewhere] = useState<Listing | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const isFocusingRefused = useRef(false);
   const requestedDraft = params.get('draft');
 
   const requested = params.get('step');
@@ -111,10 +146,13 @@ export function PostPropertyPage() {
     ? (requested as PostStep)
     : 'basics';
   const stepIndex = steps.indexOf(step);
-  const errors = showErrors ? stepErrors(step, draft) : {};
+  const errors = { ...serverErrors, ...(showErrors ? stepErrors(step, draft) : {}) };
 
   const update = useCallback((patch: Partial<OwnerListingDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
+    setServerErrors((current) =>
+      Object.fromEntries(Object.entries(current).filter(([field]) => !(field in patch))),
+    );
   }, []);
 
   // Restored after the page has rendered: the server has no saved draft, and
@@ -137,7 +175,10 @@ export function PostPropertyPage() {
     fetchOwnListing(id)
       .then((owned) => {
         if (!isCurrent()) return;
-        if (owned.status === 'draft') setDraft(fromOwnedListing(owned));
+        if (owned.status === 'draft') {
+          sentText.current = { title: owned.listing.title, description: owned.listing.description ?? '' };
+          setDraft(fromOwnedListing(owned));
+        }
         // Posted already, here or elsewhere: this browser stops saving to it.
         else setDraft((current) => ({ ...current, serverId: '', serverKey: '' }));
       })
@@ -188,8 +229,8 @@ export function PostPropertyPage() {
   // Previews hold memory until released, so let them go when the page closes.
   const photosRef = useRef(photos);
   useEffect(() => {
-    photosRef.current = photos;
-  }, [photos]);
+    photosRef.current = [...photos, ...floorPlans];
+  }, [photos, floorPlans]);
   useEffect(() => () => photosRef.current.forEach((photo) => URL.revokeObjectURL(photo.url)), []);
 
   const goTo = (next: PostStep) => {
@@ -199,12 +240,24 @@ export function PostPropertyPage() {
     requestAnimationFrame(() => heading.current?.focus());
   };
 
-  const focusFirstError = () =>
-    requestAnimationFrame(() =>
-      document
-        .querySelector<HTMLElement>('[aria-invalid="true"] input, input[aria-invalid="true"]')
-        ?.focus(),
-    );
+  /** A failed save or post: the page says why, and a refused field gets the message too. */
+  const refused = (cause: unknown, fallback: string) => {
+    setSubmission({ state: 'failed', message: cause instanceof Error ? cause.message : fallback });
+    const field = cause instanceof ApiError && cause.code ? FIELD_FOR_CODE[cause.code] : undefined;
+    if (!field) return;
+    setServerErrors({ [field]: cause instanceof Error ? cause.message : fallback });
+    // Not goTo: that focuses the step heading, and here the refused field should have focus.
+    if (step !== 'photos') setParams({ step: 'photos' });
+    setShowErrors(true);
+    isFocusingRefused.current = true;
+  };
+
+  // Once the photos step shows the refused field, focus it.
+  useEffect(() => {
+    if (!isFocusingRefused.current || step !== 'photos') return;
+    isFocusingRefused.current = false;
+    focusFirstError();
+  }, [serverErrors, step]);
 
   /**
    * Saves what is said so far to the server draft, starting one first if
@@ -219,17 +272,27 @@ export function PostPropertyPage() {
       if (!id || draft.serverKey !== draftKey(draft)) {
         if (id) await deleteListing(id).catch(() => undefined);
         id = (await startListingDraft(startRequest(draft))).id;
+        sentText.current = {};
         const serverKey = draftKey(draft);
         setDraft((current) => ({ ...current, serverId: id, serverKey }));
       }
-      await updateListing(id, toDraftPatch(draft));
+      const patch = toDraftPatch(draft);
+      const sent = sentText.current;
+      if (patch.title !== undefined && patch.title === sent.title) delete patch.title;
+      // Unchanged is left out; emptied is sent as empty, so an old description can be cleared.
+      const description = draft.description.trim();
+      if (description === (sent.description ?? '')) delete patch.description;
+      else patch.description = description;
+      // Text the server would refuse waits for the photos step, which asks for it to be fixed;
+      // otherwise an old draft (or one restarted after a purpose change) is refused on basics.
+      if (patch.title && listingTextProblem('title', patch.title)) delete patch.title;
+      if (patch.description && listingTextProblem('description', patch.description)) delete patch.description;
+      await updateListing(id, patch);
+      sentText.current = { title: patch.title ?? sent.title, description: patch.description ?? sent.description };
       setSubmission({ state: 'editing' });
       return id;
     } catch (cause) {
-      setSubmission({
-        state: 'failed',
-        message: cause instanceof Error ? cause.message : 'Could not save your answers. Try again.',
-      });
+      refused(cause, 'Could not save your answers. Try again.');
       return null;
     }
   };
@@ -257,14 +320,15 @@ export function PostPropertyPage() {
 
   const upload = async (listing: Listing, queue: PickedPhoto[]) => {
     const failed: PickedPhoto[] = [];
-    for (const [index, photo] of queue.entries()) {
+    for (const photo of queue) {
+      const same = queue.filter((other) => other.kind === photo.kind);
       setSubmission({
         state: 'sending',
-        message: `Uploading photo ${index + 1} of ${queue.length}…`,
+        message: `Uploading ${photo.kind === 'floor_plan' ? 'floor plan' : 'photo'} ${same.indexOf(photo) + 1} of ${same.length}…`,
       });
       // One at a time: the first to arrive becomes the cover, so the order
-      // the owner chose is the order the server keeps.
-      await uploadListingPhoto(listing.id, photo.file).catch(() => failed.push(photo));
+      // the owner chose is the order the server keeps. Floor plans go last.
+      await uploadPicked(listing.id, photo).catch(() => failed.push(photo));
     }
     return failed;
   };
@@ -272,7 +336,7 @@ export function PostPropertyPage() {
   const uploadMedia = async (listing: Listing, queue: FailedMedia) => {
     const failed: FailedMedia = [];
     for (const item of queue) {
-      setSubmission({ state: 'sending', message: 'Uploading the video…' });
+      setSubmission({ state: 'sending', message: `Uploading the ${item.media}…` });
       await uploadListingVideo(listing.id, item.file, () => undefined, item.media).catch(() => failed.push(item));
     }
     return failed;
@@ -284,18 +348,16 @@ export function PostPropertyPage() {
     try {
       listing = await publishListingDraft(id);
     } catch (cause) {
-      setSubmission({
-        state: 'failed',
-        message: cause instanceof Error ? cause.message : 'Could not post your listing. Try again.',
-      });
+      refused(cause, 'Could not post your listing. Try again.');
       return;
     }
 
     // Live from here on: nothing below may send it a second time.
     clearDraft();
-    const failed = await upload(listing, photos);
+    const failed = await upload(listing, [...photos, ...floorPlans]);
     const media: FailedMedia = [
       ...(video ? [{ media: 'video' as const, file: video }] : []),
+      ...(voiceOver ? [{ media: 'voice-over' as const, file: voiceOver }] : []),
     ];
     const failedMedia = await uploadMedia(listing, media);
     setSubmission({ state: 'done', listing, failed, failedMedia, isRetrying: false });
@@ -307,7 +369,12 @@ export function PostPropertyPage() {
     setSubmission({ ...submission, isRetrying: true });
     const stillFailed: PickedPhoto[] = [];
     for (const photo of failed) {
-      await uploadListingPhoto(listing.id, photo.file).catch(() => stillFailed.push(photo));
+      await uploadPicked(listing.id, photo)
+        // The owner's cover failed first time, so another photo became the cover: put theirs back.
+        .then((uploaded) =>
+          photo === photos[0] ? setListingCover(listing.id, uploaded.id).catch(() => undefined) : undefined,
+        )
+        .catch(() => stillFailed.push(photo));
     }
     const stillFailedMedia: FailedMedia = [];
     for (const item of failedMedia) {
@@ -323,7 +390,7 @@ export function PostPropertyPage() {
       <div className="property-container property-post">
         <PostDone
           listing={submission.listing}
-          uploadedPhotos={photos.length - submission.failed.length}
+          uploadedPhotos={photos.length - submission.failed.filter((item) => item.kind === 'photo').length}
           failed={submission.failed}
           failedMedia={submission.failedMedia.map((item) => item.media)}
           isRetrying={submission.isRetrying}
@@ -430,10 +497,14 @@ export function PostPropertyPage() {
               update={update}
               photos={photos}
               onPhotosChange={setPhotos}
+              floorPlans={floorPlans}
+              onFloorPlansChange={setFloorPlans}
               photoProblem={photoProblem}
               onPhotoProblem={setPhotoProblem}
               video={video}
               onVideo={setVideo}
+              voiceOver={voiceOver}
+              onVoiceOver={setVoiceOver}
             />
           ) : null}
           {step === 'amenities' ? (

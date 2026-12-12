@@ -109,6 +109,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
 
   const sections: Array<{ id: string; label: string; isShown: boolean }> = [
     { id: 'details', label: 'Overview', isShown: true },
+    { id: 'floor-plans', label: 'Floor plans', isShown: Boolean(listing.floorPlans?.length) },
     { id: 'furnishing', label: 'Furnishing', isShown: furnishing !== null },
     { id: 'amenities', label: 'Amenities', isShown: amenities.length > 0 },
     { id: 'rules', label: 'House rules', isShown: badges.length + terms.length > 0 },
@@ -200,8 +201,30 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
             </dl>
             <div className="property-detail-actions">
               <CompareButton listingCode={listing.listingCode} title={listing.title} />
+              {/* A link, not an embed: YouTube stays out of the page's CSP. */}
+              {listing.videoUrl && (
+                <a className="property-outline-button" href={listing.videoUrl} target="_blank" rel="noopener noreferrer">
+                  Video walkthrough
+                  <span className="sr-only"> (opens YouTube in a new tab)</span>
+                </a>
+              )}
             </div>
           </DetailSection>
+
+          {listing.floorPlans?.length ? (
+            <DetailSection id="floor-plans" icon="grid" title="Floor plans">
+              <ul className="project-plans">
+                {listing.floorPlans.map((plan, index) => (
+                  <li key={plan.id}>
+                    <a href={plan.url} target="_blank" rel="noopener noreferrer">
+                      <img src={plan.url} alt={`${listing.title}, floor plan ${index + 1}`} loading="lazy" />
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </DetailSection>
+          ) : null}
 
           {furnishing && (
             <DetailSection id="furnishing" icon="box" title="Furnishing details">

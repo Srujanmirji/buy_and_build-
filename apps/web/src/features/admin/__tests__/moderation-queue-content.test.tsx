@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ModerationQueueItem } from '@buybuild/contracts/types';
 import { ListingModerationQueue } from '../components/ListingModerationQueue';
@@ -13,6 +13,7 @@ import { ApiError } from '../../../shared/api/problem';
 vi.mock('../../../shared/api/listings.api', () => ({
   fetchModerationQueue: vi.fn(),
   moderateListing: vi.fn(),
+  removeListingPhotoByAdmin: vi.fn(),
   fetchListingDocumentsForReview: vi.fn().mockResolvedValue([]),
   uploadListingDocument: vi.fn(),
   setListingVerification: vi.fn(),
@@ -142,5 +143,93 @@ describe('What a moderator sees before keeping a listing', () => {
 
     expect(await screen.findByText(/no longer waiting for review/i)).toBeInTheDocument();
     expect(screen.queryByText('3 BHK near Gokul Road')).not.toBeInTheDocument();
+  });
+
+  it('labels floor plans apart from photos, says what a photo shows, and links the YouTube video', async () => {
+    const card = await renderQueue({
+      ...ITEM,
+      photos: [
+        { ...ITEM.photos[0]!, tag: 'bedroom' },
+        ITEM.photos[1]!,
+        { id: 'plan-1', url: '/v1/listings/photos/plan-1', isCover: false, kind: 'floor_plan', tag: null },
+      ],
+      videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    });
+
+    expect(within(card).getAllByRole('img').map((image) => image.getAttribute('alt'))).toEqual([
+      'Photo 1 of 2, 3 BHK near Gokul Road (cover)',
+      'Photo 2 of 2, 3 BHK near Gokul Road',
+      'Floor plan 1 of 1, 3 BHK near Gokul Road',
+    ]);
+    expect(within(card).getByText('Bedroom')).toBeInTheDocument();
+    const youTube = within(card).getByRole('link', { name: /YouTube video/ });
+    expect(youTube).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    expect(youTube).toHaveAttribute('target', '_blank');
+    expect(youTube).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('removes the cover with a reason the owner will see, and the next photo becomes the cover', async () => {
+    const user = userEvent.setup();
+    const { removeListingPhotoByAdmin } = await import('../../../shared/api/listings.api');
+    vi.mocked(removeListingPhotoByAdmin).mockResolvedValue();
+    const card = await renderQueue();
+
+    const toggle = within(card).getByRole('button', { name: 'Remove photo 1' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const reason = within(card).getByLabelText(/Reason the owner will see/);
+    expect(reason).toHaveAttribute('maxLength', '300');
+    const confirm = within(card).getByRole('button', { name: 'Confirm removal' });
+
+    await user.type(reason, 'ab');
+    expect(confirm).toBeDisabled();
+    await user.type(reason, 'c phone number on the wall');
+    await user.click(confirm);
+
+    expect(removeListingPhotoByAdmin).toHaveBeenCalledWith('listing-1', PHOTO_ID, 'abc phone number on the wall');
+    expect(within(card).getAllByRole('img').map((image) => image.getAttribute('alt'))).toEqual([
+      'Photo 1 of 1, 3 BHK near Gokul Road (cover)',
+    ]);
+    expect(within(card).queryByLabelText(/Reason the owner will see/)).not.toBeInTheDocument();
+  });
+
+  it('keeps the photo and says why when removing fails; Cancel puts focus back', async () => {
+    const user = userEvent.setup();
+    const { removeListingPhotoByAdmin } = await import('../../../shared/api/listings.api');
+    vi.mocked(removeListingPhotoByAdmin).mockRejectedValue(new Error('Could not remove that photo.'));
+    const card = await renderQueue();
+
+    const toggle = within(card).getByRole('button', { name: 'Remove photo 2' });
+    await user.click(toggle);
+    await user.type(within(card).getByLabelText(/Reason the owner will see/), 'Blurry');
+    await user.click(within(card).getByRole('button', { name: 'Confirm removal' }));
+
+    expect(await within(card).findByRole('alert')).toHaveTextContent('Could not remove that photo.');
+    expect(within(card).getAllByRole('img')).toHaveLength(2);
+    await user.click(within(card).getByRole('button', { name: 'Cancel' }));
+    expect(toggle).toHaveFocus();
+  });
+
+  it('says a removal happened, and takes focus there when the strip had nothing else', async () => {
+    const user = userEvent.setup();
+    const { removeListingPhotoByAdmin } = await import('../../../shared/api/listings.api');
+    vi.mocked(removeListingPhotoByAdmin).mockResolvedValue();
+    const card = await renderQueue({
+      ...ITEM,
+      photos: [
+        ...ITEM.photos,
+        { id: 'plan-1', url: '/v1/listings/photos/plan-1', isCover: false, kind: 'floor_plan', tag: null },
+      ],
+    });
+
+    await user.click(within(card).getByRole('button', { name: 'Remove floor plan 1' }));
+    await user.type(within(card).getByLabelText(/Reason the owner will see/), 'Not a floor plan');
+    await user.click(within(card).getByRole('button', { name: 'Confirm removal' }));
+
+    const status = await within(card).findByText('Floor plan removed.');
+    expect(status).toHaveAttribute('role', 'status');
+    await waitFor(() => expect(status).toHaveFocus());
+    expect(within(card).queryByRole('button', { name: 'Remove floor plan 1' })).not.toBeInTheDocument();
   });
 });

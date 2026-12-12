@@ -1,7 +1,7 @@
-/** What the API accepts for a listing photo: these types, up to 8MB, 20 a listing. */
+/** What the API accepts for a listing photo: these types, up to 8MB, 30 a listing. */
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
-export const MAX_PHOTOS = 20;
+export const MAX_PHOTOS = 30;
 
 export interface PickedPhoto {
   uri: string;

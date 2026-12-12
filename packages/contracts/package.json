@@ -9,6 +9,7 @@
     "./schemas": "./generated/zod.gen.ts",
     "./service-taxonomy": "./service-taxonomy.ts",
     "./contact-details": "./contact-details.ts",
+    "./youtube": "./youtube.ts",
     "./expert-roles": "./expert-roles.ts"
   },
   "scripts": {

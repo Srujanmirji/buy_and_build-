@@ -1,5 +1,5 @@
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../../shared/components/MarketplaceIcon';
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
 
 /**
  * The two controls the post-property form is built from.
@@ -44,6 +44,40 @@ export function TextField({ id, label, value, onChange, prefix, hint, error, opt
           {hint}
         </p>
       ) : null}
+      {error ? (
+        <p id={`${id}-error`} className="property-post-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+interface TextAreaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange'> {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+  optional?: boolean;
+}
+
+/** Longer text, with its message tied to it the way TextField's is. */
+export function TextArea({ id, label, value, onChange, error, optional, ...textarea }: TextAreaProps) {
+  return (
+    <div className="property-post-field">
+      <label htmlFor={id}>
+        {label}
+        {optional ? <span className="property-post-optional"> (optional)</span> : null}
+      </label>
+      <textarea
+        {...textarea}
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+      />
       {error ? (
         <p id={`${id}-error`} className="property-post-error">
           {error}

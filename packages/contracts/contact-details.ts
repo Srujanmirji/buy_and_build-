@@ -65,6 +65,18 @@ export function scrubContactDetails(text: string): string {
 
 const REMOVED = '[contact details removed]';
 
+/**
+ * Why a listing's title or description is refused, or null when it is fine.
+ * Buyers reach a poster through Buy N Build, so a phone number, email or link
+ * is refused; a platform code like PROP-2026-000001 passes. The post form and
+ * the API both ask this, so they agree and the wording lives once.
+ */
+export function listingTextProblem(field: 'title' | 'description', text: string): string | null {
+  return scrubContactDetails(text) === text
+    ? null
+    : `Remove phone numbers, emails and links from the ${field}; buyers reach you through Buy N Build.`;
+}
+
 /** What the form and the API say when they refuse it. */
 export const CONTACT_DETAILS_MESSAGE =
   'Leave out phone numbers, emails and links — customers reach you through BuyNBuild.';

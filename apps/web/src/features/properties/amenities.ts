@@ -1,5 +1,6 @@
 import type { PublicListing } from '@buybuild/contracts/types';
 import type { MarketplaceIconName } from '../../shared/components/MarketplaceIcon';
+import { propertyKind, type PropertyKind } from '../../shared/lib/property-kind';
 import type { OwnerListingDraft } from './post-property';
 
 type PropertyType = PublicListing['propertyType'];
@@ -12,42 +13,7 @@ type PropertyType = PublicListing['propertyType'];
  * stored as these keys (a free list, so a new one needs no migration) and
  * shown with these labels wherever a listing is read.
  */
-export type PropertyKind =
-  | 'home'
-  | 'house'
-  | 'farmhouse'
-  | 'office'
-  | 'shop'
-  | 'warehouse'
-  | 'hospitality'
-  | 'plot'
-  | 'agricultural'
-  | 'pg';
-
-const KIND_OF: Record<PropertyType, PropertyKind> = {
-  apartment: 'home',
-  builder_floor: 'home',
-  serviced_apartment: 'home',
-  other_residential: 'home',
-  villa: 'house',
-  independent_house: 'house',
-  duplex: 'home',
-  penthouse: 'home',
-  farmhouse: 'farmhouse',
-  commercial_office: 'office',
-  other_commercial: 'office',
-  commercial_shop: 'shop',
-  warehouse: 'warehouse',
-  industrial: 'warehouse',
-  hospitality: 'hospitality',
-  plot: 'plot',
-  agricultural: 'agricultural',
-  pg: 'pg',
-};
-
-export function propertyKind(type: PropertyType | ''): PropertyKind | null {
-  return type === '' ? null : KIND_OF[type];
-}
+export { propertyKind, type PropertyKind };
 
 /** Every amenity key, its words, and its icon on the listing page. */
 export const AMENITIES: Readonly<Record<string, { label: string; icon: MarketplaceIconName }>> = {

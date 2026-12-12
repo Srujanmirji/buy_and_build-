@@ -281,6 +281,7 @@ export function MyListingCard({
         <ListingPhotoManager
           listingId={listing.id}
           title={listing.title}
+          propertyType={listing.propertyType}
           onChanged={onPhotosChanged}
         />
       )}
