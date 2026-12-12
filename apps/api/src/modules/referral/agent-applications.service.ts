@@ -10,6 +10,7 @@ import {
   newAgentCode,
   type AgentApplicationsRepository,
   type AgentDecision,
+  type AgentRera,
   type NewAgentApplication,
 } from './agent-applications.repository.js';
 
@@ -26,6 +27,8 @@ type Repository = Pick<
   | 'saveDocument'
   | 'saveDraft'
   | 'setDesignation'
+  | 'setRera'
+  | 'setReraVerified'
   | 'submit'
 >;
 
@@ -50,6 +53,8 @@ const AGENT_TYPES = new Set<string>([
 export const AGENT_DOCUMENT_KINDS = new Map([
   ['pan', 'PAN card'],
   ['address_proof', 'Address proof'],
+  // Optional supporting evidence: verifying means staff found the number on the state register.
+  ['rera_certificate', 'RERA certificate'],
 ]);
 
 /** Needed before anybody can check the PAN number against it. */
@@ -71,7 +76,50 @@ function approvedAgent(row: ApprovedRow) {
     ...row,
     reviewedAt: row.reviewedAt?.toISOString() ?? null,
     bnbVerifiedAt: row.bnbVerifiedAt?.toISOString() ?? null,
+    reraVerifiedAt: row.reraVerifiedAt?.toISOString() ?? null,
   };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** As the state registers print them, e.g. PRM/KA/RERA/1251/310/AG/241205/004. The table checks the same. */
+const RERA_NUMBER_PATTERN = /^[A-Z0-9/-]{1,60}$/;
+const MAX_RERA_STATE = 60;
+
+/**
+ * The agent's RERA registration from a request: undefined when the request
+ * leaves it out (nothing changes), null when it clears it (an empty number).
+ * Optional for agents until C18 says otherwise.
+ */
+function reraInput(raw: unknown): AgentRera {
+  if (raw === undefined) return undefined;
+  if (raw === null) return null;
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new BadRequestError('INVALID_RERA', 'Send your RERA registration number and its state.');
+  }
+  const { number, state } = raw as Record<string, unknown>;
+  // Only an empty number clears it: a missing one is a broken request, not a wish to remove it.
+  if (typeof number !== 'string') throw invalidReraNumber();
+  const value = number.trim().toUpperCase();
+  if (value === '') return null;
+  if (!RERA_NUMBER_PATTERN.test(value)) throw invalidReraNumber();
+
+  const place = typeof state === 'string' ? state.trim() : '';
+  if (place === '') {
+    throw new BadRequestError('RERA_STATE_REQUIRED', 'Choose the state whose RERA register lists your number.');
+  }
+  // Control characters too: Postgres cannot store NUL, and no state name has a tab.
+  if (place.length > MAX_RERA_STATE || /[\u0000-\u001f\u007f]/.test(place)) {
+    throw new BadRequestError('INVALID_RERA_STATE', `Enter the state in up to ${MAX_RERA_STATE} characters.`);
+  }
+  return { number: value, state: place };
+}
+
+function invalidReraNumber() {
+  return new BadRequestError(
+    'INVALID_RERA_NUMBER',
+    'Enter your RERA registration number as on the certificate: letters, digits, / and - only, up to 60 characters.',
+  );
 }
 
 const LOCKED_STATUSES = new Set(['submitted', 'identity_review', 'professional_review', 'approved']);
@@ -131,6 +179,9 @@ function toStatus(row: {
   primaryCity: string | null;
   submittedAt: Date | null;
   reviewerFeedback: string | null;
+  reraNumber: string | null;
+  reraState: string | null;
+  reraVerifiedAt: Date | null;
 }) {
   return {
     referenceNumber: row.referenceNumber,
@@ -139,6 +190,9 @@ function toStatus(row: {
     primaryCity: row.primaryCity,
     submittedAt: row.submittedAt?.toISOString() ?? null,
     reviewerFeedback: row.reviewerFeedback,
+    reraNumber: row.reraNumber,
+    reraState: row.reraState,
+    reraVerifiedAt: row.reraVerifiedAt?.toISOString() ?? null,
   };
 }
 
@@ -184,6 +238,7 @@ export class AgentApplicationsService {
    */
   async startDraft(body: unknown, userId: string) {
     const agentType = toAgentType(asRecord(body).agentType);
+    const rera = reraInput(asRecord(body).rera);
     const existing = await this.repository.findForUser(userId);
     if (existing !== null) AgentApplicationsService.assertEditable(existing.status);
 
@@ -191,6 +246,7 @@ export class AgentApplicationsService {
       userId,
       agentType,
       referenceNumber: existing?.referenceNumber ?? newAgentReference(),
+      rera,
     });
     return toStatus(row);
   }
@@ -208,6 +264,7 @@ export class AgentApplicationsService {
 
     const existing = await this.ownApplication(userId);
     AgentApplicationsService.assertEditable(existing.status);
+    const rera = reraInput(source.rera);
 
     const fullName = text(details.fullName, 120);
     if (fullName === null) {
@@ -256,7 +313,65 @@ export class AgentApplicationsService {
       submittedAt: new Date(),
     };
 
-    return toStatus(await this.repository.submit(application));
+    return toStatus(await this.repository.submit({ ...application, rera }));
+  }
+
+  /**
+   * An approved agent adds or changes their RERA registration. Before
+   * approval it goes with the draft or the submission instead, which are
+   * locked once approved.
+   */
+  async setMyRera(body: unknown, userId: string) {
+    const rera = reraInput(asRecord(body));
+
+    await this.ownApplication(userId);
+    // The status is checked in the update itself, so it is the status at that moment.
+    const row = await this.repository.setRera(userId, rera);
+    if (row === null) {
+      throw new ConflictError('NOT_APPROVED', 'Add your RERA number to your application; this is for approved agents.');
+    }
+    return toStatus(row);
+  }
+
+  /**
+   * Staff found the number on the state RERA register, or take that back.
+   * Verifying names the number they checked, so one the agent changed while
+   * they looked is refused rather than verified unseen.
+   */
+  async setReraVerified(input: { id: string; isVerified: unknown; reraNumber: unknown; adminUserId: string }) {
+    if (typeof input.isVerified !== 'boolean') {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'isVerified must be true or false.');
+    }
+    const checked = typeof input.reraNumber === 'string' ? input.reraNumber.trim().toUpperCase() : '';
+    if (input.isVerified && checked === '') {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'Say which RERA number you checked on the register.');
+    }
+    const existing = UUID.test(input.id) ? await this.repository.findById(input.id) : null;
+    if (existing === null) throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');
+
+    const row = await this.repository.setReraVerified({
+      id: input.id,
+      isVerified: input.isVerified,
+      checkedNumber: input.isVerified ? checked : null,
+      adminUserId: input.adminUserId,
+    });
+    if (row === null) {
+      if (existing.reraNumber === null) {
+        throw new ConflictError('RERA_NUMBER_MISSING', 'This agent has not given a RERA number to check.');
+      }
+      throw new ConflictError(
+        'RERA_NUMBER_CHANGED',
+        'The agent changed their RERA number since you opened it. Reload and check the new one.',
+      );
+    }
+    return {
+      referenceNumber: row.referenceNumber,
+      rera: {
+        reraNumber: row.reraNumber,
+        reraState: row.reraState,
+        reraVerifiedAt: row.reraVerifiedAt?.toISOString() ?? null,
+      },
+    };
   }
 
   async myDocuments(userId: string) {
@@ -344,7 +459,11 @@ export class AgentApplicationsService {
 
   async listForReview() {
     const rows = await this.repository.listForReview();
-    return rows.map((row) => ({ ...row, submittedAt: row.submittedAt?.toISOString() ?? null }));
+    return rows.map((row) => ({
+      ...row,
+      submittedAt: row.submittedAt?.toISOString() ?? null,
+      reraVerifiedAt: row.reraVerifiedAt?.toISOString() ?? null,
+    }));
   }
 
   async documentsForReview(applicationId: string) {

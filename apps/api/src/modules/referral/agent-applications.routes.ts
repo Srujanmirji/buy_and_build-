@@ -38,6 +38,11 @@ export function createAgentApplicationsRouter(
     response.status(201).json(await service.submit(request.body, user.id));
   });
 
+  router.put('/rera', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    response.status(200).json(await service.setMyRera(request.body, user.id));
+  });
+
   router.get('/documents', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
     response.status(200).json(await service.myDocuments(user.id));
@@ -114,6 +119,28 @@ export function createAgentApplicationsRouter(
     });
 
     response.status(200).json(agent);
+  });
+
+  router.post('/admin/:id/rera-verified', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const body = (request.body ?? {}) as Record<string, unknown>;
+
+    const { referenceNumber, rera } = await service.setReraVerified({
+      id: request.params.id,
+      isVerified: body.isVerified,
+      reraNumber: body.reraNumber,
+      adminUserId: admin.id,
+    });
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: `agent_application.rera_${body.isVerified === true ? 'verified' : 'unverified'}`,
+      subjectType: 'agent_application',
+      subjectId: referenceNumber,
+      detail: { reraNumber: rera.reraNumber, reraState: rera.reraState },
+    });
+
+    response.status(200).json(rera);
   });
 
   router.get('/admin/:id/documents', async (request, response) => {

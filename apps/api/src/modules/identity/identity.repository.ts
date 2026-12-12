@@ -493,7 +493,16 @@ export class IdentityRepository {
         .where(eq(sellerApplications.userId, userId));
       await tx
         .update(agentApplications)
-        .set({ aadhaarLast4: null, panNumber: null, wizardData: {} })
+        .set({
+          aadhaarLast4: null,
+          panNumber: null,
+          // An agent's RERA registration is theirs, not the agency's: it names them.
+          reraNumber: null,
+          reraState: null,
+          reraVerifiedAt: null,
+          reraVerifiedBy: null,
+          wizardData: {},
+        })
         .where(eq(agentApplications.userId, userId));
       await tx.update(sellers).set({ status: 'suspended' }).where(eq(sellers.userId, userId));
 

@@ -3404,6 +3404,8 @@ paths:
               properties:
                 agentType:
                   $ref: '#/components/schemas/AgentApplicationType'
+                rera:
+                  $ref: '#/components/schemas/AgentReraInput'
       responses:
         '200':
           description: The application
@@ -3454,6 +3456,40 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /v1/agent-applications/rera:
+    put:
+      operationId: setMyAgentRera
+      summary: An approved agent adds or changes their RERA registration
+      description: >-
+        Approved agents only: until then the number goes with the draft or
+        the submission. A different number is no longer verified until staff
+        check it again; the same number keeps its verification.
+      tags: [agent]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentReraInput'
+      responses:
+        '200':
+          description: The application
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentApplicationStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The application is not approved
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/agent-applications/documents:
     get:
       operationId: listMyAgentApplicationDocuments
@@ -3484,7 +3520,7 @@ paths:
           description: No Aadhaar card image; the number's last four digits are all that is kept.
           schema:
             type: string
-            enum: [pan, address_proof]
+            enum: [pan, address_proof, rera_certificate]
         - name: name
           in: query
           required: false
@@ -3614,6 +3650,49 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/agent-applications/admin/{id}/rera-verified:
+    post:
+      operationId: verifyAgentRera
+      summary: Record that staff checked the agent's RERA number on the state register
+      description: >-
+        Staff only, recorded in the audit log. Verifying names the number staff
+        checked, so a number the agent changed meanwhile is refused (409
+        RERA_NUMBER_CHANGED) rather than verified unseen. Unverifying clears
+        who verified it and when. Refused when the application has no RERA
+        number.
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyAgentReraRequest'
+      responses:
+        '200':
+          description: The application's RERA registration after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentRera'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The application has no RERA number, or not the one staff checked
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/agent-applications/admin/{id}/documents:
     get:
       operationId: listAgentApplicationDocumentsForReview
@@ -9265,6 +9344,48 @@ components:
           nullable: true
           description: When staff granted the designation; null when not designated.
         bnbVerifiedReason: { type: string, nullable: true }
+        reraNumber: { type: string, nullable: true }
+        reraState: { type: string, nullable: true }
+        reraVerifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            When staff found the number on the state RERA register; null when
+            not checked. The three RERA fields are always sent, but optional
+            here so a client released first still reads an older API.
+
+    AgentRera:
+      type: object
+      additionalProperties: false
+      required: [reraNumber, reraState, reraVerifiedAt]
+      properties:
+        reraNumber: { type: string, nullable: true }
+        reraState: { type: string, nullable: true }
+        reraVerifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When staff found the number on the state RERA register; null when not checked.
+
+    VerifyAgentReraRequest:
+      type: object
+      required: [isVerified]
+      properties:
+        isVerified: { type: boolean }
+        reraNumber:
+          type: string
+          maxLength: 60
+          description: The number staff found on the state register. Required to verify.
+    AgentReraInput:
+      type: object
+      required: [number, state]
+      description: >-
+        The agent's RERA registration, optional. An empty number clears it.
+        Stored upper-cased; letters, digits, / and - only.
+      properties:
+        number: { type: string, maxLength: 60 }
+        state: { type: string, maxLength: 60, description: The state whose RERA register lists the number. }
 
     SetAgentDesignationRequest:
       type: object
@@ -10128,7 +10249,7 @@ components:
           format: uuid
         kind:
           type: string
-          enum: [aadhaar, pan, address_proof, gst_certificate, business_proof, bank_proof]
+          enum: [aadhaar, pan, address_proof, gst_certificate, business_proof, bank_proof, rera_certificate]
         contentType:
           type: string
           example: application/pdf
@@ -10171,12 +10292,24 @@ components:
         reviewerFeedback:
           type: string
           nullable: true
+        reraNumber: { type: string, nullable: true }
+        reraState: { type: string, nullable: true }
+        reraVerifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            When staff found the number on the state RERA register; null when
+            not checked. The three RERA fields are always sent, but optional
+            here so a client released first still reads an older API.
     SubmitAgentApplicationRequest:
       type: object
       required: [details, identity, declarations]
       properties:
         agentType:
           $ref: '#/components/schemas/AgentApplicationType'
+        rera:
+          $ref: '#/components/schemas/AgentReraInput'
         details:
           type: object
           required: [fullName, primaryCity]
@@ -10255,6 +10388,16 @@ components:
           type: string
           format: date-time
           nullable: true
+        reraNumber: { type: string, nullable: true }
+        reraState: { type: string, nullable: true }
+        reraVerifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            When staff found the number on the state RERA register; null when
+            not checked. The three RERA fields are always sent, but optional
+            here so a client released first still reads an older API.
     AgentApplicationDecision:
       type: object
       required: [id, referenceNumber, status, reviewerFeedback, agentCode]

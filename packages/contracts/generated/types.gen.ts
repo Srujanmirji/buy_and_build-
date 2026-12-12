@@ -1748,6 +1748,40 @@ export type ApprovedAgent = {
      */
     bnbVerifiedAt: string | null;
     bnbVerifiedReason: string | null;
+    reraNumber?: string | null;
+    reraState?: string | null;
+    /**
+     * When staff found the number on the state RERA register; null when not checked. The three RERA fields are always sent, but optional here so a client released first still reads an older API.
+     */
+    reraVerifiedAt?: string | null;
+};
+
+export type AgentRera = {
+    reraNumber: string | null;
+    reraState: string | null;
+    /**
+     * When staff found the number on the state RERA register; null when not checked.
+     */
+    reraVerifiedAt: string | null;
+};
+
+export type VerifyAgentReraRequest = {
+    isVerified: boolean;
+    /**
+     * The number staff found on the state register. Required to verify.
+     */
+    reraNumber?: string;
+};
+
+/**
+ * The agent's RERA registration, optional. An empty number clears it. Stored upper-cased; letters, digits, / and - only.
+ */
+export type AgentReraInput = {
+    number: string;
+    /**
+     * The state whose RERA register lists the number.
+     */
+    state: string;
 };
 
 export type SetAgentDesignationRequest = {
@@ -2366,7 +2400,7 @@ export type SupportTicket = {
  */
 export type ApplicationDocument = {
     id: string;
-    kind: 'aadhaar' | 'pan' | 'address_proof' | 'gst_certificate' | 'business_proof' | 'bank_proof';
+    kind: 'aadhaar' | 'pan' | 'address_proof' | 'gst_certificate' | 'business_proof' | 'bank_proof' | 'rera_certificate';
     contentType: string;
     sizeBytes: number;
     /**
@@ -2385,10 +2419,17 @@ export type AgentApplicationStatus = {
     primaryCity: string | null;
     submittedAt: string | null;
     reviewerFeedback: string | null;
+    reraNumber?: string | null;
+    reraState?: string | null;
+    /**
+     * When staff found the number on the state RERA register; null when not checked. The three RERA fields are always sent, but optional here so a client released first still reads an older API.
+     */
+    reraVerifiedAt?: string | null;
 };
 
 export type SubmitAgentApplicationRequest = {
     agentType?: AgentApplicationType;
+    rera?: AgentReraInput;
     details: {
         fullName: string;
         displayName?: string;
@@ -2421,6 +2462,12 @@ export type AgentApplicationReview = {
     applicantName: string | null;
     applicantPhone: string;
     submittedAt: string | null;
+    reraNumber?: string | null;
+    reraState?: string | null;
+    /**
+     * When staff found the number on the state RERA register; null when not checked. The three RERA fields are always sent, but optional here so a client released first still reads an older API.
+     */
+    reraVerifiedAt?: string | null;
 };
 
 export type AgentApplicationDecision = {
@@ -7930,6 +7977,7 @@ export type GetMyAgentApplicationResponse = GetMyAgentApplicationResponses[keyof
 export type StartAgentApplicationData = {
     body: {
         agentType: AgentApplicationType;
+        rera?: AgentReraInput;
     };
     path?: never;
     query?: never;
@@ -7999,6 +8047,43 @@ export type SubmitAgentApplicationResponses = {
 
 export type SubmitAgentApplicationResponse = SubmitAgentApplicationResponses[keyof SubmitAgentApplicationResponses];
 
+export type SetMyAgentReraData = {
+    body: AgentReraInput;
+    path?: never;
+    query?: never;
+    url: '/v1/agent-applications/rera';
+};
+
+export type SetMyAgentReraErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The application is not approved
+     */
+    409: Problem;
+};
+
+export type SetMyAgentReraError = SetMyAgentReraErrors[keyof SetMyAgentReraErrors];
+
+export type SetMyAgentReraResponses = {
+    /**
+     * The application
+     */
+    200: AgentApplicationStatus;
+};
+
+export type SetMyAgentReraResponse = SetMyAgentReraResponses[keyof SetMyAgentReraResponses];
+
 export type ListMyAgentApplicationDocumentsData = {
     body?: never;
     path?: never;
@@ -8037,7 +8122,7 @@ export type UploadAgentApplicationDocumentData = {
         /**
          * No Aadhaar card image; the number's last four digits are all that is kept.
          */
-        kind: 'pan' | 'address_proof';
+        kind: 'pan' | 'address_proof' | 'rera_certificate';
     };
     query?: {
         /**
@@ -8205,6 +8290,49 @@ export type SetAgentDesignationResponses = {
 };
 
 export type SetAgentDesignationResponse = SetAgentDesignationResponses[keyof SetAgentDesignationResponses];
+
+export type VerifyAgentReraData = {
+    body: VerifyAgentReraRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/agent-applications/admin/{id}/rera-verified';
+};
+
+export type VerifyAgentReraErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The application has no RERA number, or not the one staff checked
+     */
+    409: Problem;
+};
+
+export type VerifyAgentReraError = VerifyAgentReraErrors[keyof VerifyAgentReraErrors];
+
+export type VerifyAgentReraResponses = {
+    /**
+     * The application's RERA registration after the change
+     */
+    200: AgentRera;
+};
+
+export type VerifyAgentReraResponse = VerifyAgentReraResponses[keyof VerifyAgentReraResponses];
 
 export type ListAgentApplicationDocumentsForReviewData = {
     body?: never;
