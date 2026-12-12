@@ -171,6 +171,13 @@ export function houseRuleBadges(listing: PublicListing): RuleBadge[] {
 }
 
 const months = (n: number) => (n === 1 ? '1 month' : `${n} months`);
+const days = (n: number) => (n === 1 ? '1 day' : `${n} days`);
+/** A PG's lock-in is in days; older listings and other rentals use months. */
+function lockIn(listing: PublicListing): string | null {
+  if (listing.pgLockInDays != null) return listing.pgLockInDays === 0 ? 'None' : days(listing.pgLockInDays);
+  if (listing.lockInMonths == null) return null;
+  return listing.lockInMonths === 0 ? 'None' : months(listing.lockInMonths);
+}
 const allowed = (answer: boolean | null | undefined) => (answer == null ? null : answer ? 'Allowed' : 'Not allowed');
 
 /**
@@ -194,8 +201,8 @@ export function houseRules(listing: PublicListing): ListingFact[] {
           ? 'Included in rent'
           : 'Extra',
     ],
-    ['Lock-in', listing.lockInMonths == null ? null : listing.lockInMonths === 0 ? 'None' : months(listing.lockInMonths)],
-    ['Notice period', listing.noticeMonths == null ? null : months(listing.noticeMonths)],
+    ['Lock-in', lockIn(listing)],
+    ['Notice period', listing.pgNoticeDays != null ? days(listing.pgNoticeDays) : listing.noticeMonths == null ? null : months(listing.noticeMonths)],
   ];
   return candidates
     .filter((candidate): candidate is [string, string] => candidate[1] !== null)
