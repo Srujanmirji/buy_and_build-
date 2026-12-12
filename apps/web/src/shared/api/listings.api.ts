@@ -228,6 +228,16 @@ export function setListingPaused(listingId: string, body: SetListingPausedReques
   );
 }
 
+/** Another 60 days in search: an expired listing back live, or a live one kept live. */
+export function renewListing(listingId: string): Promise<Listing> {
+  return request(
+    `/v1/listings/${encodeURIComponent(listingId)}/renew`,
+    { method: 'POST' },
+    zListing,
+    'Could not renew this listing.',
+  );
+}
+
 /** The poster deletes their own listing permanently: details, photos, video and documents. */
 export async function deleteListing(listingId: string): Promise<void> {
   const response = await fetch(`/v1/listings/${encodeURIComponent(listingId)}`, {
