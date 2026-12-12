@@ -4,6 +4,7 @@ import {
   zOwnedListing,
   zListingDocument,
   zListingPhoto,
+  zOwnListingPhoto,
   zListingVideo,
   zListingVoiceOver,
   zVideoUpload,
@@ -18,6 +19,7 @@ import type {
   Listing,
   ListingDocument,
   ListingPhoto,
+  OwnListingPhoto,
   ListingVerificationResult,
   SetListingAvailabilityRequest,
   SetListingPausedRequest,
@@ -393,15 +395,18 @@ export function uploadListingPhoto(listingId: string, file: File): Promise<Listi
   );
 }
 
-/** The owner's photos of one listing, cover first. */
-export async function fetchListingPhotos(listingId: string): Promise<ListingPhoto[]> {
+/**
+ * The owner's live photos of one listing, cover first. The server also sends
+ * floor plans and photos an admin removed; the editor does not show those yet.
+ */
+export async function fetchListingPhotos(listingId: string): Promise<OwnListingPhoto[]> {
   const response = await fetch(`/v1/listings/${encodeURIComponent(listingId)}/photos`, { credentials: 'include' });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, 'Could not load the photos.');
 
-  const parsed = zListingPhoto.array().safeParse(json);
+  const parsed = zOwnListingPhoto.array().safeParse(json);
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
-  return parsed.data;
+  return parsed.data.filter((photo) => photo.kind === 'photo' && photo.removedReason === null);
 }
 
 /** Makes this photo the cover; the old cover stays as an ordinary photo. */

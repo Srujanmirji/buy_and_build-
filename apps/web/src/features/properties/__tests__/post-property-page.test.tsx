@@ -58,7 +58,7 @@ describe('posting a property', () => {
     vi.spyOn(listingsApi, 'fetchOwnListing').mockRejectedValue(new Error('No such listing'));
     vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([]);
     vi.spyOn(listingsApi, 'deleteListing').mockResolvedValue();
-    vi.spyOn(listingsApi, 'uploadListingPhoto').mockResolvedValue({ id: 'p', url: '/p', isCover: true });
+    vi.spyOn(listingsApi, 'uploadListingPhoto').mockResolvedValue({ id: 'p', url: '/p', isCover: true, kind: 'photo' as const, tag: null });
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -129,7 +129,7 @@ describe('posting a property', () => {
     const order: string[] = [];
     vi.mocked(listingsApi.uploadListingPhoto).mockImplementation(async (_id, file) => {
       order.push(file.name);
-      return { id: file.name, url: '/p', isCover: order.length === 1 };
+      return { id: file.name, url: '/p', isCover: order.length === 1, kind: 'photo' as const, tag: null };
     });
     renderAt('photos');
 

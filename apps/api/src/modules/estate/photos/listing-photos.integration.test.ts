@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { mkdtemp, readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -14,7 +15,9 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { StorageService } from '../../../platform/storage/storage.service.js';
 import { EstateRepository } from '../listings/listings.repository.js';
 import { EstateService } from '../listings/listings.service.js';
-import { ListingPhotosService, MAX_PHOTOS } from './listing-photos.service.js';
+import { NotificationsRepository } from '../../notifications/notifications.repository.js';
+import { NotificationsService } from '../../notifications/notifications.service.js';
+import { ListingPhotosService, MAX_FLOOR_PLANS, MAX_PHOTOS } from './listing-photos.service.js';
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
 
 /**
@@ -112,7 +115,7 @@ test("someone else's listing is not found, for every photo action", async () => 
   const notFound = { code: 'LISTING_NOT_FOUND' };
   await assert.rejects(photos.list(listing.id, stranger), notFound);
   await assert.rejects(photos.add(listing.id, stranger, phonePhoto(), 'image/jpeg'), notFound);
-  await assert.rejects(photos.makeCover(listing.id, mine.id, stranger), notFound);
+  await assert.rejects(photos.update(listing.id, mine.id, stranger, { isCover: true }), notFound);
   await assert.rejects(photos.remove(listing.id, mine.id, stranger), notFound);
 });
 
@@ -147,7 +150,7 @@ test('choosing a cover moves it; removing the cover hands it to the next photo',
   const second = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
   const third = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
 
-  const afterChoice = await photos.makeCover(listing.id, third.id, owner);
+  const afterChoice = await photos.update(listing.id, third.id, owner, { isCover: true });
   assert.deepEqual(
     afterChoice.map((photo) => [photo.id, photo.isCover]),
     [[third.id, true], [first.id, false], [second.id, false]],
@@ -178,7 +181,7 @@ test("a photo from another listing cannot be made this listing's cover", async (
   });
   const elsewhere = await photos.add(other.id, owner, phonePhoto(), 'image/jpeg');
 
-  await assert.rejects(photos.makeCover(listing.id, elsewhere.id, owner), { code: 'PHOTO_NOT_FOUND' });
+  await assert.rejects(photos.update(listing.id, elsewhere.id, owner, { isCover: true }), { code: 'PHOTO_NOT_FOUND' });
   await assert.rejects(photos.remove(listing.id, elsewhere.id, owner), { code: 'PHOTO_NOT_FOUND' });
 });
 
@@ -233,7 +236,7 @@ test('the public listing page carries every photo, cover first', async () => {
   const { photos, repository, listing, owner } = await setup();
   const first = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
   const second = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
-  await photos.makeCover(listing.id, second.id, owner);
+  await photos.update(listing.id, second.id, owner, { isCover: true });
 
   const page = await new EstateService(repository).findPublic(listing.listingCode);
 
@@ -341,8 +344,177 @@ test('choosing a cover or removing a photo shows nothing new, so review stands',
   const second = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
   await approve(pg, listing.id);
 
-  await photos.makeCover(listing.id, second.id, owner);
+  await photos.update(listing.id, second.id, owner, { isCover: true });
   await photos.remove(listing.id, first.id, owner);
 
   assert.notEqual(await reviewedAt(pg, listing.id), null);
+});
+
+// ── PR 5b: floor plans, tags and admin removal ──────────────────────────────
+
+/** An EstateService that writes real notifications and keeps the audit entries it is given. */
+function moderation(repository: EstateRepository) {
+  const audited: unknown[] = [];
+  const service = new EstateService(
+    repository,
+    { record: async (entry: unknown) => void audited.push(entry) } as never,
+    new NotificationsService(new NotificationsRepository()),
+  );
+  return { service, audited };
+}
+
+test('a floor plan is never the cover, takes no tag, and has a cap of its own', async () => {
+  const { photos, listing, owner } = await setup();
+
+  const plan = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg', { kind: 'floor_plan', tag: null });
+  const photo = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg', { kind: 'photo', tag: 'kitchen' });
+
+  assert.equal(plan.isCover, false);
+  assert.equal(plan.kind, 'floor_plan');
+  assert.equal(photo.isCover, true, 'the first photo is the cover even after a floor plan');
+  assert.equal(photo.tag, 'kitchen');
+
+  await assert.rejects(photos.update(listing.id, plan.id, owner, { isCover: true }), { code: 'FLOOR_PLAN_NOT_COVER' });
+  await assert.rejects(photos.update(listing.id, plan.id, owner, { tag: 'bedroom' }), { code: 'TAG_NOT_ALLOWED' });
+  await assert.rejects(
+    photos.add(listing.id, owner, phonePhoto(), 'image/jpeg', { kind: 'floor_plan', tag: 'bedroom' }),
+    { code: 'TAG_NOT_ALLOWED' },
+  );
+
+  for (let index = 1; index < MAX_FLOOR_PLANS; index += 1) {
+    await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg', { kind: 'floor_plan', tag: null });
+  }
+  await assert.rejects(
+    photos.add(listing.id, owner, phonePhoto(), 'image/jpeg', { kind: 'floor_plan', tag: null }),
+    { code: 'TOO_MANY_PHOTOS', message: `A listing can have ${MAX_FLOOR_PLANS} floor plans. Remove one to add another.` },
+  );
+  // Floor plans do not use up photo room.
+  await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
+
+  const listed = await photos.list(listing.id, owner);
+  assert.deepEqual(
+    listed.map((item) => item.kind),
+    ['photo', 'photo', ...Array.from({ length: MAX_FLOOR_PLANS }, () => 'floor_plan')],
+    'photos first, then floor plans',
+  );
+});
+
+test('a photo is tagged, retagged and untagged; the cap is 30 photos', async () => {
+  const { photos, listing, owner } = await setup();
+  assert.equal(MAX_PHOTOS, 30);
+  const photo = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
+
+  assert.equal((await photos.update(listing.id, photo.id, owner, { tag: 'balcony' }))[0]?.tag, 'balcony');
+  assert.equal((await photos.update(listing.id, photo.id, owner, { tag: null }))[0]?.tag, null);
+});
+
+test('an admin removes a photo: hidden from the public, shown to its owner with the reason', async () => {
+  const { photos, repository, listing, owner, stranger, admin, pg } = await setup();
+  const { service, audited } = moderation(repository);
+  const cover = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg', { kind: 'photo', tag: 'exterior' });
+  const second = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
+  const third = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
+  const plan = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg', { kind: 'floor_plan', tag: null });
+
+  await service.removePhoto(listing.id, cover.id, { reason: '  Shows the neighbour’s house  ' }, admin);
+
+  // The owner sees it, removed, with the reason; the oldest live photo is the cover now.
+  const own = await photos.list(listing.id, owner);
+  const removed = own.find((item) => item.id === cover.id);
+  assert.equal(removed?.removedReason, 'Shows the neighbour’s house');
+  assert.equal(removed?.isCover, false);
+  assert.equal(own.find((item) => item.id === second.id)?.isCover, true);
+  assert.equal(own.filter((item) => item.isCover).length, 1);
+
+  // The public page, search cover and moderation queue never carry it.
+  const page = await service.findPublic(listing.listingCode);
+  assert.deepEqual(page.photos?.map((item) => item.id), [second.id, third.id]);
+  assert.deepEqual(page.floorPlans?.map((item) => item.id), [plan.id]);
+  assert.equal(page.coverImageUrl, second.url);
+  assert.equal('removedReason' in (page.photos?.[0] ?? {}), false);
+  const search = await service.search({});
+  assert.equal(search.items.find((item) => item.id === listing.id)?.coverImageUrl, second.url);
+  const queued = (await service.moderationQueue()).find((item) => item.id === listing.id);
+  assert.deepEqual(queued?.photos.map((item) => [item.id, item.kind]), [
+    [second.id, 'photo'],
+    [third.id, 'photo'],
+    [plan.id, 'floor_plan'],
+  ]);
+
+  // Its bytes go to the owner and admins only.
+  await assert.rejects(photos.file(cover.id, null), { code: 'PHOTO_NOT_FOUND' });
+  await assert.rejects(photos.file(cover.id, { id: stranger, role: 'user' }), { code: 'PHOTO_NOT_FOUND' });
+  await photos.file(cover.id, { id: owner, role: 'user' });
+  await photos.file(cover.id, { id: admin, role: 'admin' });
+
+  // The owner was told, and the removal is in the audit log.
+  const notices = await pg.query<{ kind: string; title: string; body: string; link: string }>(
+    `select kind, title, body, link from notifications.notifications where user_id = $1`,
+    [owner],
+  );
+  assert.deepEqual(notices.rows, [
+    {
+      kind: 'listing_photo_removed',
+      title: 'A photo was removed',
+      body: `We removed a photo from ${listing.listingCode}: "Shows the neighbour’s house"`,
+      link: '/sell/listed',
+    },
+  ]);
+  assert.equal((audited[0] as { action: string }).action, 'listing.photo_removed_by_admin');
+
+  // Twice is a conflict; a removed photo cannot be revived, only deleted.
+  await assert.rejects(service.removePhoto(listing.id, cover.id, { reason: 'Again' }, admin), {
+    code: 'PHOTO_ALREADY_REMOVED',
+  });
+  await assert.rejects(photos.update(listing.id, cover.id, owner, { isCover: true }), { code: 'PHOTO_REMOVED' });
+  await assert.rejects(photos.update(listing.id, cover.id, owner, { tag: 'view' }), { code: 'PHOTO_REMOVED' });
+  await photos.remove(listing.id, cover.id, owner);
+  assert.equal((await photos.list(listing.id, owner)).some((item) => item.id === cover.id), false);
+});
+
+test('a listing whose only live image is a floor plan does not count as having photos', async () => {
+  const { photos, repository, listing, owner, admin } = await setup();
+  const { service } = moderation(repository);
+  const photo = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
+  await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg', { kind: 'floor_plan', tag: null });
+  const withPhotos = async () =>
+    (await service.search({ hasPhotos: true })).items.some((item) => item.id === listing.id);
+  assert.equal(await withPhotos(), true);
+
+  await service.removePhoto(listing.id, photo.id, { reason: 'Blurred' }, admin);
+
+  assert.equal(await withPhotos(), false);
+  const found = (await service.search({})).items.find((item) => item.id === listing.id);
+  assert.equal(found?.coverImageUrl ?? null, null);
+});
+
+test('a removed photo does not count toward the cap', async () => {
+  const { photos, repository, listing, owner, admin } = await setup();
+  const { service } = moderation(repository);
+  const added = [];
+  for (let index = 0; index < MAX_PHOTOS; index += 1) {
+    added.push(await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg'));
+  }
+  await service.removePhoto(listing.id, added[3]!.id, { reason: 'Blurred' }, admin);
+
+  await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
+  await assert.rejects(photos.add(listing.id, owner, phonePhoto(), 'image/jpeg'), { code: 'TOO_MANY_PHOTOS' });
+});
+
+test('removal needs a real reason and a photo on that listing', async () => {
+  const { photos, repository, listing, owner, admin } = await setup();
+  const { service } = moderation(repository);
+  const photo = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
+
+  await assert.rejects(service.removePhoto(listing.id, photo.id, { reason: '   x  ' }, admin), {
+    code: 'FEEDBACK_REQUIRED',
+  });
+  await assert.rejects(service.removePhoto(listing.id, randomUUID(), { reason: 'Blurred' }, admin), {
+    code: 'PHOTO_NOT_FOUND',
+  });
+  // Removing the last photo leaves no cover rather than a removed one.
+  await service.removePhoto(listing.id, photo.id, { reason: 'Blurred' }, admin);
+  const page = await service.findPublic(listing.listingCode);
+  assert.equal(page.coverImageUrl, null);
+  assert.deepEqual(page.photos, []);
 });

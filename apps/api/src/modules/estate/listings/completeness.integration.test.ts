@@ -76,6 +76,12 @@ test('a filled-in listing reports what it has, and counts only photos', async ()
       );
     }
   }
+  // One an admin removed does not count either.
+  await pg.query(
+    `insert into estate.listing_media (listing_id, kind, url, sort_order, removed_at, removed_reason)
+     values ($1, 'photo', '/removed', 9, now(), 'Blurred')`,
+    [listing.id],
+  );
 
   const [mine] = await estate.listMine(owner);
 

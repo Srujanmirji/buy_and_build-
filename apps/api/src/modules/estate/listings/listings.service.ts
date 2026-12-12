@@ -1,6 +1,6 @@
 import type { NotificationsService } from '../../notifications/notifications.service.js';
 import { listingExpired, listingExpiring } from '../../notifications/listing-expiry-messages.js';
-import { listingReviewed, listingTakenDown } from '../../notifications/review-messages.js';
+import { listingPhotoRemoved, listingReviewed, listingTakenDown } from '../../notifications/review-messages.js';
 import type {
   Listing,
   ListingSearchResult,
@@ -12,6 +12,7 @@ import type {
   ModerationQueueItem,
   ModerationResult,
   OwnedListing as OwnListing,
+  RemoveListingPhotoRequest,
   SetListingAvailabilityRequest,
   SetListingPausedRequest,
   StartListingDraftRequest,
@@ -30,10 +31,13 @@ import {
   EXPIRY_NOTICE_DAYS,
   LISTING_EXPIRY_DAYS,
   type EstateRepository,
+  type ImageKind,
   type ListingDetails,
   type ListingStatus,
+  type PhotoTag,
   type TenantKind,
 } from './listings.repository.js';
+import { assertNoContactDetails, youTubeUrlOrThrow } from './listing-text-rules.js';
 
 type Repository = Pick<
   EstateRepository,
@@ -54,6 +58,7 @@ type Repository = Pick<
   | 'updateOwned'
   | 'listAwaitingReview'
   | 'listMediaFor'
+  | 'removePhotoByAdmin'
   | 'listPhotos'
   | 'setModerationResult'
   | 'takeDown'
@@ -143,6 +148,7 @@ export function toPublicListing(row: PublicRow): PublicListing {
     listingCode: row.listingCode,
     title: row.title,
     description: row.description,
+    videoUrl: row.videoUrl,
     purpose: row.purpose,
     propertyType: row.propertyType,
     localityPublic: row.localityPublic,
@@ -629,9 +635,16 @@ export class EstateService {
   }
 
   async submit(input: SubmitListingRequest, userId: string): Promise<Listing> {
+    assertNoContactDetails(input);
     const bedRent = pgRent(input);
     const reraNumber = normaliseRera(input.reraNumber);
-    const listing = { ...input, reraNumber, ...(bedRent === undefined ? {} : { monthlyRentPaise: bedRent }) };
+    const videoUrl = input.videoUrl === undefined ? undefined : youTubeUrlOrThrow(input.videoUrl);
+    const listing = {
+      ...input,
+      reraNumber,
+      videoUrl,
+      ...(bedRent === undefined ? {} : { monthlyRentPaise: bedRent }),
+    };
     assertCoherent(listing);
     assertRera(listing);
     assertKindDetails(listing, listing);
@@ -676,6 +689,8 @@ export class EstateService {
     if (missing.length > 0) {
       throw new BadRequestError('DRAFT_INCOMPLETE', `Still to fill in: ${missing.join(', ')}`);
     }
+    // Text saved before the rule existed is checked here too, as submit checks it.
+    assertNoContactDetails({ title: draft.title, description: draft.description });
     pgRent(draft);
     const shape = mergedShape(draft, {});
     assertCoherent(shape);
@@ -738,14 +753,16 @@ export class EstateService {
   async findPublic(listingCode: string): Promise<PublicListing> {
     const row = await this.repository.findPublishedByCode(listingCode);
     if (!row) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
-    const [photos, video, voiceOver] = await Promise.all([
+    const [photos, floorPlans, video, voiceOver] = await Promise.all([
       this.repository.listPhotos(row.id),
+      this.repository.listPhotos(row.id, 'floor_plan'),
       this.repository.findVideo(row.id),
       this.repository.findVideo(row.id, 'voice_over'),
     ]);
     return {
       ...toPublicListing(row),
       photos,
+      floorPlans,
       // Only a finished MP4 or WebM; anything else is left out rather than mislabelled.
       video:
         video && (video.contentType === 'video/mp4' || video.contentType === 'video/webm')
@@ -770,6 +787,9 @@ export class EstateService {
     patch: UpdateListingRequest,
   ): Promise<Listing> {
     const current = await this.mine(listingId, userId);
+    // Only what this edit sends: text already stored is not re-judged.
+    assertNoContactDetails(patch);
+    if (typeof patch.videoUrl === 'string') patch = { ...patch, videoUrl: youTubeUrlOrThrow(patch.videoUrl) };
     assertWholePoint(patch.latitude, patch.longitude);
     const bedRent = pgRent({
       purpose: current.purpose,
@@ -955,9 +975,18 @@ export class EstateService {
       return {
         ...toListing(row),
         description: row.description,
-        photos: own
-          .filter((item) => item.kind === 'photo')
-          .map(({ id, url, isCover }) => ({ id, url, isCover })),
+        videoUrl: row.videoUrl,
+        // Live photos, then live floor plans, each with its id, so a moderator can remove one.
+        photos: [
+          ...own.filter((item) => item.kind === 'photo'),
+          ...own.filter((item) => item.kind === 'floor_plan'),
+        ].map(({ id, url, isCover, kind, tag }) => ({
+          id,
+          url,
+          isCover,
+          kind: kind as ImageKind,
+          tag: tag as PhotoTag | null,
+        })),
         // Only a finished MP4 or WebM, as on the public page.
         video:
           video && (video.contentType === 'video/mp4' || video.contentType === 'video/webm')
@@ -1027,6 +1056,45 @@ export class EstateService {
     });
 
     return toListing(result.listing);
+  }
+
+  /**
+   * Takes one photo or floor plan off a listing, whatever its status. Photos
+   * go live at once (no "hidden until approved"); this is the check after.
+   * The poster still sees it, marked removed with the reason, and is told.
+   */
+  async removePhoto(
+    listingId: string,
+    photoId: string,
+    body: RemoveListingPhotoRequest,
+    adminUserId: string,
+  ): Promise<void> {
+    const reason = body.reason.trim();
+    if (reason.length < 3 || reason.length > 300) {
+      throw new BadRequestError('FEEDBACK_REQUIRED', 'Give the poster a reason of 3 to 300 characters.');
+    }
+
+    const notifications = this.notifications;
+    const result = await this.repository.removePhotoByAdmin(
+      listingId,
+      photoId,
+      adminUserId,
+      reason,
+      notifications &&
+        (async (tx, listing) => {
+          await notifications.record(tx, listingPhotoRemoved({ ...listing, reason }));
+        }),
+    );
+    if (result === 'missing') throw new NotFoundError('PHOTO_NOT_FOUND', 'No such photo on this listing.');
+    if (result === 'already') throw new ConflictError('PHOTO_ALREADY_REMOVED', 'This photo was already removed.');
+
+    await this.audit?.record({
+      action: 'listing.photo_removed_by_admin',
+      actorUserId: adminUserId,
+      detail: { listingCode: result.listingCode, photoId, kind: result.kind, reason },
+      subjectType: 'listing',
+      subjectId: result.listingCode,
+    });
   }
 
   /**

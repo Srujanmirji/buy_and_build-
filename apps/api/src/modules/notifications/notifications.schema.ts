@@ -34,6 +34,7 @@ export const NOTIFICATION_KINDS = [
   'requirement_response',
   'listing_expiring',
   'listing_expired',
+  'listing_photo_removed',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

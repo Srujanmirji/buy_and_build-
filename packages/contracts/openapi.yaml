@@ -1403,6 +1403,53 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/listings/admin/{listingId}/photos/{photoId}/remove:
+    post:
+      tags:
+        - Listings
+      operationId: removeListingPhotoByAdmin
+      summary: Remove one photo or floor plan from the public listing, with a reason
+      description: >-
+        Photos go live at once; this is how an admin takes a bad one down. The
+        photo disappears from every public read and the owner sees it as
+        removed, with the reason, and is notified. If it was the cover, the
+        oldest remaining photo becomes the cover. Works on a listing in any
+        status.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: photoId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveListingPhotoRequest'
+      responses:
+        '204':
+          description: Removed.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Already removed.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /v1/listings/admin/{listingId}/moderate:
     patch:
       tags:
@@ -1691,11 +1738,12 @@ paths:
       tags:
         - Estate
       operationId: listListingPhotos
-      summary: The photos on one of the signed-in account's own listings
+      summary: The photos and floor plans on one of the signed-in account's own listings
       description: >-
-        Cover first, then in upload order. Only the account that posted the
-        listing may read this list; anyone else gets a 404, so the endpoint does
-        not confirm the listing exists.
+        Photos, cover first, then in upload order; then floor plans in upload
+        order. Includes anything an admin removed, with the reason. Only the
+        account that posted the listing may read this list; anyone else gets a
+        404, so the endpoint does not confirm the listing exists.
       parameters:
         - name: listingId
           in: path
@@ -1703,13 +1751,13 @@ paths:
           schema: { type: string, format: uuid }
       responses:
         '200':
-          description: The photos.
+          description: The photos and floor plans.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/ListingPhoto'
+                  $ref: '#/components/schemas/OwnListingPhoto'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -1723,12 +1771,23 @@ paths:
         The photo is the raw request body with a matching Content-Type. Location
         and other metadata are stripped before it is stored — a photo's GPS would
         otherwise publish the exact address the listing keeps private. The first
-        photo becomes the cover. At most 20 photos per listing.
+        photo becomes the cover; a floor plan never does. At most 30 photos and
+        10 floor plans per listing; ones an admin removed do not count.
       parameters:
         - name: listingId
           in: path
           required: true
           schema: { type: string, format: uuid }
+        - name: kind
+          in: query
+          required: false
+          schema: { type: string, enum: [photo, floor_plan], default: photo }
+        - name: tag
+          in: query
+          required: false
+          description: What the photo shows. Not allowed with kind=floor_plan.
+          schema:
+            $ref: '#/components/schemas/ListingPhotoTag'
       requestBody:
         required: true
         content:
@@ -1752,7 +1811,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: The listing already has 20 photos, or can no longer be edited
+          description: The listing already has 30 photos (or 10 floor plans), or can no longer be edited
           content:
             application/problem+json:
               schema:
@@ -1963,7 +2022,10 @@ paths:
       tags:
         - Estate
       operationId: updateListingPhoto
-      summary: Make one photo the listing's cover
+      summary: Make one photo the listing's cover, or change its tag
+      description: >-
+        A floor plan cannot be the cover or take a tag (400). A photo an admin
+        removed cannot be changed (409), only deleted.
       parameters:
         - name: listingId
           in: path
@@ -1981,24 +2043,30 @@ paths:
               $ref: '#/components/schemas/UpdateListingPhotoRequest'
       responses:
         '200':
-          description: The listing's photos after the change, cover first.
+          description: The listing's photos and floor plans after the change, as the list returns them.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/ListingPhoto'
+                  $ref: '#/components/schemas/OwnListingPhoto'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: An admin removed this photo; it can only be deleted.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     delete:
       tags:
         - Estate
       operationId: removeListingPhoto
-      summary: Remove one photo; if it was the cover, the next photo takes over
+      summary: Remove one photo or floor plan, live or removed by an admin; if it was the cover, the next photo takes over
       parameters:
         - name: listingId
           in: path
@@ -8449,9 +8517,18 @@ components:
           type: string
           minLength: 3
           maxLength: 200
+          description: Refused if it carries a phone number or email; buyers reach the poster through the platform.
         description:
           type: string
           maxLength: 5000
+          description: Refused if it carries a phone number or email; buyers reach the poster through the platform.
+        videoUrl:
+          type: string
+          maxLength: 2000
+          description: >-
+            A YouTube link (youtube.com/watch, youtu.be, youtube.com/shorts;
+            http or https). Stored as https://www.youtube.com/watch?v=ID;
+            anything else is refused.
         purpose:
           type: string
           enum: [sale, rent]
@@ -8828,8 +8905,20 @@ components:
         Every field optional; whatever is sent replaces what is stored. Absent
         fields are left alone, so this cannot blank a field by omission.
       properties:
-        title: { type: string, minLength: 3, maxLength: 200 }
-        description: { type: string, maxLength: 5000 }
+        title:
+          type: string
+          minLength: 3
+          maxLength: 200
+          description: Refused if it carries a phone number or email; buyers reach the poster through the platform.
+        description:
+          type: string
+          maxLength: 5000
+          description: Refused if it carries a phone number or email; buyers reach the poster through the platform.
+        videoUrl:
+          type: string
+          nullable: true
+          maxLength: 2000
+          description: A YouTube link, as on submit; null removes it.
         propertyType:
           type: string
           enum:
@@ -9428,14 +9517,21 @@ components:
       allOf:
         - $ref: '#/components/schemas/Listing'
         - type: object
-          required: [description, photos, video, voiceOver, hasContactDetails]
+          required: [description, photos, video, videoUrl, voiceOver, hasContactDetails]
           properties:
             description: { type: string }
             photos:
               type: array
-              description: Cover first, then in the order they were added.
+              description: >-
+                Live photos, cover first, then in the order they were added;
+                then live floor plans (kind floor_plan). Media an admin removed
+                is left out.
               items:
                 $ref: '#/components/schemas/ListingPhoto'
+            videoUrl:
+              type: string
+              nullable: true
+              description: The poster's YouTube link, normalised to https://www.youtube.com/watch?v=ID.
             video:
               nullable: true
               description: A finished MP4 or WebM; null while uploading or for any other type.
@@ -9727,6 +9823,10 @@ components:
           description: The owner describing the property in their own voice, on the single-listing read only.
           allOf:
             - $ref: '#/components/schemas/ListingVoiceOver'
+        videoUrl:
+          type: string
+          nullable: true
+          description: A YouTube link, as https://www.youtube.com/watch?v=ID. May sit beside an uploaded video.
         salePricePaise: { type: integer, nullable: true }
         monthlyRentPaise: { type: integer, nullable: true }
         maintenancePaise: { type: integer, nullable: true }
@@ -9790,31 +9890,118 @@ components:
         photos:
           type: array
           description: >-
-            Every photo, cover first. Present on the single-listing read only;
-            search returns the cover alone, as coverImageUrl.
+            Every live photo, cover first. Present on the single-listing read
+            only; search returns the cover alone, as coverImageUrl.
           items:
             $ref: '#/components/schemas/ListingPhoto'
+        floorPlans:
+          type: array
+          description: Every live floor plan, in upload order. Single-listing read only, like photos.
+          items:
+            $ref: '#/components/schemas/ListingPhoto'
+
+    ListingPhotoTag:
+      type: string
+      description: >-
+        What a photo shows. One list for every property type; the form offers
+        the subset that fits. Floor plans carry no tag.
+      enum:
+        - exterior
+        - building
+        - entrance
+        - living_room
+        - dining_room
+        - bedroom
+        - bathroom
+        - kitchen
+        - balcony
+        - view
+        - parking
+        - amenities
+        - common_area
+        - single_room
+        - double_sharing_room
+        - triple_sharing_room
+        - reception
+        - workstations
+        - cabin
+        - meeting_room
+        - pantry
+        - washroom
+        - shop_front
+        - interior
+        - plot
+        - road
+        - master_plan
+        - location_map
+        - other
 
     ListingPhoto:
       type: object
       additionalProperties: false
-      required: [id, url, isCover]
+      required: [id, url, isCover, kind, tag]
       properties:
         id: { type: string, format: uuid }
         url:
           type: string
           description: Where the image is served from — a path on this API.
-        isCover: { type: boolean }
+        isCover: { type: boolean, description: Always false for a floor plan. }
+        kind: { type: string, enum: [photo, floor_plan] }
+        tag:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ListingPhotoTag'
+
+    OwnListingPhoto:
+      type: object
+      additionalProperties: false
+      description: >-
+        A photo or floor plan as its poster sees it. Includes media an admin
+        removed, with the reason; the public never sees those.
+      required: [id, url, isCover, kind, tag, removedReason]
+      properties:
+        id: { type: string, format: uuid }
+        url:
+          type: string
+          description: Where the image is served from — a path on this API.
+        isCover: { type: boolean, description: Always false for a floor plan or a removed photo. }
+        kind: { type: string, enum: [photo, floor_plan] }
+        tag:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ListingPhotoTag'
+        removedReason:
+          type: string
+          nullable: true
+          description: Why an admin removed it; null while it is live.
 
     UpdateListingPhotoRequest:
       type: object
       additionalProperties: false
-      required: [isCover]
+      minProperties: 1
       properties:
         isCover:
           type: boolean
           enum: [true]
-          description: Only `true` — a listing always has a cover while it has photos.
+          description: >-
+            Only `true` — a listing always has a cover while it has photos. A
+            floor plan cannot be the cover.
+        tag:
+          nullable: true
+          description: A tag for a photo; null clears it. Floor plans take no tag.
+          allOf:
+            - $ref: '#/components/schemas/ListingPhotoTag'
+
+    RemoveListingPhotoRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 300
+          description: Shown to the poster, so it must be customer-safe.
 
     ReportListingRequest:
       type: object

@@ -4,6 +4,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
 import {
+  LISTING_PHOTO_TAGS,
   listingDocuments,
   listingMedia,
   listingReports,
@@ -224,6 +225,8 @@ export interface ListingDetails {
 export interface ListingEdit extends ListingDetails {
   city?: string;
   description?: string;
+  /** Already normalised; null removes it. */
+  videoUrl?: string | null;
   localityPublic?: string;
   monthlyRentPaise?: number;
   pincode?: string;
@@ -239,6 +242,7 @@ export interface ListingEdit extends ListingDetails {
 export interface NewListing extends ListingDetails {
   city: string;
   description?: string;
+  videoUrl?: string;
   localityPublic: string;
   monthlyRentPaise?: number;
   pincode?: string;
@@ -328,6 +332,7 @@ export const SELECT_PUBLIC = {
   listingCode: listings.listingCode,
   title: listings.title,
   description: listings.description,
+  videoUrl: listings.videoUrl,
   purpose: listings.purpose,
   propertyType: listings.propertyType,
   localityPublic: listings.localityPublic,
@@ -485,6 +490,21 @@ export const SELECT_PUBLIC = {
   coverImageUrl: listingMedia.url,
 };
 
+/** Media served as an image at /v1/listings/photos/{id}. */
+export type ImageKind = 'photo' | 'floor_plan';
+const IMAGE_KINDS: ImageKind[] = ['photo', 'floor_plan'];
+export type PhotoTag = (typeof LISTING_PHOTO_TAGS)[number];
+
+/** A photo or floor plan as the public sees it. */
+const SELECT_IMAGE = {
+  id: listingMedia.id,
+  url: listingMedia.url,
+  isCover: listingMedia.isCover,
+  kind: sql<ImageKind>`${listingMedia.kind}`,
+  tag: sql<PhotoTag | null>`${listingMedia.tag}`,
+};
+
+// Removal clears is_cover, so the cover is always a live photo.
 export const COVER_PHOTO_JOIN = and(
   eq(listingMedia.isCover, true),
   eq(listingMedia.kind, 'photo'),
@@ -582,6 +602,7 @@ export class EstateRepository {
         .values({
           title: input.title,
           description: input.description ?? '',
+          videoUrl: input.videoUrl,
           purpose: input.purpose,
           propertyType: input.propertyType,
           localityPublic: input.localityPublic,
@@ -825,7 +846,7 @@ export class EstateRepository {
       filters.maxAreaSqft === undefined ? undefined : sql`${area} <= ${filters.maxAreaSqft}`,
       // listing_media_listing_idx makes this one index probe per listing.
       filters.hasPhotos
-        ? sql`exists (select 1 from ${listingMedia} where ${listingMedia.listingId} = ${listings.id} and ${listingMedia.kind} = 'photo')`
+        ? sql`exists (select 1 from ${listingMedia} where ${listingMedia.listingId} = ${listings.id} and ${listingMedia.kind} = 'photo' and ${listingMedia.removedAt} is null)`
         : undefined,
     );
 
@@ -1033,13 +1054,50 @@ export class EstateRepository {
 
   // ── Photos ──────────────────────────────────────────────────────────────
 
-  /** Cover first, then in the order they were added. */
-  async listPhotos(listingId: string) {
+  /**
+   * What the public sees: live photos, cover first, then in the order they
+   * were added — or live floor plans, in order. Removed media never appears.
+   */
+  async listPhotos(listingId: string, kind: ImageKind = 'photo') {
     return this.database
-      .select({ id: listingMedia.id, url: listingMedia.url, isCover: listingMedia.isCover })
+      .select(SELECT_IMAGE)
       .from(listingMedia)
-      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, 'photo')))
+      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), isNull(listingMedia.removedAt)))
       .orderBy(desc(listingMedia.isCover), asc(listingMedia.sortOrder), asc(listingMedia.createdAt));
+  }
+
+  /** The poster's view: photos then floor plans, removed ones included with the reason. */
+  async listOwnPhotos(listingId: string) {
+    return this.database
+      .select({ ...SELECT_IMAGE, removedReason: listingMedia.removedReason })
+      .from(listingMedia)
+      .where(and(eq(listingMedia.listingId, listingId), inArray(listingMedia.kind, IMAGE_KINDS)))
+      .orderBy(
+        desc(eq(listingMedia.kind, 'photo')),
+        desc(listingMedia.isCover),
+        asc(listingMedia.sortOrder),
+        asc(listingMedia.createdAt),
+      );
+  }
+
+  /** One photo or floor plan on this listing, live or removed; null when there is none. */
+  async findPhoto(listingId: string, photoId: string) {
+    const [row] = await this.database
+      .select({ kind: SELECT_IMAGE.kind, removedAt: listingMedia.removedAt })
+      .from(listingMedia)
+      .where(onListing(listingId, photoId))
+      .limit(1);
+    return row ?? null;
+  }
+
+  /** False when there is no live photo (not a floor plan) with this id on this listing. */
+  async setPhotoTag(listingId: string, photoId: string, tag: PhotoTag | null): Promise<boolean> {
+    const updated = await this.database
+      .update(listingMedia)
+      .set({ tag })
+      .where(and(onListing(listingId, photoId), eq(listingMedia.kind, 'photo'), isNull(listingMedia.removedAt)))
+      .returning({ id: listingMedia.id });
+    return updated.length > 0;
   }
 
   /** Who may change a listing's photos, and whether it can still be changed. */
@@ -1054,11 +1112,13 @@ export class EstateRepository {
   }
 
   /**
-   * Adds a photo unless the listing is already full.
+   * Adds a photo or floor plan unless the listing already has `maxPhotos` of
+   * that kind. Removed ones do not count: the owner did not choose to keep them.
    *
    * The listing row is locked for the length of the insert, so two uploads
-   * arriving together cannot both see 19 photos and make 21, and cannot both
-   * decide they are the first and fight over the one-cover index.
+   * arriving together cannot both see 29 photos and make 31, and cannot both
+   * decide they are the first and fight over the one-cover index. Only a
+   * photo is ever the cover.
    *
    * A new photo puts a reviewed listing back in the moderation queue, as an
    * edit does: the reviewer approved the photos they saw, not this one.
@@ -1067,44 +1127,48 @@ export class EstateRepository {
     input: {
       contentType: string;
       id: string;
+      kind: ImageKind;
       listingId: string;
       sizeBytes: number;
       storageKey: string;
+      tag: PhotoTag | null;
       url: string;
     },
     maxPhotos: number,
   ): Promise<{ added: true; isCover: boolean } | { added: false }> {
     return this.database.transaction(async (tx) => {
-      await tx
-        .select({ id: listings.id })
-        .from(listings)
-        .where(eq(listings.id, input.listingId))
-        .for('update');
+      await lockListing(tx, input.listingId);
 
       const existing = await tx
-        .select({ isCover: listingMedia.isCover, sortOrder: listingMedia.sortOrder })
+        .select({
+          isCover: listingMedia.isCover,
+          sortOrder: listingMedia.sortOrder,
+          removedAt: listingMedia.removedAt,
+        })
         .from(listingMedia)
-        .where(and(eq(listingMedia.listingId, input.listingId), eq(listingMedia.kind, 'photo')));
+        .where(and(eq(listingMedia.listingId, input.listingId), eq(listingMedia.kind, input.kind)));
 
-      if (existing.length >= maxPhotos) return { added: false };
+      if (existing.filter((item) => item.removedAt === null).length >= maxPhotos) return { added: false };
 
-      const isCover = !existing.some((photo) => photo.isCover);
+      const isCover = input.kind === 'photo' && !existing.some((photo) => photo.isCover);
       const sortOrder = existing.reduce((highest, photo) => Math.max(highest, photo.sortOrder), -1) + 1;
 
-      await tx.insert(listingMedia).values({ ...input, kind: 'photo', isCover, sortOrder });
+      await tx.insert(listingMedia).values({ ...input, isCover, sortOrder });
       await tx.update(listings).set({ reviewedAt: null }).where(eq(listings.id, input.listingId));
 
       return { added: true, isCover };
     });
   }
 
-  /** False when the photo is not on this listing. */
+  /** False when there is no live photo (not a floor plan) with this id on this listing. */
   async setCoverPhoto(listingId: string, photoId: string): Promise<boolean> {
     return this.database.transaction(async (tx) => {
+      // Locked as addPhoto and removePhotoByAdmin do, so an admin removal cannot interleave.
+      await lockListing(tx, listingId);
       const [photo] = await tx
         .select({ id: listingMedia.id })
         .from(listingMedia)
-        .where(onListing(listingId, photoId));
+        .where(and(onListing(listingId, photoId), eq(listingMedia.kind, 'photo'), isNull(listingMedia.removedAt)));
       if (!photo) return false;
 
       // Unset first: the partial unique index allows one cover at a time,
@@ -1113,37 +1177,78 @@ export class EstateRepository {
         .update(listingMedia)
         .set({ isCover: false })
         .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.isCover, true)));
-      await tx.update(listingMedia).set({ isCover: true }).where(eq(listingMedia.id, photoId));
+      await tx
+        .update(listingMedia)
+        .set({ isCover: true })
+        .where(and(eq(listingMedia.id, photoId), isNull(listingMedia.removedAt)));
       return true;
     });
   }
 
   /**
-   * Deletes the row and hands back where its bytes are, for the caller to
-   * delete. If the cover went, the next photo in order becomes the cover —
-   * a listing with photos never shows none.
+   * Deletes the row — a photo or floor plan, live or removed by an admin —
+   * and hands back where its bytes are, for the caller to delete. If the
+   * cover went, the next photo in order becomes the cover — a listing with
+   * photos never shows none.
    */
   async removePhoto(listingId: string, photoId: string) {
     return this.database.transaction(async (tx) => {
+      await lockListing(tx, listingId);
       const [removed] = await tx
         .delete(listingMedia)
         .where(onListing(listingId, photoId))
         .returning({ storageKey: listingMedia.storageKey, isCover: listingMedia.isCover });
       if (!removed) return null;
 
-      if (removed.isCover) {
-        const [next] = await tx
-          .select({ id: listingMedia.id })
-          .from(listingMedia)
-          .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, 'photo')))
-          .orderBy(asc(listingMedia.sortOrder), asc(listingMedia.createdAt))
-          .limit(1);
-        if (next) {
-          await tx.update(listingMedia).set({ isCover: true }).where(eq(listingMedia.id, next.id));
-        }
-      }
+      if (removed.isCover) await handCoverOn(tx, listingId);
 
       return { storageKey: removed.storageKey };
+    });
+  }
+
+  /**
+   * An admin takes one photo or floor plan off the public listing. The row
+   * stays, so its poster sees what went and why; it stops being the cover and
+   * the oldest live photo takes over. `send` runs in the same transaction, so
+   * the poster's notice is written only if the removal is.
+   *
+   * 'missing' when there is no such image on the listing; 'already' when it
+   * was removed before.
+   */
+  async removePhotoByAdmin(
+    listingId: string,
+    photoId: string,
+    adminUserId: string,
+    reason: string,
+    send?: (
+      tx: Executor,
+      listing: { postedByUserId: string; listingCode: string; title: string; kind: ImageKind },
+    ) => Promise<void>,
+  ): Promise<{ listingCode: string; kind: ImageKind } | 'missing' | 'already'> {
+    return this.database.transaction(async (tx) => {
+      // Locked first, as addPhoto does, so the cover handover cannot race an upload.
+      const [listing] = await tx
+        .select({ postedByUserId: listings.postedByUserId, listingCode: listings.listingCode, title: listings.title })
+        .from(listings)
+        .where(eq(listings.id, listingId))
+        .for('update');
+      if (!listing) return 'missing';
+
+      const [photo] = await tx
+        .select({ kind: SELECT_IMAGE.kind, isCover: listingMedia.isCover, removedAt: listingMedia.removedAt })
+        .from(listingMedia)
+        .where(onListing(listingId, photoId));
+      if (!photo) return 'missing';
+      if (photo.removedAt !== null) return 'already';
+
+      await tx
+        .update(listingMedia)
+        .set({ removedAt: new Date(), removedReason: reason, removedBy: adminUserId, isCover: false })
+        .where(eq(listingMedia.id, photoId));
+      if (photo.isCover) await handCoverOn(tx, listingId);
+
+      await send?.(tx as unknown as Executor, { ...listing, kind: photo.kind });
+      return { listingCode: listing.listingCode, kind: photo.kind };
     });
   }
 
@@ -1237,14 +1342,16 @@ export class EstateRepository {
         kind: listingMedia.kind,
         url: listingMedia.url,
         isCover: listingMedia.isCover,
+        tag: listingMedia.tag,
         contentType: listingMedia.contentType,
       })
       .from(listingMedia)
       .where(
         and(
           inArray(listingMedia.listingId, listingIds),
-          inArray(listingMedia.kind, ['photo', 'video', 'voice_over']),
+          inArray(listingMedia.kind, ['photo', 'floor_plan', 'video', 'voice_over']),
           sql`${listingMedia.url} <> ''`,
+          isNull(listingMedia.removedAt),
         ),
       )
       .orderBy(desc(listingMedia.isCover), asc(listingMedia.sortOrder), asc(listingMedia.createdAt));
@@ -1277,12 +1384,13 @@ export class EstateRepository {
     const [row] = await this.database
       .select({
         storageKey: listingMedia.storageKey,
+        removedAt: listingMedia.removedAt,
         listingStatus: listings.status,
         postedByUserId: listings.postedByUserId,
       })
       .from(listingMedia)
       .innerJoin(listings, eq(listings.id, listingMedia.listingId))
-      .where(and(eq(listingMedia.id, photoId), eq(listingMedia.kind, 'photo')))
+      .where(and(eq(listingMedia.id, photoId), inArray(listingMedia.kind, IMAGE_KINDS)))
       .limit(1);
 
     return row ?? null;
@@ -1339,6 +1447,7 @@ export class EstateRepository {
         occupancy: listings.occupancy,
         relationship: listings.relationship,
         title: listings.title,
+        description: listings.description,
         localityPublic: listings.localityPublic,
         city: listings.city,
         state: listings.state,
@@ -1388,6 +1497,7 @@ export class EstateRepository {
       .set({
         title: patch.title,
         description: patch.description,
+        videoUrl: patch.videoUrl,
         propertyType: patch.propertyType,
         localityPublic: patch.localityPublic,
         city: patch.city,
@@ -1642,7 +1752,7 @@ export class EstateRepository {
         coverImageUrl: listingMedia.url,
         // What is filled in, for the owner's strength bar. Photos only: a
         // floor plan or video is not what buyers scroll past a listing for.
-        photoCount: sql<number>`(select count(*)::int from ${listingMedia} where ${listingMedia.listingId} = ${listings.id} and ${listingMedia.kind} = 'photo')`,
+        photoCount: sql<number>`(select count(*)::int from ${listingMedia} where ${listingMedia.listingId} = ${listings.id} and ${listingMedia.kind} = 'photo' and ${listingMedia.removedAt} is null)`,
         descriptionLength: sql<number>`length(${listings.description})`,
         hasArea: sql<boolean>`(${listings.builtUpAreaSqft} is not null or ${listings.plotAreaSqft} is not null)`,
         hasBedrooms: sql<boolean>`${listings.bedrooms} is not null`,
@@ -1668,7 +1778,7 @@ export class EstateRepository {
    */
   async listAwaitingReview(limit = 100) {
     return this.database
-      .select({ ...SELECT_LISTING, description: listings.description })
+      .select({ ...SELECT_LISTING, description: listings.description, videoUrl: listings.videoUrl })
       .from(listings)
       .where(AWAITING_REVIEW)
       .orderBy(asc(listings.createdAt))
@@ -1828,11 +1938,32 @@ function bedroomsMatch(wanted: number[] | undefined) {
   );
 }
 
-/** A photo, but only if it belongs to this listing — ids are not trusted alone. */
+/** A photo or floor plan, but only if it belongs to this listing — ids are not trusted alone. */
 function onListing(listingId: string, photoId: string) {
   return and(
     eq(listingMedia.id, photoId),
     eq(listingMedia.listingId, listingId),
-    eq(listingMedia.kind, 'photo'),
+    inArray(listingMedia.kind, IMAGE_KINDS),
   );
+}
+
+/** After the cover went: the oldest live photo takes over, if there is one. */
+async function handCoverOn(tx: Pick<NodePgDatabase, 'select' | 'update'>, listingId: string) {
+  const [next] = await tx
+    .select({ id: listingMedia.id })
+    .from(listingMedia)
+    .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, 'photo'), isNull(listingMedia.removedAt)))
+    .orderBy(asc(listingMedia.sortOrder), asc(listingMedia.createdAt))
+    .limit(1);
+  if (next) {
+    await tx
+      .update(listingMedia)
+      .set({ isCover: true })
+      .where(and(eq(listingMedia.id, next.id), isNull(listingMedia.removedAt)));
+  }
+}
+
+/** Every write to a listing's photos takes this lock first, so cover changes never interleave. */
+async function lockListing(tx: Pick<NodePgDatabase, 'select'>, listingId: string) {
+  await tx.select({ id: listings.id }).from(listings).where(eq(listings.id, listingId)).for('update');
 }

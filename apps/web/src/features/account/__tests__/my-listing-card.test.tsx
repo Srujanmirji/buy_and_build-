@@ -124,8 +124,8 @@ describe('an owner’s listing card', () => {
   test('opens the photos, and makes another one the cover', async () => {
     const user = userEvent.setup();
     vi.spyOn(listingsApi, 'fetchListingPhotos').mockResolvedValue([
-      { id: 'p1', url: '/p1', isCover: true },
-      { id: 'p2', url: '/p2', isCover: false },
+      { id: 'p1', url: '/p1', isCover: true, kind: 'photo', tag: null, removedReason: null },
+      { id: 'p2', url: '/p2', isCover: false, kind: 'photo', tag: null, removedReason: null },
     ]);
     const setCover = vi.spyOn(listingsApi, 'setListingCover').mockResolvedValue();
     renderCard();

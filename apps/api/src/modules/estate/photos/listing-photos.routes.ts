@@ -1,13 +1,14 @@
-import { zUpdateListingPhotoRequest } from '@buybuild/contracts/schemas';
-import express, { Router } from 'express';
+import { zListingPhotoTag, zUpdateListingPhotoRequest } from '@buybuild/contracts/schemas';
+import express, { type Request, Router } from 'express';
 
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
 import { isPhotoWidth, type PhotoWidth } from '../../../platform/storage/photo-sizes.js';
 import type { IdentityService } from '../../identity/identity.service.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
+import type { ImageKind, PhotoTag } from '../listings/listings.repository.js';
 import type { ListingPhotosService } from './listing-photos.service.js';
 
-type Photos = Pick<ListingPhotosService, 'add' | 'file' | 'list' | 'makeCover' | 'remove'>;
+type Photos = Pick<ListingPhotosService, 'add' | 'file' | 'list' | 'remove' | 'update'>;
 type Identity = Pick<IdentityService, 'requireUser'>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -86,6 +87,7 @@ export function createListingPhotosRouter(photos: Photos, identity: Identity): R
             user.id,
             request.body,
             request.get('content-type') ?? '',
+            uploadOptions(request.query),
           ),
         );
     },
@@ -94,17 +96,23 @@ export function createListingPhotosRouter(photos: Photos, identity: Identity): R
   router.patch('/:listingId/photos/:photoId', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
 
-    if (!zUpdateListingPhotoRequest.safeParse(request.body).success) {
-      throw new BadRequestError('INVALID_REQUEST_BODY', 'Send { "isCover": true } to make a photo the cover.');
+    const parsed = zUpdateListingPhotoRequest.safeParse(request.body);
+    // minProperties: 1 is in the contract but not in the generated schema.
+    if (!parsed.success || (parsed.data.isCover === undefined && parsed.data.tag === undefined)) {
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'Send { "isCover": true } to make a photo the cover, or { "tag": ... } to label it.',
+      );
     }
 
     response
       .status(200)
       .json(
-        await photos.makeCover(
+        await photos.update(
           uuidParam(request.params.listingId),
           uuidParam(request.params.photoId),
           user.id,
+          parsed.data,
         ),
       );
   });
@@ -121,6 +129,20 @@ export function createListingPhotosRouter(photos: Photos, identity: Identity): R
   });
 
   return router;
+}
+
+/** ?kind=photo|floor_plan (default photo) and ?tag=…, a tag on photos only. */
+function uploadOptions(query: Request['query']): { kind: ImageKind; tag: PhotoTag | null } {
+  const kind = query.kind ?? 'photo';
+  if (kind !== 'photo' && kind !== 'floor_plan') {
+    throw new BadRequestError('INVALID_KIND', 'kind must be photo or floor_plan.');
+  }
+  if (query.tag === undefined) return { kind, tag: null };
+
+  const tag = zListingPhotoTag.safeParse(query.tag);
+  if (!tag.success) throw new BadRequestError('INVALID_TAG', 'That is not a photo tag we know.');
+  if (kind === 'floor_plan') throw new BadRequestError('TAG_NOT_ALLOWED', 'A floor plan takes no tag.');
+  return { kind, tag: tag.data };
 }
 
 /**

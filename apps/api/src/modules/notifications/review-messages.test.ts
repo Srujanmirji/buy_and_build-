@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { prepare } from './notifications.service.js';
-import { listingReviewed, sellerApplicationReviewed, supportAnswered } from './review-messages.js';
+import {
+  listingPhotoRemoved,
+  listingReviewed,
+  sellerApplicationReviewed,
+  supportAnswered,
+} from './review-messages.js';
 
 const application = { userId: 'u1', referenceNumber: 'BNB-SELLER-2026-123456', reviewerFeedback: null };
 
@@ -61,4 +66,15 @@ test('every link is an in-app path', () => {
   ]) {
     assert.match(n.link ?? '', /^\/[A-Za-z0-9/_-]*$/);
   }
+});
+
+test('a removed floor plan is called a floor plan, not a photo', () => {
+  const n = listingPhotoRemoved({
+    postedByUserId: 'u1',
+    listingCode: 'PROP-2026-000001',
+    kind: 'floor_plan',
+    reason: 'Shows the owner’s name',
+  });
+  assert.equal(n.title, 'A floor plan was removed');
+  assert.equal(n.body, 'We removed a floor plan from PROP-2026-000001: "Shows the owner’s name"');
 });

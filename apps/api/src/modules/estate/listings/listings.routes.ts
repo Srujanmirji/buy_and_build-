@@ -1,5 +1,6 @@
 import {
   zModerateListingRequest,
+  zRemoveListingPhotoRequest,
   zSetListingAvailabilityRequest,
   zSetListingPausedRequest,
   zStartListingDraftRequest,
@@ -27,6 +28,7 @@ type Estate = Pick<
   | 'moderate'
   | 'moderationQueue'
   | 'takeDown'
+  | 'removePhoto'
   | 'search'
   | 'setAvailability'
   | 'renew'
@@ -218,6 +220,20 @@ export function createEstateRouter(
     }
 
     response.status(200).json(await estate.takeDown(listingId, parsed.data, admin.id));
+  });
+
+  router.post('/admin/:listingId/photos/:photoId/remove', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const listingId = uuidParam(request.params.listingId);
+    const photoId = uuidParam(request.params.photoId);
+    const parsed = zRemoveListingPhotoRequest.safeParse(request.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'reason must be text of 3 to 300 characters');
+    }
+
+    await estate.removePhoto(listingId, photoId, parsed.data, admin.id);
+    response.status(204).end();
   });
 
   router.patch('/admin/:listingId/moderate', async (request, response) => {

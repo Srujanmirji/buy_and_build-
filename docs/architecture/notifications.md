@@ -207,6 +207,7 @@ the method names are the anchor.
 | `requirement_response` | `requirements.repository` `respond`, when a new response is recorded (one per responder per requirement) | the requirement's `user_id` | New response to your requirement | Someone responded to what you are looking for in *city*. **Never who, their number or their message** — all on `/account/requirements`, behind sign-in | `/account/requirements` | `requirement:REQUIREMENT_ID:RESPONDER_ID` |
 | `listing_expiring` | `EstateService.expireStaleListings`, daily, on day 53 of a live listing's 60 days | `posted_by_user_id` | Is *title* still available? | It leaves search in 7 days unless you keep it live… | `/sell/listed` | `listing-expiring:PROP-…:CONFIRMED_AT` (one per period, so a renewed listing is reminded again) |
 | `listing_expired` | `EstateService.expireStaleListings`, daily, on day 60 or later, only after this period's reminder is 7 days old | `posted_by_user_id` | Your listing has expired | *Title* is out of search… Renew it from My listings | `/sell/listed` | `listing-expired:PROP-…:CONFIRMED_AT` |
+| `listing_photo_removed` | `estate.repository` `removePhotoByAdmin`, an admin removing one photo or floor plan with a reason (`POST /v1/listings/admin/{id}/photos/{photoId}/remove`) | `posted_by_user_id` | A photo was removed | We removed a photo from *PROP-…*: "*reason*" — the admin's reason, phones scrubbed by `prepare` | `/sell/listed` | — |
 
 Notes that matter:
 

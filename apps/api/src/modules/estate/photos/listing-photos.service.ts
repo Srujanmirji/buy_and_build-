@@ -1,22 +1,24 @@
 import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
 
-import type { ListingPhoto } from '@buybuild/contracts/types';
+import type { ListingPhoto, OwnListingPhoto, UpdateListingPhotoRequest } from '@buybuild/contracts/types';
 
-import { AppError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
+import { AppError, BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import { makePhotoSizes, type PhotoWidth } from '../../../platform/storage/photo-sizes.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
 import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
-import type { EstateRepository } from '../listings/listings.repository.js';
+import type { EstateRepository, ImageKind, PhotoTag } from '../listings/listings.repository.js';
 
 type Repository = Pick<
   EstateRepository,
   | 'addPhoto'
   | 'findListingOwner'
+  | 'findPhoto'
   | 'findPhotoFile'
-  | 'listPhotos'
+  | 'listOwnPhotos'
   | 'removePhoto'
   | 'setCoverPhoto'
+  | 'setPhotoTag'
 >;
 
 type Storage = Pick<
@@ -25,7 +27,10 @@ type Storage = Pick<
 >;
 
 /** Enough for every room and the outside; beyond it, nobody scrolls. */
-export const MAX_PHOTOS = 20;
+export const MAX_PHOTOS = 30;
+
+/** A floor plan per floor, and then some. */
+export const MAX_FLOOR_PLANS = 10;
 
 /** Taken down or archived listings are finished with; nothing more goes on them. */
 const LOCKED_STATUSES = new Set(['rejected', 'archived']);
@@ -54,9 +59,10 @@ export class ListingPhotosService {
     private readonly storage: Storage,
   ) {}
 
-  async list(listingId: string, userId: string): Promise<ListingPhoto[]> {
+  /** Photos then floor plans, with any an admin removed and why. */
+  async list(listingId: string, userId: string): Promise<OwnListingPhoto[]> {
     await this.ownListing(listingId, userId);
-    return this.repository.listPhotos(listingId);
+    return this.repository.listOwnPhotos(listingId);
   }
 
   async add(
@@ -64,8 +70,13 @@ export class ListingPhotosService {
     userId: string,
     bytes: Buffer,
     contentType: string,
+    { kind, tag }: { kind: ImageKind; tag: PhotoTag | null } = { kind: 'photo', tag: null },
   ): Promise<ListingPhoto> {
+    if (kind === 'floor_plan' && tag !== null) {
+      throw new BadRequestError('TAG_NOT_ALLOWED', 'A floor plan takes no tag.');
+    }
     const listing = await this.ownListing(listingId, userId);
+    const max = kind === 'photo' ? MAX_PHOTOS : MAX_FLOOR_PLANS;
 
     if (LOCKED_STATUSES.has(listing.status)) {
       throw new ConflictError('LISTING_LOCKED', 'This listing was taken down and can no longer be edited.');
@@ -83,22 +94,26 @@ export class ListingPhotosService {
         {
           id,
           listingId,
+          kind,
+          tag,
           url: photoUrl(id),
           storageKey: stored.key,
           contentType: stored.contentType,
           sizeBytes: stored.sizeBytes,
         },
-        MAX_PHOTOS,
+        max,
       );
 
       if (!result.added) {
         throw new ConflictError(
           'TOO_MANY_PHOTOS',
-          `A listing can have ${MAX_PHOTOS} photos. Remove one to add another.`,
+          kind === 'photo'
+            ? `A listing can have ${MAX_PHOTOS} photos. Remove one to add another.`
+            : `A listing can have ${MAX_FLOOR_PLANS} floor plans. Remove one to add another.`,
         );
       }
 
-      return { id, url: photoUrl(id), isCover: result.isCover };
+      return { id, url: photoUrl(id), isCover: result.isCover, kind, tag };
     } catch (error) {
       // A row that never got written — full listing or failed insert — must
       // not leave its file behind.
@@ -108,13 +123,38 @@ export class ListingPhotosService {
     }
   }
 
-  async makeCover(listingId: string, photoId: string, userId: string): Promise<ListingPhoto[]> {
+  /**
+   * Makes a photo the cover and/or changes its tag. A photo an admin removed
+   * is 409: it can only be deleted, so the owner cannot quietly revive it.
+   */
+  async update(
+    listingId: string,
+    photoId: string,
+    userId: string,
+    change: UpdateListingPhotoRequest,
+  ): Promise<OwnListingPhoto[]> {
     await this.ownListing(listingId, userId);
 
-    if (!(await this.repository.setCoverPhoto(listingId, photoId))) {
+    const photo = await this.repository.findPhoto(listingId, photoId);
+    if (photo === null) throw new NotFoundError('PHOTO_NOT_FOUND', 'No such photo on this listing.');
+    if (photo.removedAt !== null) {
+      throw new ConflictError('PHOTO_REMOVED', 'This photo was removed by our team. Delete it, or add another.');
+    }
+    if (photo.kind === 'floor_plan' && change.isCover) {
+      throw new BadRequestError('FLOOR_PLAN_NOT_COVER', 'A floor plan cannot be the cover photo.');
+    }
+    if (photo.kind === 'floor_plan' && change.tag) {
+      throw new BadRequestError('TAG_NOT_ALLOWED', 'A floor plan takes no tag.');
+    }
+
+    // False only if an admin removed it since the check above.
+    if (change.tag !== undefined && !(await this.repository.setPhotoTag(listingId, photoId, change.tag))) {
+      throw new ConflictError('PHOTO_REMOVED', 'This photo was removed by our team. Delete it, or add another.');
+    }
+    if (change.isCover && !(await this.repository.setCoverPhoto(listingId, photoId))) {
       throw new NotFoundError('PHOTO_NOT_FOUND', 'No such photo on this listing.');
     }
-    return this.repository.listPhotos(listingId);
+    return this.repository.listOwnPhotos(listingId);
   }
 
   async remove(listingId: string, photoId: string, userId: string): Promise<void> {
@@ -146,14 +186,16 @@ export class ListingPhotosService {
   ): Promise<{ contentType: string; sizeBytes: number; stream: Readable; isSized: boolean }> {
     const photo = await this.repository.findPhotoFile(photoId);
 
+    const isPublic =
+      photo !== null &&
+      photo.removedAt === null &&
+      // A sold or rented listing keeps its public page, and the page its photos.
+      (photo.listingStatus === 'published' || photo.listingStatus === 'unavailable');
+    // A photo an admin removed is only for its poster and admins, like an unpublished listing's.
     const visible =
       photo !== null &&
       photo.storageKey !== null &&
-      // A sold or rented listing keeps its public page, and the page its photos.
-      (photo.listingStatus === 'published' ||
-        photo.listingStatus === 'unavailable' ||
-        viewer?.role === 'admin' ||
-        viewer?.id === photo.postedByUserId);
+      (isPublic || viewer?.role === 'admin' || viewer?.id === photo.postedByUserId);
 
     if (!visible || photo.storageKey === null) {
       throw new NotFoundError('PHOTO_NOT_FOUND', 'No such photo.');
