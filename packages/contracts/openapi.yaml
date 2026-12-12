@@ -2828,6 +2828,51 @@ paths:
                 $ref: '#/components/schemas/NotificationPage'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /v1/notifications/devices:
+    put:
+      operationId: registerPushDevice
+      summary: Register this phone's push token for the signed-in user
+      description: >-
+        The token is in the body, never the path: request paths are logged,
+        and anyone holding a token can push to that phone. Registering a token
+        another account holds moves it here (the phone changed hands).
+        Registering it again refreshes it. An account keeps its 10 most
+        recently seen phones; older ones are dropped.
+      tags: [notifications]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushDeviceRequest'
+      responses:
+        '204':
+          description: Registered.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    delete:
+      operationId: removePushDevice
+      summary: Stop pushes to this phone for the signed-in user
+      description: >-
+        Send before signing out: after sign-out this answers 401. A token that
+        is unknown, or held by another account, is also a 204 and is left
+        alone, so the answer says nothing about other accounts.
+      tags: [notifications]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushDeviceRemoval'
+      responses:
+        '204':
+          description: Removed, or nothing of this user's to remove.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/notifications/read-all:
     post:
       operationId: markAllNotificationsRead
@@ -10762,6 +10807,31 @@ components:
           description: An in-app path such as `/order/BNB-2026-000123`, never a URL.
         createdAt: { type: string, format: date-time }
         readAt: { type: string, format: date-time, nullable: true }
+    PushDeviceToken:
+      type: string
+      maxLength: 200
+      pattern: '^ExponentPushToken\[[\x21-\x5C\x5E-\x7E]+\]$'
+      description: >-
+        An Expo push token, as `getExpoPushTokenAsync` returns it. Inside the
+        brackets, visible ASCII only and no `]`: no spaces, control characters
+        or other text, so a token that passes here is one Postgres can store.
+    PushDeviceRequest:
+      type: object
+      additionalProperties: false
+      required: [token, platform]
+      properties:
+        token:
+          $ref: '#/components/schemas/PushDeviceToken'
+        platform:
+          type: string
+          enum: [android, ios]
+    PushDeviceRemoval:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token:
+          $ref: '#/components/schemas/PushDeviceToken'
     NotificationPage:
       type: object
       additionalProperties: false

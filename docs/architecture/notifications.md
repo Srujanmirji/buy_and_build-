@@ -308,11 +308,22 @@ Contract-first, as always: `packages/contracts/openapi.yaml`, then `pnpm gen:con
 | `GET /v1/notifications?before=<cursor>&limit=30` | The inbox, newest first. Keyset pagination on `(created_at, id)`, not offset — the list grows at the top while people page through it |
 | `GET /v1/notifications/unread-count` | `{ count }`, for the badge |
 | `POST /v1/notifications/read` | `{ ids: [...] }` or `{ all: true }`. Always `AND user_id = <caller>` — marking somebody else's notification read is a write to their account |
-| `PUT /v1/notifications/devices` | `{ token, platform }`. Upsert on `token` |
-| `DELETE /v1/notifications/devices/{token}` | On sign-out. Only if the caller owns it |
+| `PUT /v1/notifications/devices` | `{ token, platform }`. Upsert on `token`, so a token another account held moves to the caller. An account keeps its 10 most recently seen phones |
+| `DELETE /v1/notifications/devices` | `{ token }`. On sign-out. Only if the caller owns it; otherwise still a 204, so the answer says nothing about other accounts |
 
-**Sign-out must delete the token.** Otherwise the next person to sign in on that phone
-receives the previous person's order updates until they register their own.
+**The token goes in the JSON body, never the path.** Request paths are logged, and
+anyone holding a token can push to that phone. The contract's token pattern
+(`^ExponentPushToken\[[^\]]+\]$`, at most 200 characters) is stricter than the
+table's CHECK, so a bad token is a 400 and never a database error, whose log line
+would carry the row.
+
+**Sign-out must delete the token, and in this order:** the app sends
+`DELETE /v1/notifications/devices` first, then `POST /v1/auth/logout`. After logout
+the session is gone and the DELETE would get a 401.
+
+**Known limit.** If that DELETE fails (no signal, say), the phone keeps receiving the
+previous account's pushes. It stops when someone else signs in on the phone (their
+registration moves the token) or when Expo reports the token dead.
 
 **No websockets, no polling timer.** The app refreshes the badge on foreground and when
 a push arrives; the website on navigation. People are on mobile data.
