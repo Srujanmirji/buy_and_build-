@@ -21,6 +21,7 @@ const STATUS_STYLE: Record<string, string> = {
   unavailable: 'bg-slate-200 text-slate-700',
   rejected: 'bg-rose-100 text-rose-800',
   paused: 'bg-amber-100 text-amber-900',
+  expired: 'bg-rose-100 text-rose-800',
   archived: 'bg-slate-200 text-slate-700',
 };
 
@@ -29,6 +30,7 @@ const STATUS_LABEL: Record<string, string> = {
   unavailable: 'Sold or rented',
   rejected: 'Taken down',
   paused: 'Paused',
+  expired: 'Expired',
   archived: 'Archived',
 };
 

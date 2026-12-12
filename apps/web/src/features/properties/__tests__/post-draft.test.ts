@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { OwnedListing, PublicListing } from '@buybuild/contracts/types';
 import { zSubmitListingRequest, zUpdateListingRequest } from '@buybuild/contracts/schemas';
 import { toListingRequest } from '../../../shared/lib/listing-request';
-import { amenityOptions } from '../amenities';
+import { amenityOptions, withPowerBackup } from '../amenities';
 import { draftKey, fromOwnedListing, startRequest, toDraftPatch } from '../post-draft';
 import { EMPTY_DRAFT, newPgRoom, postSteps, stepErrors, toFields, type OwnerListingDraft } from '../post-property';
 
@@ -81,6 +81,8 @@ const SAMPLES: Record<string, OwnerListingDraft> = {
     annualDues: '24000',
     maintenance: '3000',
     amenities: amenityOptions('apartment').slice(0, 2).map((option) => option.value),
+    otherRooms: ['pooja', 'study'],
+    overlooking: ['park', 'main_road'],
   },
   'a flat being built, for sale': {
     ...BASE,
@@ -504,6 +506,8 @@ const SALE_ONLY = ['isPreLeased', 'currentLeaseRentPaise', 'leaseYearsRemaining'
 const RENT_ONLY = ['leaseDurationYears', 'rentEscalationBp', 'isDgUpsIncluded', 'allowedInHouse'];
 const PG_ONLY = ['pgTotalBeds', 'weekendMeals', 'foodCharges', 'foodChargePaise', 'pgRentIncludes', 'moveInChargePaise', 'electricityChargePaise', 'pgNoticeDays', 'pgLockInDays', 'commonAreas', 'pgServices', 'pgManagedBy', 'isManagerOnSite'];
 const FLATMATES_ONLY = ['flatmateRoomType', 'flatmateRoomFeatures'];
+/** The API takes these on any kind; the form asks them of homes only (onboarding PR 5a). */
+const HOME_ONLY = ['otherRooms', 'overlooking'];
 /** pgRent: who a PG is for and its rooms, on a PG only. */
 const PG_RENT = ['pgFor', 'pgRoomOptions'];
 
@@ -525,6 +529,7 @@ function refused(draft: OwnerListingDraft, sent: object): string[] {
     ...wrong([...PG_ONLY, ...PG_RENT], type === 'pg'),
     // The occupancy the listing is sent with, which the server checks against.
     ...wrong(FLATMATES_ONLY, toFields(draft).occupancy === 'flatmates'),
+    ...wrong(HOME_ONLY, !API_COMMERCIAL_TYPES.has(type) && !API_LAND_TYPES.has(type) && type !== 'pg'),
     ...(draft.purpose === 'sale' && given(fields.isDepositNegotiable) ? ['isDepositNegotiable'] : []),
   ];
 }
@@ -533,7 +538,11 @@ const office = SAMPLES['an office for sale, already rented out']!;
 const officeToRent = SAMPLES['an office to rent, with its lease terms']!;
 const plot = SAMPLES['a plot for sale, leased out, with its land details']!;
 /** Drafts whose kind or purpose changed after these answers were given: they stay in the form, unsent. */
+const flatSold = SAMPLES['a flat for sale']!;
 const CHANGED: Record<string, OwnerListingDraft> = {
+  'a flat with rooms and views switched to an office': { ...flatSold, category: 'commercial', propertyType: 'commercial_office' },
+  'a flat with rooms and views switched to a plot': { ...flatSold, category: 'plot', propertyType: 'plot' },
+  'a flat with rooms and views switched to a PG': { ...SAMPLES['a PG']!, otherRooms: ['pooja'], overlooking: ['park'] },
   'an office switched to a flat': { ...office, category: 'residential', propertyType: 'apartment', bedrooms: '2' },
   'a plot switched to a flat': { ...plot, category: 'residential', propertyType: 'apartment', bedrooms: '2', waterSupply: 'both' },
   'an office for sale switched to rent': { ...office, purpose: 'rent', transactionType: '' },
@@ -747,5 +756,114 @@ describe('the RERA number on a server draft', () => {
     expect(toDraftPatch(building).reraNumber).toBe('PRM/KA/RERA/1251');
     expect(toDraftPatch({ ...building, possession: 'ready' }).reraNumber).toBeNull();
     expect(toDraftPatch({ ...building, reraNumber: '  ' }).reraNumber).toBeNull();
+  });
+});
+
+/** A listing saved before PR 5a, with ticks a newer question now asks. Built by hand: toFields would drop them. */
+function legacy(draft: OwnerListingDraft, listing: Partial<PublicListing>): OwnerListingDraft {
+  const owned = asOwned(draft);
+  return fromOwnedListing({ ...owned, listing: { ...owned.listing, ...listing } });
+}
+
+describe('rooms, views and ticks a newer question asks (onboarding PR 5a)', () => {
+  test('other rooms and views come back as they were sent, and only on a home', () => {
+    const back = fromOwnedListing(asOwned(SAMPLES['a flat for sale']!));
+    expect(back).toMatchObject({ otherRooms: ['pooja', 'study'], overlooking: ['park', 'main_road'] });
+    expect(toListingRequest(toFields(back))).toMatchObject({ otherRooms: ['pooja', 'study'], overlooking: ['park', 'main_road'] });
+    const odd = legacy(SAMPLES['a flat for sale']!, {
+      otherRooms: ['pooja', 'attic'] as unknown as PublicListing['otherRooms'],
+      overlooking: ['sea'] as unknown as PublicListing['overlooking'],
+    });
+    expect(odd).toMatchObject({ otherRooms: ['pooja'], overlooking: [] });
+    // Asked and left empty, it is sent empty, so an edit that unticks the last one clears it.
+    expect(toListingRequest(toFields(odd)).overlooking).toEqual([]);
+    const farm = toListingRequest(toFields({ ...SAMPLES['a flat for sale']!, propertyType: 'farmhouse' }));
+    expect(farm).toMatchObject({ otherRooms: ['pooja', 'study'] });
+    expect(farm.overlooking).toBeUndefined();
+  });
+
+  test("a house's servant room is added to its other rooms", () => {
+    const house = SAMPLES['a house to rent, shared, with house rules']!;
+    const back = legacy(house, { amenities: ['garden', 'servant_room'], otherRooms: undefined });
+    expect(back).toMatchObject({ amenities: ['garden'], otherRooms: ['servant'] });
+    expect(toListingRequest(toFields(back))).toMatchObject({ amenities: ['garden'], otherRooms: ['servant'] });
+    expect(legacy(house, { amenities: ['servant_room'], otherRooms: ['pooja'] })).toMatchObject({ amenities: [], otherRooms: ['pooja', 'servant'] });
+    expect(legacy(house, { amenities: ['servant_room'], otherRooms: ['servant'] }).otherRooms).toEqual(['servant']);
+  });
+
+  test("a shop's main-road tick answers the main-road question when it is blank", () => {
+    const shop = SAMPLES['a shop to rent']!;
+    const back = legacy(shop, { amenities: ['main_road_facing', 'washroom', 'glass_front'], isMainRoadFacing: undefined });
+    expect(back.isMainRoadFacing).toBe('yes');
+    // How many washrooms, and whose, is asked on the details step; the old tick stays until that is answered.
+    const sent = toListingRequest(toFields(back));
+    expect(sent).toMatchObject({ amenities: ['washroom', 'glass_front'], isMainRoadFacing: true });
+    expect(toListingRequest(toFields({ ...back, sharedWashrooms: '1' })).amenities).toEqual(['glass_front']);
+    expect(legacy(shop, { amenities: ['main_road_facing'], isMainRoadFacing: false }).isMainRoadFacing).toBe('no');
+  });
+
+  test("a PG's laundry and housekeeping are added to its services", () => {
+    const pg = SAMPLES['a PG']!;
+    const back = legacy(pg, { amenities: ['wifi', 'laundry', 'housekeeping'], pgServices: undefined });
+    expect(back).toMatchObject({ amenities: ['wifi'], pgServices: ['laundry', 'room_cleaning'] });
+    expect(toListingRequest(toFields(back))).toMatchObject({ amenities: ['wifi'], pgServices: ['laundry', 'room_cleaning'] });
+    expect(legacy(pg, { amenities: ['laundry'], pgServices: ['warden'] }).pgServices).toEqual(['warden', 'laundry']);
+    expect(legacy(pg, { amenities: ['laundry'], pgServices: ['laundry'] }).pgServices).toEqual(['laundry']);
+  });
+
+  test('a tick whose answer is not known is kept until the newer question is answered', () => {
+    const office = legacy(SAMPLES['an office to rent, with its lease terms']!, {
+      amenities: ['pantry', 'private_washroom', 'lift', 'cctv'],
+      pantry: undefined,
+      privateWashrooms: undefined,
+      sharedWashrooms: undefined,
+      passengerLifts: undefined,
+      serviceLifts: undefined,
+    });
+    expect(office.pantry).toBe('');
+    expect(toListingRequest(toFields(office)).amenities).toEqual(['pantry', 'private_washroom', 'lift', 'cctv']);
+    const answered = { ...office, pantry: 'dry' as const, privateWashrooms: '2', passengerLifts: '1' };
+    expect(toListingRequest(toFields(answered)).amenities).toEqual(['cctv']);
+    const plot = legacy(SAMPLES['a plot for sale']!, {
+      amenities: ['electricity', 'water_connection'],
+      electricityConnection: undefined,
+      waterSupply: undefined,
+    });
+    expect(plot).toMatchObject({ electricityConnection: '', waterSupply: '' });
+    // Only old ticks left: they are still sent, not dropped by an empty list.
+    expect(toListingRequest(toFields(plot)).amenities).toEqual(['electricity', 'water_connection']);
+    const plotAnswered = { ...plot, electricityConnection: 'board' as const, waterSupply: 'borewell' as const };
+    expect(toListingRequest(toFields(plotAnswered)).amenities).toEqual([]);
+    // A lift is still a flat's amenity.
+    expect(legacy(SAMPLES['a flat for sale']!, { amenities: ['lift'] }).amenities).toEqual(['lift']);
+  });
+
+  test('an old plain power backup is kept until a level is picked', () => {
+    const flat = SAMPLES['a flat for sale']!;
+    const back = legacy(flat, { amenities: ['gym', 'power_backup'] });
+    expect(toListingRequest(toFields(back)).amenities).toEqual(['gym', 'power_backup']);
+    const picked = { ...back, amenities: withPowerBackup(back.amenities, 'partial') };
+    expect(toListingRequest(toFields(picked)).amenities).toEqual(['gym', 'power_backup_partial']);
+  });
+
+  test('"None" on a listing whose only amenity is an old power backup clears it', () => {
+    const back = legacy(SAMPLES['a flat for sale']!, { amenities: ['power_backup'] });
+    const none = { ...back, amenities: withPowerBackup(back.amenities, 'none'), noPowerBackup: true };
+    expect(toDraftPatch(none).amenities).toEqual([]);
+  });
+
+  test('a home with no other rooms ticked sends them empty, so an edit clears them', () => {
+    const flat = { ...SAMPLES['a flat for sale']!, otherRooms: [], overlooking: [] };
+    expect(toListingRequest(toFields(flat))).toMatchObject({ otherRooms: [], overlooking: [] });
+  });
+
+  test('any other commercial space is asked its pantry, and keeps an old pantry tick until it answers', () => {
+    const other = legacy({ ...SAMPLES['an office to rent, with its lease terms']!, propertyType: 'other_commercial' }, {
+      amenities: ['pantry', 'cctv'],
+      pantry: undefined,
+    });
+    expect(toListingRequest(toFields(other)).amenities).toEqual(['pantry', 'cctv']);
+    const answered = toListingRequest(toFields({ ...other, pantry: 'wet' }));
+    expect(answered).toMatchObject({ amenities: ['cctv'], pantry: 'wet' });
   });
 });

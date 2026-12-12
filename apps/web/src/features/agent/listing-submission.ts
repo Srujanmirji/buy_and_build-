@@ -1,6 +1,6 @@
 import type { SubmitListingRequest } from '@buybuild/contracts/types';
 
-import { toListingRequest } from '../../shared/lib/listing-request';
+import { listed, toListingRequest } from '../../shared/lib/listing-request';
 import type { AgentPropertyListing } from './types';
 
 /** Under construction and upcoming are both sent as under construction, so both need the number. */
@@ -49,6 +49,7 @@ export function toSubmitRequest(listing: AgentPropertyListing): SubmitListingReq
     parking: spec.parking,
     possession: status ? (status === 'ready' ? 'ready' : 'under_construction') : undefined,
     reraNumber: basicDetails.reraNumber,
-    amenities: listing.amenities,
+    // A new agent listing with no ticks sends none, as before.
+    amenities: listed(listing.amenities),
   });
 }

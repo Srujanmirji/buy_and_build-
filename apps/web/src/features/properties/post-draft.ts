@@ -9,6 +9,7 @@ import {
   type OwnerListingDraft,
   type PgRoomDraft,
 } from './post-property';
+import { OTHER_ROOM_OPTIONS, OVERLOOKING_OPTIONS, legacyAmenityAnswers } from './amenities';
 import { bighaDefault, fromSqft } from './land-units';
 import { branchesFromListing } from './post-branches';
 import { ROOM_FACILITY_OPTIONS, livingFromListing } from './post-living';
@@ -130,6 +131,8 @@ export function fromOwnedListing(owned: OwnedListing): OwnerListingDraft {
     ageYears: text(l.propertyAgeYears),
     balconies: text(l.balconies),
     amenities: l.amenities ?? [],
+    otherRooms: someOf(OTHER_ROOM_OPTIONS, l.otherRooms),
+    overlooking: someOf(OVERLOOKING_OPTIONS, l.overlooking),
     furnishingItems: l.furnishingItems ?? {},
     tenants: l.preferredTenants ?? [],
     nonVeg: yesNo(l.nonVegAllowed),
@@ -192,5 +195,6 @@ export function fromOwnedListing(owned: OwnedListing): OwnerListingDraft {
     noBrokerResponses: owned.noBrokerResponses === true,
     isOwner: false,
   };
-  return { ...draft, serverKey: draftKey(draft) };
+  // After the PG and branch answers are in: an old tick fills only a question left blank.
+  return { ...draft, ...legacyAmenityAnswers(draft), serverKey: draftKey(draft) };
 }

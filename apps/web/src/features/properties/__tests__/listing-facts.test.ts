@@ -182,6 +182,27 @@ describe('water and security in the details', () => {
   });
 });
 
+describe('other rooms and views in the details', () => {
+  it('lists them in words, in the form\'s order', () => {
+    const facts = listingFacts({ ...BASE, otherRooms: ['study', 'pooja'], overlooking: ['park', 'main_road'] });
+    expect(facts).toContainEqual({ label: 'Other rooms', value: 'Pooja room, Study room' });
+    expect(facts).toContainEqual({ label: 'Overlooks', value: 'Park, Main road' });
+  });
+
+  it('says nothing when none were given', () => {
+    const labels = listingFacts({ ...BASE, otherRooms: [], overlooking: undefined }).map((fact) => fact.label);
+    expect(labels).not.toContain('Other rooms');
+    expect(labels).not.toContain('Overlooks');
+  });
+
+  it('leaves out what a home changed to an office still holds', () => {
+    const office = { ...BASE, propertyType: 'commercial_office' as const, otherRooms: ['pooja' as const], overlooking: ['park' as const] };
+    const labels = listingFacts(office).map((fact) => fact.label);
+    expect(labels).not.toContain('Other rooms');
+    expect(labels).not.toContain('Overlooks');
+  });
+});
+
 describe('no maintenance charge', () => {
   it('reads as None in the house rules', () => {
     expect(houseRules({ ...BASE, purpose: 'rent', maintenancePaise: 0 })).toContainEqual({ label: 'Maintenance', value: 'None' });

@@ -1,7 +1,9 @@
-import { Alert, Pressable, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/features/ui/Icon';
+import { Sheet } from '@/features/ui/Sheet';
 import { useColors } from '@/lib/useColors';
-import { minTouch, radius } from '@/lib/theme';
+import { minTouch, radius, textStyles } from '@/lib/theme';
 
 export interface ActionMenuItem {
   label: string;
@@ -20,34 +22,47 @@ export interface ActionMenuProps {
 }
 
 /**
- * The ⋯ button and its menu (My listings). Android: a 48 dp button opening a
- * system dialog with the actions and Cancel. iPhone uses `ActionMenu.ios.tsx`,
- * the SwiftUI menu that opens from the button.
+ * The ⋯ button and its menu (My listings, My businesses). Android: a 48 dp
+ * button opening a bottom sheet that lists every action, with Close, back or
+ * a tap above it to cancel. Not the system dialog: it keeps only three
+ * buttons, so a fourth action and Cancel were silently dropped.
+ * iPhone uses `ActionMenu.ios.tsx`, the SwiftUI menu that opens from the button.
  */
 export function ActionMenu({ title, accessibilityLabel, items, isDisabled = false }: ActionMenuProps) {
   const c = useColors();
-
-  const open = () =>
-    Alert.alert(title, undefined, [
-      ...items.map((item) => ({
-        text: item.label,
-        style: item.isDestructive ? ('destructive' as const) : ('default' as const),
-        onPress: item.onPress,
-      })),
-      { text: 'Cancel', style: 'cancel' as const },
-    ]);
+  const [isOpen, setIsOpen] = useState(false);
+  const close = () => setIsOpen(false);
 
   return (
-    <Pressable
-      onPress={open}
-      disabled={isDisabled}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: isDisabled, busy: isDisabled }}
-      style={({ pressed }) => [styles.button, pressed && { backgroundColor: c.surfaceDim }]}
-    >
-      <Icon name="more" size={22} color={c.ink} />
-    </Pressable>
+    <>
+      <Pressable
+        onPress={() => setIsOpen(true)}
+        disabled={isDisabled}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ disabled: isDisabled, busy: isDisabled }}
+        style={({ pressed }) => [styles.button, pressed && { backgroundColor: c.surfaceDim }]}
+      >
+        <Icon name="more" size={22} color={c.ink} />
+      </Pressable>
+      <Sheet isVisible={isOpen} title={title} onClose={close}>
+        <View>
+          {items.map((item) => (
+            <Pressable
+              key={item.label}
+              onPress={() => {
+                close();
+                item.onPress();
+              }}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.item, pressed && { backgroundColor: c.surfaceDim }]}
+            >
+              <Text style={[textStyles.body, { color: item.isDestructive ? c.error : c.ink }]}>{item.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
+    </>
   );
 }
 
@@ -59,4 +74,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radius.control,
   },
+  item: { minHeight: minTouch, justifyContent: 'center', paddingHorizontal: 8, borderRadius: radius.control },
 });

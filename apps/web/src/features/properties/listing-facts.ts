@@ -2,6 +2,7 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import { formatArea, formatINR } from '@buybuild/utils/formatters';
 import { LOCATED_IN_OPTIONS, SUBTYPE_OPTIONS } from './post-property';
 import { LAND_TYPES } from '../../shared/lib/listing-strength';
+import { OTHER_ROOM_OPTIONS, OVERLOOKING_OPTIONS, amenityQuestions } from './amenities';
 
 export interface ListingFact {
   label: string;
@@ -76,6 +77,12 @@ function ageLabel(years: number | null | undefined): string | null {
   return years === 1 ? '1 year' : `${years} years`;
 }
 
+/** "Pooja room, Study room" in the form's order, or null when none are known. */
+function labelsOf(options: ReadonlyArray<{ value: string; label: string }>, values: readonly string[] | null | undefined): string | null {
+  const labels = options.filter((option) => values?.includes(option.value)).map((option) => option.label);
+  return labels.length ? labels.join(', ') : null;
+}
+
 /**
  * The details a buyer checks after price and size, in the order they check
  * them. Only what the poster gave: a fact we were not told is left out
@@ -83,6 +90,8 @@ function ageLabel(years: number | null | undefined): string | null {
  */
 export function listingFacts(listing: PublicListing): ListingFact[] {
   const isLand = LAND_TYPES.has(listing.propertyType);
+  // A home changed to an office may still hold its old rooms and views: shown only where they are asked.
+  const ask = amenityQuestions(listing.propertyType, listing.purpose);
   const candidates: Array<[string, string | null]> = [
     ['Kind', subtypeLabel(listing.propertyType, listing.propertySubtype)],
     ['PG name', listing.pgName ?? null],
@@ -102,6 +111,8 @@ export function listingFacts(listing: PublicListing): ListingFact[] {
     ['Facing', listing.facing ? humanise(listing.facing) : null],
     ['Age', ageLabel(listing.propertyAgeYears)],
     ['Balconies', listing.balconies == null ? null : `${listing.balconies}`],
+    ['Other rooms', ask.otherRooms ? labelsOf(OTHER_ROOM_OPTIONS, listing.otherRooms) : null],
+    ['Overlooks', ask.overlooking ? labelsOf(OVERLOOKING_OPTIONS, listing.overlooking) : null],
     ['Furnishing', listing.furnishing ? FURNISHING[listing.furnishing] : null],
     ['Parking', listing.parking ? (PARKING[listing.parking] ?? humanise(listing.parking)) : null],
     ['Possession', listing.possessionStatus ? POSSESSION[listing.possessionStatus] : null],

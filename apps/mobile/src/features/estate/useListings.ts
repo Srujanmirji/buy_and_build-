@@ -15,6 +15,7 @@ import {
   getSimilarListings,
   listMyListings,
   listPlaces,
+  renewListing,
   searchListings,
   setListingAvailability,
   setListingPaused,
@@ -108,6 +109,9 @@ export function useSimilarListings(listingCode: string) {
 
 function runAction(listingId: string, action: ListingAction): Promise<unknown> {
   switch (action) {
+    case 'renew':
+    case 'keep_live':
+      return renewListing(listingId);
     case 'pause':
       return setListingPaused(listingId, true);
     case 'resume':

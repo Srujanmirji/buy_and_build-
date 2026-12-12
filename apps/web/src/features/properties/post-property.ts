@@ -2,7 +2,17 @@ import type { SubmitListingRequest } from '@buybuild/contracts/types';
 import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from '../../shared/lib/furnishing-items';
 import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import type { ListingFields } from '../../shared/lib/listing-request';
-import { AMENITIES, amenitiesFor, amenityQuestions } from './amenities';
+import {
+  AMENITIES,
+  OTHER_ROOM_OPTIONS,
+  OVERLOOKING_OPTIONS,
+  amenitiesFor,
+  amenitiesToSend,
+  amenityQuestions,
+  legacyAmenityAnswers,
+  type OtherRoom,
+  type Overlooking,
+} from './amenities';
 import { AREA_UNITS, inSqft, type AreaUnit } from './land-units';
 import type {
   CurrentCondition,
@@ -18,6 +28,7 @@ import type {
   RentOffer,
   Utility,
 } from './post-options';
+import { someOf } from './post-options';
 import { bighaSqftOf, pricingErrors, pricingFields, profileFields, restoreTerms, roadWidthFt, upTo } from './post-terms';
 import {
   EMPTY_BRANCHES,
@@ -276,6 +287,11 @@ export interface OwnerListingDraft extends BranchDraft, LivingDraft {
   ageYears: string;
   balconies: string;
   amenities: string[];
+  /** "None" picked for power backup, which stores no amenity key. Kept on the device only, never sent. */
+  noPowerBackup: boolean;
+  /** Homes only (onboarding PR 5a). */
+  otherRooms: OtherRoom[];
+  overlooking: Overlooking[];
   /** Item key to count, for a semi- or fully furnished home. Absent is not included. */
   furnishingItems: Record<string, number>;
   /** Rental house rules. '' is unanswered, which is not the same as 'no'. */
@@ -391,6 +407,9 @@ export const EMPTY_DRAFT: OwnerListingDraft = {
   ageYears: '',
   balconies: '',
   amenities: [],
+  noPowerBackup: false,
+  otherRooms: [],
+  overlooking: [],
   furnishingItems: {},
   tenants: [],
   nonVeg: '',
@@ -705,7 +724,10 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     facing: ask.facing ? draft.facing || undefined : undefined,
     propertyAgeYears: ask.age ? countOf(draft.ageYears) : undefined,
     balconies: isHome(draft) ? countOf(draft.balconies) : undefined,
-    amenities: amenitiesFor(draft.propertyType, draft.amenities),
+    amenities: amenitiesToSend(draft),
+    // Empty when the kind asks, so unticking the last one clears it on an edit.
+    otherRooms: ask.otherRooms ? someOf(OTHER_ROOM_OPTIONS, draft.otherRooms) : undefined,
+    overlooking: ask.overlooking ? someOf(OVERLOOKING_OPTIONS, draft.overlooking) : undefined,
     // Only a furnished home has items; switching back to unfurnished drops them.
     furnishingItems:
       !isPlot(draft) && (draft.furnishing === 'semi_furnished' || draft.furnishing === 'fully_furnished')
@@ -867,7 +889,15 @@ export function loadDraft(): OwnerListingDraft {
     restored.tenants = Array.isArray(saved.tenants)
       ? saved.tenants.filter((value): value is TenantKind => TENANT_OPTIONS.some((option) => option.value === value))
       : [];
-    return { ...restored, ...restoreTerms(saved, restored), ...restoreBranches(saved), ...restoreLiving(saved) };
+    const back = {
+      ...restored,
+      ...restoreTerms(saved, restored),
+      ...restoreBranches(saved),
+      ...restoreLiving(saved),
+      otherRooms: someOf(OTHER_ROOM_OPTIONS, saved.otherRooms),
+      overlooking: someOf(OVERLOOKING_OPTIONS, saved.overlooking),
+    };
+    return { ...back, ...legacyAmenityAnswers(back) };
   } catch {
     return EMPTY_DRAFT;
   }
