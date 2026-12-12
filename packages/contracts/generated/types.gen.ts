@@ -2744,6 +2744,20 @@ export type Notification = {
     readAt: string | null;
 };
 
+/**
+ * An Expo push token, as `getExpoPushTokenAsync` returns it. Inside the brackets, visible ASCII only and no `]`: no spaces, control characters or other text, so a token that passes here is one Postgres can store.
+ */
+export type PushDeviceToken = string;
+
+export type PushDeviceRequest = {
+    token: PushDeviceToken;
+    platform: 'android' | 'ios';
+};
+
+export type PushDeviceRemoval = {
+    token: PushDeviceToken;
+};
+
 export type NotificationPage = {
     items: Array<Notification>;
     page: number;
@@ -7210,6 +7224,64 @@ export type ListNotificationsResponses = {
 };
 
 export type ListNotificationsResponse = ListNotificationsResponses[keyof ListNotificationsResponses];
+
+export type RemovePushDeviceData = {
+    body: PushDeviceRemoval;
+    path?: never;
+    query?: never;
+    url: '/v1/notifications/devices';
+};
+
+export type RemovePushDeviceErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type RemovePushDeviceError = RemovePushDeviceErrors[keyof RemovePushDeviceErrors];
+
+export type RemovePushDeviceResponses = {
+    /**
+     * Removed, or nothing of this user's to remove.
+     */
+    204: void;
+};
+
+export type RemovePushDeviceResponse = RemovePushDeviceResponses[keyof RemovePushDeviceResponses];
+
+export type RegisterPushDeviceData = {
+    body: PushDeviceRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/notifications/devices';
+};
+
+export type RegisterPushDeviceErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type RegisterPushDeviceError = RegisterPushDeviceErrors[keyof RegisterPushDeviceErrors];
+
+export type RegisterPushDeviceResponses = {
+    /**
+     * Registered.
+     */
+    204: void;
+};
+
+export type RegisterPushDeviceResponse = RegisterPushDeviceResponses[keyof RegisterPushDeviceResponses];
 
 export type MarkAllNotificationsReadData = {
     body?: never;

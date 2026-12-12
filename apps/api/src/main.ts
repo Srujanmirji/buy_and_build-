@@ -10,6 +10,7 @@ import { StorageService } from './platform/storage/storage.service.js';
 import { NotificationsRepository } from './modules/notifications/notifications.repository.js';
 import { NotificationsService } from './modules/notifications/notifications.service.js';
 import { InboxRepository } from './modules/notifications/inbox.repository.js';
+import { DevicesRepository } from './modules/notifications/devices.repository.js';
 import { createInboxRouter } from './modules/notifications/inbox.routes.js';
 
 import { IdentityRepository } from './modules/identity/identity.repository.js';
@@ -434,7 +435,7 @@ const server = createApp(
     identityService,
     publicReadCache,
   ),
-  createInboxRouter(new InboxRepository(database), identityService),
+  createInboxRouter(new InboxRepository(database), new DevicesRepository(database), identityService),
   pingDatabase,
 ).listen(
   port,

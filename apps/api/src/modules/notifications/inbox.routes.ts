@@ -1,12 +1,16 @@
+import { zPushDeviceRemoval, zPushDeviceRequest } from '@buybuild/contracts/schemas';
 import type { NotificationPage } from '@buybuild/contracts/types';
 import { Router } from 'express';
 
+import { BadRequestError } from '../../platform/http/app-error.js';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
+import type { DevicesRepository } from './devices.repository.js';
 import type { InboxRepository } from './inbox.repository.js';
 
 type Identity = Pick<IdentityService, 'requireUser'>;
 type Inbox = Pick<InboxRepository, 'page' | 'markRead' | 'markAllRead'>;
+type Devices = Pick<DevicesRepository, 'register' | 'remove'>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DEFAULT_LIMIT = 20;
@@ -19,7 +23,7 @@ function clamp(value: unknown, fallback: number, min: number, max: number): numb
 }
 
 /** Mounted at /v1/notifications. Signed in only: an inbox belongs to an account. */
-export function createInboxRouter(inbox: Inbox, identity: Identity): Router {
+export function createInboxRouter(inbox: Inbox, devices: Devices, identity: Identity): Router {
   const router = Router();
 
   router.get('/', async (request, response) => {
@@ -40,6 +44,31 @@ export function createInboxRouter(inbox: Inbox, identity: Identity): Router {
       unreadCount: result.unreadCount,
     };
     response.status(200).json(body);
+  });
+
+  // A push token goes in the body, never the path: paths are logged, and a
+  // token is enough to push to that phone. The contract's pattern is stricter
+  // than the table's CHECK, so a token that passes here never fails there.
+  router.put('/devices', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const parsed = zPushDeviceRequest.safeParse(request.body);
+    if (!parsed.success) {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'Send an Expo push token and the platform (android or ios).');
+    }
+    await devices.register(user.id, parsed.data.token, parsed.data.platform);
+
+    response.status(204).end();
+  });
+
+  // Unknown, or another account's, is still 204 and left alone: the answer
+  // says nothing about other accounts.
+  router.delete('/devices', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const parsed = zPushDeviceRemoval.safeParse(request.body);
+    if (!parsed.success) throw new BadRequestError('INVALID_REQUEST_BODY', 'Send the Expo push token to remove.');
+    await devices.remove(user.id, parsed.data.token);
+
+    response.status(204).end();
   });
 
   // Before /:id/read, so "read-all" is never taken for an id.

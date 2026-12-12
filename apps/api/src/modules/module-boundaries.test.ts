@@ -32,6 +32,10 @@ const ALLOWED = new Set([
   'delivery/delivery.repository.ts -> identity/identity.schema.js',
   'delivery/delivery.repository.ts -> orders/orders.repository.js',
   'delivery/delivery.repository.ts -> orders/orders.schema.js',
+  // A push token registered as the account is deleted must wait for the
+  // deletion and then see the account gone, as order placement does: a
+  // share lock on the account row, in the registering transaction.
+  'notifications/devices.repository.ts -> identity/identity.schema.js',
   // Materials is one cluster: these are query joins, and unpicking them
   // carelessly turns one query into one per row.
   'orders/orders.repository.ts -> catalogue/catalogue.schema.js',

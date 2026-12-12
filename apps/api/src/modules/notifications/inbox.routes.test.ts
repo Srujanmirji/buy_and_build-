@@ -12,7 +12,7 @@ import { createInboxRouter } from './inbox.routes.js';
 /** The HTTP edge of the inbox: signed in only, paging kept in range, ids checked. */
 const ID = '3f1c1d6e-1111-4a4a-9b9b-000000000001';
 
-async function serve() {
+async function serve(logLines: Record<string, unknown>[] = []) {
   const calls: { method: string; args: unknown[] }[] = [];
   const inbox = {
     page: async (...args: unknown[]) => {
@@ -40,6 +40,14 @@ async function serve() {
       calls.push({ method: 'markAllRead', args });
     },
   };
+  const devices = {
+    register: async (...args: unknown[]) => {
+      calls.push({ method: 'register', args });
+    },
+    remove: async (...args: unknown[]) => {
+      calls.push({ method: 'remove', args });
+    },
+  };
   const identity = {
     requireUser: async (token: string | undefined) => {
       if (token !== 'me') throw new UnauthorizedError('UNAUTHENTICATED', 'Sign in');
@@ -47,8 +55,9 @@ async function serve() {
     },
   };
 
+  const logger = pino({ level: 'info' }, { write: (line: string) => logLines.push(JSON.parse(line)) });
   const none = Array.from({ length: 18 }, () => undefined);
-  const server = createApp(pino({ level: 'silent' }), ...none, createInboxRouter(inbox, identity as never)).listen(
+  const server = createApp(logger, ...none, createInboxRouter(inbox, devices, identity as never)).listen(
     0,
     '127.0.0.1',
   );
@@ -59,7 +68,10 @@ async function serve() {
   const call = (path: string, init: RequestInit & { as?: string } = {}) =>
     fetch(`http://127.0.0.1:${address.port}/v1/notifications${path}`, {
       ...init,
-      headers: init.as ? { cookie: `${SESSION_COOKIE}=${init.as}` } : {},
+      headers: {
+        ...(init.as ? { cookie: `${SESSION_COOKIE}=${init.as}` } : {}),
+        ...(init.body ? { 'content-type': 'application/json' } : {}),
+      },
     });
 
   return {
@@ -144,6 +156,97 @@ test('mark read is 204 for the caller, and a non-uuid id reaches nothing', async
         ['markAllRead', 'user-me'],
       ],
     );
+  } finally {
+    await app.close();
+  }
+});
+
+const TOKEN = 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]';
+const json = (method: 'PUT' | 'DELETE', body: unknown, as?: string) => ({ method, body: JSON.stringify(body), as });
+
+test('signed out gets 401 on both device routes, and nothing is stored', async () => {
+  const app = await serve();
+  try {
+    assert.equal((await app.call('/devices', json('PUT', { token: TOKEN, platform: 'ios' }))).status, 401);
+    assert.equal((await app.call('/devices', json('DELETE', { token: TOKEN }))).status, 401);
+    assert.equal(app.calls.length, 0);
+  } finally {
+    await app.close();
+  }
+});
+
+test("registering stores the token against the caller's account", async () => {
+  const app = await serve();
+  try {
+    const response = await app.call('/devices', json('PUT', { token: TOKEN, platform: 'ios' }, 'me'));
+
+    assert.equal(response.status, 204);
+    assert.deepEqual(app.calls, [{ method: 'register', args: ['user-me', TOKEN, 'ios'] }]);
+  } finally {
+    await app.close();
+  }
+});
+
+test('removing is 204 and scoped to the caller, whoever holds the token', async () => {
+  const app = await serve();
+  try {
+    const response = await app.call('/devices', json('DELETE', { token: TOKEN }, 'me'));
+
+    assert.equal(response.status, 204);
+    assert.deepEqual(app.calls, [{ method: 'remove', args: ['user-me', TOKEN] }]);
+  } finally {
+    await app.close();
+  }
+});
+
+test('a token or platform the contract refuses is a 400, before the database', async () => {
+  const app = await serve();
+  try {
+    const refused = [
+      { token: 'FirebaseToken[abc]', platform: 'android' },
+      { token: `ExponentPushToken[${'x'.repeat(200)}]`, platform: 'android' },
+      // The database CHECK would refuse this one too: nothing between the brackets.
+      { token: 'ExponentPushToken[]', platform: 'android' },
+      { token: 'ExponentPushToken[abc]]', platform: 'android' },
+      { token: ' ExponentPushToken[abc]', platform: 'android' },
+      // Control characters, spaces and non-ASCII: Expo tokens are visible ASCII, and NUL fails in Postgres.
+      { token: 'ExponentPushToken[abc\u0000]', platform: 'android' },
+      { token: 'ExponentPushToken[ab\tc]', platform: 'android' },
+      { token: 'ExponentPushToken[ab c]', platform: 'android' },
+      { token: 'ExponentPushToken[abc\u00e9]', platform: 'android' },
+      { token: TOKEN, platform: 'windows' },
+      { token: TOKEN },
+      { platform: 'ios' },
+      { token: 42, platform: 'ios' },
+    ];
+    for (const body of refused) {
+      const response = await app.call('/devices', json('PUT', body, 'me'));
+      assert.equal(response.status, 400, JSON.stringify(body));
+      assert.equal(((await response.json()) as { code: string }).code, 'INVALID_REQUEST_BODY');
+    }
+    for (const body of [{ token: 'FirebaseToken[abc]' }, { token: 'ExponentPushToken[]' }, {}]) {
+      assert.equal((await app.call('/devices', json('DELETE', body, 'me'))).status, 400, JSON.stringify(body));
+    }
+    assert.equal(app.calls.length, 0);
+  } finally {
+    await app.close();
+  }
+});
+
+test('the request log names the path and never the token', async () => {
+  const lines: Record<string, unknown>[] = [];
+  const app = await serve(lines);
+  try {
+    await app.call('/devices', json('PUT', { token: TOKEN, platform: 'ios' }, 'me'));
+    await app.call('/devices', json('DELETE', { token: TOKEN }, 'me'));
+    await app.call('/devices', json('PUT', { token: `${TOKEN}x`, platform: 'ios' }, 'me'));
+
+    const completed = lines.filter((line) => line.msg === 'request completed');
+    assert.equal(completed.length, 3);
+    // `route` is the full path; `path` is relative to the router, as on every mounted route.
+    for (const line of completed) assert.equal(line.route, '/v1/notifications/devices');
+    const everything = JSON.stringify(lines);
+    assert.ok(!everything.includes('ExponentPushToken'), 'no token anywhere in the log');
   } finally {
     await app.close();
   }

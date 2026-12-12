@@ -3357,6 +3357,22 @@ export const zNotification = z.object({
     readAt: z.iso.datetime().nullable()
 });
 
+/**
+ * An Expo push token, as `getExpoPushTokenAsync` returns it. Inside the brackets, visible ASCII only and no `]`: no spaces, control characters or other text, so a token that passes here is one Postgres can store.
+ */
+export const zPushDeviceToken = z.string().max(200).regex(/^ExponentPushToken\[[\x21-\x5C\x5E-\x7E]+\]$/).register(z.globalRegistry, {
+    description: 'An Expo push token, as `getExpoPushTokenAsync` returns it. Inside the brackets, visible ASCII only and no `]`: no spaces, control characters or other text, so a token that passes here is one Postgres can store.'
+});
+
+export const zPushDeviceRequest = z.object({
+    token: zPushDeviceToken,
+    platform: z.enum(['android', 'ios'])
+});
+
+export const zPushDeviceRemoval = z.object({
+    token: zPushDeviceToken
+});
+
 export const zNotificationPage = z.object({
     items: z.array(zNotification),
     page: z.int(),
@@ -5847,6 +5863,24 @@ export const zListNotificationsQuery = z.object({
  * One page of notifications.
  */
 export const zListNotificationsResponse = zNotificationPage;
+
+export const zRemovePushDeviceBody = zPushDeviceRemoval;
+
+/**
+ * Removed, or nothing of this user's to remove.
+ */
+export const zRemovePushDeviceResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed, or nothing of this user\'s to remove.'
+});
+
+export const zRegisterPushDeviceBody = zPushDeviceRequest;
+
+/**
+ * Registered.
+ */
+export const zRegisterPushDeviceResponse = z.void().register(z.globalRegistry, {
+    description: 'Registered.'
+});
 
 /**
  * All read.
