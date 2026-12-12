@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { OwnedListing, PublicListing } from '@buybuild/contracts/types';
+import { zSubmitListingRequest, zUpdateListingRequest } from '@buybuild/contracts/schemas';
 import { toListingRequest } from '../../../shared/lib/listing-request';
 import { amenityOptions } from '../amenities';
 import { draftKey, fromOwnedListing, startRequest, toDraftPatch } from '../post-draft';
@@ -38,13 +39,35 @@ const SAMPLES: Record<string, OwnerListingDraft> = {
     propertyType: 'apartment',
     transactionType: 'resale',
     price: '6500000',
-    isNegotiable: true,
+    priceDisplay: 'negotiable',
+    priceIncludes: ['car_parking', 'plc'],
+    expectedRental: '22000',
+    membershipCharge: '50000',
+    noBrokerResponses: true,
     bedrooms: '3',
+    bedroomSizes: [
+      { length: '12', breadth: '10' },
+      { length: '11', breadth: '' },
+      { length: '10', breadth: '10' },
+    ],
+    kitchenType: 'modular',
+    flooring: ['vitrified_tiles', 'wooden'],
+    coveredParking: '1',
+    openParking: '0',
+    openSides: '2',
+    roadWidth: '9',
+    roadWidthUnit: 'm',
+    currentCondition: 'rented',
+    isUnderLoan: 'yes',
+    hasSimilarUnits: true,
+    availableFrom: '2027-03-01',
     bathrooms: '2',
     balconies: '1',
-    area: '1400',
-    superBuiltUpArea: '1650',
-    carpetArea: '1100',
+    // Typed in sq m: it comes back in sq m, as the same sq ft.
+    areaUnit: 'sqm',
+    area: '130',
+    superBuiltUpArea: '153.3',
+    carpetArea: '102',
     floor: '4',
     totalFloors: '9',
     facing: 'east',
@@ -70,7 +93,19 @@ const SAMPLES: Record<string, OwnerListingDraft> = {
     bedrooms: '2',
     area: '1200',
     deposit: '50000',
-    maintenanceIncluded: 'none',
+    isNegotiable: true,
+    maintenance: '2500',
+    maintenancePeriod: 'quarterly',
+    maintenanceIncluded: 'no',
+    brokerage: '1.5',
+    rentMode: 'lease',
+    parkingCharges: 'separate',
+    paintingCharges: 'one_month',
+    utilitiesIncluded: ['water'],
+    rentOffers: ['free_rental_agreement', 'zero_brokerage'],
+    currentCondition: 'vacant',
+    openSides: '4',
+    roadWidth: '30',
     availableFrom: '2027-01-01',
     tenants: ['family', 'company'],
     nonVeg: 'yes',
@@ -105,7 +140,22 @@ const SAMPLES: Record<string, OwnerListingDraft> = {
     propertyType: 'plot',
     propertySubtype: 'commercial',
     price: '2500000',
-    area: '2400',
+    // Land is typed in sq yd.
+    areaUnit: 'sqyd',
+    area: '267',
+    brokerage: '2',
+    isUnderLoan: 'no',
+  },
+  'farm land in bighas, where the state has a usual bigha': {
+    ...BASE,
+    state: 'Uttar Pradesh',
+    purpose: 'sale',
+    category: 'plot',
+    propertyType: 'agricultural',
+    price: '4000000',
+    areaUnit: 'bigha',
+    bighaSqft: '27000',
+    area: '2.5',
   },
   'a shop to rent': {
     ...BASE,
@@ -117,13 +167,21 @@ const SAMPLES: Record<string, OwnerListingDraft> = {
     price: '40000',
     area: '600',
     isAllInclusive: true,
+    maintenance: '1200',
+    flooring: ['granite'],
+    parking: 'both',
+    coveredParking: '2',
+    roadWidth: '40',
+    currentCondition: 'own_business',
+    hasSimilarUnits: true,
+    utilitiesIncluded: ['electricity', 'water'],
   },
 };
 
 /** The request read back the way the server returns it: every field on the listing, the private ones beside it. */
 function asOwned(draft: OwnerListingDraft): OwnedListing {
   const sent = toListingRequest(toFields(draft));
-  const { relationship, unitNoPrivate, exactAddressPrivate, ...shown } = sent;
+  const { relationship, unitNoPrivate, exactAddressPrivate, noBrokerResponses, ...shown } = sent;
   return {
     listing: {
       ...shown,
@@ -137,6 +195,7 @@ function asOwned(draft: OwnerListingDraft): OwnedListing {
     relationship,
     unitNoPrivate,
     exactAddressPrivate,
+    noBrokerResponses,
   };
 }
 
@@ -151,6 +210,48 @@ describe('a server draft comes back as the same listing', () => {
       expect(back.isOwner).toBe(false);
     });
   }
+
+  test('every new answer in the samples reaches the request', () => {
+    const flat = toListingRequest(toFields(SAMPLES['a flat for sale']!));
+    expect(flat).toMatchObject({
+      priceDisplay: 'negotiable',
+      isPriceNegotiable: true,
+      bedroomSizes: [
+        { lengthFt: 12, breadthFt: 10 },
+        { lengthFt: 10, breadthFt: 10 },
+      ],
+      coveredParking: 1,
+      openParking: 0,
+      roadWidthFt: 30,
+      areaUnit: 'sqm',
+      builtUpAreaSqft: 1399,
+      noBrokerResponses: true,
+      availableFrom: '2027-03-01',
+    });
+    const house = toListingRequest(toFields(SAMPLES['a house to rent, shared, with house rules']!));
+    expect(house).toMatchObject({ brokerageBp: 150, maintenancePeriod: 'quarterly', rentMode: 'lease' });
+    expect(house).not.toHaveProperty('noBrokerResponses', true);
+  });
+
+  test('an answer turned off is sent as off, so an autosave clears what an earlier one stored', () => {
+    const flat = SAMPLES['a flat for sale']!;
+    const patch = toDraftPatch({
+      ...flat,
+      priceDisplay: 'fixed',
+      noBrokerResponses: false,
+      hasSimilarUnits: false,
+      priceIncludes: [],
+      flooring: [],
+    });
+    expect(patch).toMatchObject({
+      priceDisplay: 'fixed',
+      isPriceNegotiable: false,
+      noBrokerResponses: false,
+      hasSimilarUnits: false,
+      priceIncludes: [],
+      flooring: [],
+    });
+  });
 });
 
 describe('what a draft sends', () => {
@@ -184,4 +285,20 @@ describe('what a draft sends', () => {
     expect(patch).not.toHaveProperty('city');
     expect(patch).not.toHaveProperty('title');
   });
+});
+
+/**
+ * The server checks every request against the contract; these samples must
+ * pass the same check here, so a range or list size the form gets wrong
+ * fails in this test rather than at the poster's last step.
+ */
+describe('what the form sends is a request the contract accepts', () => {
+  for (const [name, draft] of Object.entries(SAMPLES)) {
+    test(name, () => {
+      const submit = zSubmitListingRequest.safeParse(toListingRequest(toFields(draft)));
+      expect(submit.success ? [] : submit.error.issues).toEqual([]);
+      const patch = zUpdateListingRequest.safeParse(toDraftPatch(draft));
+      expect(patch.success ? [] : patch.error.issues).toEqual([]);
+    });
+  }
 });

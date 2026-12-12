@@ -1,7 +1,7 @@
 import type { PublicListing } from '@buybuild/contracts/types';
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { strengthOf } from '../../shared/lib/listing-strength';
-import { suggestedTitle, type OwnerListingDraft } from './post-property';
+import { areaSqft, suggestedTitle, type OwnerListingDraft } from './post-property';
 
 /**
  * How complete the draft is, and the next two things worth adding. The rules
@@ -40,7 +40,8 @@ function wholeNumber(value: string): number | null {
 export function previewListing(draft: OwnerListingDraft, coverUrl: string | null): PublicListing {
   const isPlot = draft.category === 'plot';
   const pricePaise = parseRupeesToPaise(draft.price);
-  const area = wholeNumber(draft.area);
+  // In sq ft, as the listing will show it, whatever unit it was typed in.
+  const area = areaSqft(draft, draft.area) ?? null;
 
   return {
     id: 'preview',

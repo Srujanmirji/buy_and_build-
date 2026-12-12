@@ -1,8 +1,27 @@
 import type { SubmitListingRequest } from '@buybuild/contracts/types';
 import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from '../../shared/lib/furnishing-items';
-import { parseRupeesToPaise } from '@buybuild/utils/formatters';
+import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import type { ListingFields } from '../../shared/lib/listing-request';
 import { AMENITIES, amenitiesFor, amenityQuestions } from './amenities';
+import { AREA_UNITS, inSqft, type AreaUnit } from './land-units';
+import type {
+  CurrentCondition,
+  Flooring,
+  KitchenType,
+  MaintenancePeriod,
+  OpenSides,
+  PaintingCharges,
+  ParkingCharges,
+  PriceDisplay,
+  PriceInclude,
+  RentMode,
+  RentOffer,
+  Utility,
+} from './post-options';
+import { bighaSqftOf, pricingErrors, pricingFields, profileFields, restoreTerms, roadWidthFt } from './post-terms';
+
+// Moved to land-units.ts; still importable from here.
+export { AREA_UNITS, inSqft, type AreaUnit } from './land-units';
 
 /**
  * The owner's post-property form: what it holds, what each step needs, and
@@ -14,8 +33,14 @@ import { AMENITIES, amenitiesFor, amenityQuestions } from './amenities';
  */
 type PropertyType = SubmitListingRequest['propertyType'];
 export type Category = 'residential' | 'commercial' | 'plot' | 'pg';
-export type PostStep = 'basics' | 'location' | 'details' | 'photos' | 'amenities';
-export const POST_STEPS: readonly PostStep[] = ['basics', 'location', 'details', 'photos', 'amenities'];
+export type PostStep = 'basics' | 'location' | 'details' | 'pricing' | 'photos' | 'amenities';
+export const POST_STEPS: readonly PostStep[] = ['basics', 'location', 'details', 'pricing', 'photos', 'amenities'];
+
+/** The steps this draft goes through: a PG prices its rooms on the details step, so it has no pricing step. */
+const PG_STEPS = POST_STEPS.filter((step) => step !== 'pricing');
+export function postSteps(draft: Pick<OwnerListingDraft, 'propertyType'>): readonly PostStep[] {
+  return isPg(draft) ? PG_STEPS : POST_STEPS;
+}
 
 export const CATEGORIES: ReadonlyArray<{
   id: Category;
@@ -255,6 +280,37 @@ export interface OwnerListingDraft {
   guests: YesNo;
   pgName: string;
   pgRooms: PgRoomDraft[];
+  /** Home details (PR 3). Sizes in whole feet as typed, one row per bedroom. */
+  bedroomSizes: Array<{ length: string; breadth: string }>;
+  kitchenType: KitchenType | '';
+  flooring: Flooring[];
+  /** Car spaces, shown once there is car parking. */
+  coveredParking: string;
+  openParking: string;
+  openSides: OpenSides | '';
+  roadWidth: string;
+  roadWidthUnit: 'ft' | 'm';
+  currentCondition: CurrentCondition | '';
+  isUnderLoan: YesNo;
+  hasSimilarUnits: boolean;
+  /** Sq ft in one bigha where the property is; used only while bigha is the unit. */
+  bighaSqft: string;
+  /** Price and terms (PR 3). For a sale, "Negotiable" here replaces the checkbox. */
+  priceDisplay: PriceDisplay | '';
+  priceIncludes: PriceInclude[];
+  expectedRental: string;
+  membershipCharge: string;
+  /** '' with an amount typed is monthly. */
+  maintenancePeriod: MaintenancePeriod | '';
+  parkingCharges: ParkingCharges | '';
+  paintingCharges: PaintingCharges | '';
+  utilitiesIncluded: Utility[];
+  rentOffers: RentOffer[];
+  rentMode: RentMode | '';
+  /** Percent as typed, agents and builders only. */
+  brokerage: string;
+  /** Owners only. */
+  noBrokerResponses: boolean;
 }
 
 export const EMPTY_DRAFT: OwnerListingDraft = {
@@ -326,6 +382,30 @@ export const EMPTY_DRAFT: OwnerListingDraft = {
   guests: '',
   pgName: '',
   pgRooms: [],
+  bedroomSizes: [],
+  kitchenType: '',
+  flooring: [],
+  coveredParking: '',
+  openParking: '',
+  openSides: '',
+  roadWidth: '',
+  roadWidthUnit: 'ft',
+  currentCondition: '',
+  isUnderLoan: '',
+  hasSimilarUnits: false,
+  bighaSqft: '',
+  priceDisplay: '',
+  priceIncludes: [],
+  expectedRental: '',
+  membershipCharge: '',
+  maintenancePeriod: '',
+  parkingCharges: '',
+  paintingCharges: '',
+  utilitiesIncluded: [],
+  rentOffers: [],
+  rentMode: '',
+  brokerage: '',
+  noBrokerResponses: false,
 };
 
 export const MAX_PHOTOS = 20;
@@ -333,6 +413,10 @@ export const MAX_PHOTOS = 20;
 const isHome = (draft: OwnerListingDraft) => draft.category === 'residential';
 const isPlot = (draft: OwnerListingDraft) => draft.category === 'plot';
 export const isPg = (draft: Pick<OwnerListingDraft, 'propertyType'>) => draft.propertyType === 'pg';
+
+/** An area of this draft in whole sq ft, in the unit it was typed in. */
+export const areaSqft = (draft: Pick<OwnerListingDraft, 'areaUnit' | 'bighaSqft'>, text: string) =>
+  inSqft(text, draft.areaUnit, bighaSqftOf(draft));
 
 /** What is wrong with a PG's room list, or null. */
 function pgRoomsProblem(rooms: readonly PgRoomDraft[]): string | null {
@@ -377,13 +461,17 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
     return errors;
   }
 
+  if (step === 'pricing') return pricingErrors(draft);
+
   if (step === 'details') {
-    if (parseRupeesToPaise(draft.price) === null) {
-      errors.price = draft.purpose === 'rent' ? 'Enter the monthly rent.' : 'Enter the asking price.';
-    }
     if (isHome(draft) && draft.bedrooms === '') errors.bedrooms = 'Choose how many bedrooms.';
-    if (inSqft(draft.area, draft.areaUnit) === undefined) {
+    if (draft.areaUnit === 'bigha' && bighaSqftOf(draft) === undefined) {
+      errors.bighaSqft = 'Say how many sq ft a bigha is where the property is.';
+    } else if (areaSqft(draft, draft.area) === undefined) {
       errors.area = isPlot(draft) ? 'Enter the plot area in sq ft.' : 'Enter the built-up area in sq ft.';
+    }
+    if (!isPlot(draft) && draft.roadWidth.trim() !== '' && roadWidthFt(draft) === undefined) {
+      errors.roadWidth = 'Enter the road width, up to 1,000 ft, or leave it empty.';
     }
     // As on the big portals: "furnished" means at least three items, "semi" at least one.
     const itemKinds = Object.values(draft.furnishingItems).filter((count) => count > 0).length;
@@ -391,11 +479,6 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
       errors.furnishingItems = 'Pick at least three items that come with a fully furnished home.';
     } else if (isHome(draft) && draft.furnishing === 'semi_furnished' && itemKinds < 1) {
       errors.furnishingItems = 'Pick at least one item that comes with a semi-furnished home.';
-    }
-    for (const field of ['deposit', 'maintenance', 'bookingAmount', 'annualDues'] as const) {
-      if (draft[field].trim() !== '' && parseRupeesToPaise(draft[field]) === null) {
-        errors[field] = 'Enter an amount in rupees, or leave it empty.';
-      }
     }
   }
 
@@ -428,10 +511,47 @@ export function stepSummary(step: PostStep, draft: OwnerListingDraft): string {
         ]
       : step === 'location'
         ? [draft.projectName, draft.locality, draft.city]
-        : step === 'photos'
-          ? [draft.title]
-          : [];
+        : step === 'details'
+          ? detailsSummary(draft)
+          : step === 'pricing'
+            ? pricingSummary(draft)
+            : step === 'photos'
+              ? [draft.title]
+              : [];
   return parts.map((part) => part.trim()).filter(Boolean).join(' · ');
+}
+
+const FURNISHING_LABELS: Record<string, string> = {
+  unfurnished: 'Unfurnished',
+  semi_furnished: 'Semi-furnished',
+  fully_furnished: 'Fully furnished',
+};
+
+/** "3 BHK", "1,400 sq ft", "Semi-furnished"; a PG's name. */
+function detailsSummary(draft: OwnerListingDraft): string[] {
+  if (isPg(draft)) return [draft.pgName];
+  const rooms =
+    !isHome(draft) || draft.bedrooms === ''
+      ? ''
+      : draft.bedrooms === '0'
+        ? '1 RK'
+        : `${draft.bedrooms === '5' ? '5+' : draft.bedrooms} BHK`;
+  const typed = Number(draft.area.replace(/,/g, ''));
+  const unit = AREA_UNITS.find((option) => option.value === draft.areaUnit)?.label ?? 'sq ft';
+  const area = draft.area.trim() !== '' && typed > 0 ? `${typed.toLocaleString('en-IN')} ${unit}` : '';
+  return [rooms, area, isPlot(draft) ? '' : (FURNISHING_LABELS[draft.furnishing] ?? '')];
+}
+
+/** "₹65,00,000 · Negotiable", or "₹18,000 a month · Deposit ₹50,000". */
+function pricingSummary(draft: OwnerListingDraft): string[] {
+  const price = parseRupeesToPaise(draft.price);
+  if (price === null) return [];
+  if (draft.purpose === 'sale') {
+    const shown = draft.priceDisplay === 'negotiable' ? 'Negotiable' : draft.priceDisplay === 'onwards' ? 'Onwards' : '';
+    return [formatINR(price), shown];
+  }
+  const deposit = parseRupeesToPaise(draft.deposit);
+  return [`${formatINR(price)} a month`, deposit === null ? '' : `Deposit ${formatINR(deposit)}`];
 }
 
 /** "2 BHK flat for rent in Vidyanagar" — a title nobody has to think of. */
@@ -462,12 +582,15 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
   const ask = amenityQuestions(draft.propertyType, draft.purpose);
   const price = parseRupeesToPaise(draft.price) ?? undefined;
   const money = (text: string) => (text.trim() === '' ? undefined : (parseRupeesToPaise(text) ?? undefined));
+  const relationship = relationshipOf(draft) || 'owner';
+  const maintenancePaise =
+    isPlot(draft) || isPg(draft) ? undefined : draft.maintenanceIncluded === 'none' ? 0 : money(draft.maintenance);
 
   return {
     purpose: draft.purpose,
     propertyType: draft.propertyType as PropertyType,
     // Who is posting, confirmed by the checkbox on the last step.
-    relationship: relationshipOf(draft) || 'owner',
+    relationship,
     transactionType: draft.purpose === 'sale' ? draft.transactionType || undefined : undefined,
     occupancy: asksOccupancy(draft) ? draft.occupancy || undefined : undefined,
     subLocality: text(draft.subLocality),
@@ -488,29 +611,22 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     salePricePaise: isRent ? undefined : price,
     monthlyRentPaise: isRent ? price : undefined,
     securityDepositPaise: isRent ? money(draft.deposit) : undefined,
-    isPriceNegotiable: draft.isNegotiable ? true : undefined,
-    maintenancePaise: isPlot(draft)
-      ? undefined
-      : draft.maintenanceIncluded === 'none'
-        ? 0
-        : money(draft.maintenance),
-    availableFrom: isRent ? draft.availableFrom || undefined : undefined,
+    maintenancePaise,
+    maintenancePeriod: maintenancePaise ? draft.maintenancePeriod || 'monthly' : undefined,
+    availableFrom: draft.availableFrom || undefined,
     bedrooms: isHome(draft) && draft.bedrooms !== '' ? Number(draft.bedrooms) : undefined,
     bathrooms: isHome(draft) ? wholeNumber(draft.bathrooms) : undefined,
-    builtUpAreaSqft: isPlot(draft) ? undefined : inSqft(draft.area, draft.areaUnit),
-    plotAreaSqft: isPlot(draft) ? inSqft(draft.area, draft.areaUnit) : undefined,
-    superBuiltUpAreaSqft: isPlot(draft) ? undefined : inSqft(draft.superBuiltUpArea, draft.areaUnit),
+    builtUpAreaSqft: isPlot(draft) ? undefined : areaSqft(draft, draft.area),
+    plotAreaSqft: isPlot(draft) ? areaSqft(draft, draft.area) : undefined,
+    superBuiltUpAreaSqft: isPlot(draft) ? undefined : areaSqft(draft, draft.superBuiltUpArea),
+    areaUnit: isPg(draft) ? undefined : draft.areaUnit,
     propertySubtype: draft.propertySubtype || undefined,
     locatedIn: draft.propertyType === 'commercial_shop' && draft.locatedIn ? (draft.locatedIn as NonNullable<ListingFields['locatedIn']>) : undefined,
-    isAllInclusivePrice: draft.isAllInclusive ? true : undefined,
-    isTaxExcluded: draft.isTaxExcluded ? true : undefined,
-    bookingAmountPaise: draft.purpose === 'sale' ? money(draft.bookingAmount) : undefined,
-    annualDuesPaise: draft.purpose === 'sale' ? money(draft.annualDues) : undefined,
     furnishing: isPlot(draft) ? undefined : draft.furnishing || undefined,
     parking: isPlot(draft) ? undefined : draft.parking || undefined,
     possession: isRent ? undefined : draft.possession || undefined,
     ownershipType: isRent ? undefined : draft.ownershipType || undefined,
-    carpetAreaSqft: isPlot(draft) ? undefined : inSqft(draft.carpetArea, draft.areaUnit),
+    carpetAreaSqft: isPlot(draft) ? undefined : areaSqft(draft, draft.carpetArea),
     propertyFloor: isPlot(draft) ? undefined : floorNumber(draft.floor),
     totalFloors: isPlot(draft) ? undefined : wholeNumber(draft.totalFloors),
     // Step 5 asks only what fits this kind of property; an answer given
@@ -533,6 +649,8 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     hasGatedSecurity: ask.gated ? yesNo(draft.gatedSecurity) : undefined,
     lockInMonths: ask.lockIn ? countOf(draft.lockInMonths) : undefined,
     noticeMonths: ask.notice ? countOf(draft.noticeMonths) : undefined,
+    ...profileFields(draft),
+    ...pricingFields(draft, relationship),
     ...(isPg(draft) ? pgFields(draft) : {}),
   };
 }
@@ -663,7 +781,7 @@ export function loadDraft(): OwnerListingDraft {
     restored.tenants = Array.isArray(saved.tenants)
       ? saved.tenants.filter((value): value is TenantKind => TENANT_OPTIONS.some((option) => option.value === value))
       : [];
-    return restored;
+    return { ...restored, ...restoreTerms(saved, restored) };
   } catch {
     return EMPTY_DRAFT;
   }
@@ -688,10 +806,12 @@ export function clearDraft(): void {
 }
 
 /** The sale price per sq ft in whole rupees, once both are given; null for rentals. */
-export function ratePerSqft(draft: Pick<OwnerListingDraft, 'purpose' | 'price' | 'area' | 'areaUnit'>): number | null {
+export function ratePerSqft(
+  draft: Pick<OwnerListingDraft, 'purpose' | 'price' | 'area' | 'areaUnit' | 'bighaSqft'>,
+): number | null {
   if (draft.purpose !== 'sale') return null;
   const paise = parseRupeesToPaise(draft.price);
-  const area = inSqft(draft.area, draft.areaUnit);
+  const area = areaSqft(draft, draft.area);
   if (paise === null || area === undefined || area <= 0) return null;
   return Math.round(paise / 100 / area);
 }
@@ -706,7 +826,7 @@ export function propertyScore(draft: OwnerListingDraft): number {
     [draft.propertyType !== '', 10],
     [/^[1-9]\d{5}$/.test(draft.pincode) && draft.locality.trim() !== '', 10],
     [parseRupeesToPaise(draft.price) !== null, 10],
-    [inSqft(draft.area, draft.areaUnit) !== undefined, 10],
+    [areaSqft(draft, draft.area) !== undefined, 10],
     [draft.latitude !== '', 10],
     [draft.title.trim().length >= 3, 5],
     [draft.description.trim().length >= 40, 10],
@@ -718,23 +838,6 @@ export function propertyScore(draft: OwnerListingDraft): number {
     [draft.floor !== '', 5],
   ];
   return checks.reduce((total, [isDone, points]) => total + (isDone ? points : 0), 0);
-}
-
-export type AreaUnit = 'sqft' | 'sqyd' | 'sqm' | 'acre';
-
-export const AREA_UNITS: ReadonlyArray<{ value: AreaUnit; label: string; sqft: number }> = [
-  { value: 'sqft', label: 'sq ft', sqft: 1 },
-  { value: 'sqyd', label: 'sq yd', sqft: 9 },
-  { value: 'sqm', label: 'sq m', sqft: 10.7639 },
-  { value: 'acre', label: 'acre', sqft: 43560 },
-];
-
-/** An area typed in any unit, as whole square feet; the API stores sq ft only. */
-export function inSqft(text: string, unit: AreaUnit): number | undefined {
-  const value = Number(text.replace(/,/g, '').trim());
-  if (text.trim() === '' || !Number.isFinite(value) || value <= 0) return undefined;
-  const factor = AREA_UNITS.find((option) => option.value === unit)?.sqft ?? 1;
-  return Math.round(value * factor);
 }
 
 /** The follow-up "what kind" question per property type, as the big portals ask it. */

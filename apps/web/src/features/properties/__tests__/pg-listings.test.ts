@@ -35,7 +35,7 @@ const PG: OwnerListingDraft = {
 
 describe('posting a PG', () => {
   test('a filled-in PG has nothing missing, and needs no single price or area', () => {
-    for (const step of ['basics', 'location', 'details', 'photos', 'amenities'] as const) {
+    for (const step of ['basics', 'location', 'details', 'pricing', 'photos', 'amenities'] as const) {
       expect(stepErrors(step, PG)).toEqual({});
     }
   });

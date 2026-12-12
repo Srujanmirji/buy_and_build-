@@ -43,8 +43,9 @@ describe('what each step still needs', () => {
     expect(Object.keys(stepErrors('location', draft)).sort()).toEqual(['locality', 'pincode']);
   });
 
-  test('the price is asked with the property profile', () => {
-    expect(stepErrors('details', { ...RENT_FLAT, price: '' }).price).toBe('Enter the monthly rent.');
+  test('the price is asked on its own step, after the property profile', () => {
+    expect(stepErrors('pricing', { ...RENT_FLAT, price: '' }).price).toBe('Enter the monthly rent.');
+    expect(stepErrors('details', { ...RENT_FLAT, price: '' }).price).toBeUndefined();
   });
 
   test('a valid pincode the server did not know is still an error', () => {

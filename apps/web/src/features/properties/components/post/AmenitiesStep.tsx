@@ -32,8 +32,8 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
   const ask = amenityQuestions(draft.propertyType, draft.purpose);
   const options = amenityOptions(draft.propertyType);
   const kind = propertyKind(draft.propertyType);
-  const hasRules =
-    ask.homeRules || ask.nonVeg || ask.maintenance || ask.lockIn || ask.notice || ask.pgRules;
+  // Maintenance is asked with the price, on the pricing step.
+  const hasRules = ask.homeRules || ask.nonVeg || ask.lockIn || ask.notice || ask.pgRules;
 
   return (
     <>
@@ -96,7 +96,7 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
       {hasRules ? (
         <>
           {/* Rules the owner sets for the place, not labels on the people who ask. */}
-          <h2 className="property-post-subhead">{RULES_HEADING[kind ?? ''] ?? 'Rental terms'}</h2>
+          <h2 className="property-post-subhead">{RULES_HEADING[kind ?? ''] ?? 'Lease rules'}</h2>
           {ask.pgRules ? (
             <>
               <TextField
@@ -145,19 +145,6 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
               options={RULE('Allowed', 'Not allowed')}
               value={draft.pets}
               onChange={(pets) => update({ pets })}
-              optional
-            />
-          ) : null}
-          {ask.maintenance ? (
-            <ChoiceGroup
-              name="maintenance-included"
-              legend="Is maintenance included in the rent?"
-              options={[
-                ...RULE('Yes, included', 'No, extra'),
-                { value: 'none', label: 'No maintenance' },
-              ]}
-              value={draft.maintenanceIncluded}
-              onChange={(maintenanceIncluded) => update({ maintenanceIncluded })}
               optional
             />
           ) : null}

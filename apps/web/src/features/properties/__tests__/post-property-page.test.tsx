@@ -8,7 +8,7 @@ import * as listingsApi from '../../../shared/api/listings.api';
 import * as geoApi from '../../../shared/api/geo.api';
 import { clearSession } from '../../../shared/stores/session.store';
 import { signInAsBuyer } from '../../../test/sessionTestUtils';
-import { EMPTY_DRAFT, saveDraft } from '../post-property';
+import { EMPTY_DRAFT, newPgRoom, saveDraft } from '../post-property';
 
 /**
  * The owner's post-property page end to end, with the server stubbed: what
@@ -227,6 +227,33 @@ describe('posting a property', () => {
     // One draft, not one per attempt.
     expect(listingsApi.startListingDraft).toHaveBeenCalledTimes(1);
     expect(screen.getByText(/Saved to your account as you go/)).toBeInTheDocument();
+  });
+
+  test('the details lead to the price and its terms; a PG, priced by the room, goes straight to photos', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft(READY);
+    const { unmount } = renderAt('details');
+
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('heading', { name: /Price and terms/ })).toBeInTheDocument();
+    expect(screen.getByText('Step 4 of 6')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Monthly rent/)).toHaveValue('15000');
+    unmount();
+
+    saveDraft({
+      ...READY,
+      category: 'pg',
+      propertyType: 'pg',
+      pgFor: 'women',
+      pgRooms: [{ ...newPgRoom('2'), rent: '8000' }],
+    });
+    renderAt('details');
+
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('heading', { name: /Photos and a title/ })).toBeInTheDocument();
+    expect(screen.getByText('Step 4 of 5')).toBeInTheDocument();
+    expect(screen.queryByText('Price and terms')).not.toBeInTheDocument();
   });
 
   test('a draft started on another device is offered, and opens with its answers', async () => {
