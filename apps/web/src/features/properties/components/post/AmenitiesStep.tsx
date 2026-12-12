@@ -4,6 +4,9 @@ import type { StepProps } from './BasicsStep';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 import { OwnerVerificationCard } from './OwnerVerificationCard';
 import { digits } from './post-inputs';
+import { ALSO_ALLOWED_OPTIONS, livingAsks } from '../../post-living';
+
+const OFFERED = new Set<string>(ALSO_ALLOWED_OPTIONS.map((option) => option.value));
 
 const WATER_OPTIONS: ReadonlyArray<{ value: OwnerListingDraft['waterSupply']; label: string }> = [
   { value: 'corporation', label: 'Corporation' },
@@ -42,6 +45,9 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
   const lockInDigits = draft.category === 'commercial' ? 3 : 2;
   // Maintenance is asked with the price, on the pricing step.
   const hasRules = ask.homeRules || ask.nonVeg || ask.lockIn || ask.notice || ask.pgRules;
+  const living = livingAsks(draft);
+  // Pets and visitors have their own questions; any the listing holds already go back untouched.
+  const keptAllowed = draft.allowedInHouse.filter((value) => !OFFERED.has(value));
 
   return (
     <>
@@ -122,7 +128,7 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
               />
             </>
           ) : null}
-          {ask.homeRules ? (
+          {ask.homeRules && !living.flatmates ? (
             <CheckGroup
               name="tenants"
               legend="Who can rent it"
@@ -152,7 +158,40 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
               optional
             />
           ) : null}
-          {ask.lockIn || ask.notice ? (
+          {living.houseRules ? (
+            <CheckGroup
+              name="allowed-in-house"
+              legend="Also allowed"
+              options={ALSO_ALLOWED_OPTIONS}
+              values={draft.allowedInHouse.filter((value) => OFFERED.has(value))}
+              onChange={(values) => update({ allowedInHouse: [...keptAllowed, ...values] })}
+            />
+          ) : null}
+          {living.pg ? (
+            <div className="property-post-row">
+              <TextField
+                id="post-pg-notice"
+                label="Notice period (days)"
+                inputMode="numeric"
+                value={draft.pgNoticeDays}
+                onChange={(text) => update({ pgNoticeDays: digits(text, 3) })}
+                hint="Up to 365."
+                error={errors.pgNoticeDays}
+                optional
+              />
+              <TextField
+                id="post-pg-lock-in"
+                label="Lock-in (days)"
+                inputMode="numeric"
+                value={draft.pgLockInDays}
+                onChange={(text) => update({ pgLockInDays: digits(text, 3) })}
+                hint="Up to 730. 0 for none."
+                error={errors.pgLockInDays}
+                optional
+              />
+            </div>
+          ) : null}
+          {(ask.lockIn || ask.notice) && !living.pg ? (
             <div className="property-post-row">
               {ask.lockIn ? (
                 <TextField
@@ -173,7 +212,8 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
                   inputMode="numeric"
                   value={draft.noticeMonths}
                   onChange={(text) => update({ noticeMonths: digits(text, 2) })}
-                  hint="In months."
+                  hint="In months, up to 12."
+                  error={errors.noticeMonths}
                   optional
                 />
               ) : null}

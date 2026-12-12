@@ -163,6 +163,12 @@ describe('houseRules', () => {
     ]);
   });
 
+  it('prefers a PG\u2019s notice and lock-in in days over months', () => {
+    const rules = houseRules({ ...RENTAL, propertyType: 'pg', noticeMonths: 1, lockInMonths: 2, pgNoticeDays: 60, pgLockInDays: 0 });
+    expect(rules).toContainEqual({ label: 'Notice period', value: '60 days' });
+    expect(rules).toContainEqual({ label: 'Lock-in', value: 'None' });
+  });
+
   it('has no house rules for a sale', () => {
     expect(houseRules({ ...BASE, petsAllowed: true })).toEqual([]);
   });
