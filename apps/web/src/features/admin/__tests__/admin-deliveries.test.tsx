@@ -274,7 +274,7 @@ describe('DeliveriesView', () => {
 
   it('a refresh that answers late does not replace the view the admin moved to', async () => {
     let lateOpen: (page: AdminDeliveryPage) => void = () => undefined;
-    const RETURNED = { ...RAVIS, orderCode: 'BNB-2026-000007', status: 'cancelled' };
+    const RETURNED: AdminDelivery = { ...RAVIS, orderCode: 'BNB-2026-000007', status: 'cancelled' };
     vi.mocked(fetchAdminDeliveries)
       .mockResolvedValueOnce(pageOf([WAITING]))
       .mockReturnValueOnce(new Promise((done) => (lateOpen = done)))

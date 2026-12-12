@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
@@ -8,7 +8,7 @@ import { ListingEditor } from '../../../shared/components/ListingEditor';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { placeName } from '../../../shared/lib/place-name';
 import { listingHealth } from '../listing-health';
-import { LISTING_STATUS } from '../../../shared/lib/listing-status';
+import { LISTING_STATUS, renewalDue } from '../../../shared/lib/listing-status';
 import { ListingPhotoManager } from './ListingPhotoManager';
 import { ListingStrengthBar, type StrengthAction } from './ListingStrengthBar';
 import { MoreMenu, type MoreMenuItem } from './MoreMenu';
@@ -35,6 +35,8 @@ export function MyListingCard({
 }: MyListingCardProps) {
   const [panel, setPanel] = useState<'photos' | 'verify' | null>(null);
   const [copyState, setCopyState] = useState<'' | 'copied' | 'failed'>('');
+  const promptId = useId();
+  const renewal = renewalDue(listing);
   const status = LISTING_STATUS[listing.status] ?? {
     label: listing.status.replace(/_/g, ' '),
     style: 'bg-slate-100 text-slate-700',
@@ -155,6 +157,53 @@ export function MyListingCard({
           listing={listing}
           onChanged={onSaved}
           onDeleted={onDeleted}
+          prompt={(controls) =>
+            controls.renew ? (
+              <div
+                role="status"
+                aria-labelledby={promptId}
+                className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3"
+              >
+                {renewal === 'expired' ? (
+                  <div className="space-y-1">
+                    <p id={promptId} className="text-sm font-bold text-amber-950">
+                      Expired after 60 days
+                    </p>
+                    <p className="text-sm text-amber-950">
+                      Buyers can’t find it. Renew to put it back in search for another 60 days.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    <p id={promptId} className="text-sm font-bold text-amber-950">
+                      Is “{listing.title}” still available?
+                    </p>
+                    <p className="text-sm text-amber-950">{leavesSearch(listing.expiresAt)}</p>
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className={`${ACTION} border-on-surface bg-on-surface text-white hover:bg-on-surface/90`}
+                    disabled={controls.isBusy}
+                    onClick={controls.renew.change}
+                  >
+                    {controls.renew.label}
+                  </button>
+                  {controls.availability && (
+                    <button
+                      type="button"
+                      className={ACTION}
+                      disabled={controls.isBusy}
+                      onClick={controls.availability.change}
+                    >
+                      {listing.purpose === 'sale' ? 'It’s sold' : 'It’s rented'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : null
+          }
           actions={(controls) => (
             <>
               <button
@@ -246,6 +295,18 @@ export function MyListingCard({
       )}
     </Card>
   );
+}
+
+/**
+ * When a live listing in its last week leaves search. The daily job can run
+ * hours after the date passes; until then it is still live, so say "now"
+ * rather than name a day already gone.
+ */
+function leavesSearch(expiresAt: string | null | undefined): string {
+  const at = new Date(expiresAt ?? '');
+  if (!(at.getTime() > Date.now())) return 'It’s due to leave search now unless you keep it live.';
+  const day = at.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
+  return `It leaves search on ${day} unless you keep it live.`;
 }
 
 /** The items whose condition held: `[cond && item, …]` without the falses. */

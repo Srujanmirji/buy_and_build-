@@ -23,7 +23,19 @@ export function YourListings() {
   const [error, setError] = useState('');
   const [params] = useSearchParams();
   const only = params.get('status');
-  const shown = listings && only ? listings.filter((listing) => listing.status === only) : listings;
+  // A listing the owner just changed stays under the filter it was on until the
+  // filter changes, so renewing an expired one doesn't vanish with its confirmation.
+  const [kept, setKept] = useState<{ filter: string | null; ids: ReadonlySet<string> }>({
+    filter: only,
+    ids: new Set(),
+  });
+  // Any change of filter starts it afresh, including a return to this one.
+  if (kept.filter !== only) setKept({ filter: only, ids: new Set() });
+  const keptIds = kept.ids;
+  const shown =
+    listings && only
+      ? listings.filter((listing) => listing.status === only || keptIds.has(listing.id))
+      : listings;
 
   const load = useCallback(async () => {
     setError('');
@@ -107,7 +119,14 @@ export function YourListings() {
                   listing={listing}
                   askedCount={askedCounts === null ? null : (askedCounts[listing.listingCode] ?? 0)}
                   // An edit returns the listing without its cover; keep the one on screen.
-                  onSaved={(saved) =>
+                  onSaved={(saved) => {
+                    // Merged into the latest set: another card's change may have landed since.
+                    // A change that lands after the filter moved on has no card to keep.
+                    setKept((current) =>
+                      current.filter === only
+                        ? { filter: only, ids: new Set([...current.ids, saved.id]) }
+                        : current,
+                    );
                     setListings(
                       (current) =>
                         current?.map((item) =>
@@ -115,8 +134,8 @@ export function YourListings() {
                             ? { ...saved, coverImageUrl: item.coverImageUrl }
                             : item,
                         ) ?? null,
-                    )
-                  }
+                    );
+                  }}
                   onPhotosChanged={() => void load()}
                   onDeleted={() =>
                     setListings(

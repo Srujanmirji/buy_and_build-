@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Listing, UpdateListingRequest } from '@buybuild/contracts/types';
 
 type PropertyType = NonNullable<UpdateListingRequest['propertyType']>;
@@ -8,8 +8,10 @@ import { ListingDocuments } from './ListingDocuments';
 import { ListingVideoManager } from './ListingVideoManager';
 import { LocationPin, type MapPoint } from './LocationPin';
 import { FurnishingItemsPicker } from './FurnishingItemsPicker';
+import { renewalDue } from '../lib/listing-status';
 import {
   setListingAvailability,
+  renewListing,
   setListingPaused,
   updateListing,
   deleteListing,
@@ -37,6 +39,8 @@ interface ListingEditorProps {
    * confirmation and the messages after.
    */
   actions?: (controls: EditorControls) => ReactNode;
+  /** Shown above the actions, with the same controls: the renewal question. */
+  prompt?: (controls: EditorControls) => ReactNode;
 }
 
 export interface EditorControls {
@@ -44,6 +48,8 @@ export interface EditorControls {
   availability?: { label: string; change: () => void };
   /** "Pause" or "Resume"; absent when the listing is neither live nor paused by its owner. */
   pause?: { label: string; change: () => void };
+  /** "Renew" once expired, "Keep it live" in the last week; absent otherwise. */
+  renew?: { label: string; change: () => void };
   /** Asks for confirmation first; absent when the page offers no delete. */
   startDelete?: () => void;
   isBusy: boolean;
@@ -77,12 +83,19 @@ function toRupees(paise: number | null | undefined): string {
   return paise === null || paise === undefined ? '' : String(paise / 100);
 }
 
-export function ListingEditor({ listing, onChanged, onDeleted, actions }: ListingEditorProps) {
+export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }: ListingEditorProps) {
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+
+  // Renewing or marking sold from the prompt removes the button that was
+  // pressed; land the reader on what happened rather than the top of the page.
+  useEffect(() => {
+    if (notice && document.activeElement === document.body) noticeRef.current?.focus();
+  }, [notice]);
 
   const isForSale = listing.purpose === 'sale';
   const isAvailable = listing.status !== 'unavailable';
@@ -93,6 +106,7 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions }: Listin
   // "Sold" and "rented" are the same state; which word applies comes from the
   // listing's purpose, not from a second column.
   const closedWord = isForSale ? 'sold' : 'rented';
+  const renewal = renewalDue(listing);
 
   const [form, setForm] = useState({
     title: listing.title,
@@ -200,6 +214,19 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions }: Listin
     }
   }
 
+  async function renew() {
+    setIsSaving(true);
+    setError('');
+    try {
+      onChanged(await renewListing(listing.id));
+      setNotice('Renewed. Live for another 60 days.');
+    } catch (cause: unknown) {
+      setError(cause instanceof Error ? cause.message : 'Could not renew this listing.');
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   async function changeAvailability(next: boolean) {
     setIsSaving(true);
     setError('');
@@ -218,8 +245,29 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions }: Listin
     }
   }
 
+  const controls: EditorControls = {
+    availability: canChangeAvailability
+      ? {
+          label: isAvailable ? `Mark as ${closedWord}` : 'Put back on the market',
+          change: () => void changeAvailability(!isAvailable),
+        }
+      : undefined,
+    pause: canPause
+      ? {
+          label: listing.status === 'paused' ? 'Resume' : 'Pause',
+          change: () => void changePaused(listing.status !== 'paused'),
+        }
+      : undefined,
+    renew: renewal
+      ? { label: renewal === 'expired' ? 'Renew' : 'Keep it live', change: () => void renew() }
+      : undefined,
+    startDelete: onDeleted ? () => setIsConfirmingDelete(true) : undefined,
+    isBusy: isSaving || isConfirmingDelete,
+  };
+
   return (
     <div className="pt-3 mt-1 border-t border-slate-100 space-y-3">
+      {!isEditing && prompt?.(controls)}
       {!isEditing && (
         <div className="flex flex-wrap gap-2">
           <Button
@@ -234,24 +282,20 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions }: Listin
             Edit details
           </Button>
           {actions ? (
-            actions({
-              availability: canChangeAvailability
-                ? {
-                    label: isAvailable ? `Mark as ${closedWord}` : 'Put back on the market',
-                    change: () => void changeAvailability(!isAvailable),
-                  }
-                : undefined,
-              pause: canPause
-                ? {
-                    label: listing.status === 'paused' ? 'Resume' : 'Pause',
-                    change: () => void changePaused(listing.status !== 'paused'),
-                  }
-                : undefined,
-              startDelete: onDeleted ? () => setIsConfirmingDelete(true) : undefined,
-              isBusy: isSaving || isConfirmingDelete,
-            })
+            actions(controls)
           ) : (
             <>
+              {controls.renew && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className="text-xs"
+                  disabled={isSaving}
+                  onClick={controls.renew.change}
+                >
+                  {controls.renew.label}
+                </Button>
+              )}
               {canChangeAvailability && (
                 <Button
                   variant="outline"
@@ -306,7 +350,7 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions }: Listin
       )}
 
       {notice && (
-        <p role="status" className="text-xs font-bold text-emerald-900">
+        <p ref={noticeRef} tabIndex={-1} role="status" className="text-xs font-bold text-emerald-900">
           {notice}
         </p>
       )}
