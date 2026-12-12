@@ -1,4 +1,5 @@
 import type { NotificationsService } from '../../notifications/notifications.service.js';
+import { listingExpired, listingExpiring } from '../../notifications/listing-expiry-messages.js';
 import { listingReviewed, listingTakenDown } from '../../notifications/review-messages.js';
 import type {
   Listing,
@@ -25,7 +26,14 @@ import type { ReferralService } from '../../referral/referral.service.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import { AUDIO_EXTENSION_FOR as VOICE_OVER_TYPES, type StorageService } from '../../../platform/storage/storage.service.js';
 import type { PgRoomOption } from '../estate.schema.js';
-import type { EstateRepository, ListingDetails, ListingStatus, TenantKind } from './listings.repository.js';
+import {
+  EXPIRY_NOTICE_DAYS,
+  LISTING_EXPIRY_DAYS,
+  type EstateRepository,
+  type ListingDetails,
+  type ListingStatus,
+  type TenantKind,
+} from './listings.repository.js';
 
 type Repository = Pick<
   EstateRepository,
@@ -39,6 +47,8 @@ type Repository = Pick<
   | 'findOwned'
   | 'listForUser'
   | 'moveStatus'
+  | 'dueForExpiry'
+  | 'takeExpiryStep'
   | 'publishDraft'
   | 'findOwnedFull'
   | 'updateOwned'
@@ -61,8 +71,36 @@ function numberOrNull(value: bigint | null): number | null {
   return value === null ? null : Number(value);
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const RENEWABLE: readonly ListingStatus[] = ['published', 'expired'];
+
+/**
+ * When a live listing leaves search: 60 days after it was confirmed, but never
+ * sooner than 7 days after this period's reminder. If that reminder is due and
+ * not yet sent (the job was down), the earliest is a week from now, not a date
+ * already past. Null when not live.
+ */
+function expiresAt(
+  row: Pick<Row, 'status' | 'confirmedAt' | 'expiryRemindedAt'>,
+  now = Date.now(),
+): string | null {
+  if (row.status !== 'published') return null;
+  const confirmed = row.confirmedAt.getTime();
+  const end = confirmed + LISTING_EXPIRY_DAYS * DAY_MS;
+  const reminded = row.expiryRemindedAt;
+  const notice = EXPIRY_NOTICE_DAYS * DAY_MS;
+  const afterNotice =
+    reminded && reminded > row.confirmedAt
+      ? reminded.getTime() + notice
+      : now >= end - notice
+        ? now + notice
+        : 0;
+  return new Date(Math.max(end, afterNotice)).toISOString();
+}
+
 function toListing(row: Row): Listing {
   return {
+    expiresAt: expiresAt(row),
     id: row.id,
     listingCode: row.listingCode,
     title: row.title,
@@ -740,6 +778,61 @@ export class EstateService {
     return body.isPaused
       ? this.move(listingId, userId, 'published', 'paused', 'Only a live listing can be paused.')
       : this.move(listingId, userId, 'paused', 'published', 'Only a paused listing can be resumed.');
+  }
+
+  /**
+   * "Keep it live" on a live listing, or "Renew" on an expired one: either way
+   * it is live with a new 60 days. Paused, sold and hidden listings are refused.
+   */
+  async renew(listingId: string, userId: string): Promise<Listing> {
+    // Someone else's listing is a 404, a taken-down or archived one a 400.
+    await this.mine(listingId, userId);
+    const refusal = 'Only a live or expired listing can be renewed.';
+    // Either state, not the one just read: the daily job may expire it in
+    // between. Any other state matches nothing and is refused below.
+    const updated = await this.repository.moveStatus(listingId, userId, RENEWABLE, 'published');
+    if (!updated) throw new ConflictError('LISTING_STATE', refusal);
+    return toListing(updated);
+  }
+
+  /**
+   * The daily job: reminds live listings on day 53 and expires them on day 60,
+   * each in its own transaction with its notice. Every listing existing at
+   * deploy falls due the same day, so it works in batches until none are
+   * left. One that fails is logged by the caller and tried again tomorrow.
+   */
+  async expireStaleListings(now = new Date(), batch = 200) {
+    const notifications = this.notifications;
+    const failures: { id: string; error: unknown }[] = [];
+    let reminded = 0;
+    let expired = 0;
+    let after: string | null = null;
+
+    for (;;) {
+      const due = await this.repository.dueForExpiry(now, batch, after);
+      if (due.length === 0) break;
+      for (const { id, listingCode, step } of due) {
+        try {
+          const done = await this.repository.takeExpiryStep(
+            id,
+            step,
+            now,
+            notifications &&
+              (async (tx, listing) => {
+                const notice = { ...listing, userId: listing.postedByUserId };
+                await notifications.record(tx, step === 'remind' ? listingExpiring(notice) : listingExpired(notice));
+              }),
+          );
+          if (done && step === 'remind') reminded += 1;
+          if (done && step === 'expire') expired += 1;
+        } catch (error) {
+          failures.push({ id: listingCode, error });
+        }
+      }
+      after = due[due.length - 1]!.id;
+    }
+
+    return { reminded, expired, failures };
   }
 
   /**

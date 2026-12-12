@@ -1,0 +1,5 @@
+ALTER TABLE "notifications"."notifications" DROP CONSTRAINT "notifications_kind_check";--> statement-breakpoint
+ALTER TABLE "estate"."listings" ADD COLUMN "confirmed_at" timestamp with time zone DEFAULT now() NOT NULL;--> statement-breakpoint
+ALTER TABLE "estate"."listings" ADD COLUMN "expiry_reminded_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "listings_confirmed_idx" ON "estate"."listings" USING btree ("confirmed_at") WHERE "estate"."listings"."status" = 'published';--> statement-breakpoint
+ALTER TABLE "notifications"."notifications" ADD CONSTRAINT "notifications_kind_check" CHECK (kind in ('service_update', 'order_confirmed', 'order_received', 'order_dispatched', 'order_delivered', 'order_delivered_seller', 'seller_application_approved', 'seller_application_rejected', 'seller_application_more_info', 'agent_application_approved', 'agent_application_rejected', 'agent_application_more_info', 'support_replied', 'listing_approved', 'listing_rejected', 'listing_paused', 'listing_restored', 'contact_revealed', 'enquiry_received', 'saved_search_match', 'project_reviewed', 'requirement_response', 'listing_expiring', 'listing_expired'));

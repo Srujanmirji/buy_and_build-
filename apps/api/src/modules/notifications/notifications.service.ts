@@ -19,9 +19,17 @@ const LINK = /^\/[A-Za-z0-9/_-]*$/;
 const PHONE = /(?:\+?91[\s-]?)?(?<!\d)[6-9]\d{4}[\s-]?\d{5}(?!\d)/g;
 
 /** Fits text into `max` characters, ending in an ellipsis when it had to cut. */
-function fit(text: string, max: number): string {
+/** Cut to `max` with an ellipsis, by whole characters so an emoji is never split. */
+export function fit(text: string, max: number): string {
   const clean = text.replace(/\s+/g, ' ').trim();
-  return clean.length <= max ? clean : `${clean.slice(0, max - 1).trimEnd()}…`;
+  if (clean.length <= max) return clean;
+  const chars = Array.from(clean);
+  let cut = '';
+  for (const char of chars) {
+    if (cut.length + char.length > max - 1) break;
+    cut += char;
+  }
+  return `${cut.trimEnd()}…`;
 }
 
 /**

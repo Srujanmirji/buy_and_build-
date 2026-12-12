@@ -520,6 +520,27 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 /**
+ * Listing expiry, daily: a live listing nobody confirms is reminded on day 53
+ * and leaves search on day 60. Production only, so a laptop never messages
+ * real owners. Safe on every instance at once: each step is claimed with a
+ * conditional update before its notice is recorded.
+ */
+if (process.env.NODE_ENV === 'production') {
+  const expireListings = () =>
+    estateService
+      .expireStaleListings()
+      .then(({ failures, ...result }) => {
+        logger.info(result, 'stale listings reminded and expired');
+        for (const { error, id } of failures) {
+          logger.error({ err: error, listingCode: id }, 'listing expiry failed for one listing');
+        }
+      })
+      .catch((error: unknown) => logger.error({ err: error }, 'listing expiry failed'));
+  setTimeout(expireListings, 10 * 60 * 1000).unref();
+  setInterval(expireListings, 24 * 60 * 60 * 1000).unref();
+}
+
+/**
  * Saved-search alerts, hourly. Production only: a local API must never
  * message real buyers from a laptop, whatever database it was pointed at.
  * Several API instances may run it at once; each search is claimed in the
