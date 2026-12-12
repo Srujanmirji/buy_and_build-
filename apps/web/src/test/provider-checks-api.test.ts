@@ -78,7 +78,7 @@ describe('the verification checks client', () => {
     });
     await expect(
       sendCheck(ID, 'identity', new File(['x'], 'a.pdf', { type: 'application/pdf' }), 'NOPE'),
-    ).rejects.toEqual(new ApiError(400, 'That number doesn’t look right.'));
+    ).rejects.toEqual(new ApiError(400, 'That number doesn’t look right.', 'INVALID_REFERENCE'));
   });
 
   test('our team reads the same checks from the admin route', async () => {

@@ -15,7 +15,8 @@ test('picking again adds new photos, skips repeats, and stops at the limit', () 
     withPicked([photo('a')], [photo('a'), photo('b')]).map((p) => p.uri),
     ['a', 'b'],
   );
-  const many = Array.from({ length: 25 }, (_, i) => photo(String(i)));
+  const many = Array.from({ length: 35 }, (_, i) => photo(String(i)));
+  assert.equal(MAX_PHOTOS, 30);
   assert.equal(withPicked([], many).length, MAX_PHOTOS);
 });
 

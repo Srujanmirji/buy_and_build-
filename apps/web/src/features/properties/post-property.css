@@ -339,6 +339,16 @@
   border-color: var(--property-error);
   box-shadow: 0 0 0 3px var(--property-error-pale);
 }
+.property-post-field textarea[aria-invalid='true'] {
+  border-color: var(--property-error);
+  box-shadow: 0 0 0 3px var(--property-error-pale);
+}
+/* Invalid and focused still shows focus: a red border, with the focus outline outside it. */
+.property-post-input[data-invalid='true']:focus-within,
+.property-post-field textarea[aria-invalid='true']:focus-visible {
+  outline: 2px solid var(--property-action);
+  outline-offset: 2px;
+}
 .property-post-input > span {
   font-weight: 600;
   color: var(--property-muted);
@@ -932,6 +942,28 @@ button.property-post-upload:focus-visible {
   border-color: var(--property-ink);
 }
 .property-post-thumbs button:focus-visible {
+  outline: 2px solid var(--property-action);
+  outline-offset: 2px;
+}
+.property-post-thumbs .property-post-photo-tag {
+  display: grid;
+  gap: 4px;
+  font-size: var(--property-text-xs);
+  font-weight: 600;
+  color: var(--property-muted);
+}
+.property-post-thumbs .property-post-photo-tag select {
+  min-height: 44px;
+  padding-inline: 10px;
+  border: 1px solid var(--property-control-border);
+  border-radius: var(--property-card-radius);
+  background: var(--property-white);
+  font: inherit;
+  font-size: var(--property-text-base); /* 16px or more, so iOS does not zoom on focus */
+  font-weight: 400;
+  color: var(--property-ink);
+}
+.property-post-thumbs .property-post-photo-tag select:focus-visible {
   outline: 2px solid var(--property-action);
   outline-offset: 2px;
 }

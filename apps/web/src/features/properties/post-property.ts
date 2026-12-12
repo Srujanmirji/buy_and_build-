@@ -1,4 +1,6 @@
 import type { SubmitListingRequest } from '@buybuild/contracts/types';
+import { listingTextProblem } from '@buybuild/contracts/contact-details';
+import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from '../../shared/lib/furnishing-items';
 import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import type { ListingFields } from '../../shared/lib/listing-request';
@@ -307,6 +309,8 @@ export interface OwnerListingDraft extends BranchDraft, LivingDraft {
   noticeMonths: string;
   title: string;
   description: string;
+  /** A YouTube walkthrough link as typed; empty is none. */
+  videoUrl: string;
   isOwner: boolean;
   /** "Price negotiable", as buyers see it beside the price. */
   isNegotiable: boolean;
@@ -421,6 +425,7 @@ export const EMPTY_DRAFT: OwnerListingDraft = {
   noticeMonths: '',
   title: '',
   description: '',
+  videoUrl: '',
   isOwner: false,
   isNegotiable: false,
   propertySubtype: '',
@@ -464,7 +469,7 @@ export const EMPTY_DRAFT: OwnerListingDraft = {
   noBrokerResponses: false,
 };
 
-export const MAX_PHOTOS = 20;
+export { MAX_FLOOR_PLANS, MAX_PHOTOS } from '../../shared/api/listings.api';
 
 const isHome = (draft: OwnerListingDraft) => draft.category === 'residential';
 const isPlot = (draft: OwnerListingDraft) => draft.category === 'plot';
@@ -556,6 +561,15 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
   if (step === 'photos') {
     const title = draft.title.trim();
     if (title.length < 3 || title.length > 200) errors.title = 'Give the listing a title of 3 to 200 characters.';
+    else {
+      const titleProblem = listingTextProblem('title', draft.title);
+      if (titleProblem) errors.title = titleProblem;
+    }
+    const descriptionProblem = listingTextProblem('description', draft.description);
+    if (descriptionProblem) errors.description = descriptionProblem;
+    if (draft.videoUrl.trim() !== '' && normaliseYouTubeUrl(draft.videoUrl) === null) {
+      errors.videoUrl = 'Paste a YouTube link.';
+    }
   }
 
   if (step === 'amenities') {
@@ -691,6 +705,7 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     exactAddressPrivate: text(draft.exactAddressPrivate),
     title: draft.title,
     description: draft.description,
+    videoUrl: normaliseYouTubeUrl(draft.videoUrl) ?? undefined,
     localityPublic: draft.locality,
     city: draft.city,
     state: draft.state,

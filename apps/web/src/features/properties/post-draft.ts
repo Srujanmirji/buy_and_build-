@@ -58,6 +58,9 @@ export function toDraftPatch(draft: OwnerListingDraft): UpdateListingRequest {
   for (const key of ['localityPublic', 'city', 'state', 'pincode', 'description'] as const) {
     if (!patch[key]) delete patch[key];
   }
+  // A link rubbed out is cleared on the server, like the RERA number; one not
+  // yet a YouTube link is left alone until the photos step says so.
+  if (draft.videoUrl.trim() === '') patch.videoUrl = null;
   // A room whose rent is not typed yet is not a room the server can price.
   if (patch.pgRoomOptions) {
     const priced = patch.pgRoomOptions.filter((room) => room.rentPaise > 0);
@@ -143,6 +146,7 @@ export function fromOwnedListing(owned: OwnedListing): OwnerListingDraft {
     noticeMonths: text(l.noticeMonths),
     title: l.title,
     description: l.description ?? '',
+    videoUrl: l.videoUrl ?? '',
     isNegotiable: l.isPriceNegotiable === true,
     propertySubtype: l.propertySubtype ?? '',
     locatedIn: l.locatedIn ?? '',

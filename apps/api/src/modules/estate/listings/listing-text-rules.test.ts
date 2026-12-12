@@ -2,13 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { zListingPhotoTag } from '@buybuild/contracts/schemas';
+import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 
 import { LISTING_PHOTO_TAGS } from '../estate.schema.js';
-import {
-  assertNoContactDetails,
-  normaliseYouTubeUrl,
-  youTubeUrlOrThrow,
-} from './listing-text-rules.js';
+import { assertNoContactDetails, youTubeUrlOrThrow } from './listing-text-rules.js';
 
 const ID = 'dQw4w9WgXcQ';
 const STORED = `https://www.youtube.com/watch?v=${ID}`;

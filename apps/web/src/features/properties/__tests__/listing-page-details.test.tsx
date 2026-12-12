@@ -94,6 +94,12 @@ describe('the listing gallery', () => {
     expect(screen.getByText('+3 photos')).toBeInTheDocument();
   });
 
+  it('names what a photo shows when the poster said', () => {
+    renderPage({ ...FLAT, photos: [FLAT.photos![0]!, { ...FLAT.photos![1]!, tag: 'bedroom' }] });
+
+    expect(screen.getAllByRole('button', { name: 'Open Bedroom — 2 BHK in Unkal, photo 2 of 2' }).length).toBeGreaterThan(0);
+  });
+
   it('offers no stepping for a single photo', () => {
     renderPage({ ...FLAT, photos: [{ id: 'p1', url: '/photos/1.jpg', isCover: true, kind: 'photo' as const, tag: null }] });
 
@@ -125,6 +131,31 @@ describe('the listing details', () => {
     const tabs = within(screen.getByRole('navigation', { name: 'Sections' }));
     expect(tabs.queryByRole('link', { name: 'Amenities' })).not.toBeInTheDocument();
     expect(tabs.queryByRole('link', { name: 'House rules' })).not.toBeInTheDocument();
+  });
+
+  it('shows the floor plans, each opening full size, and links the video walkthrough', () => {
+    renderPage({
+      ...FLAT,
+      floorPlans: [{ id: 'f1', url: '/plans/1.png', isCover: false, kind: 'floor_plan', tag: null }],
+      videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    });
+
+    const plans = within(screen.getByRole('region', { name: 'Floor plans' }));
+    expect(plans.getByRole('img', { name: '2 BHK in Unkal, floor plan 1' })).toHaveAttribute('src', '/plans/1.png');
+    expect(plans.getByRole('link')).toHaveAttribute('href', '/plans/1.png');
+    const tabs = within(screen.getByRole('navigation', { name: 'Sections' }));
+    expect(tabs.getByRole('link', { name: 'Floor plans' })).toHaveAttribute('href', '#floor-plans');
+
+    const video = screen.getByRole('link', { name: /Video walkthrough/ });
+    expect(video).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    expect(video).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('has no floor plans section or video link when there are none', () => {
+    renderPage(FLAT);
+
+    expect(screen.queryByRole('region', { name: 'Floor plans' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Video walkthrough/ })).not.toBeInTheDocument();
   });
 
   it('pins the property where its poster pinned it, and links to it in Google Maps', () => {

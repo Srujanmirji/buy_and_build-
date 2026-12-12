@@ -55,6 +55,13 @@ describe('ApiError', () => {
     expect(error).toBeInstanceOf(Error);
     expect(error.status).toBe(503);
     expect(error.message).toBe('Service Unavailable');
+    expect(error.code).toBe('SERVICE_UNAVAILABLE');
+  });
+
+  it('has no code when the body was not a problem document', async () => {
+    const error = await problemFrom(new Response('<html>', { status: 502 }), 'Could not load.');
+
+    expect(error.code).toBeUndefined();
   });
 
   it('is what problemFrom hands back too', async () => {

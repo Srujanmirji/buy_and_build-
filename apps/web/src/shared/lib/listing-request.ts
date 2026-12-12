@@ -86,6 +86,8 @@ export interface ListingFields extends Pick<SubmitListingRequest, BranchKey> {
   relationship: SubmitListingRequest['relationship'];
   title: string;
   description?: string;
+  /** Already normalised to a YouTube watch link. */
+  videoUrl?: string;
   localityPublic: string;
   city: string;
   state: string;
@@ -215,6 +217,7 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
   return {
     title: fields.title.trim(),
     description: fields.description?.trim() || undefined,
+    videoUrl: fields.videoUrl || undefined,
     purpose: fields.purpose,
     propertyType: fields.propertyType,
     localityPublic: fields.localityPublic.trim(),

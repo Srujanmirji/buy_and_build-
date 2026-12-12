@@ -4,7 +4,15 @@ import { zSubmitListingRequest, zUpdateListingRequest } from '@buybuild/contract
 import { toListingRequest } from '../../../shared/lib/listing-request';
 import { amenityOptions, withPowerBackup } from '../amenities';
 import { draftKey, fromOwnedListing, startRequest, toDraftPatch } from '../post-draft';
-import { EMPTY_DRAFT, newPgRoom, postSteps, stepErrors, toFields, type OwnerListingDraft } from '../post-property';
+import {
+  EMPTY_DRAFT,
+  loadDraft,
+  newPgRoom,
+  postSteps,
+  stepErrors,
+  toFields,
+  type OwnerListingDraft,
+} from '../post-property';
 
 /**
  * A server draft must come back as the same listing on any device. Each kind
@@ -30,6 +38,7 @@ const BASE: OwnerListingDraft = {
   longitude: '75.0078',
   title: 'A listing worth reading',
   description: 'Light, quiet, close to the bus stop.',
+  videoUrl: 'https://youtu.be/dQw4w9WgXcQ',
 };
 
 const SAMPLES: Record<string, OwnerListingDraft> = {
@@ -747,6 +756,63 @@ describe('sends nothing the API refuses for its kind', () => {
       pgNoticeDays: 'Enter a notice of up to 365 days, or leave it empty.',
       pgLockInDays: 'Enter a lock-in of up to 730 days, or leave it empty.',
     });
+  });
+});
+
+describe('the YouTube link on a server draft', () => {
+  const WATCH = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+
+  test('is sent as the stored watch link, and comes back as it', () => {
+    const flat = SAMPLES['a flat for sale']!;
+    expect(toListingRequest(toFields(flat)).videoUrl).toBe(WATCH);
+    expect(toDraftPatch(flat).videoUrl).toBe(WATCH);
+    expect(fromOwnedListing(asOwned(flat)).videoUrl).toBe(WATCH);
+  });
+
+  test('is cleared with null once rubbed out, and not sent while it is not a YouTube link', () => {
+    const flat = SAMPLES['a flat for sale']!;
+    expect(toDraftPatch({ ...flat, videoUrl: '  ' }).videoUrl).toBeNull();
+    expect(toListingRequest(toFields({ ...flat, videoUrl: '' })).videoUrl).toBeUndefined();
+    expect(toDraftPatch({ ...flat, videoUrl: 'https://vimeo.com/1' }).videoUrl).toBeUndefined();
+  });
+
+  test('a listing with none comes back empty, never undefined', () => {
+    const flat = SAMPLES['a flat for sale']!;
+    expect(fromOwnedListing(asOwned({ ...flat, videoUrl: '' })).videoUrl).toBe('');
+  });
+
+  test('a draft saved in this browser before the link was asked loads with it empty', () => {
+    const older: Partial<OwnerListingDraft> = { ...SAMPLES['a flat for sale']! };
+    delete older.videoUrl;
+    localStorage.setItem('buybuild_owner_listing_draft_v1', JSON.stringify(older));
+    try {
+      expect(loadDraft().videoUrl).toBe('');
+    } finally {
+      localStorage.clear();
+    }
+  });
+});
+
+describe('the photos step checks what the server checks', () => {
+  const flat = SAMPLES['a flat for sale']!;
+
+  test('a phone number or email in the title or description is refused there', () => {
+    expect(stepErrors('photos', { ...flat, description: 'Call +91 98450 12345' }).description).toMatch(
+      /^Remove phone numbers, emails and links from the description/,
+    );
+    expect(stepErrors('photos', { ...flat, title: '2 BHK, mail owner@example.com' }).title).toMatch(
+      /^Remove phone numbers, emails and links from the title/,
+    );
+  });
+
+  test('a listing code passes', () => {
+    const errors = stepErrors('photos', { ...flat, description: 'Listed as PROP-2026-000001 in Vidyanagar.' });
+    expect(errors).toEqual({});
+  });
+
+  test('a link that is not YouTube is refused; an empty one is fine', () => {
+    expect(stepErrors('photos', { ...flat, videoUrl: 'https://vimeo.com/1' }).videoUrl).toBe('Paste a YouTube link.');
+    expect(stepErrors('photos', { ...flat, videoUrl: '' })).toEqual({});
   });
 });
 

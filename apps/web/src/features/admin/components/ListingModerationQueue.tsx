@@ -190,12 +190,14 @@ export function ListingModerationQueue() {
                   </p>
 
                   <ListingReviewContent
+                    listingId={item.id}
                     title={item.title}
                     listingCode={item.listingCode}
                     description={item.description}
                     photos={item.photos}
                     video={item.video}
                     voiceOver={item.voiceOver}
+                    videoUrl={item.videoUrl}
                   />
 
                   <ListingVerification listingId={item.id} isVerified={item.isVerified} />

@@ -1,10 +1,14 @@
 import { useRef, useState } from 'react';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import type { ListingPhotoTag } from '@buybuild/contracts/types';
+import { PHOTO_TAG_LABELS } from '../../../shared/lib/photo-tags';
 import { photoAt } from '../../../shared/lib/photo-size';
 
 interface GalleryPhoto {
   id: string;
   url: string;
+  /** What it shows, when the poster said. */
+  tag?: ListingPhotoTag | null;
 }
 
 interface ListingGalleryProps {
@@ -22,7 +26,8 @@ const MOSAIC_TILES = 4;
  * screen viewer with a counter, arrows and thumbnails. A listing with no
  * photos shows a plain placeholder, never stock imagery.
  *
- * There are no Photos / Video tabs: a listing has no video to show.
+ * Photos only; ListingMedia below adds a Photos / Video switch when the
+ * listing has a video.
  */
 export function ListingGallery({ title, photos }: ListingGalleryProps) {
   const [index, setIndex] = useState(0);
@@ -47,7 +52,10 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
   };
   const tiles = photos.slice(1, 1 + MOSAIC_TILES);
   const hiddenCount = count - 1 - tiles.length;
-  const photoName = (at: number) => `${title}, photo ${at + 1} of ${count}`;
+  const photoName = (at: number) => {
+    const tag = photos[at]?.tag;
+    return `${tag ? `${PHOTO_TAG_LABELS[tag]} — ` : ''}${title}, photo ${at + 1} of ${count}`;
+  };
 
   return (
     <section aria-label="Photos" className="property-gallery">

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { Listing, PublicListing } from '@buybuild/contracts/types';
 import { ListingEditor } from '../shared/components/ListingEditor';
+import { ApiError } from '../shared/api/problem';
 import { PublicListingDetail } from '../features/properties/components/PublicListingDetail';
 
 /**
@@ -12,6 +13,8 @@ import { PublicListingDetail } from '../features/properties/components/PublicLis
  */
 vi.mock('../shared/api/listings.api', () => ({
   updateListing: vi.fn(),
+  // The editor reads the saved YouTube link from the owner's own read.
+  fetchOwnListing: vi.fn().mockResolvedValue({ listing: { videoUrl: null } }),
   // The editor shows the listing's video section too.
   fetchListingVideo: vi.fn().mockResolvedValue(null),
   setListingAvailability: vi.fn(),
@@ -161,6 +164,76 @@ describe('a poster correcting their own listing', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Carpet area is larger');
+  });
+
+  it('sets a YouTube link as the stored watch link, and clears one with null', async () => {
+    const user = userEvent.setup();
+    const { fetchOwnListing, updateListing } = await import('../shared/api/listings.api');
+    vi.mocked(updateListing).mockResolvedValue(LISTING);
+
+    renderEditor();
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    const link = await screen.findByLabelText('YouTube link (optional)');
+    await user.type(link, 'https://youtu.be/dQw4w9WgXcQ');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(updateListing).toHaveBeenCalledWith('uuid-1', {
+        videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      }),
+    );
+
+    vi.mocked(fetchOwnListing).mockResolvedValueOnce({
+      listing: { videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+    } as Awaited<ReturnType<typeof fetchOwnListing>>);
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    const saved = await screen.findByDisplayValue('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    await user.clear(saved);
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(updateListing).toHaveBeenLastCalledWith('uuid-1', { videoUrl: null }));
+  });
+
+  it('says on the field when a link is not YouTube, and sends nothing', async () => {
+    const user = userEvent.setup();
+    const { updateListing } = await import('../shared/api/listings.api');
+
+    renderEditor();
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    await user.type(await screen.findByLabelText('YouTube link (optional)'), 'https://vimeo.com/1');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(screen.getByLabelText('YouTube link (optional)')).toHaveAccessibleDescription('Paste a YouTube link.');
+    await waitFor(() => expect(screen.getByLabelText('YouTube link (optional)')).toHaveFocus());
+    expect(updateListing).not.toHaveBeenCalled();
+  });
+
+  it('says so when the saved YouTube link could not be read', async () => {
+    const user = userEvent.setup();
+    const { fetchOwnListing } = await import('../shared/api/listings.api');
+    vi.mocked(fetchOwnListing).mockRejectedValueOnce(new Error('offline'));
+
+    renderEditor();
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+
+    expect(await screen.findByText(/The YouTube link could not be loaded/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('YouTube link (optional)')).not.toBeInTheDocument();
+  });
+
+  it('puts a refused title on the title field', async () => {
+    const user = userEvent.setup();
+    const { updateListing } = await import('../shared/api/listings.api');
+    const message = 'Remove phone numbers, emails and links from the title; buyers reach you through Buy N Build.';
+    vi.mocked(updateListing).mockRejectedValue(new ApiError(400, message, 'TITLE_HAS_CONTACT_DETAILS'));
+
+    renderEditor();
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    const title = screen.getByLabelText('Title');
+    await user.clear(title);
+    await user.type(title, 'Call 9845012345');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(title).toHaveAccessibleDescription(message));
+    await waitFor(() => expect(title).toHaveFocus());
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('lets the owner of an under-construction sale add its RERA number', async () => {

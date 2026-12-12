@@ -65,7 +65,7 @@ export function PostDone({ listing, uploadedPhotos, failed, failedMedia, isRetry
 
       {failed.length > 0 || failedMedia.length > 0 ? (
         <div className="property-post-warning" role="alert">
-          <p>{notUploaded(failed.length, failedMedia)}</p>
+          <p>{notUploaded(failed, failedMedia)}</p>
           <button type="button" className="property-outline-button" onClick={onRetry} disabled={isRetrying}>
             {isRetrying ? 'Uploading…' : 'Try again'}
           </button>
@@ -136,10 +136,13 @@ export function PostDone({ listing, uploadedPhotos, failed, failedMedia, isRetry
   );
 }
 
-/** "One photo did not upload." / "2 photos and the video did not upload." */
-function notUploaded(photos: number, media: readonly StreamedMedia[]): string {
+/** "One photo did not upload." / "2 photos, one floor plan and the video did not upload." */
+function notUploaded(failed: readonly PickedPhoto[], media: readonly StreamedMedia[]): string {
+  const photos = failed.filter((item) => item.kind === 'photo').length;
+  const plans = failed.length - photos;
   const parts = [
     photos === 0 ? '' : photos === 1 ? 'One photo' : `${photos} photos`,
+    plans === 0 ? '' : plans === 1 ? 'one floor plan' : `${plans} floor plans`,
     ...media.map((item) => (item === 'video' ? 'the video' : 'the voice-over')),
   ].filter(Boolean);
   const named = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]!;

@@ -1,38 +1,51 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { ListingPhoto } from '@buybuild/contracts/types';
+import type { Listing, OwnListingPhoto } from '@buybuild/contracts/types';
 import {
   LISTING_PHOTO_MAX_BYTES,
   LISTING_PHOTO_TYPES,
+  MAX_FLOOR_PLANS,
+  MAX_PHOTOS,
   deleteListingPhoto,
   fetchListingPhotos,
   setListingCover,
+  setListingPhotoTag,
   uploadListingPhoto,
 } from '../../../shared/api/listings.api';
-
-/** The server refuses more; saying so first saves an upload that would fail. */
-const MAX_PHOTOS = 20;
+import { PhotoTagSelect } from '../../../shared/components/PhotoTagSelect';
+import { propertyKind } from '../../../shared/lib/property-kind';
 
 interface ListingPhotoManagerProps {
   listingId: string;
   title: string;
+  /** Which tags fit its photos. */
+  propertyType: Listing['propertyType'];
   /** After any change, so the card can show the new cover. */
   onChanged: () => void;
 }
 
+const BUTTON =
+  'min-h-[44px] rounded-lg border border-outline-variant px-3 text-xs font-bold text-on-surface hover:bg-surface-container-low';
+const REMOVE_BUTTON =
+  'min-h-[44px] rounded-lg border border-rose-200 px-3 text-xs font-bold text-rose-700 hover:bg-rose-50';
+const ADD_LABEL =
+  'inline-flex min-h-[44px] cursor-pointer items-center rounded-xl bg-primary-container px-4 text-sm font-black text-on-primary-container has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary';
+
 /**
- * An owner's photos of one listing, after posting: add more, pick the cover,
- * remove one. Posting was the only time photos could be added before.
+ * An owner's photos and floor plans of one listing, after posting: add more,
+ * say what each photo shows, pick the cover, remove one. A photo our team took
+ * down stays listed with the reason until the owner deletes it.
  */
-export function ListingPhotoManager({ listingId, title, onChanged }: ListingPhotoManagerProps) {
-  const [photos, setPhotos] = useState<ListingPhoto[] | null>(null);
+export function ListingPhotoManager({ listingId, title, propertyType, onChanged }: ListingPhotoManagerProps) {
+  const [media, setMedia] = useState<OwnListingPhoto[] | null>(null);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [isBusy, setIsBusy] = useState(false);
+  const kind = propertyKind(propertyType);
 
   const load = useCallback(async () => {
     setError('');
     try {
-      setPhotos(await fetchListingPhotos(listingId));
+      setMedia(await fetchListingPhotos(listingId));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load the photos.');
     }
@@ -42,58 +55,89 @@ export function ListingPhotoManager({ listingId, title, onChanged }: ListingPhot
     void load();
   }, [load]);
 
-  async function run(work: () => Promise<void>, done: string) {
+  const photos = (media ?? []).filter((item) => item.kind === 'photo');
+  const livePhotos = photos.filter((item) => item.removedReason === null);
+  const floorPlans = (media ?? []).filter((item) => item.kind === 'floor_plan');
+  const livePlans = floorPlans.filter((item) => item.removedReason === null);
+
+  /** `note` is shown along with the outcome, e.g. that some picked files were skipped. */
+  async function run(work: () => Promise<void>, done: string, note = '') {
     setIsBusy(true);
     setError('');
     setStatus('');
+    let problem = note;
     try {
-      await work();
-      setStatus(done);
+      try {
+        await work();
+        setStatus(done);
+      } catch (cause) {
+        problem = cause instanceof Error ? cause.message : 'That did not work. Try again.';
+      }
+      // Reloaded after a failure too: uploads before the failed one did arrive.
       await load();
       onChanged();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'That did not work. Try again.');
+      if (problem) setError(problem);
     } finally {
       setIsBusy(false);
     }
   }
 
-  function add(files: FileList | null) {
+  function add(files: FileList | null, as: 'photo' | 'floor_plan') {
     const picked = [...(files ?? [])];
-    const room = MAX_PHOTOS - (photos?.length ?? 0);
+    const [max, have, noun] =
+      as === 'photo' ? [MAX_PHOTOS, livePhotos.length, 'photos'] : [MAX_FLOOR_PLANS, livePlans.length, 'floor plans'];
+    const room = Math.max(0, max - have);
     const usable = picked.filter(
       (file) => (LISTING_PHOTO_TYPES as readonly string[]).includes(file.type) && file.size <= LISTING_PHOTO_MAX_BYTES,
     );
-    if (usable.length < picked.length) {
-      setError('Some files were skipped: photos must be JPEG, PNG or WebP, up to 8 MB each.');
+    const skipped =
+      usable.length < picked.length ? `Some files were skipped: ${noun} must be JPEG, PNG or WebP, up to 8 MB each.` : '';
+    if (usable.length === 0) {
+      setError(skipped);
+      return;
     }
-    if (usable.length === 0) return;
-    void run(async () => {
-      // One at a time, so they keep the order they were picked in.
-      for (const file of usable.slice(0, room)) await uploadListingPhoto(listingId, file);
-    }, usable.length > room ? `Added ${room}; a listing holds ${MAX_PHOTOS} photos.` : 'Photos added.');
+    void run(
+      async () => {
+        // One at a time, so they keep the order they were picked in.
+        for (const file of usable.slice(0, room)) await uploadListingPhoto(listingId, file, { kind: as });
+      },
+      usable.length > room
+        ? `Added ${room}; a listing holds ${max} ${noun}.`
+        : as === 'photo'
+          ? 'Photos added.'
+          : 'Floor plans added.',
+      skipped,
+    );
   }
+
+  const picker = (as: 'photo' | 'floor_plan', label: string, isFull: boolean) => (
+    <label className={ADD_LABEL}>
+      {label}
+      <input
+        type="file"
+        accept={LISTING_PHOTO_TYPES.join(',')}
+        multiple
+        className="sr-only"
+        disabled={isBusy || isFull}
+        onChange={(event) => {
+          add(event.target.files, as);
+          event.target.value = '';
+        }}
+      />
+    </label>
+  );
+
+  const removedNote = (item: OwnListingPhoto) => (
+    <p className="text-xs font-semibold text-on-surface-variant">Removed by Buy N Build: {item.removedReason}</p>
+  );
 
   return (
     <section aria-label={`Photos of ${title}`} className="rounded-xl border border-outline-variant p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-bold text-on-surface">
-          Photos{photos ? ` · ${photos.length} of ${MAX_PHOTOS}` : ''}
+          Photos{media ? ` · ${livePhotos.length} of ${MAX_PHOTOS}` : ''}
         </p>
-        <label className="inline-flex min-h-[44px] cursor-pointer items-center rounded-xl bg-primary-container px-4 text-sm font-black text-on-primary-container">
-          Add photos
-          <input
-            type="file"
-            accept={LISTING_PHOTO_TYPES.join(',')}
-            multiple
-            className="sr-only"
-            disabled={isBusy || (photos?.length ?? 0) >= MAX_PHOTOS}
-            onChange={(event) => {
-              add(event.target.files);
-              event.target.value = '';
-            }}
-          />
-        </label>
+        {picker('photo', 'Add photos', livePhotos.length >= MAX_PHOTOS)}
       </div>
 
       {error && (
@@ -105,7 +149,7 @@ export function ListingPhotoManager({ listingId, title, onChanged }: ListingPhot
         {isBusy ? 'Saving…' : status}
       </p>
 
-      {photos === null ? (
+      {media === null ? (
         error ? (
           <button type="button" onClick={() => void load()} className="min-h-[44px] rounded-xl border border-outline-variant px-4 text-sm font-bold">
             Try again
@@ -113,45 +157,108 @@ export function ListingPhotoManager({ listingId, title, onChanged }: ListingPhot
         ) : (
           <p className="text-sm text-on-surface-variant">Loading photos…</p>
         )
-      ) : photos.length === 0 ? (
-        <p className="text-sm text-on-surface-variant">No photos yet. Buyers scroll past listings without one.</p>
       ) : (
-        <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {photos.map((photo, index) => (
-            <li key={photo.id} className="space-y-2">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
-                <img src={photo.url} alt={`${title}, photo ${index + 1}`} className="h-full w-full object-cover" />
-                {photo.isCover && (
-                  <span className="absolute left-2 top-2 rounded-full bg-slate-900/80 px-2 py-0.5 text-xs font-bold text-white">
-                    Cover
-                  </span>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {!photo.isCover && (
+        <>
+          {photos.length === 0 ? (
+            <p className="text-sm text-on-surface-variant">No photos yet. Buyers scroll past listings without one.</p>
+          ) : (
+            <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {photos.map((photo, index) => {
+                const isRemoved = photo.removedReason !== null;
+                return (
+                  <li key={photo.id} className="space-y-2">
+                    <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
+                      <img
+                        src={photo.url}
+                        alt={`${title}, photo ${index + 1}`}
+                        className={isRemoved ? 'h-full w-full object-cover opacity-40' : 'h-full w-full object-cover'}
+                      />
+                      {photo.isCover && (
+                        <span className="absolute left-2 top-2 rounded-full bg-slate-900/80 px-2 py-0.5 text-xs font-bold text-white">
+                          Cover
+                        </span>
+                      )}
+                    </div>
+                    {isRemoved ? (
+                      removedNote(photo)
+                    ) : (
+                      <PhotoTagSelect
+                        className="grid gap-1 text-xs font-bold text-on-surface-variant [&_select]:min-h-[44px] [&_select]:rounded-lg [&_select]:border [&_select]:border-outline-variant [&_select]:bg-surface [&_select]:px-2 [&_select]:text-base [&_select]:font-normal [&_select]:text-on-surface"
+                        kind={kind}
+                        value={photo.tag}
+                        // Never disabled while saving: arrow keys on a closed select change it once per
+                        // press, and disabling the focused select would throw keyboard focus to the page.
+                        onChange={(tag) => {
+                          setMedia((current) =>
+                            current && current.map((item) => (item.id === photo.id ? { ...item, tag } : item)),
+                          );
+                          void run(() => setListingPhotoTag(listingId, photo.id, tag), 'Photo updated.');
+                        }}
+                        photoName={`photo ${index + 1}`}
+                      />
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {!photo.isCover && !isRemoved && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void run(() => setListingCover(listingId, photo.id), 'Cover changed.')}
+                          aria-label={`Make photo ${index + 1} the cover`}
+                          className={BUTTON}
+                        >
+                          Make cover
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void run(() => deleteListingPhoto(listingId, photo.id), 'Photo removed.')}
+                        aria-label={`Remove photo ${index + 1}`}
+                        className={REMOVE_BUTTON}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant pt-3">
+            <p className="text-sm font-bold text-on-surface">
+              Floor plans · {livePlans.length} of {MAX_FLOOR_PLANS}
+            </p>
+            {picker('floor_plan', 'Add floor plans', livePlans.length >= MAX_FLOOR_PLANS)}
+          </div>
+          {floorPlans.length === 0 ? (
+            <p className="text-sm text-on-surface-variant">No floor plans yet.</p>
+          ) : (
+            <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {floorPlans.map((plan, index) => (
+                <li key={plan.id} className="space-y-2">
+                  <div className="aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
+                    <img
+                      src={plan.url}
+                      alt={`${title}, floor plan ${index + 1}`}
+                      className={plan.removedReason === null ? 'h-full w-full object-contain' : 'h-full w-full object-contain opacity-40'}
+                    />
+                  </div>
+                  {plan.removedReason === null ? null : removedNote(plan)}
                   <button
                     type="button"
                     disabled={isBusy}
-                    onClick={() => void run(() => setListingCover(listingId, photo.id), 'Cover changed.')}
-                    aria-label={`Make photo ${index + 1} the cover`}
-                    className="min-h-[44px] rounded-lg border border-outline-variant px-3 text-xs font-bold text-on-surface hover:bg-surface-container-low"
+                    onClick={() => void run(() => deleteListingPhoto(listingId, plan.id), 'Floor plan removed.')}
+                    aria-label={`Remove floor plan ${index + 1}`}
+                    className={REMOVE_BUTTON}
                   >
-                    Make cover
+                    Remove
                   </button>
-                )}
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => void run(() => deleteListingPhoto(listingId, photo.id), 'Photo removed.')}
-                  aria-label={`Remove photo ${index + 1}`}
-                  className="min-h-[44px] rounded-lg border border-rose-200 px-3 text-xs font-bold text-rose-700 hover:bg-rose-50"
-                >
-                  Remove
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </section>
   );

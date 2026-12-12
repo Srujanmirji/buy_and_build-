@@ -4,17 +4,30 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { PostDone } from '../components/post/PostDone';
+import type { PickedPhoto } from '../components/post/PhotosStep';
 
 /** Just posted: where it is, how to share it, and what to do next. */
 const LISTING = { id: 'l1', listingCode: 'PROP-2026-000009', title: '2 BHK in Vidyanagar' } as Listing;
 
-function renderDone(uploadedPhotos = 4, failedMedia: ('video' | 'voice-over')[] = []) {
+const picked = (kind: PickedPhoto['kind']): PickedPhoto => ({
+  id: crypto.randomUUID(),
+  file: new File(['x'], 'x.png', { type: 'image/png' }),
+  url: 'blob:x',
+  kind,
+  tag: null,
+});
+
+function renderDone(
+  uploadedPhotos = 4,
+  failedMedia: ('video' | 'voice-over')[] = [],
+  failed: PickedPhoto[] = [],
+) {
   render(
     <MemoryRouter>
       <PostDone
         listing={LISTING}
         uploadedPhotos={uploadedPhotos}
-        failed={[]}
+        failed={failed}
         failedMedia={failedMedia}
         isRetrying={false}
         onRetry={() => {}}
@@ -31,6 +44,20 @@ describe('after posting', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('The video did not upload.');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  test('names floor plans apart from photos when they did not go up', () => {
+    renderDone(4, ['voice-over'], [picked('photo'), picked('photo'), picked('floor_plan')]);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '2 photos, one floor plan and the voice-over did not upload.',
+    );
+  });
+
+  test('a floor plan alone is said with a capital', () => {
+    renderDone(4, [], [picked('floor_plan')]);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('One floor plan did not upload.');
   });
 
   test('links to the listing and to managing it', () => {

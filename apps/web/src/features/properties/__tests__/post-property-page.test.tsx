@@ -8,6 +8,7 @@ import * as listingsApi from '../../../shared/api/listings.api';
 import * as geoApi from '../../../shared/api/geo.api';
 import { clearSession } from '../../../shared/stores/session.store';
 import { signInAsBuyer } from '../../../test/sessionTestUtils';
+import { ApiError } from '../../../shared/api/problem';
 import { EMPTY_DRAFT, newPgRoom, saveDraft } from '../post-property';
 
 /**
@@ -59,6 +60,7 @@ describe('posting a property', () => {
     vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([]);
     vi.spyOn(listingsApi, 'deleteListing').mockResolvedValue();
     vi.spyOn(listingsApi, 'uploadListingPhoto').mockResolvedValue({ id: 'p', url: '/p', isCover: true, kind: 'photo' as const, tag: null });
+    vi.spyOn(listingsApi, 'setListingCover').mockResolvedValue();
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -146,7 +148,8 @@ describe('posting a property', () => {
     expect(listingsApi.startListingDraft).toHaveBeenCalledWith(
       expect.objectContaining({ relationship: 'owner', purpose: 'rent', propertyType: 'apartment' }),
     );
-    expect(listingsApi.updateListing).toHaveBeenLastCalledWith(
+    // The title goes up once; later saves leave an unchanged title out.
+    expect(listingsApi.updateListing).toHaveBeenCalledWith(
       'l-1',
       expect.objectContaining({ monthlyRentPaise: 15_000_00, bedrooms: 2, title: READY.title }),
     );
@@ -156,37 +159,195 @@ describe('posting a property', () => {
     expect(localStorage.getItem('buybuild_owner_listing_draft_v1')).toBeNull();
   });
 
-  test('a video goes up after the listing exists, and there is no voice-over to add', async () => {
+  test('a video and then a voice-over go up after the listing exists', async () => {
     const user = userEvent.setup();
     signInAsBuyer();
     saveDraft({ ...READY, isOwner: true });
     const sent: string[] = [];
     vi.spyOn(listingsApi, 'uploadListingVideo').mockImplementation(async (_id, file, _progress, media) => {
       sent.push(`${media}:${file.type}`);
-      return { id: 'v', url: '/v', contentType: 'video/mp4' };
+      return { id: 'v', url: '/v', contentType: 'video/mp4' as const };
     });
     renderAt('photos');
 
-    await user.upload((await screen.findByLabelText(/^Video/)) as HTMLInputElement, [
+    await user.upload((await screen.findByLabelText(/^Voice-over/)) as HTMLInputElement, [
+      new File(['a'], 'talk.mp3', { type: 'audio/mpeg' }),
+    ]);
+    await user.upload(screen.getByLabelText(/^Video/) as HTMLInputElement, [
       new File(['v'], 'tour.mp4', { type: 'video/mp4' }),
     ]);
-    expect(screen.queryByLabelText(/^Voice-over/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Your voice-over')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     await user.click(await screen.findByRole('button', { name: 'Post listing' }));
 
     expect(await screen.findByRole('heading', { name: 'Your listing is live' })).toBeInTheDocument();
-    expect(sent).toEqual(['video:video/mp4']);
+    expect(sent).toEqual(['video:video/mp4', 'voice-over:audio/mpeg']);
+  });
+
+  test('a voice-over that is not audio the server takes is refused on the spot', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    signInAsBuyer();
+    saveDraft(READY);
+    renderAt('photos');
+
+    const picker = (await screen.findByLabelText(/^Voice-over/)) as HTMLInputElement;
+    await user.upload(picker, [new File(['a'], 'talk.wav', { type: 'audio/wav' })]);
+
+    // Said under the voice-over picker, and tied to it.
+    expect(picker).toHaveAccessibleDescription('Choose an MP3, M4A or WebM recording.');
+    expect(screen.queryByLabelText('Your voice-over')).not.toBeInTheDocument();
+  });
+
+  test('each photo goes with what it shows, then the floor plans after the photos', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, isOwner: true });
+    const sent: string[] = [];
+    vi.mocked(listingsApi.uploadListingPhoto).mockImplementation(async (_id, file, options) => {
+      sent.push(`${file.name}:${options?.kind}:${options?.tag ?? '-'}`);
+      return { id: file.name, url: '/p', isCover: false, kind: options?.kind ?? 'photo', tag: options?.tag ?? null };
+    });
+    renderAt('photos');
+
+    await user.upload((await screen.findByLabelText(/^Floor plans/)) as HTMLInputElement, [
+      new File(['f'], 'plan.png', { type: 'image/png' }),
+    ]);
+    await user.upload(screen.getByLabelText(/^Photos/) as HTMLInputElement, [
+      new File(['a'], 'front.png', { type: 'image/png' }),
+      new File(['b'], 'room.png', { type: 'image/png' }),
+    ]);
+    await user.selectOptions(screen.getByLabelText(/What’s in this photo, photo 2/), 'Bedroom');
+    expect(screen.getByRole('list', { name: 'Floor plans you picked' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
+
+    expect(await screen.findByRole('heading', { name: 'Your listing is live' })).toBeInTheDocument();
+    expect(sent).toEqual(['front.png:photo:-', 'room.png:photo:bedroom', 'plan.png:floor_plan:-']);
+  });
+
+  test('a PG is offered tags for its rooms and no floor plans', async () => {
+    signInAsBuyer();
+    saveDraft({ ...READY, category: 'pg', propertyType: 'pg', pgFor: 'women', pgRooms: [{ ...newPgRoom('2'), rent: '8000' }] });
+    renderAt('photos');
+
+    expect(await screen.findByLabelText(/^Photos/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Floor plans/)).not.toBeInTheDocument();
+  });
+
+  test('a phone number in the description, or a link that is not YouTube, stops the photos step', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, description: 'Call 98450 12345 to visit', videoUrl: 'https://vimeo.com/1' });
+    renderAt('photos');
+
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+
+    expect(screen.getByLabelText(/^Description/)).toHaveAccessibleDescription(
+      'Remove phone numbers, emails and links from the description; buyers reach you through Buy N Build.',
+    );
+    expect(screen.getByLabelText(/^YouTube link/)).toHaveAccessibleDescription(
+      expect.stringContaining('Paste a YouTube link.'),
+    );
+    expect(listingsApi.updateListing).not.toHaveBeenCalled();
+  });
+
+  test('a description the server refuses on posting lands back on its field', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, isOwner: true });
+    const message =
+      'Remove phone numbers, emails and links from the description; buyers reach you through Buy N Build.';
+    vi.mocked(listingsApi.publishListingDraft).mockRejectedValue(
+      new ApiError(400, message, 'DESCRIPTION_HAS_CONTACT_DETAILS'),
+    );
+    renderAt('amenities');
+
+    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
+
+    expect(await screen.findByRole('heading', { name: /Photos and a title/ })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Description/)).toHaveAccessibleDescription(message);
+    await waitFor(() => expect(screen.getByLabelText(/^Description/)).toHaveFocus());
+    // Stays on the photos step: nothing earlier is unfinished.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByRole('heading', { name: /Photos and a title/ })).toBeInTheDocument();
+  });
+
+  test('an old draft with a phone number in its description saves each step, and is fixed on the photos step', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    const oldDescription = 'Lovely flat. Call 98450 12345.';
+    saveDraft({ ...READY, serverId: 'd-1', serverKey: 'rent|owner' });
+    vi.mocked(listingsApi.fetchOwnListing).mockResolvedValue({
+      listing: {
+        id: 'd-1',
+        listingCode: 'PROP-2026-000010',
+        title: READY.title,
+        description: oldDescription,
+        purpose: 'rent',
+        propertyType: 'apartment',
+        localityPublic: 'Vidyanagar',
+        city: 'Dharwad',
+        state: 'Karnataka',
+        pincode: '580029',
+        monthlyRentPaise: 15_000_00,
+        bedrooms: 2,
+        builtUpAreaSqft: 1050,
+        isVerified: false,
+        isAvailable: false,
+        publishedAt: null,
+      },
+      status: 'draft',
+      relationship: 'owner',
+    });
+    vi.mocked(listingsApi.updateListing).mockResolvedValue({ ...LISTING, id: 'd-1', status: 'draft' });
+    vi.mocked(listingsApi.publishListingDraft).mockResolvedValue({ ...LISTING, id: 'd-1' });
+    renderAt();
+
+    await waitFor(() => expect(listingsApi.fetchOwnListing).toHaveBeenCalledWith('d-1'));
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('heading', { name: /Where is it/ })).toBeInTheDocument();
+    const firstSave = vi.mocked(listingsApi.updateListing).mock.calls[0]![1];
+    expect(firstSave).not.toHaveProperty('title');
+    expect(firstSave).not.toHaveProperty('description');
+
+    for (const heading of [/Property profile/, /Price and terms/, /Photos and a title/]) {
+      await user.click(screen.getByRole('button', { name: 'Continue' }));
+      expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
+    }
+    const description = screen.getByLabelText(/^Description/);
+    expect(description).toHaveValue(oldDescription);
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(description).toHaveAccessibleDescription(expect.stringContaining('Remove phone numbers'));
+
+    await user.clear(description);
+    await user.type(description, 'Lovely flat near the park.');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('heading', { name: /Amenities and rules/ })).toBeInTheDocument();
+    expect(listingsApi.updateListing).toHaveBeenLastCalledWith(
+      'd-1',
+      expect.objectContaining({ description: 'Lovely flat near the park.' }),
+    );
+    expect(listingsApi.startListingDraft).not.toHaveBeenCalled();
+
+    await user.click(screen.getByLabelText('I own this property.'));
+    await user.click(screen.getByRole('button', { name: 'Post listing' }));
+    expect(await screen.findByRole('heading', { name: 'Your listing is live' })).toBeInTheDocument();
+    expect(listingsApi.publishListingDraft).toHaveBeenCalledWith('d-1');
   });
 
   test('a photo that fails is offered again, and the listing stays posted', async () => {
     const user = userEvent.setup();
     signInAsBuyer();
     saveDraft({ ...READY, isOwner: true });
-    vi.mocked(listingsApi.uploadListingPhoto).mockRejectedValueOnce(new Error('offline'));
+    // The cover fails first time, so another photo arrives first and the server makes that the cover.
+    vi.mocked(listingsApi.uploadListingPhoto)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockImplementation(async (_id, file) => ({ id: file.name, url: '/p', isCover: false, kind: 'photo' as const, tag: null }));
     renderAt('photos');
 
     await user.upload((await screen.findByLabelText(/^Photos/)) as HTMLInputElement, [
       new File(['a'], 'front.png', { type: 'image/png' }),
+      new File(['b'], 'kitchen.png', { type: 'image/png' }),
     ]);
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     await user.click(await screen.findByRole('button', { name: 'Post listing' }));
@@ -196,6 +357,58 @@ describe('posting a property', () => {
 
     await waitFor(() => expect(screen.queryByText('One photo did not upload.')).not.toBeInTheDocument());
     expect(listingsApi.publishListingDraft).toHaveBeenCalledTimes(1);
+    // It was the owner's cover, so it is made the cover once it arrives.
+    expect(listingsApi.setListingCover).toHaveBeenCalledTimes(1);
+    expect(listingsApi.setListingCover).toHaveBeenCalledWith(LISTING.id, 'front.png');
+  });
+
+  test('a floor plan, the video and the voice-over that fail are retried as what they are, video first', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, isOwner: true });
+    vi.mocked(listingsApi.uploadListingPhoto).mockRejectedValueOnce(new Error('offline'));
+    const sent: string[] = [];
+    vi.spyOn(listingsApi, 'uploadListingVideo')
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockImplementation(async (_id, _file, _progress, media) => {
+        sent.push(media ?? 'video');
+        return { id: 'v', url: '/v', contentType: 'video/mp4' as const };
+      });
+    renderAt('photos');
+
+    await user.upload((await screen.findByLabelText(/^Floor plans/)) as HTMLInputElement, [
+      new File(['f'], 'plan.png', { type: 'image/png' }),
+    ]);
+    await user.upload(screen.getByLabelText(/^Video/) as HTMLInputElement, [
+      new File(['v'], 'tour.mp4', { type: 'video/mp4' }),
+    ]);
+    await user.upload(screen.getByLabelText(/^Voice-over/) as HTMLInputElement, [
+      new File(['a'], 'talk.mp3', { type: 'audio/mpeg' }),
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    await waitFor(() => expect(sent).toEqual(['video', 'voice-over']));
+    expect(vi.mocked(listingsApi.uploadListingPhoto).mock.calls.map(([, file, options]) => [file.name, options])).toEqual([
+      ['plan.png', { kind: 'floor_plan', tag: null }],
+      ['plan.png', { kind: 'floor_plan', tag: null }],
+    ]);
+    expect(listingsApi.setListingCover).not.toHaveBeenCalled();
+  });
+
+  test('a description the server would refuse is kept back from step saves, even on a new draft', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, description: 'Lovely flat. Call 98450 12345.' });
+    renderAt();
+
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+
+    await waitFor(() => expect(listingsApi.updateListing).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(listingsApi.updateListing).mock.calls[0]![1]).not.toHaveProperty('description');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   test('nothing is sent until the owner says it is theirs', async () => {
