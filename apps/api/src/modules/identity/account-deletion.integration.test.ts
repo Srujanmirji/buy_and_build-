@@ -67,6 +67,7 @@ async function setup(
     new NotificationsService(new NotificationsRepository()),
     // Blocking is not under test here.
     { isBlocked: async () => false, blockedBy: async () => [] },
+    { isRegisteredProfessional: async () => false },
   );
 
   const removed: string[] = [];
@@ -85,7 +86,7 @@ async function setup(
     ...(typeof overrides === 'function' ? overrides(modules) : overrides),
   });
 
-  const post = async (ownerId: string) => {
+  const post = async (ownerId: string, secondaryPhone?: string) => {
     const listing = await estate.submit(
       {
         title: '2 BHK near Vidyanagar',
@@ -96,6 +97,7 @@ async function setup(
         state: 'Karnataka',
         relationship: 'owner',
         monthlyRentPaise: 15_000_00,
+        secondaryPhone,
       },
       ownerId,
     );
@@ -124,6 +126,35 @@ test('a deleted owner’s number leaves the reveals other people hold, and the l
   assert.equal(rows[0]?.status, 'archived');
   const all = await pg.query<{ phone: string }>('select phone from reveals.contact_reveals');
   assert.ok(all.rows.every((row) => row.phone !== OWNER));
+});
+
+test('a deleted person’s number leaves every second-number copy: their listings, others’ listings and reveals', async () => {
+  const { pg, signIn, reveals, deletion, post } = await setup();
+  const RELATIVE = '+919800000103';
+  const owner = await signIn(OWNER);
+  const buyer = await signIn(BUYER);
+  const friend = await signIn('+919800000104');
+  const own = await post(owner.id, RELATIVE);
+  // Someone else named the owner as their listing's second contact.
+  const friends = await post(friend.id, OWNER);
+  await reveals.reveal({ userId: buyer.id, subjectType: 'listing', subjectCode: own.listingCode });
+  await reveals.reveal({ userId: buyer.id, subjectType: 'listing', subjectCode: friends.listingCode });
+  const before = await pg.query<{ secondary_phone: string | null }>(
+    'select secondary_phone from reveals.contact_reveals order by subject_code',
+  );
+  assert.deepEqual(before.rows.map((row) => row.secondary_phone).sort(), [OWNER, RELATIVE].sort());
+
+  await deletion.deleteAccount(owner.token, { accessToken: OWNER });
+
+  const listings = await pg.query<{ code: string; secondary_phone: string | null }>(
+    'select listing_code as code, secondary_phone from estate.listings',
+  );
+  assert.ok(listings.rows.every((row) => row.secondary_phone === null));
+  const left = await pg.query<{ subject_code: string; phone: string; secondary_phone: string | null }>(
+    'select subject_code, phone, secondary_phone from reveals.contact_reveals',
+  );
+  // The owner's own listing's reveal goes; the friend's stays, without the owner's number.
+  assert.deepEqual(left.rows, [{ subject_code: friends.listingCode, phone: '+919800000104', secondary_phone: null }]);
 });
 
 test('a deleted buyer’s name and number leave the owner’s leads', async () => {

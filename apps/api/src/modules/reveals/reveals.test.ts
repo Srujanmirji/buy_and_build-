@@ -13,14 +13,15 @@ function buildService(
   options: {
     used?: number;
     existing?: boolean;
-    subject?: typeof LISTING | null;
+    subject?: (typeof LISTING & { secondaryPhone?: string | null; shareWithAgents?: boolean }) | null;
     phone?: string | null;
+    professional?: boolean;
     owned?: { listing: string[]; provider: string[]; project?: string[] };
   } = {},
 ) {
   let used = options.used ?? 0;
   const spent: unknown[] = [];
-  const asked: { phoneOf?: string; receivedWith?: unknown } = {};
+  const asked: { phoneOf?: string; receivedWith?: unknown; existing?: boolean } = {};
 
   const directory = (type: 'listing' | 'provider' | 'project') => ({
     async findContactSubject() {
@@ -44,6 +45,7 @@ function buildService(
       return [];
     },
     async findExisting() {
+      asked.existing = true;
       return options.existing ? { phone: PHONE, revealedAt: new Date() } : null;
     },
     async countThisMonth() {
@@ -63,7 +65,9 @@ function buildService(
   const subjects = { listing: directory('listing'), provider: directory('provider'), project: directory('project') };
 
   return {
-    service: new RevealsService(repository as never, subjects, undefined, NO_BLOCKS),
+    service: new RevealsService(repository as never, subjects, undefined, NO_BLOCKS, {
+      isRegisteredProfessional: async () => options.professional ?? false,
+    }),
     spent: () => spent,
     asked,
   };
@@ -210,3 +214,39 @@ test('refuses to reveal your own business, too', async () => {
     /This is your own business/,
   );
 });
+
+test('an owner who turns agents away refuses a registered professional before any reveal is spent', async () => {
+  const { service, spent, asked } = buildService({
+    subject: { ...LISTING, shareWithAgents: false },
+    professional: true,
+  });
+
+  await assert.rejects(service.reveal({ userId: 'agent-1', subjectType: 'listing', subjectCode: 'prp-900' }), {
+    code: 'OWNER_PREFERS_NO_AGENTS',
+  });
+  assert.equal(asked.existing, true, 'an earlier reveal is looked for first');
+  assert.equal(spent().length, 0);
+});
+
+test('a listing\'s second number is spent with the main one and returned', async () => {
+  const { service, spent } = buildService({ subject: { ...LISTING, secondaryPhone: '+919900011122' } });
+
+  const revealed = await service.reveal({ userId: 'user-1', subjectType: 'listing', subjectCode: 'prp-900' });
+
+  assert.equal(revealed.secondaryPhone, '+919900011122');
+  assert.equal((spent()[0] as { secondaryPhone?: string }).secondaryPhone, '+919900011122');
+});
+
+for (const subjectType of ['project', 'provider'] as const) {
+  test(`a ${subjectType} has no second number and no agent rule, even if its directory sends them`, async () => {
+    const { service, spent } = buildService({
+      professional: true,
+      subject: { ...LISTING, shareWithAgents: false, secondaryPhone: '+919900011122' },
+    });
+
+    const revealed = await service.reveal({ userId: 'agent-1', subjectType, subjectCode: 'prp-900' });
+
+    assert.ok(!('secondaryPhone' in revealed));
+    assert.equal((spent()[0] as { secondaryPhone: string | null }).secondaryPhone, null);
+  });
+}

@@ -218,3 +218,31 @@ test('media for the whole page comes from one query, each to its own listing', a
     { [a.id]: [photoA], [b.id]: [photoB], [c.id]: [] },
   );
 });
+
+test('the queue shows a moderator the poster\'s private review fields; the public page does not', async () => {
+  const { estate, poster } = await setup();
+  const listing = await estate.submit(
+    {
+      title: 'Two bedroom flat',
+      purpose: 'sale',
+      propertyType: 'apartment',
+      localityPublic: 'Vidyanagar',
+      city: 'Hubballi',
+      state: 'Karnataka',
+      relationship: 'owner',
+      salePricePaise: 4_500_000_000,
+      isExclusive: true,
+      shownBy: 'neighbour',
+      secondaryPhone: '98450 12345',
+    },
+    poster,
+  );
+
+  const item = (await estate.moderationQueue()).find((entry) => entry.id === listing.id);
+
+  assert.equal(item?.isExclusive, true);
+  assert.equal(item?.shownBy, 'neighbour');
+  assert.equal(item?.secondaryPhone, '+919845012345');
+  const shown = JSON.parse(JSON.stringify(await estate.findPublic(listing.listingCode))) as Record<string, unknown>;
+  for (const key of ['isExclusive', 'shownBy', 'secondaryPhone']) assert.ok(!(key in shown), key);
+});

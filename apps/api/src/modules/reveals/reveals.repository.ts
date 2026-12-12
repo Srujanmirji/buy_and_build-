@@ -42,6 +42,7 @@ export class RevealsRepository {
         subjectCode: contactReveals.subjectCode,
         subjectName: contactReveals.subjectName,
         phone: contactReveals.phone,
+        secondaryPhone: contactReveals.secondaryPhone,
         revealedAt: contactReveals.revealedAt,
       })
       .from(contactReveals)
@@ -63,7 +64,11 @@ export class RevealsRepository {
 
   async findExisting(userId: string, subjectType: SubjectType, subjectCode: string) {
     const [row] = await this.database
-      .select({ phone: contactReveals.phone, revealedAt: contactReveals.revealedAt })
+      .select({
+        phone: contactReveals.phone,
+        secondaryPhone: contactReveals.secondaryPhone,
+        revealedAt: contactReveals.revealedAt,
+      })
       .from(contactReveals)
       .where(
         and(
@@ -93,6 +98,8 @@ export class RevealsRepository {
     subjectCode: string;
     subjectName: string;
     phone: string;
+    /** A listing's second number, disclosed in the same row under the same lock. */
+    secondaryPhone?: string | null;
     monthlyQuota: number;
     now: Date;
     /** Runs in this transaction once the reveal is recorded: the owner's notification. */
@@ -125,6 +132,7 @@ export class RevealsRepository {
         subjectCode: input.subjectCode,
         subjectName: input.subjectName,
         phone: input.phone,
+        secondaryPhone: input.secondaryPhone ?? null,
         // The button said so before it was pressed.
         sharedWithOwner: true,
       });

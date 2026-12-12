@@ -233,7 +233,7 @@ test('deleting an account removes its requirements and the responses it wrote', 
   await requirements.respond(as(agent), theirs.id, { message: 'Hello' } as never);
   await requirements.respond({ id: buyer, role: 'admin' }, agentsOwn.id, { message: 'From the buyer' } as never);
 
-  await db.transaction((tx) => eraseEstateAccount(tx as never, agent));
+  await db.transaction((tx) => eraseEstateAccount(tx as never, agent, '+919800000000'));
 
   const left = async (sql: string, id: string) => (await pg.query(sql, [id])).rows.length;
   assert.equal(await left(`select 1 from estate.buyer_requirements where user_id = $1`, agent), 0);

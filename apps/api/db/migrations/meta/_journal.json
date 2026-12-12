@@ -603,6 +603,13 @@
       "when": 1797090806521,
       "tag": "0085_listing_media_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797112820321,
+      "tag": "0086_listing_review_fields",
+      "breakpoints": true
     }
   ]
 }

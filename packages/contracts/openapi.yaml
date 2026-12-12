@@ -2713,6 +2713,15 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: >-
+            OWNER_PREFERS_NO_AGENTS: the owner asked not to be contacted by
+            agents or builders, and this account is registered as one. No
+            reveal is used.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -8468,6 +8477,10 @@ components:
         unitNoPrivate: { type: string }
         exactAddressPrivate: { type: string }
         noBrokerResponses: { type: boolean }
+        isExclusive: { type: boolean }
+        shownBy:
+          $ref: '#/components/schemas/SubmitListingRequest/properties/shownBy'
+        secondaryPhone: { type: string }
 
     StartListingDraftRequest:
       type: object
@@ -8793,6 +8806,31 @@ components:
             The project's RERA registration number. Required for an
             under-construction sale; refused on a rental. Stored trimmed and
             upper-cased.
+        isExclusive:
+          type: boolean
+          description: Owners only, even when false. Private.
+        shareWithAgents:
+          type: boolean
+          description: >-
+            Owners only; default true. False stops accounts registered as agents
+            or builders from revealing the contact.
+        visitAvailability:
+          $ref: '#/components/schemas/ListingVisitAvailability'
+        shownBy:
+          type: string
+          enum: [owner, neighbour, friend_relative, security, tenant, other]
+          description: Private. Not on a PG, flatmates or plot/land.
+        secondaryPhone:
+          type: string
+          maxLength: 20
+          description: >-
+            Private. An Indian mobile, not the poster's own; buyers get it with
+            the main number when they reveal. Not on a PG, flatmates or plot/land.
+        legalDocs:
+          $ref: '#/components/schemas/ListingLegalDocs'
+        reraApproved:
+          type: boolean
+          description: Plot or land only.
 
     Listing:
       type: object
@@ -9156,6 +9194,35 @@ components:
           description: >-
             The RERA registration number. Null or blank clears it, which an
             under-construction sale refuses.
+        isExclusive:
+          type: boolean
+          description: Owners only, even when false. Private.
+        shareWithAgents:
+          type: boolean
+          description: Owners only may set it false.
+        visitAvailability:
+          nullable: true
+          description: When buyers may visit; null clears it.
+          allOf:
+            - $ref: '#/components/schemas/ListingVisitAvailability'
+        shownBy:
+          type: string
+          nullable: true
+          enum: [owner, neighbour, friend_relative, security, tenant, other, null]
+          description: Private; null clears it. Not on a PG, flatmates or plot/land.
+        secondaryPhone:
+          type: string
+          nullable: true
+          maxLength: 20
+          description: Private Indian mobile; null clears it. Not on a PG, flatmates or plot/land.
+        legalDocs:
+          nullable: true
+          description: Documents held; null clears it. Sale listings only.
+          allOf:
+            - $ref: '#/components/schemas/ListingLegalDocs'
+        reraApproved:
+          type: boolean
+          description: Plot or land only.
 
     SetListingPausedRequest:
       type: object
@@ -9549,6 +9616,12 @@ components:
                 email, link or "WhatsApp me", which would let buyers skip contact
                 gating. A hint for the moderator: a price or date written as one
                 long run of digits also trips it; platform codes do not.
+            isExclusive: { type: boolean, description: Admin only; private to the poster. }
+            shownBy:
+              description: Admin only; private to the poster.
+              allOf:
+                - $ref: '#/components/schemas/SubmitListingRequest/properties/shownBy'
+            secondaryPhone: { type: string, description: Admin only; private to the poster. }
 
     ListingVideo:
       type: object
@@ -9584,6 +9657,30 @@ components:
         contentType: { type: string, enum: [audio/webm, audio/mp4, audio/mpeg] }
         sizeBytes: { type: integer, minimum: 1, maximum: 10485760, description: At most 10MB. }
 
+    ListingVisitAvailability:
+      type: object
+      additionalProperties: false
+      required: [days, allDay]
+      description: >-
+        When buyers may visit. With allDay false, from and to are both required and
+        from is before to; with allDay true, neither is sent.
+      properties:
+        days: { type: string, enum: [everyday, weekdays, weekends] }
+        allDay: { type: boolean }
+        from: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: HH:MM }
+        to: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: HH:MM }
+    ListingLegalDocs:
+      type: object
+      additionalProperties: false
+      description: Documents the owner says they hold. Self-declared; sale listings only.
+      properties:
+        khata: { type: string, enum: [a_khata, b_khata, e_khata, none] }
+        allotmentLetter: { type: boolean }
+        saleDeed: { type: boolean }
+        propertyTaxPaid: { type: boolean }
+        occupancyCertificate: { type: boolean }
+        encumbranceCertificate: { type: boolean }
+        conversionCertificate: { type: boolean }
     PgRoomOption:
       type: object
       additionalProperties: false
@@ -9851,6 +9948,14 @@ components:
           type: string
           nullable: true
           description: The project's RERA registration number, when the poster gave one.
+        shareWithAgents:
+          type: boolean
+          description: False when the owner prefers not to be contacted by agents.
+        visitAvailability:
+          $ref: '#/components/schemas/ListingVisitAvailability'
+        legalDocs:
+          $ref: '#/components/schemas/ListingLegalDocs'
+        reraApproved: { type: boolean, nullable: true }
         listedBy:
           type: string
           enum: [owner, agent, builder]
@@ -10967,6 +11072,9 @@ components:
           type: string
         phone:
           type: string
+        secondaryPhone:
+          type: string
+          description: The listing's second number, when it has one. Listings only.
         revealsRemaining:
           type: integer
         wasAlreadyRevealed:
@@ -10987,6 +11095,9 @@ components:
           type: string
         phone:
           type: string
+        secondaryPhone:
+          type: string
+          description: The listing's second number as disclosed, when it had one. Listings only.
         revealedAt:
           type: string
           format: date-time

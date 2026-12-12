@@ -11,7 +11,9 @@ import {
   listings,
   shortlistedListings,
   type BedroomSize,
+  type LegalDocs,
   type PgRoomOption,
+  type VisitAvailability,
 } from '../estate.schema.js';
 
 /** A saved list long enough for any real search; the read stays bounded. */
@@ -32,6 +34,8 @@ export type TenantKind = 'family' | 'bachelor_men' | 'bachelor_women' | 'company
 type Furnishing = NonNullable<(typeof listings.furnishing.enumValues)[number]>;
 export type ListingStatus = (typeof listings.status.enumValues)[number];
 export type PossessionStatus = 'ready' | 'under_construction';
+/** V6: who shows the property. No assisted showing on BuyNBuild. */
+export type ShownBy = 'owner' | 'neighbour' | 'friend_relative' | 'security' | 'tenant' | 'other';
 
 /** Places one search may name. More turns a search into a whole city. */
 const MAX_PLACES = 3;
@@ -207,6 +211,15 @@ export interface ListingDetails {
   possessionStatus?: PossessionStatus;
   /** Trimmed and upper-cased by the service; null clears it on an edit. */
   reraNumber?: string | null;
+  /** Owners only; private. */
+  isExclusive?: boolean;
+  shareWithAgents?: boolean;
+  visitAvailability?: VisitAvailability | null;
+  shownBy?: ShownBy | null;
+  /** Normalised +91… by the service; private. */
+  secondaryPhone?: string | null;
+  legalDocs?: LegalDocs | null;
+  reraApproved?: boolean;
   pgFor?: 'men' | 'women' | 'anyone';
   pgSuitableFor?: Array<'students' | 'working'>;
   meals?: Array<'breakfast' | 'lunch' | 'dinner'>;
@@ -466,6 +479,11 @@ export const SELECT_PUBLIC = {
   noticeMonths: listings.noticeMonths,
   possessionStatus: listings.possessionStatus,
   reraNumber: listings.reraNumber,
+  // Never isExclusive, shownBy or secondaryPhone here: search, similar and the public page read this.
+  shareWithAgents: listings.shareWithAgents,
+  visitAvailability: listings.visitAvailability,
+  legalDocs: listings.legalDocs,
+  reraApproved: listings.reraApproved,
   pgFor: listings.pgFor,
   pgSuitableFor: listings.pgSuitableFor,
   meals: listings.meals,
@@ -753,6 +771,13 @@ export class EstateRepository {
           noticeMonths: input.noticeMonths,
           possessionStatus: input.possessionStatus,
           reraNumber: input.reraNumber,
+          isExclusive: input.isExclusive,
+          shareWithAgents: input.shareWithAgents,
+          visitAvailability: input.visitAvailability,
+          shownBy: input.shownBy,
+          secondaryPhone: input.secondaryPhone,
+          legalDocs: input.legalDocs,
+          reraApproved: input.reraApproved,
           pgFor: input.pgFor,
           pgSuitableFor: input.pgSuitableFor,
           meals: input.meals,
@@ -889,6 +914,9 @@ export class EstateRepository {
         unitNoPrivate: listings.unitNoPrivate,
         exactAddressPrivate: listings.exactAddressPrivate,
         noBrokerResponses: listings.noBrokerResponses,
+        isExclusive: listings.isExclusive,
+        shownBy: listings.shownBy,
+        secondaryPhone: listings.secondaryPhone,
       })
       .from(listings)
       .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
@@ -1034,12 +1062,22 @@ export class EstateRepository {
         code: listings.listingCode,
         name: listings.title,
         ownerUserId: listings.postedByUserId,
+        secondaryPhone: listings.secondaryPhone,
+        shareWithAgents: listings.shareWithAgents,
       })
       .from(listings)
       .where(and(eq(listings.listingCode, listingCode), eq(listings.status, 'published')))
       .limit(1);
 
     return row ?? null;
+  }
+
+  /** The poster's own account number, read via the users FK as SELLER_NAME does; to refuse it as a second number. */
+  async findPosterPhone(userId: string): Promise<string | null> {
+    const result = await this.database.execute<{ phone: string | null }>(
+      sql`select phone from identity.users where id = ${userId}`,
+    );
+    return result.rows[0]?.phone ?? null;
   }
 
   /** Every listing code this user has posted, whatever its status. Unpaged on purpose. */
@@ -1470,6 +1508,8 @@ export class EstateRepository {
         pgRoomOptions: listings.pgRoomOptions,
         possessionStatus: listings.possessionStatus,
         reraNumber: listings.reraNumber,
+        isExclusive: listings.isExclusive,
+        shareWithAgents: listings.shareWithAgents,
       })
       .from(listings)
       .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
@@ -1630,6 +1670,13 @@ export class EstateRepository {
         noticeMonths: patch.noticeMonths,
         possessionStatus: patch.possessionStatus,
         reraNumber: patch.reraNumber,
+        isExclusive: patch.isExclusive,
+        shareWithAgents: patch.shareWithAgents,
+        visitAvailability: patch.visitAvailability,
+        shownBy: patch.shownBy,
+        secondaryPhone: patch.secondaryPhone,
+        legalDocs: patch.legalDocs,
+        reraApproved: patch.reraApproved,
         pgFor: patch.pgFor,
         pgSuitableFor: patch.pgSuitableFor,
         meals: patch.meals,
@@ -1778,7 +1825,15 @@ export class EstateRepository {
    */
   async listAwaitingReview(limit = 100) {
     return this.database
-      .select({ ...SELECT_LISTING, description: listings.description, videoUrl: listings.videoUrl })
+      .select({
+        ...SELECT_LISTING,
+        description: listings.description,
+        videoUrl: listings.videoUrl,
+        // Private to the poster; admins see them to review.
+        isExclusive: listings.isExclusive,
+        shownBy: listings.shownBy,
+        secondaryPhone: listings.secondaryPhone,
+      })
       .from(listings)
       .where(AWAITING_REVIEW)
       .orderBy(asc(listings.createdAt))

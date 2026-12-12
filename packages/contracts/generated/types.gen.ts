@@ -667,6 +667,12 @@ export type OwnedListing = {
     unitNoPrivate?: string;
     exactAddressPrivate?: string;
     noBrokerResponses?: boolean;
+    isExclusive?: boolean;
+    /**
+     * Private. Not on a PG, flatmates or plot/land.
+     */
+    shownBy?: 'owner' | 'neighbour' | 'friend_relative' | 'security' | 'tenant' | 'other';
+    secondaryPhone?: string;
 };
 
 export type StartListingDraftRequest = {
@@ -1112,6 +1118,28 @@ export type SubmitListingRequest = {
      * The project's RERA registration number. Required for an under-construction sale; refused on a rental. Stored trimmed and upper-cased.
      */
     reraNumber?: string;
+    /**
+     * Owners only, even when false. Private.
+     */
+    isExclusive?: boolean;
+    /**
+     * Owners only; default true. False stops accounts registered as agents or builders from revealing the contact.
+     */
+    shareWithAgents?: boolean;
+    visitAvailability?: ListingVisitAvailability;
+    /**
+     * Private. Not on a PG, flatmates or plot/land.
+     */
+    shownBy?: 'owner' | 'neighbour' | 'friend_relative' | 'security' | 'tenant' | 'other';
+    /**
+     * Private. An Indian mobile, not the poster's own; buyers get it with the main number when they reveal. Not on a PG, flatmates or plot/land.
+     */
+    secondaryPhone?: string;
+    legalDocs?: ListingLegalDocs;
+    /**
+     * Plot or land only.
+     */
+    reraApproved?: boolean;
 };
 
 export type Listing = {
@@ -1593,6 +1621,34 @@ export type UpdateListingRequest = {
      * The RERA registration number. Null or blank clears it, which an under-construction sale refuses.
      */
     reraNumber?: string | null;
+    /**
+     * Owners only, even when false. Private.
+     */
+    isExclusive?: boolean;
+    /**
+     * Owners only may set it false.
+     */
+    shareWithAgents?: boolean;
+    /**
+     * When buyers may visit; null clears it.
+     */
+    visitAvailability?: ListingVisitAvailability | null;
+    /**
+     * Private; null clears it. Not on a PG, flatmates or plot/land.
+     */
+    shownBy?: 'owner' | 'neighbour' | 'friend_relative' | 'security' | 'tenant' | 'other' | null;
+    /**
+     * Private Indian mobile; null clears it. Not on a PG, flatmates or plot/land.
+     */
+    secondaryPhone?: string | null;
+    /**
+     * Documents held; null clears it. Sale listings only.
+     */
+    legalDocs?: ListingLegalDocs | null;
+    /**
+     * Plot or land only.
+     */
+    reraApproved?: boolean;
 };
 
 export type SetListingPausedRequest = {
@@ -1858,6 +1914,18 @@ export type ModerationQueueItem = Listing & {
      * The title or description looks like it carries a phone number, email, link or "WhatsApp me", which would let buyers skip contact gating. A hint for the moderator: a price or date written as one long run of digits also trips it; platform codes do not.
      */
     hasContactDetails: boolean;
+    /**
+     * Admin only; private to the poster.
+     */
+    isExclusive?: boolean;
+    /**
+     * Private. Not on a PG, flatmates or plot/land.
+     */
+    shownBy?: 'owner' | 'neighbour' | 'friend_relative' | 'security' | 'tenant' | 'other';
+    /**
+     * Admin only; private to the poster.
+     */
+    secondaryPhone?: string;
 };
 
 export type ListingVideo = {
@@ -1892,6 +1960,35 @@ export type StartVoiceOverUploadRequest = {
      * At most 10MB.
      */
     sizeBytes: number;
+};
+
+/**
+ * When buyers may visit. With allDay false, from and to are both required and from is before to; with allDay true, neither is sent.
+ */
+export type ListingVisitAvailability = {
+    days: 'everyday' | 'weekdays' | 'weekends';
+    allDay: boolean;
+    /**
+     * HH:MM
+     */
+    from?: string;
+    /**
+     * HH:MM
+     */
+    to?: string;
+};
+
+/**
+ * Documents the owner says they hold. Self-declared; sale listings only.
+ */
+export type ListingLegalDocs = {
+    khata?: 'a_khata' | 'b_khata' | 'e_khata' | 'none';
+    allotmentLetter?: boolean;
+    saleDeed?: boolean;
+    propertyTaxPaid?: boolean;
+    occupancyCertificate?: boolean;
+    encumbranceCertificate?: boolean;
+    conversionCertificate?: boolean;
 };
 
 export type PgRoomOption = {
@@ -2131,6 +2228,13 @@ export type PublicListing = {
      * The project's RERA registration number, when the poster gave one.
      */
     reraNumber?: string | null;
+    /**
+     * False when the owner prefers not to be contacted by agents.
+     */
+    shareWithAgents?: boolean;
+    visitAvailability?: ListingVisitAvailability;
+    legalDocs?: ListingLegalDocs;
+    reraApproved?: boolean | null;
     /**
      * Who posted it, in a buyer's words. Never who they are.
      */
@@ -2736,6 +2840,10 @@ export type RevealedContact = {
     subjectCode: string;
     name: string;
     phone: string;
+    /**
+     * The listing's second number, when it has one. Listings only.
+     */
+    secondaryPhone?: string;
     revealsRemaining: number;
     wasAlreadyRevealed: boolean;
 };
@@ -2746,6 +2854,10 @@ export type ContactRevealEntry = {
     subjectCode: string;
     subjectName: string;
     phone: string;
+    /**
+     * The listing's second number as disclosed, when it had one. Listings only.
+     */
+    secondaryPhone?: string;
     revealedAt: string;
 };
 
@@ -7141,6 +7253,10 @@ export type RevealContactErrors = {
      * No valid Buy & Build session was provided.
      */
     401: Problem;
+    /**
+     * OWNER_PREFERS_NO_AGENTS: the owner asked not to be contacted by agents or builders, and this account is registered as one. No reveal is used.
+     */
+    403: Problem;
     /**
      * The requested resource does not exist for this user.
      */

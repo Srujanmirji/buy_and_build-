@@ -57,6 +57,25 @@ export interface PgRoomOption {
   >;
 }
 
+/** When buyers may visit (V5). Times are HH:MM; present only when allDay is false. */
+export interface VisitAvailability {
+  days: 'everyday' | 'weekdays' | 'weekends';
+  allDay: boolean;
+  from?: string;
+  to?: string;
+}
+
+/** Documents the owner says they hold (V8). Self-declared, never uploaded here. */
+export interface LegalDocs {
+  khata?: 'a_khata' | 'b_khata' | 'e_khata' | 'none';
+  allotmentLetter?: boolean;
+  saleDeed?: boolean;
+  propertyTaxPaid?: boolean;
+  occupancyCertificate?: boolean;
+  encumbranceCertificate?: boolean;
+  conversionCertificate?: boolean;
+}
+
 export const listingPurpose = estateSchema.enum('listing_purpose', ['sale', 'rent']);
 
 export const propertyType = estateSchema.enum('property_type', [
@@ -284,6 +303,20 @@ export const listings = estateSchema.table(
      * rental; the database only caps its length until R2 adds the rule.
      */
     reraNumber: text('rera_number'),
+    /** V2: "I'm posting this only on BuyNBuild". Owners only; private. */
+    isExclusive: boolean('is_exclusive'),
+    /** V4: false stops accounts registered as agents or builders from revealing the contact. Public. */
+    shareWithAgents: boolean('share_with_agents').notNull().default(true),
+    /** V5: when buyers may visit. Public. */
+    visitAvailability: jsonb('visit_availability').$type<VisitAvailability>(),
+    /** V6: who shows the property. Private; not on a PG, flatmates or plot/land. */
+    shownBy: text('shown_by'),
+    /** V7: a second Indian mobile, +91…, disclosed with the main number on reveal. Private. */
+    secondaryPhone: text('secondary_phone'),
+    /** V8: documents the owner says they hold. Public; sale listings only. */
+    legalDocs: jsonb('legal_docs').$type<LegalDocs>(),
+    /** V14: RERA-approved plot layout. Public; plot or land only. */
+    reraApproved: boolean('rera_approved'),
     /**
      * A PG or co-living place rents beds, not the whole home. These are set on
      * a PG only; its monthly rent is the cheapest bed, kept in step by the
@@ -438,6 +471,13 @@ export const listings = estateSchema.table(
     check('listings_maintenance_paise_check', sql`${table.maintenancePaise} >= 0`),
     check('listings_security_deposit_paise_check', sql`${table.securityDepositPaise} >= 0`),
     check('listings_rera_number_length_check', sql`char_length(${table.reraNumber}) <= 60`),
+    check(
+      'listings_shown_by_check',
+      sql`${table.shownBy} in ('owner', 'neighbour', 'friend_relative', 'security', 'tenant', 'other')`,
+    ),
+    check('listings_secondary_phone_check', sql`${table.secondaryPhone} ~ '^\\+91[6-9][0-9]{9}$'`),
+    check('listings_visit_availability_check', sql`jsonb_typeof(${table.visitAvailability}) = 'object'`),
+    check('listings_legal_docs_check', sql`jsonb_typeof(${table.legalDocs}) = 'object'`),
     check(
       'listings_possession_status_check',
       sql`${table.possessionStatus} in ('ready', 'under_construction')`,

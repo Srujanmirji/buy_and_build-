@@ -14,6 +14,7 @@ import { NotificationsRepository } from '../notifications/notifications.reposito
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { TradesRepository } from '../trades/trades.repository.js';
 import { TradesService } from '../trades/trades.service.js';
+import { AgentApplicationsRepository } from '../referral/agent-applications.repository.js';
 import { RevealsRepository } from './reveals.repository.js';
 import { FREE_MONTHLY_REVEALS, RevealsService } from './reveals.service.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
@@ -42,7 +43,7 @@ async function setup() {
 
   const owner = await user('Owner');
   const estate = new EstateService(new EstateRepository(db as never));
-  const post = (title: string) =>
+  const post = (title: string, details: Record<string, unknown> = {}) =>
     estate.submit(
       {
         title,
@@ -53,7 +54,8 @@ async function setup() {
         state: 'Karnataka',
         relationship: 'owner',
         monthlyRentPaise: 15_000_00,
-      },
+        ...details,
+      } as never,
       owner,
     );
   const trades = new TradesService(new TradesRepository(db as never));
@@ -74,13 +76,29 @@ async function setup() {
     },
     new NotificationsService(new NotificationsRepository()),
     blocks,
+    new AgentApplicationsRepository(db as never),
   );
   const inbox = async () =>
     (await pg.query<{ user_id: string; kind: string; title: string; body: string }>(
       'select user_id, kind, title, body from notifications.notifications order by created_at',
     )).rows;
 
-  return { pg, user, owner, post, trades, reveals, blocks, inbox };
+  /** An account registered as a professional: an application in this status and type. */
+  const professional = async (status = 'draft', agentType = 'independent_agent') => {
+    const id = await user();
+    await pg.query(
+      `insert into identity.agent_applications (user_id, reference_number, agent_type, status) values ($1, $2, $3, $4)`,
+      [id, `AGT-${id.slice(0, 8)}`, agentType, status],
+    );
+    return id;
+  };
+  const revealRows = async (subjectCode: string) =>
+    (await pg.query<{ user_id: string; secondary_phone: string | null }>(
+      'select user_id, secondary_phone from reveals.contact_reveals where subject_code = $1',
+      [subjectCode],
+    )).rows;
+
+  return { pg, user, owner, estate, post, trades, reveals, blocks, inbox, professional, revealRows };
 }
 
 test('a provider’s owner sees the lead too, alongside a listing’s', async () => {
@@ -365,4 +383,140 @@ test('blocking is refused for yourself, idempotent, and only from the owner’s 
   await blocks.block(buyer, { from: 'listing', ref: listing.listingCode });
   assert.deepEqual((await blocks.list(buyer)).map((row) => row.label), ['Flat']);
   assert.ok(JSON.stringify(await blocks.list(buyer)).match(/\+91/) === null, 'the list carries no number');
+});
+
+// --- a listing's second number and the owner's agent preference (6a) ------
+
+const SECOND = '+919845012345';
+
+test('a reveal gives both numbers, again on re-opening and in the history; none when there is no second', async () => {
+  const { user, post, reveals } = await setup();
+  const listing = await post('Flat', { secondaryPhone: '98450 12345' });
+  const plain = await post('Plain flat');
+  const buyer = await user();
+
+  const first = await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+  assert.equal(first.phone, '+919800000071');
+  assert.equal(first.secondaryPhone, SECOND);
+  const again = await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+  assert.equal(again.wasAlreadyRevealed, true);
+  assert.equal(again.secondaryPhone, SECOND);
+
+  const none = await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: plain.listingCode });
+  assert.ok(!('secondaryPhone' in none));
+
+  const history = await reveals.history(buyer);
+  assert.equal(history.find((entry) => entry.subjectCode === listing.listingCode)?.secondaryPhone, SECOND);
+  assert.ok(!('secondaryPhone' in history.find((entry) => entry.subjectCode === plain.listingCode)!));
+});
+
+test('a blocked buyer gets neither number', async () => {
+  const { user, owner, post, reveals, blocks, revealRows } = await setup();
+  const first = await post('Flat');
+  const second = await post('Second flat', { secondaryPhone: '98450 12345' });
+  const buyer = await user('Pushy');
+  await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: first.listingCode });
+  const [lead] = await reveals.received(owner);
+  await blocks.block(owner, { from: 'lead', ref: lead!.id });
+
+  await assert.rejects(
+    reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: second.listingCode }),
+    { code: 'CONTACT_UNAVAILABLE' },
+  );
+  assert.deepEqual(await revealRows(second.listingCode), []);
+});
+
+test('a buyer who already has the second number is refused it again once blocked; the owner never sees it', async () => {
+  const { user, owner, post, reveals, blocks } = await setup();
+  const listing = await post('Flat', { secondaryPhone: '98450 12345' });
+  const buyer = await user('Pushy');
+  await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+
+  const [lead] = await reveals.received(owner);
+  assert.ok(!JSON.stringify(await reveals.received(owner)).includes('9845012345'), 'the owner’s leads carry the second number');
+  await blocks.block(owner, { from: 'lead', ref: lead!.id });
+
+  await assert.rejects(
+    reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode }),
+    { code: 'CONTACT_UNAVAILABLE' },
+  );
+  assert.ok(!JSON.stringify(await reveals.received(owner)).includes('9845012345'));
+});
+
+test('the second number counts under the same monthly limit', async () => {
+  const { user, post, reveals, revealRows } = await setup();
+  const buyer = await user();
+  for (let index = 0; index < FREE_MONTHLY_REVEALS; index += 1) {
+    const other = await post(`Flat ${index}`);
+    await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: other.listingCode });
+  }
+  const listing = await post('Flat with two numbers', { secondaryPhone: '98450 12345' });
+
+  await assert.rejects(
+    reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode }),
+    { code: 'REVEAL_QUOTA_REACHED' },
+  );
+  assert.deepEqual(await revealRows(listing.listingCode), []);
+});
+
+test('an owner who turns agents away refuses any registered agent or builder, without using a reveal', async () => {
+  const { post, reveals, professional, revealRows } = await setup();
+  const listing = await post('Owner only', { shareWithAgents: false, secondaryPhone: '98450 12345' });
+
+  for (const [status, type] of [
+    ['draft', 'independent_agent'],
+    ['approved', 'independent_agent'],
+    ['submitted', 'builder_representative'],
+    // "Registered" means any status (user decision 2026-12-13), a rejected application included.
+    ['rejected', 'developer_representative'],
+  ] as const) {
+    const pro = await professional(status, type);
+    await assert.rejects(
+      reveals.reveal({ userId: pro, subjectType: 'listing', subjectCode: listing.listingCode }),
+      { code: 'OWNER_PREFERS_NO_AGENTS', statusCode: 403 },
+    );
+    assert.equal((await reveals.allowance(pro)).revealsRemaining, FREE_MONTHLY_REVEALS);
+  }
+  assert.deepEqual(await revealRows(listing.listingCode), []);
+});
+
+test('an owner who turns agents away still answers ordinary buyers and other owners', async () => {
+  const { user, estate, post, reveals } = await setup();
+  const listing = await post('Owner only', { shareWithAgents: false, secondaryPhone: '98450 12345' });
+  const buyer = await user();
+  // Posts owner listings of their own, but never applied as a professional.
+  const otherOwner = await user();
+  await estate.submit(
+    {
+      title: 'My own flat',
+      purpose: 'rent',
+      propertyType: 'apartment',
+      localityPublic: 'Vidyanagar',
+      city: 'Hubballi',
+      state: 'Karnataka',
+      relationship: 'owner',
+      monthlyRentPaise: 12_000_00,
+    },
+    otherOwner,
+  );
+
+  const given = await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+  assert.equal(given.secondaryPhone, SECOND);
+  const toOwner = await reveals.reveal({ userId: otherOwner, subjectType: 'listing', subjectCode: listing.listingCode });
+  assert.equal(toOwner.secondaryPhone, SECOND);
+});
+
+test('an agent may reveal a listing open to agents, and keeps it after the owner changes their mind', async () => {
+  const { owner, estate, post, reveals, professional } = await setup();
+  const listing = await post('Open flat', { secondaryPhone: '98450 12345' });
+  const pro = await professional('approved');
+
+  const first = await reveals.reveal({ userId: pro, subjectType: 'listing', subjectCode: listing.listingCode });
+  assert.equal(first.secondaryPhone, SECOND);
+
+  await estate.update(listing.id, owner, { shareWithAgents: false });
+  const again = await reveals.reveal({ userId: pro, subjectType: 'listing', subjectCode: listing.listingCode });
+  assert.equal(again.wasAlreadyRevealed, true);
+  assert.equal(again.phone, first.phone);
+  assert.equal(again.secondaryPhone, SECOND);
 });

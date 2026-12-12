@@ -86,7 +86,7 @@ function buildService(
       ...NO_BLOCKS,
       // "owner>buyer": the owner has blocked the buyer.
       isBlocked: async (owner: string, other: string) => (options.blockedPairs ?? []).includes(`${owner}>${other}`),
-    }),
+    }, { isRegisteredProfessional: async () => false }),
     sent,
     notices,
     statusCalls,

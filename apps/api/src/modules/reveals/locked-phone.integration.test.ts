@@ -35,6 +35,9 @@ import { ServicesService } from '../trades/work/services.service.js';
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
 const OWNER_DIGITS = '9811122233';
 const NEIGHBOUR_DIGITS = '9822233344';
+/** Each listing's second number (V7): private, handed out only with a reveal, like the main one. */
+const SECOND_DIGITS = '9833344455';
+const NEIGHBOUR_SECOND_DIGITS = '9844455566';
 const LISTING_CODE = 'PROP-2026-000777';
 const NEIGHBOUR_CODE = 'PROP-2026-000778';
 const PROVIDER_CODE = 'SRV-2026-000777';
@@ -67,7 +70,7 @@ async function setup() {
 
   const estate = new EstateService(new EstateRepository(db as never));
   // Two alike listings, so "similar" has something to show.
-  const publish = async (postedBy: string, code: string) => {
+  const publish = async (postedBy: string, code: string, secondaryPhone: string) => {
     const draft = await estate.submit(
       {
         title: '2 BHK near Vidyanagar',
@@ -78,6 +81,7 @@ async function setup() {
         state: 'Karnataka',
         relationship: 'owner',
         monthlyRentPaise: 15_000_00,
+        secondaryPhone,
       },
       postedBy,
     );
@@ -87,8 +91,8 @@ async function setup() {
       [draft.listingCode, code],
     );
   };
-  await publish(owner, LISTING_CODE);
-  await publish(neighbour, NEIGHBOUR_CODE);
+  await publish(owner, LISTING_CODE, SECOND_DIGITS);
+  await publish(neighbour, NEIGHBOUR_CODE, NEIGHBOUR_SECOND_DIGITS);
   const provider = (
     await pg.query<{ id: string }>(
       `insert into trades.providers
@@ -154,7 +158,7 @@ test('no public listing or business endpoint carries the owner’s phone number'
     assert.ok(body.includes(shows), `${path} does not show ${shows}, so it proves nothing`);
     // Digits only, so "+91 98111 22233" and "98111-22233" are caught too.
     const digits = body.replace(/\D/g, '');
-    for (const phone of [OWNER_DIGITS, NEIGHBOUR_DIGITS]) {
+    for (const phone of [OWNER_DIGITS, NEIGHBOUR_DIGITS, SECOND_DIGITS, NEIGHBOUR_SECOND_DIGITS]) {
       assert.ok(!digits.includes(phone), `${path} leaked an owner's phone number`);
     }
   }
@@ -169,6 +173,16 @@ test('the test notices a leak: the seeded number is in the database it reads', a
       [LISTING_CODE],
     );
     assert.equal(rows[0]?.phone, `+91${OWNER_DIGITS}`);
+    const second = await pg.query<{ code: string; secondary_phone: string }>(
+      `select listing_code as code, secondary_phone from estate.listings order by listing_code`,
+    );
+    assert.deepEqual(
+      second.rows.map((row) => [row.code, row.secondary_phone]),
+      [
+        [LISTING_CODE, `+91${SECOND_DIGITS}`],
+        [NEIGHBOUR_CODE, `+91${NEIGHBOUR_SECOND_DIGITS}`],
+      ],
+    );
   } finally {
     close();
   }

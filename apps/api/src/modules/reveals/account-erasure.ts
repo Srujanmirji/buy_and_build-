@@ -14,6 +14,8 @@ import { contactReveals, enquiries } from './reveals.schema.js';
  * - As an owner: every number other people were given for their listings and
  *   businesses is deleted. That number was their phone, and a history entry
  *   for a listing that is gone, with no number, is of no use to anyone.
+ * - As someone else's second number: a listing may have named their phone as
+ *   its second contact; every copy disclosed that way is blanked.
  *
  * `phone` is the account's real number, read before identity anonymises it.
  * Safe to run twice.
@@ -29,4 +31,6 @@ export async function eraseRevealsAccount(tx: Executor, userId: string, phone: s
   await tx
     .delete(contactReveals)
     .where(and(eq(contactReveals.phone, phone), ne(contactReveals.userId, userId)));
+
+  await tx.update(contactReveals).set({ secondaryPhone: null }).where(eq(contactReveals.secondaryPhone, phone));
 }
