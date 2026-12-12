@@ -141,4 +141,53 @@ describe('your listings', () => {
     expect(screen.getByText('Shop on Station Road')).toBeInTheDocument();
     expect(screen.queryByText(LIVE.title)).toBeNull();
   });
+
+  test('two renewals in flight at once both keep their cards', async () => {
+    const first = { ...LIVE, status: 'expired', expiresAt: null } as unknown as Listing;
+    const second = { ...first, id: 'l-2', listingCode: 'PROP-2026-000010', title: 'Shop on Station Road' } as Listing;
+    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([first, second]);
+    const finish: Array<() => void> = [];
+    vi.spyOn(listingsApi, 'renewListing').mockImplementation(
+      (id) =>
+        new Promise((done) =>
+          finish.push(() => done({ ...(id === first.id ? first : second), status: 'published' } as Listing)),
+        ),
+    );
+    renderSection('/account/listings?status=expired');
+
+    const renews = await screen.findAllByRole('button', { name: 'Renew' });
+    fireEvent.click(renews[0]!);
+    fireEvent.click(renews[1]!);
+    finish[0]!();
+    finish[1]!();
+
+    expect(await screen.findAllByText('Renewed. Live for another 60 days.')).toHaveLength(2);
+    expect(screen.getByText(LIVE.title)).toBeInTheDocument();
+    expect(screen.getByText('Shop on Station Road')).toBeInTheDocument();
+  });
+
+  test('a renewal that lands after the filter changed does not drop a card kept under the new one', async () => {
+    const expired = { ...LIVE, status: 'expired', expiresAt: null } as unknown as Listing;
+    const live = { ...LIVE, id: 'l-2', listingCode: 'PROP-2026-000010', title: 'Shop on Station Road' } as Listing;
+    const live2 = { ...live, id: 'l-3', listingCode: 'PROP-2026-000011', title: 'Plot in Keshwapur' } as Listing;
+    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([expired, live, live2]);
+    let finishRenew: () => void = () => undefined;
+    vi.spyOn(listingsApi, 'renewListing').mockReturnValue(
+      new Promise((done) => (finishRenew = () => done({ ...expired, status: 'published' } as Listing))),
+    );
+    vi.spyOn(listingsApi, 'setListingAvailability').mockResolvedValue({ ...live, status: 'unavailable' } as Listing);
+    renderSection('/account/listings?status=expired');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Renew' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Live/ }));
+    const shop = (await screen.findByText('Shop on Station Road')).closest('li') as HTMLElement;
+    fireEvent.click(within(shop).getByRole('button', { name: 'More' }));
+    fireEvent.click(within(shop).getByRole('button', { name: 'Mark as rented' }));
+    expect(await screen.findByText(/Marked rented/)).toBeInTheDocument();
+
+    finishRenew();
+    await new Promise((settle) => setTimeout(settle, 0));
+
+    expect(screen.getByText('Shop on Station Road')).toBeInTheDocument();
+  });
 });

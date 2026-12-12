@@ -120,7 +120,13 @@ export function YourListings() {
                   askedCount={askedCounts === null ? null : (askedCounts[listing.listingCode] ?? 0)}
                   // An edit returns the listing without its cover; keep the one on screen.
                   onSaved={(saved) => {
-                    setKept({ filter: only, ids: new Set([...keptIds, saved.id]) });
+                    // Merged into the latest set: another card's change may have landed since.
+                    // A change that lands after the filter moved on has no card to keep.
+                    setKept((current) =>
+                      current.filter === only
+                        ? { filter: only, ids: new Set([...current.ids, saved.id]) }
+                        : current,
+                    );
                     setListings(
                       (current) =>
                         current?.map((item) =>
