@@ -101,6 +101,8 @@ function expiresAt(
 function toListing(row: Row): Listing {
   return {
     expiresAt: expiresAt(row),
+    possessionStatus: row.possessionStatus as Listing['possessionStatus'],
+    reraNumber: row.reraNumber,
     id: row.id,
     listingCode: row.listingCode,
     title: row.title,
@@ -272,6 +274,7 @@ export function toPublicListing(row: PublicRow): PublicListing {
     lockInMonths: row.lockInMonths,
     noticeMonths: row.noticeMonths,
     possessionStatus: row.possessionStatus as PublicListing['possessionStatus'],
+    reraNumber: row.reraNumber,
     // Absent, not null: the generated contract does not let an enum be null (as with locatedIn).
     pgFor: (row.pgFor ?? undefined) as PublicListing['pgFor'],
     pgSuitableFor: row.pgSuitableFor as NonNullable<PublicListing['pgSuitableFor']>,
@@ -328,6 +331,8 @@ interface ListingShape {
   rentOffers?: readonly string[] | null;
   brokerageBp?: number | null;
   noBrokerResponses?: boolean | null;
+  possessionStatus?: string | null;
+  reraNumber?: string | null;
 }
 
 const said = (list: readonly string[] | null | undefined) => (list?.length ?? 0) > 0;
@@ -349,6 +354,30 @@ function assertWholePoint(latitude: number | null | undefined, longitude: number
   }
 }
 
+const RERA_MAX = 60;
+
+/** As projects store it: trimmed and upper-cased, blank as none. Undefined stays "not sent". */
+function normaliseRera(value: string | null | undefined): string | null | undefined {
+  if (value == null) return value;
+  const trimmed = value.trim().toUpperCase();
+  if (trimmed.length > RERA_MAX) {
+    throw new BadRequestError('RERA_TOO_LONG', `A RERA number is at most ${RERA_MAX} characters`);
+  }
+  return trimmed === '' ? null : trimmed;
+}
+
+/**
+ * An under-construction sale names its project's RERA registration. Apart
+ * from assertCoherent because an edit checks it only when it touches
+ * possession or the number: listings posted before this rule must still take
+ * a title fix.
+ */
+function assertRera(listing: ListingShape): void {
+  if (listing.purpose === 'sale' && listing.possessionStatus === 'under_construction' && listing.reraNumber == null) {
+    throw new BadRequestError('RERA_REQUIRED', 'An under-construction sale needs its RERA registration number');
+  }
+}
+
 /** `priced` is false while a listing is a draft: it needs its price only to be published. */
 function assertCoherent(listing: ListingShape, priced = true): void {
   if (listing.propertySubtype != null && listing.propertyType !== undefined) {
@@ -364,6 +393,9 @@ function assertCoherent(listing: ListingShape, priced = true): void {
   }
   if (listing.transactionType != null && listing.purpose !== 'sale') {
     throw new BadRequestError('TRANSACTION_FOR_SALE_ONLY', 'New or resale is only asked of a property for sale');
+  }
+  if (listing.reraNumber != null && listing.purpose !== 'sale') {
+    throw new BadRequestError('RERA_FOR_SALE_ONLY', 'A RERA number is only asked of a property for sale');
   }
   if ((listing.expectedRentalPaise != null || said(listing.priceIncludes)) && listing.purpose !== 'sale') {
     throw new BadRequestError('SALE_TERMS_FOR_SALE_ONLY', 'Expected rental and price inclusions are only asked of a sale');
@@ -509,6 +541,9 @@ function mergedShape(current: OwnedListing, patch: UpdateListingRequest): Listin
     rentOffers: patch.rentOffers ?? current.rentOffers,
     brokerageBp: patch.brokerageBp ?? current.brokerageBp,
     noBrokerResponses: patch.noBrokerResponses ?? current.noBrokerResponses,
+    possessionStatus: patch.possessionStatus ?? current.possessionStatus,
+    // Null clears it, so only an absent field keeps what is stored.
+    reraNumber: patch.reraNumber === undefined ? current.reraNumber : patch.reraNumber,
   };
 }
 
@@ -595,8 +630,10 @@ export class EstateService {
 
   async submit(input: SubmitListingRequest, userId: string): Promise<Listing> {
     const bedRent = pgRent(input);
-    const listing = bedRent === undefined ? input : { ...input, monthlyRentPaise: bedRent };
+    const reraNumber = normaliseRera(input.reraNumber);
+    const listing = { ...input, reraNumber, ...(bedRent === undefined ? {} : { monthlyRentPaise: bedRent }) };
     assertCoherent(listing);
+    assertRera(listing);
     assertKindDetails(listing, listing);
     assertWholePoint(listing.latitude, listing.longitude);
 
@@ -640,7 +677,9 @@ export class EstateService {
       throw new BadRequestError('DRAFT_INCOMPLETE', `Still to fill in: ${missing.join(', ')}`);
     }
     pgRent(draft);
-    assertCoherent(mergedShape(draft, {}));
+    const shape = mergedShape(draft, {});
+    assertCoherent(shape);
+    assertRera(shape);
 
     const published = await this.repository.publishDraft(listingId, userId, goesLiveAs(draft.relationship));
     // Published or deleted between the read and the write.
@@ -739,8 +778,13 @@ export class EstateService {
       pgRoomOptions: patch.pgRoomOptions ?? current.pgRoomOptions,
     }, current.status !== 'draft');
     if (bedRent !== undefined) patch = { ...patch, monthlyRentPaise: bedRent };
+    if (patch.reraNumber !== undefined) patch = { ...patch, reraNumber: normaliseRera(patch.reraNumber) };
 
-    assertCoherent(mergedShape(current, patch), current.status !== 'draft');
+    const shape = mergedShape(current, patch);
+    assertCoherent(shape, current.status !== 'draft');
+    // A draft may wait for the number until publish.
+    const touchesRera = patch.possessionStatus !== undefined || patch.reraNumber !== undefined;
+    if (current.status !== 'draft' && touchesRera) assertRera(shape);
 
     const kind = {
       purpose: current.purpose,

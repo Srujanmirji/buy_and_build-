@@ -277,6 +277,12 @@ export const listings = estateSchema.table(
      */
     possessionStatus: text('possession_status'),
     /**
+     * The project's RERA registration number, trimmed and upper-cased. The
+     * service requires it on an under-construction sale and refuses it on a
+     * rental; the database only caps its length until R2 adds the rule.
+     */
+    reraNumber: text('rera_number'),
+    /**
      * A PG or co-living place rents beds, not the whole home. These are set on
      * a PG only; its monthly rent is the cheapest bed, kept in step by the
      * service, so price search and sorting need nothing new.
@@ -428,6 +434,7 @@ export const listings = estateSchema.table(
     check('listings_monthly_rent_paise_check', sql`${table.monthlyRentPaise} >= 0`),
     check('listings_maintenance_paise_check', sql`${table.maintenancePaise} >= 0`),
     check('listings_security_deposit_paise_check', sql`${table.securityDepositPaise} >= 0`),
+    check('listings_rera_number_length_check', sql`char_length(${table.reraNumber}) <= 60`),
     check(
       'listings_possession_status_check',
       sql`${table.possessionStatus} in ('ready', 'under_construction')`,

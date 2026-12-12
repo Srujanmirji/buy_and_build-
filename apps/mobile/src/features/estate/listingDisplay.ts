@@ -328,6 +328,8 @@ export function detailFacts(listing: PublicListing): { label: string; value: str
         : null,
     ],
     ['Available', listing.purpose === 'rent' ? formatShortDate(listing.availableFrom) : null],
+    // Buyers check it on the state RERA site; the detail screen only, not the card's one line.
+    ['RERA', listing.reraNumber || null],
   ];
   return facts.filter((fact): fact is [string, string] => fact[1] !== null).map(([label, value]) => ({ label, value }));
 }

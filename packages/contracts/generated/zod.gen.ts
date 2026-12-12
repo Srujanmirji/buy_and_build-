@@ -1018,7 +1018,9 @@ export const zListing = z.object({
     }).optional(),
     reviewerFeedback: z.string().nullish(),
     createdAt: z.iso.datetime(),
-    expiresAt: z.iso.datetime().nullish()
+    expiresAt: z.iso.datetime().nullish(),
+    possessionStatus: z.enum(['ready', 'under_construction']).nullish(),
+    reraNumber: z.string().nullish()
 });
 
 export const zModerationResult = z.object({
@@ -1680,7 +1682,10 @@ export const zSubmitListingRequest = z.object({
     hasGatedSecurity: z.boolean().optional(),
     lockInMonths: z.int().gte(0).lte(120).optional(),
     noticeMonths: z.int().gte(0).lte(12).optional(),
-    possessionStatus: z.enum(['ready', 'under_construction']).optional()
+    possessionStatus: z.enum(['ready', 'under_construction']).optional(),
+    reraNumber: z.string().max(60).register(z.globalRegistry, {
+        description: 'The project\'s RERA registration number. Required for an under-construction sale; refused on a rental. Stored trimmed and upper-cased.'
+    }).optional()
 });
 
 /**
@@ -2225,7 +2230,8 @@ export const zUpdateListingRequest = z.object({
     hasGatedSecurity: z.boolean().optional(),
     lockInMonths: z.int().gte(0).lte(120).optional(),
     noticeMonths: z.int().gte(0).lte(12).optional(),
-    possessionStatus: z.enum(['ready', 'under_construction']).optional()
+    possessionStatus: z.enum(['ready', 'under_construction']).optional(),
+    reraNumber: z.string().max(60).nullish()
 }).register(z.globalRegistry, {
     description: 'Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.'
 });
@@ -2634,6 +2640,7 @@ export const zPublicListing = z.object({
     lockInMonths: z.int().nullish(),
     noticeMonths: z.int().nullish(),
     possessionStatus: z.enum(['ready', 'under_construction']).nullish(),
+    reraNumber: z.string().nullish(),
     listedBy: z.enum([
         'owner',
         'agent',

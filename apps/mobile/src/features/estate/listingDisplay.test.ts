@@ -215,6 +215,13 @@ test('fact tiles show only what the poster filled in', () => {
   assert.equal(facts[1]?.value, '2 of 4');
 });
 
+test('the RERA number is a fact tile only when the poster gave one, and never on the card', () => {
+  const building = listing({ possessionStatus: 'under_construction', reraNumber: 'PRM/KA/RERA/1251' });
+  assert.deepEqual(detailFacts(building).find((fact) => fact.label === 'RERA'), { label: 'RERA', value: 'PRM/KA/RERA/1251' });
+  assert.equal(detailFacts(listing({ reraNumber: null })).some((fact) => fact.label === 'RERA'), false);
+  assert.equal(cardMeta(building, new Date('2026-09-03T12:00:00.000Z')).includes('PRM'), false);
+});
+
 test('a rental lists its deposit and maintenance; a sale lists neither', () => {
   assert.equal(
     rentTerms({ purpose: 'rent', securityDepositPaise: 5_600_000, maintenancePaise: 200_000 }),

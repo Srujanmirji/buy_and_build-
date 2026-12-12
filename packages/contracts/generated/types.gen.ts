@@ -1098,6 +1098,10 @@ export type SubmitListingRequest = {
     lockInMonths?: number;
     noticeMonths?: number;
     possessionStatus?: 'ready' | 'under_construction';
+    /**
+     * The project's RERA registration number. Required for an under-construction sale; refused on a rental. Stored trimmed and upper-cased.
+     */
+    reraNumber?: string;
 };
 
 export type Listing = {
@@ -1153,6 +1157,8 @@ export type Listing = {
      * When this live listing leaves search unless the owner renews it: 60 days after it was last confirmed, or 7 days after a late reminder. Null when it isn't live. Never on public reads.
      */
     expiresAt?: string | null;
+    possessionStatus?: 'ready' | 'under_construction' | null;
+    reraNumber?: string | null;
 };
 
 /**
@@ -1563,6 +1569,10 @@ export type UpdateListingRequest = {
     lockInMonths?: number;
     noticeMonths?: number;
     possessionStatus?: 'ready' | 'under_construction';
+    /**
+     * The RERA registration number. Null or blank clears it, which an under-construction sale refuses.
+     */
+    reraNumber?: string | null;
 };
 
 export type SetListingPausedRequest = {
@@ -2055,6 +2065,10 @@ export type PublicListing = {
     lockInMonths?: number | null;
     noticeMonths?: number | null;
     possessionStatus?: 'ready' | 'under_construction' | null;
+    /**
+     * The project's RERA registration number, when the poster gave one.
+     */
+    reraNumber?: string | null;
     /**
      * Who posted it, in a buyer's words. Never who they are.
      */

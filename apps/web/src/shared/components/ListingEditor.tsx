@@ -116,7 +116,10 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
     state: listing.state,
     pincode: listing.pincode ?? '',
     price: toRupees(isForSale ? listing.salePricePaise : listing.monthlyRentPaise),
+    reraNumber: listing.reraNumber ?? '',
   });
+  // Asked of an under-construction sale only; older ones were listed before it was.
+  const asksRera = isForSale && listing.possessionStatus === 'under_construction';
   const savedPoint: MapPoint | null =
     listing.latitude != null && listing.longitude != null
       ? { latitude: listing.latitude, longitude: listing.longitude }
@@ -143,6 +146,9 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
     if (form.city !== listing.city) patch.city = form.city.trim();
     if (form.state !== listing.state) patch.state = form.state.trim();
     if (form.pincode !== (listing.pincode ?? '')) patch.pincode = form.pincode.trim();
+    if (asksRera && form.reraNumber.trim() !== (listing.reraNumber ?? '')) {
+      patch.reraNumber = form.reraNumber.trim();
+    }
     if (isFurnished && JSON.stringify(sortedEntries(items)) !== JSON.stringify(sortedEntries(savedItems))) {
       patch.furnishingItems = items;
     }
@@ -438,6 +444,21 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
               pattern="[1-9][0-9]{5}"
               helperText="Six digits"
             />
+            {asksRera && (
+              <Input
+                label="RERA registration number"
+                value={form.reraNumber}
+                onChange={(event) => change('reraNumber')(event.target.value)}
+                maxLength={60}
+                // Not on an older listing posted before the number was asked:
+                // its owner must still be able to fix a title or a price.
+                required={Boolean(listing.reraNumber)}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                helperText="Required for an under-construction sale."
+              />
+            )}
           </div>
 
           <LocationPin

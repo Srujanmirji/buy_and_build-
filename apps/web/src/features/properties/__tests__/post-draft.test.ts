@@ -84,6 +84,18 @@ const SAMPLES: Record<string, OwnerListingDraft> = {
     otherRooms: ['pooja', 'study'],
     overlooking: ['park', 'main_road'],
   },
+  'a flat being built, for sale': {
+    ...BASE,
+    role: 'owner',
+    purpose: 'sale',
+    category: 'residential',
+    propertyType: 'apartment',
+    price: '85,00,000',
+    bedrooms: '3',
+    area: '1450',
+    possession: 'under_construction',
+    reraNumber: 'PRM/KA/RERA/1251',
+  },
   'a house to rent, shared, with house rules': {
     ...BASE,
     role: 'agent',
@@ -735,6 +747,15 @@ describe('sends nothing the API refuses for its kind', () => {
       pgNoticeDays: 'Enter a notice of up to 365 days, or leave it empty.',
       pgLockInDays: 'Enter a lock-in of up to 730 days, or leave it empty.',
     });
+  });
+});
+
+describe('the RERA number on a server draft', () => {
+  test('is cleared once the sale is no longer under construction, or the field is rubbed out', () => {
+    const building = SAMPLES['a flat being built, for sale']!;
+    expect(toDraftPatch(building).reraNumber).toBe('PRM/KA/RERA/1251');
+    expect(toDraftPatch({ ...building, possession: 'ready' }).reraNumber).toBeNull();
+    expect(toDraftPatch({ ...building, reraNumber: '  ' }).reraNumber).toBeNull();
   });
 });
 

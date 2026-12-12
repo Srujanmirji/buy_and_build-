@@ -117,6 +117,8 @@ export interface ListingFields extends Pick<SubmitListingRequest, BranchKey> {
   furnishing?: SubmitListingRequest['furnishing'];
   parking?: string;
   possession?: 'ready' | 'under_construction';
+  /** The project's RERA registration number; sent only for an under-construction sale. */
+  reraNumber?: string;
   amenities?: string[];
   furnishingItems?: Record<string, number>;
   carpetAreaSqft?: number;
@@ -253,6 +255,7 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     // guess, not an answer, so anything outside the list is not sent.
     parking: PARKING.find((value) => value === fields.parking),
     possessionStatus: isSale ? fields.possession : undefined,
+    reraNumber: isSale && fields.possession === 'under_construction' ? fields.reraNumber?.trim() || undefined : undefined,
     // Empty when the form cleared them (a "None" power backup included), so an edit clears them; left out, they stay.
     amenities: fields.amenities === undefined ? undefined : amenities,
     furnishingItems: furnishingItems(fields.furnishingItems),

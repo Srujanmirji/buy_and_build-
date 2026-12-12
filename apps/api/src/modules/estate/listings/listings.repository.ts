@@ -204,6 +204,8 @@ export interface ListingDetails {
   parking?: string;
   plotAreaSqft?: number;
   possessionStatus?: PossessionStatus;
+  /** Trimmed and upper-cased by the service; null clears it on an edit. */
+  reraNumber?: string | null;
   pgFor?: 'men' | 'women' | 'anyone';
   pgSuitableFor?: Array<'students' | 'working'>;
   meals?: Array<'breakfast' | 'lunch' | 'dinner'>;
@@ -458,6 +460,7 @@ export const SELECT_PUBLIC = {
   lockInMonths: listings.lockInMonths,
   noticeMonths: listings.noticeMonths,
   possessionStatus: listings.possessionStatus,
+  reraNumber: listings.reraNumber,
   pgFor: listings.pgFor,
   pgSuitableFor: listings.pgSuitableFor,
   meals: listings.meals,
@@ -512,6 +515,8 @@ const SELECT_LISTING = {
   reviewedAt: listings.reviewedAt,
   confirmedAt: listings.confirmedAt,
   expiryRemindedAt: listings.expiryRemindedAt,
+  possessionStatus: listings.possessionStatus,
+  reraNumber: listings.reraNumber,
 };
 
 /** A live listing expires this many days after its owner last confirmed it (decision C4). */
@@ -726,6 +731,7 @@ export class EstateRepository {
           lockInMonths: input.lockInMonths,
           noticeMonths: input.noticeMonths,
           possessionStatus: input.possessionStatus,
+          reraNumber: input.reraNumber,
           pgFor: input.pgFor,
           pgSuitableFor: input.pgSuitableFor,
           meals: input.meals,
@@ -1353,6 +1359,8 @@ export class EstateRepository {
         totalFloors: listings.totalFloors,
         pgFor: listings.pgFor,
         pgRoomOptions: listings.pgRoomOptions,
+        possessionStatus: listings.possessionStatus,
+        reraNumber: listings.reraNumber,
       })
       .from(listings)
       .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
@@ -1511,6 +1519,7 @@ export class EstateRepository {
         lockInMonths: patch.lockInMonths,
         noticeMonths: patch.noticeMonths,
         possessionStatus: patch.possessionStatus,
+        reraNumber: patch.reraNumber,
         pgFor: patch.pgFor,
         pgSuitableFor: patch.pgSuitableFor,
         meals: patch.meals,

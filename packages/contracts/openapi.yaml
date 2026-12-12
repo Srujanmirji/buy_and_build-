@@ -8585,6 +8585,13 @@ components:
         possessionStatus:
           type: string
           enum: [ready, under_construction]
+        reraNumber:
+          type: string
+          maxLength: 60
+          description: >-
+            The project's RERA registration number. Required for an
+            under-construction sale; refused on a rental. Stored trimmed and
+            upper-cased.
 
     Listing:
       type: object
@@ -8681,6 +8688,13 @@ components:
             When this live listing leaves search unless the owner renews it:
             60 days after it was last confirmed, or 7 days after a late
             reminder. Null when it isn't live. Never on public reads.
+        possessionStatus:
+          type: string
+          nullable: true
+          enum: [ready, under_construction, null]
+        reraNumber:
+          type: string
+          nullable: true
 
     UpdateListingRequest:
       type: object
@@ -8922,6 +8936,13 @@ components:
         possessionStatus:
           type: string
           enum: [ready, under_construction]
+        reraNumber:
+          type: string
+          nullable: true
+          maxLength: 60
+          description: >-
+            The RERA registration number. Null or blank clears it, which an
+            under-construction sale refuses.
 
     SetListingPausedRequest:
       type: object
@@ -9560,6 +9581,10 @@ components:
           type: string
           nullable: true
           enum: [ready, under_construction, null]
+        reraNumber:
+          type: string
+          nullable: true
+          description: The project's RERA registration number, when the poster gave one.
         listedBy:
           type: string
           enum: [owner, agent, builder]

@@ -203,6 +203,13 @@ website's rules so the two never disagree.
   developers, Dialogs), so a fourth action and Cancel were being dropped. iPhone
   keeps the SwiftUI menu.
 
+**2026-12-12 — Listing detail: a RERA tile (R1).** An under-construction sale
+must now carry its project's RERA registration number. The detail screen shows
+it as a "RERA" fact tile, only when the poster gave one. It isn't on the search
+card's one line, which stays short. The app's post flow never asks possession,
+so it never needs to ask for the number; any later form that asks possession
+must ask for it too.
+
 **2026-12-11 — Sell hub: a business's true status, and pause, resume, unlist (S4).**
 "Your business" rows now read the owner's status, not `publishedAt`, which
 stays set after our team pauses a business. Labels: Live, Paused by you,
