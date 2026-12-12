@@ -29,18 +29,18 @@ import type { OwnerListingDraft } from './post-property';
  */
 type Errors = Partial<Record<keyof OwnerListingDraft, string>>;
 
-const MONEY_ERROR = 'Enter an amount in rupees, or leave it empty.';
+export const MONEY_ERROR = 'Enter an amount in rupees, or leave it empty.';
 const FEET_PER_METRE = 3.28084;
 const MAX_BEDROOM_ROWS = 20;
 
-const money = (text: string) => (text.trim() === '' ? undefined : (parseRupeesToPaise(text) ?? undefined));
+export const money = (text: string) => (text.trim() === '' ? undefined : (parseRupeesToPaise(text) ?? undefined));
 const isBuilt = (draft: Pick<OwnerListingDraft, 'category'>) =>
   draft.category === 'residential' || draft.category === 'commercial';
 
-/** A whole number from 0 to `max`, or nothing. */
-function upTo(text: string, max: number): number | undefined {
+/** A whole number from `min` (0 unless said) to `max`, or nothing. */
+export function upTo(text: string, max: number, min = 0): number | undefined {
   const value = Number(text.trim());
-  return text.trim() !== '' && Number.isInteger(value) && value >= 0 && value <= max ? value : undefined;
+  return text.trim() !== '' && Number.isInteger(value) && value >= min && value <= max ? value : undefined;
 }
 
 /** How many "Bedroom N" size rows a bedroom count shows: none for a 1 RK, five for 5+. */

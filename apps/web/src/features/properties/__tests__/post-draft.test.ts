@@ -176,6 +176,120 @@ const SAMPLES: Record<string, OwnerListingDraft> = {
     hasSimilarUnits: true,
     utilitiesIncluded: ['electricity', 'water'],
   },
+  'an office for sale, already rented out': {
+    ...BASE,
+    purpose: 'sale',
+    category: 'commercial',
+    propertyType: 'commercial_office',
+    propertySubtype: 'ready_to_move',
+    transactionType: 'resale',
+    price: '24000000',
+    area: '2400',
+    buildingType: 'business_park',
+    zoneType: 'commercial',
+    locationHub: 'it_park',
+    seatsMin: '30',
+    seatsMax: '40',
+    cabins: '3',
+    meetingRooms: '0',
+    willModifyInteriors: 'no',
+    hasFireNoc: 'yes',
+    hasOccupancyCertificate: 'yes',
+    pantry: 'dry',
+    privateWashrooms: '2',
+    sharedWashrooms: '0',
+    passengerLifts: '2',
+    serviceLifts: '1',
+    staircases: '2',
+    idealFor: ['Office', 'Bank', 'Call centre'],
+    currentCondition: 'rented',
+    currentBusiness: ['Office'],
+    isPreLeased: 'yes',
+    currentLeaseRent: '150000',
+    leaseYearsRemaining: '4',
+    // Typed before "yes": the no-branch is not sent.
+    expectedRoi: '8',
+  },
+  'a shop for sale, not rented out': {
+    ...BASE,
+    purpose: 'sale',
+    category: 'commercial',
+    propertyType: 'commercial_shop',
+    transactionType: 'new',
+    price: '9000000',
+    area: '450',
+    buildingType: 'independent_shop',
+    pantry: 'none',
+    privateWashrooms: '1',
+    passengerLifts: '0',
+    entranceWidthFt: '12',
+    locatedNear: ['entrance', 'stairs'],
+    isCornerProperty: 'yes',
+    isMainRoadFacing: 'no',
+    ceilingHeightFt: '14',
+    idealFor: ['Retail', 'Clinic'],
+    isPreLeased: 'no',
+    expectedRoi: '7.5',
+    // Typed before "no": the yes-branch is not sent.
+    currentLeaseRent: '90000',
+  },
+  'an office to rent, with its lease terms': {
+    ...BASE,
+    purpose: 'rent',
+    category: 'commercial',
+    propertyType: 'commercial_office',
+    price: '120000',
+    deposit: '600000',
+    area: '3000',
+    seatsMin: '50',
+    zoneType: 'special_economic_zone',
+    isDepositNegotiable: true,
+    leaseDuration: '9',
+    rentEscalation: '5',
+    isDgUpsIncluded: 'yes',
+    lockInMonths: '96',
+    noticeMonths: '3',
+  },
+  'a plot for sale, leased out, with its land details': {
+    ...BASE,
+    purpose: 'sale',
+    category: 'plot',
+    propertyType: 'plot',
+    price: '3600000',
+    areaUnit: 'sqyd',
+    area: '133',
+    plotLength: '30',
+    plotBreadth: '40',
+    floorsAllowed: '3',
+    hasConstruction: 'yes',
+    constructionTypes: ['shed', 'washroom'],
+    electricityConnection: 'board',
+    sewage: 'underground',
+    waterSupply: 'none',
+    isPreLeased: 'yes',
+    currentLeaseRent: '20000',
+    leaseYearsRemaining: '2',
+  },
+  'agricultural land with its land details': {
+    ...BASE,
+    purpose: 'sale',
+    category: 'plot',
+    propertyType: 'agricultural',
+    price: '5000000',
+    areaUnit: 'acre',
+    area: '2',
+    plotLength: '400',
+    plotBreadth: '218',
+    // Asked of a plot, not of farm land.
+    floorsAllowed: '2',
+    hasConstruction: 'no',
+    constructionTypes: ['rooms'],
+    electricityConnection: 'solar',
+    sewage: 'none',
+    isPreLeased: 'no',
+    // A return is asked of commercial space only.
+    expectedRoi: '5',
+  },
 };
 
 /** The request read back the way the server returns it: every field on the listing, the private ones beside it. */
@@ -301,4 +415,115 @@ describe('what the form sends is a request the contract accepts', () => {
       expect(patch.success ? [] : patch.error.issues).toEqual([]);
     });
   }
+});
+
+/**
+ * The server refuses a field of one kind given on another, and a false or a 0
+ * counts as given. Copied from assertKindDetails in
+ * apps/api/src/modules/estate/listings/listings.service.ts: keep them in step.
+ */
+const API_COMMERCIAL_TYPES = new Set(['commercial_office', 'commercial_shop', 'warehouse', 'industrial', 'hospitality', 'other_commercial']);
+const API_LAND_TYPES = new Set(['plot', 'agricultural']);
+const COMMERCIAL_ONLY = ['zoneType', 'locationHub', 'buildingType', 'pantry', 'seatsMin', 'seatsMax', 'cabins', 'meetingRooms', 'passengerLifts', 'serviceLifts', 'staircases', 'privateWashrooms', 'sharedWashrooms', 'entranceWidthFt', 'ceilingHeightFt', 'locatedNear', 'idealFor', 'currentBusiness', 'hasFireNoc', 'hasOccupancyCertificate', 'willModifyInteriors'];
+const PLOT_ONLY = ['plotLengthFt', 'plotBreadthFt', 'floorsAllowed', 'constructionTypes', 'electricityConnection', 'sewage'];
+const SALE_ONLY = ['isPreLeased', 'currentLeaseRentPaise', 'leaseYearsRemaining', 'expectedRoiBp'];
+const RENT_ONLY = ['leaseDurationYears', 'rentEscalationBp', 'isDgUpsIncluded', 'allowedInHouse'];
+
+/** A value the poster actually gave: not left out, not null, not an empty list. */
+function given(value: unknown): boolean {
+  return value != null && !(Array.isArray(value) && value.length === 0);
+}
+
+/** The fields the server would refuse in what this draft sends, checked against the draft's own kind. */
+function refused(draft: OwnerListingDraft, sent: object): string[] {
+  const fields = sent as Record<string, unknown>;
+  const type = draft.propertyType;
+  const wrong = (keys: string[], allowed: boolean) => (allowed ? [] : keys.filter((key) => given(fields[key])));
+  return [
+    ...wrong(COMMERCIAL_ONLY, API_COMMERCIAL_TYPES.has(type)),
+    ...wrong(PLOT_ONLY, API_LAND_TYPES.has(type)),
+    ...wrong(SALE_ONLY, draft.purpose === 'sale'),
+    ...wrong(RENT_ONLY, draft.purpose === 'rent'),
+    ...(draft.purpose === 'sale' && given(fields.isDepositNegotiable) ? ['isDepositNegotiable'] : []),
+  ];
+}
+
+const office = SAMPLES['an office for sale, already rented out']!;
+const officeToRent = SAMPLES['an office to rent, with its lease terms']!;
+const plot = SAMPLES['a plot for sale, leased out, with its land details']!;
+/** Drafts whose kind or purpose changed after these answers were given: they stay in the form, unsent. */
+const CHANGED: Record<string, OwnerListingDraft> = {
+  'an office switched to a flat': { ...office, category: 'residential', propertyType: 'apartment', bedrooms: '2' },
+  'a plot switched to a flat': { ...plot, category: 'residential', propertyType: 'apartment', bedrooms: '2', waterSupply: 'both' },
+  'an office for sale switched to rent': { ...office, purpose: 'rent', transactionType: '' },
+  'an office to rent switched to sale': { ...officeToRent, purpose: 'sale', transactionType: 'resale' },
+  'a shop switched to a warehouse': { ...SAMPLES['a shop for sale, not rented out']!, propertyType: 'warehouse' },
+};
+
+describe('sends nothing the API refuses for its kind', () => {
+  for (const [name, draft] of Object.entries({ ...SAMPLES, ...CHANGED })) {
+    test(name, () => {
+      expect(refused(draft, toFields(draft))).toEqual([]);
+      expect(refused(draft, toListingRequest(toFields(draft)))).toEqual([]);
+      expect(refused(draft, toDraftPatch(draft))).toEqual([]);
+    });
+  }
+
+  test('none of a changed draft\'s stale answers are sent', () => {
+    const flat = toListingRequest(toFields(CHANGED['an office switched to a flat']!));
+    for (const key of [...COMMERCIAL_ONLY, 'isCornerProperty', 'isMainRoadFacing']) expect(flat).not.toHaveProperty(key, expect.anything());
+    // A flat for sale is not asked whether it is leased out.
+    expect(flat).not.toHaveProperty('isPreLeased', expect.anything());
+    const plotFlat = toListingRequest(toFields(CHANGED['a plot switched to a flat']!));
+    for (const key of PLOT_ONLY) expect(plotFlat).not.toHaveProperty(key, expect.anything());
+    const rented = toListingRequest(toFields(CHANGED['an office for sale switched to rent']!));
+    for (const key of SALE_ONLY) expect(rented).not.toHaveProperty(key, expect.anything());
+    const sold = toListingRequest(toFields(CHANGED['an office to rent switched to sale']!));
+    for (const key of [...RENT_ONLY, 'isDepositNegotiable']) expect(sold).not.toHaveProperty(key, expect.anything());
+    const warehouse = toListingRequest(toFields(CHANGED['a shop switched to a warehouse']!));
+    expect(warehouse).not.toHaveProperty('entranceWidthFt', expect.anything());
+    expect(warehouse).not.toHaveProperty('buildingType', expect.anything());
+    expect(warehouse).toMatchObject({ ceilingHeightFt: 14 });
+  });
+
+  test('every commercial and land answer reaches the request, 0 and false included', () => {
+    expect(toListingRequest(toFields(office))).toMatchObject({
+      buildingType: 'business_park',
+      zoneType: 'commercial',
+      locationHub: 'it_park',
+      seatsMin: 30,
+      seatsMax: 40,
+      meetingRooms: 0,
+      sharedWashrooms: 0,
+      willModifyInteriors: false,
+      hasFireNoc: true,
+      idealFor: ['Office', 'Bank', 'Call centre'],
+      currentBusiness: ['Office'],
+      isPreLeased: true,
+      currentLeaseRentPaise: 150_000_00,
+      leaseYearsRemaining: 4,
+    });
+    expect(toListingRequest(toFields(office))).not.toHaveProperty('expectedRoiBp', expect.anything());
+    const shop = toListingRequest(toFields(SAMPLES['a shop for sale, not rented out']!));
+    expect(shop).toMatchObject({ isPreLeased: false, expectedRoiBp: 750, passengerLifts: 0, locatedNear: ['entrance', 'stairs'] });
+    expect(shop).not.toHaveProperty('currentLeaseRentPaise', expect.anything());
+    expect(toListingRequest(toFields(officeToRent))).toMatchObject({
+      isDepositNegotiable: true,
+      leaseDurationYears: 9,
+      rentEscalationBp: 500,
+      isDgUpsIncluded: true,
+      lockInMonths: 96,
+    });
+    expect(toListingRequest(toFields(plot))).toMatchObject({
+      plotLengthFt: 30,
+      plotBreadthFt: 40,
+      floorsAllowed: 3,
+      constructionTypes: ['shed', 'washroom'],
+      waterSupply: 'none',
+      isPreLeased: true,
+    });
+    const farm = toListingRequest(toFields(SAMPLES['agricultural land with its land details']!));
+    expect(farm).toMatchObject({ electricityConnection: 'solar', sewage: 'none', isPreLeased: false });
+    for (const key of ['floorsAllowed', 'constructionTypes', 'expectedRoiBp']) expect(farm).not.toHaveProperty(key, expect.anything());
+  });
 });

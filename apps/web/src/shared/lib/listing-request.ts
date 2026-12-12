@@ -1,4 +1,57 @@
 import type { SubmitListingRequest } from '@buybuild/contracts/types';
+import { LAND_TYPES } from './listing-strength';
+
+/**
+ * Commercial, land and lease answers (onboarding PR 4a). Mirrors the API's
+ * COMMERCIAL_TYPES in listings.service.ts, which refuses these on any other type.
+ */
+export const COMMERCIAL_TYPES: ReadonlySet<string> = new Set([
+  'commercial_office',
+  'commercial_shop',
+  'warehouse',
+  'industrial',
+  'hospitality',
+  'other_commercial',
+]);
+
+type BranchKey =
+  | 'zoneType'
+  | 'locationHub'
+  | 'buildingType'
+  | 'pantry'
+  | 'seatsMin'
+  | 'seatsMax'
+  | 'cabins'
+  | 'meetingRooms'
+  | 'passengerLifts'
+  | 'serviceLifts'
+  | 'staircases'
+  | 'privateWashrooms'
+  | 'sharedWashrooms'
+  | 'entranceWidthFt'
+  | 'ceilingHeightFt'
+  | 'locatedNear'
+  | 'idealFor'
+  | 'currentBusiness'
+  | 'hasFireNoc'
+  | 'hasOccupancyCertificate'
+  | 'willModifyInteriors'
+  | 'isCornerProperty'
+  | 'isMainRoadFacing'
+  | 'plotLengthFt'
+  | 'plotBreadthFt'
+  | 'floorsAllowed'
+  | 'constructionTypes'
+  | 'electricityConnection'
+  | 'sewage'
+  | 'isPreLeased'
+  | 'currentLeaseRentPaise'
+  | 'leaseYearsRemaining'
+  | 'expectedRoiBp'
+  | 'isDepositNegotiable'
+  | 'leaseDurationYears'
+  | 'rentEscalationBp'
+  | 'isDgUpsIncluded';
 
 /**
  * A listing as a form holds it, before it becomes a request.
@@ -7,7 +60,7 @@ import type { SubmitListingRequest } from '@buybuild/contracts/types';
  * both send the same rules: rent and sale prices never both, 0 bedrooms is a
  * 1 RK, a question nobody answered is not sent.
  */
-export interface ListingFields {
+export interface ListingFields extends Pick<SubmitListingRequest, BranchKey> {
   purpose: SubmitListingRequest['purpose'];
   propertyType: SubmitListingRequest['propertyType'];
   relationship: SubmitListingRequest['relationship'];
@@ -104,7 +157,7 @@ export interface ListingFields {
 }
 
 /** A list with something in it, or nothing. */
-function listed<T>(values: T[] | undefined): T[] | undefined {
+export function listed<T>(values: T[] | undefined): T[] | undefined {
   return values?.length ? values : undefined;
 }
 
@@ -209,6 +262,7 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     lockInMonths: isSale ? undefined : fields.lockInMonths,
     noticeMonths: isSale ? undefined : fields.noticeMonths,
     ...termsRequest(fields),
+    ...branchRequest(fields),
   };
 }
 
@@ -246,6 +300,58 @@ function termsRequest(fields: ListingFields): Partial<SubmitListingRequest> {
     // Brokerage is charged by agents and builders; turning brokers away is an owner's choice.
     brokerageBp: isOwner ? undefined : fields.brokerageBp,
     noBrokerResponses: isOwner ? fields.noBrokerResponses : undefined,
+  };
+}
+
+/**
+ * Commercial, land and lease answers, each only on the kind and purpose the
+ * server takes it for: it refuses any of them given elsewhere, a false or a 0
+ * included. Counts pass through as they are, since 0 seats or lifts is an answer.
+ */
+function branchRequest(fields: ListingFields): Partial<SubmitListingRequest> {
+  const isSale = fields.purpose === 'sale';
+  const isCommercial = COMMERCIAL_TYPES.has(fields.propertyType);
+  const isLand = LAND_TYPES.has(fields.propertyType);
+  const commercial = <T>(value: T) => (isCommercial ? value : undefined);
+  const land = <T>(value: T) => (isLand ? value : undefined);
+  return {
+    zoneType: commercial(fields.zoneType),
+    locationHub: commercial(fields.locationHub),
+    buildingType: commercial(fields.buildingType),
+    pantry: commercial(fields.pantry),
+    seatsMin: commercial(fields.seatsMin),
+    seatsMax: commercial(fields.seatsMax),
+    cabins: commercial(fields.cabins),
+    meetingRooms: commercial(fields.meetingRooms),
+    passengerLifts: commercial(fields.passengerLifts),
+    serviceLifts: commercial(fields.serviceLifts),
+    staircases: commercial(fields.staircases),
+    privateWashrooms: commercial(fields.privateWashrooms),
+    sharedWashrooms: commercial(fields.sharedWashrooms),
+    entranceWidthFt: commercial(fields.entranceWidthFt),
+    ceilingHeightFt: commercial(fields.ceilingHeightFt),
+    locatedNear: commercial(listed(fields.locatedNear)),
+    idealFor: commercial(listed(fields.idealFor)),
+    currentBusiness: commercial(listed(fields.currentBusiness)),
+    hasFireNoc: commercial(fields.hasFireNoc),
+    hasOccupancyCertificate: commercial(fields.hasOccupancyCertificate),
+    willModifyInteriors: commercial(fields.willModifyInteriors),
+    isCornerProperty: commercial(fields.isCornerProperty),
+    isMainRoadFacing: commercial(fields.isMainRoadFacing),
+    plotLengthFt: land(fields.plotLengthFt),
+    plotBreadthFt: land(fields.plotBreadthFt),
+    floorsAllowed: land(fields.floorsAllowed),
+    constructionTypes: land(listed(fields.constructionTypes)),
+    electricityConnection: land(fields.electricityConnection),
+    sewage: land(fields.sewage),
+    isPreLeased: isSale ? fields.isPreLeased : undefined,
+    currentLeaseRentPaise: isSale ? fields.currentLeaseRentPaise : undefined,
+    leaseYearsRemaining: isSale ? fields.leaseYearsRemaining : undefined,
+    expectedRoiBp: isSale ? fields.expectedRoiBp : undefined,
+    isDepositNegotiable: isSale ? undefined : fields.isDepositNegotiable,
+    leaseDurationYears: isSale ? undefined : fields.leaseDurationYears,
+    rentEscalationBp: isSale ? undefined : fields.rentEscalationBp,
+    isDgUpsIncluded: isSale ? undefined : fields.isDgUpsIncluded,
   };
 }
 
