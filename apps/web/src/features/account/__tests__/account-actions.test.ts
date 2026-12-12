@@ -72,4 +72,37 @@ describe('what needs the owner’s attention', () => {
       }),
     ]);
   });
+
+  it('says an expired listing is out of search, urgently, linking to the expired ones', () => {
+    const actions = accountActions([{ ...LISTING, status: 'expired', expiresAt: null }], true);
+
+    expect(actions).toEqual([
+      {
+        key: 'expired-l1',
+        text: '“2 BHK in Vidyanagar” expired and is out of search. Renew it to bring it back.',
+        to: '/account/listings?status=expired',
+        isUrgent: true,
+      },
+    ]);
+  });
+
+  it('asks about a listing with three days left after paused ones, and not with thirty', () => {
+    const DAY = 86_400_000;
+    const actions = accountActions(
+      [
+        { ...LISTING, id: 'soon', expiresAt: new Date(Date.now() + 3 * DAY).toISOString() },
+        { ...LISTING, id: 'later', expiresAt: new Date(Date.now() + 30 * DAY).toISOString() },
+        { ...LISTING, id: 'p', title: 'Shop', status: 'paused', expiresAt: null },
+      ],
+      true,
+    );
+
+    expect(actions.map((action) => action.key)).toEqual(['paused-p', 'renew-soon']);
+    expect(actions[1]).toEqual({
+      key: 'renew-soon',
+      text: 'Is “2 BHK in Vidyanagar” still available?',
+      to: '/account/listings',
+      isUrgent: false,
+    });
+  });
 });

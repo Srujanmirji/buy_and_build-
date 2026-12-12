@@ -1,6 +1,6 @@
 import type { SubmitListingRequest } from '@buybuild/contracts/types';
 
-import { toListingRequest } from '../../shared/lib/listing-request';
+import { listed, toListingRequest } from '../../shared/lib/listing-request';
 import type { AgentPropertyListing } from './types';
 
 /**
@@ -42,6 +42,7 @@ export function toSubmitRequest(listing: AgentPropertyListing): SubmitListingReq
       spec.furnishing === 'semi_furnished' || spec.furnishing === 'fully_furnished' ? spec.furnishingItems : undefined,
     parking: spec.parking,
     possession: status ? (status === 'ready' ? 'ready' : 'under_construction') : undefined,
-    amenities: listing.amenities,
+    // A new agent listing with no ticks sends none, as before.
+    amenities: listed(listing.amenities),
   });
 }

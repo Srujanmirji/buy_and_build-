@@ -253,6 +253,32 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     ).toBeInTheDocument();
   });
 
+  it('says Expired, not the raw status, and offers Renew', async () => {
+    const { fetchMyListings } = await import('../../../shared/api/listings.api');
+    vi.mocked(fetchMyListings).mockResolvedValue([
+      { ...SERVER_LISTING, status: 'expired', expiresAt: null },
+    ]);
+
+    render(
+      <MemoryRouter initialEntries={['/agent/listings']}>
+        <Routes>
+          <Route
+            path="/agent/listings"
+            element={
+              <AgentWorkspaceGuard>
+                <AgentListingsPage />
+              </AgentWorkspaceGuard>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Expired')).toBeInTheDocument();
+    expect(screen.queryByText('expired')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Renew' })).toBeInTheDocument();
+  });
+
   it('surfaces a load failure instead of showing an empty portfolio', async () => {
     const { fetchMyListings } = await import('../../../shared/api/listings.api');
     vi.mocked(fetchMyListings).mockRejectedValue(new Error('Your session has expired'));
