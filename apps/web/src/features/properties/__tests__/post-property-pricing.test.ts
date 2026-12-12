@@ -167,15 +167,24 @@ describe('price and terms', () => {
     expect(depositMonthsOf('', '40000')).toBe('');
   });
 
-  test('a PG has no pricing step, so nothing on it is asked or sent', () => {
+  test('a PG has the pricing step (PR 4b): its charges and brokers, none of a home\'s price terms', () => {
     const pg: OwnerListingDraft = { ...RENT, category: 'pg', propertyType: 'pg', brokerage: '5', noBrokerResponses: true };
-    expect(postSteps(pg)).not.toContain('pricing');
+    expect(postSteps(pg)).toHaveLength(6);
+    expect(postSteps(pg)).toContain('pricing');
     expect(postSteps(RENT)).toContain('pricing');
-    expect(stepErrors('pricing', { ...pg, price: '' })).toEqual({});
-    const fields = toFields({ ...pg, parkingCharges: 'separate', membershipCharge: '100' });
+    // No price of its own: the rooms carry it. A stale "No brokerage" offer is not held against it.
+    expect(stepErrors('pricing', { ...pg, price: '', deposit: 'abc', rentOffers: ['zero_brokerage'] })).toEqual({});
+    expect(stepErrors('pricing', { ...pg, moveInCharge: 'abc' })).toEqual({ moveInCharge: expect.any(String) });
+    expect(stepErrors('pricing', { ...pg, role: 'agent', agentMandate: 'authorized_agent', brokerage: '11' })).toEqual({
+      brokerage: expect.any(String),
+    });
+    const fields = toFields({ ...pg, parkingCharges: 'separate', membershipCharge: '100', utilitiesIncluded: ['water'], rentMode: 'rent' });
     expect(fields.parkingCharges).toBeUndefined();
     expect(fields.membershipChargePaise).toBeUndefined();
-    expect(fields.noBrokerResponses).toBeUndefined();
+    expect(fields.utilitiesIncluded).toBeUndefined();
+    expect(fields.rentMode).toBeUndefined();
+    expect(fields.isPriceNegotiable).toBeUndefined();
+    expect(fields.noBrokerResponses).toBe(true);
   });
 });
 

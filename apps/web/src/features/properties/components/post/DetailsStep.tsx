@@ -5,9 +5,10 @@ import { FLOORING_OPTIONS, KITCHEN_OPTIONS, OPEN_SIDES_OPTIONS } from '../../pos
 import { bedroomRows, conditionOptions } from '../../post-terms';
 import { todayInIndia } from '../../../../shared/lib/emi';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
-import { YES_NO, digits } from './post-inputs';
+import { FURNISHING_OPTIONS, PARKING_OPTIONS, YES_NO, digits } from './post-inputs';
 import type { StepProps } from './BasicsStep';
 import { PgProfile } from './PgProfile';
+import { FlatmateRoom } from './FlatmateRoom';
 import { CommercialProfile } from './CommercialProfile';
 import { PlotProfile } from './PlotProfile';
 import { OWNERSHIP } from '../../listing-facts';
@@ -104,6 +105,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
 
   return (
     <>
+      <FlatmateRoom draft={draft} update={update} />
       {isHome ? (
         <ChoiceGroup
           name="bedrooms"
@@ -176,11 +178,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
           <ChoiceGroup
             name="furnishing"
             legend="Furnishing"
-            options={[
-              { value: 'unfurnished', label: 'Unfurnished' },
-              { value: 'semi_furnished', label: 'Semi-furnished' },
-              { value: 'fully_furnished', label: 'Fully furnished' },
-            ]}
+            options={FURNISHING_OPTIONS}
             value={draft.furnishing}
             onChange={(furnishing) => update({ furnishing })}
             optional
@@ -216,12 +214,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
           <ChoiceGroup
             name="parking"
             legend="Parking"
-            options={[
-              { value: 'none', label: 'None' },
-              { value: 'two_wheeler', label: 'Bike' },
-              { value: 'four_wheeler', label: 'Car' },
-              { value: 'both', label: 'Car and bike' },
-            ]}
+            options={PARKING_OPTIONS}
             value={draft.parking}
             onChange={(parking) => update({ parking })}
             optional

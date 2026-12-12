@@ -25,7 +25,8 @@ import type { OwnerListingDraft } from './post-property';
  * The home-details and price-and-terms answers (onboarding PR 3) as the API
  * takes them. Each is sent only where the server accepts it: sale terms on a
  * sale, rent terms on a rental, brokerage from an agent or builder, "no
- * brokers" from an owner. A PG has no price-and-terms step, so sends none.
+ * brokers" from an owner. A PG's price is its rooms', so from this step it
+ * sends only the brokers answer; its charges are in post-living.ts.
  */
 type Errors = Partial<Record<keyof OwnerListingDraft, string>>;
 
@@ -164,7 +165,11 @@ export function asksMembership(draft: Pick<OwnerListingDraft, 'purpose' | 'price
 
 /** Price and terms, from their own step. `relationship` is what the listing is sent with. */
 export function pricingFields(draft: OwnerListingDraft, relationship: ListingFields['relationship']): Partial<ListingFields> {
-  if (draft.propertyType === 'pg') return {};
+  const brokers = {
+    brokerageBp: relationship === 'owner' ? undefined : (brokerageBp(draft.brokerage) ?? undefined),
+    noBrokerResponses: relationship === 'owner' ? draft.noBrokerResponses : undefined,
+  };
+  if (draft.propertyType === 'pg') return brokers;
   const isSale = draft.purpose === 'sale';
   const isRent = !isSale;
 
@@ -189,15 +194,14 @@ export function pricingFields(draft: OwnerListingDraft, relationship: ListingFie
       ? draft.rentOffers.filter((offer) => offer !== 'zero_brokerage' || relationship !== 'owner')
       : undefined,
     rentMode: isRent && draft.category === 'residential' ? draft.rentMode || undefined : undefined,
-    brokerageBp: relationship === 'owner' ? undefined : (brokerageBp(draft.brokerage) ?? undefined),
-    noBrokerResponses: relationship === 'owner' ? draft.noBrokerResponses : undefined,
+    ...brokers,
   };
 }
 
-/** What is wrong on the price-and-terms step. A PG has no such step. */
+/** What is wrong on the price-and-terms step. A PG's own charges are checked in post-living.ts. */
 export function pricingErrors(draft: OwnerListingDraft): Errors {
   const errors: Errors = {};
-  if (draft.propertyType === 'pg') return errors;
+  if (draft.propertyType === 'pg') return brokerageErrors(draft, false);
   if (parseRupeesToPaise(draft.price) === null) {
     errors.price = draft.purpose === 'rent' ? 'Enter the monthly rent.' : 'Enter the asking price.';
   }
@@ -205,14 +209,18 @@ export function pricingErrors(draft: OwnerListingDraft): Errors {
     if (field === 'deposit' && isZeroRupees(draft.deposit)) continue;
     if (draft[field].trim() !== '' && parseRupeesToPaise(draft[field]) === null) errors[field] = MONEY_ERROR;
   }
-  if (draft.role === 'agent' || draft.role === 'builder') {
-    const bp = brokerageBp(draft.brokerage);
-    if (bp === null) errors.brokerage = 'Enter the brokerage as a percent from 0 to 10, e.g. 1.5.';
-    else if (draft.purpose === 'rent' && draft.rentOffers.includes('zero_brokerage') && (bp ?? 0) > 0) {
-      errors.brokerage = 'You offer no brokerage: leave this empty or untick "No brokerage".';
-    }
+  return { ...errors, ...brokerageErrors(draft, draft.purpose === 'rent') };
+}
+
+/** An agent's or builder's brokerage; `asksOffers` when the step also offers "No brokerage". */
+function brokerageErrors(draft: OwnerListingDraft, asksOffers: boolean): Errors {
+  if (draft.role !== 'agent' && draft.role !== 'builder') return {};
+  const bp = brokerageBp(draft.brokerage);
+  if (bp === null) return { brokerage: 'Enter the brokerage as a percent from 0 to 10, e.g. 1.5.' };
+  if (asksOffers && draft.rentOffers.includes('zero_brokerage') && (bp ?? 0) > 0) {
+    return { brokerage: 'You offer no brokerage: leave this empty or untick "No brokerage".' };
   }
-  return errors;
+  return {};
 }
 
 /** The new answers of a saved draft, keeping only values this form offers. */

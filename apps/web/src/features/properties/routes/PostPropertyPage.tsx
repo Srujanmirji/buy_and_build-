@@ -105,7 +105,7 @@ export function PostPropertyPage() {
   const requestedDraft = params.get('draft');
 
   const requested = params.get('step');
-  // A PG has no pricing step; every count and move below uses this list.
+  // Every count and move below uses this list.
   const steps = postSteps(draft);
   const step: PostStep = steps.includes(requested as PostStep)
     ? (requested as PostStep)

@@ -51,7 +51,24 @@ type BranchKey =
   | 'isDepositNegotiable'
   | 'leaseDurationYears'
   | 'rentEscalationBp'
-  | 'isDgUpsIncluded';
+  | 'isDgUpsIncluded'
+  // A PG's and a flatmate's own answers, and house rules (onboarding PR 4b).
+  | 'pgTotalBeds'
+  | 'weekendMeals'
+  | 'foodCharges'
+  | 'foodChargePaise'
+  | 'pgRentIncludes'
+  | 'moveInChargePaise'
+  | 'electricityChargePaise'
+  | 'pgNoticeDays'
+  | 'pgLockInDays'
+  | 'commonAreas'
+  | 'pgServices'
+  | 'pgManagedBy'
+  | 'isManagerOnSite'
+  | 'flatmateRoomType'
+  | 'flatmateRoomFeatures'
+  | 'allowedInHouse';
 
 /**
  * A listing as a form holds it, before it becomes a request.
@@ -314,6 +331,7 @@ function branchRequest(fields: ListingFields): Partial<SubmitListingRequest> {
   const isLand = LAND_TYPES.has(fields.propertyType);
   const commercial = <T>(value: T) => (isCommercial ? value : undefined);
   const land = <T>(value: T) => (isLand ? value : undefined);
+  const flatmates = !isSale && fields.occupancy === 'flatmates';
   return {
     zoneType: commercial(fields.zoneType),
     locationHub: commercial(fields.locationHub),
@@ -352,6 +370,10 @@ function branchRequest(fields: ListingFields): Partial<SubmitListingRequest> {
     leaseDurationYears: isSale ? undefined : fields.leaseDurationYears,
     rentEscalationBp: isSale ? undefined : fields.rentEscalationBp,
     isDgUpsIncluded: isSale ? undefined : fields.isDgUpsIncluded,
+    // A flatmate's room, only on a listing looking for one.
+    flatmateRoomType: flatmates ? fields.flatmateRoomType : undefined,
+    flatmateRoomFeatures: flatmates ? fields.flatmateRoomFeatures : undefined,
+    allowedInHouse: isSale ? undefined : fields.allowedInHouse,
   };
 }
 
@@ -366,5 +388,18 @@ function pgRequest(fields: ListingFields): Partial<SubmitListingRequest> {
     guestsAllowed: fields.guestsAllowed,
     pgName: fields.pgName?.trim() || undefined,
     pgRoomOptions: fields.pgRoomOptions,
+    pgTotalBeds: fields.pgTotalBeds,
+    weekendMeals: fields.weekendMeals,
+    foodCharges: fields.foodCharges,
+    foodChargePaise: fields.foodChargePaise,
+    pgRentIncludes: fields.pgRentIncludes,
+    moveInChargePaise: fields.moveInChargePaise,
+    electricityChargePaise: fields.electricityChargePaise,
+    pgNoticeDays: fields.pgNoticeDays,
+    pgLockInDays: fields.pgLockInDays,
+    commonAreas: fields.commonAreas,
+    pgServices: fields.pgServices,
+    pgManagedBy: fields.pgManagedBy,
+    isManagerOnSite: fields.isManagerOnSite,
   };
 }

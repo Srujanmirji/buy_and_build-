@@ -39,7 +39,10 @@ function wholeNumber(value: string): number | null {
 /** The draft as a listing card, for the live preview beside the form. */
 export function previewListing(draft: OwnerListingDraft, coverUrl: string | null): PublicListing {
   const isPlot = draft.category === 'plot';
-  const pricePaise = parseRupeesToPaise(draft.price);
+  const isPg = draft.propertyType === 'pg';
+  // A PG is priced per bed: the card shows its cheapest, as search will.
+  const bedRents = draft.pgRooms.flatMap((room) => parseRupeesToPaise(room.rent) ?? []);
+  const pricePaise = isPg ? (bedRents.length ? Math.min(...bedRents) : null) : parseRupeesToPaise(draft.price);
   // In sq ft, as the listing will show it, whatever unit it was typed in.
   const area = areaSqft(draft, draft.area) ?? null;
 
@@ -59,6 +62,7 @@ export function previewListing(draft: OwnerListingDraft, coverUrl: string | null
     salePricePaise: draft.purpose === 'sale' ? pricePaise : null,
     monthlyRentPaise: draft.purpose === 'rent' ? pricePaise : null,
     securityDepositPaise: parseRupeesToPaise(draft.deposit),
+    pgFor: isPg && draft.pgFor ? draft.pgFor : undefined,
     availableFrom: draft.availableFrom || null,
     coverImageUrl: coverUrl,
     isVerified: false,
