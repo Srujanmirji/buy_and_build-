@@ -1149,6 +1149,10 @@ export type Listing = {
     };
     reviewerFeedback?: string | null;
     createdAt: string;
+    /**
+     * When this live listing leaves search unless the owner renews it: 60 days after it was last confirmed, or 7 days after a late reminder. Null when it isn't live. Never on public reads.
+     */
+    expiresAt?: string | null;
 };
 
 /**
@@ -5199,6 +5203,45 @@ export type SetListingPausedResponses = {
 };
 
 export type SetListingPausedResponse = SetListingPausedResponses[keyof SetListingPausedResponses];
+
+export type RenewListingData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/renew';
+};
+
+export type RenewListingErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The listing is not in a state this change applies to: only a live listing can be paused or marked sold or rented, and only a paused or sold one brought back.
+     */
+    409: Problem;
+};
+
+export type RenewListingError = RenewListingErrors[keyof RenewListingErrors];
+
+export type RenewListingResponses = {
+    /**
+     * The listing, as it now stands.
+     */
+    200: Listing;
+};
+
+export type RenewListingResponse = RenewListingResponses[keyof RenewListingResponses];
 
 export type GetListingDocumentData = {
     body?: never;

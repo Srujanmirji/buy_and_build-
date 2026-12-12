@@ -32,6 +32,8 @@ export const NOTIFICATION_KINDS = [
   'saved_search_match',
   'project_reviewed',
   'requirement_response',
+  'listing_expiring',
+  'listing_expired',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

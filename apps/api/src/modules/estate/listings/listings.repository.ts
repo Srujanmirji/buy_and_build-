@@ -510,6 +510,45 @@ const SELECT_LISTING = {
   createdAt: listings.createdAt,
   postedByUserId: listings.postedByUserId,
   reviewedAt: listings.reviewedAt,
+  confirmedAt: listings.confirmedAt,
+  expiryRemindedAt: listings.expiryRemindedAt,
+};
+
+/** A live listing expires this many days after its owner last confirmed it (decision C4). */
+export const LISTING_EXPIRY_DAYS = 60;
+/** The reminder goes this many days before, and expiry waits at least this long after it. */
+export const EXPIRY_NOTICE_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const daysBefore = (now: Date, days: number) => new Date(now.getTime() - days * DAY_MS);
+
+/** Set on every move back to live: a new 60 days, with no reminder yet. */
+export function freshPeriod() {
+  return { confirmedAt: new Date(), expiryRemindedAt: null };
+}
+
+/** Live, at day 53 or later, and not yet reminded this period. */
+const remindable = (now: Date) =>
+  and(
+    eq(listings.status, 'published'),
+    lte(listings.confirmedAt, daysBefore(now, LISTING_EXPIRY_DAYS - EXPIRY_NOTICE_DAYS)),
+    or(isNull(listings.expiryRemindedAt), sql`${listings.expiryRemindedAt} < ${listings.confirmedAt}`),
+  );
+
+/** Live, at day 60 or later, and reminded this period at least 7 days ago. */
+const expirable = (now: Date) =>
+  and(
+    eq(listings.status, 'published'),
+    lte(listings.confirmedAt, daysBefore(now, LISTING_EXPIRY_DAYS)),
+    sql`${listings.expiryRemindedAt} > ${listings.confirmedAt}`,
+    lte(listings.expiryRemindedAt, daysBefore(now, EXPIRY_NOTICE_DAYS)),
+  );
+
+export type ExpiryStep = 'remind' | 'expire';
+export type ExpiringListing = {
+  postedByUserId: string;
+  listingCode: string;
+  title: string;
+  confirmedAt: Date;
 };
 
 /** The seller-badge filters, any of them. */
@@ -1505,7 +1544,12 @@ export class EstateRepository {
   async publishDraft(listingId: string, userId: string, to: 'published' | 'pending_review') {
     const [row] = await this.database
       .update(listings)
-      .set({ status: to, publishedAt: to === 'published' ? new Date() : null, updatedAt: new Date() })
+      .set({
+        status: to,
+        publishedAt: to === 'published' ? new Date() : null,
+        updatedAt: new Date(),
+        ...(to === 'published' ? freshPeriod() : {}),
+      })
       .where(
         and(eq(listings.id, listingId), eq(listings.postedByUserId, userId), eq(listings.status, 'draft')),
       )
@@ -1514,21 +1558,72 @@ export class EstateRepository {
     return row ?? null;
   }
 
+  /** `from` may list several states, for a move that is right from any of them. */
   async moveStatus(
     listingId: string,
     userId: string,
-    from: ListingStatus,
+    from: ListingStatus | readonly ListingStatus[],
     to: ListingStatus,
   ) {
     const [row] = await this.database
       .update(listings)
-      .set({ status: to, updatedAt: new Date() })
+      .set({ status: to, updatedAt: new Date(), ...(to === 'published' ? freshPeriod() : {}) })
       .where(
-        and(eq(listings.id, listingId), eq(listings.postedByUserId, userId), eq(listings.status, from)),
+        and(
+          eq(listings.id, listingId),
+          eq(listings.postedByUserId, userId),
+          typeof from === 'string' ? eq(listings.status, from) : inArray(listings.status, [...from]),
+        ),
       )
       .returning(SELECT_LISTING);
 
     return row ?? null;
+  }
+
+  /**
+   * Live listings due a reminder or expiry, in id order after `after`, so a
+   * listing that fails is passed over rather than read again for ever.
+   */
+  async dueForExpiry(now: Date, limit: number, after: string | null) {
+    return this.database
+      .select({
+        id: listings.id,
+        listingCode: listings.listingCode,
+        step: sql<ExpiryStep>`case when ${expirable(now)} then 'expire' else 'remind' end`,
+      })
+      .from(listings)
+      .where(and(or(remindable(now), expirable(now)), after ? gt(listings.id, after) : undefined))
+      .orderBy(asc(listings.id))
+      .limit(limit);
+  }
+
+  /**
+   * Reminds or expires one listing, and sends its notice in the same
+   * transaction. The conditional update is the claim: with two API instances
+   * running the job only one wins, and an owner who renews in between makes it
+   * match nothing. False when it no longer applies.
+   */
+  async takeExpiryStep(
+    id: string,
+    step: ExpiryStep,
+    now: Date,
+    send?: (tx: Executor, listing: ExpiringListing) => Promise<void>,
+  ): Promise<boolean> {
+    return this.database.transaction(async (tx) => {
+      const [listing] = await tx
+        .update(listings)
+        .set(step === 'remind' ? { expiryRemindedAt: now } : { status: 'expired', updatedAt: now })
+        .where(and(eq(listings.id, id), step === 'remind' ? remindable(now) : expirable(now)))
+        .returning({
+          postedByUserId: listings.postedByUserId,
+          listingCode: listings.listingCode,
+          title: listings.title,
+          confirmedAt: listings.confirmedAt,
+        });
+      if (!listing) return false;
+      await send?.(tx as unknown as Executor, listing);
+      return true;
+    });
   }
 
   async listForUser(userId: string, limit = 100) {
@@ -1617,7 +1712,10 @@ export class EstateRepository {
           reviewerFeedback,
           reviewedAt: new Date(),
           // An approved agent's listing goes live now; an owner's keeps its date.
-          ...(status === 'published' ? { publishedAt: sql`coalesce(${listings.publishedAt}, now())` } : {}),
+          // Either way its 60 days start now, not from when it was written.
+          ...(status === 'published'
+            ? { publishedAt: sql`coalesce(${listings.publishedAt}, now())`, ...freshPeriod() }
+            : {}),
         })
         .where(and(eq(listings.id, id), AWAITING_REVIEW))
         .returning(SELECT_LISTING);

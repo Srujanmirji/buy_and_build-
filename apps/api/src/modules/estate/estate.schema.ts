@@ -299,6 +299,11 @@ export const listings = estateSchema.table(
     reviewedBy: uuid('reviewed_by').references(() => users.id),
     reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
     publishedAt: timestamp('published_at', { withTimezone: true }),
+    // When the owner last said it is still available; a live listing expires
+    // 60 days on. Every move back to live sets it again.
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }).notNull().defaultNow(),
+    // The "still available?" reminder; it counts only when later than confirmedAt.
+    expiryRemindedAt: timestamp('expiry_reminded_at', { withTimezone: true }),
     viewCount: integer('view_count').notNull().default(0),
     enquiryCount: integer('enquiry_count').notNull().default(0),
     phoneRevealCount: integer('phone_reveal_count').notNull().default(0),
@@ -449,6 +454,8 @@ export const listings = estateSchema.table(
       .using('gin', table.city.op('gin_trgm_ops'))
       .where(sql`${table.status} = 'published'`),
     index('listings_pincode_idx').on(table.pincode).where(sql`${table.status} = 'published'`),
+    // The daily expiry scan.
+    index('listings_confirmed_idx').on(table.confirmedAt).where(sql`${table.status} = 'published'`),
   ],
 );
 

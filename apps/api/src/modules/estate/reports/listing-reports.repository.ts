@@ -2,6 +2,7 @@ import { and, asc, countDistinct, eq, isNull } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import type { Executor } from '../../notifications/notifications.repository.js';
+import { freshPeriod } from '../listings/listings.repository.js';
 import { listingReports, listings, type ListingReportReason } from '../estate.schema.js';
 
 /** What the poster is told about, and what the hooks below receive. */
@@ -205,7 +206,8 @@ export class ListingReportsRepository {
                 reviewedBy: input.resolvedBy,
                 reviewedAt: new Date(),
               }
-            : { status },
+            : // Back up after months hidden: a full new period, not a reminder tomorrow.
+              { status, ...(wasHidden ? freshPeriod() : {}) },
         )
         .where(eq(listings.id, listing.id));
 

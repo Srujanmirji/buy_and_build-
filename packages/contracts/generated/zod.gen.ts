@@ -1017,7 +1017,8 @@ export const zListing = z.object({
         description: 'What the poster has filled in, so their own list can show how complete each listing is. On the owner\'s list only.'
     }).optional(),
     reviewerFeedback: z.string().nullish(),
-    createdAt: z.iso.datetime()
+    createdAt: z.iso.datetime(),
+    expiresAt: z.iso.datetime().nullish()
 });
 
 export const zModerationResult = z.object({
@@ -5066,6 +5067,15 @@ export const zSetListingPausedPath = z.object({
  * The listing, as it now stands.
  */
 export const zSetListingPausedResponse = zListing;
+
+export const zRenewListingPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The listing, as it now stands.
+ */
+export const zRenewListingResponse = zListing;
 
 export const zGetListingDocumentPath = z.object({
     documentId: z.uuid()

@@ -29,6 +29,7 @@ type Estate = Pick<
   | 'takeDown'
   | 'search'
   | 'setAvailability'
+  | 'renew'
   | 'setPaused'
   | 'submit'
   | 'update'
@@ -192,6 +193,13 @@ export function createEstateRouter(
     }
 
     response.status(200).json(await estate.setPaused(request.params.listingId, user.id, parsed.data));
+  });
+
+  /** "Keep it live" before expiry, or "Renew" after. */
+  router.post('/:listingId/renew', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await estate.renew(uuidParam(request.params.listingId), user.id));
   });
 
   router.get('/admin/queue', async (request, response) => {

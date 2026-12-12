@@ -22,6 +22,8 @@ const PENDING = {
   state: 'Karnataka',
   status: 'published' as const,
   reviewedAt: null,
+  confirmedAt: new Date('2026-08-17T12:00:00Z'),
+  expiryRemindedAt: null,
   title: '3 BHK near Gokul Road',
 };
 

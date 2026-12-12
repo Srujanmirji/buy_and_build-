@@ -1048,6 +1048,40 @@ paths:
         '409':
           $ref: '#/components/responses/ListingStateConflict'
 
+  /v1/listings/{listingId}/renew:
+    post:
+      tags:
+        - Listings
+      operationId: renewListing
+      summary: Keep a live listing live, or put an expired one back
+      description: >-
+        "Keep it live" on a live listing, or "Renew" on an expired one: either
+        way it is live, with 60 days until it expires again. A paused, sold or
+        rented listing, or one hidden by our team, is a 409; a taken-down or
+        archived one a 400.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The listing, as it now stands.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ListingStateConflict'
+
   /v1/listings/documents/{documentId}:
     get:
       tags:
@@ -8599,6 +8633,14 @@ components:
         createdAt:
           type: string
           format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            When this live listing leaves search unless the owner renews it:
+            60 days after it was last confirmed, or 7 days after a late
+            reminder. Null when it isn't live. Never on public reads.
 
     UpdateListingRequest:
       type: object
