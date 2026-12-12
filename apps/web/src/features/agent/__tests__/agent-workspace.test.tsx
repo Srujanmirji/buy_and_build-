@@ -335,4 +335,34 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     // Verify absence of private documents
     expect(screen.queryByText(/Exclusive_Agent_Authorization_Letter.pdf/i)).not.toBeInTheDocument();
   });
+  it('asks for the RERA number of an under-construction sale, and will not submit without it', async () => {
+    const { submitListing } = await import('../../../shared/api/listings.api');
+    const draft = createDraft('sale');
+    saveDraft({ ...draft, basicDetails: { ...draft.basicDetails, title: '3 BHK', constructionStatus: 'under_construction' } });
+
+    render(
+      <MemoryRouter initialEntries={[`/agent/listings/${draft.id}/edit`]}>
+        <Routes>
+          <Route
+            path="/agent/listings/:listingId/edit"
+            element={
+              <AgentWorkspaceGuard>
+                <AgentPropertyFormPage />
+              </AgentWorkspaceGuard>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByText(/1. Listing Purpose & Property Type/i);
+    for (let step = 1; step < 4; step += 1) fireEvent.click(screen.getByRole('button', { name: /Next Step →/i }));
+    expect(screen.getByLabelText('RERA registration number')).toBeRequired();
+
+    for (let step = 4; step < 10; step += 1) fireEvent.click(screen.getByRole('button', { name: /Next Step →/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Submit Listing for Moderation Review/i }));
+
+    expect(await screen.findByText(/Add the RERA registration number in step 4/)).toBeInTheDocument();
+    expect(submitListing).not.toHaveBeenCalled();
+  });
 });

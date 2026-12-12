@@ -193,7 +193,7 @@ test('furnishing, possession, owner-only and verified each narrow the results', 
   await post({ title: 'furnished', furnishing: 'fully_furnished' });
   await post({ title: 'bare', furnishing: 'unfurnished' });
   await post({ title: 'ready', possessionStatus: 'ready' });
-  await post({ title: 'building', possessionStatus: 'under_construction' });
+  await post({ title: 'building', possessionStatus: 'under_construction', reraNumber: 'PRM/KA/RERA/1' });
   await post({ title: 'by agent', relationship: 'authorized_agent' });
   const checked = await post({ title: 'checked' });
   await pg.query(`update estate.listings set is_verified = true where id = $1`, [checked.id]);

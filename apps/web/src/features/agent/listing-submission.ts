@@ -3,6 +3,12 @@ import type { SubmitListingRequest } from '@buybuild/contracts/types';
 import { toListingRequest } from '../../shared/lib/listing-request';
 import type { AgentPropertyListing } from './types';
 
+/** Under construction and upcoming are both sent as under construction, so both need the number. */
+export function needsRera(listing: AgentPropertyListing): boolean {
+  const status = listing.basicDetails.constructionStatus;
+  return listing.purpose === 'sale' && status !== undefined && status !== 'ready';
+}
+
 /**
  * What the draft wizard sends when a listing is submitted.
  *
@@ -42,6 +48,7 @@ export function toSubmitRequest(listing: AgentPropertyListing): SubmitListingReq
       spec.furnishing === 'semi_furnished' || spec.furnishing === 'fully_furnished' ? spec.furnishingItems : undefined,
     parking: spec.parking,
     possession: status ? (status === 'ready' ? 'ready' : 'under_construction') : undefined,
+    reraNumber: basicDetails.reraNumber,
     amenities: listing.amenities,
   });
 }

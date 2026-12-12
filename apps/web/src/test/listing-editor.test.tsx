@@ -161,6 +161,59 @@ describe('a poster correcting their own listing', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Carpet area is larger');
   });
+
+  it('lets the owner of an under-construction sale add its RERA number', async () => {
+    const user = userEvent.setup();
+    const { updateListing } = await import('../shared/api/listings.api');
+    vi.mocked(updateListing).mockResolvedValue({ ...LISTING, reraNumber: 'PRM/KA/RERA/1251' });
+
+    renderEditor({ ...LISTING, possessionStatus: 'under_construction', reraNumber: null });
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    const field = screen.getByLabelText(/RERA registration number/);
+    await user.type(field, ' PRM/KA/RERA/1251 ');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(updateListing).toHaveBeenCalledWith('uuid-1', { reraNumber: 'PRM/KA/RERA/1251' }));
+  });
+
+  it('does not send an unchanged RERA number, and hides the field on other listings', async () => {
+    const user = userEvent.setup();
+    const { updateListing } = await import('../shared/api/listings.api');
+    vi.mocked(updateListing).mockResolvedValue(LISTING);
+
+    renderEditor({ ...LISTING, possessionStatus: 'under_construction', reraNumber: 'PRM/1' });
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    // Once it has one, it can't be rubbed out here.
+    expect(screen.getByLabelText(/RERA registration number/)).toBeRequired();
+    const title = screen.getByLabelText('Title');
+    await user.type(title, '!');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(updateListing).toHaveBeenCalledWith('uuid-1', { title: `${LISTING.title}!` }));
+  });
+
+  it('still saves a title fix on an older under-construction sale that has no number', async () => {
+    const user = userEvent.setup();
+    const { updateListing } = await import('../shared/api/listings.api');
+    vi.mocked(updateListing).mockResolvedValue(LISTING);
+
+    renderEditor({ ...LISTING, possessionStatus: 'under_construction', reraNumber: null });
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    expect(screen.getByLabelText(/RERA registration number/)).not.toBeRequired();
+    await user.type(screen.getByLabelText('Title'), '!');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(updateListing).toHaveBeenCalledWith('uuid-1', { title: `${LISTING.title}!` }));
+  });
+
+  it.each([
+    ['a ready sale', { possessionStatus: 'ready' as const }],
+    ['a rental', { purpose: 'rent' as const, possessionStatus: 'under_construction' as const }],
+  ])('has no RERA field on %s', async (_name, change) => {
+    const user = userEvent.setup();
+    renderEditor({ ...LISTING, ...change });
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    expect(screen.queryByLabelText(/RERA registration number/)).not.toBeInTheDocument();
+  });
 });
 
 describe('marking a listing sold or rented', () => {
