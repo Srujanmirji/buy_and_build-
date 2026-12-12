@@ -106,4 +106,39 @@ describe('your listings', () => {
     expect(screen.getByRole('link', { name: LIVE.title })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Show listings that are' })).not.toBeInTheDocument();
   });
+
+  test('renewing under “Expired” keeps the card, now Live, and says it worked', async () => {
+    const expired = { ...LIVE, status: 'expired', expiresAt: null } as unknown as Listing;
+    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([expired]);
+    vi.spyOn(listingsApi, 'renewListing').mockResolvedValue({
+      ...LIVE,
+      expiresAt: new Date(Date.now() + 60 * 86_400_000).toISOString(),
+    } as Listing);
+    renderSection('/account/listings?status=expired');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Renew' }));
+
+    const done = await screen.findByText('Renewed. Live for another 60 days.');
+    expect(done).toHaveFocus();
+    expect(screen.getByRole('link', { name: LIVE.title })).toBeInTheDocument();
+    expect(screen.queryByText(/None of your listings are/)).toBeNull();
+  });
+
+  test('a listing kept after it changed leaves once the filter changes', async () => {
+    const other = { ...LIVE, id: 'l-2', listingCode: 'PROP-2026-000010', title: 'Shop on Station Road' } as Listing;
+    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([LIVE, other]);
+    vi.spyOn(listingsApi, 'setListingAvailability').mockResolvedValue({ ...LIVE, status: 'unavailable' } as Listing);
+    renderSection('/account/listings?status=published');
+
+    const card = (await screen.findByRole('link', { name: LIVE.title })).closest('li') as HTMLElement;
+    fireEvent.click(within(card).getByRole('button', { name: 'More' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'Mark as rented' }));
+    expect(await screen.findByText(/Marked rented/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Sold or rented/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Live/ }));
+
+    expect(screen.getByText('Shop on Station Road')).toBeInTheDocument();
+    expect(screen.queryByText(LIVE.title)).toBeNull();
+  });
 });

@@ -1,4 +1,5 @@
 import type { Listing } from '@buybuild/contracts/types';
+import { renewalDue } from '../../shared/lib/listing-status';
 
 export interface AccountAction {
   key: string;
@@ -37,6 +38,16 @@ export function accountActions(listings: readonly Listing[], isOnboarded: boolea
       isUrgent: true,
     }));
 
+  // Out of search after 60 days; one press brings it back.
+  const expired = listings
+    .filter((listing) => listing.status === 'expired')
+    .map((listing) => ({
+      key: `expired-${listing.id}`,
+      text: `“${listing.title}” expired and is out of search. Renew it to bring it back.`,
+      to: '/account/listings?status=expired',
+      isUrgent: true,
+    }));
+
   // Paused by the owner: theirs to resume, so a reminder rather than an alarm.
   const paused = listings
     .filter((listing) => listing.status === 'paused')
@@ -44,6 +55,16 @@ export function accountActions(listings: readonly Listing[], isOnboarded: boolea
       key: `paused-${listing.id}`,
       text: `“${listing.title}” is paused. Buyers cannot find it until you resume it.`,
       to: '/account/listings?status=paused',
+      isUrgent: false,
+    }));
+
+  // In its last week: asked, not alarmed; nothing is lost yet.
+  const dueSoon = listings
+    .filter((listing) => renewalDue(listing) === 'due')
+    .map((listing) => ({
+      key: `renew-${listing.id}`,
+      text: `Is “${listing.title}” still available?`,
+      to: '/account/listings',
       isUrgent: false,
     }));
 
@@ -67,5 +88,5 @@ export function accountActions(listings: readonly Listing[], isOnboarded: boolea
       isUrgent: false,
     }));
 
-  return [...takenDown, ...hidden, ...paused, ...profile, ...unverified].slice(0, MAX_ACTIONS);
+  return [...takenDown, ...hidden, ...expired, ...paused, ...dueSoon, ...profile, ...unverified].slice(0, MAX_ACTIONS);
 }

@@ -15,6 +15,7 @@ vi.mock('../shared/api/listings.api', () => ({
   // The editor shows the listing's video section too.
   fetchListingVideo: vi.fn().mockResolvedValue(null),
   setListingAvailability: vi.fn(),
+  renewListing: vi.fn(),
   // The editor and the review queue also load a listing's documents now.
   fetchMyListingDocuments: vi.fn().mockResolvedValue([]),
   fetchListingDocumentsForReview: vi.fn().mockResolvedValue([]),
@@ -205,6 +206,36 @@ describe('marking a listing sold or rented', () => {
     await waitFor(() =>
       expect(setListingAvailability).toHaveBeenCalledWith('uuid-1', { isAvailable: true }),
     );
+  });
+});
+
+describe('renewing a listing from the agent page (no custom actions)', () => {
+  const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+
+  it('offers Renew on an expired listing, and renews it', async () => {
+    const user = userEvent.setup();
+    const { renewListing } = await import('../shared/api/listings.api');
+    vi.mocked(renewListing).mockResolvedValue({ ...LISTING, expiresAt: inDays(60) });
+
+    const { onChanged } = renderEditor({ ...LISTING, status: 'expired', expiresAt: null });
+    expect(screen.queryByRole('button', { name: 'Mark as sold' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Renew' }));
+
+    await waitFor(() => expect(renewListing).toHaveBeenCalledWith('uuid-1'));
+    expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ status: 'published' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Live for another 60 days');
+  });
+
+  it('offers Keep it live in the last week, and nothing before it', () => {
+    renderEditor({ ...LISTING, expiresAt: inDays(3) });
+    expect(screen.getByRole('button', { name: 'Keep it live' })).toBeInTheDocument();
+
+    render(
+      <MemoryRouter>
+        <ListingEditor listing={{ ...LISTING, expiresAt: inDays(30) }} onChanged={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByRole('button', { name: 'Keep it live' })).toHaveLength(1);
   });
 });
 
