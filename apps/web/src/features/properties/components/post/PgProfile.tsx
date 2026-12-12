@@ -1,18 +1,22 @@
-import { formatPropertyPrice, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import {
   MAX_PG_ROOMS,
   MEAL_OPTIONS,
   PG_FOR_OPTIONS,
   PG_SUITABLE_OPTIONS,
-  SHARING_OPTIONS,
   newPgRoom,
   type PgRoomDraft,
 } from '../../post-property';
+import {
+  COMMON_AREA_OPTIONS,
+  MANAGED_BY_OPTIONS,
+  PG_SERVICE_OPTIONS,
+  WEEKEND_MEAL_OPTIONS,
+  livingAsks,
+} from '../../post-living';
 import type { StepProps } from './BasicsStep';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
-
-const money = (text: string) => text.replace(/[^\d,.]/g, '');
-const digits = (text: string, max: number) => text.replace(/\D/g, '').slice(0, max);
+import { PgRoomCard } from './PgRoomCard';
+import { FURNISHING_OPTIONS, PARKING_OPTIONS, YES_NO, digits, moneyText } from './post-inputs';
 
 /**
  * A PG's profile: who it takes and its beds. Each kind of room has its own
@@ -20,6 +24,7 @@ const digits = (text: string, max: number) => text.replace(/\D/g, '').slice(0, m
  * cheapest is what search shows.
  */
 export function PgProfile({ draft, errors, update }: StepProps) {
+  const ask = livingAsks(draft);
   const rooms = draft.pgRooms.length ? draft.pgRooms : [];
   const setRoom = (id: string, patch: Partial<PgRoomDraft>) =>
     update({ pgRooms: rooms.map((room) => (room.id === id ? { ...room, ...patch } : room)) });
@@ -54,83 +59,31 @@ export function PgProfile({ draft, errors, update }: StepProps) {
         hint="Leave both unticked if either is welcome."
       />
 
+      <TextField
+        id="post-pg-total-beds"
+        label="Total beds in the PG"
+        inputMode="numeric"
+        value={draft.pgTotalBeds}
+        onChange={(text) => update({ pgTotalBeds: digits(text, 4) })}
+        error={errors.pgTotalBeds}
+        optional
+      />
+
       <fieldset
         className="property-post-rooms"
         aria-describedby={errors.pgRooms ? 'post-pg-rooms-error' : undefined}
       >
         <legend>Rooms and rent per bed</legend>
         <ol>
-          {rooms.map((room, index) => {
-            const rent = parseRupeesToPaise(room.rent);
-            return (
-              <li key={room.id}>
-                <div className="property-post-room-fields">
-                  <div className="property-post-field">
-                    <label htmlFor={`pg-sharing-${room.id}`}>Room {index + 1}</label>
-                    <select
-                      id={`pg-sharing-${room.id}`}
-                      value={room.sharing}
-                      onChange={(event) =>
-                        setRoom(room.id, { sharing: event.target.value as PgRoomDraft['sharing'] })
-                      }
-                    >
-                      {SHARING_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <TextField
-                    id={`pg-rent-${room.id}`}
-                    label="Rent per bed, a month"
-                    prefix="₹"
-                    inputMode="numeric"
-                    value={room.rent}
-                    onChange={(text) => setRoom(room.id, { rent: money(text) })}
-                    hint={rent === null ? undefined : `${formatPropertyPrice(rent)} a bed`}
-                  />
-                  <TextField
-                    id={`pg-beds-${room.id}`}
-                    label="Beds free"
-                    inputMode="numeric"
-                    value={room.beds}
-                    onChange={(text) => setRoom(room.id, { beds: digits(text, 3) })}
-                    optional
-                  />
-                </div>
-                <div className="property-post-room-extras">
-                  <label className="property-post-check">
-                    <input
-                      type="checkbox"
-                      checked={room.hasAttachedBath}
-                      onChange={(event) =>
-                        setRoom(room.id, { hasAttachedBath: event.target.checked })
-                      }
-                    />
-                    <span>Attached bathroom</span>
-                  </label>
-                  <label className="property-post-check">
-                    <input
-                      type="checkbox"
-                      checked={room.hasAc}
-                      onChange={(event) => setRoom(room.id, { hasAc: event.target.checked })}
-                    />
-                    <span>AC</span>
-                  </label>
-                  <button
-                    type="button"
-                    className="property-post-textlink"
-                    onClick={() =>
-                      update({ pgRooms: rooms.filter((other) => other.id !== room.id) })
-                    }
-                  >
-                    Remove<span className="sr-only"> room {index + 1}</span>
-                  </button>
-                </div>
-              </li>
-            );
-          })}
+          {rooms.map((room, index) => (
+            <PgRoomCard
+              key={room.id}
+              room={room}
+              index={index}
+              onChange={(patch) => setRoom(room.id, patch)}
+              onRemove={() => update({ pgRooms: rooms.filter((other) => other.id !== room.id) })}
+            />
+          ))}
         </ol>
         {rooms.length < MAX_PG_ROOMS ? (
           <button
@@ -152,12 +105,21 @@ export function PgProfile({ draft, errors, update }: StepProps) {
 
       <CheckGroup
         name="meals"
-        legend="Meals included"
+        legend="Meals provided"
         options={MEAL_OPTIONS}
         values={draft.meals}
         onChange={(meals) => update({ meals })}
         hint="Leave all unticked if food is not provided."
       />
+      {ask.weekendMeals ? (
+        <CheckGroup
+          name="weekendMeals"
+          legend="Weekend meals"
+          options={WEEKEND_MEAL_OPTIONS}
+          values={draft.weekendMeals}
+          onChange={(weekendMeals) => update({ weekendMeals })}
+        />
+      ) : null}
 
       <TextField
         id="post-deposit"
@@ -165,8 +127,58 @@ export function PgProfile({ draft, errors, update }: StepProps) {
         prefix="₹"
         inputMode="numeric"
         value={draft.deposit}
-        onChange={(text) => update({ deposit: money(text) })}
+        onChange={(text) => update({ deposit: moneyText(text) })}
         error={errors.deposit}
+        optional
+      />
+      <ChoiceGroup
+        name="furnishing"
+        legend="Furnishing"
+        options={FURNISHING_OPTIONS}
+        value={draft.furnishing}
+        onChange={(furnishing) => update({ furnishing })}
+        optional
+      />
+      <ChoiceGroup
+        name="parking"
+        legend="Parking"
+        options={PARKING_OPTIONS}
+        value={draft.parking}
+        onChange={(parking) => update({ parking })}
+        optional
+      />
+
+      <h2 className="property-post-subhead">Shared spaces and services</h2>
+      <CheckGroup
+        name="commonAreas"
+        legend="Common areas"
+        options={COMMON_AREA_OPTIONS}
+        values={draft.commonAreas}
+        onChange={(commonAreas) => update({ commonAreas })}
+      />
+      <CheckGroup
+        name="pgServices"
+        legend="Services"
+        options={PG_SERVICE_OPTIONS}
+        values={draft.pgServices}
+        onChange={(pgServices) => update({ pgServices })}
+      />
+
+      <h2 className="property-post-subhead">Who runs it</h2>
+      <ChoiceGroup
+        name="pgManagedBy"
+        legend="The PG is run by"
+        options={MANAGED_BY_OPTIONS}
+        value={draft.pgManagedBy}
+        onChange={(pgManagedBy) => update({ pgManagedBy })}
+        optional
+      />
+      <ChoiceGroup
+        name="managerOnSite"
+        legend="Manager lives on site"
+        options={YES_NO}
+        value={draft.isManagerOnSite}
+        onChange={(isManagerOnSite) => update({ isManagerOnSite })}
         optional
       />
     </>
