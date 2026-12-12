@@ -1,5 +1,5 @@
-import { zOrder } from '@buybuild/contracts/schemas';
-import type { Order, PlaceOrderRequest } from '@buybuild/contracts/types';
+import { zOrder, zOrderQuote } from '@buybuild/contracts/schemas';
+import type { Order, OrderQuote, OrderQuoteRequest, PlaceOrderRequest } from '@buybuild/contracts/types';
 import { apiRequest, parsedWith } from '@/lib/api';
 
 /**
@@ -17,6 +17,18 @@ export function placeOrder(request: PlaceOrderRequest, idempotencyKey: string): 
     // order already placed back instead of creating a second one.
     headers: { 'Idempotency-Key': idempotencyKey },
     fallbackError: 'Could not place your order.',
+  });
+}
+
+/**
+ * What placing this basket at this pincode would charge, from the same code
+ * that prices the order. Writes nothing; a 409 is the refusal placing would get.
+ */
+export function quoteOrder(request: OrderQuoteRequest): Promise<OrderQuote> {
+  return apiRequest('/v1/orders/quote', parsedWith(zOrderQuote), {
+    method: 'POST',
+    body: request,
+    fallbackError: 'Could not work out delivery.',
   });
 }
 

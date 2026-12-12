@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Stack, router } from 'expo-router';
 import {
   ActivityIndicator,
@@ -12,10 +13,10 @@ import {
 import { priceCart } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cartStore';
 import { checkoutDefaults } from '@/features/orders/idempotency';
-import { PINCODE_NOT_SERVICEABLE, placeOrder } from '@/features/orders/orders.client';
+import { PINCODE_NOT_SERVICEABLE, placeOrder, quoteOrder } from '@/features/orders/orders.client';
+import { checkoutSummary, quoteStateOf } from '@/features/orders/quote';
 import { ApiError } from '@/lib/api';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
-import { formatINR } from '@buybuild/utils/formatters';
 import { useSession } from '@/lib/sessionContext';
 import { colors, fonts, radius } from '@/lib/theme';
 
@@ -27,19 +28,20 @@ const DELIVERY_SLOTS = [
   'Tomorrow, 2 PM – 6 PM',
 ];
 
+const PINCODE = /^[1-9][0-9]{5}$/;
+
 /**
- * Where the order is placed, and the last screen that shows this app's
- * arithmetic.
+ * Where the order is placed.
  *
- * The totals here are an estimate and say so: delivery depends on the pincode
- * and is quoted by the server, and some pincodes are not served at all. The
- * order that comes back carries the real numbers, and the next screen shows
- * those.
+ * Once a pincode is entered, the server quotes the basket as one order, from
+ * the same code that prices it, so the total here is the one charged. Until
+ * then, or if the quote can't be had, the summary says delivery is still to
+ * come; placing the order prices it on the server either way.
  */
 export default function Checkout() {
   const { user } = useSession();
   const { lines, clear, checkoutKey, lastAttempt } = useCart();
-  const { data } = useCatalogue();
+  const { data, isPending: isCatalogueLoading } = useCatalogue();
 
   const totals = priceCart(lines, data ?? []);
 
@@ -56,10 +58,32 @@ export default function Checkout() {
   const [error, setError] = useState('');
   const [isPlacing, setIsPlacing] = useState(false);
 
+  const items = totals.lines.map((line) => ({ offerId: line.sku.offerId, quantity: line.quantity }));
+  const isPincodeValid = PINCODE.test(pincode);
+  const canQuote = isPincodeValid && items.length > 0 && user != null;
+  // Keyed on the pincode and the basket, so an answer for an old one is never shown for a new one.
+  const quote = useQuery({
+    queryKey: ['order-quote', pincode, items],
+    queryFn: () => quoteOrder({ items, deliveryPincode: pincode }),
+    enabled: canQuote,
+    retry: false,
+  });
+  const summary = checkoutSummary(
+    quoteStateOf({
+      isPincodeValid,
+      isSignedIn: user != null,
+      itemCount: items.length,
+      isCatalogueLoading,
+      data: quote.data,
+      error: quote.error,
+    }),
+    totals,
+  );
+
   const submit = async () => {
     if (fullName.trim().length < 2) return setError('Please enter the name for delivery.');
     if (!/^[6-9][0-9]{9}$/.test(phone)) return setError('Enter a 10-digit mobile number.');
-    if (!/^[1-9][0-9]{5}$/.test(pincode)) return setError('Enter a 6-digit pincode.');
+    if (!PINCODE.test(pincode)) return setError('Enter a 6-digit pincode.');
     if (address.trim().length < 10) return setError('Please enter the full delivery address.');
 
     setIsPlacing(true);
@@ -68,7 +92,7 @@ export default function Checkout() {
     try {
       const request = {
         // Ids and quantities only. Every amount is the server's to decide.
-        items: totals.lines.map((line) => ({ offerId: line.sku.offerId, quantity: line.quantity })),
+        items,
         deliveryName: fullName.trim(),
         deliveryPhone: phone,
         deliveryPincode: pincode,
@@ -173,21 +197,21 @@ export default function Checkout() {
         </Pressable>
       ))}
 
-      <View style={styles.summary}>
-        <Row label="Subtotal" value={formatINR(totals.subtotalPaise)} />
-        <Row label="GST" value={formatINR(totals.gstPaise)} />
-        <Row label="Delivery" value="Quoted when you place the order" />
-        <Row label="Estimated total" value={formatINR(totals.totalPaise)} strong />
-        <Text style={styles.muted}>
-          Delivery is priced per pincode, so the final total is the one on the next screen.
-        </Text>
+      <View style={styles.summary} accessibilityLiveRegion="polite">
+        {summary.rows.map((row) => (
+          <Row key={row.label} label={row.label} value={row.value} strong={row.isStrong} />
+        ))}
+        {summary.note !== null && (
+          <Text style={summary.canPlace ? styles.muted : styles.errorText}>{summary.note}</Text>
+        )}
       </View>
 
       <Pressable
-        style={[styles.button, isPlacing && styles.buttonBusy]}
+        style={[styles.button, (isPlacing || !summary.canPlace) && styles.buttonBusy]}
         onPress={() => void submit()}
-        disabled={isPlacing}
+        disabled={isPlacing || !summary.canPlace}
         accessibilityRole="button"
+        accessibilityState={{ disabled: isPlacing || !summary.canPlace, busy: isPlacing }}
       >
         {isPlacing ? (
           <ActivityIndicator color={colors.onAction} />
