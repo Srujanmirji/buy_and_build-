@@ -85,6 +85,22 @@ describe('the extra details and house rules', () => {
 
     expect(loadDraft()).toMatchObject({ tenants: ['family'], amenities: ['lift'] });
   });
+
+  it('keeps only the other rooms and views the form offers, and moves an old servant-room tick', () => {
+    localStorage.setItem(
+      'buybuild_owner_listing_draft_v1',
+      JSON.stringify({
+        ...RENTAL,
+        category: 'residential',
+        propertyType: 'villa',
+        otherRooms: ['attic'],
+        overlooking: ['park', 'sea'],
+        amenities: ['garden', 'servant_room'],
+      }),
+    );
+
+    expect(loadDraft()).toMatchObject({ otherRooms: ['servant'], overlooking: ['park'], amenities: ['garden'] });
+  });
 });
 
 describe('a home with no maintenance charge', () => {

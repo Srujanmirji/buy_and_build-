@@ -1,5 +1,6 @@
 import type { PublicListing } from '@buybuild/contracts/types';
 import type { MarketplaceIconName } from '../../shared/components/MarketplaceIcon';
+import type { OwnerListingDraft } from './post-property';
 
 type PropertyType = PublicListing['propertyType'];
 
@@ -108,12 +109,47 @@ export const AMENITIES: Readonly<Record<string, { label: string; icon: Marketpla
   ro_water: { label: 'RO drinking water', icon: 'droplet' },
   tv: { label: 'TV', icon: 'monitor' },
   fridge: { label: 'Fridge', icon: 'box' },
+  power_backup_partial: { label: 'Partial power backup', icon: 'zap' },
+  power_backup_full: { label: 'Full power backup', icon: 'zap' },
+  shopping_centre: { label: 'Shopping centre', icon: 'cart' },
+  sewage_treatment: { label: 'Sewage treatment plant', icon: 'droplet' },
+  sports_facility: { label: 'Sports facility', icon: 'users' },
+  community_hall: { label: 'Community hall', icon: 'building' },
+  recently_renovated: { label: 'Recently renovated', icon: 'brush' },
+  vaastu_compliant: { label: 'Vaastu compliant', icon: 'compass' },
+  false_ceiling: { label: 'False ceiling', icon: 'layers' },
+  servant_entry: { label: 'Separate servant entry', icon: 'key' },
+  private_garden: { label: 'Private garden', icon: 'sun' },
+  corner_property: { label: 'Corner property', icon: 'grid' },
+  ups: { label: 'UPS', icon: 'zap' },
+  dg_backup: { label: 'Diesel generator backup', icon: 'zap' },
+  oxygen_duct: { label: 'Oxygen duct', icon: 'refresh' },
+  fire_sensors: { label: 'Fire sensors', icon: 'alert' },
+  security_personnel: { label: 'Security personnel', icon: 'shield' },
+  water_storage: { label: 'Water storage', icon: 'droplet' },
+  cafeteria: { label: 'Cafeteria', icon: 'box' },
+  near_metro: { label: 'Near a metro station', icon: 'pin' },
+  near_school: { label: 'Near a school', icon: 'pin' },
+  near_hospital: { label: 'Near a hospital', icon: 'pin' },
+  near_market: { label: 'Near a market', icon: 'pin' },
+  near_railway_station: { label: 'Near a railway station', icon: 'pin' },
+  near_bus_stop: { label: 'Near a bus stop', icon: 'pin' },
+  near_highway: { label: 'Near a highway', icon: 'pin' },
+  near_mall: { label: 'Near a mall', icon: 'pin' },
+  internal_roads: { label: 'Internal roads', icon: 'arrow' },
 };
 
+/**
+ * Ticks a newer question asks instead are not offered here (onboarding PR 5a):
+ * an office's pantry, washrooms and lifts, a shop's washroom and main-road
+ * frontage, land's electricity, a plot's water connection, a PG's laundry and
+ * housekeeping, and a house's servant room. Their labels stay in AMENITIES so
+ * an older listing still reads; legacyAmenityAnswers carries over what it can,
+ * and LEGACY_KEYS keeps the rest until the newer question is answered.
+ */
 const KIND_AMENITIES: Record<PropertyKind, readonly string[]> = {
   home: [
     'lift',
-    'power_backup',
     'security',
     'cctv',
     'gym',
@@ -126,39 +162,44 @@ const KIND_AMENITIES: Record<PropertyKind, readonly string[]> = {
     'rain_water_harvesting',
     'visitor_parking',
     'internet',
-  ],
-  house: [
+    'fire_safety',
+    'shopping_centre',
+    'sewage_treatment',
+    'sports_facility',
+    'community_hall',
     'garden',
-    'terrace',
-    'borewell',
-    'solar',
-    'servant_room',
-    'power_backup',
-    'cctv',
-    'car_parking',
   ],
+  house: ['garden', 'terrace', 'borewell', 'solar', 'cctv', 'car_parking'],
   farmhouse: ['garden', 'borewell', 'well', 'fencing', 'solar', 'caretaker_room'],
   office: [
-    'power_backup',
-    'lift',
     'central_ac',
     'conference_room',
-    'pantry',
-    'private_washroom',
     'reception',
     'fire_safety',
     'cctv',
     'wifi',
     'visitor_parking',
+    'ups',
+    'dg_backup',
+    'oxygen_duct',
+    'fire_sensors',
+    'security_personnel',
+    'water_storage',
+    'vaastu_compliant',
+    'cafeteria',
   ],
   shop: [
-    'main_road_facing',
     'glass_front',
-    'washroom',
-    'power_backup',
     'car_parking',
     'high_footfall',
     'food_business_allowed',
+    'water_storage',
+    'internet',
+    'vaastu_compliant',
+    'security_personnel',
+    'cctv',
+    'dg_backup',
+    'cafeteria',
   ],
   warehouse: [
     'truck_access',
@@ -170,58 +211,209 @@ const KIND_AMENITIES: Record<PropertyKind, readonly string[]> = {
     'cctv',
     'water_connection',
   ],
-  hospitality: [
-    'kitchen',
-    'restaurant',
-    'air_conditioning',
-    'lift',
-    'power_backup',
-    'car_parking',
-    'swimming_pool',
-  ],
-  plot: [
-    'corner_plot',
-    'boundary_wall',
-    'gated_layout',
-    'approved_layout',
-    'electricity',
-    'water_connection',
-    'wide_road',
-  ],
-  agricultural: [
-    'borewell',
-    'well',
-    'fencing',
-    'electricity',
-    'irrigation',
-    'trees_crops',
-    'road_access',
-  ],
-  pg: [
-    'wifi',
-    'laundry',
-    'housekeeping',
-    'power_backup',
-    'cctv',
-    'ro_water',
-    'tv',
-    'fridge',
-    'gym',
+  hospitality: ['kitchen', 'restaurant', 'air_conditioning', 'lift', 'car_parking', 'swimming_pool'],
+  plot: ['corner_plot', 'boundary_wall', 'gated_layout', 'approved_layout', 'wide_road', 'internal_roads', 'security'],
+  agricultural: ['borewell', 'well', 'fencing', 'irrigation', 'trees_crops', 'road_access'],
+  pg: ['wifi', 'cctv', 'ro_water', 'tv', 'fridge', 'gym', 'corner_property'],
+};
+
+const HOME_FEATURES = [
+  'recently_renovated',
+  'vaastu_compliant',
+  'high_ceiling',
+  'false_ceiling',
+  'servant_entry',
+  'central_ac',
+  'corner_property',
+];
+
+/** What the home itself is like, asked apart from what the building offers. A house's own garden is its "Garden". */
+const KIND_FEATURES: Partial<Record<PropertyKind, readonly string[]>> = {
+  home: [...HOME_FEATURES, 'private_garden'],
+  house: HOME_FEATURES,
+};
+
+/** What a shop is close to, which is what walks in through its door. */
+const KIND_NEARBY: Partial<Record<PropertyKind, readonly string[]>> = {
+  shop: [
+    'near_metro',
+    'near_school',
+    'near_hospital',
+    'near_market',
+    'near_railway_station',
+    'near_bus_stop',
+    'near_highway',
+    'near_mall',
   ],
 };
 
-/** The amenities offered for this kind of property, as choices. */
-export function amenityOptions(type: PropertyType | ''): Array<{ value: string; label: string }> {
+/** Kinds asked "Power backup": None, Partial or Full, stored as one of these keys. */
+const POWER_KINDS: readonly PropertyKind[] = ['home', 'house', 'office', 'shop', 'hospitality', 'pg'];
+const POWER_KEYS: Record<'partial' | 'full', string> = { partial: 'power_backup_partial', full: 'power_backup_full' };
+/** Ticked before the level was asked; kept as it is until the poster picks a level. */
+const LEGACY_POWER = 'power_backup';
+
+export type PowerBackup = '' | 'none' | 'partial' | 'full';
+export const POWER_BACKUP_OPTIONS: ReadonlyArray<{ value: Exclude<PowerBackup, ''>; label: string }> = [
+  { value: 'none', label: 'None' },
+  { value: 'partial', label: 'Partial' },
+  { value: 'full', label: 'Full' },
+];
+
+/** The level the amenities say, or '' when they say none (an old plain "Power backup" included). */
+export function powerBackupOf(amenities: readonly string[]): '' | 'partial' | 'full' {
+  if (amenities.includes(POWER_KEYS.full)) return 'full';
+  return amenities.includes(POWER_KEYS.partial) ? 'partial' : '';
+}
+
+/** The amenities with this level in place of any earlier one, the old plain tick included. */
+export function withPowerBackup(amenities: readonly string[], level: PowerBackup): string[] {
+  const rest = amenities.filter((key) => key !== LEGACY_POWER && key !== POWER_KEYS.partial && key !== POWER_KEYS.full);
+  return level === 'partial' || level === 'full' ? [...rest, POWER_KEYS[level]] : rest;
+}
+
+type Option = { value: string; label: string };
+
+/** One fieldset of the step's ticks; every group stores into the same `amenities` list. */
+export interface AmenityGroup {
+  name: 'amenities' | 'features' | 'nearby';
+  legend: string;
+  options: Option[];
+}
+
+const asOptions = (keys: readonly string[]): Option[] => keys.map((value) => ({ value, label: AMENITIES[value]!.label }));
+
+/** The ticks offered for this kind of property, in their fieldsets. */
+export function amenityGroups(type: PropertyType | ''): AmenityGroup[] {
   const kind = propertyKind(type);
-  return kind === null
-    ? []
-    : KIND_AMENITIES[kind].map((value) => ({ value, label: AMENITIES[value]!.label }));
+  if (kind === null) return [];
+  const isLand = kind === 'plot' || kind === 'agricultural';
+  const groups: AmenityGroup[] = [
+    { name: 'amenities', legend: isLand ? 'Features' : 'Amenities', options: asOptions(KIND_AMENITIES[kind]) },
+    { name: 'features', legend: 'Property features', options: asOptions(KIND_FEATURES[kind] ?? []) },
+    { name: 'nearby', legend: 'Nearby', options: asOptions(KIND_NEARBY[kind] ?? []) },
+  ];
+  return groups.filter((group) => group.options.length > 0);
+}
+
+/** Every tick offered for this kind of property, as choices. */
+export function amenityOptions(type: PropertyType | ''): Option[] {
+  return amenityGroups(type).flatMap((group) => group.options);
+}
+
+/**
+ * Old ticks a newer question asks with no faithful answer to carry them into:
+ * never offered, but kept on a saved listing until that question is answered.
+ */
+const LEGACY_KEYS: Partial<Record<PropertyKind, readonly string[]>> = {
+  office: ['pantry', 'private_washroom', 'lift'],
+  shop: ['washroom'],
+  plot: ['electricity', 'water_connection'],
+  agricultural: ['electricity'],
+};
+
+type ReplacingAnswers = Pick<
+  OwnerListingDraft,
+  | 'propertyType'
+  | 'amenities'
+  | 'pantry'
+  | 'privateWashrooms'
+  | 'sharedWashrooms'
+  | 'passengerLifts'
+  | 'serviceLifts'
+  | 'electricityConnection'
+  | 'waterSupply'
+>;
+
+const filled = (...texts: string[]) => texts.some((text) => text.trim() !== '');
+
+/** Whether the question that replaced a legacy tick has an answer. */
+const ANSWERED: Record<string, (draft: ReplacingAnswers) => boolean> = {
+  pantry: (draft) => draft.pantry !== '',
+  private_washroom: (draft) => filled(draft.privateWashrooms),
+  washroom: (draft) => filled(draft.privateWashrooms, draft.sharedWashrooms),
+  lift: (draft) => filled(draft.passengerLifts, draft.serviceLifts),
+  electricity: (draft) => draft.electricityConnection !== '',
+  water_connection: (draft) => draft.waterSupply !== '',
+};
+
+/** Every key this kind may send: its ticks, its power-backup level, an old plain "Power backup" and its legacy ticks. */
+function kindKeys(kind: PropertyKind): readonly string[] {
+  const ticks = [
+    ...KIND_AMENITIES[kind],
+    ...(KIND_FEATURES[kind] ?? []),
+    ...(KIND_NEARBY[kind] ?? []),
+    ...(LEGACY_KEYS[kind] ?? []),
+  ];
+  return POWER_KINDS.includes(kind) ? [...ticks, LEGACY_POWER, POWER_KEYS.partial, POWER_KEYS.full] : ticks;
 }
 
 /** Only the ticks that fit this kind: changing an office back to a flat drops its loading dock. */
 export function amenitiesFor(type: PropertyType | '', picked: readonly string[]): string[] {
   const kind = propertyKind(type);
-  return kind === null ? [] : picked.filter((value) => KIND_AMENITIES[kind].includes(value));
+  if (kind === null) return [];
+  const keys = kindKeys(kind);
+  return picked.filter((value) => keys.includes(value));
+}
+
+/** The ticks to send: amenitiesFor, less a legacy tick whose newer question now has its answer. */
+export function amenitiesToSend(draft: ReplacingAnswers): string[] {
+  const kind = propertyKind(draft.propertyType);
+  const legacy = kind === null ? [] : (LEGACY_KEYS[kind] ?? []);
+  return amenitiesFor(draft.propertyType, draft.amenities).filter(
+    (key) => !(legacy.includes(key) && ANSWERED[key]?.(draft)),
+  );
+}
+
+export type OtherRoom = NonNullable<PublicListing['otherRooms']>[number];
+export type Overlooking = NonNullable<PublicListing['overlooking']>[number];
+
+export const OTHER_ROOM_OPTIONS: ReadonlyArray<{ value: OtherRoom; label: string }> = [
+  { value: 'pooja', label: 'Pooja room' },
+  { value: 'study', label: 'Study room' },
+  { value: 'servant', label: 'Servant room' },
+  { value: 'store', label: 'Store room' },
+];
+export const OVERLOOKING_OPTIONS: ReadonlyArray<{ value: Overlooking; label: string }> = [
+  { value: 'pool', label: 'Pool' },
+  { value: 'park', label: 'Park' },
+  { value: 'club', label: 'Club house' },
+  { value: 'main_road', label: 'Main road' },
+  { value: 'other', label: 'Something else' },
+];
+
+type LegacyAnswers = Pick<OwnerListingDraft, 'amenities' | 'otherRooms' | 'isMainRoadFacing' | 'pgServices'>;
+
+/**
+ * A saved listing's ticks that a newer question now asks, moved into that
+ * question where the tick says exactly what it would answer: a house's servant
+ * room (added to the other rooms), a shop's main-road frontage (when that is
+ * unanswered), a PG's laundry and housekeeping (added to its services as
+ * laundry and room cleaning). The other replaced ticks have no faithful answer
+ * (dry or wet pantry, how many washrooms or lifts, which electricity or water
+ * supply), so LEGACY_KEYS keeps them until the newer question is answered. An
+ * old plain "Power backup" stays as it is.
+ */
+export function legacyAmenityAnswers(draft: OwnerListingDraft): LegacyAnswers {
+  const kind = propertyKind(draft.propertyType);
+  const has = (key: string, on: PropertyKind) => kind === on && draft.amenities.includes(key);
+  const servant = has('servant_room', 'house');
+  const mainRoad = has('main_road_facing', 'shop');
+  const services: OwnerListingDraft['pgServices'] = [
+    ...(has('laundry', 'pg') ? (['laundry'] as const) : []),
+    ...(has('housekeeping', 'pg') ? (['room_cleaning'] as const) : []),
+  ];
+  const moved = new Set([
+    ...(servant ? ['servant_room'] : []),
+    ...(mainRoad ? ['main_road_facing'] : []),
+    ...(kind === 'pg' ? ['laundry', 'housekeeping'] : []),
+  ]);
+  return {
+    amenities: draft.amenities.filter((key) => !moved.has(key)),
+    otherRooms: servant && !draft.otherRooms.includes('servant') ? [...draft.otherRooms, 'servant'] : draft.otherRooms,
+    isMainRoadFacing: mainRoad && draft.isMainRoadFacing === '' ? 'yes' : draft.isMainRoadFacing,
+    pgServices: [...draft.pgServices, ...services.filter((service) => !draft.pgServices.includes(service))],
+  };
 }
 
 export function amenityLabel(key: string): string | undefined {
@@ -242,6 +434,12 @@ export interface AmenityQuestions {
   notice: boolean;
   /** Gate time and overnight guests. */
   pgRules: boolean;
+  /** None, partial or full, in place of a plain "Power backup" tick. */
+  powerBackup: boolean;
+  /** Pooja, study, servant or store room: homes only. */
+  otherRooms: boolean;
+  /** What the home looks out on; not a farmhouse, which looks out on its own land. */
+  overlooking: boolean;
 }
 
 const BUILDING: readonly PropertyKind[] = [
@@ -274,5 +472,8 @@ export function amenityQuestions(
     lockIn: isRent && kind !== null && kind !== 'pg',
     notice: isRent,
     pgRules: is('pg'),
+    powerBackup: kind !== null && POWER_KINDS.includes(kind),
+    otherRooms: is('home', 'house', 'farmhouse'),
+    overlooking: is('home', 'house'),
   };
 }
