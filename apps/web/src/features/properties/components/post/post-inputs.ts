@@ -10,3 +10,17 @@ export const YES_NO = [
   { value: 'yes', label: 'Yes' },
   { value: 'no', label: 'No' },
 ] as const;
+
+/** Furnishing and parking, asked of a home, commercial space and a PG alike. */
+export const FURNISHING_OPTIONS = [
+  { value: 'unfurnished', label: 'Unfurnished' },
+  { value: 'semi_furnished', label: 'Semi-furnished' },
+  { value: 'fully_furnished', label: 'Fully furnished' },
+] as const;
+
+export const PARKING_OPTIONS = [
+  { value: 'none', label: 'None' },
+  { value: 'two_wheeler', label: 'Bike' },
+  { value: 'four_wheeler', label: 'Car' },
+  { value: 'both', label: 'Car and bike' },
+] as const;
