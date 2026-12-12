@@ -66,6 +66,26 @@ export function DetailsStep({ form, onChange, onNext, onBack }: DetailsStepProps
           error={errors.yearsOfExperience}
           onChange={(value) => onChange({ yearsOfExperience: value.replace(/\D/g, '').slice(0, 2) })}
         />
+        <TextField
+          id="agent-rera-number"
+          label="RERA registration number (optional)"
+          hint="As on your RERA agent certificate. Our team checks it on the state register."
+          autoCapitalize="characters"
+          maxLength={60}
+          value={form.reraNumber}
+          error={errors.reraNumber}
+          onChange={(reraNumber) => onChange({ reraNumber })}
+        />
+        <TextField
+          id="agent-rera-state"
+          label="RERA state"
+          hint="The state whose register lists the number."
+          autoComplete="address-level1"
+          maxLength={60}
+          value={form.reraState}
+          error={errors.reraState}
+          onChange={(reraState) => onChange({ reraState })}
+        />
         {isAgency && (
           <TextField
             id="agent-agency"

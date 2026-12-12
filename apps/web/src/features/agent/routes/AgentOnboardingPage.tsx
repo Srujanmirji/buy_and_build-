@@ -8,7 +8,7 @@ import { AgentTypeStep } from '../components/steps/AgentTypeStep';
 import { DetailsStep } from '../components/steps/DetailsStep';
 import { IdentityStep } from '../components/steps/IdentityStep';
 import { ReviewStep } from '../components/steps/ReviewStep';
-import { emptyOnboardingForm, type OnboardingForm } from '../onboarding-form';
+import { emptyOnboardingForm, type OnboardingForm, resumeForm } from '../onboarding-form';
 import { useSession } from '../../../shared/stores/session.store';
 
 /** Past these, there is nothing left to fill in — the status page says what happens next. */
@@ -60,7 +60,7 @@ export function AgentOnboardingPage() {
         if (!isCurrent) return;
         setApplication(found);
         if (found) {
-          setForm((current) => ({ ...current, agentType: found.agentType }));
+          setForm((current) => resumeForm(current, found));
           setFurthest((current) => Math.max(current, 1));
         }
       })

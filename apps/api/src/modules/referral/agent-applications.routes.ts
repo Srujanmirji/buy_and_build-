@@ -129,6 +129,7 @@ export function createAgentApplicationsRouter(
       id: request.params.id,
       isVerified: body.isVerified,
       reraNumber: body.reraNumber,
+      reraState: body.reraState,
       adminUserId: admin.id,
     });
 

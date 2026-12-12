@@ -87,6 +87,17 @@ export async function submitAgentApplication(
   return readStatus(response, 'Could not submit your application.');
 }
 
+/** An approved agent adds or changes their RERA registration; empty number clears it. */
+export async function setMyAgentRera(number: string, state: string): Promise<AgentApplicationStatus> {
+  const response = await fetch(`${APPLICATIONS}/rera`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ number, state }),
+  });
+  return readStatus(response, 'Could not save your RERA number.');
+}
+
 async function readDocument(response: Response, fallback: string): Promise<ApplicationDocument> {
   if (!response.ok) throw await problemFrom(response, fallback);
 

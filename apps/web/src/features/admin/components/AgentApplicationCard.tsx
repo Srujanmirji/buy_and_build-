@@ -1,5 +1,6 @@
 import type { AgentApplicationReview } from '@buybuild/contracts/types';
 import { fetchAgentApplicationDocuments } from '../admin.api';
+import { AgentReraCheckbox } from './AgentReraCheckbox';
 import { ApplicationDocuments, DECIDED, DecisionPanel, type Decision } from './ApplicationReview';
 
 const agentFileUrl = (documentId: string) =>
@@ -51,6 +52,13 @@ export function AgentApplicationCard({ application, onDecide }: AgentApplication
             ? ` · submitted ${new Date(application.submittedAt).toLocaleDateString('en-IN')}`
             : ''}
         </p>
+        <AgentReraCheckbox
+          key={`${application.reraNumber}|${application.reraState}|${application.reraVerifiedAt}`}
+          applicationId={application.id}
+          reraNumber={application.reraNumber ?? null}
+          reraState={application.reraState ?? null}
+          reraVerifiedAt={application.reraVerifiedAt ?? null}
+        />
         <ApplicationDocuments
           applicationId={application.id}
           load={fetchAgentApplicationDocuments}

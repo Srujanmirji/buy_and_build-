@@ -217,6 +217,25 @@ describe('Real Estate Agent Onboarding Journey', () => {
     expect(screen.queryByText(/Aadhaar and PAN scans/i)).not.toBeInTheDocument();
   });
 
+  it('an application sent back for more information comes back with its stored RERA', async () => {
+    signIn();
+    respondWith({
+      '/v1/agent-applications/mine': { referenceNumber: 'BNB-AGENT-2026-100001', status: 'more_info_required', agentType: 'agency_owner', primaryCity: 'Dharwad', submittedAt: '2026-12-01T00:00:00.000Z', reviewerFeedback: 'That RERA number is not yours.', reraNumber: 'PRM/KA/RERA/1251', reraState: 'Karnataka', reraVerifiedAt: null },
+      '/v1/agent-applications/documents': [],
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/agent/onboarding/details']}>
+        <Routes>
+          <Route path="/agent/onboarding/:stepId" element={<AgentOnboardingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByLabelText(/RERA registration number/i)).toHaveValue('PRM/KA/RERA/1251');
+    expect(screen.getByLabelText(/RERA state/i)).toHaveValue('Karnataka');
+  });
+
   it('asks for the Aadhaar number but never a copy of the card', async () => {
     // A card image breaks PRD.md:63 and the Aadhaar Act; the last four digits
     // of the number are all the application keeps.

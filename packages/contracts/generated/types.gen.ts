@@ -1791,6 +1791,10 @@ export type VerifyAgentReraRequest = {
      * The number staff found on the state register. Required to verify.
      */
     reraNumber?: string;
+    /**
+     * The state whose register staff checked. When sent, a registration whose state changed since is refused like a changed number.
+     */
+    reraState?: string;
 };
 
 /**

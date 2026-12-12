@@ -13,6 +13,7 @@ import {
   zDispatchOrderResponse,
   zAgentApplicationReview,
   zApprovedAgent,
+  zAgentRera,
   zSellerApplicationReview,
   zSupportTicket,
   zAdminPremium,
@@ -51,6 +52,7 @@ import type {
   AdminUser,
   AgentApplicationReview,
   ApprovedAgent,
+  AgentRera,
   SellerApplicationReview,
   SupportTicket,
   AdminOverview,
@@ -353,6 +355,30 @@ export async function setAgentDesignation(id: string, grant: boolean, reason: st
   if (!response.ok) throw await problemFrom(response, 'Could not change the designation.');
 
   const parsed = zApprovedAgent.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/**
+ * Marks an agent's RERA number as found on the state register, or takes that
+ * back. Sends the number and state the reviewer was shown, so a registration
+ * the agent changed meanwhile is refused rather than verified unseen.
+ */
+export async function verifyAgentRera(
+  id: string,
+  isVerified: boolean,
+  reraNumber: string,
+  reraState: string | null,
+): Promise<AgentRera> {
+  const response = await fetch(`/v1/agent-applications/admin/${encodeURIComponent(id)}/rera-verified`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ isVerified, reraNumber, reraState: reraState ?? undefined }),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not change the RERA check.');
+
+  const parsed = zAgentRera.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
 }

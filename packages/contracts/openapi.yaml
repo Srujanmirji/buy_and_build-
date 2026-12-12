@@ -9466,6 +9466,12 @@ components:
           type: string
           maxLength: 60
           description: The number staff found on the state register. Required to verify.
+        reraState:
+          type: string
+          maxLength: 60
+          description: >-
+            The state whose register staff checked. When sent, a registration
+            whose state changed since is refused like a changed number.
     AgentReraInput:
       type: object
       required: [number, state]

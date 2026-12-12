@@ -167,7 +167,13 @@ export class AgentApplicationsRepository {
    * only touches the row while it still holds the number they checked. Null
    * when nothing changed: no such application, no number, or another number.
    */
-  async setReraVerified(input: { id: string; isVerified: boolean; checkedNumber: string | null; adminUserId: string }) {
+  async setReraVerified(input: {
+    id: string;
+    isVerified: boolean;
+    checkedNumber: string | null;
+    checkedState: string | null;
+    adminUserId: string;
+  }) {
     const [row] = await this.database
       .update(agentApplications)
       .set(
@@ -181,6 +187,7 @@ export class AgentApplicationsRepository {
           input.checkedNumber === null
             ? isNotNull(agentApplications.reraNumber)
             : eq(agentApplications.reraNumber, input.checkedNumber),
+          input.checkedState === null ? undefined : eq(agentApplications.reraState, input.checkedState),
         ),
       )
       .returning({ referenceNumber: agentApplications.referenceNumber, ...RERA_COLUMNS });
