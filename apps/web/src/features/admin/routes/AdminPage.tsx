@@ -18,6 +18,7 @@ import { ListingSearch } from '../components/ListingSearch';
 import { UsersManager } from '../components/UsersManager';
 import { PayoutsView } from '../components/PayoutsView';
 import { BrandsView } from '../components/BrandsView';
+import { DeliveriesView } from '../components/DeliveriesView';
 import { LedgerView } from '../components/LedgerView';
 import { ReferralAdminView } from '../components/ReferralAdminView';
 import { AbuseQueueView } from '../components/AbuseQueueView';
@@ -34,6 +35,7 @@ type AdminTab =
   | 'users'
   | 'ledger'
   | 'payouts'
+  | 'deliveries'
   | 'brands'
   | 'ads'
   | 'abuse'
@@ -59,6 +61,10 @@ export function AdminPage() {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.set('tab', tabId);
+      // Paging and view belong to the tab being left; Deliveries and Find a
+      // listing both page by `offset`.
+      next.delete('offset');
+      next.delete('view');
       return next;
     });
   };
@@ -108,6 +114,7 @@ export function AdminPage() {
     { id: 'sellers', label: 'Sellers', icon: 'building' },
     { id: 'users', label: 'Users', icon: 'users' },
     { id: 'ledger', label: 'Ledger', icon: 'card' },
+    { id: 'deliveries', label: 'Deliveries', icon: 'truck' },
     { id: 'payouts', label: 'Seller payouts', icon: 'bank' },
     { id: 'referrals', label: 'Referrals', icon: 'rupee' },
     { id: 'abuse', label: 'Abuse Queue', icon: 'alert' },
@@ -218,6 +225,7 @@ export function AdminPage() {
           {currentTab === 'users' && <UsersManager />}
 
           {currentTab === 'ledger' && <LedgerView />}
+          {currentTab === 'deliveries' && <DeliveriesView />}
           {currentTab === 'payouts' && <PayoutsView />}
           {currentTab === 'brands' && <BrandsView />}
           {currentTab === 'ads' && <AdsManagerView />}

@@ -502,6 +502,21 @@ export function createAdminRouter(
     });
   });
 
+  /** Paid orders not yet delivered, or refunded while out (`?view=returns`). */
+  router.get('/deliveries', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+    const { items, hasMore } = await repository.deliveriesForAdmin(readDeliveriesQuery(request.query));
+
+    response.status(200).json({
+      items: items.map((row) => ({
+        ...row,
+        paidAt: row.paidAt?.toISOString() ?? null,
+        dispatchedAt: row.dispatchedAt?.toISOString() ?? null,
+      })),
+      hasMore,
+    });
+  });
+
   router.get('/users', async (request, response) => {
     await identity.requireAdmin(readSessionToken(request));
 
@@ -630,6 +645,30 @@ export function createAdminRouter(
 
 const SEARCH_TEXT_MAX = 100;
 
+/** A whole-number query parameter within bounds, or the fallback when absent. */
+function wholeParam(query: Record<string, unknown>, name: string, fallback: number, min: number, max: number) {
+  const value = query[name];
+  if (value === undefined) return fallback;
+  const parsed = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!(parsed >= min && parsed <= max)) {
+    throw new BadRequestError('INVALID_QUERY', `${name} must be a whole number from ${min} to ${max}`);
+  }
+  return parsed;
+}
+
+/** The Deliveries list's query string: which view, and a page of at most 50. */
+function readDeliveriesQuery(query: Record<string, unknown>) {
+  const view = query.view ?? 'open';
+  if (view !== 'open' && view !== 'returns') {
+    throw new BadRequestError('INVALID_QUERY', 'view must be open or returns');
+  }
+  return {
+    view: view as 'open' | 'returns',
+    limit: wholeParam(query, 'limit', 25, 1, 50),
+    offset: wholeParam(query, 'offset', 0, 0, 10_000),
+  };
+}
+
 /** The listing search's query string, checked; blank filters are no filter. */
 function readListingSearch(query: Record<string, unknown>) {
   const text = (name: string) => {
@@ -640,15 +679,8 @@ function readListingSearch(query: Record<string, unknown>) {
     }
     return value.trim() || undefined;
   };
-  const whole = (name: string, fallback: number, min: number, max: number) => {
-    const value = query[name];
-    if (value === undefined) return fallback;
-    const parsed = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN;
-    if (!(parsed >= min && parsed <= max)) {
-      throw new BadRequestError('INVALID_QUERY', `${name} must be a whole number from ${min} to ${max}`);
-    }
-    return parsed;
-  };
+  const whole = (name: string, fallback: number, min: number, max: number) =>
+    wholeParam(query, name, fallback, min, max);
 
   const statusText = text('status');
   const status = statusText === undefined ? undefined : zAdminListing.shape.status.safeParse(statusText);

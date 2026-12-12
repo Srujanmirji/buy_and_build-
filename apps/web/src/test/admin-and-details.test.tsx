@@ -235,6 +235,37 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     expect(within(screen.getByTestId('agent-applications')).getByRole('button', { name: 'Approve' })).toBeInTheDocument();
   });
 
+  it('?tab=deliveries opens the Deliveries list from the nav', async () => {
+    const admin = await import('../features/admin/admin.api');
+    vi.mocked(admin.fetchAdminDeliveries).mockResolvedValue({ items: [], hasMore: false });
+
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/admin?tab=deliveries'],
+    });
+    render(<RouterProvider router={memoryRouter} />);
+
+    expect(await screen.findByTestId('deliveries')).toBeInTheDocument();
+    expect(await screen.findByText('No paid order is waiting for delivery.')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Deliveries/ }).length).toBeGreaterThan(0);
+  });
+
+  it("another tab's page does not carry into Deliveries", async () => {
+    const admin = await import('../features/admin/admin.api');
+    vi.mocked(admin.fetchAdminDeliveries).mockResolvedValue({ items: [], hasMore: false });
+    vi.mocked(admin.fetchAdminListings).mockResolvedValue({ items: [], hasMore: false });
+
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/admin?tab=listings&offset=50'],
+    });
+    render(<RouterProvider router={memoryRouter} />);
+    await screen.findByTestId('listing-search');
+    fireEvent.click(screen.getAllByRole('button', { name: /Deliveries/ })[0]!);
+
+    expect(await screen.findByText('No paid order is waiting for delivery.')).toBeInTheDocument();
+    expect(admin.fetchAdminDeliveries).toHaveBeenCalledWith({ view: 'open', offset: 0 });
+    expect(memoryRouter.state.location.search).toBe('?tab=deliveries');
+  });
+
   it('says the agent queue is empty rather than inventing a backlog', async () => {
     const admin = await import('../features/admin/admin.api');
     vi.mocked(admin.fetchAgentApplications).mockResolvedValue([]);

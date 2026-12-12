@@ -1,11 +1,11 @@
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { sellers } from '../identity/identity.schema.js';
 import type { Executor } from '../notifications/notifications.repository.js';
 import type { OrderAudience } from '../notifications/order-messages.js';
 import { orderAudience } from '../orders/orders.repository.js';
-import { orders } from '../orders/orders.schema.js';
+import { orders, PAID_AND_MOVING } from '../orders/orders.schema.js';
 
 /** What any driver may see of a job: where, when and how much — not who. */
 const OPEN_JOB_VIEW = {
@@ -33,11 +33,6 @@ const CODE_LOCK_MINUTES = 60;
 
 /** Enough open work to choose from, without handing out the whole country's. */
 const OPEN_JOBS_SHOWN = 100;
-
-const PAID_AND_MOVING = and(
-  eq(orders.paymentStatus, 'paid'),
-  inArray(orders.status, ['confirmed', 'dispatched']),
-);
 
 export class DeliveryRepository {
   constructor(private readonly database: NodePgDatabase) {}

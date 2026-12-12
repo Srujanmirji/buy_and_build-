@@ -285,6 +285,19 @@ test('a refusal that is not a wrong code is not counted as a try', async () => {
   assert.equal((await order()).status, 'delivered');
 });
 
+test('refunded in full while out: whoever holds it is told not to hand it over', async () => {
+  // A full refund cancels the order in the same write, so it is no longer
+  // "dispatched"; the holder must not be sent back to collect goods they have.
+  const { pg, right, order, tryCode, b } = await takenJob();
+  await pg.query(
+    `update orders.orders set payment_status = 'refunded', status = 'cancelled' where order_code = 'BNB-2026-000001'`,
+  );
+
+  await assert.rejects(() => tryCode(right), { statusCode: 409, code: 'ORDER_NOT_PAID' });
+  await assert.rejects(() => tryCode(right, b), { statusCode: 409, code: 'NOT_DISPATCHED' });
+  assert.deepEqual(await order(), { status: 'cancelled', delivery_code_attempts: 0 });
+});
+
 test("one order's lock does not touch another's", async () => {
   const { codeOf, wrong, order, tryCode } = await takenJob();
   for (let i = 0; i < 5; i += 1) await assert.rejects(() => tryCode(wrong));

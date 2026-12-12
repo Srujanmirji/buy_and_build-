@@ -2448,6 +2448,42 @@ export type SellerApplicationReview = {
     submittedAt: string | null;
 };
 
+export type AdminDeliveryPage = {
+    items: Array<AdminDelivery>;
+    /**
+     * Whether a next page exists.
+     */
+    hasMore: boolean;
+};
+
+/**
+ * One order as the office sees it on the Deliveries page. No delivery code and nothing that identifies the customer.
+ */
+export type AdminDelivery = {
+    orderCode: string;
+    status: 'placed' | 'confirmed' | 'dispatched' | 'delivered' | 'cancelled';
+    paidAt: string | null;
+    /**
+     * Where to collect. Null is the platform's own stock.
+     */
+    sellerName: string | null;
+    deliveryPincode: string;
+    deliverySlot: string;
+    /**
+     * The order total, in paise.
+     */
+    totalPaise: number;
+    dispatchedAt: string | null;
+    /**
+     * Who collected it from the seller; null while nobody has.
+     */
+    collectedBy: {
+        id: string;
+        name: string | null;
+        role: 'buyer' | 'agent' | 'admin' | 'driver';
+    } | null;
+};
+
 export type AdminListingPage = {
     items: Array<AdminListing>;
     /**
@@ -9166,6 +9202,46 @@ export type SearchAdminListingsResponses = {
 };
 
 export type SearchAdminListingsResponse = SearchAdminListingsResponses[keyof SearchAdminListingsResponses];
+
+export type ListAdminDeliveriesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        view?: 'open' | 'returns';
+        limit?: number;
+        /**
+         * Rows to skip, for the second page onwards.
+         */
+        offset?: number;
+    };
+    url: '/v1/admin/deliveries';
+};
+
+export type ListAdminDeliveriesErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListAdminDeliveriesError = ListAdminDeliveriesErrors[keyof ListAdminDeliveriesErrors];
+
+export type ListAdminDeliveriesResponses = {
+    /**
+     * One page of orders.
+     */
+    200: AdminDeliveryPage;
+};
+
+export type ListAdminDeliveriesResponse = ListAdminDeliveriesResponses[keyof ListAdminDeliveriesResponses];
 
 export type ListAdminUsersData = {
     body?: never;

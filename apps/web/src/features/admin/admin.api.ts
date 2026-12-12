@@ -8,6 +8,9 @@ import {
   zRefund,
   zAdminUser,
   zAdminListingPage,
+  zAdminDeliveryPage,
+  zDeliverOrderResponse,
+  zDispatchOrderResponse,
   zAgentApplicationReview,
   zApprovedAgent,
   zSellerApplicationReview,
@@ -26,6 +29,7 @@ import {
 } from '@buybuild/contracts/schemas';
 import type {
   AdminListingPage,
+  AdminDeliveryPage,
   Refund,
   RefundRequest,
   ApplicationDocument,
@@ -210,6 +214,52 @@ export async function fetchAdminListings(filters: AdminListingFilters): Promise<
   const parsed = zAdminListingPage.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
+}
+
+/** Paid orders not yet delivered, or (`returns`) refunded while a driver had them. */
+export async function fetchAdminDeliveries(query: {
+  view: 'open' | 'returns';
+  offset: number;
+}): Promise<AdminDeliveryPage> {
+  const params = new URLSearchParams();
+  if (query.view === 'returns') params.set('view', 'returns');
+  if (query.offset > 0) params.set('offset', String(query.offset));
+  const search = params.toString();
+
+  const response = await fetch(`/v1/admin/deliveries${search ? `?${search}` : ''}`, {
+    credentials: 'include',
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not load deliveries.');
+
+  const parsed = zAdminDeliveryPage.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Collected from the seller, by the signed-in admin (the delivery route admits admins). */
+export async function markCollected(orderCode: string): Promise<void> {
+  const response = await fetch(`/v1/delivery/orders/${encodeURIComponent(orderCode)}/dispatch`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not mark this order collected.');
+  if (!zDispatchOrderResponse.safeParse(await response.json()).success) {
+    throw new Error('The server returned an unexpected response.');
+  }
+}
+
+/** Handed over, proven by the code the customer reads off their order. */
+export async function markDelivered(orderCode: string, deliveryCode: string): Promise<void> {
+  const response = await fetch(`/v1/delivery/orders/${encodeURIComponent(orderCode)}/deliver`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deliveryCode }),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not mark this order delivered.');
+  if (!zDeliverOrderResponse.safeParse(await response.json()).success) {
+    throw new Error('The server returned an unexpected response.');
+  }
 }
 
 export async function fetchAdminUsers(filters: {

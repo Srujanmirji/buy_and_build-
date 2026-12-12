@@ -144,6 +144,9 @@ export class DeliveryService {
 
     const order = await this.repository.findForDriver(orderCode);
     if (order === null) throw new NotFoundError('ORDER_NOT_FOUND', 'No such order.');
+    // A full refund cancels a dispatched order in the same write. Whoever holds
+    // the goods is told not to hand them over, not to go and collect them.
+    if (order.status === 'cancelled' && order.driverId === user.id) throw notPaid();
     if (order.status !== 'dispatched') {
       throw new ConflictError(
         'NOT_DISPATCHED',
@@ -158,12 +161,7 @@ export class DeliveryService {
     if (order.driverId !== user.id) {
       throw new ConflictError('NOT_YOURS', 'That order is not assigned to you.');
     }
-    if (order.paymentStatus !== 'paid') {
-      throw new ConflictError(
-        'ORDER_NOT_PAID',
-        'This order’s payment was refunded or is not complete. Do not hand it over — call the office.',
-      );
-    }
+    if (order.paymentStatus !== 'paid') throw notPaid();
 
     const verdict = await this.repository.tryDeliveryCode(orderCode, user.id, given);
     if (verdict === 'locked') {
@@ -213,4 +211,11 @@ export class DeliveryService {
 
     return delivered;
   }
+}
+
+function notPaid() {
+  return new ConflictError(
+    'ORDER_NOT_PAID',
+    'This order’s payment was refunded or is not complete. Do not hand it over — call the office.',
+  );
 }
