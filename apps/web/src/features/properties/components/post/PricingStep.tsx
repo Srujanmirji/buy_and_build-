@@ -15,8 +15,8 @@ import {
 import { asksMembership, depositFor, depositMonthsOf, hasCarParking, hasParking } from '../../post-terms';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 import type { StepProps } from './BasicsStep';
-
-const money = (text: string) => text.replace(/[^\d,.]/g, '');
+import { CommercialLeaseTerms, CommercialTerms } from './CommercialTerms';
+import { moneyText } from './post-inputs';
 
 const DEPOSIT_CHIPS = DEPOSIT_MONTHS.map((months) => ({
   value: String(months),
@@ -54,7 +54,7 @@ export function PricingStep({ draft, errors, update }: StepProps) {
         inputMode="numeric"
         placeholder={isSale ? '45,00,000' : '15,000'}
         value={draft.price}
-        onChange={(text) => update({ price: money(text) })}
+        onChange={(text) => update({ price: moneyText(text) })}
         hint={
           price !== null
             ? `${formatINR(price)} (${formatPropertyPrice(price)})${isSale ? '' : ' a month'}${
@@ -125,7 +125,7 @@ export function PricingStep({ draft, errors, update }: StepProps) {
               prefix="₹"
               inputMode="numeric"
               value={draft.bookingAmount}
-              onChange={(text) => update({ bookingAmount: money(text) })}
+              onChange={(text) => update({ bookingAmount: moneyText(text) })}
               error={errors.bookingAmount}
               optional
             />
@@ -135,7 +135,7 @@ export function PricingStep({ draft, errors, update }: StepProps) {
               prefix="₹"
               inputMode="numeric"
               value={draft.annualDues}
-              onChange={(text) => update({ annualDues: money(text) })}
+              onChange={(text) => update({ annualDues: moneyText(text) })}
               error={errors.annualDues}
               optional
             />
@@ -146,7 +146,7 @@ export function PricingStep({ draft, errors, update }: StepProps) {
             prefix="₹"
             inputMode="numeric"
             value={draft.expectedRental}
-            onChange={(text) => update({ expectedRental: money(text) })}
+            onChange={(text) => update({ expectedRental: moneyText(text) })}
             error={errors.expectedRental}
             optional
           />
@@ -159,7 +159,7 @@ export function PricingStep({ draft, errors, update }: StepProps) {
             prefix="₹"
             inputMode="numeric"
             value={draft.deposit}
-            onChange={(text) => update({ deposit: money(text) })}
+            onChange={(text) => update({ deposit: moneyText(text) })}
             error={errors.deposit}
             optional
           />
@@ -177,6 +177,8 @@ export function PricingStep({ draft, errors, update }: StepProps) {
           ) : null}
         </>
       )}
+
+      <CommercialTerms draft={draft} errors={errors} update={update} />
 
       {ask.maintenance || asksMaintenanceAmount || asksMembershipCharge ? (
         <h2 className="property-post-subhead">Maintenance and charges</h2>
@@ -203,7 +205,7 @@ export function PricingStep({ draft, errors, update }: StepProps) {
             prefix="₹"
             inputMode="numeric"
             value={draft.maintenance}
-            onChange={(text) => update({ maintenance: money(text) })}
+            onChange={(text) => update({ maintenance: moneyText(text) })}
             error={errors.maintenance}
             optional
           />
@@ -225,7 +227,7 @@ export function PricingStep({ draft, errors, update }: StepProps) {
           prefix="₹"
           inputMode="numeric"
           value={draft.membershipCharge}
-          onChange={(text) => update({ membershipCharge: money(text) })}
+          onChange={(text) => update({ membershipCharge: moneyText(text) })}
           error={errors.membershipCharge}
           optional
         />
@@ -234,6 +236,7 @@ export function PricingStep({ draft, errors, update }: StepProps) {
       {isSale ? null : (
         <>
           <h2 className="property-post-subhead">Rental terms</h2>
+          <CommercialLeaseTerms draft={draft} errors={errors} update={update} />
           {draft.category === 'residential' ? (
             <ChoiceGroup
               name="rent-mode"

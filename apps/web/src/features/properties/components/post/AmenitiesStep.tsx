@@ -1,10 +1,15 @@
 import { amenitiesFor, amenityOptions, amenityQuestions, propertyKind } from '../../amenities';
-import { CONFIRMATION, FACING_OPTIONS, TENANT_OPTIONS, type YesNo } from '../../post-property';
+import { CONFIRMATION, FACING_OPTIONS, TENANT_OPTIONS, type OwnerListingDraft, type YesNo } from '../../post-property';
 import type { StepProps } from './BasicsStep';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 import { OwnerVerificationCard } from './OwnerVerificationCard';
+import { digits } from './post-inputs';
 
-const digits = (text: string, max: number) => text.replace(/\D/g, '').slice(0, max);
+const WATER_OPTIONS: ReadonlyArray<{ value: OwnerListingDraft['waterSupply']; label: string }> = [
+  { value: 'corporation', label: 'Corporation' },
+  { value: 'borewell', label: 'Borewell' },
+  { value: 'both', label: 'Both' },
+];
 
 const RULE = (
   yes: string,
@@ -32,6 +37,9 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
   const ask = amenityQuestions(draft.propertyType, draft.purpose);
   const options = amenityOptions(draft.propertyType);
   const kind = propertyKind(draft.propertyType);
+  const isLand = kind === 'plot' || kind === 'agricultural';
+  // A commercial lease runs longer: up to 120 months of lock-in.
+  const lockInDigits = draft.category === 'commercial' ? 3 : 2;
   // Maintenance is asked with the price, on the pricing step.
   const hasRules = ask.homeRules || ask.nonVeg || ask.lockIn || ask.notice || ask.pgRules;
 
@@ -62,11 +70,7 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
         <ChoiceGroup
           name="water"
           legend="Water supply"
-          options={[
-            { value: 'corporation', label: 'Corporation' },
-            { value: 'borewell', label: 'Borewell' },
-            { value: 'both', label: 'Both' },
-          ]}
+          options={isLand ? [...WATER_OPTIONS, { value: 'none', label: 'None' }] : WATER_OPTIONS}
           value={draft.waterSupply}
           onChange={(waterSupply) => update({ waterSupply })}
           optional
@@ -156,8 +160,9 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
                   label="Lock-in period"
                   inputMode="numeric"
                   value={draft.lockInMonths}
-                  onChange={(text) => update({ lockInMonths: digits(text, 2) })}
+                  onChange={(text) => update({ lockInMonths: digits(text, lockInDigits) })}
                   hint="In months. 0 for none."
+                  error={errors.lockInMonths}
                   optional
                 />
               ) : null}

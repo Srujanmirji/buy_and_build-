@@ -1,0 +1,47 @@
+/* The tag picker (TagPicker.tsx); tokens come from post-property.css. */
+/* Tags of the poster's own: a chip that removes itself, beside a field to add one. */
+.property-post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.property-post-tag {
+  min-height: 44px;
+  padding-inline: 16px;
+  border: 1px solid var(--property-orange);
+  border-radius: 999px;
+  background: var(--property-orange-pale);
+  color: var(--property-action);
+  font-size: var(--property-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.property-post-tag:hover {
+  border-color: var(--property-ink);
+}
+.property-post-tag:focus-visible {
+  outline: 2px solid var(--property-action);
+  outline-offset: 3px;
+}
+.property-post-tag-add {
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+}
+.property-post-tag-add > .property-post-field {
+  flex: 1;
+  min-width: 0;
+}
+/* Level with the input, however the label wraps. */
+.property-post-tag-add > button {
+  min-width: 44px;
+  margin-bottom: 2px;
+  padding-inline: 12px;
+}
+.property-post-tag-add > button:disabled {
+  color: var(--property-muted);
+  cursor: not-allowed;
+}

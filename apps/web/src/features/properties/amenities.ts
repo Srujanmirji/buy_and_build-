@@ -265,7 +265,8 @@ export function amenityQuestions(
   return {
     facing: kind !== null && kind !== 'pg',
     age: kind !== null && BUILDING.includes(kind),
-    water: is('home', 'house', 'farmhouse'),
+    // Land is asked too, where "None" is an answer (onboarding PR 4a).
+    water: is('home', 'house', 'farmhouse', 'plot', 'agricultural'),
     gated: is('home', 'house'),
     homeRules: isRent && kind !== null && LIVED_IN.includes(kind),
     nonVeg: isRent && (is('pg') || (kind !== null && LIVED_IN.includes(kind))),

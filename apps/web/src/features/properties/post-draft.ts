@@ -10,6 +10,7 @@ import {
   type PgRoomDraft,
 } from './post-property';
 import { bighaDefault, fromSqft } from './land-units';
+import { branchesFromListing } from './post-branches';
 import type { OpenSides } from './post-options';
 
 /**
@@ -77,6 +78,7 @@ export function fromOwnedListing(owned: OwnedListing): OwnerListingDraft {
   const role = relationship === 'owner' ? 'owner' : relationship === 'developer_rep' ? 'builder' : 'agent';
   const draft: OwnerListingDraft = {
     ...EMPTY_DRAFT,
+    ...branchesFromListing(l),
     serverId: l.id,
     role,
     agentMandate: role === 'agent' ? (relationship as OwnerListingDraft['agentMandate']) : '',

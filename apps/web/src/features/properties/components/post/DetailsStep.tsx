@@ -5,12 +5,14 @@ import { FLOORING_OPTIONS, KITCHEN_OPTIONS, OPEN_SIDES_OPTIONS } from '../../pos
 import { bedroomRows, conditionOptions } from '../../post-terms';
 import { todayInIndia } from '../../../../shared/lib/emi';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
+import { YES_NO, digits } from './post-inputs';
 import type { StepProps } from './BasicsStep';
 import { PgProfile } from './PgProfile';
+import { CommercialProfile } from './CommercialProfile';
+import { PlotProfile } from './PlotProfile';
 import { OWNERSHIP } from '../../listing-facts';
 import { FurnishingItemsPicker } from '../../../../shared/components/FurnishingItemsPicker';
 
-const digits = (text: string, max: number) => text.replace(/\D/g, '').slice(0, max);
 const decimal = (text: string) => text.replace(/[^\d,.]/g, '');
 
 const BEDROOMS = [
@@ -21,11 +23,6 @@ const BEDROOMS = [
   { value: '4', label: '4 BHK' },
   { value: '5', label: '5+ BHK' },
 ];
-
-const YES_NO = [
-  { value: 'yes', label: 'Yes' },
-  { value: 'no', label: 'No' },
-] as const;
 
 /**
  * The questions that depend on what it is. A plot has no bedrooms and no
@@ -171,6 +168,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
           />
         ) : null}
       </div>
+      {isPlot ? <PlotProfile draft={draft} errors={errors} update={update} /> : null}
 
       {isPlot ? null : (
         <>
@@ -312,6 +310,8 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
           <span>Available immediately</span>
         </label>
       </div>
+
+      {draft.category === 'commercial' ? <CommercialProfile draft={draft} errors={errors} update={update} /> : null}
 
       {isPlot ? null : (
         <>

@@ -18,7 +18,19 @@ import type {
   RentOffer,
   Utility,
 } from './post-options';
-import { bighaSqftOf, pricingErrors, pricingFields, profileFields, restoreTerms, roadWidthFt } from './post-terms';
+import { bighaSqftOf, pricingErrors, pricingFields, profileFields, restoreTerms, roadWidthFt, upTo } from './post-terms';
+import {
+  EMPTY_BRANCHES,
+  MAX_LOCK_IN_MONTHS,
+  branchErrors,
+  branchPricingErrors,
+  branchSummary,
+  commercialFields,
+  commercialPricingFields,
+  plotFields,
+  restoreBranches,
+  type BranchDraft,
+} from './post-branches';
 
 // Moved to land-units.ts; still importable from here.
 export { AREA_UNITS, inSqft, type AreaUnit } from './land-units';
@@ -192,7 +204,8 @@ export const FACING_OPTIONS: ReadonlyArray<{ value: Facing; label: string }> = [
 
 
 
-export interface OwnerListingDraft {
+/** The commercial, land and lease answers (PR 4a) live in post-branches.ts. */
+export interface OwnerListingDraft extends BranchDraft {
   /** The server draft this form saves to once signed in; '' before there is one. */
   serverId: string;
   /** Purpose and relationship the server draft was started with: neither can be changed on it. */
@@ -251,7 +264,8 @@ export interface OwnerListingDraft {
   pets: YesNo;
   /** 'none' is a home with no maintenance charge at all. */
   maintenanceIncluded: YesNo | 'none';
-  waterSupply: '' | 'corporation' | 'borewell' | 'both';
+  /** 'none' is offered for land only. */
+  waterSupply: '' | 'corporation' | 'borewell' | 'both' | 'none';
   gatedSecurity: YesNo;
   lockInMonths: string;
   noticeMonths: string;
@@ -314,6 +328,7 @@ export interface OwnerListingDraft {
 }
 
 export const EMPTY_DRAFT: OwnerListingDraft = {
+  ...EMPTY_BRANCHES,
   serverId: '',
   serverKey: '',
   role: '',
@@ -461,7 +476,7 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
     return errors;
   }
 
-  if (step === 'pricing') return pricingErrors(draft);
+  if (step === 'pricing') return { ...pricingErrors(draft), ...branchPricingErrors(draft) };
 
   if (step === 'details') {
     if (isHome(draft) && draft.bedrooms === '') errors.bedrooms = 'Choose how many bedrooms.';
@@ -480,6 +495,7 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
     } else if (isHome(draft) && draft.furnishing === 'semi_furnished' && itemKinds < 1) {
       errors.furnishingItems = 'Pick at least one item that comes with a semi-furnished home.';
     }
+    Object.assign(errors, branchErrors(draft));
   }
 
   if (step === 'photos') {
@@ -489,6 +505,10 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
 
   if (step === 'amenities') {
     if (!draft.isOwner) errors.isOwner = CONFIRMATION[draft.role || 'owner'].error;
+    const asksLockIn = amenityQuestions(draft.propertyType, draft.purpose).lockIn;
+    if (asksLockIn && draft.lockInMonths.trim() !== '' && upTo(draft.lockInMonths, MAX_LOCK_IN_MONTHS) === undefined) {
+      errors.lockInMonths = 'Enter a lock-in of up to 120 months, or leave it empty.';
+    }
   }
 
   return errors;
@@ -539,7 +559,11 @@ function detailsSummary(draft: OwnerListingDraft): string[] {
   const typed = Number(draft.area.replace(/,/g, ''));
   const unit = AREA_UNITS.find((option) => option.value === draft.areaUnit)?.label ?? 'sq ft';
   const area = draft.area.trim() !== '' && typed > 0 ? `${typed.toLocaleString('en-IN')} ${unit}` : '';
-  return [rooms, area, isPlot(draft) ? '' : (FURNISHING_LABELS[draft.furnishing] ?? '')];
+  if (isPlot(draft) || draft.category === 'commercial') {
+    const type = CATEGORIES.flatMap((category) => category.types).find((option) => option.value === draft.propertyType);
+    return [type?.label ?? '', area, branchSummary(draft)];
+  }
+  return [rooms, area, FURNISHING_LABELS[draft.furnishing] ?? ''];
 }
 
 /** "₹65,00,000 · Negotiable", or "₹18,000 a month · Deposit ₹50,000". */
@@ -645,12 +669,15 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     petsAllowed: ask.homeRules ? yesNo(draft.pets) : undefined,
     isMaintenanceIncluded:
       ask.maintenance && draft.maintenanceIncluded !== 'none' ? yesNo(draft.maintenanceIncluded) : undefined,
-    waterSupply: ask.water ? draft.waterSupply || undefined : undefined,
+    waterSupply: ask.water && (draft.waterSupply !== 'none' || isPlot(draft)) ? draft.waterSupply || undefined : undefined,
     hasGatedSecurity: ask.gated ? yesNo(draft.gatedSecurity) : undefined,
-    lockInMonths: ask.lockIn ? countOf(draft.lockInMonths) : undefined,
+    lockInMonths: ask.lockIn ? upTo(draft.lockInMonths, MAX_LOCK_IN_MONTHS) : undefined,
     noticeMonths: ask.notice ? countOf(draft.noticeMonths) : undefined,
     ...profileFields(draft),
     ...pricingFields(draft, relationship),
+    ...commercialFields(draft),
+    ...plotFields(draft),
+    ...commercialPricingFields(draft),
     ...(isPg(draft) ? pgFields(draft) : {}),
   };
 }
@@ -781,7 +808,7 @@ export function loadDraft(): OwnerListingDraft {
     restored.tenants = Array.isArray(saved.tenants)
       ? saved.tenants.filter((value): value is TenantKind => TENANT_OPTIONS.some((option) => option.value === value))
       : [];
-    return { ...restored, ...restoreTerms(saved, restored) };
+    return { ...restored, ...restoreTerms(saved, restored), ...restoreBranches(saved) };
   } catch {
     return EMPTY_DRAFT;
   }

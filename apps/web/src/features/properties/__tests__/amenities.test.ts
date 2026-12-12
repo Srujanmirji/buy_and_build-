@@ -78,11 +78,11 @@ describe('rules by kind of property', () => {
     });
   });
 
-  test('land is asked its facing, not a building age or water supply; nothing is a rule on a sale', () => {
+  test('land is asked its facing and water supply, not a building age; nothing is a rule on a sale', () => {
     expect(amenityQuestions('plot', 'sale')).toMatchObject({
       facing: true,
       age: false,
-      water: false,
+      water: true,
       gated: false,
       notice: false,
     });
