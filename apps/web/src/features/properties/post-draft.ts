@@ -48,6 +48,10 @@ export function toDraftPatch(draft: OwnerListingDraft): UpdateListingRequest {
     Object.entries(toListingRequest(toFields(draft))).filter(([key]) => !FIXED_ON_DRAFT.has(key)),
   ) as UpdateListingRequest;
   if ((patch.title ?? '').length < 3) delete patch.title;
+  // Sent only while the sale is under construction and the field has a number.
+  // Otherwise clear it: a number typed before switching to "Ready to move", or
+  // since rubbed out, must not stay on the server draft and be published.
+  if (draft.purpose === 'sale' && patch.reraNumber === undefined) patch.reraNumber = null;
   for (const key of ['localityPublic', 'city', 'state', 'pincode', 'description'] as const) {
     if (!patch[key]) delete patch[key];
   }
@@ -115,6 +119,7 @@ export function fromOwnedListing(owned: OwnedListing): OwnerListingDraft {
     maintenance: l.maintenancePaise === 0 ? '' : rupees(l.maintenancePaise),
     maintenanceIncluded: l.maintenancePaise === 0 ? 'none' : yesNo(l.isMaintenanceIncluded),
     possession: l.possessionStatus ?? '',
+    reraNumber: l.reraNumber ?? '',
     ownershipType: l.ownershipType ?? '',
     floor: text(l.propertyFloor),
     totalFloors: text(l.totalFloors),

@@ -1,0 +1,2 @@
+ALTER TABLE "estate"."listings" ADD COLUMN "rera_number" text;--> statement-breakpoint
+ALTER TABLE "estate"."listings" ADD CONSTRAINT "listings_rera_number_length_check" CHECK (char_length("estate"."listings"."rera_number") <= 60);

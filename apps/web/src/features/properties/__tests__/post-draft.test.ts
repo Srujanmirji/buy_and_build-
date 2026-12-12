@@ -82,6 +82,18 @@ const SAMPLES: Record<string, OwnerListingDraft> = {
     maintenance: '3000',
     amenities: amenityOptions('apartment').slice(0, 2).map((option) => option.value),
   },
+  'a flat being built, for sale': {
+    ...BASE,
+    role: 'owner',
+    purpose: 'sale',
+    category: 'residential',
+    propertyType: 'apartment',
+    price: '85,00,000',
+    bedrooms: '3',
+    area: '1450',
+    possession: 'under_construction',
+    reraNumber: 'PRM/KA/RERA/1251',
+  },
   'a house to rent, shared, with house rules': {
     ...BASE,
     role: 'agent',
@@ -525,5 +537,14 @@ describe('sends nothing the API refuses for its kind', () => {
     const farm = toListingRequest(toFields(SAMPLES['agricultural land with its land details']!));
     expect(farm).toMatchObject({ electricityConnection: 'solar', sewage: 'none', isPreLeased: false });
     for (const key of ['floorsAllowed', 'constructionTypes', 'expectedRoiBp']) expect(farm).not.toHaveProperty(key, expect.anything());
+  });
+});
+
+describe('the RERA number on a server draft', () => {
+  test('is cleared once the sale is no longer under construction, or the field is rubbed out', () => {
+    const building = SAMPLES['a flat being built, for sale']!;
+    expect(toDraftPatch(building).reraNumber).toBe('PRM/KA/RERA/1251');
+    expect(toDraftPatch({ ...building, possession: 'ready' }).reraNumber).toBeNull();
+    expect(toDraftPatch({ ...building, reraNumber: '  ' }).reraNumber).toBeNull();
   });
 });

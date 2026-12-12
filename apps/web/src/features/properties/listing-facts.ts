@@ -105,6 +105,7 @@ export function listingFacts(listing: PublicListing): ListingFact[] {
     ['Furnishing', listing.furnishing ? FURNISHING[listing.furnishing] : null],
     ['Parking', listing.parking ? (PARKING[listing.parking] ?? humanise(listing.parking)) : null],
     ['Possession', listing.possessionStatus ? POSSESSION[listing.possessionStatus] : null],
+    ['RERA', listing.reraNumber ?? null],
     ['Ownership', listing.ownershipType ? OWNERSHIP[listing.ownershipType] : null],
     ['Water supply', listing.waterSupply ? WATER[listing.waterSupply] : null],
     ['Gated security', listing.hasGatedSecurity == null ? null : listing.hasGatedSecurity ? 'Yes' : 'No'],

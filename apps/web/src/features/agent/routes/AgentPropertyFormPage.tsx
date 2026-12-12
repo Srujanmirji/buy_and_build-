@@ -6,7 +6,7 @@ import { formatINR } from '@buybuild/utils/formatters';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { createDraft, deleteDraft, getDraft, saveDraft } from '../agent-drafts.store';
 import { submitListing } from '../../../shared/api/listings.api';
-import { toSubmitRequest } from '../listing-submission';
+import { needsRera, toSubmitRequest } from '../listing-submission';
 import type { AgentPropertyListing, PropertyTypeOption } from '../types';
 import { PrivacyBadge } from '../components/common/PrivacyBadge';
 import { DocumentUploadCard } from '../components/common/DocumentUploadCard';
@@ -151,6 +151,10 @@ export function AgentPropertyFormPage() {
    */
   const handleSubmitForReview = async () => {
     setError(null);
+    if (needsRera(listing) && !listing.basicDetails.reraNumber?.trim()) {
+      setError('Add the RERA registration number in step 4: every under-construction project for sale must have one.');
+      return;
+    }
     setIsSubmitting(true);
     try {
       const published = await submitListing(toSubmitRequest(listing));
@@ -595,6 +599,35 @@ export function AgentPropertyFormPage() {
                     <option value="ready">Ready to move</option>
                     <option value="under_construction">Under construction</option>
                   </select>
+                </div>
+              )}
+
+              {needsRera(listing) && (
+                <div className="space-y-1.5">
+                  <label htmlFor="spec-rera" className="block text-xs font-bold text-slate-800">
+                    RERA registration number
+                  </label>
+                  <input
+                    id="spec-rera"
+                    type="text"
+                    required
+                    maxLength={60}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    aria-describedby="spec-rera-hint"
+                    value={listing.basicDetails.reraNumber ?? ''}
+                    onChange={(e) =>
+                      handleAutoSave({
+                        ...listing,
+                        basicDetails: { ...listing.basicDetails, reraNumber: e.target.value },
+                      })
+                    }
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+                  />
+                  <p id="spec-rera-hint" className="text-xs text-slate-600">
+                    Required for an under-construction sale. It is on the project&apos;s RERA certificate.
+                  </p>
                 </div>
               )}
             </div>

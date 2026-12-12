@@ -263,6 +263,20 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
             onChange={(possession) => update({ possession })}
             optional
           />
+          {draft.possession === 'under_construction' ? (
+            <TextField
+              id="post-rera"
+              label="RERA registration number"
+              value={draft.reraNumber}
+              onChange={(reraNumber) => update({ reraNumber })}
+              placeholder="PRM/KA/RERA/1251/446/PR/171014/000287"
+              hint="On the project's RERA certificate. Buyers can check it on the state RERA site."
+              error={errors.reraNumber}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+            />
+          ) : null}
           <ChoiceGroup
             name="ownership"
             legend="Ownership"

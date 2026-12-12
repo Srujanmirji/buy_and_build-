@@ -100,6 +100,8 @@ export interface AgentPropertyListing {
     propertyCondition: 'new_launch' | 'under_construction' | 'ready_to_move' | 'resale';
     /** Unset until the agent says — a guess here would be published as fact. */
     constructionStatus?: 'ready' | 'under_construction' | 'upcoming';
+    /** The project's RERA registration number, asked once it isn't ready. */
+    reraNumber?: string;
     possessionStatus: string;
     possessionDate?: string;
   };

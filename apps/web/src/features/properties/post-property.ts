@@ -248,6 +248,7 @@ export interface OwnerListingDraft extends BranchDraft {
   deposit: string;
   maintenance: string;
   possession: '' | 'ready' | 'under_construction';
+  reraNumber: string;
   ownershipType: '' | NonNullable<ListingFields['ownershipType']>;
   carpetArea: string;
   floor: string;
@@ -361,6 +362,7 @@ export const EMPTY_DRAFT: OwnerListingDraft = {
   deposit: '',
   maintenance: '',
   possession: '',
+  reraNumber: '',
   ownershipType: '',
   carpetArea: '',
   floor: '',
@@ -449,6 +451,9 @@ function wholeNumber(text: string): number | undefined {
 }
 
 /** What is still missing on a step, as words the owner can act on. Empty means done. */
+/** The API refuses a longer one. */
+export const RERA_MAX = 60;
+
 export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Record<keyof OwnerListingDraft, string>> {
   const errors: Partial<Record<keyof OwnerListingDraft, string>> = {};
 
@@ -484,6 +489,14 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
       errors.bighaSqft = 'Say how many sq ft a bigha is where the property is.';
     } else if (areaSqft(draft, draft.area) === undefined) {
       errors.area = isPlot(draft) ? 'Enter the plot area in sq ft.' : 'Enter the built-up area in sq ft.';
+    }
+    if (draft.purpose === 'sale' && draft.possession === 'under_construction') {
+      const rera = draft.reraNumber.trim();
+      if (rera === '') {
+        errors.reraNumber = 'Enter the RERA registration number. Every under-construction project for sale must have one.';
+      } else if (rera.length > RERA_MAX) {
+        errors.reraNumber = `A RERA number is at most ${RERA_MAX} characters.`;
+      }
     }
     if (!isPlot(draft) && draft.roadWidth.trim() !== '' && roadWidthFt(draft) === undefined) {
       errors.roadWidth = 'Enter the road width, up to 1,000 ft, or leave it empty.';
@@ -649,6 +662,7 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     furnishing: isPlot(draft) ? undefined : draft.furnishing || undefined,
     parking: isPlot(draft) ? undefined : draft.parking || undefined,
     possession: isRent ? undefined : draft.possession || undefined,
+    reraNumber: draft.reraNumber,
     ownershipType: isRent ? undefined : draft.ownershipType || undefined,
     carpetAreaSqft: isPlot(draft) ? undefined : areaSqft(draft, draft.carpetArea),
     propertyFloor: isPlot(draft) ? undefined : floorNumber(draft.floor),
