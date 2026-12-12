@@ -17,6 +17,7 @@ import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 import type { StepProps } from './BasicsStep';
 import { CommercialLeaseTerms, CommercialTerms } from './CommercialTerms';
 import { moneyText } from './post-inputs';
+import { PgCharges } from './PgCharges';
 
 const DEPOSIT_CHIPS = DEPOSIT_MONTHS.map((months) => ({
   value: String(months),
@@ -24,10 +25,22 @@ const DEPOSIT_CHIPS = DEPOSIT_MONTHS.map((months) => ({
 }));
 
 /**
- * What it costs and the terms that come with it. Owns every money question
- * but a PG's, which prices its rooms on the details step; a PG skips this step.
+ * What it costs and the terms that come with it. A PG prices its rooms on
+ * the details step, so here it is asked only its charges and about brokers.
  */
 export function PricingStep({ draft, errors, update }: StepProps) {
+  if (draft.propertyType === 'pg') {
+    return (
+      <>
+        <PgCharges draft={draft} errors={errors} update={update} />
+        <Brokers draft={draft} errors={errors} update={update} />
+      </>
+    );
+  }
+  return <PriceAndTerms draft={draft} errors={errors} update={update} />;
+}
+
+function PriceAndTerms({ draft, errors, update }: StepProps) {
   const isSale = draft.purpose === 'sale';
   const isPlot = draft.category === 'plot';
   const ask = amenityQuestions(draft.propertyType, draft.purpose);
@@ -36,7 +49,7 @@ export function PricingStep({ draft, errors, update }: StepProps) {
   // The chip that matches the deposit typed, if any: the rupees stay the answer.
   const depositMonths = depositMonthsOf(draft.price, draft.deposit);
   const asksMaintenanceAmount = !isPlot && draft.maintenanceIncluded !== 'yes' && draft.maintenanceIncluded !== 'none';
-  const isAgent = draft.role === 'agent' || draft.role === 'builder';
+  const isAgent = isAgentOrBuilder(draft);
   const asksMembershipCharge = asksMembership(draft);
   const priceIncludesOptions = hasCarParking(draft)
     ? PRICE_INCLUDES_OPTIONS
@@ -282,8 +295,19 @@ export function PricingStep({ draft, errors, update }: StepProps) {
         </>
       )}
 
+      <Brokers draft={draft} errors={errors} update={update} />
+    </>
+  );
+}
+
+const isAgentOrBuilder = (draft: StepProps['draft']) => draft.role === 'agent' || draft.role === 'builder';
+
+/** Brokerage from an agent or builder; an owner can turn brokers away instead. */
+function Brokers({ draft, errors, update }: StepProps) {
+  return (
+    <>
       <h2 className="property-post-subhead">Brokers</h2>
-      {isAgent ? (
+      {isAgentOrBuilder(draft) ? (
         <TextField
           id="post-brokerage"
           label="Brokerage (%)"

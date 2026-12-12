@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_DRAFT, type OwnerListingDraft } from '../post-property';
+import { EMPTY_DRAFT, newPgRoom, type OwnerListingDraft } from '../post-property';
 import { listingStrength, previewListing } from '../post-preview';
 
 const FLAT: OwnerListingDraft = {
@@ -75,5 +75,26 @@ describe('the preview card', () => {
 
   it('uses the title the owner typed over the suggested one', () => {
     expect(previewListing({ ...FLAT, title: 'Sunny flat near the park' }, null).title).toBe('Sunny flat near the park');
+  });
+});
+
+describe('the live preview of a PG', () => {
+  it('shows who it is for and its cheapest bed', () => {
+    const pg: OwnerListingDraft = {
+      ...FLAT,
+      category: 'pg',
+      propertyType: 'pg',
+      price: '',
+      pgFor: 'women',
+      pgRooms: [
+        { ...newPgRoom('1'), rent: '12,000' },
+        { ...newPgRoom('2'), rent: '8,000' },
+      ],
+    };
+
+    const card = previewListing(pg, null);
+
+    expect(card.pgFor).toBe('women');
+    expect(card.monthlyRentPaise).toBe(800_000);
   });
 });

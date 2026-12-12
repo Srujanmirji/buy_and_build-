@@ -229,7 +229,7 @@ describe('posting a property', () => {
     expect(screen.getByText(/Saved to your account as you go/)).toBeInTheDocument();
   });
 
-  test('the details lead to the price and its terms; a PG, priced by the room, goes straight to photos', async () => {
+  test('the details lead to the price and its terms; a PG, priced by the room, is asked its charges there', async () => {
     const user = userEvent.setup();
     signInAsBuyer();
     saveDraft(READY);
@@ -251,9 +251,10 @@ describe('posting a property', () => {
     renderAt('details');
 
     await user.click(await screen.findByRole('button', { name: 'Continue' }));
-    expect(await screen.findByRole('heading', { name: /Photos and a title/ })).toBeInTheDocument();
-    expect(screen.getByText('Step 4 of 5')).toBeInTheDocument();
-    expect(screen.queryByText('Price and terms')).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Price and terms/ })).toBeInTheDocument();
+    expect(screen.getByText('Step 4 of 6')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /Rent includes/ })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Monthly rent/)).not.toBeInTheDocument();
   });
 
   test('a draft started on another device is offered, and opens with its answers', async () => {

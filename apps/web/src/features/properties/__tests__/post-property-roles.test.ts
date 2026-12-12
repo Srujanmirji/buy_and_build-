@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { EMPTY_DRAFT, relationshipOf, stepErrors, stepSummary, toFields, type OwnerListingDraft } from '../post-property';
+import { EMPTY_DRAFT, newPgRoom, relationshipOf, stepErrors, stepSummary, toFields, type OwnerListingDraft } from '../post-property';
 import { toListingRequest } from '../../../shared/lib/listing-request';
 
 /**
@@ -97,4 +97,18 @@ test('a finished step reads back in one line', () => {
     '₹18,000 a month · Deposit ₹50,000',
   );
   expect(stepSummary('amenities', SALE_FLAT)).toBe('');
+});
+
+test('a PG with no name still reads back who it is for and its rooms', () => {
+  const pg: OwnerListingDraft = {
+    ...EMPTY_DRAFT,
+    purpose: 'rent',
+    category: 'pg',
+    propertyType: 'pg',
+    pgFor: 'women',
+    pgRooms: [newPgRoom('1'), newPgRoom('2')],
+  };
+
+  expect(stepSummary('details', pg)).toBe('Women · 2 kinds of room');
+  expect(stepSummary('details', { ...pg, pgName: 'Sri Sai PG', pgRooms: [newPgRoom('2')] })).toBe('Sri Sai PG · Women · 1 kind of room');
 });
