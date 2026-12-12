@@ -187,6 +187,22 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-12 — My listings: listing expiry, Renew and Keep it live (X3).**
+A listing leaves search 60 days after it goes live (X1). The app follows the
+website's rules so the two never disagree.
+- An expired listing shows an Expired pill (warning tone) and a note, "Out of
+  search. Renew to bring it back." Its ⋯ menu offers Renew and Delete. It does
+  not open, because it has no public page.
+- A live listing whose date is 7 days or less away, or already past but not yet
+  taken down, gets Keep it live first in its ⋯ menu (HIG Menus: important items
+  first) and a note, "Leaves search on 18 Dec 2026 unless you keep it live."
+  Delete stays last. Both actions renew for another 60 days.
+- No Expired filter: expired listings show under All.
+- Android ⋯ menu: a bottom sheet listing every action, with Close, back or a tap
+  above it to cancel. The system dialog keeps only three buttons (Android
+  developers, Dialogs), so a fourth action and Cancel were being dropped. iPhone
+  keeps the SwiftUI menu.
+
 **2026-12-11 — Sell hub: a business's true status, and pause, resume, unlist (S4).**
 "Your business" rows now read the owner's status, not `publishedAt`, which
 stays set after our team pauses a business. Labels: Live, Paused by you,

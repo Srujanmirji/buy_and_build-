@@ -1,4 +1,5 @@
 import type { LeadStatus, Listing, ReceivedContactReveal, ReceivedRevealCounts } from '@buybuild/contracts/types';
+import { formatShortDate } from '../../lib/dates.ts';
 
 /**
  * The owner's side of Properties (screens 9–11): which of their listings a
@@ -31,29 +32,62 @@ export function filterListings(listings: readonly Listing[], filter: ListingFilt
   return filter === 'all' ? [...listings] : listings.filter((listing) => listing.status === FILTER_STATUS[filter]);
 }
 
-export type ListingAction = 'pause' | 'resume' | 'mark_unavailable' | 'put_back' | 'delete';
+export type ListingAction = 'renew' | 'keep_live' | 'pause' | 'resume' | 'mark_unavailable' | 'put_back' | 'delete';
+
+/** A live listing gets Keep it live once it is this close to leaving search (the website's week). */
+const NOTICE_MS = 7 * 24 * 60 * 60 * 1000;
+
+type Expiry = Pick<Listing, 'status' | 'expiresAt'>;
+
+/**
+ * Live and leaving search within the week, or already past its date and
+ * waiting for the nightly job to take it down. Either way renewing keeps it.
+ */
+function isDueToLeave(listing: Expiry, now: Date): boolean {
+  if (listing.status !== 'published' || !listing.expiresAt) return false;
+  return new Date(listing.expiresAt).getTime() - now.getTime() <= NOTICE_MS;
+}
 
 /**
  * Only what the API will accept from this state (screen 10): pause and
  * "mark rented" from live, resume from paused, "put back" from rented or
- * sold. Anything else (under review, taken down by our team) can only be
+ * sold, renew from expired, and Keep it live first in a live listing's last
+ * week. Anything else (under review, taken down by our team) can only be
  * deleted. Delete is always last, because it is the one that can't be undone.
  */
-export function listingActions(status: string): ListingAction[] {
-  switch (status) {
+export function listingActions(listing: Expiry, now = new Date()): ListingAction[] {
+  switch (listing.status) {
     case 'published':
-      return ['pause', 'mark_unavailable', 'delete'];
+      return isDueToLeave(listing, now)
+        ? ['keep_live', 'pause', 'mark_unavailable', 'delete']
+        : ['pause', 'mark_unavailable', 'delete'];
     case 'paused':
       return ['resume', 'delete'];
     case 'unavailable':
       return ['put_back', 'delete'];
+    case 'expired':
+      return ['renew', 'delete'];
     default:
       return ['delete'];
   }
 }
 
+/** One line under an expired or soon-to-leave listing, so the ⋯ action isn't the only clue. */
+export function expiryNote(listing: Expiry, now = new Date()): string | null {
+  if (listing.status === 'expired') return 'Out of search. Renew to bring it back.';
+  if (!isDueToLeave(listing, now)) return null;
+  const leavesAt = new Date(listing.expiresAt ?? '');
+  return leavesAt.getTime() > now.getTime()
+    ? `Leaves search on ${formatShortDate(listing.expiresAt)} unless you keep it live.`
+    : 'Leaving search now unless you keep it live.';
+}
+
 export function actionLabel(action: ListingAction, purpose: Listing['purpose']): string {
   switch (action) {
+    case 'renew':
+      return 'Renew';
+    case 'keep_live':
+      return 'Keep it live';
     case 'pause':
       return 'Pause';
     case 'resume':
@@ -67,7 +101,7 @@ export function actionLabel(action: ListingAction, purpose: Listing['purpose']):
   }
 }
 
-/** Live and rented have their own words for an owner; the rest use the shared labels. */
+/** Live, rented and expired have their own words for an owner; the rest use the shared labels. */
 export function ownerStatus(listing: Pick<Listing, 'status' | 'purpose'>): { label: string; tone: 'success' | 'neutral' | 'warning' } | null {
   switch (listing.status) {
     case 'published':
@@ -76,6 +110,8 @@ export function ownerStatus(listing: Pick<Listing, 'status' | 'purpose'>): { lab
       return { label: 'Paused', tone: 'neutral' };
     case 'unavailable':
       return { label: listing.purpose === 'rent' ? 'Rented' : 'Sold', tone: 'neutral' };
+    case 'expired':
+      return { label: 'Expired', tone: 'warning' };
     default:
       return null;
   }
