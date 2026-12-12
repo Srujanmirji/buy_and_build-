@@ -39,9 +39,9 @@ const FLAT: PublicListing = {
   isAvailable: true,
   publishedAt: '2026-10-01T00:00:00.000Z',
   photos: [
-    { id: 'p1', url: '/photos/1.jpg', isCover: true },
-    { id: 'p2', url: '/photos/2.jpg', isCover: false },
-    { id: 'p3', url: '/photos/3.jpg', isCover: false },
+    { id: 'p1', url: '/photos/1.jpg', isCover: true, kind: 'photo' as const, tag: null },
+    { id: 'p2', url: '/photos/2.jpg', isCover: false, kind: 'photo' as const, tag: null },
+    { id: 'p3', url: '/photos/3.jpg', isCover: false, kind: 'photo' as const, tag: null },
   ],
 };
 
@@ -88,14 +88,14 @@ describe('the listing gallery', () => {
   });
 
   it('counts the photos it has no room to show', () => {
-    const photos = Array.from({ length: 8 }, (_, at) => ({ id: `p${at}`, url: `/photos/${at}.jpg`, isCover: at === 0 }));
+    const photos = Array.from({ length: 8 }, (_, at) => ({ id: `p${at}`, url: `/photos/${at}.jpg`, isCover: at === 0, kind: 'photo' as const, tag: null }));
     renderPage({ ...FLAT, photos });
 
     expect(screen.getByText('+3 photos')).toBeInTheDocument();
   });
 
   it('offers no stepping for a single photo', () => {
-    renderPage({ ...FLAT, photos: [{ id: 'p1', url: '/photos/1.jpg', isCover: true }] });
+    renderPage({ ...FLAT, photos: [{ id: 'p1', url: '/photos/1.jpg', isCover: true, kind: 'photo' as const, tag: null }] });
 
     expect(screen.queryByRole('button', { name: 'Next photo', hidden: true })).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Open 2 BHK in Unkal, photo 1 of 1' }).length).toBeGreaterThan(0);

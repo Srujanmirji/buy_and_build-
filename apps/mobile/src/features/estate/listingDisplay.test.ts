@@ -238,8 +238,8 @@ test('house rules say only what the owner said', () => {
 
 test('photos come cover first, and fall back to the cover alone', () => {
   const photos = [
-    { id: 'a', url: '/p/a.jpg', isCover: false },
-    { id: 'b', url: '/p/b.jpg', isCover: true },
+    { id: 'a', url: '/p/a.jpg', isCover: false, kind: 'photo' as const, tag: null },
+    { id: 'b', url: '/p/b.jpg', isCover: true, kind: 'photo' as const, tag: null },
   ];
   assert.deepEqual(photoUrls({ photos }, 'https://api.example'), ['https://api.example/p/b.jpg', 'https://api.example/p/a.jpg']);
   assert.deepEqual(photoUrls({ coverImageUrl: '/p/c.jpg' }, 'https://api.example'), ['https://api.example/p/c.jpg']);

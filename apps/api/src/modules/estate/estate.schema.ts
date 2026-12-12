@@ -105,6 +105,8 @@ export const listings = estateSchema.table(
     status: listingStatus('status').notNull().default('draft'),
     title: text('title').notNull(),
     description: text('description').notNull().default(''),
+    /** A YouTube link, stored as https://www.youtube.com/watch?v=ID. Beside, not instead of, an uploaded video. */
+    videoUrl: text('video_url'),
     projectName: text('project_name'),
     /** The project this unit belongs to, when it has a project page; `projectName` stays for those that do not. */
     projectId: uuid('project_id').references((): AnyPgColumn => projects.id, { onDelete: 'set null' }),
@@ -388,6 +390,7 @@ export const listings = estateSchema.table(
     check('listings_plot_length_ft_check', sql`${table.plotLengthFt} between 1 and 100000`),
     check('listings_plot_breadth_ft_check', sql`${table.plotBreadthFt} between 1 and 100000`),
     check('listings_expected_roi_bp_check', sql`${table.expectedRoiBp} between 0 and 2000`),
+    check('listings_video_url_check', sql`char_length(${table.videoUrl}) <= 200`),
     check('listings_rent_escalation_bp_check', sql`${table.rentEscalationBp} between 0 and 10000`),
     check('listings_current_lease_rent_paise_check', sql`${table.currentLeaseRentPaise} >= 0`),
     check('listings_food_charge_paise_check', sql`${table.foodChargePaise} >= 0`),
@@ -466,6 +469,15 @@ export const listings = estateSchema.table(
   ],
 );
 
+/** ListingPhotoTag in the contract; one list for every kind of property. */
+export const LISTING_PHOTO_TAGS = [
+  'exterior', 'building', 'entrance', 'living_room', 'dining_room', 'bedroom', 'bathroom',
+  'kitchen', 'balcony', 'view', 'parking', 'amenities', 'common_area', 'single_room',
+  'double_sharing_room', 'triple_sharing_room', 'reception', 'workstations', 'cabin',
+  'meeting_room', 'pantry', 'washroom', 'shop_front', 'interior', 'plot', 'road', 'master_plan',
+  'location_map', 'other',
+] as const;
+
 export const listingMedia = estateSchema.table(
   'listing_media',
   {
@@ -484,12 +496,30 @@ export const listingMedia = estateSchema.table(
     contentType: text('content_type'),
     sizeBytes: integer('size_bytes'),
     caption: text('caption'),
+    /** What a photo shows; ListingPhotoTag in the contract. Floor plans and videos have none. */
+    tag: text('tag'),
     isCover: boolean('is_cover').notNull().default(false),
     sortOrder: smallint('sort_order').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /**
+     * Set when an admin took the photo off the public listing. The row stays
+     * so the owner can see what went and why; removal clears is_cover, so the
+     * one-cover index only ever holds a live photo.
+     */
+    removedAt: timestamp('removed_at', { withTimezone: true }),
+    removedReason: text('removed_reason'),
+    removedBy: uuid('removed_by').references(() => users.id, { onDelete: 'set null' }),
   },
   (table) => [
     check('listing_media_kind_check', sql`${table.kind} in ('photo', 'floor_plan', 'video', 'voice_over')`),
+    check(
+      'listing_media_tag_check',
+      sql.raw(`tag in (${LISTING_PHOTO_TAGS.map((tag) => `'${tag}'`).join(', ')})`),
+    ),
+    check(
+      'listing_media_removed_check',
+      sql`(${table.removedAt} is null and ${table.removedReason} is null) or (${table.removedAt} is not null and ${table.removedReason} is not null and char_length(${table.removedReason}) between 3 and 300)`,
+    ),
     index('listing_media_listing_idx').on(table.listingId, table.sortOrder),
     uniqueIndex('listing_media_one_cover_idx')
       .on(table.listingId)

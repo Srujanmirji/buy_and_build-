@@ -40,10 +40,11 @@ const ITEM: ModerationQueueItem = {
   createdAt: '2026-08-17T12:00:00.000Z',
   description: 'East facing. <b>Genuine</b> buyers only.',
   photos: [
-    { id: PHOTO_ID, url: `/v1/listings/photos/${PHOTO_ID}`, isCover: true },
-    { id: 'photo-2', url: '/v1/listings/photos/photo-2', isCover: false },
+    { id: PHOTO_ID, url: `/v1/listings/photos/${PHOTO_ID}`, isCover: true, kind: 'photo' as const, tag: null },
+    { id: 'photo-2', url: '/v1/listings/photos/photo-2', isCover: false, kind: 'photo' as const, tag: null },
   ],
   video: { id: 'video-1', url: '/v1/listings/videos/video-1', contentType: 'video/mp4' as const },
+  videoUrl: null,
   voiceOver: {
     id: 'voice-1',
     url: '/v1/listings/voice-overs/voice-1',

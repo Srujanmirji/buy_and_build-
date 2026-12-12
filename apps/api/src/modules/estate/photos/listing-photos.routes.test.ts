@@ -30,15 +30,15 @@ async function serve({ hasCopies = true } = {}) {
           isSized,
         }
       : method === 'add'
-        ? { id: PHOTO, url: `/v1/listings/photos/${PHOTO}`, isCover: true }
+        ? { id: PHOTO, url: `/v1/listings/photos/${PHOTO}`, isCover: true, kind: 'photo', tag: null }
         : [];
   };
   const photos = {
     add: record('add'),
     file: record('file'),
     list: record('list'),
-    makeCover: record('makeCover'),
     remove: record('remove'),
+    update: record('update'),
   };
   const identity = {
     requireUser: async (token: string | undefined) => {
@@ -173,23 +173,53 @@ test("a signed-in viewer's photo is cached privately", async () => {
   }
 });
 
-test('choosing a cover takes only { isCover: true }', async () => {
+test('a photo change takes { isCover: true } and/or a known tag, and nothing empty', async () => {
   const app = await serve();
   try {
-    const bad = await fetch(app.url(`/${LISTING}/photos/${PHOTO}`), {
-      method: 'PATCH',
-      headers: { ...signedIn, 'content-type': 'application/json' },
-      body: JSON.stringify({ isCover: false }),
-    });
-    const good = await fetch(app.url(`/${LISTING}/photos/${PHOTO}`), {
-      method: 'PATCH',
-      headers: { ...signedIn, 'content-type': 'application/json' },
-      body: JSON.stringify({ isCover: true }),
-    });
+    const patch = (body: unknown) =>
+      fetch(app.url(`/${LISTING}/photos/${PHOTO}`), {
+        method: 'PATCH',
+        headers: { ...signedIn, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
 
-    assert.equal(bad.status, 400);
-    assert.equal(good.status, 200);
-    assert.deepEqual(app.calls.map((call) => call.method), ['makeCover']);
+    assert.equal((await patch({ isCover: false })).status, 400);
+    assert.equal((await patch({})).status, 400);
+    assert.equal((await patch({ tag: 'garden_gnome' })).status, 400);
+    assert.equal((await patch({ isCover: true })).status, 200);
+    assert.equal((await patch({ tag: 'kitchen' })).status, 200);
+    assert.equal((await patch({ tag: null })).status, 200);
+
+    assert.deepEqual(app.calls.map((call) => call.method), ['update', 'update', 'update']);
+    assert.deepEqual(app.calls.map((call) => call.args[3]), [{ isCover: true }, { tag: 'kitchen' }, { tag: null }]);
+  } finally {
+    await app.close();
+  }
+});
+
+test('an upload says its kind and tag in the query; a bad one never reaches the service', async () => {
+  const app = await serve();
+  try {
+    const upload = (query: string) =>
+      fetch(app.url(`/${LISTING}/photos${query}`), {
+        method: 'POST',
+        headers: { ...signedIn, 'content-type': 'image/jpeg' },
+        body: Buffer.from([0xff, 0xd8, 0xff]),
+      });
+
+    assert.equal((await upload('?kind=video')).status, 400);
+    assert.equal((await upload('?tag=garden_gnome')).status, 400);
+    assert.equal((await upload('?kind=floor_plan&tag=kitchen')).status, 400);
+    assert.equal(app.calls.length, 0);
+
+    assert.equal((await upload('')).status, 201);
+    assert.equal((await upload('?tag=bedroom')).status, 201);
+    assert.equal((await upload('?kind=floor_plan')).status, 201);
+    assert.deepEqual(app.calls.map((call) => call.args[4]), [
+      { kind: 'photo', tag: null },
+      { kind: 'photo', tag: 'bedroom' },
+      { kind: 'floor_plan', tag: null },
+    ]);
   } finally {
     await app.close();
   }

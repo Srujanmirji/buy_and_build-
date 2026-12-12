@@ -689,8 +689,18 @@ export type SubmitListingRequest = {
      * How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.
      */
     relationship: 'owner' | 'authorized_agent' | 'exclusive_agent' | 'developer_rep';
+    /**
+     * Refused if it carries a phone number or email; buyers reach the poster through the platform.
+     */
     title: string;
+    /**
+     * Refused if it carries a phone number or email; buyers reach the poster through the platform.
+     */
     description?: string;
+    /**
+     * A YouTube link (youtube.com/watch, youtu.be, youtube.com/shorts; http or https). Stored as https://www.youtube.com/watch?v=ID; anything else is refused.
+     */
+    videoUrl?: string;
     purpose: 'sale' | 'rent';
     propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse';
     localityPublic: string;
@@ -1165,8 +1175,18 @@ export type Listing = {
  * Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.
  */
 export type UpdateListingRequest = {
+    /**
+     * Refused if it carries a phone number or email; buyers reach the poster through the platform.
+     */
     title?: string;
+    /**
+     * Refused if it carries a phone number or email; buyers reach the poster through the platform.
+     */
     description?: string;
+    /**
+     * A YouTube link, as on submit; null removes it.
+     */
+    videoUrl?: string | null;
     propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse';
     localityPublic?: string;
     city?: string;
@@ -1819,9 +1839,13 @@ export type CreateSavedSearchRequest = {
 export type ModerationQueueItem = Listing & {
     description: string;
     /**
-     * Cover first, then in the order they were added.
+     * Live photos, cover first, then in the order they were added; then live floor plans (kind floor_plan). Media an admin removed is left out.
      */
     photos: Array<ListingPhoto>;
+    /**
+     * The poster's YouTube link, normalised to https://www.youtube.com/watch?v=ID.
+     */
+    videoUrl: string | null;
     /**
      * A finished MP4 or WebM; null while uploading or for any other type.
      */
@@ -2084,6 +2108,10 @@ export type PublicListing = {
      * The owner describing the property in their own voice, on the single-listing read only.
      */
     voiceOver?: ListingVoiceOver | null;
+    /**
+     * A YouTube link, as https://www.youtube.com/watch?v=ID. May sit beside an uploaded video.
+     */
+    videoUrl?: string | null;
     salePricePaise?: number | null;
     monthlyRentPaise?: number | null;
     maintenancePaise?: number | null;
@@ -2131,10 +2159,19 @@ export type PublicListing = {
     coverImageUrl?: string | null;
     publishedAt: string | null;
     /**
-     * Every photo, cover first. Present on the single-listing read only; search returns the cover alone, as coverImageUrl.
+     * Every live photo, cover first. Present on the single-listing read only; search returns the cover alone, as coverImageUrl.
      */
     photos?: Array<ListingPhoto>;
+    /**
+     * Every live floor plan, in upload order. Single-listing read only, like photos.
+     */
+    floorPlans?: Array<ListingPhoto>;
 };
+
+/**
+ * What a photo shows. One list for every property type; the form offers the subset that fits. Floor plans carry no tag.
+ */
+export type ListingPhotoTag = 'exterior' | 'building' | 'entrance' | 'living_room' | 'dining_room' | 'bedroom' | 'bathroom' | 'kitchen' | 'balcony' | 'view' | 'parking' | 'amenities' | 'common_area' | 'single_room' | 'double_sharing_room' | 'triple_sharing_room' | 'reception' | 'workstations' | 'cabin' | 'meeting_room' | 'pantry' | 'washroom' | 'shop_front' | 'interior' | 'plot' | 'road' | 'master_plan' | 'location_map' | 'other';
 
 export type ListingPhoto = {
     id: string;
@@ -2142,14 +2179,51 @@ export type ListingPhoto = {
      * Where the image is served from — a path on this API.
      */
     url: string;
+    /**
+     * Always false for a floor plan.
+     */
     isCover: boolean;
+    kind: 'photo' | 'floor_plan';
+    tag: ListingPhotoTag | null;
+};
+
+/**
+ * A photo or floor plan as its poster sees it. Includes media an admin removed, with the reason; the public never sees those.
+ */
+export type OwnListingPhoto = {
+    id: string;
+    /**
+     * Where the image is served from — a path on this API.
+     */
+    url: string;
+    /**
+     * Always false for a floor plan or a removed photo.
+     */
+    isCover: boolean;
+    kind: 'photo' | 'floor_plan';
+    tag: ListingPhotoTag | null;
+    /**
+     * Why an admin removed it; null while it is live.
+     */
+    removedReason: string | null;
 };
 
 export type UpdateListingPhotoRequest = {
     /**
-     * Only `true` — a listing always has a cover while it has photos.
+     * Only `true` — a listing always has a cover while it has photos. A floor plan cannot be the cover.
      */
-    isCover: true;
+    isCover?: true;
+    /**
+     * A tag for a photo; null clears it. Floor plans take no tag.
+     */
+    tag?: ListingPhotoTag | null;
+};
+
+export type RemoveListingPhotoRequest = {
+    /**
+     * Shown to the poster, so it must be customer-safe.
+     */
+    reason: string;
 };
 
 export type ReportListingRequest = {
@@ -5682,6 +5756,50 @@ export type TakeDownListingResponses = {
 
 export type TakeDownListingResponse = TakeDownListingResponses[keyof TakeDownListingResponses];
 
+export type RemoveListingPhotoByAdminData = {
+    body: RemoveListingPhotoRequest;
+    path: {
+        listingId: string;
+        photoId: string;
+    };
+    query?: never;
+    url: '/v1/listings/admin/{listingId}/photos/{photoId}/remove';
+};
+
+export type RemoveListingPhotoByAdminErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * Already removed.
+     */
+    409: Problem;
+};
+
+export type RemoveListingPhotoByAdminError = RemoveListingPhotoByAdminErrors[keyof RemoveListingPhotoByAdminErrors];
+
+export type RemoveListingPhotoByAdminResponses = {
+    /**
+     * Removed.
+     */
+    204: void;
+};
+
+export type RemoveListingPhotoByAdminResponse = RemoveListingPhotoByAdminResponses[keyof RemoveListingPhotoByAdminResponses];
+
 export type ModerateListingData = {
     body: ModerateListingRequest;
     path: {
@@ -5982,9 +6100,9 @@ export type ListListingPhotosError = ListListingPhotosErrors[keyof ListListingPh
 
 export type ListListingPhotosResponses = {
     /**
-     * The photos.
+     * The photos and floor plans.
      */
-    200: Array<ListingPhoto>;
+    200: Array<OwnListingPhoto>;
 };
 
 export type ListListingPhotosResponse = ListListingPhotosResponses[keyof ListListingPhotosResponses];
@@ -5994,7 +6112,13 @@ export type AddListingPhotoData = {
     path: {
         listingId: string;
     };
-    query?: never;
+    query?: {
+        kind?: 'photo' | 'floor_plan';
+        /**
+         * What the photo shows. Not allowed with kind=floor_plan.
+         */
+        tag?: ListingPhotoTag;
+    };
     url: '/v1/listings/{listingId}/photos';
 };
 
@@ -6012,7 +6136,7 @@ export type AddListingPhotoErrors = {
      */
     404: Problem;
     /**
-     * The listing already has 20 photos, or can no longer be edited
+     * The listing already has 30 photos (or 10 floor plans), or can no longer be edited
      */
     409: Problem;
 };
@@ -6326,15 +6450,19 @@ export type UpdateListingPhotoErrors = {
      * The requested resource does not exist for this user.
      */
     404: Problem;
+    /**
+     * An admin removed this photo; it can only be deleted.
+     */
+    409: Problem;
 };
 
 export type UpdateListingPhotoError = UpdateListingPhotoErrors[keyof UpdateListingPhotoErrors];
 
 export type UpdateListingPhotoResponses = {
     /**
-     * The listing's photos after the change, cover first.
+     * The listing's photos and floor plans after the change, as the list returns them.
      */
-    200: Array<ListingPhoto>;
+    200: Array<OwnListingPhoto>;
 };
 
 export type UpdateListingPhotoResponse = UpdateListingPhotoResponses[keyof UpdateListingPhotoResponses];

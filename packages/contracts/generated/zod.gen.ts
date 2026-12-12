@@ -1166,8 +1166,15 @@ export const zSubmitListingRequest = z.object({
     ]).register(z.globalRegistry, {
         description: 'How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.'
     }),
-    title: z.string().min(3).max(200),
-    description: z.string().max(5000).optional(),
+    title: z.string().min(3).max(200).register(z.globalRegistry, {
+        description: 'Refused if it carries a phone number or email; buyers reach the poster through the platform.'
+    }),
+    description: z.string().max(5000).register(z.globalRegistry, {
+        description: 'Refused if it carries a phone number or email; buyers reach the poster through the platform.'
+    }).optional(),
+    videoUrl: z.string().max(2000).register(z.globalRegistry, {
+        description: 'A YouTube link (youtube.com/watch, youtu.be, youtube.com/shorts; http or https). Stored as https://www.youtube.com/watch?v=ID; anything else is refused.'
+    }).optional(),
     purpose: z.enum(['sale', 'rent']),
     propertyType: z.enum([
         'apartment',
@@ -1720,8 +1727,13 @@ export const zSubmitListingRequest = z.object({
  * Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.
  */
 export const zUpdateListingRequest = z.object({
-    title: z.string().min(3).max(200).optional(),
-    description: z.string().max(5000).optional(),
+    title: z.string().min(3).max(200).register(z.globalRegistry, {
+        description: 'Refused if it carries a phone number or email; buyers reach the poster through the platform.'
+    }).optional(),
+    description: z.string().max(5000).register(z.globalRegistry, {
+        description: 'Refused if it carries a phone number or email; buyers reach the poster through the platform.'
+    }).optional(),
+    videoUrl: z.string().max(2000).nullish(),
     propertyType: z.enum([
         'apartment',
         'villa',
@@ -2271,12 +2283,53 @@ export const zVideoUpload = z.object({
     })
 });
 
+/**
+ * What a photo shows. One list for every property type; the form offers the subset that fits. Floor plans carry no tag.
+ */
+export const zListingPhotoTag = z.enum([
+    'exterior',
+    'building',
+    'entrance',
+    'living_room',
+    'dining_room',
+    'bedroom',
+    'bathroom',
+    'kitchen',
+    'balcony',
+    'view',
+    'parking',
+    'amenities',
+    'common_area',
+    'single_room',
+    'double_sharing_room',
+    'triple_sharing_room',
+    'reception',
+    'workstations',
+    'cabin',
+    'meeting_room',
+    'pantry',
+    'washroom',
+    'shop_front',
+    'interior',
+    'plot',
+    'road',
+    'master_plan',
+    'location_map',
+    'other'
+]).register(z.globalRegistry, {
+    description: 'What a photo shows. One list for every property type; the form offers the subset that fits. Floor plans carry no tag.'
+});
+
 export const zListingPhoto = z.object({
     id: z.uuid(),
     url: z.string().register(z.globalRegistry, {
         description: 'Where the image is served from — a path on this API.'
     }),
-    isCover: z.boolean()
+    isCover: z.boolean().register(z.globalRegistry, {
+        description: 'Always false for a floor plan.'
+    }),
+    kind: z.enum(['photo', 'floor_plan']),
+    tag: zListingPhotoTag.nullable()
 });
 
 /**
@@ -2285,8 +2338,9 @@ export const zListingPhoto = z.object({
 export const zModerationQueueItem = zListing.and(z.object({
     description: z.string(),
     photos: z.array(zListingPhoto).register(z.globalRegistry, {
-        description: 'Cover first, then in the order they were added.'
+        description: 'Live photos, cover first, then in the order they were added; then live floor plans (kind floor_plan). Media an admin removed is left out.'
     }),
+    videoUrl: z.string().nullable(),
     video: zListingVideo.nullable(),
     voiceOver: zListingVoiceOver.nullable(),
     hasContactDetails: z.boolean().register(z.globalRegistry, {
@@ -2643,6 +2697,7 @@ export const zPublicListing = z.object({
     furnishingItems: zFurnishingItems.optional(),
     video: zListingVideo.nullish(),
     voiceOver: zListingVoiceOver.nullish(),
+    videoUrl: z.string().nullish(),
     salePricePaise: z.int().nullish(),
     monthlyRentPaise: z.int().nullish(),
     maintenancePaise: z.int().nullish(),
@@ -2691,7 +2746,10 @@ export const zPublicListing = z.object({
     coverImageUrl: z.string().nullish(),
     publishedAt: z.iso.datetime().nullable(),
     photos: z.array(zListingPhoto).register(z.globalRegistry, {
-        description: 'Every photo, cover first. Present on the single-listing read only; search returns the cover alone, as coverImageUrl.'
+        description: 'Every live photo, cover first. Present on the single-listing read only; search returns the cover alone, as coverImageUrl.'
+    }).optional(),
+    floorPlans: z.array(zListingPhoto).register(z.globalRegistry, {
+        description: 'Every live floor plan, in upload order. Single-listing read only, like photos.'
     }).optional()
 }).register(z.globalRegistry, {
     description: 'A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.'
@@ -2741,9 +2799,34 @@ export const zPlaceSummary = z.object({
     description: 'A city or a locality, worked out from its live listings and nothing else. Every number is computed; none is written by hand.'
 });
 
+/**
+ * A photo or floor plan as its poster sees it. Includes media an admin removed, with the reason; the public never sees those.
+ */
+export const zOwnListingPhoto = z.object({
+    id: z.uuid(),
+    url: z.string().register(z.globalRegistry, {
+        description: 'Where the image is served from — a path on this API.'
+    }),
+    isCover: z.boolean().register(z.globalRegistry, {
+        description: 'Always false for a floor plan or a removed photo.'
+    }),
+    kind: z.enum(['photo', 'floor_plan']),
+    tag: zListingPhotoTag.nullable(),
+    removedReason: z.string().nullable()
+}).register(z.globalRegistry, {
+    description: 'A photo or floor plan as its poster sees it. Includes media an admin removed, with the reason; the public never sees those.'
+});
+
 export const zUpdateListingPhotoRequest = z.object({
     isCover: z.literal(true).register(z.globalRegistry, {
-        description: 'Only `true` — a listing always has a cover while it has photos.'
+        description: 'Only `true` — a listing always has a cover while it has photos. A floor plan cannot be the cover.'
+    }).optional(),
+    tag: zListingPhotoTag.nullish()
+});
+
+export const zRemoveListingPhotoRequest = z.object({
+    reason: z.string().min(3).max(300).register(z.globalRegistry, {
+        description: 'Shown to the poster, so it must be customer-safe.'
     })
 });
 
@@ -5288,6 +5371,20 @@ export const zTakeDownListingPath = z.object({
  */
 export const zTakeDownListingResponse = zListing;
 
+export const zRemoveListingPhotoByAdminBody = zRemoveListingPhotoRequest;
+
+export const zRemoveListingPhotoByAdminPath = z.object({
+    listingId: z.uuid(),
+    photoId: z.uuid()
+});
+
+/**
+ * Removed.
+ */
+export const zRemoveListingPhotoByAdminResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed.'
+});
+
 export const zModerateListingBody = zModerateListingRequest;
 
 export const zModerateListingPath = z.object({
@@ -5430,16 +5527,21 @@ export const zListListingPhotosPath = z.object({
 });
 
 /**
- * The photos.
+ * The photos and floor plans.
  */
-export const zListListingPhotosResponse = z.array(zListingPhoto).register(z.globalRegistry, {
-    description: 'The photos.'
+export const zListListingPhotosResponse = z.array(zOwnListingPhoto).register(z.globalRegistry, {
+    description: 'The photos and floor plans.'
 });
 
 export const zAddListingPhotoBody = z.string();
 
 export const zAddListingPhotoPath = z.object({
     listingId: z.uuid()
+});
+
+export const zAddListingPhotoQuery = z.object({
+    kind: z.enum(['photo', 'floor_plan']).optional().default('photo'),
+    tag: zListingPhotoTag.optional()
 });
 
 /**
@@ -5604,10 +5706,10 @@ export const zUpdateListingPhotoPath = z.object({
 });
 
 /**
- * The listing's photos after the change, cover first.
+ * The listing's photos and floor plans after the change, as the list returns them.
  */
-export const zUpdateListingPhotoResponse = z.array(zListingPhoto).register(z.globalRegistry, {
-    description: 'The listing\'s photos after the change, cover first.'
+export const zUpdateListingPhotoResponse = z.array(zOwnListingPhoto).register(z.globalRegistry, {
+    description: 'The listing\'s photos and floor plans after the change, as the list returns them.'
 });
 
 export const zGetListingPhotoFilePath = z.object({

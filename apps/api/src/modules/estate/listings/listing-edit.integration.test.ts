@@ -248,3 +248,77 @@ test('the owner can add or correct how the title is held on a sale', async () =>
   await estate.update(listing.id, poster, { ownershipType: 'cooperative_society' });
   assert.equal((await estate.findPublic(listing.listingCode)).ownershipType, 'cooperative_society');
 });
+
+test('a phone number or email in the text is refused on submit, edit and draft, and nothing is saved', async () => {
+  const { pg, poster, estate, listing } = await setup();
+  const refusal = {
+    code: 'DESCRIPTION_HAS_CONTACT_DETAILS',
+    message: 'Remove phone numbers, emails and links from the description; buyers reach you through Buy N Build.',
+  };
+
+  await assert.rejects(estate.update(listing.id, poster, { description: 'Call 98450 12345' }), refusal);
+  await assert.rejects(estate.update(listing.id, poster, { title: 'Mail me at a@b.co' }), {
+    code: 'TITLE_HAS_CONTACT_DETAILS',
+  });
+  assert.equal((await estate.findPublic(listing.listingCode)).description, '');
+
+  const draft = await estate.startDraft(
+    { purpose: 'rent', propertyType: 'apartment', relationship: 'owner' },
+    poster,
+  );
+  await assert.rejects(estate.update(draft.id, poster, { description: 'WhatsApp +91 98450 12345' }), refusal);
+
+  // Text saved before the rule (written here straight to the table) is caught on publish.
+  await pg.query(
+    `update estate.listings set title = '2 BHK', locality_public = 'Vidyanagar', city = 'Hubballi',
+       state = 'Karnataka', description = 'Call 98450 12345' where id = $1`,
+    [draft.id],
+  );
+  await assert.rejects(estate.publish(draft.id, poster), refusal);
+
+  const before = (await pg.query('select count(*)::int as n from estate.listings')).rows[0];
+  await assert.rejects(
+    estate.submit(
+      {
+        title: '2 BHK',
+        description: 'owner@example.com',
+        purpose: 'sale',
+        propertyType: 'apartment',
+        localityPublic: 'Vidyanagar',
+        city: 'Hubballi',
+        state: 'Karnataka',
+        relationship: 'owner',
+      },
+      poster,
+    ),
+    refusal,
+  );
+  assert.deepEqual((await pg.query('select count(*)::int as n from estate.listings')).rows[0], before);
+
+  // A listing code, a price and a pincode are fine.
+  await estate.update(listing.id, poster, {
+    description: 'See PROP-2026-000001 too. Asking ₹65,00,000, pincode 580029.',
+  });
+});
+
+test('a YouTube link is stored in one form, shown publicly and to moderators, and null clears it', async () => {
+  const { poster, estate, listing } = await setup();
+
+  await estate.update(listing.id, poster, { videoUrl: 'http://youtu.be/dQw4w9WgXcQ' });
+  assert.equal(
+    (await estate.findPublic(listing.listingCode)).videoUrl,
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+  );
+  assert.equal(
+    (await estate.moderationQueue()).find((item) => item.id === listing.id)?.videoUrl,
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+  );
+
+  await assert.rejects(estate.update(listing.id, poster, { videoUrl: 'https://vimeo.com/1' }), {
+    code: 'VIDEO_URL_INVALID',
+    message: 'Paste a YouTube link.',
+  });
+
+  await estate.update(listing.id, poster, { videoUrl: null });
+  assert.equal((await estate.findPublic(listing.listingCode)).videoUrl, null);
+});

@@ -96,6 +96,8 @@ async function setup() {
         sizeBytes: 1000,
         storageKey: `listing-photos/${id}.jpg`,
         url: `/v1/listings/photos/${id}`,
+        kind: 'photo',
+        tag: null,
       },
       20,
     );
@@ -115,7 +117,7 @@ async function setup() {
     return { id: upload.id, url };
   };
 
-  return { estate, repository, submit, addPhoto, addVideo };
+  return { estate, repository, poster, submit, addPhoto, addVideo };
 }
 
 test('the queue shows the description, the photos cover first, the video and the voice-over', async () => {
@@ -149,9 +151,24 @@ test('the queue shows the description, the photos cover first, the video and the
 });
 
 test('a phone number in the description or title is flagged, a platform code is not', async () => {
-  const { estate, submit } = await setup();
-  await submit('3 BHK on Gokul Road', 'Genuine buyers call 98450 12345.');
-  await submit('Call 98450 12345 for this plot', 'Corner plot.');
+  const { estate, repository, poster, submit } = await setup();
+  // Submit now refuses these; listings from before that rule are written directly.
+  const legacy = (title: string, description: string) =>
+    repository.create({
+      title,
+      description,
+      purpose: 'sale',
+      propertyType: 'apartment',
+      localityPublic: 'Vidyanagar',
+      city: 'Hubballi',
+      state: 'Karnataka',
+      relationship: 'owner',
+      salePricePaise: 4_500_000_000,
+      status: 'published',
+      postedByUserId: poster,
+    });
+  await legacy('3 BHK on Gokul Road', 'Genuine buyers call 98450 12345.');
+  await legacy('Call 98450 12345 for this plot', 'Corner plot.');
   await submit('2 BHK in Vidyanagar', 'Shop No 12. Same building as PROP-2026-000001.');
 
   const flags = Object.fromEntries(
@@ -170,7 +187,7 @@ test('an unfinished or unplayable video or voice-over is left out', async () => 
   const uploading = await submit('2 BHK in Vidyanagar', 'Still uploading.');
   await addVideo(uploading.id, 'video/mp4', false);
   await addVideo(uploading.id, 'audio/mp4', false, 'voice_over');
-  const quicktime = await submit('3 BHK on Gokul Road', 'Recorded on a phone.');
+  const quicktime = await submit('3 BHK on Gokul Road', 'Recorded in portrait.');
   await addVideo(quicktime.id, 'video/quicktime', true);
 
   const queue = await estate.moderationQueue();

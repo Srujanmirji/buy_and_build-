@@ -116,6 +116,23 @@ export function listingTakenDown(listing: {
   };
 }
 
+/** An admin took one photo off a live listing; the rest of the listing stays up. */
+export function listingPhotoRemoved(listing: {
+  postedByUserId: string;
+  listingCode: string;
+  kind: 'photo' | 'floor_plan';
+  reason: string;
+}): NotificationInput {
+  const what = listing.kind === 'floor_plan' ? 'floor plan' : 'photo';
+  return {
+    userId: listing.postedByUserId,
+    kind: 'listing_photo_removed',
+    title: `A ${what} was removed`,
+    body: `We removed a ${what} from ${listing.listingCode}: "${listing.reason}"`,
+    link: '/sell/listed',
+  };
+}
+
 /**
  * Enough buyers reported a listing that it is hidden until someone checks it.
  *

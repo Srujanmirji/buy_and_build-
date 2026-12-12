@@ -40,6 +40,7 @@ const LISTING = {
   description: '',
   photos: [],
   video: null,
+  videoUrl: null,
   voiceOver: null,
   hasContactDetails: false,
 };
