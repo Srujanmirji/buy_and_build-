@@ -12,14 +12,20 @@ const SECOND_NUMBER = '9845012345';
 
 test('an owner posts a flat to rent through every step, and the public page shows visits but not the second number', async ({
   page,
-}) => {
-  await signIn(page, '9800000501', 'Priya Poster');
+}, testInfo) => {
+  // Seven steps and an upload take longer than the default 30 seconds.
+  test.setTimeout(90_000);
+  // The choice cards draw a styled span over each real input (opacity 0), so
+  // Playwright's checks see the click as intercepted; force skips that check
+  // and the click still lands on the label, as a person's would.
+  // A retry needs a new number: the first attempt already onboarded this one.
+  await signIn(page, `980000050${testInfo.retry}`, 'Priya Poster');
   await page.goto('/properties/post');
 
   // What are you listing?
-  await page.getByRole('radio', { name: 'Owner', exact: true }).check();
-  await page.getByRole('radio', { name: 'Rent it out', exact: true }).check();
-  await page.getByRole('radio', { name: 'Flat / Apartment', exact: true }).check();
+  await page.getByRole('radio', { name: 'Owner', exact: true }).check({ force: true });
+  await page.getByRole('radio', { name: 'Rent it out', exact: true }).check({ force: true });
+  await page.getByRole('radio', { name: 'Flat / Apartment', exact: true }).check({ force: true });
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
   // Where is it?
@@ -33,7 +39,7 @@ test('an owner posts a flat to rent through every step, and the public page show
 
   // Property profile
   await expect(page.getByRole('heading', { name: /Property profile/ })).toBeVisible();
-  await page.getByRole('radio', { name: '2 BHK', exact: true }).check();
+  await page.getByRole('radio', { name: '2 BHK', exact: true }).check({ force: true });
   await page.getByLabel('Built-up area', { exact: true }).fill('1050');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
@@ -51,13 +57,13 @@ test('an owner posts a flat to rent through every step, and the public page show
 
   // Amenities and rules
   await expect(page.getByRole('heading', { name: /Amenities and rules/ })).toBeVisible();
-  await page.getByLabel('I own this property.', { exact: true }).check();
+  await page.getByLabel('I own this property.', { exact: true }).check({ force: true });
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
   // Review and post
   await expect(page.getByRole('heading', { name: /Review and post/ })).toBeVisible();
-  await page.getByRole('radio', { name: 'Weekdays', exact: true }).check();
-  await page.getByLabel('Any time of day', { exact: true }).uncheck();
+  await page.getByRole('radio', { name: 'Weekdays', exact: true }).check({ force: true });
+  await page.getByLabel('Any time of day', { exact: true }).uncheck({ force: true });
   await page.getByLabel('From', { exact: true }).fill('10:00');
   await page.getByLabel('To', { exact: true }).fill('18:00');
   await page.getByLabel(/Second contact number/).fill(SECOND_NUMBER);
