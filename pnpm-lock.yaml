@@ -298,6 +298,10 @@ importers:
         version: 5.9.3
 
   packages/utils:
+    dependencies:
+      '@buybuild/contracts':
+        specifier: workspace:*
+        version: link:../contracts
     devDependencies:
       '@buybuild/config':
         specifier: workspace:*

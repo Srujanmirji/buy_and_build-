@@ -1,5 +1,5 @@
 import type { OwnedListing, StartListingDraftRequest, UpdateListingRequest } from '@buybuild/contracts/types';
-import { toListingRequest } from '../../shared/lib/listing-request';
+import { toListingRequest } from './listing-request.ts';
 import {
   CATEGORIES,
   EMPTY_DRAFT,
@@ -8,14 +8,14 @@ import {
   toFields,
   type OwnerListingDraft,
   type PgRoomDraft,
-} from './post-property';
-import { OTHER_ROOM_OPTIONS, OVERLOOKING_OPTIONS, legacyAmenityAnswers } from './amenities';
-import { bighaDefault, fromSqft } from './land-units';
-import { branchesFromListing } from './post-branches';
-import { ROOM_FACILITY_OPTIONS, livingFromListing } from './post-living';
-import { someOf } from './post-options';
-import { clearedReview, reviewFromListing } from './post-review';
-import type { OpenSides } from './post-options';
+} from './post-property.ts';
+import { OTHER_ROOM_OPTIONS, OVERLOOKING_OPTIONS, legacyAmenityAnswers } from './amenities.ts';
+import { bighaDefault, fromSqft } from './land-units.ts';
+import { branchesFromListing } from './post-branches.ts';
+import { ROOM_FACILITY_OPTIONS, livingFromListing } from './post-living.ts';
+import { someOf } from './post-options.ts';
+import { clearedReview, reviewFromListing } from './post-review.ts';
+import type { OpenSides } from './post-options.ts';
 
 /**
  * The post form's server draft (onboarding PR 2b): what starts it, what each

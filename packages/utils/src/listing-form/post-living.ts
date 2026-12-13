@@ -1,10 +1,10 @@
 import type { PublicListing, SubmitListingRequest } from '@buybuild/contracts/types';
 import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
-import { listed, type ListingFields } from '../../shared/lib/listing-request';
-import { amenityQuestions } from './amenities';
-import { oneOf, someOf } from './post-options';
-import { MONEY_ERROR, money, upTo } from './post-terms';
-import type { OwnerListingDraft, PgRoomDraft } from './post-property';
+import { listed, type ListingFields } from './listing-request.ts';
+import { amenityQuestions } from './amenities.ts';
+import { oneOf, someOf } from './post-options.ts';
+import { MONEY_ERROR, money, upTo } from './post-terms.ts';
+import type { OwnerListingDraft, PgRoomDraft } from './post-property.ts';
 
 /**
  * A PG's and a flatmate listing's own answers (onboarding PR 4b), and the

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_DRAFT, newPgRoom, type OwnerListingDraft } from '../post-property';
+import { EMPTY_DRAFT, newPgRoom, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { listingStrength, previewListing } from '../post-preview';
 
 const FLAT: OwnerListingDraft = {

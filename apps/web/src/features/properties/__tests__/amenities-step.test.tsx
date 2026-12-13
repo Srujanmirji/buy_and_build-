@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AmenitiesStep } from '../components/post/AmenitiesStep';
-import { EMPTY_DRAFT, type OwnerListingDraft } from '../post-property';
+import { EMPTY_DRAFT, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 
 // An agent is not offered the owner's verification card, so nothing here needs a signed-in user.
 const AGENT: OwnerListingDraft = { ...EMPTY_DRAFT, role: 'agent', purpose: 'sale' };

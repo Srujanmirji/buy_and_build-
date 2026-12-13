@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_DRAFT, propertyScore, ratePerSqft, stepErrors, toFields, type OwnerListingDraft } from '../post-property';
+import { EMPTY_DRAFT, propertyScore, ratePerSqft, stepErrors, toFields, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 
 const home: OwnerListingDraft = {
   ...EMPTY_DRAFT,
@@ -49,7 +49,7 @@ describe('post form extras', () => {
 
 describe('post form: kinds, areas and sale charges', () => {
   it('converts any area unit to whole square feet', async () => {
-    const { inSqft } = await import('../post-property');
+    const { inSqft } = await import('@buybuild/utils/listing-form/post-property');
     expect(inSqft('1,200', 'sqft')).toBe(1200);
     expect(inSqft('200', 'sqyd')).toBe(1800);
     expect(inSqft('100', 'sqm')).toBe(1076);

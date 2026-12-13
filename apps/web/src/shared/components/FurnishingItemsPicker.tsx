@@ -1,4 +1,4 @@
-import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from '../lib/furnishing-items';
+import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from '@buybuild/utils/listing-form/furnishing-items';
 
 interface FurnishingItemsPickerProps {
   items: Record<string, number>;

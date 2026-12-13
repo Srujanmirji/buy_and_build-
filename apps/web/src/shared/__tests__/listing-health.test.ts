@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Listing } from '@buybuild/contracts/types';
-import { listingHealth } from '../lib/listing-health';
+import { listingHealth } from '@buybuild/utils/listing-form/listing-health';
 
 /** The strength bar on an owner's own listing. */
 const FULL = {

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { toListingRequest, type ListingFields } from '../../../shared/lib/listing-request';
-import { EMPTY_DRAFT, stepErrors, toFields, type OwnerListingDraft } from '../post-property';
+import { toListingRequest, type ListingFields } from '@buybuild/utils/listing-form/listing-request';
+import { EMPTY_DRAFT, stepErrors, toFields, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { listingFacts } from '../listing-facts';
 import { DetailsStep } from '../components/post/DetailsStep';
 import { createDraft } from '../../agent/agent-drafts.store';

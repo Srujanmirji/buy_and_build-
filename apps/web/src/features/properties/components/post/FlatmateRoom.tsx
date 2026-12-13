@@ -1,4 +1,4 @@
-import { FLATMATE_FEATURE_OPTIONS, FLATMATE_ROOM_OPTIONS, livingAsks } from '../../post-living';
+import { FLATMATE_FEATURE_OPTIONS, FLATMATE_ROOM_OPTIONS, livingAsks } from '@buybuild/utils/listing-form/post-living';
 import type { StepProps } from './BasicsStep';
 import { CheckGroup, ChoiceGroup } from './PostFields';
 

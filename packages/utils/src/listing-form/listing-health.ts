@@ -1,5 +1,5 @@
 import type { Listing } from '@buybuild/contracts/types';
-import { strengthOf, type StrengthFacts, type StrengthTip, LAND_TYPES } from './listing-strength';
+import { strengthOf, type StrengthFacts, type StrengthTip, LAND_TYPES } from './listing-strength.ts';
 
 const HOME_TYPES = new Set(['apartment', 'villa', 'independent_house', 'duplex', 'penthouse', 'builder_floor', 'serviced_apartment', 'farmhouse', 'other_residential']);
 

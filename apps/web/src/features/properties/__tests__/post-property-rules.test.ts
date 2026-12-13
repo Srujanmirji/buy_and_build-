@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { toListingRequest } from '../../../shared/lib/listing-request';
-import { EMPTY_DRAFT, loadDraft, toFields, type OwnerListingDraft } from '../post-property';
+import { toListingRequest } from '@buybuild/utils/listing-form/listing-request';
+import { EMPTY_DRAFT, toFields, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import { loadDraft } from '../post-draft-storage';
 
 /** The extra details and house rules, from the form to what the API receives. */
 const RENTAL: OwnerListingDraft = {

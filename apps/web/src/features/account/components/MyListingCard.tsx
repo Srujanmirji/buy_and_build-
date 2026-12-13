@@ -7,7 +7,7 @@ import { ListingDocuments } from '../../../shared/components/ListingDocuments';
 import { ListingEditor } from '../../../shared/components/ListingEditor';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { placeName } from '../../../shared/lib/place-name';
-import { listingHealth } from '../../../shared/lib/listing-health';
+import { listingHealth } from '@buybuild/utils/listing-form/listing-health';
 import { LISTING_STATUS, renewalDue } from '../../../shared/lib/listing-status';
 import { ListingPhotoManager } from './ListingPhotoManager';
 import { ListingStrengthBar, type StrengthAction } from './ListingStrengthBar';

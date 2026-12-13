@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { toListingRequest } from '../../../shared/lib/listing-request';
+import { toListingRequest } from '@buybuild/utils/listing-form/listing-request';
 import {
   amenitiesFor,
   amenityGroups,
@@ -8,8 +8,8 @@ import {
   powerBackupOf,
   withPowerBackup,
   AMENITIES,
-} from '../amenities';
-import { EMPTY_DRAFT, toFields, type OwnerListingDraft } from '../post-property';
+} from '@buybuild/utils/listing-form/amenities';
+import { EMPTY_DRAFT, toFields, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 
 const keys = (type: Parameters<typeof amenityOptions>[0]) =>
   amenityOptions(type).map((option) => option.value);

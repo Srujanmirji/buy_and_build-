@@ -1,4 +1,4 @@
-import type { PostStep } from '../../post-property';
+import type { PostStep } from '@buybuild/utils/listing-form/post-property';
 import {
   HELD_DOC_OPTIONS,
   KHATA_OPTIONS,
@@ -8,7 +8,7 @@ import {
   asksPapers,
   asksReraApproval,
   asksShowing,
-} from '../../post-review';
+} from '@buybuild/utils/listing-form/post-review';
 import type { StepProps } from './BasicsStep';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 

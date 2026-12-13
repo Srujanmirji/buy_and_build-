@@ -2,6 +2,11 @@
   "extends": "../../packages/config/tsconfig.base.json",
   "compilerOptions": {
     "composite": true,
+    // The shared listing-form rules in @buybuild/utils import each other with the
+    // .ts extension (node strips the types in the app's tests). Vite emits, never
+    // tsc, so the extension costs nothing.
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
     "tsBuildInfoFile": "./node_modules/.cache/tsconfig.tsbuildinfo",
     "baseUrl": ".",
     "paths": {

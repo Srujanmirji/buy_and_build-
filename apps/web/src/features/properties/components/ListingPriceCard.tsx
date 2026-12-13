@@ -14,7 +14,7 @@ import { RevealContactCard } from '../../../shared/components/RevealContactCard'
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
 import { SellerVerificationBadge } from './SellerVerificationBadge';
 import { furnishingLabel, humanise, parkingLabel, ratePerSqft, rentUnit } from '../listing-facts';
-import { LAND_TYPES } from '../../../shared/lib/listing-strength';
+import { LAND_TYPES } from '@buybuild/utils/listing-form/listing-strength';
 
 const LISTED_BY: Record<string, string> = { owner: 'Owner', agent: 'Agent', builder: 'Builder' };
 

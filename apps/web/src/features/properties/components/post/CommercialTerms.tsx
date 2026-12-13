@@ -1,4 +1,4 @@
-import { branchAsks } from '../../post-branches';
+import { branchAsks } from '@buybuild/utils/listing-form/post-branches';
 import { ChoiceGroup, TextField } from './PostFields';
 import type { StepProps } from './BasicsStep';
 import { YES_NO, digits, moneyText } from './post-inputs';

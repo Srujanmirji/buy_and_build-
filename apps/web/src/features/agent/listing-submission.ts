@@ -1,6 +1,6 @@
 import type { SubmitListingRequest } from '@buybuild/contracts/types';
 
-import { listed, toListingRequest } from '../../shared/lib/listing-request';
+import { listed, toListingRequest } from '@buybuild/utils/listing-form/listing-request';
 import type { AgentPropertyListing } from './types';
 
 /** Under construction and upcoming are both sent as under construction, so both need the number. */

@@ -1,4 +1,4 @@
-import type { OwnerListingDraft } from '../../post-property';
+import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { listingStrength, previewListing } from '../../post-preview';
 import { PropertyCard } from '../PropertyCard';
 

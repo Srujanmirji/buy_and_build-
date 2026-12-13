@@ -1,7 +1,7 @@
 import type { PublicListing } from '@buybuild/contracts/types';
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
-import { strengthOf } from '../../shared/lib/listing-strength';
-import { areaSqft, suggestedTitle, type OwnerListingDraft } from './post-property';
+import { strengthOf } from '@buybuild/utils/listing-form/listing-strength';
+import { areaSqft, suggestedTitle, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 
 /**
  * How complete the draft is, and the next two things worth adding. The rules

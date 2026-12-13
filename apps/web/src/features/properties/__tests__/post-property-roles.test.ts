@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { EMPTY_DRAFT, newPgRoom, relationshipOf, stepErrors, stepSummary, toFields, type OwnerListingDraft } from '../post-property';
-import { toListingRequest } from '../../../shared/lib/listing-request';
+import { EMPTY_DRAFT, newPgRoom, relationshipOf, stepErrors, stepSummary, toFields, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import { toListingRequest } from '@buybuild/utils/listing-form/listing-request';
 
 /**
  * PR 2 of the onboarding rebuild: who is posting (owners, agents and builders
