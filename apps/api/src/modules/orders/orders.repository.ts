@@ -771,8 +771,9 @@ export class OrdersRepository {
 
   /**
    * Cancelled, never-paid orders that had a Cashfree order, cancelled since
-   * `newerThan`, and with no payment already held: money paid on one after its
-   * cancel is found here even if the webhook never came.
+   * `newerThan`, and with no payment already held on that Cashfree order:
+   * money paid on one after its cancel is found here even if the webhook never
+   * came. One held on an earlier attempt does not hide the latest one.
    *
    * ponytail: a random sample each run, so a burst of cancels can't hide an
    * older one for good; a per-order "last checked" time if Cashfree's rate
@@ -788,7 +789,7 @@ export class OrdersRepository {
           inArray(orders.paymentStatus, ['unpaid', 'pending']),
           isNotNull(orders.gatewayOrderId),
           gt(orders.updatedAt, newerThan),
-          sql`not exists (select 1 from orders.unapplied_payments u where u.order_id = ${orders.id})`,
+          sql`not exists (select 1 from orders.unapplied_payments u where u.gateway_order_id = ${orders.gatewayOrderId})`,
         ),
       )
       .orderBy(sql`random()`)

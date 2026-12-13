@@ -95,7 +95,11 @@ export class UnappliedPaymentsRepository {
       // webhook is registered for the whole account, so a payment link made in
       // the dashboard arrives here too.
       if (!order) return { unknownOrder: true as const };
-      const reason = unappliedReason({ ...order, totalPaise: Number(order.totalPaise) }, payment, gatewayOrderId);
+      const reason = unappliedReason(
+        { ...order, totalPaise: Number(order.totalPaise) },
+        payment,
+        gatewayOrderId,
+      );
       if (reason === null) return null;
 
       const [inserted] = await tx
@@ -217,7 +221,20 @@ export class UnappliedPaymentsRepository {
     });
   }
 
-  /** Refunds still waiting on Cashfree, oldest first, with the Cashfree order each was sent to. */
+  /**
+   * Marks a refund as asked about, so the next run asks about others first: a
+   * batch Cashfree hasn't settled must not keep newer ones from being checked.
+   */
+  async markChecked(refundId: string): Promise<void> {
+    await this.database
+      .update(unappliedPayments)
+      .set({ updatedAt: new Date() })
+      .where(
+        and(eq(unappliedPayments.refundId, refundId), eq(unappliedPayments.status, 'refunding')),
+      );
+  }
+
+  /** Refunds still waiting on Cashfree, least recently asked about first, with the Cashfree order each was sent to. */
   async listRefunding(olderThan: Date, limit: number) {
     return this.database
       .select({

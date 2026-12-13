@@ -18,7 +18,14 @@ import type { HeldPayment, UnappliedPaymentsRepository } from './unapplied-payme
 
 type Repository = Pick<
   UnappliedPaymentsRepository,
-  'findById' | 'hold' | 'listActive' | 'listRefunding' | 'resolve' | 'settleRefund' | 'startRefund'
+  | 'findById'
+  | 'hold'
+  | 'listActive'
+  | 'listRefunding'
+  | 'markChecked'
+  | 'resolve'
+  | 'settleRefund'
+  | 'startRefund'
 >;
 
 /** The admin list is a work queue, not an archive. */
@@ -210,13 +217,14 @@ export class UnappliedPaymentsService {
   /** Asks Cashfree about refunds still in flight after a while, each on its own. */
   async reconcileRefunds(
     now = new Date(),
+    batch = RECONCILE_BATCH,
   ): Promise<{ checked: number; failures: ReconcileFailure[]; settled: number }> {
     const config = readCashfreeConfig();
     if (!config) return { checked: 0, failures: [], settled: 0 };
 
     const refunding = await this.repository.listRefunding(
       new Date(now.getTime() - RECONCILE_AFTER_MS),
-      RECONCILE_BATCH,
+      batch,
     );
     let settled = 0;
     const failures: ReconcileFailure[] = [];
@@ -238,10 +246,18 @@ export class UnappliedPaymentsService {
             throw error;
           },
         );
-        if (await this.recordRefundUpdate(answer)) settled += 1;
+        if (await this.recordRefundUpdate(answer)) {
+          settled += 1;
+          continue;
+        }
       } catch (error) {
         failures.push({ error, id: refundId });
       }
+      // Still with the bank, or the lookup failed: asked about last next time,
+      // so the ones behind it get their turn.
+      await this.repository
+        .markChecked(refundId)
+        .catch((error: unknown) => failures.push({ error, id: refundId }));
     }
     return { checked: refunding.length, failures, settled };
   }

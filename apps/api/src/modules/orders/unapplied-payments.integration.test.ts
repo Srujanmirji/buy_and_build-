@@ -305,8 +305,14 @@ test('a payment naming no order of ours is logged, not held for a refund', async
   // made in the dashboard reaches it too, and is not ours to give back.
   const { logged, orders, pg } = await setup();
 
-  await orders.recordWebhookPayment('ZZ-9999-a1b2c3', { amountPaise: 5_000, paymentId: 'pay_stray' });
-  await orders.recordWebhookPayment('cf_link_without_attempt', { amountPaise: 5_000, paymentId: 'pay_link' });
+  await orders.recordWebhookPayment('ZZ-9999-a1b2c3', {
+    amountPaise: 5_000,
+    paymentId: 'pay_stray',
+  });
+  await orders.recordWebhookPayment('cf_link_without_attempt', {
+    amountPaise: 5_000,
+    paymentId: 'pay_link',
+  });
 
   assert.equal((await held(pg)).length, 0);
   assert.equal((await inbox(pg)).length, 0);
@@ -331,7 +337,11 @@ test('confirm on a paid order answers with the order, even when a second payment
   const order = await orders.confirmPayment({ orderCode: 'BB-0001' }, buyer);
 
   assert.equal(order.paymentStatus, 'paid');
-  assert.equal((await held(pg))[0]?.reason, 'second_payment', 'still held, and the buyer told separately');
+  assert.equal(
+    (await held(pg))[0]?.reason,
+    'second_payment',
+    'still held, and the buyer told separately',
+  );
 });
 
 test('the sweep skips cancelled orders already refunded, and ones whose payment is already held', async (t) => {
@@ -341,7 +351,9 @@ test('the sweep skips cancelled orders already refunded, and ones whose payment 
 
   await orders.reconcilePendingPayments();
   await pg.query(`delete from orders.unapplied_payments`);
-  await pg.query(`update orders.orders set payment_status = 'refunded', gateway_payment_id = 'pay_x', paid_at = now()`);
+  await pg.query(
+    `update orders.orders set payment_status = 'refunded', gateway_payment_id = 'pay_x', paid_at = now()`,
+  );
   await orders.reconcilePendingPayments();
 
   assert.equal(calls.length, 0);
@@ -545,4 +557,45 @@ test('sending a refund again clears the last refusal', async (t) => {
 
   assert.equal(retried.status, 'refunding');
   assert.equal(retried.refundFailure, null);
+});
+
+test('a payment held on an earlier attempt does not hide the newer attempt from the sweep', async (t) => {
+  const { orders, pg } = await setup({ updatedDaysAgo: 1, gateway: 'BB-0001-ffffff' });
+  await orders.recordWebhookPayment('BB-0001-0a0b0c', {
+    amountPaise: TOTAL_PAISE,
+    paymentId: 'pay_old',
+  });
+  const calls = stubCashfree(t, () => paidList('pay_new'));
+
+  await orders.reconcilePendingPayments();
+
+  assert.ok(calls.some((call) => call.url.endsWith('/orders/BB-0001-ffffff/payments')));
+  assert.deepEqual((await held(pg)).map((row) => row.gateway_order_id).sort(), [
+    'BB-0001-0a0b0c',
+    'BB-0001-ffffff',
+  ]);
+});
+
+test('refunds Cashfree has not settled yet do not keep newer ones from being checked', async (t) => {
+  const { admin, orders, pg, unapplied } = await setup();
+  await orders.recordWebhookPayment('BB-0001-a1b2c3', {
+    amountPaise: TOTAL_PAISE,
+    paymentId: 'pay_a',
+  });
+  await orders.recordWebhookPayment('BB-0001-a1b2c3', { amountPaise: 5_000, paymentId: 'pay_b' });
+  stubCashfree(t, (call) => refundAnswer(call, 'PENDING'));
+  const [first, second] = await held(pg);
+  await unapplied.refund(first!.id, admin);
+  await unapplied.refund(second!.id, admin);
+  // The first refund is still with the bank; the second is done.
+  const firstRefund = (await held(pg)).find((row) => row.id === first!.id)!.refund_id!;
+  stubCashfree(t, (call) =>
+    refundAnswer(call, call.url.endsWith(firstRefund) ? 'PENDING' : 'SUCCESS'),
+  );
+  const later = new Date(Date.now() + DAY_MS);
+
+  await unapplied.reconcileRefunds(later, 1);
+  await unapplied.reconcileRefunds(new Date(later.getTime() + DAY_MS), 1);
+
+  assert.equal((await held(pg)).find((row) => row.id === second!.id)?.status, 'refunded');
 });
