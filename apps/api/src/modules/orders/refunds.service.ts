@@ -11,6 +11,8 @@ import {
   type CashfreeRefund,
   type ReconcileFailure,
 } from '../payments/cashfree.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
+import { orderRefunded, orderRefundedToSeller } from '../notifications/order-messages.js';
 import type { RefundRow, RefundsRepository } from './refunds.repository.js';
 
 type Repository = Pick<RefundsRepository, 'listPending' | 'open' | 'settle'>;
@@ -43,7 +45,11 @@ function toRefund(row: RefundRow, orderCode: string): Refund {
  * request, by webhook, or when the reconciler asks — settles the row once.
  */
 export class RefundsService {
-  constructor(private readonly repository: Repository) {}
+  constructor(
+    private readonly repository: Repository,
+    /** Optional so existing tests construct the service unchanged. Absent, refunds notify nobody. */
+    private readonly notifications?: Pick<NotificationsService, 'record'>,
+  ) {}
 
   async refund(orderCode: string, body: unknown, adminUserId: string): Promise<Refund> {
     const parsed = zRefundRequest.safeParse(body);
@@ -181,12 +187,27 @@ export class RefundsService {
     }
   }
 
+  /**
+   * Settles a refund Cashfree has decided on. One that went through tells the
+   * buyer and the seller inside the same transaction, so whichever of the
+   * request, the webhook and the reconciler settles it, they hear once.
+   */
   private async record(update: CashfreeRefund): Promise<RefundRow | null> {
     if (update.state === 'pending') return null;
-    return this.repository.settle(update.refundId, {
-      cfRefundId: update.cfRefundId,
-      failureReason: update.description,
-      status: update.state,
-    });
+    const notifications = this.notifications;
+    return this.repository.settle(
+      update.refundId,
+      {
+        cfRefundId: update.cfRefundId,
+        failureReason: update.description,
+        status: update.state,
+      },
+      notifications &&
+        (async (tx, audience, refund) => {
+          await notifications.record(tx, orderRefunded(audience, refund));
+          const seller = orderRefundedToSeller(audience, refund);
+          if (seller) await notifications.record(tx, seller);
+        }),
+    );
   }
 }

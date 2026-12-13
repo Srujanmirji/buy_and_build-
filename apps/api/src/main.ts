@@ -337,7 +337,7 @@ const premiumService = new PremiumService(new PremiumRepository(database));
 const catalogueService = new CatalogueService(new CatalogueRepository(database));
 
 
-const refundsService = new RefundsService(new RefundsRepository(database));
+const refundsService = new RefundsService(new RefundsRepository(database), notificationsService);
 const ordersRouter = createOrdersRouter(
   ordersService,
   identityService,

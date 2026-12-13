@@ -716,23 +716,36 @@ export class OrdersRepository {
    * asks about `pending`, stops asking. No stock comes back: it is only taken
    * at payment.
    */
-  async cancelUnpaid(orderId: string, gatewayOrderId: string | null) {
-    const [row] = await this.database
-      .update(orders)
-      .set({ paymentStatus: 'unpaid', status: 'cancelled', updatedAt: new Date() })
-      .where(
-        and(
-          eq(orders.id, orderId),
-          eq(orders.status, 'placed'),
-          inArray(orders.paymentStatus, ['unpaid', 'pending']),
-          gatewayOrderId === null
-            ? isNull(orders.gatewayOrderId)
-            : eq(orders.gatewayOrderId, gatewayOrderId),
-        ),
-      )
-      .returning(RETURN_ORDER);
+  async cancelUnpaid(
+    orderId: string,
+    gatewayOrderId: string | null,
+    /**
+     * Runs inside this transaction, only when this call cancelled the order:
+     * a cancel that loses a race runs nothing, and a failure here leaves the
+     * order uncancelled. The service passes in the notification.
+     */
+    alsoInTransaction?: (tx: Executor, audience: OrderAudience) => Promise<void>,
+  ) {
+    return this.database.transaction(async (tx) => {
+      const [row] = await tx
+        .update(orders)
+        .set({ paymentStatus: 'unpaid', status: 'cancelled', updatedAt: new Date() })
+        .where(
+          and(
+            eq(orders.id, orderId),
+            eq(orders.status, 'placed'),
+            inArray(orders.paymentStatus, ['unpaid', 'pending']),
+            gatewayOrderId === null
+              ? isNull(orders.gatewayOrderId)
+              : eq(orders.gatewayOrderId, gatewayOrderId),
+          ),
+        )
+        .returning(RETURN_ORDER);
 
-    return row ?? null;
+      if (row === undefined) return null;
+      if (alsoInTransaction) await alsoInTransaction(tx, await orderAudience(tx, row.id));
+      return row;
+    });
   }
 
   /** Unpaid orders placed before `placedBefore`, oldest first: the ones to expire. */
