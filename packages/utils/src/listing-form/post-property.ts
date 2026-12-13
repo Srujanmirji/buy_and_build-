@@ -653,6 +653,10 @@ export function stepErrors(
     if (asksNotice && draft.noticeMonths.trim() !== '' && upTo(draft.noticeMonths, MAX_NOTICE_MONTHS) === undefined) {
       errors.noticeMonths = 'Enter a notice of up to 12 months, or leave it empty.';
     }
+    // A browser's time field always gives HH:MM; the app's is typed, and the server refuses anything else.
+    if (isPg(draft) && draft.gateClosesAt !== '' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.gateClosesAt)) {
+      errors.gateClosesAt = 'Enter the time as HH:MM, e.g. 22:30, or leave it empty.';
+    }
     Object.assign(errors, livingAmenityErrors(draft));
   }
 

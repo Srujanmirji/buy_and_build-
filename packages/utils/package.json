@@ -22,7 +22,9 @@
     "./listing-form/property-kind": "./src/listing-form/property-kind.ts",
     "./listing-form/listing-health": "./src/listing-form/listing-health.ts",
     "./listing-form/furnishing-items": "./src/listing-form/furnishing-items.ts",
-    "./listing-form/listing-strength": "./src/listing-form/listing-strength.ts"
+    "./listing-form/listing-strength": "./src/listing-form/listing-strength.ts",
+    "./listing-form/photo-tags": "./src/listing-form/photo-tags.ts",
+    "./listing-form/post-photos": "./src/listing-form/post-photos.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

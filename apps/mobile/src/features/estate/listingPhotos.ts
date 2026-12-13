@@ -1,7 +1,11 @@
 /** What the API accepts for a listing photo: these types, up to 8MB, 30 a listing. */
-export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
-export const MAX_PHOTOS = 30;
+import {
+  LISTING_PHOTO_MAX_BYTES as MAX_PHOTO_BYTES,
+  LISTING_PHOTO_TYPES as PHOTO_TYPES,
+  MAX_PHOTOS,
+} from '@buybuild/utils/listing-form/post-photos';
+
+export { MAX_PHOTOS };
 
 export interface PickedPhoto {
   uri: string;

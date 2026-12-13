@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { OwnedListing, PublicListing, StartListingDraftRequest, UpdateListingRequest } from '@buybuild/contracts/types';
-import { fromOwnedListing } from '@buybuild/utils/listing-form/post-draft';
+import { draftKey, fromOwnedListing } from '@buybuild/utils/listing-form/post-draft';
 import { EMPTY_DRAFT, toFields, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { toListingRequest } from '@buybuild/utils/listing-form/listing-request';
 import { purposePatch } from '@buybuild/utils/listing-form/post-basics';
@@ -92,14 +92,26 @@ describe('step errors gate Next', () => {
     assert.deepEqual(pincodePatch('58 00-21x9'), { pincode: '580021', city: '', state: '' });
   });
 
-  test('a home goes basics, location, details, pricing, then done', () => {
+  test('a home goes basics, location, details, pricing, photos, amenities, then done', () => {
     assert.equal(nextStep('basics'), 'location');
     assert.equal(nextStep('location'), 'details');
     assert.equal(nextStep('details'), 'pricing');
-    assert.equal(nextStep('pricing'), 'done');
-    assert.equal(previousStep('pricing'), 'details');
+    assert.equal(nextStep('pricing'), 'photos');
+    assert.equal(nextStep('photos'), 'amenities');
+    assert.equal(nextStep('amenities'), 'done');
+    assert.equal(previousStep('amenities'), 'photos');
+    assert.equal(previousStep('photos'), 'pricing');
     assert.equal(previousStep('basics'), null);
-    assert.equal(LAST_STEP, 'pricing');
+    assert.equal(LAST_STEP, 'amenities');
+  });
+
+  test('photos needs a title the server takes; amenities needs the ownership tick', () => {
+    assert.ok(errorsFor('photos', LOCATED).title);
+    assert.ok(errorsFor('photos', { ...LOCATED, title: 'Call 9876543210 now' }).title);
+    assert.ok(errorsFor('photos', { ...LOCATED, title: 'Sunny flat', videoUrl: 'not a link' }).videoUrl);
+    assert.equal(canLeave('photos', { ...LOCATED, title: 'Sunny flat' }), true);
+    assert.ok(errorsFor('amenities', LOCATED).isOwner);
+    assert.equal(canLeave('amenities', { ...LOCATED, isOwner: true }), true);
   });
 });
 
@@ -154,6 +166,25 @@ describe('saving', () => {
 
   test('the patch carries no title even when a resumed draft has one', () => {
     assert.equal('title' in draftPatch({ ...LOCATED, title: 'Old title with 9876543210', serverId: 'x' }), false);
+    assert.equal('title' in draftPatch({ ...LOCATED, title: 'Sunny flat', serverId: 'x' }, 'pricing'), false);
+  });
+
+  test('from the photos step on, the title and description go, unless the server would refuse them', () => {
+    const asked = { ...LOCATED, title: '  Sunny flat ', description: ' Near the park. ', serverId: 'x' };
+    const patch = draftPatch(asked, 'photos');
+    assert.equal(patch.title, 'Sunny flat');
+    assert.equal(patch.description, 'Near the park.');
+    // Emptied is sent as empty, so an old description is cleared.
+    assert.equal(draftPatch({ ...asked, description: '' }, 'amenities').description, '');
+    const refused = draftPatch({ ...asked, title: 'Call 9876543210', description: 'mail me@example.com' }, 'photos');
+    assert.equal('title' in refused, false);
+    assert.equal('description' in refused, false);
+  });
+
+  test('saving from the photos step sends the title', async () => {
+    const { api, calls } = fakeApi();
+    await saveDraft({ ...LOCATED, title: 'Sunny flat', serverId: 'draft-1', serverKey: draftKey(LOCATED) }, api, undefined, 'photos');
+    assert.equal(calls.update.at(-1)?.[1].title, 'Sunny flat');
   });
 });
 
@@ -269,17 +300,28 @@ describe('the pricing step (M2)', () => {
   });
 });
 
-describe('resuming across the four steps', () => {
+/** The photos and amenities steps answered. */
+const FINISHED: Partial<OwnerListingDraft> = { title: 'Sunny flat in Vidyanagar', isOwner: true };
+
+describe('resuming across the six steps', () => {
   test('a home opens at its first unfinished step', () => {
     assert.equal(resumeStep(LOCATED), 'details');
     assert.equal(resumeStep({ ...PROFILED, price: '' }), 'pricing');
-    assert.equal(resumeStep(PROFILED), 'done');
+    assert.equal(resumeStep(PROFILED), 'photos');
+    assert.equal(resumeStep({ ...PROFILED, title: FINISHED.title! }), 'amenities');
+    assert.equal(resumeStep({ ...PROFILED, ...FINISHED }), 'done');
   });
 
   test('a home for sale opens at its price when only the price is missing', () => {
-    const sale = { ...PROFILED, purpose: 'sale' as const, price: '' };
+    const sale = { ...PROFILED, ...FINISHED, purpose: 'sale' as const, price: '' };
     assert.equal(resumeStep(sale), 'pricing');
     assert.equal(resumeStep({ ...sale, price: '45,00,000' }), 'done');
+  });
+
+  test('a saved draft read back asks for the ownership tick again, as the website does', () => {
+    const resumed = fromOwnedListing(asOwned({ ...PROFILED, ...FINISHED }, 'draft-3'));
+    assert.equal(resumed.title, FINISHED.title);
+    assert.equal(resumeStep(resumed), 'amenities');
   });
 });
 
@@ -303,7 +345,7 @@ const FLATMATES: OwnerListingDraft = { ...PROFILED, occupancy: 'flatmates', flat
 
 describe('every kind reaches its profile and price (M3)', () => {
   test('every property kind of every category, flatmates too, goes on from the location to details', () => {
-    assert.deepEqual(DRAFT_STEPS, ['basics', 'location', 'details', 'pricing']);
+    assert.deepEqual(DRAFT_STEPS, ['basics', 'location', 'details', 'pricing', 'photos', 'amenities']);
     assert.equal(nextStep('location'), 'details');
     for (const category of CATEGORIES) {
       for (const type of category.types) {
@@ -422,18 +464,20 @@ describe('resuming every kind across the four steps (M3)', () => {
     ['PG', PG, { pgFor: '' }, { foodCharge: 'x', meals: ['breakfast'], foodCharges: 'fixed_monthly' }],
     ['flatmates room', FLATMATES, { bedrooms: '' }, { price: '' }],
   ];
-  for (const [name, done, noDetails, noPricing] of cases) {
-    test(`a ${name} opens at details, then pricing, then the end`, () => {
+  for (const [name, priced, noDetails, noPricing] of cases) {
+    test(`a ${name} opens at details, then pricing, then photos, then the end`, () => {
+      const done = { ...priced, ...FINISHED };
       assert.equal(resumeStep({ ...done, ...noDetails }), 'details');
       assert.equal(resumeStep({ ...done, ...noPricing }), 'pricing');
+      assert.equal(resumeStep(priced), 'photos');
       assert.equal(resumeStep(done), 'done');
     });
   }
 
-  test('a saved PG read back from the server keeps both rooms and carries on at the end', () => {
-    const resumed = fromOwnedListing(asOwned(PG, 'pg-1'));
+  test('a saved PG read back from the server keeps both rooms and carries on at the ownership tick', () => {
+    const resumed = fromOwnedListing(asOwned({ ...PG, ...FINISHED }, 'pg-1'));
     assert.equal(resumed.pgRooms.length, 2);
     assert.notEqual(resumed.pgRooms[0]?.id, resumed.pgRooms[1]?.id);
-    assert.equal(resumeStep(resumed), 'done');
+    assert.equal(resumeStep(resumed), 'amenities');
   });
 });

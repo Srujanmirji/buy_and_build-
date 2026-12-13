@@ -124,6 +124,18 @@ export const ALSO_ALLOWED_OPTIONS: ReadonlyArray<Option<AllowedInHouse>> = [
   { value: 'drinking', label: 'Drinking' },
   { value: 'party', label: 'Parties' },
 ];
+
+const OFFERED = new Set<string>(ALSO_ALLOWED_OPTIONS.map((option) => option.value));
+
+/** The "Also allowed" ticks shown: pets and visitors have their own questions. */
+export function alsoAllowedTicks(draft: Pick<LivingDraft, 'allowedInHouse'>): AllowedInHouse[] {
+  return draft.allowedInHouse.filter((value) => OFFERED.has(value));
+}
+
+/** New "Also allowed" ticks; any the listing holds that are asked elsewhere go back untouched. */
+export function alsoAllowedPatch(draft: Pick<LivingDraft, 'allowedInHouse'>, values: readonly AllowedInHouse[]): Pick<LivingDraft, 'allowedInHouse'> {
+  return { allowedInHouse: [...draft.allowedInHouse.filter((value) => !OFFERED.has(value)), ...values] };
+}
 const ALLOWED_IN_HOUSE: ReadonlyArray<Option<AllowedInHouse>> = [
   ...ALSO_ALLOWED_OPTIONS,
   { value: 'pets', label: 'Pets' },

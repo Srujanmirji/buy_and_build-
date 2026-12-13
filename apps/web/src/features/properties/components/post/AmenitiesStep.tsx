@@ -5,41 +5,26 @@ import {
   POWER_BACKUP_OPTIONS,
   amenityGroups,
   amenityQuestions,
-  powerBackupOf,
-  propertyKind,
+  groupPatch,
+  groupTicks,
+  lockInDigits as lockInDigitsFor,
+  powerBackupValue,
+  ruleChoices as RULE,
+  rulesHeading,
+  waterOptions,
   withPowerBackup,
-  type AmenityGroup,
 } from '@buybuild/utils/listing-form/amenities';
-import { CONFIRMATION, FACING_OPTIONS, TENANT_OPTIONS, type OwnerListingDraft, type YesNo } from '@buybuild/utils/listing-form/post-property';
+import { CONFIRMATION, FACING_OPTIONS, TENANT_OPTIONS } from '@buybuild/utils/listing-form/post-property';
 import type { StepProps } from './BasicsStep';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 import { OwnerVerificationCard } from './OwnerVerificationCard';
 import { digits } from './post-inputs';
-import { ALSO_ALLOWED_OPTIONS, livingAsks } from '@buybuild/utils/listing-form/post-living';
-
-const OFFERED = new Set<string>(ALSO_ALLOWED_OPTIONS.map((option) => option.value));
-
-const WATER_OPTIONS: ReadonlyArray<{ value: OwnerListingDraft['waterSupply']; label: string }> = [
-  { value: 'corporation', label: 'Corporation' },
-  { value: 'borewell', label: 'Borewell' },
-  { value: 'both', label: 'Both' },
-];
-
-const RULE = (
-  yes: string,
-  no: string,
-): ReadonlyArray<{ value: Exclude<YesNo, ''>; label: string }> => [
-  { value: 'yes', label: yes },
-  { value: 'no', label: no },
-];
-
-/** What a rental's rules are called, by kind: a shop has no "house" rules. */
-const RULES_HEADING: Record<string, string> = {
-  home: 'House rules',
-  house: 'House rules',
-  farmhouse: 'House rules',
-  pg: 'PG rules',
-};
+import {
+  ALSO_ALLOWED_OPTIONS,
+  alsoAllowedPatch,
+  alsoAllowedTicks,
+  livingAsks,
+} from '@buybuild/utils/listing-form/post-living';
 
 /**
  * What comes with it, the owner's rules, and the owner saying it is theirs.
@@ -50,19 +35,11 @@ const RULES_HEADING: Record<string, string> = {
 export function AmenitiesStep({ draft, errors, update }: StepProps) {
   const ask = amenityQuestions(draft.propertyType, draft.purpose);
   const groups = amenityGroups(draft.propertyType);
-  const kind = propertyKind(draft.propertyType);
-  // "None" stores no amenity key, so the draft remembers it; Partial and Full come from the amenities.
-  const powerBackup = powerBackupOf(draft.amenities) || (draft.noPowerBackup ? 'none' : '');
-  const isLand = kind === 'plot' || kind === 'agricultural';
-  // A commercial lease runs longer: up to 120 months of lock-in.
-  const lockInDigits = draft.category === 'commercial' ? 3 : 2;
+  const powerBackup = powerBackupValue(draft.amenities, draft.noPowerBackup);
+  const lockInDigits = lockInDigitsFor(draft.category);
   // Maintenance is asked with the price, on the pricing step.
   const hasRules = ask.homeRules || ask.nonVeg || ask.lockIn || ask.notice || ask.pgRules;
   const living = livingAsks(draft);
-  // Pets and visitors have their own questions; any the listing holds already go back untouched.
-  const keptAllowed = draft.allowedInHouse.filter((value) => !OFFERED.has(value));
-  // Each group changes only its own ticks: the others, an old plain "Power backup" and any tick from another kind stay.
-  const inGroup = (group: AmenityGroup, key: string) => group.options.some((option) => option.value === key);
 
   return (
     <>
@@ -91,7 +68,7 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
         <ChoiceGroup
           name="water"
           legend="Water supply"
-          options={isLand ? [...WATER_OPTIONS, { value: 'none', label: 'None' }] : WATER_OPTIONS}
+          options={waterOptions(draft.propertyType)}
           value={draft.waterSupply}
           onChange={(waterSupply) => update({ waterSupply })}
           optional
@@ -113,9 +90,9 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
             name={group.name === 'amenities' ? 'amenities' : `amenity-${group.name}`}
             legend={group.legend}
             options={group.options}
-            values={draft.amenities.filter((key) => inGroup(group, key))}
+            values={groupTicks(group, draft.amenities)}
             onChange={(values) =>
-              update({ amenities: [...draft.amenities.filter((key) => !inGroup(group, key)), ...values] })
+              update({ amenities: groupPatch(group, draft.amenities, values) })
             }
           />
           {/* Straight after the amenities it belongs with, before features and what is nearby. */}
@@ -160,7 +137,7 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
       {hasRules ? (
         <>
           {/* Rules the owner sets for the place, not labels on the people who ask. */}
-          <h2 className="property-post-subhead">{RULES_HEADING[kind ?? ''] ?? 'Lease rules'}</h2>
+          <h2 className="property-post-subhead">{rulesHeading(draft.propertyType)}</h2>
           {ask.pgRules ? (
             <>
               <TextField
@@ -170,6 +147,7 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
                 value={draft.gateClosesAt}
                 onChange={(gateClosesAt) => update({ gateClosesAt })}
                 hint="Leave empty if there is no curfew."
+                error={errors.gateClosesAt}
                 optional
               />
               <ChoiceGroup
@@ -217,8 +195,8 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
               name="allowed-in-house"
               legend="Also allowed"
               options={ALSO_ALLOWED_OPTIONS}
-              values={draft.allowedInHouse.filter((value) => OFFERED.has(value))}
-              onChange={(values) => update({ allowedInHouse: [...keptAllowed, ...values] })}
+              values={alsoAllowedTicks(draft)}
+              onChange={(values) => update(alsoAllowedPatch(draft, values))}
             />
           ) : null}
           {living.pg ? (
