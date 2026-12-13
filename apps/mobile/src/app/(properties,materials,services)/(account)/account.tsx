@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { router, type Href } from 'expo-router';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Linking,
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -22,6 +24,7 @@ import { useContactReveals } from '@/features/reveals/useReveals';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { usePush } from '@/features/notifications/PushProvider';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
 import { BlockedPeople } from '@/features/reveals/BlockedPeople';
@@ -87,6 +90,7 @@ export default function Account() {
       <BlockedPeople />
 
       <Group title="Settings">
+        <PushSwitch />
         {/* No in-app preferences API: the phone's own settings hold them. */}
         <Row label="Notifications" detail="Opens Settings" onPress={() => void Linking.openSettings()} />
         <Row label="Help and support" detail="Opens in Safari" onPress={() => openSitePage('/support')} />
@@ -194,6 +198,65 @@ function Row({ label, detail, href, onPress }: { label: string; detail?: string;
       </View>
       <Icon name="chevronRight" size={18} color={colors.muted} />
     </Pressable>
+  );
+}
+
+/**
+ * The in-app opt-out (App Review 4.5.4; HIG, Managing notifications). Off tells
+ * the server first, so a switch that says off never still gets pushes. When
+ * the phone has refused, turning it on can only open Settings, and says so.
+ */
+function PushSwitch() {
+  const push = usePush();
+  const [isSaving, setIsSaving] = useState(false);
+  // Shown while saving, so the switch doesn't flip back until the answer is in.
+  const [pending, setPending] = useState<boolean | null>(null);
+  const [error, setError] = useState('');
+  const detail = push.isEnabled
+    ? 'On for this phone'
+    : push.isBlocked
+      ? 'Off in your phone’s Settings'
+      : 'Off';
+
+  const toggle = async (isOn: boolean) => {
+    setError('');
+    setIsSaving(true);
+    try {
+      setPending(isOn);
+      await push.setEnabled(isOn);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Could not change notifications. Try again.';
+      setError(message);
+      // The switch snaps back; VoiceOver has no live regions, so say why.
+      AccessibilityInfo.announceForAccessibility(message);
+    } finally {
+      setIsSaving(false);
+      setPending(null);
+    }
+  };
+
+  return (
+    <View>
+      <View style={styles.row}>
+        <View style={styles.headerText}>
+          <Text style={[textStyles.body, { color: colors.ink }]}>Push notifications</Text>
+          <Text style={[textStyles.footnote, { color: colors.muted }]}>{detail}</Text>
+        </View>
+        {isSaving ? <ActivityIndicator color={colors.muted} /> : null}
+        <Switch
+          value={pending ?? push.isEnabled}
+          onValueChange={(isOn) => void toggle(isOn)}
+          disabled={!push.isReady || isSaving}
+          accessibilityLabel="Push notifications"
+          accessibilityHint={push.isBlocked && !push.isEnabled ? 'Opens Settings' : undefined}
+        />
+      </View>
+      {error ? (
+        <Text style={[textStyles.footnote, { color: colors.error }]} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 

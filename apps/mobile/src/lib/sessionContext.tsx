@@ -3,6 +3,9 @@ import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { zSessionUser } from '@buybuild/contracts/schemas';
 import type { SessionUser } from '@buybuild/contracts/types';
+import { removePushDevice } from '@/features/notifications/notifications.client';
+import { signOutInOrder, within } from '@/features/notifications/push';
+import { REMOVE_WAIT_MS, tokenToRemove } from '@/features/notifications/pushDevice';
 import { apiRequest, parsedWith } from './api';
 import {
   clearSessionToken,
@@ -111,15 +114,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
    * navigated away and pressing back put you straight back in. If the request
    * cannot be made the token still goes: a phone with no signal must be able
    * to sign out, and the session expires on its own.
+   *
+   * This phone's push token is removed first, while the session can still say
+   * whose it is, so the next person on the phone gets none of their pushes.
    */
   const signOut = useCallback(async () => {
-    try {
-      await apiRequest('/v1/auth/logout', () => null, { method: 'POST' });
-    } catch {
-      // Already refused, or unreachable. Either way, stop holding it.
-    }
-
-    await clearSessionToken();
+    // Bounded: with a stalled connection the phone still signs out. The token
+    // then stays registered to this account until it is replaced (N1's limit).
+    const token = await within(tokenToRemove(), REMOVE_WAIT_MS).catch(() => null);
+    await signOutInOrder({
+      token,
+      removeDevice: (pushToken) => within(removePushDevice(pushToken), REMOVE_WAIT_MS),
+      logout: async () => {
+        await within(apiRequest('/v1/auth/logout', () => null, { method: 'POST' }), REMOVE_WAIT_MS);
+      },
+      clear: clearSessionToken,
+    });
     endSession();
   }, [endSession]);
 

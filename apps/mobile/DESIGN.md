@@ -40,7 +40,7 @@ and dark (412×915). Tablet and desktop follow the phone screens.
 | 17  | Home services discovery                 | Approved 2026-11-19 | —     |
 | 18  | Service provider profiles               | Approved 2026-11-19 | —     |
 | 19  | Orders and delivery tracking            | Approved 2026-11-19 | —     |
-| 20  | Notifications                           | Approved 2026-11-19 | 2026-12-06 |
+| 20  | Notifications                           | Approved 2026-11-19 | 2026-12-06; push 2026-12-13 (not seen on a phone) |
 | 21  | Sign-in with mobile OTP                 | Approved 2026-11-19 | 2026-12-05 (seen without an API) |
 | 22  | Empty, loading and error states         | Approved 2026-11-19 | —     |
 | —   | Delivery Live Activity (Dynamic Island) | Approved 2026-11-19 | —     |
@@ -187,6 +187,38 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-13 — Push on this phone (N4).** Builds screen 20's push card and
+Account's switch. Checked 2026-12-13 against Apple's App Review Guidelines
+(4.5.4, 5.1.1, 5.1.2), the HIG (Notifications, Privacy, Managing
+notifications), Apple's "Asking permission to use notifications", and
+Android's notification-permission, channel and runtime-permission pages.
+
+- **Never at launch.** The card follows a first order (after checkout closes)
+  or a first saved search. Both Apple's and Google's examples pick this moment.
+  The order or search has already succeeded; the card never stands in for it.
+- **Reason, then the system prompt.** "Continue" opens the phone's prompt;
+  "Not now" and Close skip it. Not "Allow": the next screen is the system's
+  (HIG, Privacy). The HIG's one-button pre-alert advice lists camera, location
+  and the like, not notifications, and Android asks for a "no thanks" way out,
+  so both choices stay. Either answer is remembered and the card never returns.
+- **No card when the phone can't ask** (refused, or "don't ask again"), and
+  no token is requested.
+- **Account › Settings › Push notifications** is a switch, the in-app opt-out
+  App Review 4.5.4 asks for. Off tells the server first; if that fails the
+  switch stays on and says why. When the phone has refused, switching on opens
+  Settings, and the row says "Off in your phone's Settings". The Notifications
+  row that opens Settings stays.
+- **While the app is open** a push shows no banner and plays no sound; it
+  refreshes the inbox and the bell (HIG, Notifications). The app asks iOS for
+  alerts and sound, not badges, since it sets none.
+- **Tapping a push** opens what its link names, through the inbox's mapping;
+  no trusted link opens Notifications.
+- **Android channel** "Updates", id `default`, default importance: sound,
+  no heads-up. Its importance can't be changed once a phone has it.
+- **Not verified:** Play policy pages specific to notifications and the
+  Material 3 notifications page did not load. The card's copy is ours; the
+  push texts themselves wait on the client (C20).
+
 **2026-12-12 — Checkout: the server's quote in the summary (D6).** Once a
 valid pincode is in, checkout asks the server what the basket would cost as one
 order, and the summary shows its Subtotal, GST, Delivery and "Total". A ₹0
@@ -293,7 +325,7 @@ Code-led decisions within the approved screen:
   next visit, never as a banner while the app is open (HIG: Notifications, app
   in the foreground).
 - **The push-permission card waits for 2.4.** It needs `expo-notifications`,
-  a new dependency.
+  a new dependency. (Built 2026-12-13, see N4 above.)
 
 **2026-12-05 — Screens 13 and 21, Account and Sign-in, built (IOS.md 1.9).**
 Code-led decisions within the approved screens:

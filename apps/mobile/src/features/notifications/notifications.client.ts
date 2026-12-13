@@ -24,3 +24,21 @@ export function markAllNotificationsRead(): Promise<void> {
     fallbackError: 'Could not mark them read. Try again.',
   });
 }
+
+/** 204. The token goes in the body, never the path: paths are logged. */
+export function registerPushDevice(token: string, platform: 'android' | 'ios'): Promise<void> {
+  return apiRequest('/v1/notifications/devices', () => undefined, {
+    method: 'PUT',
+    body: { token, platform },
+    fallbackError: 'Could not turn on notifications for this phone.',
+  });
+}
+
+/** 204, also for a token the server does not know. Needs the session, so it goes before logout. */
+export function removePushDevice(token: string): Promise<void> {
+  return apiRequest('/v1/notifications/devices', () => undefined, {
+    method: 'DELETE',
+    body: { token },
+    fallbackError: 'Could not turn off notifications for this phone.',
+  });
+}
