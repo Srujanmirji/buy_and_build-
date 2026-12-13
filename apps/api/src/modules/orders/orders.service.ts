@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import type { Logger } from 'pino';
 
 import type { NotificationsService } from '../notifications/notifications.service.js';
-import { orderConfirmed, orderReceived } from '../notifications/order-messages.js';
+import { orderCancelled, orderConfirmed, orderReceived } from '../notifications/order-messages.js';
 import type {
   ConfirmPaymentRequest,
   Order,
@@ -845,7 +845,7 @@ export class OrdersService {
     if (order.status === 'cancelled') return toOrder(order);
 
     try {
-      await this.cancelUnpaid(order);
+      await this.cancelUnpaid(order, 'buyer');
     } catch (error) {
       // A double tap, or the daily expiry, cancelled it first: that is what
       // was asked for, so it is answered as done.
@@ -875,7 +875,7 @@ export class OrdersService {
     const failures: ReconcileFailure[] = [];
     for (const order of stale) {
       try {
-        await this.cancelUnpaid({ ...order, status: 'placed' });
+        await this.cancelUnpaid({ ...order, status: 'placed' }, 'expired');
         cancelled += 1;
       } catch (error) {
         // Paid after all, or still being paid: nothing is wrong, it stays.
@@ -891,13 +891,19 @@ export class OrdersService {
    *
    * An order with a Cashfree order open is ended there first, so nothing can
    * be paid against it once it is cancelled here.
+   *
+   * Only the daily expiry tells the buyer: one who cancelled it themselves
+   * has just been shown that it is cancelled.
    */
-  private async cancelUnpaid(order: {
-    gatewayOrderId: string | null;
-    id: string;
-    paymentStatus: string;
-    status: string;
-  }) {
+  private async cancelUnpaid(
+    order: {
+      gatewayOrderId: string | null;
+      id: string;
+      paymentStatus: string;
+      status: string;
+    },
+    cause: 'buyer' | 'expired',
+  ) {
     if (order.status !== 'placed' || !['unpaid', 'pending'].includes(order.paymentStatus)) {
       throw new ConflictError(
         'ORDER_NOT_CANCELLABLE',
@@ -925,7 +931,16 @@ export class OrdersService {
       }
     }
 
-    const cancelled = await this.repository.cancelUnpaid(order.id, order.gatewayOrderId);
+    const notifications = this.notifications;
+    const cancelled = await this.repository.cancelUnpaid(
+      order.id,
+      order.gatewayOrderId,
+      cause === 'expired' && notifications
+        ? async (tx, audience) => {
+            await notifications.record(tx, orderCancelled(audience, UNPAID_ORDER_DAYS));
+          }
+        : undefined,
+    );
     if (!cancelled) {
       // Paid, or a new payment opened, since we looked.
       throw new ConflictError(

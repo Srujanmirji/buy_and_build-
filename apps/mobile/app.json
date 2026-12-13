@@ -21,6 +21,7 @@
       "expo-secure-store",
       "expo-video",
       "expo-font",
+      ["expo-notifications", { "defaultChannel": "default" }],
       [
         "expo-image-picker",
         {

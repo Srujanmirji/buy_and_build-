@@ -12,10 +12,17 @@ export interface OrderAudience {
   itemCount: number;
 }
 
+/**
+ * ₹48,200, or ₹1,000.50 when there are paise: a refund told on a lock screen
+ * must be the amount refunded, not one rounded to the nearest rupee.
+ */
 const rupees = (paise: number) =>
-  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(
-    paise / 100,
-  );
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: paise % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: paise % 100 === 0 ? 0 : 2,
+  }).format(paise / 100);
 
 /** "8 Oct 2026", in India's time zone — the server's clock is not the reader's. */
 const day = (date: Date) =>
@@ -105,5 +112,71 @@ export function orderDeliveredToSeller(o: OrderAudience, releaseAt: Date | null)
         : `#${o.orderCode} was delivered. Your payment is released on ${day(releaseAt)}.`,
     link: '/seller',
     dedupeKey: `order:${o.orderCode}:delivered_seller`,
+  };
+}
+
+/**
+ * Tells the buyer their unpaid order was cancelled by the daily expiry. Not
+ * sent when buyers cancel it themselves: they just did, and the screen says so.
+ */
+export function orderCancelled(o: OrderAudience, unpaidDays: number): NotificationInput {
+  return {
+    userId: o.buyerUserId,
+    kind: 'order_cancelled',
+    title: 'Order cancelled',
+    body: `#${o.orderCode} wasn't paid within ${unpaidDays} days, so we cancelled it. You weren't charged.`,
+    link: orderLink(o.orderCode),
+    dedupeKey: `order:${o.orderCode}:cancelled`,
+  };
+}
+
+/**
+ * A refund Cashfree has completed. `cancelsOrder` when it completed the total
+ * on an order not yet delivered; a partial refund, or a full one on a
+ * delivered order (a return), leaves the order as it was.
+ */
+export interface SettledRefund {
+  refundId: string;
+  amountPaise: number;
+  cancelsOrder: boolean;
+  /** The driver had already collected it, so there is nothing left to hold back. */
+  wasDispatched: boolean;
+}
+
+/**
+ * One per refund, when the money has actually gone back: Cashfree can still
+ * refuse a refund after it is asked for, so nothing is said before. The
+ * refund that cancels the order says so here rather than in a second message.
+ */
+export function orderRefunded(o: OrderAudience, refund: SettledRefund): NotificationInput {
+  return {
+    userId: o.buyerUserId,
+    kind: 'order_refunded',
+    title: refund.cancelsOrder ? 'Order cancelled and refunded' : 'Refund issued',
+    body: `#${o.orderCode} · ${rupees(refund.amountPaise)} refunded. It can take a few working days to reach your account.`,
+    link: orderLink(o.orderCode),
+    dedupeKey: `refund:${refund.refundId}:succeeded`,
+  };
+}
+
+/**
+ * The seller's payout shrinks with every refund, and a cancelled order must
+ * not be sent. The platform's own stock has no seller to tell.
+ */
+export function orderRefundedToSeller(o: OrderAudience, refund: SettledRefund): NotificationInput | null {
+  if (o.sellerUserId === null) return null;
+  return {
+    userId: o.sellerUserId,
+    kind: 'order_refunded_seller',
+    title: refund.cancelsOrder ? 'Order cancelled' : `Refund on #${o.orderCode}`,
+    body: refund.cancelsOrder
+      ? `#${o.orderCode} was cancelled and the buyer refunded. ${
+          refund.wasDispatched
+            ? "It's already with the driver; we'll be in touch about getting it back."
+            : "Don't send it."
+        }`
+      : `${rupees(refund.amountPaise)} of #${o.orderCode} refunded to the buyer. Your payout goes down to match.`,
+    link: '/seller/orders',
+    dedupeKey: `refund:${refund.refundId}:seller`,
   };
 }
