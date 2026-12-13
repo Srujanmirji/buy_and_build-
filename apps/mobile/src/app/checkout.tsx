@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { Stack, router } from 'expo-router';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Pressable,
   ScrollView,
@@ -14,12 +15,14 @@ import { priceCart } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cartStore';
 import { checkoutDefaults } from '@/features/orders/idempotency';
 import { PINCODE_NOT_SERVICEABLE, placeOrder, quoteOrder } from '@/features/orders/orders.client';
-import { checkoutSummary, quoteStateOf } from '@/features/orders/quote';
+import { placeEachSeller, placeFailureMessage, type PlacedOrder, type SellerRequest } from '@/features/orders/placeGroups';
+import { basketSummary, checkoutSummary, deliveryLine, quoteStateOf } from '@/features/orders/quote';
 import { ApiError } from '@/lib/api';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
 import { usePush } from '@/features/notifications/PushProvider';
+import { within } from '@/features/notifications/push';
 import { useSession } from '@/lib/sessionContext';
-import { colors, fonts, radius } from '@/lib/theme';
+import { colors, fonts, minTouch, radius } from '@/lib/theme';
 
 /** The website's four, so an order placed on either reads the same in the console. */
 const DELIVERY_SLOTS = [
@@ -32,18 +35,29 @@ const DELIVERY_SLOTS = [
 const PINCODE = /^[1-9][0-9]{5}$/;
 
 /**
+ * A delivery quote that hasn't answered by now counts as failed, which never
+ * blocks placing. With several sellers, placing waits for every answer, so
+ * one stalled request must not hold the button off for good.
+ */
+const QUOTE_WAIT_MS = 15_000;
+
+/**
  * Where the order is placed.
  *
- * Once a pincode is entered, the server quotes the basket as one order, from
- * the same code that prices it, so the total here is the one charged. Until
- * then, or if the quote can't be had, the summary says delivery is still to
- * come; placing the order prices it on the server either way.
+ * A basket becomes one order per seller, because each seller prices their own
+ * delivery; the screen says so, and one Place order sends them one after
+ * another, as the website does. Once a pincode is entered, the server quotes
+ * each seller's order, from the same code that prices it, so the totals here
+ * are the ones charged. Until then, or if a quote can't be had, the summary
+ * says delivery is still to come; placing prices each order on the server
+ * either way.
  */
 export default function Checkout() {
   const { user } = useSession();
-  const { lines, clear, checkoutKey, lastAttempt } = useCart();
+  const { lines, clear, removeLines, checkoutKey, lastAttempt, forgetAttempt } = useCart();
+  const queryClient = useQueryClient();
   const { offer: offerPush } = usePush();
-  const { data, isPending: isCatalogueLoading } = useCatalogue();
+  const { data, isPending: isCatalogueLoading, error: catalogueError } = useCatalogue();
 
   const totals = priceCart(lines, data ?? []);
 
@@ -59,28 +73,51 @@ export default function Checkout() {
   const [slot, setSlot] = useState(initial.slot);
   const [error, setError] = useState('');
   const [isPlacing, setIsPlacing] = useState(false);
+  // Orders already placed from this basket, kept across a retry after a
+  // failure partway, so the buyer is told about every one of them.
+  const [placedSoFar, setPlacedSoFar] = useState<PlacedOrder[]>([]);
+  const page = useRef<ScrollView>(null);
 
-  const items = totals.lines.map((line) => ({ offerId: line.sku.offerId, quantity: line.quantity }));
+  const groups = totals.groups;
+  const groupItems = groups.map((group) =>
+    group.lines.map((line) => ({ offerId: line.sku.offerId, quantity: line.quantity })),
+  );
   const isPincodeValid = PINCODE.test(pincode);
-  const canQuote = isPincodeValid && items.length > 0 && user != null;
-  // Keyed on the pincode and the basket, so an answer for an old one is never shown for a new one.
-  const quote = useQuery({
-    queryKey: ['order-quote', pincode, items],
-    queryFn: () => quoteOrder({ items, deliveryPincode: pincode }),
-    enabled: canQuote,
-    retry: false,
+  const canQuote = isPincodeValid && user != null;
+  // One quote per seller, keyed on the pincode and that seller's items, so an
+  // answer for an old basket is never shown for a new one.
+  const quotes = useQueries({
+    queries: groupItems.map((items) => ({
+      queryKey: ['order-quote', pincode, items],
+      queryFn: () => within(quoteOrder({ items, deliveryPincode: pincode }), QUOTE_WAIT_MS),
+      enabled: canQuote,
+      retry: false,
+    })),
   });
-  const summary = checkoutSummary(
+  const quoteState = (index: number, itemCount: number) =>
     quoteStateOf({
       isPincodeValid,
       isSignedIn: user != null,
-      itemCount: items.length,
+      itemCount,
       isCatalogueLoading,
-      data: quote.data,
-      error: quote.error,
-    }),
-    totals,
-  );
+      data: quotes[index]?.data,
+      error: quotes[index]?.error,
+    });
+  const states = groupItems.map((items, index) => quoteState(index, items.length));
+  // No groups yet: the catalogue is still loading or failed, or every offer in
+  // the cart has gone. Nothing can be ordered until there is something to order.
+  const summary =
+    groups.length === 0
+      ? {
+          ...checkoutSummary(quoteState(-1, 0), totals),
+          note: isCatalogueLoading
+            ? null
+            : catalogueError
+              ? 'Couldn’t load prices for your cart. Go back and try again.'
+              : 'These items aren’t available here any more. Check your cart.',
+          canPlace: false,
+        }
+      : basketSummary(groups.map((group, index) => ({ estimate: group, state: states[index] ?? { kind: 'loading' } })));
 
   const submit = async () => {
     if (fullName.trim().length < 2) return setError('Please enter the name for delivery.');
@@ -92,35 +129,68 @@ export default function Checkout() {
     setError('');
 
     try {
-      const request = {
-        // Ids and quantities only. Every amount is the server's to decide.
-        items,
+      const delivery = {
         deliveryName: fullName.trim(),
         deliveryPhone: phone,
         deliveryPincode: pincode,
         deliveryAddress: address.trim(),
         deliverySlot: slot,
       };
+      // Ids and quantities only. Every amount is the server's to decide.
+      const sellers: SellerRequest[] = groups.map((group, index) => ({
+        sellerName: group.sellerName,
+        request: { items: groupItems[index] ?? [], ...delivery },
+      }));
+
       // The same request retried after a dropped connection reuses its key and
       // gets the order already placed back, instead of placing a second one.
-      const order = await placeOrder(request, checkoutKey(request));
+      // Each seller's items leave the cart only once the server has that order,
+      // and its key goes with them, so the same items ordered later are new.
+      const result = await placeEachSeller(
+        sellers,
+        (request) => placeOrder(request, checkoutKey(request)),
+        (seller) => {
+          removeLines(seller.request.items.map((item) => item.offerId));
+          forgetAttempt(seller.request);
+        },
+      );
+      const placed = [...placedSoFar, ...result.placed];
+      // Orders that went through show in Orders now, whatever happened to the rest.
+      if (result.placed.length > 0) void queryClient.invalidateQueries({ queryKey: ['my-orders'] });
 
-      // Cleared only once the server has the order. Clearing first loses the
-      // basket on a failed request and leaves nothing to retry with.
+      if (result.failed) {
+        setPlacedSoFar(placed);
+        const cause = result.failed.error;
+        // A pincode nobody delivers to is not a fault, it is an answer — and it
+        // is about one field, so it should not read like the order failed.
+        const reason =
+          cause instanceof ApiError && cause.code === PINCODE_NOT_SERVICEABLE
+            ? `${cause.message} Try a different pincode.`
+            : cause instanceof Error
+              ? cause.message
+              : 'Could not place your order.';
+        const message = placeFailureMessage({
+          placed,
+          totalOrders: placedSoFar.length + sellers.length,
+          failedSeller: result.failed.seller.sellerName,
+          reason,
+        });
+        setError(message);
+        // The message is at the top and the button at the bottom: bring it into
+        // view, and say it, since VoiceOver has no live regions.
+        page.current?.scrollTo({ y: 0, animated: true });
+        AccessibilityInfo.announceForAccessibility(message);
+        return;
+      }
+      // Nothing placed is never a success: the cart stays as it is.
+      if (placed.length === 0) return;
+
       clear();
-      router.dismissTo(`/order/${order.orderCode}`);
+      const [only] = placed;
+      // One order opens it, with Pay; several open Orders, where each is paid.
+      router.dismissTo(placed.length === 1 && only ? `/order/${only.orderCode}` : '/orders');
       // A first order is the moment to ask about push (N4); not again after.
       offerPush();
-    } catch (cause) {
-      // A pincode nobody delivers to is not a fault, it is an answer — and it
-      // is about one field, so it should not read like the order failed.
-      setError(
-        cause instanceof ApiError && cause.code === PINCODE_NOT_SERVICEABLE
-          ? `${cause.message} Try a different pincode.`
-          : cause instanceof Error
-            ? cause.message
-            : 'Could not place your order.',
-      );
     } finally {
       setIsPlacing(false);
     }
@@ -130,13 +200,31 @@ export default function Checkout() {
     return (
       <View style={styles.centre}>
         <Stack.Screen options={{ headerShown: true, title: 'Checkout' }} />
-        <Text style={styles.muted}>There is nothing to check out.</Text>
+        {placedSoFar.length > 0 ? (
+          // The rest was taken out after a failure partway: what did go through
+          // must still be findable from here.
+          <>
+            <Text style={styles.muted}>
+              Placed: {placedSoFar.map((order) => order.orderCode).join(', ')}. Nothing else is left
+              to check out.
+            </Text>
+            <Pressable
+              style={styles.removeGroup}
+              onPress={() => router.dismissTo('/orders')}
+              accessibilityRole="button"
+            >
+              <Text style={styles.link}>See your orders</Text>
+            </Pressable>
+          </>
+        ) : (
+          <Text style={styles.muted}>There is nothing to check out.</Text>
+        )}
       </View>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={page} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ headerShown: true, title: 'Checkout' }} />
 
       {error !== '' && (
@@ -201,6 +289,41 @@ export default function Checkout() {
         </Pressable>
       ))}
 
+      {groups.length > 1 && (
+        <Text style={styles.note}>
+          These items come from {groups.length} sellers, so this becomes {groups.length} orders. Each
+          seller delivers their own items, so they can arrive on different days.
+        </Text>
+      )}
+
+      {groups.map((group, index) => {
+        const state = states[index] ?? { kind: 'loading' };
+        return (
+          <View key={group.sellerKey} style={styles.group}>
+            <Text style={styles.groupTitle} accessibilityRole="header">
+              Sold by {group.sellerName}
+            </Text>
+            {group.lines.map((line) => (
+              <Text key={line.sku.offerId} style={styles.groupLine}>
+                {line.sku.name} · {line.quantity} {line.sku.unit}
+              </Text>
+            ))}
+            <Text style={state.kind === 'refused' ? styles.errorText : styles.muted}>{deliveryLine(state)}</Text>
+            {state.kind === 'refused' && (
+              <Pressable
+                style={styles.removeGroup}
+                onPress={() => removeLines(group.lines.map((line) => line.sku.offerId))}
+                disabled={isPlacing}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove the items sold by ${group.sellerName}`}
+              >
+                <Text style={styles.removeGroupText}>Remove these items</Text>
+              </Pressable>
+            )}
+          </View>
+        );
+      })}
+
       <View style={styles.summary} accessibilityLiveRegion="polite">
         {summary.rows.map((row) => (
           <Row key={row.label} label={row.label} value={row.value} strong={row.isStrong} />
@@ -220,7 +343,9 @@ export default function Checkout() {
         {isPlacing ? (
           <ActivityIndicator color={colors.onAction} />
         ) : (
-          <Text style={styles.buttonText}>Place order</Text>
+          <Text style={styles.buttonText}>
+            {groups.length > 1 ? `Place ${groups.length} orders` : 'Place order'}
+          </Text>
         )}
       </Pressable>
 
@@ -284,6 +409,21 @@ const styles = StyleSheet.create({
   summaryValue: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink, flexShrink: 1, textAlign: 'right' },
   strong: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink },
   muted: { fontSize: 11, fontFamily: fonts.regular, color: colors.muted },
+  note: { fontSize: 13, fontFamily: fonts.regular, color: colors.body, marginTop: 20 },
+  group: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: radius.card,
+    padding: 14,
+    gap: 6,
+    marginTop: 12,
+  },
+  groupTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
+  groupLine: { fontSize: 13, fontFamily: fonts.regular, color: colors.ink },
+  removeGroup: { minHeight: minTouch, justifyContent: 'center', alignSelf: 'flex-start' },
+  removeGroupText: { fontSize: 13, fontFamily: fonts.bold, color: colors.error },
+  link: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
   button: {
     backgroundColor: colors.action,
     borderRadius: radius.control,

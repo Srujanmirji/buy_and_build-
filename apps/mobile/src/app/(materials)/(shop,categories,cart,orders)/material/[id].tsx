@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import type { Sku } from '@buybuild/contracts/types';
+import { sellerLabel } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cartStore';
 import { groupByProduct } from '@/features/catalogue/grouping';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
@@ -119,7 +120,7 @@ export default function MaterialDetail() {
 /** One seller's terms — their price, stock, minimum — and the button that picks them. */
 function SellerOffer({ offer, isCheapest }: { offer: Sku; isCheapest: boolean }) {
   const { add } = useCart();
-  const seller = offer.sellerName ?? 'Buy & Build';
+  const seller = sellerLabel(offer.sellerName);
   const price = offer.pricePaise ?? 0;
   // The same fallback the cart uses: no minimum set means one.
   const minQty = Math.max(1, offer.minOrderQty ?? 1);

@@ -521,9 +521,10 @@ export class OrdersService {
      * One seller per order.
      *
      * Delivery is priced per seller, so a single order carrying two sellers'
-     * delivery charges is a lie the invoice cannot tell. The app keeps one
-     * seller in the cart; this is the same rule where it cannot be edited out,
-     * because the app is not the only thing that can post here.
+     * delivery charges is a lie the invoice cannot tell. The website and the
+     * app split a basket into one order per seller before sending it; this is
+     * the same rule where it cannot be edited out, because they are not the
+     * only things that can post here.
      */
     const sellerIds = new Set(items.map((item) => item.sellerId));
     if (sellerIds.size > 1) {
