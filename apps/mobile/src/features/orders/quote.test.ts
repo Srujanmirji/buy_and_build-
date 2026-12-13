@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkoutSummary, quoteFailure, quoteStateOf, type QuoteState } from './quote.ts';
+import { basketSummary, checkoutSummary, deliveryLine, quoteFailure, quoteStateOf, type QuoteState } from './quote.ts';
 
 const ESTIMATE = { subtotalPaise: 190_000, gstPaise: 53_200, totalPaise: 243_200 };
 const QUOTE = { sellerName: 'Hubballi Traders', subtotalPaise: 190_000, gstPaise: 53_200, deliveryPaise: 15_000, totalPaise: 258_200 };
@@ -89,4 +89,85 @@ test('a refusal from a refetch wins over the answer kept from before', () => {
 test('nothing to quote only reads as working while the catalogue loads', () => {
   assert.deepEqual(quoteStateOf({ ...READY, itemCount: 0, isCatalogueLoading: true }), { kind: 'loading' });
   assert.deepEqual(quoteStateOf({ ...READY, itemCount: 0 }), { kind: 'failed' });
+});
+
+const ASIAN = { sellerName: 'Asian Depot', subtotalPaise: 100_000, gstPaise: 18_000, totalPaise: 118_000 };
+const HUBBALLI = { sellerName: 'Hubballi Traders', subtotalPaise: 50_000, gstPaise: 9_000, totalPaise: 59_000 };
+const quoted = (estimate: typeof ASIAN, deliveryPaise: number): QuoteState => ({
+  kind: 'quoted',
+  quote: { sellerName: estimate.sellerName, subtotalPaise: estimate.subtotalPaise, gstPaise: estimate.gstPaise, deliveryPaise, totalPaise: estimate.totalPaise + deliveryPaise },
+});
+
+test('one seller keeps today’s summary exactly', () => {
+  const state = quoted(ASIAN, 15_000);
+  assert.deepEqual(basketSummary([{ estimate: ASIAN, state }]), checkoutSummary(state, ASIAN));
+});
+
+test('several sellers: one row per seller, and a total once every seller is quoted', () => {
+  const summary = basketSummary([
+    { estimate: ASIAN, state: quoted(ASIAN, 15_000) },
+    { estimate: HUBBALLI, state: quoted(HUBBALLI, 0) },
+  ]);
+
+  assert.deepEqual(summary.rows, [
+    { label: 'Asian Depot', value: '₹1,330' },
+    { label: 'Hubballi Traders', value: '₹590' },
+    { label: 'Total, 2 orders', value: '₹1,920', isStrong: true },
+  ]);
+  assert.equal(summary.canPlace, true);
+  assert.equal(summary.note, null);
+});
+
+test('several sellers: until every seller is quoted, every row and the total are before delivery, and add up', () => {
+  const summary = basketSummary([
+    { estimate: ASIAN, state: quoted(ASIAN, 15_000) },
+    { estimate: HUBBALLI, state: { kind: 'failed' } },
+  ]);
+
+  assert.deepEqual(summary.rows, [
+    { label: 'Asian Depot', value: '₹1,180 before delivery' },
+    { label: 'Hubballi Traders', value: '₹590 before delivery' },
+    { label: 'Total before delivery, 2 orders', value: '₹1,770', isStrong: true },
+  ]);
+  assert.equal(summary.canPlace, true);
+});
+
+test('several sellers: nothing is placed while a seller’s delivery is still being worked out', () => {
+  // Placing then could order from one seller and be refused by the next.
+  const summary = basketSummary([
+    { estimate: ASIAN, state: quoted(ASIAN, 15_000) },
+    { estimate: HUBBALLI, state: { kind: 'loading' } },
+  ]);
+  assert.equal(summary.canPlace, false);
+  assert.equal(summary.note, 'Working out delivery for every seller…');
+});
+
+test('one seller refused blocks the whole basket, and says which', () => {
+  const summary = basketSummary([
+    { estimate: ASIAN, state: quoted(ASIAN, 15_000) },
+    { estimate: HUBBALLI, state: { kind: 'refused', code: 'SELLER_DOES_NOT_SERVE', message: 'Hubballi Traders doesn’t deliver to 580020.' } },
+  ]);
+
+  assert.equal(summary.canPlace, false);
+  assert.equal(summary.note, 'Hubballi Traders can’t deliver this order. Remove their items or change the pincode.');
+});
+
+test('a delivery quote that failed for one seller does not block, and says so', () => {
+  const summary = basketSummary([
+    { estimate: ASIAN, state: quoted(ASIAN, 15_000) },
+    { estimate: HUBBALLI, state: { kind: 'failed' } },
+  ]);
+  assert.equal(summary.canPlace, true);
+  assert.equal(summary.note, 'Couldn’t work out delivery for every seller. It will be shown before you pay.');
+});
+
+test('each seller’s own delivery line: a figure, ₹0 as ₹0, the wait, or the refusal', () => {
+  assert.equal(deliveryLine(quoted(ASIAN, 15_000)), 'Delivery ₹150');
+  assert.equal(deliveryLine(quoted(ASIAN, 0)), 'Delivery ₹0');
+  assert.equal(deliveryLine({ kind: 'loading' }), 'Working out delivery…');
+  assert.equal(deliveryLine({ kind: 'idle' }), 'Delivery: enter your pincode');
+  assert.equal(
+    deliveryLine({ kind: 'refused', code: 'SELLER_DOES_NOT_SERVE', message: 'Hubballi Traders doesn’t deliver to 580020.' }),
+    'Hubballi Traders doesn’t deliver to 580020. Remove these items or change the pincode.',
+  );
 });

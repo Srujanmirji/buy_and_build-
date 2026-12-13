@@ -22,6 +22,8 @@ interface CartValue {
   add: (sku: Sku) => void;
   setLineQuantity: (offerId: string, quantity: number, minOrderQty: number) => void;
   remove: (offerId: string) => void;
+  /** Takes out one seller's lines once that seller's order is placed. */
+  removeLines: (offerIds: readonly string[]) => void;
   clear: () => void;
   /**
    * The Idempotency-Key for this exact order request. Held here rather than
@@ -35,6 +37,12 @@ interface CartValue {
    * same request, and so the same key, rather than one retyped from memory.
    */
   lastAttempt: () => PlaceOrderRequest | null;
+  /**
+   * Forgets a placed order's key. Kept, the same items ordered again from the
+   * same seller to the same address would send it, and the server would answer
+   * with the order already placed instead of a new one.
+   */
+  forgetAttempt: (request: PlaceOrderRequest) => void;
 }
 
 const CartContext = createContext<CartValue | null>(null);
@@ -55,6 +63,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const removeLines = useCallback(
+    (offerIds: readonly string[]) =>
+      setLines((current) => current.filter((line) => !offerIds.includes(line.offerId))),
+    [],
+  );
+
   const attemptKeys = useRef(new Map<string, string>());
   const lastRequest = useRef<PlaceOrderRequest | null>(null);
   const checkoutKey = useCallback((request: PlaceOrderRequest) => {
@@ -62,6 +76,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return keyForAttempt(attemptKeys.current, JSON.stringify(request));
   }, []);
   const lastAttempt = useCallback(() => lastRequest.current, []);
+  const forgetAttempt = useCallback((request: PlaceOrderRequest) => {
+    attemptKeys.current.delete(JSON.stringify(request));
+  }, []);
 
   // An emptied cart has been ordered (or abandoned); its keys are done with.
   const clear = useCallback(() => {
@@ -79,11 +96,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
       add,
       setLineQuantity,
       remove,
+      removeLines,
       clear,
       checkoutKey,
       lastAttempt,
+      forgetAttempt,
     }),
-    [lines, add, setLineQuantity, remove, clear, checkoutKey, lastAttempt],
+    [
+      lines,
+      add,
+      setLineQuantity,
+      remove,
+      removeLines,
+      clear,
+      checkoutKey,
+      lastAttempt,
+      forgetAttempt,
+    ],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

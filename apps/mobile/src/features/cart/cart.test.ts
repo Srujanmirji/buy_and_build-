@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Sku } from '@buybuild/contracts/types';
-import { addToCart, priceCart, removeFromCart, setQuantity } from './cart.ts';
+import { addToCart, PLATFORM_SELLER_NAME, priceCart, removeFromCart, sellerLabel, setQuantity } from './cart.ts';
 
 const sku = (over: Partial<Sku> = {}): Sku => ({
   id: 'sku-cement',
@@ -91,4 +91,78 @@ test('an offer that has gone is dropped, not priced at nothing', () => {
 
   assert.deepEqual(totals.lines, []);
   assert.equal(totals.totalPaise, 0);
+});
+
+const cement = sku();
+const steel = sku({ id: 'sku-steel', offerId: 'offer-steel', sellerId: 'seller-a', sellerName: 'Asian Depot', pricePaise: 7_000, gstRateBp: 1800, minOrderQty: 1 });
+const paint = sku({ id: 'sku-paint', offerId: 'offer-paint', sellerId: 'seller-b', sellerName: 'Hubballi Traders', pricePaise: 50_000, gstRateBp: 1800, minOrderQty: 1 });
+const rebar = sku({ id: 'sku-rebar', offerId: 'offer-rebar', sellerId: 'seller-a', sellerName: 'Asian Depot', pricePaise: 9_000, gstRateBp: 1800, minOrderQty: 1 });
+
+test('the basket is grouped by seller, in the order each seller was first added', () => {
+  const totals = priceCart(
+    [
+      { offerId: 'offer-steel', quantity: 2 },
+      { offerId: 'offer-cement', quantity: 10 },
+      { offerId: 'offer-rebar', quantity: 1 },
+      { offerId: 'offer-paint', quantity: 1 },
+    ],
+    [cement, steel, paint, rebar],
+  );
+
+  assert.deepEqual(
+    totals.groups.map((group) => [group.sellerKey, group.sellerName, group.lines.map((line) => line.sku.offerId)]),
+    [
+      ['seller-a', 'Asian Depot', ['offer-steel', 'offer-rebar']],
+      ['platform', PLATFORM_SELLER_NAME, ['offer-cement']],
+      ['seller-b', 'Hubballi Traders', ['offer-paint']],
+    ],
+  );
+});
+
+test('each seller group is priced like a basket of its own, and the groups add up to the basket', () => {
+  const totals = priceCart(
+    [
+      { offerId: 'offer-steel', quantity: 2 },
+      { offerId: 'offer-rebar', quantity: 1 },
+      { offerId: 'offer-cement', quantity: 10 },
+    ],
+    [cement, steel, rebar],
+  );
+  const [asian, platform] = totals.groups;
+
+  assert.equal(asian?.subtotalPaise, 23_000);
+  assert.equal(asian?.gstPaise, 2_520 + 1_620);
+  assert.equal(asian?.totalPaise, 23_000 + 4_140);
+  assert.equal(platform?.totalPaise, 380_000 + 106_400);
+  const sum = (key: 'subtotalPaise' | 'gstPaise' | 'totalPaise') => totals.groups.reduce((total, group) => total + group[key], 0);
+  assert.equal(sum('subtotalPaise'), totals.subtotalPaise);
+  assert.equal(sum('gstPaise'), totals.gstPaise);
+  assert.equal(sum('totalPaise'), totals.totalPaise);
+});
+
+test('platform stock is one group whether the seller is null or missing', () => {
+  const missing = sku({ id: 'sku-sand', offerId: 'offer-sand', minOrderQty: 1 });
+  delete (missing as Partial<Sku>).sellerId;
+  delete (missing as Partial<Sku>).sellerName;
+
+  const totals = priceCart([{ offerId: 'offer-cement', quantity: 10 }, { offerId: 'offer-sand', quantity: 1 }], [cement, missing]);
+
+  assert.equal(totals.groups.length, 1);
+  assert.equal(totals.groups[0]?.sellerName, 'Buy N Build');
+  assert.equal(totals.groups[0]?.lines.length, 2);
+});
+
+test('a line whose offer has gone joins no group', () => {
+  const totals = priceCart([{ offerId: 'offer-gone', quantity: 1 }, { offerId: 'offer-steel', quantity: 1 }], [steel]);
+  assert.deepEqual(totals.groups.map((group) => group.sellerKey), ['seller-a']);
+});
+
+test('an empty basket has no groups', () => {
+  assert.deepEqual(priceCart([], [cement]).groups, []);
+});
+
+test('a seller with no name reads as the platform, the same everywhere', () => {
+  assert.equal(sellerLabel(null), 'Buy N Build');
+  assert.equal(sellerLabel(undefined), 'Buy N Build');
+  assert.equal(sellerLabel('Asian Depot'), 'Asian Depot');
 });

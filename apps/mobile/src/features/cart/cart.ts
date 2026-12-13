@@ -76,12 +76,61 @@ export interface PricedLine {
   gstPaise: number;
 }
 
+/**
+ * One seller's part of the basket, which becomes one order: the server takes
+ * one seller per order, because each seller prices their own delivery.
+ */
+export interface SellerGroup {
+  /** The seller's id, or `platform` for the platform's own stock. */
+  sellerKey: string;
+  sellerName: string;
+  lines: PricedLine[];
+  subtotalPaise: number;
+  gstPaise: number;
+  /** Before delivery. */
+  totalPaise: number;
+}
+
 export interface CartTotals {
   lines: PricedLine[];
+  /** By seller, in the order each seller was first added, as the website groups them. */
+  groups: SellerGroup[];
   subtotalPaise: number;
   gstPaise: number;
   /** Before delivery, which needs a pincode and is quoted by the server. */
   totalPaise: number;
+}
+
+/** The platform's own stock has no seller: the website's words for it, here too. */
+export const PLATFORM_SELLER_KEY = 'platform';
+export const PLATFORM_SELLER_NAME = 'Buy N Build';
+
+/** Who sells it, as the buyer reads it. The catalogue may leave a platform offer's seller out entirely. */
+export function sellerLabel(sellerName: string | null | undefined): string {
+  return sellerName ?? PLATFORM_SELLER_NAME;
+}
+
+function groupBySeller(lines: readonly PricedLine[]): SellerGroup[] {
+  const groups = new Map<string, SellerGroup>();
+  for (const line of lines) {
+    const sellerKey = line.sku.sellerId ?? PLATFORM_SELLER_KEY;
+    const group = groups.get(sellerKey) ?? {
+      sellerKey,
+      sellerName: sellerLabel(line.sku.sellerName),
+      lines: [],
+      subtotalPaise: 0,
+      gstPaise: 0,
+      totalPaise: 0,
+    };
+    groups.set(sellerKey, {
+      ...group,
+      lines: [...group.lines, line],
+      subtotalPaise: group.subtotalPaise + line.subtotalPaise,
+      gstPaise: group.gstPaise + line.gstPaise,
+      totalPaise: group.totalPaise + line.subtotalPaise + line.gstPaise,
+    });
+  }
+  return [...groups.values()];
 }
 
 /** 1800 basis points is 18%. The server's own unit — see orders.service.ts. */
@@ -124,5 +173,11 @@ export function priceCart(lines: readonly CartLine[], skus: readonly Sku[]): Car
   const subtotalPaise = priced.reduce((sum, line) => sum + line.subtotalPaise, 0);
   const gstPaise = priced.reduce((sum, line) => sum + line.gstPaise, 0);
 
-  return { lines: priced, subtotalPaise, gstPaise, totalPaise: subtotalPaise + gstPaise };
+  return {
+    lines: priced,
+    groups: groupBySeller(priced),
+    subtotalPaise,
+    gstPaise,
+    totalPaise: subtotalPaise + gstPaise,
+  };
 }

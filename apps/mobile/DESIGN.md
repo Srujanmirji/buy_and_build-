@@ -36,7 +36,7 @@ and dark (412×915). Tablet and desktop follow the phone screens.
 | 13  | Profile and account settings            | Approved 2026-11-19 | 2026-12-05 (signed out seen; signed in needs the API) |
 | 14  | Materials marketplace                   | Approved 2026-11-19 | —     |
 | 15  | Material product details                | Approved 2026-11-19 | —     |
-| 16  | Cart and checkout                       | Approved 2026-11-19 | —     |
+| 16  | Cart and checkout                       | Approved 2026-11-19 | 2026-12-13, split by seller (not seen with a live catalogue) |
 | 17  | Home services discovery                 | Approved 2026-11-19 | —     |
 | 18  | Service provider profiles               | Approved 2026-11-19 | —     |
 | 19  | Orders and delivery tracking            | Approved 2026-11-19 | —     |
@@ -57,7 +57,7 @@ pages change.
 | Rule                                                                                                                                                                                     | Kind   | Source                                                                                                                                           | What it means here                                                                                                                                                                                                                                                              |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Apps that let people create an account must let them delete it in the app                                                                                                                | Must   | [App Review 5.1.1](https://developer.apple.com/app-store/review/guidelines/#data-collection-and-storage)                                         | Account › Delete account. Built 2026-12-04 (app, website and API). Google Play also wants a web link: `/delete-account` on the website.                                                                                                                             |
-| Unlocking features or subscriptions must use in-app purchase                                                                                                                             | Must   | [App Review 3.1.1](https://developer.apple.com/app-store/review/guidelines/#payments)                                                            | On iOS, Premium (number reveals) and BnB Assured use Apple IAP. Materials are physical goods, so Razorpay stays ([3.1.3(e)](https://developer.apple.com/app-store/review/guidelines/#payments)). Google Play billing for digital goods: **unverified**, needs a business check. |
+| Unlocking features or subscriptions must use in-app purchase                                                                                                                             | Must   | [App Review 3.1.1](https://developer.apple.com/app-store/review/guidelines/#payments)                                                            | On iOS, Premium (number reveals) and BnB Assured use Apple IAP. Materials are physical goods, so Razorpay stays ([3.1.3(e)](https://developer.apple.com/app-store/review/guidelines/#payments)). Google Play billing must not be used for physical goods ([Payments policy §3](https://support.google.com/googleplay/android-developer/answer/9858738), checked 2026-12-13); for digital goods: **unverified**, needs a business check. |
 | Don't copy another app's UI                                                                                                                                                              | Must   | [App Review 4.1](https://developer.apple.com/app-store/review/guidelines/#copycats)                                                              | References (Flipkart, 99acres, the client's mock) give patterns only, never their look.                                                                                                                                                                                         |
 | A tab bar is for navigation, not actions                                                                                                                                                 | Should | [HIG: Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars)                                                          | No "Post" tab — see Sell.                                                                                                                                                                                                                                                       |
 | Don't hide or swap tabs; it makes the app feel unstable                                                                                                                                  | Should | HIG: Tab bars; [Android: Navigation bar](https://developer.android.com/develop/ui/compose/components/navigation-bar) ("consistent destinations") | One tab bar on every screen.                                                                                                                                                                                                                                                    |
@@ -187,6 +187,36 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-13 — Cart and checkout split by seller.** Replaces D6's block on
+items from two sellers (below): the app now does what screen 16 drew and what
+the website does. Checked 2026-12-13: App Review 3.1.3(e) and Google Play's
+Payments policy §3 (Play billing "must not be used" for physical goods), so
+splitting a basket into several orders changes nothing about how they're paid;
+HIG Lists and tables, Buttons, Sheets and Alerts. Material 3's list pages
+didn't load, so that part is unverified.
+
+- **Grouped by seller.** Cart and checkout show "Sold by X" sections, in the
+  order each seller was first added; the platform's own stock is "Buy N
+  Build". With two or more sellers a note says the basket becomes that many
+  orders, each delivered separately.
+- **One form, one button.** The address and slot are entered once. The button
+  says "Place 2 orders" so one tap's result is plain (HIG Buttons: one primary
+  action, full width), and no sheet is stacked on the full-screen checkout.
+- **Delivery per seller.** Each section has its own delivery line. The summary
+  has a row per seller and shows the server's figures only once every seller
+  is quoted, so the rows always add up. Placing waits until every seller has
+  an answer, and one seller refused blocks the basket, with **Remove these
+  items** under that seller.
+- **Placing.** One order per seller, one after another. A seller's items leave
+  the cart only once that order is placed. A failure partway keeps checkout
+  open, scrolls to and reads out which orders were placed, and Place order
+  again sends only what's left. Each placed order's idempotency key is
+  forgotten, so ordering the same items again is a new order.
+- **After.** One order opens it, as before. Several open Orders, whose rows now
+  say "Sold by X". Push is offered once, after everything is placed.
+- **Tap targets.** The cart's quantity and Remove buttons now meet `minTouch`
+  (they were 40 pt).
+
 **2026-12-13 — Push on this phone (N4).** Builds screen 20's push card and
 Account's switch. Checked 2026-12-13 against Apple's App Review Guidelines
 (4.5.4, 5.1.1, 5.1.2), the HIG (Notifications, Privacy, Managing
@@ -227,7 +257,7 @@ delivery…" in place of a figure; Apple's HIG Loading page says to "show
 something as soon as possible" rather than a blank (checked 2026-12-12). The
 Material 3 progress-indicator page didn't render for the check, so Google's
 guidance is unverified here. A refusal (a pincode nobody serves, or items from
-two sellers) shows in the error colour under the summary and greys out Place
+two sellers; replaced 2026-12-13, see above) shows in the error colour under the summary and greys out Place
 order; a failed quote or a signed-out visitor never blocks it, because placing
 prices the order again. "Estimated total" and the "final total is on the next
 screen" line are gone.
