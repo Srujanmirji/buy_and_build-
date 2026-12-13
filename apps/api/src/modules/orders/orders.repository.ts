@@ -769,6 +769,35 @@ export class OrdersRepository {
       .limit(limit);
   }
 
+  /**
+   * Cancelled, never-paid orders that had a Cashfree order, cancelled since
+   * `newerThan`, and with no payment already held on that Cashfree order:
+   * money paid on one after its cancel is found here even if the webhook never
+   * came. One held on an earlier attempt does not hide the latest one.
+   *
+   * ponytail: a random sample each run, so a burst of cancels can't hide an
+   * older one for good; a per-order "last checked" time if Cashfree's rate
+   * limit ever pinches.
+   */
+  async listRecentlyCancelled(newerThan: Date, limit: number): Promise<string[]> {
+    const rows = await this.database
+      .select({ gatewayOrderId: orders.gatewayOrderId })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.status, 'cancelled'),
+          inArray(orders.paymentStatus, ['unpaid', 'pending']),
+          isNotNull(orders.gatewayOrderId),
+          gt(orders.updatedAt, newerThan),
+          sql`not exists (select 1 from orders.unapplied_payments u where u.gateway_order_id = ${orders.gatewayOrderId})`,
+        ),
+      )
+      .orderBy(sql`random()`)
+      .limit(limit);
+
+    return rows.flatMap((row) => (row.gatewayOrderId ? [row.gatewayOrderId] : []));
+  }
+
   /** Which order a gateway order belongs to, and where it stands. */
   async findByGatewayOrder(gatewayOrderId: string) {
     const [row] = await this.database

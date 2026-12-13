@@ -6,6 +6,8 @@ import {
   zAuditEntry,
   zAdminLedger,
   zRefund,
+  zUnappliedPayment,
+  zUnappliedPaymentList,
   zAdminUser,
   zAdminListingPage,
   zAdminDeliveryPage,
@@ -33,6 +35,7 @@ import type {
   AdminDeliveryPage,
   Refund,
   RefundRequest,
+  UnappliedPayment,
   ApplicationDocument,
   AdminBrand,
   MergeBrandsRequest,
@@ -193,6 +196,39 @@ export async function refundOrder(orderCode: string, input: RefundRequest): Prom
   const parsed = zRefund.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
+}
+
+/** Payments Cashfree took that no order could take, still to refund. */
+export async function fetchUnappliedPayments(): Promise<UnappliedPayment[]> {
+  const response = await fetch('/v1/admin/unapplied-payments', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load payments to refund.');
+
+  const parsed = zUnappliedPaymentList.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data.items;
+}
+
+async function actOnUnappliedPayment(path: string, fallback: string, body?: unknown): Promise<UnappliedPayment> {
+  const response = await fetch(`/v1/admin/unapplied-payments/${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+  });
+  if (!response.ok) throw await problemFrom(response, fallback);
+
+  const parsed = zUnappliedPayment.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** The whole amount back, through the Cashfree order it was paid on. */
+export function refundUnappliedPayment(id: string): Promise<UnappliedPayment> {
+  return actOnUnappliedPayment(`${encodeURIComponent(id)}/refund`, 'Could not refund this payment.');
+}
+
+/** Closes one handled another way; the note says how. */
+export function resolveUnappliedPayment(id: string, note: string): Promise<UnappliedPayment> {
+  return actOnUnappliedPayment(`${encodeURIComponent(id)}/resolve`, 'Could not resolve this payment.', { note });
 }
 
 /** Filters a listing search can carry; blank ones are left off the request. */

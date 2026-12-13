@@ -2839,6 +2839,38 @@ export type Refund = {
     settledAt: string | null;
 };
 
+export type UnappliedPayment = {
+    id: string;
+    /**
+     * Null only when the Cashfree order names no order we have.
+     */
+    orderCode: string | null;
+    /**
+     * What Cashfree took, which is what goes back.
+     */
+    amountPaise: number;
+    reason: 'order_cancelled' | 'earlier_attempt' | 'amount_mismatch' | 'second_payment';
+    status: 'open' | 'refunding' | 'refunded' | 'resolved';
+    refundAttempts: number;
+    /**
+     * Cashfree's words for the last refund it refused.
+     */
+    refundFailure: string | null;
+    createdAt: string;
+    settledAt: string | null;
+};
+
+export type UnappliedPaymentList = {
+    items: Array<UnappliedPayment>;
+};
+
+export type ResolveUnappliedPaymentRequest = {
+    /**
+     * What was done instead of a refund here.
+     */
+    note: string;
+};
+
 export type RevealedContact = {
     subjectType: 'listing' | 'provider' | 'project';
     subjectCode: string;
@@ -9884,6 +9916,105 @@ export type RefundOrderResponses = {
 
 export type RefundOrderResponse = RefundOrderResponses[keyof RefundOrderResponses];
 
+export type ListUnappliedPaymentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/unapplied-payments';
+};
+
+export type ListUnappliedPaymentsErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListUnappliedPaymentsError = ListUnappliedPaymentsErrors[keyof ListUnappliedPaymentsErrors];
+
+export type ListUnappliedPaymentsResponses = {
+    /**
+     * Payments still to refund
+     */
+    200: UnappliedPaymentList;
+};
+
+export type ListUnappliedPaymentsResponse = ListUnappliedPaymentsResponses[keyof ListUnappliedPaymentsResponses];
+
+export type RefundUnappliedPaymentData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/unapplied-payments/{id}/refund';
+};
+
+export type RefundUnappliedPaymentErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * Already being refunded, refunded or resolved, or online payment is not switched on.
+     */
+    409: Problem;
+};
+
+export type RefundUnappliedPaymentError = RefundUnappliedPaymentErrors[keyof RefundUnappliedPaymentErrors];
+
+export type RefundUnappliedPaymentResponses = {
+    /**
+     * The payment, after asking Cashfree
+     */
+    200: UnappliedPayment;
+};
+
+export type RefundUnappliedPaymentResponse = RefundUnappliedPaymentResponses[keyof RefundUnappliedPaymentResponses];
+
+export type ResolveUnappliedPaymentData = {
+    body: ResolveUnappliedPaymentRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/unapplied-payments/{id}/resolve';
+};
+
+export type ResolveUnappliedPaymentErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * Already being refunded, refunded or resolved.
+     */
+    409: Problem;
+};
+
+export type ResolveUnappliedPaymentError = ResolveUnappliedPaymentErrors[keyof ResolveUnappliedPaymentErrors];
+
+export type ResolveUnappliedPaymentResponses = {
+    /**
+     * The payment, resolved
+     */
+    200: UnappliedPayment;
+};
+
+export type ResolveUnappliedPaymentResponse = ResolveUnappliedPaymentResponses[keyof ResolveUnappliedPaymentResponses];
+
 export type GetAdminPremiumData = {
     body?: never;
     path?: never;
@@ -10523,7 +10654,7 @@ export type ConfirmOrderPaymentErrors = {
      */
     402: Problem;
     /**
-     * PAYMENT_PENDING when Cashfree has an attempt that has not finished — a UPI request not yet approved, or one the bank has not answered. Not unpaid: the webhook or the reconciler records it if it succeeds. Also PAYMENT_NOT_CONFIGURED or PAYMENT_NOT_APPLIED.
+     * PAYMENT_PENDING when Cashfree has an attempt that has not finished — a UPI request not yet approved, or one the bank has not answered. Not unpaid: the webhook or the reconciler records it if it succeeds. PAYMENT_UNAPPLIED when the payment Cashfree has can't be applied to the order — it came after the order was cancelled, on an earlier attempt, or for a different amount — so it is recorded for a refund and the buyer need do nothing. Also PAYMENT_NOT_CONFIGURED or PAYMENT_NOT_APPLIED.
      */
     409: Problem;
 };

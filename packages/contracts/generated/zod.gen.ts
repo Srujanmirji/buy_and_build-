@@ -3490,6 +3490,40 @@ export const zRefund = z.object({
     settledAt: z.iso.datetime().nullable()
 });
 
+export const zUnappliedPayment = z.object({
+    id: z.uuid(),
+    orderCode: z.string().nullable(),
+    amountPaise: z.int().register(z.globalRegistry, {
+        description: 'What Cashfree took, which is what goes back.'
+    }),
+    reason: z.enum([
+        'order_cancelled',
+        'earlier_attempt',
+        'amount_mismatch',
+        'second_payment'
+    ]),
+    status: z.enum([
+        'open',
+        'refunding',
+        'refunded',
+        'resolved'
+    ]),
+    refundAttempts: z.int(),
+    refundFailure: z.string().nullable(),
+    createdAt: z.iso.datetime(),
+    settledAt: z.iso.datetime().nullable()
+});
+
+export const zUnappliedPaymentList = z.object({
+    items: z.array(zUnappliedPayment).max(200)
+});
+
+export const zResolveUnappliedPaymentRequest = z.object({
+    note: z.string().min(3).max(300).register(z.globalRegistry, {
+        description: 'What was done instead of a refund here.'
+    })
+});
+
 export const zRevealedContact = z.object({
     subjectType: z.enum([
         'listing',
@@ -6946,6 +6980,31 @@ export const zRefundOrderPath = z.object({
  * The refund, as it stands after asking Cashfree
  */
 export const zRefundOrderResponse = zRefund;
+
+/**
+ * Payments still to refund
+ */
+export const zListUnappliedPaymentsResponse = zUnappliedPaymentList;
+
+export const zRefundUnappliedPaymentPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * The payment, after asking Cashfree
+ */
+export const zRefundUnappliedPaymentResponse = zUnappliedPayment;
+
+export const zResolveUnappliedPaymentBody = zResolveUnappliedPaymentRequest;
+
+export const zResolveUnappliedPaymentPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * The payment, resolved
+ */
+export const zResolveUnappliedPaymentResponse = zUnappliedPayment;
 
 /**
  * Membership settings

@@ -180,3 +180,30 @@ export function orderRefundedToSeller(o: OrderAudience, refund: SettledRefund): 
     dedupeKey: `refund:${refund.refundId}:seller`,
   };
 }
+
+/** Why a payment was held, in the words the buyer is given. */
+const HELD_BECAUSE: Record<'order_cancelled' | 'earlier_attempt' | 'amount_mismatch' | 'second_payment', (amount: string, code: string) => string> = {
+  order_cancelled: (amount, code) => `We received ${amount} for #${code} after it was cancelled.`,
+  earlier_attempt: (amount, code) => `We received ${amount} for #${code} on an earlier payment attempt.`,
+  amount_mismatch: (amount, code) => `We received ${amount} for #${code}, which didn't match the order total.`,
+  second_payment: (amount, code) => `We received a second payment of ${amount} for #${code}.`,
+};
+
+/**
+ * Money that reached us but couldn't be applied to the order. Once, when it
+ * is first held: until now this buyer was told nothing, or "You weren't
+ * charged". The refund itself is told by `orderRefunded` when it is made.
+ */
+export function paymentUnapplied(
+  o: Pick<OrderAudience, 'orderCode' | 'buyerUserId'>,
+  held: { amountPaise: number; gatewayPaymentId: string; reason: keyof typeof HELD_BECAUSE },
+): NotificationInput {
+  return {
+    userId: o.buyerUserId,
+    kind: 'payment_unapplied',
+    title: 'Payment to be refunded',
+    body: `${HELD_BECAUSE[held.reason](rupees(held.amountPaise), o.orderCode)} We'll refund it to you.`,
+    link: orderLink(o.orderCode),
+    dedupeKey: `unapplied:${held.gatewayPaymentId}`,
+  };
+}

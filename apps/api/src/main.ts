@@ -58,6 +58,8 @@ import { createGeoRouter } from './modules/geo/geo.routes.js';
 import { createAdminRouter } from './modules/admin/admin.routes.js';
 import { RefundsRepository } from './modules/orders/refunds.repository.js';
 import { RefundsService } from './modules/orders/refunds.service.js';
+import { UnappliedPaymentsRepository } from './modules/orders/unapplied-payments.repository.js';
+import { UnappliedPaymentsService } from './modules/orders/unapplied-payments.service.js';
 import { DeliveryRepository } from './modules/delivery/delivery.repository.js';
 import { PayoutsRepository } from './modules/payouts/payouts.repository.js';
 import { PayoutsService } from './modules/payouts/payouts.service.js';
@@ -313,11 +315,18 @@ estateRouter.use(
 );
 
 const geoRepository = new GeoRepository(database);
+// Money Cashfree took that no order could take: held for staff to refund.
+const unappliedPaymentsService = new UnappliedPaymentsService(
+  new UnappliedPaymentsRepository(database),
+  notificationsService,
+  logger,
+);
 const ordersService = new OrdersService(
   new OrdersRepository(database),
   geoRepository,
   notificationsService,
   logger,
+  unappliedPaymentsService,
 );
 // Shared: delivery reads the hold period to stamp a release date, and the
 // admin console reads and sets it. One source, so they cannot disagree.
@@ -337,7 +346,11 @@ const premiumService = new PremiumService(new PremiumRepository(database));
 const catalogueService = new CatalogueService(new CatalogueRepository(database));
 
 
-const refundsService = new RefundsService(new RefundsRepository(database), notificationsService);
+const refundsService = new RefundsService(
+  new RefundsRepository(database),
+  notificationsService,
+  unappliedPaymentsService,
+);
 const ordersRouter = createOrdersRouter(
   ordersService,
   identityService,
@@ -413,6 +426,7 @@ const server = createApp(
     catalogueService,
     payoutsService,
     refundsService,
+    unappliedPaymentsService,
   ),
   createPremiumRouter(premiumService, identityService),
   createRevealsRouter(revealsService, identityService),
@@ -501,9 +515,21 @@ if (process.env.NODE_ENV === 'production') {
         }
       })
       .catch((error: unknown) => logger.error({ err: error }, 'refund reconciliation failed'));
+  // The same for refunds of payments no order could take.
+  const reconcileUnappliedRefunds = () =>
+    unappliedPaymentsService
+      .reconcileRefunds()
+      .then(({ failures, ...result }) => {
+        if (result.settled > 0) logger.warn(result, 'unapplied-payment refunds settled by reconciliation');
+        for (const { error, id } of failures) {
+          logger.error({ err: error, refundId: id }, 'unapplied-payment refund reconciliation failed for one refund');
+        }
+      })
+      .catch((error: unknown) => logger.error({ err: error }, 'unapplied-payment refund reconciliation failed'));
   setInterval(() => {
     void reconcile();
     void reconcileRefunds();
+    void reconcileUnappliedRefunds();
   }, 10 * 60 * 1000).unref();
 }
 

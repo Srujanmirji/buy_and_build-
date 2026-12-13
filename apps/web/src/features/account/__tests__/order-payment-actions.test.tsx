@@ -150,6 +150,29 @@ describe('Paying for or cancelling an unpaid order', () => {
     expect(within(card('BB-UNPAID')).getByText('Not paid')).toBeInTheDocument();
   });
 
+  it('a payment that came after the order was cancelled says it will be refunded, and stops asking', async () => {
+    const user = userEvent.setup();
+    vi.mocked(fetchMyOrders).mockResolvedValue([UNPAID]);
+    vi.mocked(startOrderPayment).mockResolvedValue(INTENT);
+    vi.mocked(payWithCashfree).mockResolvedValue('finished');
+    vi.mocked(confirmOrderPayment).mockRejectedValue(
+      new ApiError(
+        409,
+        "This payment arrived after the order was cancelled. We'll refund it — you don't need to do anything.",
+        'PAYMENT_UNAPPLIED',
+      ),
+    );
+
+    render(<OrderHistory />);
+    await user.click(await screen.findByRole('button', { name: 'Pay now' }));
+
+    expect(await within(card('BB-UNPAID')).findByRole('status')).toHaveTextContent(
+      "This payment couldn't be applied to the order, so we'll refund it. You don't need to do anything.",
+    );
+    // A final answer: not asked again, as a payment still being confirmed would be.
+    expect(confirmOrderPayment).toHaveBeenCalledTimes(1);
+  });
+
   it("leaves a payment that went to Cashfree's own page for the webhook to record", async () => {
     const user = userEvent.setup();
     vi.mocked(fetchMyOrders).mockResolvedValue([UNPAID]);
