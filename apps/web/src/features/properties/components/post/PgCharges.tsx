@@ -1,4 +1,4 @@
-import { FOOD_CHARGE_OPTIONS, PG_RENT_INCLUDES_OPTIONS, livingAsks } from '../../post-living';
+import { FOOD_CHARGE_OPTIONS, PG_RENT_INCLUDES_OPTIONS, livingAsks } from '@buybuild/utils/listing-form/post-living';
 import type { StepProps } from './BasicsStep';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 import { moneyText } from './post-inputs';

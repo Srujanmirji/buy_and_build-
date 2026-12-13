@@ -1,10 +1,10 @@
 import type { PublicListing, SubmitListingRequest } from '@buybuild/contracts/types';
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
-import { COMMERCIAL_TYPES, listed, type ListingFields } from '../../shared/lib/listing-request';
-import { LAND_TYPES } from '../../shared/lib/listing-strength';
-import { oneOf, someOf } from './post-options';
-import { MONEY_ERROR, conditionOptions, money, upTo } from './post-terms';
-import type { OwnerListingDraft } from './post-property';
+import { COMMERCIAL_TYPES, listed, type ListingFields } from './listing-request.ts';
+import { LAND_TYPES } from './listing-strength.ts';
+import { oneOf, someOf } from './post-options.ts';
+import { MONEY_ERROR, conditionOptions, money, upTo } from './post-terms.ts';
+import type { OwnerListingDraft } from './post-property.ts';
 
 /**
  * The commercial, land and lease answers (onboarding PR 4a). The server

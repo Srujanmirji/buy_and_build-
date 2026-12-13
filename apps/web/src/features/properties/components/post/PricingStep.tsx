@@ -1,6 +1,6 @@
 import { formatINR, formatPropertyPrice, parseRupeesToPaise } from '@buybuild/utils/formatters';
-import { amenityQuestions } from '../../amenities';
-import { ratePerSqft } from '../../post-property';
+import { amenityQuestions } from '@buybuild/utils/listing-form/amenities';
+import { ratePerSqft } from '@buybuild/utils/listing-form/post-property';
 import {
   DEPOSIT_MONTHS,
   MAINTENANCE_PERIOD_OPTIONS,
@@ -11,8 +11,8 @@ import {
   RENT_MODE_OPTIONS,
   RENT_OFFER_OPTIONS,
   UTILITY_OPTIONS,
-} from '../../post-options';
-import { asksMembership, depositFor, depositMonthsOf, hasCarParking, hasParking } from '../../post-terms';
+} from '@buybuild/utils/listing-form/post-options';
+import { asksMembership, depositFor, depositMonthsOf, hasCarParking, hasParking } from '@buybuild/utils/listing-form/post-terms';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 import type { StepProps } from './BasicsStep';
 import { CommercialLeaseTerms, CommercialTerms } from './CommercialTerms';

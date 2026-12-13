@@ -1,7 +1,7 @@
 import type { ListingLegalDocs, OwnedListing, UpdateListingRequest } from '@buybuild/contracts/types';
-import type { ListingFields } from '../../shared/lib/listing-request';
-import { LAND_TYPES } from '../../shared/lib/listing-strength';
-import type { OwnerListingDraft } from './post-property';
+import type { ListingFields } from './listing-request.ts';
+import { LAND_TYPES } from './listing-strength.ts';
+import type { OwnerListingDraft } from './post-property.ts';
 
 /**
  * The review step (onboarding PR 6b): when buyers may visit, who shows it,

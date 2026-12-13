@@ -1,5 +1,5 @@
 import type { SubmitListingRequest } from '@buybuild/contracts/types';
-import { LAND_TYPES } from './listing-strength';
+import { LAND_TYPES } from './listing-strength.ts';
 
 /**
  * Commercial, land and lease answers (onboarding PR 4a). Mirrors the API's

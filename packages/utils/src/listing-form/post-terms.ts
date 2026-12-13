@@ -1,6 +1,6 @@
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
-import type { ListingFields } from '../../shared/lib/listing-request';
-import { AREA_UNITS } from './land-units';
+import type { ListingFields } from './listing-request.ts';
+import { AREA_UNITS } from './land-units.ts';
 import {
   CONDITION_OPTIONS,
   DEPOSIT_MONTHS,
@@ -18,8 +18,8 @@ import {
   oneOf,
   someOf,
   type CurrentCondition,
-} from './post-options';
-import type { OwnerListingDraft } from './post-property';
+} from './post-options.ts';
+import type { OwnerListingDraft } from './post-property.ts';
 
 /**
  * The home-details and price-and-terms answers (onboarding PR 3) as the API

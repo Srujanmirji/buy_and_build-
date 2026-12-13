@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MAX_TAGS, MAX_TAG_LENGTH, cleanTags } from '../../post-branches';
+import { MAX_TAGS, MAX_TAG_LENGTH, cleanTags } from '@buybuild/utils/listing-form/post-branches';
 import { CheckGroup, TextField } from './PostFields';
 import './post-tags.css';
 

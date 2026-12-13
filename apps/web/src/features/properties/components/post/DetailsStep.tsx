@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { AREA_UNITS, type OwnerListingDraft } from '../../post-property';
-import { bighaDefault } from '../../land-units';
-import { FLOORING_OPTIONS, KITCHEN_OPTIONS, OPEN_SIDES_OPTIONS } from '../../post-options';
-import { bedroomRows, conditionOptions } from '../../post-terms';
+import { AREA_UNITS, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import { bighaDefault } from '@buybuild/utils/listing-form/land-units';
+import { FLOORING_OPTIONS, KITCHEN_OPTIONS, OPEN_SIDES_OPTIONS } from '@buybuild/utils/listing-form/post-options';
+import { bedroomRows, conditionOptions } from '@buybuild/utils/listing-form/post-terms';
 import { todayInIndia } from '../../../../shared/lib/emi';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 import { FURNISHING_OPTIONS, PARKING_OPTIONS, YES_NO, digits } from './post-inputs';

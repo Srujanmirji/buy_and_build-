@@ -12,7 +12,7 @@ import {
   uploadListingPhoto,
 } from '../../../shared/api/listings.api';
 import { PhotoTagSelect } from '../../../shared/components/PhotoTagSelect';
-import { propertyKind } from '../../../shared/lib/property-kind';
+import { propertyKind } from '@buybuild/utils/listing-form/property-kind';
 
 interface ListingPhotoManagerProps {
   listingId: string;

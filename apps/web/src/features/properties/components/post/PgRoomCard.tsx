@@ -1,6 +1,6 @@
 import { formatPropertyPrice, parseRupeesToPaise } from '@buybuild/utils/formatters';
-import { SHARING_OPTIONS, type PgRoomDraft } from '../../post-property';
-import { ROOM_BEDS_MAX, ROOM_FACILITY_OPTIONS, roomBeds } from '../../post-living';
+import { SHARING_OPTIONS, type PgRoomDraft } from '@buybuild/utils/listing-form/post-property';
+import { ROOM_BEDS_MAX, ROOM_FACILITY_OPTIONS, roomBeds } from '@buybuild/utils/listing-form/post-living';
 import { CheckGroup, TextField } from './PostFields';
 import { digits, moneyText } from './post-inputs';
 

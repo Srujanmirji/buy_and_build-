@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { zListingPhotoTag } from '@buybuild/contracts/schemas';
-import type { PropertyKind } from '../lib/property-kind';
+import type { PropertyKind } from '@buybuild/utils/listing-form/property-kind';
 import { PHOTO_TAG_LABELS, photoTagsFor, takesFloorPlans } from '../lib/photo-tags';
 
 const KINDS: PropertyKind[] = [

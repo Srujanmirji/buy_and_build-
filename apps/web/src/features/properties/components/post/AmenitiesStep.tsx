@@ -9,13 +9,13 @@ import {
   propertyKind,
   withPowerBackup,
   type AmenityGroup,
-} from '../../amenities';
-import { CONFIRMATION, FACING_OPTIONS, TENANT_OPTIONS, type OwnerListingDraft, type YesNo } from '../../post-property';
+} from '@buybuild/utils/listing-form/amenities';
+import { CONFIRMATION, FACING_OPTIONS, TENANT_OPTIONS, type OwnerListingDraft, type YesNo } from '@buybuild/utils/listing-form/post-property';
 import type { StepProps } from './BasicsStep';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 import { OwnerVerificationCard } from './OwnerVerificationCard';
 import { digits } from './post-inputs';
-import { ALSO_ALLOWED_OPTIONS, livingAsks } from '../../post-living';
+import { ALSO_ALLOWED_OPTIONS, livingAsks } from '@buybuild/utils/listing-form/post-living';
 
 const OFFERED = new Set<string>(ALSO_ALLOWED_OPTIONS.map((option) => option.value));
 

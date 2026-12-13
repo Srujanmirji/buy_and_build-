@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DetailsStep } from '../components/post/DetailsStep';
-import { EMPTY_DRAFT, type OwnerListingDraft } from '../post-property';
+import { EMPTY_DRAFT, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 
 const FLAT: OwnerListingDraft = { ...EMPTY_DRAFT, propertyType: 'apartment' };
 

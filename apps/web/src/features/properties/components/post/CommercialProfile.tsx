@@ -7,8 +7,8 @@ import {
   ZONE_OPTIONS,
   branchAsks,
   buildingTypeOptions,
-} from '../../post-branches';
-import type { OwnerListingDraft } from '../../post-property';
+} from '@buybuild/utils/listing-form/post-branches';
+import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 import type { StepProps } from './BasicsStep';
 import { TagPicker } from './TagPicker';

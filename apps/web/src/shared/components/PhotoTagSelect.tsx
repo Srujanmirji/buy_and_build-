@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { ListingPhotoTag } from '@buybuild/contracts/types';
-import type { PropertyKind } from '../lib/property-kind';
+import type { PropertyKind } from '@buybuild/utils/listing-form/property-kind';
 import { PHOTO_TAG_LABELS, photoTagsFor } from '../lib/photo-tags';
 
 interface PhotoTagSelectProps {

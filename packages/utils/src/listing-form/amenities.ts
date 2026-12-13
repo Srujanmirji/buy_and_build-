@@ -1,7 +1,6 @@
 import type { PublicListing } from '@buybuild/contracts/types';
-import type { MarketplaceIconName } from '../../shared/components/MarketplaceIcon';
-import { propertyKind, type PropertyKind } from '../../shared/lib/property-kind';
-import type { OwnerListingDraft } from './post-property';
+import { propertyKind, type PropertyKind } from './property-kind.ts';
+import type { OwnerListingDraft } from './post-property.ts';
 
 type PropertyType = PublicListing['propertyType'];
 
@@ -15,8 +14,40 @@ type PropertyType = PublicListing['propertyType'];
  */
 export { propertyKind, type PropertyKind };
 
+/** The icons the amenity list uses; each must be a name the web's MarketplaceIcon draws (web tsc checks it where rendered). */
+export type AmenityIconName =
+  | 'alert'
+  | 'arrow'
+  | 'box'
+  | 'brush'
+  | 'building'
+  | 'cart'
+  | 'check'
+  | 'compass'
+  | 'droplet'
+  | 'eye'
+  | 'file'
+  | 'grid'
+  | 'home'
+  | 'key'
+  | 'layers'
+  | 'lock'
+  | 'monitor'
+  | 'phone'
+  | 'pin'
+  | 'refresh'
+  | 'ruler'
+  | 'shield'
+  | 'star'
+  | 'sun'
+  | 'truck'
+  | 'user'
+  | 'users'
+  | 'wifi'
+  | 'zap';
+
 /** Every amenity key, its words, and its icon on the listing page. */
-export const AMENITIES: Readonly<Record<string, { label: string; icon: MarketplaceIconName }>> = {
+export const AMENITIES: Readonly<Record<string, { label: string; icon: AmenityIconName }>> = {
   lift: { label: 'Lift', icon: 'layers' },
   power_backup: { label: 'Power backup', icon: 'zap' },
   security: { label: '24×7 security', icon: 'shield' },

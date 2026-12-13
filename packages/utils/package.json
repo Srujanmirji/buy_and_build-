@@ -5,12 +5,30 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./formatters": "./src/formatters.ts"
+    "./formatters": "./src/formatters.ts",
+    "./listing-form/post-property": "./src/listing-form/post-property.ts",
+    "./listing-form/post-draft": "./src/listing-form/post-draft.ts",
+    "./listing-form/post-branches": "./src/listing-form/post-branches.ts",
+    "./listing-form/post-living": "./src/listing-form/post-living.ts",
+    "./listing-form/post-terms": "./src/listing-form/post-terms.ts",
+    "./listing-form/post-options": "./src/listing-form/post-options.ts",
+    "./listing-form/post-review": "./src/listing-form/post-review.ts",
+    "./listing-form/post-health": "./src/listing-form/post-health.ts",
+    "./listing-form/amenities": "./src/listing-form/amenities.ts",
+    "./listing-form/land-units": "./src/listing-form/land-units.ts",
+    "./listing-form/listing-request": "./src/listing-form/listing-request.ts",
+    "./listing-form/property-kind": "./src/listing-form/property-kind.ts",
+    "./listing-form/listing-health": "./src/listing-form/listing-health.ts",
+    "./listing-form/furnishing-items": "./src/listing-form/furnishing-items.ts",
+    "./listing-form/listing-strength": "./src/listing-form/listing-strength.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "node --experimental-strip-types --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@buybuild/contracts": "workspace:*"
   },
   "devDependencies": {
     "@buybuild/config": "workspace:*",

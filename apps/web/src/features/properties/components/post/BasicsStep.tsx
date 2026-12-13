@@ -11,9 +11,9 @@ import {
   asksOccupancy,
   type Category,
   type OwnerListingDraft,
-} from '../../post-property';
+} from '@buybuild/utils/listing-form/post-property';
 import { ChoiceGroup } from './PostFields';
-import { unitForCategory } from '../../post-terms';
+import { unitForCategory } from '@buybuild/utils/listing-form/post-terms';
 
 /** The picture on each kind's card. */
 const TYPE_ICONS = {

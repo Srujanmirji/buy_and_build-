@@ -1,5 +1,5 @@
 import type { ListingPhotoTag } from '@buybuild/contracts/types';
-import type { PropertyKind } from './property-kind';
+import type { PropertyKind } from '@buybuild/utils/listing-form/property-kind';
 
 /** What a photo shows, in the words the owner and buyers read. */
 export const PHOTO_TAG_LABELS: Record<ListingPhotoTag, string> = {

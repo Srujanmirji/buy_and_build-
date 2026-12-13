@@ -26,9 +26,9 @@ import {
   rentUnit,
 } from '../listing-facts';
 import { PgRoomsTable } from './PgRoomsTable';
-import { AMENITIES } from '../amenities';
+import { AMENITIES } from '@buybuild/utils/listing-form/amenities';
 import { placeName } from '../../../shared/lib/place-name';
-import { FURNISHING_ITEMS } from '../../../shared/lib/furnishing-items';
+import { FURNISHING_ITEMS } from '@buybuild/utils/listing-form/furnishing-items';
 import { useIsOwnListing } from '../use-is-own-listing';
 
 /**

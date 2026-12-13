@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReviewStep } from '../components/post/ReviewStep';
-import { EMPTY_DRAFT, type OwnerListingDraft } from '../post-property';
+import { EMPTY_DRAFT, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 
 /** The review step asks each listing type only what it has (onboarding PR 6b). */
 const RENT_FLAT: OwnerListingDraft = {

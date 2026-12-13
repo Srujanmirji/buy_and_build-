@@ -9,7 +9,8 @@ import * as geoApi from '../../../shared/api/geo.api';
 import { clearSession } from '../../../shared/stores/session.store';
 import { signInAsBuyer } from '../../../test/sessionTestUtils';
 import { ApiError } from '../../../shared/api/problem';
-import { EMPTY_DRAFT, newPgRoom, saveDraft } from '../post-property';
+import { EMPTY_DRAFT, newPgRoom } from '@buybuild/utils/listing-form/post-property';
+import { saveDraft } from '../post-draft-storage';
 import { useDraftPhotos } from '../use-draft-photos';
 
 /**

@@ -1,14 +1,13 @@
 import { describe, expect, test, beforeEach } from 'vitest';
-import { toListingRequest } from '../../../shared/lib/listing-request';
+import { toListingRequest } from '@buybuild/utils/listing-form/listing-request';
 import {
   EMPTY_DRAFT,
-  loadDraft,
-  saveDraft,
   stepErrors,
   suggestedTitle,
   toFields,
   type OwnerListingDraft,
-} from '../post-property';
+} from '@buybuild/utils/listing-form/post-property';
+import { loadDraft, saveDraft } from '../post-draft-storage';
 
 /** An owner's form, filled in as far as each test needs. */
 const RENT_FLAT: OwnerListingDraft = {

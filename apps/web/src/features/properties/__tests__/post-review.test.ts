@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import type { OwnedListing, PublicListing } from '@buybuild/contracts/types';
-import { toListingRequest } from '../../../shared/lib/listing-request';
-import { fromOwnedListing, toDraftPatch } from '../post-draft';
-import { EMPTY_DRAFT, loadDraft, saveDraft, stepErrors, toFields, type OwnerListingDraft } from '../post-property';
-import { visitLabel } from '../post-review';
+import { toListingRequest } from '@buybuild/utils/listing-form/listing-request';
+import { fromOwnedListing, toDraftPatch } from '@buybuild/utils/listing-form/post-draft';
+import { EMPTY_DRAFT, stepErrors, toFields, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import { loadDraft, saveDraft } from '../post-draft-storage';
+import { visitLabel } from '@buybuild/utils/listing-form/post-review';
 
 /** The review step (onboarding PR 6b): what it checks, sends and reads back. */
 const FLAT: OwnerListingDraft = {

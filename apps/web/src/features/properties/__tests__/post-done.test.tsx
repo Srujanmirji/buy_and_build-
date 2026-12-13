@@ -5,8 +5,8 @@ import { MemoryRouter } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { PostDone } from '../components/post/PostDone';
 import type { PickedPhoto } from '../components/post/PhotosStep';
-import { EMPTY_DRAFT } from '../post-property';
-import { postedHealth } from '../post-health';
+import { EMPTY_DRAFT } from '@buybuild/utils/listing-form/post-property';
+import { postedHealth } from '@buybuild/utils/listing-form/post-health';
 
 /** Just posted: where it is, how to share it, and what to do next. */
 const LISTING = { id: 'l1', listingCode: 'PROP-2026-000009', title: '2 BHK in Vidyanagar' } as Listing;

@@ -5,14 +5,14 @@ import {
   PG_SUITABLE_OPTIONS,
   newPgRoom,
   type PgRoomDraft,
-} from '../../post-property';
+} from '@buybuild/utils/listing-form/post-property';
 import {
   COMMON_AREA_OPTIONS,
   MANAGED_BY_OPTIONS,
   PG_SERVICE_OPTIONS,
   WEEKEND_MEAL_OPTIONS,
   livingAsks,
-} from '../../post-living';
+} from '@buybuild/utils/listing-form/post-living';
 import type { StepProps } from './BasicsStep';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 import { PgRoomCard } from './PgRoomCard';

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { toListingRequest } from '../../../shared/lib/listing-request';
+import { toListingRequest } from '@buybuild/utils/listing-form/listing-request';
 import { clockLabel, mealsLabel, pgSummary } from '../listing-facts';
 import {
   EMPTY_DRAFT,
@@ -9,7 +9,7 @@ import {
   suggestedTitle,
   toFields,
   type OwnerListingDraft,
-} from '../post-property';
+} from '@buybuild/utils/listing-form/post-property';
 import { listingQueryFromParams } from '../property-filters';
 
 const PG: OwnerListingDraft = {

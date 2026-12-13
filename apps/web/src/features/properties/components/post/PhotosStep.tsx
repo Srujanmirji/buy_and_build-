@@ -3,10 +3,12 @@ import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import {
   LISTING_PHOTO_MAX_BYTES,
   LISTING_PHOTO_TYPES,
+  MAX_FLOOR_PLANS,
+  MAX_PHOTOS,
 } from '../../../../shared/api/listings.api';
-import { propertyKind } from '../../amenities';
+import { propertyKind } from '@buybuild/utils/listing-form/amenities';
 import { takesFloorPlans } from '../../../../shared/lib/photo-tags';
-import { MAX_FLOOR_PLANS, MAX_PHOTOS, suggestedTitle, type OwnerListingDraft } from '../../post-property';
+import { suggestedTitle, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { PhotoTagSelect } from '../../../../shared/components/PhotoTagSelect';
 import { PostMedia } from './PostMedia';
 import { TextArea, TextField } from './PostFields';

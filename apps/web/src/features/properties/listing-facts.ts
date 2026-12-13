@@ -1,9 +1,9 @@
 import type { PublicListing } from '@buybuild/contracts/types';
 import { formatArea, formatINR } from '@buybuild/utils/formatters';
-import { LOCATED_IN_OPTIONS, SUBTYPE_OPTIONS } from './post-property';
-import { LAND_TYPES } from '../../shared/lib/listing-strength';
-import { OTHER_ROOM_OPTIONS, OVERLOOKING_OPTIONS, amenityQuestions } from './amenities';
-import { HELD_DOC_OPTIONS, KHATA_OPTIONS, visitLabel } from './post-review';
+import { LOCATED_IN_OPTIONS, SUBTYPE_OPTIONS } from '@buybuild/utils/listing-form/post-property';
+import { LAND_TYPES } from '@buybuild/utils/listing-form/listing-strength';
+import { OTHER_ROOM_OPTIONS, OVERLOOKING_OPTIONS, amenityQuestions } from '@buybuild/utils/listing-form/amenities';
+import { HELD_DOC_OPTIONS, KHATA_OPTIONS, visitLabel } from '@buybuild/utils/listing-form/post-review';
 
 export interface ListingFact {
   label: string;

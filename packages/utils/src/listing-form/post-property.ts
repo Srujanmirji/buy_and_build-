@@ -1,9 +1,9 @@
 import type { SubmitListingRequest } from '@buybuild/contracts/types';
 import { listingTextProblem } from '@buybuild/contracts/contact-details';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
-import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from '../../shared/lib/furnishing-items';
+import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from './furnishing-items.ts';
 import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
-import type { ListingFields } from '../../shared/lib/listing-request';
+import type { ListingFields } from './listing-request.ts';
 import {
   AMENITIES,
   OTHER_ROOM_OPTIONS,
@@ -14,8 +14,8 @@ import {
   legacyAmenityAnswers,
   type OtherRoom,
   type Overlooking,
-} from './amenities';
-import { AREA_UNITS, inSqft, type AreaUnit } from './land-units';
+} from './amenities.ts';
+import { AREA_UNITS, inSqft, type AreaUnit } from './land-units.ts';
 import type {
   CurrentCondition,
   Flooring,
@@ -29,9 +29,9 @@ import type {
   RentMode,
   RentOffer,
   Utility,
-} from './post-options';
-import { someOf } from './post-options';
-import { bighaSqftOf, pricingErrors, pricingFields, profileFields, restoreTerms, roadWidthFt, upTo } from './post-terms';
+} from './post-options.ts';
+import { someOf } from './post-options.ts';
+import { bighaSqftOf, pricingErrors, pricingFields, profileFields, restoreTerms, roadWidthFt, upTo } from './post-terms.ts';
 import {
   EMPTY_BRANCHES,
   MAX_LOCK_IN_MONTHS,
@@ -43,7 +43,7 @@ import {
   plotFields,
   restoreBranches,
   type BranchDraft,
-} from './post-branches';
+} from './post-branches.ts';
 import {
   EMPTY_LIVING,
   flatmateSummary,
@@ -58,11 +58,11 @@ import {
   roomFacilities,
   type LivingDraft,
   type RoomFacility,
-} from './post-living';
-import { restoreReview, reviewErrors, reviewFields, type HeldDoc, type Khata, type ShownBy, type VisitDays } from './post-review';
+} from './post-living.ts';
+import { restoreReview, reviewErrors, reviewFields, type HeldDoc, type Khata, type ShownBy, type VisitDays } from './post-review.ts';
 
 // Moved to land-units.ts; still importable from here.
-export { AREA_UNITS, inSqft, type AreaUnit } from './land-units';
+export { AREA_UNITS, inSqft, type AreaUnit } from './land-units.ts';
 
 /**
  * The owner's post-property form: what it holds, what each step needs, and
@@ -500,8 +500,6 @@ export const EMPTY_DRAFT: OwnerListingDraft = {
   isExclusive: false,
 };
 
-export { MAX_FLOOR_PLANS, MAX_PHOTOS } from '../../shared/api/listings.api';
-
 const isHome = (draft: OwnerListingDraft) => draft.category === 'residential';
 const isPlot = (draft: OwnerListingDraft) => draft.category === 'plot';
 export const isPg = (draft: Pick<OwnerListingDraft, 'propertyType'>) => draft.propertyType === 'pg';
@@ -893,16 +891,13 @@ function yesNo(answer: YesNo): boolean | undefined {
   return answer === '' ? undefined : answer === 'yes';
 }
 
-const DRAFT_KEY = 'buybuild_owner_listing_draft_v1';
-
 /**
- * The unfinished form, in this browser only. Photos are not kept: a file
- * picked once cannot be stored, so the last step says to pick them again.
+ * A saved draft (already JSON-parsed) back into the form, keeping only what this
+ * version understands. Anything unreadable gives the empty draft. Storage is the
+ * caller's: the web keeps it in localStorage (post-draft-storage.ts).
  */
-export function loadDraft(): OwnerListingDraft {
+export function restoreDraft(parsed: unknown): OwnerListingDraft {
   try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
     if (parsed === null || typeof parsed !== 'object') return EMPTY_DRAFT;
     // Only the keys this version knows, each with the type it expects.
     const saved = parsed as Record<string, unknown>;
@@ -970,24 +965,6 @@ export function loadDraft(): OwnerListingDraft {
     return { ...back, ...legacyAmenityAnswers(back) };
   } catch {
     return EMPTY_DRAFT;
-  }
-}
-
-/** False when the browser refused: private mode, or storage full. */
-export function saveDraft(draft: OwnerListingDraft): boolean {
-  try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function clearDraft(): void {
-  try {
-    localStorage.removeItem(DRAFT_KEY);
-  } catch {
-    // Nothing to clear in a browser that never stored it.
   }
 }
 

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { ListingHealth } from '../../../shared/lib/listing-health';
+import type { ListingHealth } from '@buybuild/utils/listing-form/listing-health';
 
 export interface StrengthAction {
   key: string;

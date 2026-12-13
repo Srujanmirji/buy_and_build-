@@ -1,7 +1,7 @@
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
-import { healthOf, type ListingHealth } from '../../shared/lib/listing-health';
-import { LAND_TYPES } from '../../shared/lib/listing-strength';
-import { areaSqft, type OwnerListingDraft } from './post-property';
+import { healthOf, type ListingHealth } from './listing-health.ts';
+import { LAND_TYPES } from './listing-strength.ts';
+import { areaSqft, type OwnerListingDraft } from './post-property.ts';
 
 /**
  * How strong a listing just posted is, by the same rules as the owner's list.

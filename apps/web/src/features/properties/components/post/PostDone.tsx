@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import type { StreamedMedia } from '../../../../shared/api/listings.api';
-import type { ListingHealth } from '../../../../shared/lib/listing-health';
+import type { ListingHealth } from '@buybuild/utils/listing-form/listing-health';
 import type { PickedPhoto } from './PhotosStep';
 
 interface PostDoneProps {
