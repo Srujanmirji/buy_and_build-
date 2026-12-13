@@ -481,3 +481,28 @@ test('a RERA certificate shows in the document lists under the contract the clie
   const parsed = zApplicationDocument.array().safeParse(listed.body);
   assert.ok(parsed.success, JSON.stringify(parsed.error?.issues));
 });
+
+test('verifying names the state staff checked too: a state changed since is refused', async () => {
+  const app = await serve();
+  const agent = await app.user();
+  const id = await app.approved(agent, { number: RERA, state: 'Karnataka' });
+
+  // Staff looked RERA up on Karnataka's register; the agent moved it to Goa meanwhile.
+  await app.call('PUT', '/rera', agent, { number: RERA, state: 'Goa' });
+  const stale = await app.call('POST', `/admin/${id}/rera-verified`, app.admin, {
+    isVerified: true,
+    reraNumber: RERA,
+    reraState: 'Karnataka',
+  });
+  assert.equal(stale.status, 409);
+  assert.equal(stale.body?.code, 'RERA_NUMBER_CHANGED');
+  assert.equal((await app.row(agent)).rera_verified_at, null);
+
+  const current = await app.call('POST', `/admin/${id}/rera-verified`, app.admin, {
+    isVerified: true,
+    reraNumber: RERA,
+    reraState: ' Goa ',
+  });
+  assert.equal(current.status, 200);
+  assert.equal(current.body?.reraState, 'Goa');
+});

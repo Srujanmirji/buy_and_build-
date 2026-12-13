@@ -13,6 +13,7 @@ import { TextField } from './TextField';
 const DOCUMENT_KINDS = [
   { kind: 'pan', label: 'PAN card' },
   { kind: 'address_proof', label: 'Address proof (optional)' },
+  { kind: 'rera_certificate', label: 'RERA certificate (optional)' },
 ];
 
 const REQUIRED_KINDS = ['pan'];

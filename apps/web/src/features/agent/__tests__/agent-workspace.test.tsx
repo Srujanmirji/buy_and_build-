@@ -20,7 +20,12 @@ vi.mock('../../../shared/api/listings.api', () => ({
  * agent. It used to read localStorage, which is why these tests set an
  * application status — that no longer opens anything.
  */
-vi.mock('../agent.api', () => ({ fetchAgentStanding: vi.fn() }));
+vi.mock('../agent.api', () => ({
+  fetchAgentStanding: vi.fn(),
+  // The dashboard's RERA card; its own tests are in agent-rera.test.tsx.
+  fetchMyAgentApplication: vi.fn(async () => null),
+  setMyAgentRera: vi.fn(),
+}));
 
 const APPROVED = {
   isAgent: true,
@@ -171,6 +176,28 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
       screen.queryByText(/HITEC City|Phone Reveals|last updated 7 days ago/),
     ).not.toBeInTheDocument();
     expect(localStorage.getItem('buybuild_agent_listings_v1')).toBeNull();
+  });
+
+  it('asks an approved agent for their RERA number on the dashboard', async () => {
+    const { fetchMyAgentApplication } = await import('../agent.api');
+    vi.mocked(fetchMyAgentApplication).mockResolvedValueOnce({
+      referenceNumber: 'BNB-AGENT-0001',
+      status: 'approved',
+      agentType: 'independent_agent',
+      primaryCity: 'Hyderabad',
+      submittedAt: null,
+      reviewerFeedback: null,
+      reraNumber: null,
+      reraState: null,
+      reraVerifiedAt: null,
+    });
+    render(
+      <MemoryRouter>
+        <AgentDashboardPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Add your RERA number' })).toBeInTheDocument();
   });
 
   it('displays New-Agent empty dashboard when property count is 0', async () => {

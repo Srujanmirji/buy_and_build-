@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ApprovedAgent } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { fetchApprovedAgents, setAgentDesignation } from '../admin.api';
+import { AgentReraCheckbox } from './AgentReraCheckbox';
 
 /** Matches the server: long enough to be a reason rather than "ok". */
 const MIN_REASON = 10;
@@ -100,6 +101,13 @@ function AgentRow({ agent, onChanged }: { agent: ApprovedAgent; onChanged: (agen
               {agent.bnbVerifiedReason ? ` — “${agent.bnbVerifiedReason}”` : ''}
             </p>
           )}
+          <AgentReraCheckbox
+            key={`${agent.reraNumber}|${agent.reraState}|${agent.reraVerifiedAt}`}
+            applicationId={agent.id}
+            reraNumber={agent.reraNumber ?? null}
+            reraState={agent.reraState ?? null}
+            reraVerifiedAt={agent.reraVerifiedAt ?? null}
+          />
         </div>
         {!isOpen && (
           <Button variant="outline" size="md" className="text-xs" onClick={() => setIsOpen(true)}>

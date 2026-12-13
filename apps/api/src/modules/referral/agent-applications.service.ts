@@ -338,11 +338,19 @@ export class AgentApplicationsService {
    * Verifying names the number they checked, so one the agent changed while
    * they looked is refused rather than verified unseen.
    */
-  async setReraVerified(input: { id: string; isVerified: unknown; reraNumber: unknown; adminUserId: string }) {
+  async setReraVerified(input: {
+    id: string;
+    isVerified: unknown;
+    reraNumber: unknown;
+    reraState?: unknown;
+    adminUserId: string;
+  }) {
     if (typeof input.isVerified !== 'boolean') {
       throw new BadRequestError('INVALID_REQUEST_BODY', 'isVerified must be true or false.');
     }
     const checked = typeof input.reraNumber === 'string' ? input.reraNumber.trim().toUpperCase() : '';
+    // Optional, for an older client; when sent, the state must still be the one checked.
+    const checkedState = typeof input.reraState === 'string' ? input.reraState.trim() : null;
     if (input.isVerified && checked === '') {
       throw new BadRequestError('INVALID_REQUEST_BODY', 'Say which RERA number you checked on the register.');
     }
@@ -353,6 +361,7 @@ export class AgentApplicationsService {
       id: input.id,
       isVerified: input.isVerified,
       checkedNumber: input.isVerified ? checked : null,
+      checkedState: input.isVerified ? checkedState : null,
       adminUserId: input.adminUserId,
     });
     if (row === null) {
@@ -361,7 +370,7 @@ export class AgentApplicationsService {
       }
       throw new ConflictError(
         'RERA_NUMBER_CHANGED',
-        'The agent changed their RERA number since you opened it. Reload and check the new one.',
+        'The agent changed their RERA number or state since you opened it. Reload and check again.',
       );
     }
     return {

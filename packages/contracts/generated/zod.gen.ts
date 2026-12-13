@@ -1052,6 +1052,9 @@ export const zVerifyAgentReraRequest = z.object({
     isVerified: z.boolean(),
     reraNumber: z.string().max(60).register(z.globalRegistry, {
         description: 'The number staff found on the state register. Required to verify.'
+    }).optional(),
+    reraState: z.string().max(60).register(z.globalRegistry, {
+        description: 'The state whose register staff checked. When sent, a registration whose state changed since is refused like a changed number.'
     }).optional()
 });
 
