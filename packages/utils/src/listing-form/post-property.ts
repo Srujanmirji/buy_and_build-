@@ -31,6 +31,7 @@ import type {
   Utility,
 } from './post-options.ts';
 import { someOf } from './post-options.ts';
+import { isCalendarDate } from './post-inputs.ts';
 import { bighaSqftOf, pricingErrors, pricingFields, profileFields, restoreTerms, roadWidthFt, upTo } from './post-terms.ts';
 import {
   EMPTY_BRANCHES,
@@ -595,6 +596,10 @@ export function stepErrors(
     const builtUp = areaSqft(draft, draft.area);
     if (!isPlot(draft) && carpet !== undefined && builtUp !== undefined && carpet > builtUp) {
       errors.carpetArea = 'Carpet area is the floor inside the walls, so it cannot be more than the built-up area.';
+    }
+    // A browser's date field always gives a real day; the app's is typed, and the server refuses anything else.
+    if (draft.availableFrom !== '' && !isCalendarDate(draft.availableFrom)) {
+      errors.availableFrom = 'Enter the date as YYYY-MM-DD, e.g. 2027-01-15, or leave it empty.';
     }
     if (!isPlot(draft) && draft.roadWidth.trim() !== '' && roadWidthFt(draft) === undefined) {
       errors.roadWidth = 'Enter the road width, up to 1,000 ft, or leave it empty.';

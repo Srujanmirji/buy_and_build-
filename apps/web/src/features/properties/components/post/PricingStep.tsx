@@ -2,27 +2,28 @@ import { formatINR, formatPropertyPrice, parseRupeesToPaise } from '@buybuild/ut
 import { amenityQuestions } from '@buybuild/utils/listing-form/amenities';
 import { ratePerSqft } from '@buybuild/utils/listing-form/post-property';
 import {
-  DEPOSIT_MONTHS,
   MAINTENANCE_PERIOD_OPTIONS,
   PAINTING_CHARGES_OPTIONS,
   PARKING_CHARGES_OPTIONS,
   PRICE_DISPLAY_OPTIONS,
-  PRICE_INCLUDES_OPTIONS,
   RENT_MODE_OPTIONS,
-  RENT_OFFER_OPTIONS,
   UTILITY_OPTIONS,
 } from '@buybuild/utils/listing-form/post-options';
-import { asksMembership, depositFor, depositMonthsOf, hasCarParking, hasParking } from '@buybuild/utils/listing-form/post-terms';
+import { asksMembership, depositFor, depositMonthsOf, hasParking } from '@buybuild/utils/listing-form/post-terms';
+import {
+  DEPOSIT_OPTIONS,
+  MAINTENANCE_INCLUDED_OPTIONS,
+  allInclusivePatch,
+  brokerageText,
+  isAgentOrBuilder,
+  moneyText,
+  pricingChoices,
+  taxExcludedPatch,
+} from '@buybuild/utils/listing-form/post-inputs';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 import type { StepProps } from './BasicsStep';
 import { CommercialLeaseTerms, CommercialTerms } from './CommercialTerms';
-import { moneyText } from './post-inputs';
 import { PgCharges } from './PgCharges';
-
-const DEPOSIT_CHIPS = DEPOSIT_MONTHS.map((months) => ({
-  value: String(months),
-  label: months === 0 ? 'None' : months === 1 ? '1 month' : `${months} months`,
-}));
 
 /**
  * What it costs and the terms that come with it. A PG prices its rooms on
@@ -42,20 +43,13 @@ export function PricingStep({ draft, errors, update }: StepProps) {
 
 function PriceAndTerms({ draft, errors, update }: StepProps) {
   const isSale = draft.purpose === 'sale';
-  const isPlot = draft.category === 'plot';
   const ask = amenityQuestions(draft.propertyType, draft.purpose);
   const price = parseRupeesToPaise(draft.price);
   const rate = ratePerSqft(draft);
   // The chip that matches the deposit typed, if any: the rupees stay the answer.
   const depositMonths = depositMonthsOf(draft.price, draft.deposit);
-  const asksMaintenanceAmount = !isPlot && draft.maintenanceIncluded !== 'yes' && draft.maintenanceIncluded !== 'none';
-  const isAgent = isAgentOrBuilder(draft);
+  const { asksMaintenanceAmount, priceIncludesOptions, rentOfferOptions } = pricingChoices(draft);
   const asksMembershipCharge = asksMembership(draft);
-  const priceIncludesOptions = hasCarParking(draft)
-    ? PRICE_INCLUDES_OPTIONS
-    : PRICE_INCLUDES_OPTIONS.filter((option) => option.value !== 'car_parking');
-  // An owner never charges brokerage, so "No brokerage" says nothing coming from one.
-  const rentOfferOptions = isAgent ? RENT_OFFER_OPTIONS : RENT_OFFER_OPTIONS.filter((option) => option.value !== 'zero_brokerage');
 
   return (
     <>
@@ -104,9 +98,7 @@ function PriceAndTerms({ draft, errors, update }: StepProps) {
             type="checkbox"
             checked={draft.isAllInclusive}
             // All-inclusive and taxes-extra contradict each other: ticking one clears the other.
-            onChange={(event) =>
-              update({ isAllInclusive: event.target.checked, isTaxExcluded: event.target.checked ? false : draft.isTaxExcluded })
-            }
+            onChange={(event) => update(allInclusivePatch(draft, event.target.checked))}
           />
           <span>All-inclusive price</span>
         </label>
@@ -114,9 +106,7 @@ function PriceAndTerms({ draft, errors, update }: StepProps) {
           <input
             type="checkbox"
             checked={draft.isTaxExcluded}
-            onChange={(event) =>
-              update({ isTaxExcluded: event.target.checked, isAllInclusive: event.target.checked ? false : draft.isAllInclusive })
-            }
+            onChange={(event) => update(taxExcludedPatch(draft, event.target.checked))}
           />
           <span>Taxes and government charges are extra</span>
         </label>
@@ -180,7 +170,7 @@ function PriceAndTerms({ draft, errors, update }: StepProps) {
             <ChoiceGroup
               name="deposit-months"
               legend="Deposit in months of rent"
-              options={DEPOSIT_CHIPS}
+              options={DEPOSIT_OPTIONS}
               value={depositMonths}
               onChange={(months) =>
                 update({ deposit: depositFor(price, Number(months)) })
@@ -200,11 +190,7 @@ function PriceAndTerms({ draft, errors, update }: StepProps) {
         <ChoiceGroup
           name="maintenance-included"
           legend="Is maintenance included in the rent?"
-          options={[
-            { value: 'yes', label: 'Yes, included' },
-            { value: 'no', label: 'No, extra' },
-            { value: 'none', label: 'No maintenance' },
-          ]}
+          options={MAINTENANCE_INCLUDED_OPTIONS}
           value={draft.maintenanceIncluded}
           onChange={(maintenanceIncluded) => update({ maintenanceIncluded })}
           optional
@@ -300,8 +286,6 @@ function PriceAndTerms({ draft, errors, update }: StepProps) {
   );
 }
 
-const isAgentOrBuilder = (draft: StepProps['draft']) => draft.role === 'agent' || draft.role === 'builder';
-
 /** Brokerage from an agent or builder. An owner turns agents away on the review step instead. */
 function Brokers({ draft, errors, update }: StepProps) {
   if (!isAgentOrBuilder(draft)) return null;
@@ -314,7 +298,7 @@ function Brokers({ draft, errors, update }: StepProps) {
         inputMode="decimal"
         placeholder="1.5"
         value={draft.brokerage}
-        onChange={(text) => update({ brokerage: text.replace(/[^\d.]/g, '').slice(0, 5) })}
+        onChange={(text) => update({ brokerage: brokerageText(text) })}
         hint="A percent of the price, from 0 to 10."
         error={errors.brokerage}
         optional
