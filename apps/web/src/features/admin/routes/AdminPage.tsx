@@ -19,6 +19,7 @@ import { UsersManager } from '../components/UsersManager';
 import { PayoutsView } from '../components/PayoutsView';
 import { BrandsView } from '../components/BrandsView';
 import { DeliveriesView } from '../components/DeliveriesView';
+import { UnappliedPaymentsView } from '../components/UnappliedPaymentsView';
 import { LedgerView } from '../components/LedgerView';
 import { ReferralAdminView } from '../components/ReferralAdminView';
 import { AbuseQueueView } from '../components/AbuseQueueView';
@@ -35,6 +36,7 @@ type AdminTab =
   | 'users'
   | 'ledger'
   | 'payouts'
+  | 'unapplied'
   | 'deliveries'
   | 'brands'
   | 'ads'
@@ -116,6 +118,7 @@ export function AdminPage() {
     { id: 'ledger', label: 'Ledger', icon: 'card' },
     { id: 'deliveries', label: 'Deliveries', icon: 'truck' },
     { id: 'payouts', label: 'Seller payouts', icon: 'bank' },
+    { id: 'unapplied', label: 'Payments to refund', icon: 'rupee' },
     { id: 'referrals', label: 'Referrals', icon: 'rupee' },
     { id: 'abuse', label: 'Abuse Queue', icon: 'alert' },
     { id: 'localities', label: 'Delivery areas', icon: 'truck' },
@@ -227,6 +230,7 @@ export function AdminPage() {
           {currentTab === 'ledger' && <LedgerView />}
           {currentTab === 'deliveries' && <DeliveriesView />}
           {currentTab === 'payouts' && <PayoutsView />}
+          {currentTab === 'unapplied' && <UnappliedPaymentsView />}
           {currentTab === 'brands' && <BrandsView />}
           {currentTab === 'ads' && <AdsManagerView />}
 

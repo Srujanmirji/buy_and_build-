@@ -14,6 +14,7 @@ import {
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import { orderRefunded, orderRefundedToSeller } from '../notifications/order-messages.js';
 import type { RefundRow, RefundsRepository } from './refunds.repository.js';
+import type { UnappliedPaymentsService } from './unapplied-payments.service.js';
 
 type Repository = Pick<RefundsRepository, 'listPending' | 'open' | 'settle'>;
 
@@ -49,6 +50,11 @@ export class RefundsService {
     private readonly repository: Repository,
     /** Optional so existing tests construct the service unchanged. Absent, refunds notify nobody. */
     private readonly notifications?: Pick<NotificationsService, 'record'>,
+    /**
+     * Refunds of payments no order could take come back through the same
+     * webhook. Optional for the same reason; absent, those are not settled.
+     */
+    private readonly unapplied?: Pick<UnappliedPaymentsService, 'recordRefundUpdate'>,
   ) {}
 
   async refund(orderCode: string, body: unknown, adminUserId: string): Promise<Refund> {
@@ -134,7 +140,8 @@ export class RefundsService {
 
   /** A refund a verified webhook reports. Settling twice is a no-op. */
   async recordWebhookRefund(update: CashfreeRefund): Promise<void> {
-    await this.record(update);
+    // Not an order refund of ours: perhaps one of a payment no order could take.
+    if ((await this.record(update)) === null) await this.unapplied?.recordRefundUpdate(update);
   }
 
   /**

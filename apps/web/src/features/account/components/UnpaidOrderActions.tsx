@@ -33,6 +33,8 @@ const AFTER_PAYMENT: Record<PaymentState, string> = {
   unknown:
     'We could not confirm the payment yet. If money left your account, it will show here once your bank confirms it.',
   unpaid: 'No payment was taken.',
+  unapplied:
+    "This payment couldn't be applied to the order, so we'll refund it. You don't need to do anything.",
 };
 
 const DANGER =

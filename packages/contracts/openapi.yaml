@@ -5033,6 +5033,102 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /v1/admin/unapplied-payments:
+    get:
+      operationId: listUnappliedPayments
+      summary: Payments Cashfree took that no order could take, still to refund
+      description: >-
+        Open ones and ones being refunded, oldest first. A payment arrives here
+        when it came after its order was cancelled, on an earlier payment
+        attempt, for a different amount, or as a second payment on a paid
+        order. At most 200.
+      tags: [admin]
+      responses:
+        '200':
+          description: Payments still to refund
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnappliedPaymentList'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/unapplied-payments/{id}/refund:
+    post:
+      operationId: refundUnappliedPayment
+      summary: Give an unapplied payment back, through the Cashfree order it was paid on
+      description: >-
+        Sends one refund of the whole amount taken, under a new refund id for
+        each attempt. Answers with the payment as it stands: `refunded` when
+        Cashfree has made it, `refunding` while it is in flight (the webhook
+        or the reconciler settles it), or `open` with `refundFailure` when
+        Cashfree refused it, so it can be tried again or resolved.
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The payment, after asking Cashfree
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnappliedPayment'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            Already being refunded, refunded or resolved, or online payment is
+            not switched on.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/admin/unapplied-payments/{id}/resolve:
+    post:
+      operationId: resolveUnappliedPayment
+      summary: Close an unapplied payment handled another way
+      description: >-
+        For money refunded in the Cashfree dashboard, or settled some other way.
+        The note says what was done and is kept with the payment.
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveUnappliedPaymentRequest'
+      responses:
+        '200':
+          description: The payment, resolved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnappliedPayment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Already being refunded, refunded or resolved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/admin/premium:
     get:
       operationId: getAdminPremium
@@ -5675,7 +5771,11 @@ paths:
             PAYMENT_PENDING when Cashfree has an attempt that has not
             finished — a UPI request not yet approved, or one the bank has not
             answered. Not unpaid: the webhook or the reconciler records it if
-            it succeeds. Also PAYMENT_NOT_CONFIGURED or PAYMENT_NOT_APPLIED.
+            it succeeds. PAYMENT_UNAPPLIED when the payment Cashfree has can't
+            be applied to the order — it came after the order was cancelled,
+            on an earlier attempt, or for a different amount — so it is
+            recorded for a refund and the buyer need do nothing. Also
+            PAYMENT_NOT_CONFIGURED or PAYMENT_NOT_APPLIED.
           content:
             application/problem+json:
               schema:
@@ -11066,6 +11166,59 @@ components:
           type: string
           format: date-time
           nullable: true
+    UnappliedPayment:
+      type: object
+      required:
+        [id, orderCode, amountPaise, reason, status, refundAttempts, refundFailure, createdAt, settledAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderCode:
+          type: string
+          nullable: true
+          description: Null only when the Cashfree order names no order we have.
+        amountPaise:
+          type: integer
+          description: What Cashfree took, which is what goes back.
+        reason:
+          type: string
+          enum: [order_cancelled, earlier_attempt, amount_mismatch, second_payment]
+        status:
+          type: string
+          enum: [open, refunding, refunded, resolved]
+        refundAttempts:
+          type: integer
+        refundFailure:
+          type: string
+          nullable: true
+          description: Cashfree's words for the last refund it refused.
+        createdAt:
+          type: string
+          format: date-time
+        settledAt:
+          type: string
+          format: date-time
+          nullable: true
+    UnappliedPaymentList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/UnappliedPayment'
+    ResolveUnappliedPaymentRequest:
+      type: object
+      required: [note]
+      additionalProperties: false
+      properties:
+        note:
+          type: string
+          minLength: 3
+          maxLength: 300
+          description: What was done instead of a refund here.
     RevealedContact:
       type: object
       required: [subjectType, subjectCode, name, phone, revealsRemaining, wasAlreadyRevealed]
