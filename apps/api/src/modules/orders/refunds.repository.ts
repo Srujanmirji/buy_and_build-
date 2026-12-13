@@ -2,6 +2,9 @@ import { and, asc, eq, lt, ne, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { ledgerEntries } from '../payouts/payouts.schema.js';
+import type { Executor } from '../notifications/notifications.repository.js';
+import type { OrderAudience, SettledRefund } from '../notifications/order-messages.js';
+import { orderAudience } from './orders.repository.js';
 import { orders, refunds } from './orders.schema.js';
 
 type Tx = Parameters<Parameters<NodePgDatabase['transaction']>[0]>[0];
@@ -134,6 +137,17 @@ export class RefundsRepository {
       failureReason: string | null;
       status: 'succeeded' | 'failed';
     },
+    /**
+     * Runs inside this transaction for a refund that went through, once,
+     * whichever report settled it: a refund already settled runs nothing,
+     * and a failure here leaves it pending to be settled again. The service
+     * passes in the notifications.
+     */
+    alsoInTransaction?: (
+      tx: Executor,
+      audience: OrderAudience,
+      refund: SettledRefund,
+    ) => Promise<void>,
   ): Promise<RefundRow | null> {
     return this.database.transaction(async (tx) => {
       // Lock the order first, as open() does, so refunds on one order settle
@@ -160,7 +174,14 @@ export class RefundsRepository {
       if (!settled) return null;
 
       if (settled.status === 'succeeded') {
-        await tx.execute(sql`
+        // Read under the lock, before the update below can cancel it.
+        const [before] = await tx
+          .select({ status: orders.status })
+          .from(orders)
+          .where(eq(orders.id, settled.orderId));
+        // Returns a row only when this refund completed the total, with the
+        // order's status after it: cancelled, or still delivered for a return.
+        const completed = await tx.execute<{ status: string }>(sql`
           update orders.orders as o
              set payment_status = 'refunded',
                  status = case when o.status in ('placed', 'confirmed', 'dispatched')
@@ -171,8 +192,18 @@ export class RefundsRepository {
              and o.total_paise = (
                select coalesce(sum(r.amount_paise), 0) from orders.refunds r
                 where r.order_id = o.id and r.status = 'succeeded')
+          returning o.status
         `);
         await takeSellerShare(tx, settled);
+
+        if (alsoInTransaction) {
+          await alsoInTransaction(tx, await orderAudience(tx, settled.orderId), {
+            amountPaise: Number(settled.amountPaise),
+            cancelsOrder: completed.rows[0]?.status === 'cancelled',
+            wasDispatched: before?.status === 'dispatched',
+            refundId: settled.refundId,
+          });
+        }
       }
 
       return {

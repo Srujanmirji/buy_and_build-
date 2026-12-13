@@ -108,14 +108,13 @@ export const notifications = notificationsSchema.table(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    check('notifications_kind_check', sql`${table.kind} in (
-      'order_confirmed', 'order_received', 'order_dispatched', 'order_delivered',
-      'order_delivered_seller', 'seller_application_approved',
-      'seller_application_rejected', 'seller_application_more_info',
-      'agent_application_approved', 'agent_application_rejected',
-      'agent_application_more_info', 'support_replied', 'listing_approved', 'listing_rejected',
-      'listing_paused', 'listing_restored'
-    )`),
+    // Built from NOTIFICATION_KINDS, so adding a kind is one line there and a
+    // generated migration that drops and re-adds this check. The table below
+    // lists every kind.
+    check(
+      'notifications_kind_check',
+      sql.raw(`kind in (${NOTIFICATION_KINDS.map((kind) => `'${kind}'`).join(', ')})`),
+    ),
     check('notifications_title_check', sql`length(btrim(${table.title})) between 1 and 80`),
     check('notifications_body_check', sql`length(${table.body}) between 1 and 240`),
     // An in-app path only. A notification that can open an arbitrary URL is a
@@ -190,6 +189,9 @@ the method names are the anchor.
 | `order_dispatched` | `delivery.repository` `dispatch` | buyer | On the way | #CODE has left with your driver. Your delivery code is in the app. | `/order/CODE` | `order:CODE:dispatched` |
 | `order_delivered` | `delivery.repository` `deliver` | buyer | Delivered | #CODE was delivered. Something wrong? Tell us within *N* days. | `/order/CODE` | `order:CODE:delivered` |
 | `order_delivered_seller` | `deliver` | seller | Delivered | #CODE was delivered. Your payment is released on *date*. | `/seller` | `order:CODE:delivered_seller` |
+| `order_cancelled` | `orders.repository` `cancelUnpaid`, from the daily expiry only (`OrdersService.expireUnpaidOrders`). **Not** when buyers cancel it themselves: they just did | buyer | Order cancelled | #CODE wasn't paid within 3 days, so we cancelled it. You weren't charged. | `/order/CODE` | `order:CODE:cancelled` |
+| `order_refunded` | `refunds.repository` `settle`, when a refund succeeds (Cashfree SUCCESS, from the request, the webhook or the reconciler, whichever settles it). Never for a failed refund | buyer | Refund issued, or **Order cancelled and refunded** when this refund completed the total and cancelled the order | #CODE · ₹10,000 refunded. It can take a few working days to reach your account. Paise are shown when there are any (₹1,000.50), never rounded | `/order/CODE` | `refund:REFUND_ID:succeeded` (one per refund, so each partial refund is told once) |
+| `order_refunded_seller` | `settle`, with `order_refunded` | seller. **Skip when null**: platform stock | Order cancelled, or Refund on #CODE | Cancelled: #CODE was cancelled and the buyer refunded. Don't send it. (Already dispatched: It's already with the driver; we'll be in touch about getting it back.) Otherwise (partial, or a return on a delivered order): ₹10,000 of #CODE refunded to the buyer. Your payout goes down to match. | `/seller/orders` | `refund:REFUND_ID:seller` |
 | `seller_application_approved` | `seller.repository` `review` | applicant | You can start selling | Your application BNB-SELLER-… is approved. | `/seller` | — |
 | `seller_application_rejected` | `review` | applicant | Application not approved | The reviewer's feedback, trimmed to fit. | `/sell` | — |
 | `seller_application_more_info` | `review` | applicant | We need a little more | The reviewer's feedback, trimmed to fit. | `/sell` | — |
