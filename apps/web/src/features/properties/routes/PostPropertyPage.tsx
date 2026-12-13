@@ -7,10 +7,8 @@ import {
   fetchMyListings,
   fetchOwnListing,
   publishListingDraft,
-  setListingCover,
   startListingDraft,
   updateListing,
-  uploadListingPhoto,
   uploadListingVideo,
   type StreamedMedia,
 } from '../../../shared/api/listings.api';
@@ -24,7 +22,8 @@ import { useSession } from '../../../shared/stores/session.store';
 import '../post-property.css';
 import { BasicsStep } from '../components/post/BasicsStep';
 import { DetailsStep } from '../components/post/DetailsStep';
-import { PhotosStep, type PickedPhoto } from '../components/post/PhotosStep';
+import { PhotosStep } from '../components/post/PhotosStep';
+import { useDraftPhotos } from '../use-draft-photos';
 import { PricingStep } from '../components/post/PricingStep';
 import { AmenitiesStep } from '../components/post/AmenitiesStep';
 import { LocationStep } from '../components/post/LocationStep';
@@ -75,11 +74,15 @@ const STEP_TITLES: Record<PostStep, string> = {
   review: 'Review and post',
 };
 
+const PHOTO_FAILED_HOLD = 'A photo did not upload. Retry it, or remove it, to go on.';
+const PHOTO_UPLOADING_HOLD = 'Your photos are still uploading. Continue once they are up.';
+const PHOTO_HOLDS: readonly string[] = [PHOTO_FAILED_HOLD, PHOTO_UPLOADING_HOLD];
+
 type Submission =
   | { state: 'editing' }
   | { state: 'sending'; message: string }
   | { state: 'failed'; message: string }
-  | { state: 'done'; listing: Listing; failed: PickedPhoto[]; failedMedia: FailedMedia; isRetrying: boolean };
+  | { state: 'done'; listing: Listing; failedMedia: FailedMedia; isRetrying: boolean };
 
 /** A video that did not go up with the listing, kept to try again. */
 type FailedMedia = { media: StreamedMedia; file: File }[];
@@ -115,10 +118,6 @@ const focusFirstError = () =>
       ?.focus(),
   );
 
-/** One picked photo or floor plan, with what it shows. */
-const uploadPicked = (listingId: string, photo: PickedPhoto) =>
-  uploadListingPhoto(listingId, photo.file, { kind: photo.kind, tag: photo.tag });
-
 export function PostPropertyPage() {
   const session = useSession();
   const [params, setParams] = useSearchParams();
@@ -127,8 +126,6 @@ export function PostPropertyPage() {
   const [canSave, setCanSave] = useState(true);
   const [showErrors, setShowErrors] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
-  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
-  const [floorPlans, setFloorPlans] = useState<PickedPhoto[]>([]);
   const [video, setVideo] = useState<File | null>(null);
   const [voiceOver, setVoiceOver] = useState<File | null>(null);
   /** The server's refusal of a field, shown on it until the field is changed. */
@@ -140,6 +137,9 @@ export function PostPropertyPage() {
    */
   const sentText = useRef<{ title?: string; description?: string }>({});
   const [photoProblem, setPhotoProblem] = useState('');
+  // Photos go to the server draft as they are picked, so a reload keeps them.
+  const draftPhotos = useDraftPhotos(draft.serverId, setPhotoProblem);
+  const loadPhotos = draftPhotos.load;
   const [submission, setSubmission] = useState<Submission>({ state: 'editing' });
   /** A draft saved to this account on another visit or device, offered before starting again. */
   const [elsewhere, setElsewhere] = useState<Listing | null>(null);
@@ -188,6 +188,7 @@ export function PostPropertyPage() {
         if (owned.status === 'draft') {
           sentText.current = { title: owned.listing.title, description: owned.listing.description ?? '' };
           setDraft(fromOwnedListing(owned));
+          void loadPhotos(id);
         }
         // Posted already, here or elsewhere: this browser stops saving to it.
         else setDraft((current) => ({ ...current, serverId: '', serverKey: '' }));
@@ -195,7 +196,7 @@ export function PostPropertyPage() {
       .catch(() => {
         if (isCurrent()) setDraft((current) => ({ ...current, serverId: '', serverKey: '' }));
       });
-  }, []);
+  }, [loadPhotos]);
 
   // Once per sign-in: this browser's own draft, or an offer of one saved elsewhere.
   useEffect(() => {
@@ -236,13 +237,6 @@ export function PostPropertyPage() {
     if (unfinished) setParams({ step: unfinished }, { replace: true });
   }, [accountPhone, draft, isRestored, setParams, stepIndex, steps]);
 
-  // Previews hold memory until released, so let them go when the page closes.
-  const photosRef = useRef(photos);
-  useEffect(() => {
-    photosRef.current = [...photos, ...floorPlans];
-  }, [photos, floorPlans]);
-  useEffect(() => () => photosRef.current.forEach((photo) => URL.revokeObjectURL(photo.url)), []);
-
   const goTo = (next: PostStep) => {
     setShowErrors(false);
     setParams(next === 'basics' ? {} : { step: next });
@@ -281,8 +275,18 @@ export function PostPropertyPage() {
     try {
       let id = draft.serverId;
       if (!id || draft.serverKey !== draftKey(draft)) {
+        const isRestart = id !== '';
         if (id) await deleteListing(id).catch(() => undefined);
         id = (await startListingDraft(startRequest(draft))).id;
+        if (isRestart) {
+          // Photos picked here go up again to the new draft; ones only on the old draft went with it.
+          const lost = draftPhotos.restart();
+          if (lost > 0) {
+            setPhotoProblem(
+              `${lost === 1 ? 'One photo' : `${lost} photos`} from your saved listing could not be kept when it changed. Add ${lost === 1 ? 'it' : 'them'} again.`,
+            );
+          }
+        }
         sentText.current = {};
         const serverKey = draftKey(draft);
         setDraft((current) => ({ ...current, serverId: id, serverKey }));
@@ -308,9 +312,34 @@ export function PostPropertyPage() {
     }
   };
 
+  /** Why the photos step cannot be left yet, or '' when every photo is on the draft. */
+  const photoHold = (photos: readonly { status: string }[]) =>
+    photos.some((photo) => photo.status === 'failed')
+      ? PHOTO_FAILED_HOLD
+      : photos.some((photo) => photo.status !== 'uploaded')
+        ? PHOTO_UPLOADING_HOLD
+        : '';
+
+  // A hold message goes once its photos are up (after a Retry or a Remove), so it never contradicts them.
+  const isHeld = photoHold([...draftPhotos.photos, ...draftPhotos.floorPlans]) !== '';
+  useEffect(() => {
+    if (!isHeld && submission.state === 'failed' && PHOTO_HOLDS.includes(submission.message)) {
+      setSubmission({ state: 'editing' });
+    }
+  }, [isHeld, submission]);
+
   const advance = async () => {
     const id = await saveToServer();
     if (id === null) return;
+    if (step === 'photos' || step === 'review') {
+      // Anything picked before there was a draft goes up now.
+      await draftPhotos.drain(id);
+      const hold = photoHold(draftPhotos.current());
+      if (hold) {
+        setSubmission({ state: 'failed', message: hold });
+        return;
+      }
+    }
     if (step === 'review') await publish(id);
     else goTo(steps[stepIndex + 1]!);
   };
@@ -321,27 +350,18 @@ export function PostPropertyPage() {
       focusFirstError();
       return;
     }
+    const hold = step === 'photos' || step === 'review' ? photoHold(draftPhotos.current()) : '';
+    // Waiting with no draft yet is fine: advancing starts the draft and sends them.
+    if (hold && (draftPhotos.isUploading || draftPhotos.failedCount > 0)) {
+      setSubmission({ state: 'failed', message: hold });
+      return;
+    }
     // Asked after the first step, and again wherever someone arrives signed out.
     if (!session) {
       setIsSigningIn(true);
       return;
     }
     void advance();
-  };
-
-  const upload = async (listing: Listing, queue: PickedPhoto[]) => {
-    const failed: PickedPhoto[] = [];
-    for (const photo of queue) {
-      const same = queue.filter((other) => other.kind === photo.kind);
-      setSubmission({
-        state: 'sending',
-        message: `Uploading ${photo.kind === 'floor_plan' ? 'floor plan' : 'photo'} ${same.indexOf(photo) + 1} of ${same.length}…`,
-      });
-      // One at a time: the first to arrive becomes the cover, so the order
-      // the owner chose is the order the server keeps. Floor plans go last.
-      await uploadPicked(listing.id, photo).catch(() => failed.push(photo));
-    }
-    return failed;
   };
 
   const uploadMedia = async (listing: Listing, queue: FailedMedia) => {
@@ -363,37 +383,27 @@ export function PostPropertyPage() {
       return;
     }
 
-    // Live from here on: nothing below may send it a second time.
+    // Live from here on: nothing below may send it a second time. Photos are on it already.
     clearDraft();
-    const failed = await upload(listing, [...photos, ...floorPlans]);
     const media: FailedMedia = [
       ...(video ? [{ media: 'video' as const, file: video }] : []),
       ...(voiceOver ? [{ media: 'voice-over' as const, file: voiceOver }] : []),
     ];
     const failedMedia = await uploadMedia(listing, media);
-    setSubmission({ state: 'done', listing, failed, failedMedia, isRetrying: false });
+    setSubmission({ state: 'done', listing, failedMedia, isRetrying: false });
   };
 
   const retryPhotos = async () => {
     if (submission.state !== 'done') return;
-    const { listing, failed, failedMedia } = submission;
+    const { listing, failedMedia } = submission;
     setSubmission({ ...submission, isRetrying: true });
-    const stillFailed: PickedPhoto[] = [];
-    for (const photo of failed) {
-      await uploadPicked(listing.id, photo)
-        // The owner's cover failed first time, so another photo became the cover: put theirs back.
-        .then((uploaded) =>
-          photo === photos[0] ? setListingCover(listing.id, uploaded.id).catch(() => undefined) : undefined,
-        )
-        .catch(() => stillFailed.push(photo));
-    }
     const stillFailedMedia: FailedMedia = [];
     for (const item of failedMedia) {
       await uploadListingVideo(listing.id, item.file, () => undefined, item.media).catch(() =>
         stillFailedMedia.push(item),
       );
     }
-    setSubmission({ state: 'done', listing, failed: stillFailed, failedMedia: stillFailedMedia, isRetrying: false });
+    setSubmission({ state: 'done', listing, failedMedia: stillFailedMedia, isRetrying: false });
   };
 
   if (submission.state === 'done') {
@@ -401,8 +411,10 @@ export function PostPropertyPage() {
       <div className="property-container property-post">
         <PostDone
           listing={submission.listing}
-          health={postedHealth(draft, photos.length - submission.failed.filter((item) => item.kind === 'photo').length)}
-          failed={submission.failed}
+          health={postedHealth(draft, draftPhotos.photos.filter((photo) => photo.status === 'uploaded').length)}
+          // Photos cannot fail here any more: the review step waits until every one is on the draft.
+          // shortcut: PostDone's `failed` prop is now dead; drop it and its test fixture in a follow-up.
+          failed={[]}
           failedMedia={submission.failedMedia.map((item) => item.media)}
           isRetrying={submission.isRetrying}
           onRetry={() => void retryPhotos()}
@@ -506,10 +518,7 @@ export function PostPropertyPage() {
               draft={draft}
               errors={errors}
               update={update}
-              photos={photos}
-              onPhotosChange={setPhotos}
-              floorPlans={floorPlans}
-              onFloorPlansChange={setFloorPlans}
+              uploads={draftPhotos}
               photoProblem={photoProblem}
               onPhotoProblem={setPhotoProblem}
               video={video}
@@ -569,9 +578,9 @@ export function PostPropertyPage() {
             {isSending
               ? ''
               : draft.serverId
-                ? 'Saved to your account as you go, so you can finish on any device. Photos are not kept until you post.'
+                ? 'Saved to your account as you go, photos too, so you can finish on any device.'
                 : canSave
-                ? 'Saved on this device as you go. Photos are not kept until you post.'
+                ? 'Saved on this device as you go.'
                 : 'This browser is not saving your answers. Finish in one go, or allow site storage.'}
           </p>
         </form>
@@ -587,8 +596,8 @@ export function PostPropertyPage() {
           </div>
           <PostPreview
             draft={draft}
-            photoCount={photos.length}
-            coverUrl={photos[0]?.url ?? null}
+            photoCount={draftPhotos.photos.length}
+            coverUrl={draftPhotos.photos[0]?.url ?? null}
             showCardOnPhone={step === 'photos' || step === 'amenities' || step === 'review'}
           />
         </div>

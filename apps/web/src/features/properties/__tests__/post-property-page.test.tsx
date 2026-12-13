@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
@@ -10,6 +10,7 @@ import { clearSession } from '../../../shared/stores/session.store';
 import { signInAsBuyer } from '../../../test/sessionTestUtils';
 import { ApiError } from '../../../shared/api/problem';
 import { EMPTY_DRAFT, newPgRoom, saveDraft } from '../post-property';
+import { useDraftPhotos } from '../use-draft-photos';
 
 /**
  * The owner's post-property page end to end, with the server stubbed: what
@@ -38,6 +39,46 @@ async function continueToReview(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await screen.findByRole('heading', { name: /Review and post/ });
 }
+
+/** A draft already on the server, as a resumed one is: photos go up to it as they are picked. */
+function onServerDraft(listing: Record<string, unknown> = {}) {
+  saveDraft({ ...READY, isOwner: true, serverId: 'd-1', serverKey: 'rent|owner' });
+  vi.mocked(listingsApi.fetchOwnListing).mockResolvedValue({
+    listing: {
+      id: 'd-1',
+      listingCode: 'PROP-2026-000010',
+      title: READY.title,
+      description: '',
+      purpose: 'rent',
+      propertyType: 'apartment',
+      localityPublic: 'Vidyanagar',
+      city: 'Dharwad',
+      state: 'Karnataka',
+      pincode: '580029',
+      monthlyRentPaise: 15_000_00,
+      bedrooms: 2,
+      builtUpAreaSqft: 1050,
+      isVerified: false,
+      isAvailable: false,
+      publishedAt: null,
+      ...listing,
+    },
+    status: 'draft',
+    relationship: 'owner',
+  });
+}
+
+/** Each upload as its file's name, what it is and its tag; the server's id is the file's name. */
+function recordUploads(isCover: (count: number) => boolean = () => false) {
+  const sent: string[] = [];
+  vi.mocked(listingsApi.uploadListingPhoto).mockImplementation(async (_id, file, options) => {
+    sent.push(`${file.name}:${options?.kind}:${options?.tag ?? '-'}`);
+    return { id: file.name, url: '/p', isCover: isCover(sent.length), kind: options?.kind ?? 'photo', tag: options?.tag ?? null };
+  });
+  return sent;
+}
+
+const png = (name: string) => new File([name], name, { type: 'image/png' });
 
 function renderAt(step = '') {
   return render(
@@ -69,6 +110,9 @@ describe('posting a property', () => {
     vi.spyOn(listingsApi, 'deleteListing').mockResolvedValue();
     vi.spyOn(listingsApi, 'uploadListingPhoto').mockResolvedValue({ id: 'p', url: '/p', isCover: true, kind: 'photo' as const, tag: null });
     vi.spyOn(listingsApi, 'setListingCover').mockResolvedValue();
+    vi.spyOn(listingsApi, 'setListingPhotoTag').mockResolvedValue();
+    vi.spyOn(listingsApi, 'deleteListingPhoto').mockResolvedValue();
+    vi.spyOn(listingsApi, 'fetchListingPhotos').mockResolvedValue([]);
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -210,31 +254,43 @@ describe('posting a property', () => {
     expect(screen.queryByLabelText('Your voice-over')).not.toBeInTheDocument();
   });
 
-  test('each photo goes with what it shows, then the floor plans after the photos', async () => {
+  test('each photo and floor plan goes up to the draft as it is picked, in order, and a later tag is saved', async () => {
     const user = userEvent.setup();
     signInAsBuyer();
-    saveDraft({ ...READY, isOwner: true });
-    const sent: string[] = [];
-    vi.mocked(listingsApi.uploadListingPhoto).mockImplementation(async (_id, file, options) => {
-      sent.push(`${file.name}:${options?.kind}:${options?.tag ?? '-'}`);
-      return { id: file.name, url: '/p', isCover: false, kind: options?.kind ?? 'photo', tag: options?.tag ?? null };
-    });
+    onServerDraft();
+    const sent = recordUploads((count) => count === 2);
     renderAt('photos');
 
-    await user.upload((await screen.findByLabelText(/^Floor plans/)) as HTMLInputElement, [
-      new File(['f'], 'plan.png', { type: 'image/png' }),
-    ]);
-    await user.upload(screen.getByLabelText(/^Photos/) as HTMLInputElement, [
-      new File(['a'], 'front.png', { type: 'image/png' }),
-      new File(['b'], 'room.png', { type: 'image/png' }),
-    ]);
-    await user.selectOptions(screen.getByLabelText(/What’s in this photo, photo 2/), 'Bedroom');
-    expect(screen.getByRole('list', { name: 'Floor plans you picked' })).toBeInTheDocument();
-    await continueToReview(user);
-    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
+    await user.upload(await screen.findByLabelText(/^Floor plans/), [png('plan.png')]);
+    await user.upload(screen.getByLabelText(/^Photos/), [png('front.png'), png('room.png')]);
 
-    expect(await screen.findByRole('heading', { name: 'Your listing is live' })).toBeInTheDocument();
-    expect(sent).toEqual(['front.png:photo:-', 'room.png:photo:bedroom', 'plan.png:floor_plan:-']);
+    const photos = screen.getByRole('list', { name: 'Photos you picked' });
+    await waitFor(() => expect(within(photos).getAllByText('Uploaded')).toHaveLength(2));
+    expect(sent).toEqual(['plan.png:floor_plan:-', 'front.png:photo:-', 'room.png:photo:-']);
+    expect(listingsApi.uploadListingPhoto).toHaveBeenCalledWith('d-1', expect.any(File), expect.anything());
+    // The first photo picked arrived first, so the server made it the cover already.
+    expect(listingsApi.setListingCover).not.toHaveBeenCalled();
+    expect(screen.getByText('All 2 uploaded.')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText(/What’s in this photo, photo 2/), 'Bedroom');
+    expect(listingsApi.setListingPhotoTag).toHaveBeenCalledWith('d-1', 'room.png', 'bedroom');
+  });
+
+  test('a tag the server refuses is put back, and the owner is told', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    recordUploads();
+    vi.mocked(listingsApi.setListingPhotoTag).mockRejectedValue(new Error('Could not save what this photo shows.'));
+    renderAt('photos');
+
+    await user.upload(await screen.findByLabelText(/^Photos/), [png('front.png')]);
+    await screen.findByText('Uploaded');
+    const tag = screen.getByLabelText(/What’s in this photo, photo 1/);
+    await user.selectOptions(tag, 'Bedroom');
+
+    expect(await screen.findByText('Could not save what this photo shows.')).toBeInTheDocument();
+    await waitFor(() => expect(tag).toHaveValue(''));
   });
 
   test('a PG is offered tags for its rooms and no floor plans', async () => {
@@ -348,38 +404,213 @@ describe('posting a property', () => {
     expect(listingsApi.publishListingDraft).toHaveBeenCalledWith('d-1');
   });
 
-  test('a photo that fails is offered again, and the listing stays posted', async () => {
+  test('a photo that fails says so with a Retry, holds Continue, and is made the cover once it arrives', async () => {
     const user = userEvent.setup();
     signInAsBuyer();
-    saveDraft({ ...READY, isOwner: true });
+    onServerDraft();
     // The cover fails first time, so another photo arrives first and the server makes that the cover.
     vi.mocked(listingsApi.uploadListingPhoto)
       .mockRejectedValueOnce(new Error('offline'))
-      .mockImplementation(async (_id, file) => ({ id: file.name, url: '/p', isCover: false, kind: 'photo' as const, tag: null }));
+      .mockImplementation(async (_id, file) => ({
+        id: file.name,
+        url: '/p',
+        isCover: file.name === 'kitchen.png',
+        kind: 'photo' as const,
+        tag: null,
+      }));
     renderAt('photos');
 
-    await user.upload((await screen.findByLabelText(/^Photos/)) as HTMLInputElement, [
-      new File(['a'], 'front.png', { type: 'image/png' }),
-      new File(['b'], 'kitchen.png', { type: 'image/png' }),
-    ]);
-    await continueToReview(user);
-    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
+    await user.upload(await screen.findByLabelText(/^Photos/), [png('front.png'), png('kitchen.png')]);
+    expect(await screen.findByText('Did not upload')).toBeInTheDocument();
+    expect(screen.getByText('1 did not upload. Retry, or remove it to go on.')).toBeInTheDocument();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('One photo did not upload.');
-    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('A photo did not upload.');
+    expect(screen.getByRole('heading', { name: /Photos and a title/ })).toBeInTheDocument();
 
-    await waitFor(() => expect(screen.queryByText('One photo did not upload.')).not.toBeInTheDocument());
-    expect(listingsApi.publishListingDraft).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: /^Retry\s?photo 1$/ }));
+    // Retry goes away once clicked, so focus lands on the photo's Remove, not the page.
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Remove\s?photo 1$/ })).toHaveFocus());
+    await waitFor(() => expect(screen.getAllByText('Uploaded')).toHaveLength(2));
+    // Up now, so the hold no longer says otherwise.
+    await waitFor(() => expect(screen.queryByText(/A photo did not upload\./)).not.toBeInTheDocument());
     // It was the owner's cover, so it is made the cover once it arrives.
+    await waitFor(() => expect(listingsApi.setListingCover).toHaveBeenCalledWith('d-1', 'front.png'));
     expect(listingsApi.setListingCover).toHaveBeenCalledTimes(1);
-    expect(listingsApi.setListingCover).toHaveBeenCalledWith(LISTING.id, 'front.png');
+
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('heading', { name: /Amenities and rules/ })).toBeInTheDocument();
   });
 
-  test('a floor plan, the video and the voice-over that fail are retried as what they are, video first', async () => {
+  test('Continue waits while a photo is still uploading', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    let arrive = () => undefined as void;
+    vi.mocked(listingsApi.uploadListingPhoto).mockImplementation(
+      (_id, file) =>
+        new Promise((resolve) => {
+          arrive = () => resolve({ id: file.name, url: '/p', isCover: true, kind: 'photo' as const, tag: null });
+        }),
+    );
+    renderAt('photos');
+
+    await user.upload(await screen.findByLabelText(/^Photos/), [png('front.png')]);
+    expect(await screen.findByText('Uploading…')).toBeInTheDocument();
+    expect(screen.getByText('Uploading: 0 of 1 uploaded.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Your photos are still uploading.');
+    expect(screen.getByRole('heading', { name: /Photos and a title/ })).toBeInTheDocument();
+
+    arrive();
+    expect(await screen.findByText('Uploaded')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('heading', { name: /Amenities and rules/ })).toBeInTheDocument();
+  });
+
+  test('Remove takes the photo off the draft, then focus moves to the next Remove, or the picker', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    recordUploads((count) => count === 1);
+    renderAt('photos');
+
+    const picker = await screen.findByLabelText(/^Photos/);
+    await user.upload(picker, [png('front.png'), png('kitchen.png')]);
+    await waitFor(() => expect(screen.getAllByText('Uploaded')).toHaveLength(2));
+
+    await user.click(screen.getByRole('button', { name: /^Remove\s?photo 1$/ }));
+    expect(listingsApi.deleteListingPhoto).toHaveBeenCalledWith('d-1', 'front.png');
+    expect(within(screen.getByRole('list', { name: 'Photos you picked' })).getAllByRole('listitem')).toHaveLength(1);
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Remove\s?photo 1$/ })).toHaveFocus());
+    // The cover went, so the one left is made the cover.
+    await waitFor(() => expect(listingsApi.setListingCover).toHaveBeenCalledWith('d-1', 'kitchen.png'));
+
+    await user.click(screen.getByRole('button', { name: /^Remove\s?photo 1$/ }));
+    expect(listingsApi.deleteListingPhoto).toHaveBeenLastCalledWith('d-1', 'kitchen.png');
+    await waitFor(() => expect(picker).toHaveFocus());
+    expect(screen.queryByRole('list', { name: 'Photos you picked' })).not.toBeInTheDocument();
+  });
+
+  test('a Remove the server refuses keeps the photo, says why, and keeps focus on it', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    recordUploads((count) => count === 1);
+    vi.mocked(listingsApi.deleteListingPhoto).mockRejectedValue(new Error('Could not remove that photo.'));
+    renderAt('photos');
+
+    await user.upload(await screen.findByLabelText(/^Photos/), [png('front.png')]);
+    await screen.findByText('Uploaded');
+    await user.click(screen.getByRole('button', { name: /^Remove\s?photo 1$/ }));
+
+    expect(await screen.findByText('Could not remove that photo.')).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Photos you picked' })).getAllByRole('listitem')).toHaveLength(1);
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Remove\s?photo 1$/ })).toHaveFocus());
+  });
+
+  test('Make cover makes it the draft\'s cover, moves it first, and keeps focus on it', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    recordUploads((count) => count === 1);
+    renderAt('photos');
+
+    await user.upload(await screen.findByLabelText(/^Photos/), [png('front.png'), png('kitchen.png')]);
+    await waitFor(() => expect(screen.getAllByText('Uploaded')).toHaveLength(2));
+    await user.click(screen.getByRole('button', { name: /Make cover, photo 2/ }));
+
+    expect(listingsApi.setListingCover).toHaveBeenCalledWith('d-1', 'kitchen.png');
+    expect(screen.getByRole('img', { name: 'Photo 1' })).toHaveAttribute('src', 'blob:kitchen.png');
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Remove\s?photo 1$/ })).toHaveFocus());
+  });
+
+  test('a photo removed, or tagged, while it is uploading is deleted, or tagged, once it arrives', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    const arrivals: (() => void)[] = [];
+    vi.mocked(listingsApi.uploadListingPhoto).mockImplementation(
+      (_id, file) =>
+        new Promise((resolve) => {
+          arrivals.push(() => resolve({ id: file.name, url: '/p', isCover: false, kind: 'photo' as const, tag: null }));
+        }),
+    );
+    renderAt('photos');
+
+    await user.upload(await screen.findByLabelText(/^Photos/), [png('front.png'), png('kitchen.png')]);
+    await waitFor(() => expect(arrivals).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: /^Remove\s?photo 1$/ }));
+    await user.selectOptions(screen.getByLabelText(/What’s in this photo, photo 1/), 'Kitchen');
+    expect(listingsApi.deleteListingPhoto).not.toHaveBeenCalled();
+
+    arrivals[0]!();
+    await waitFor(() => expect(listingsApi.deleteListingPhoto).toHaveBeenCalledWith('d-1', 'front.png'));
+    await waitFor(() => expect(arrivals).toHaveLength(2));
+    arrivals[1]!();
+    await waitFor(() => expect(listingsApi.setListingPhotoTag).toHaveBeenCalledWith('d-1', 'kitchen.png', 'kitchen'));
+    expect(await screen.findByText('Uploaded')).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: /^Photo/ })).toHaveLength(1);
+  });
+
+  test('a saved draft opens with the photos already on it', async () => {
+    signInAsBuyer();
+    onServerDraft();
+    vi.mocked(listingsApi.fetchListingPhotos).mockResolvedValue([
+      { id: 's-1', url: '/v1/listings/photos/s-1', isCover: true, kind: 'photo', tag: 'kitchen', removedReason: null },
+      { id: 's-2', url: '/v1/listings/photos/s-2', isCover: false, kind: 'photo', tag: null, removedReason: 'Blurry' },
+      { id: 's-3', url: '/v1/listings/photos/s-3', isCover: false, kind: 'floor_plan', tag: null, removedReason: null },
+    ]);
+    renderAt('photos');
+
+    expect(await screen.findByRole('img', { name: 'Photo 1' })).toHaveAttribute('src', '/v1/listings/photos/s-1');
+    expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1');
+    expect(screen.getAllByRole('img', { name: /^Photo/ })).toHaveLength(1);
+    expect(screen.getByRole('img', { name: 'Floor plan 1' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/What’s in this photo, photo 1/)).toHaveValue('kitchen');
+    expect(listingsApi.uploadListingPhoto).not.toHaveBeenCalled();
+  });
+
+  test('a draft restarted by a change of role sends this visit\'s photos again, and asks for the rest', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    vi.mocked(listingsApi.fetchListingPhotos).mockResolvedValue([
+      { id: 's-1', url: '/v1/listings/photos/s-1', isCover: true, kind: 'photo', tag: null, removedReason: null },
+    ]);
+    const uploads: string[] = [];
+    vi.mocked(listingsApi.uploadListingPhoto).mockImplementation(async (id, file) => {
+      uploads.push(`${id}:${file.name}`);
+      return { id: `${id}-${file.name}`, url: '/p', isCover: false, kind: 'photo' as const, tag: null };
+    });
+    renderAt('photos');
+
+    await screen.findByRole('img', { name: 'Photo 1' });
+    await user.upload(screen.getByLabelText(/^Photos\s*\(optional/), [png('front.png')]);
+    await waitFor(() => expect(screen.getAllByText('Uploaded')).toHaveLength(2));
+
+    await user.click(screen.getByRole('button', { name: /^Edit\s?What are you listing/ }));
+    await user.click(await screen.findByRole('radio', { name: 'Agent' }));
+    await user.click(screen.getByRole('radio', { name: 'Exclusive mandate' }));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByRole('heading', { name: /Where is it/ })).toBeInTheDocument();
+    expect(listingsApi.deleteListing).toHaveBeenCalledWith('d-1');
+    await waitFor(() => expect(uploads).toEqual(['d-1:front.png', 'l-1:front.png']));
+
+    for (const heading of [/Property profile/, /Price and terms/, /Photos and a title/]) {
+      await user.click(screen.getByRole('button', { name: 'Continue' }));
+      expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
+    }
+    expect(screen.getByText(/One photo from your saved listing could not be kept when it changed\. Add it again\./)).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: /^Photo/ })).toHaveLength(1);
+    expect(screen.getByRole('img', { name: 'Photo 1' })).toHaveAttribute('src', 'blob:front.png');
+  });
+
+  test('a video and a voice-over that fail are retried as what they are, video first', async () => {
     const user = userEvent.setup();
     signInAsBuyer();
     saveDraft({ ...READY, isOwner: true });
-    vi.mocked(listingsApi.uploadListingPhoto).mockRejectedValueOnce(new Error('offline'));
     const sent: string[] = [];
     vi.spyOn(listingsApi, 'uploadListingVideo')
       .mockRejectedValueOnce(new Error('offline'))
@@ -390,25 +621,14 @@ describe('posting a property', () => {
       });
     renderAt('photos');
 
-    await user.upload((await screen.findByLabelText(/^Floor plans/)) as HTMLInputElement, [
-      new File(['f'], 'plan.png', { type: 'image/png' }),
-    ]);
-    await user.upload(screen.getByLabelText(/^Video/) as HTMLInputElement, [
-      new File(['v'], 'tour.mp4', { type: 'video/mp4' }),
-    ]);
-    await user.upload(screen.getByLabelText(/^Voice-over/) as HTMLInputElement, [
-      new File(['a'], 'talk.mp3', { type: 'audio/mpeg' }),
-    ]);
+    await user.upload(await screen.findByLabelText(/^Video/), [new File(['v'], 'tour.mp4', { type: 'video/mp4' })]);
+    await user.upload(screen.getByLabelText(/^Voice-over/), [new File(['a'], 'talk.mp3', { type: 'audio/mpeg' })]);
     await continueToReview(user);
     await user.click(await screen.findByRole('button', { name: 'Post listing' }));
     await user.click(await screen.findByRole('button', { name: 'Try again' }));
 
     await waitFor(() => expect(sent).toEqual(['video', 'voice-over']));
-    expect(vi.mocked(listingsApi.uploadListingPhoto).mock.calls.map(([, file, options]) => [file.name, options])).toEqual([
-      ['plan.png', { kind: 'floor_plan', tag: null }],
-      ['plan.png', { kind: 'floor_plan', tag: null }],
-    ]);
-    expect(listingsApi.setListingCover).not.toHaveBeenCalled();
+    expect(listingsApi.uploadListingPhoto).not.toHaveBeenCalled();
   });
 
   test('a description the server would refuse is kept back from step saves, even on a new draft', async () => {
@@ -598,7 +818,96 @@ describe('posting a property', () => {
 
     await waitFor(() => expect(listingsApi.fetchOwnListing).toHaveBeenCalledWith('d-1'));
     expect(await screen.findByRole('radio', { name: 'Villa' })).toBeChecked();
+    expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1');
     expect(screen.getByRole('radio', { name: 'Sell it' })).toBeChecked();
     expect(screen.queryByText(/Continue where you left off/)).not.toBeInTheDocument();
+  });
+});
+
+describe('photos sent to the draft as they are picked', () => {
+  /** Each upload held open until the test lets it arrive; its server id is `<draft>-<file>`. */
+  function heldUploads() {
+    const held: { draftId: string; arrive: () => void }[] = [];
+    vi.spyOn(listingsApi, 'uploadListingPhoto').mockImplementation(
+      (draftId, file) =>
+        new Promise((resolve) => {
+          held.push({
+            draftId,
+            arrive: () =>
+              resolve({ id: `${draftId}-${file.name}`, url: '/p', isCover: false, kind: 'photo' as const, tag: null }),
+          });
+        }),
+    );
+    return held;
+  }
+
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn((file: Blob) => `blob:${(file as File).name}`);
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(listingsApi, 'setListingCover').mockResolvedValue();
+    vi.spyOn(listingsApi, 'setListingPhotoTag').mockResolvedValue();
+    vi.spyOn(listingsApi, 'deleteListingPhoto').mockResolvedValue();
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  test('opening another draft while a photo is on its way to the old one sends it again to the new one', async () => {
+    const held = heldUploads();
+    let listed = (_photos: Awaited<ReturnType<typeof listingsApi.fetchListingPhotos>>) => undefined as void;
+    vi.spyOn(listingsApi, 'fetchListingPhotos').mockImplementation(
+      () => new Promise((resolve) => (listed = resolve)),
+    );
+    const { result, rerender } = renderHook(({ id }) => useDraftPhotos(id, () => undefined), {
+      initialProps: { id: 'x' },
+    });
+    act(() => result.current.add([png('front.png')], 'photo'));
+    await waitFor(() => expect(held).toHaveLength(1));
+
+    // As the page resumes a draft: the new id and the load in the same tick, the list read after a render.
+    act(() => {
+      rerender({ id: 'b' });
+      void result.current.load('b');
+    });
+    await act(async () => listed([]));
+    await act(async () => held[0]!.arrive());
+
+    await waitFor(() => expect(held.map((upload) => upload.draftId)).toEqual(['x', 'b']));
+    await act(async () => held[1]!.arrive());
+    await waitFor(() => expect(result.current.photos[0]).toMatchObject({ status: 'uploaded', serverId: 'b-front.png' }));
+    expect(result.current.photos).toHaveLength(1);
+  });
+
+  test('a draft reloaded while a photo is on its way shows that photo once', async () => {
+    const held = heldUploads();
+    vi.spyOn(listingsApi, 'fetchListingPhotos').mockResolvedValue([
+      { id: 'd-front.png', url: '/v1/listings/photos/d-front.png', isCover: true, kind: 'photo', tag: null, removedReason: null },
+    ]);
+    const { result } = renderHook(() => useDraftPhotos('d', () => undefined));
+    act(() => result.current.add([png('front.png')], 'photo'));
+    await waitFor(() => expect(held).toHaveLength(1));
+
+    await act(async () => result.current.load('d'));
+    await act(async () => held[0]!.arrive());
+
+    await waitFor(() => expect(result.current.photos).toHaveLength(1));
+    expect(result.current.photos[0]).toMatchObject({ status: 'uploaded', serverId: 'd-front.png', file: null });
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:front.png');
+  });
+
+  test('a photo on its way when the draft restarts is sent again to the new draft', async () => {
+    const held = heldUploads();
+    const { result, rerender } = renderHook(({ id }) => useDraftPhotos(id, () => undefined), {
+      initialProps: { id: 'x' },
+    });
+    act(() => result.current.add([png('front.png')], 'photo'));
+    await waitFor(() => expect(held).toHaveLength(1));
+
+    act(() => {
+      result.current.restart();
+      rerender({ id: 'y' });
+    });
+    await act(async () => held[0]!.arrive());
+    await waitFor(() => expect(held.map((upload) => upload.draftId)).toEqual(['x', 'y']));
+    await act(async () => held[1]!.arrive());
+    await waitFor(() => expect(result.current.photos[0]).toMatchObject({ status: 'uploaded', serverId: 'y-front.png' }));
   });
 });

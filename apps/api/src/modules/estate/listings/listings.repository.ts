@@ -219,7 +219,8 @@ export interface ListingDetails {
   /** Normalised +91… by the service; private. */
   secondaryPhone?: string | null;
   legalDocs?: LegalDocs | null;
-  reraApproved?: boolean;
+  /** Plot or land only; null clears it, on any kind. */
+  reraApproved?: boolean | null;
   pgFor?: 'men' | 'women' | 'anyone';
   pgSuitableFor?: Array<'students' | 'working'>;
   meals?: Array<'breakfast' | 'lunch' | 'dinner'>;

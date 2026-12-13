@@ -460,7 +460,7 @@ test('the second number counts under the same monthly limit', async () => {
 });
 
 test('an owner who turns agents away refuses any registered agent or builder, without using a reveal', async () => {
-  const { post, reveals, professional, revealRows } = await setup();
+  const { pg, user, post, reveals, professional, revealRows } = await setup();
   const listing = await post('Owner only', { shareWithAgents: false, secondaryPhone: '98450 12345' });
 
   for (const [status, type] of [
@@ -477,6 +477,14 @@ test('an owner who turns agents away refuses any registered agent or builder, wi
     );
     assert.equal((await reveals.allowance(pro)).revealsRemaining, FREE_MONTHLY_REVEALS);
   }
+  // An agent by account role, with no application on file, is an agent too.
+  const byRole = await user();
+  await pg.query(`update identity.users set role = 'agent' where id = $1`, [byRole]);
+  await assert.rejects(
+    reveals.reveal({ userId: byRole, subjectType: 'listing', subjectCode: listing.listingCode }),
+    { code: 'OWNER_PREFERS_NO_AGENTS', statusCode: 403 },
+  );
+  assert.equal((await reveals.allowance(byRole)).revealsRemaining, FREE_MONTHLY_REVEALS);
   assert.deepEqual(await revealRows(listing.listingCode), []);
 });
 

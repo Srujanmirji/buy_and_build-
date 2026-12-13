@@ -214,8 +214,71 @@ describe('a poster correcting their own listing', () => {
     renderEditor();
     await user.click(screen.getByRole('button', { name: 'Edit details' }));
 
-    expect(await screen.findByText(/The YouTube link could not be loaded/)).toBeInTheDocument();
+    expect(await screen.findByText(/The YouTube link and description could not be loaded/)).toBeInTheDocument();
     expect(screen.queryByLabelText('YouTube link (optional)')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Description (optional)')).not.toBeInTheDocument();
+  });
+
+  it('edits the saved description, and clears it with an empty one', async () => {
+    const user = userEvent.setup();
+    const { fetchOwnListing, updateListing } = await import('../shared/api/listings.api');
+    vi.mocked(updateListing).mockResolvedValue(LISTING);
+    vi.mocked(fetchOwnListing).mockResolvedValueOnce({
+      listing: { videoUrl: null, description: 'Sunny flat.' },
+    } as Awaited<ReturnType<typeof fetchOwnListing>>);
+
+    renderEditor();
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    const description = await screen.findByLabelText('Description (optional)');
+    expect(description).toHaveValue('Sunny flat.');
+    await user.type(description, ' Near the park.');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(updateListing).toHaveBeenCalledWith('uuid-1', { description: 'Sunny flat. Near the park.' }),
+    );
+
+    vi.mocked(fetchOwnListing).mockResolvedValueOnce({
+      listing: { videoUrl: null, description: 'Sunny flat. Near the park.' },
+    } as Awaited<ReturnType<typeof fetchOwnListing>>);
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    await user.clear(await screen.findByDisplayValue('Sunny flat. Near the park.'));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(updateListing).toHaveBeenLastCalledWith('uuid-1', { description: '' }));
+  });
+
+  it('an old description with a phone number does not block fixing the price', async () => {
+    const user = userEvent.setup();
+    const { fetchOwnListing, updateListing } = await import('../shared/api/listings.api');
+    vi.mocked(updateListing).mockResolvedValue(LISTING);
+    vi.mocked(fetchOwnListing).mockResolvedValueOnce({
+      listing: { videoUrl: null, description: 'Call 98450 12345.' },
+    } as Awaited<ReturnType<typeof fetchOwnListing>>);
+
+    renderEditor();
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    await screen.findByDisplayValue('Call 98450 12345.');
+    const price = screen.getByLabelText('Asking price (₹)');
+    await user.clear(price);
+    await user.type(price, '80000000');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(updateListing).toHaveBeenCalledWith('uuid-1', { salePricePaise: 8_000_000_000 }));
+    expect(screen.queryByText(/Remove phone numbers/)).not.toBeInTheDocument();
+  });
+
+  it('keeps a phone number out of the description, on the field, and sends nothing', async () => {
+    const user = userEvent.setup();
+    const { updateListing } = await import('../shared/api/listings.api');
+
+    renderEditor();
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    await user.type(await screen.findByLabelText('Description (optional)'), 'Call 98450 12345');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    const description = screen.getByLabelText('Description (optional)');
+    expect(description).toHaveAccessibleDescription(expect.stringContaining('Remove phone numbers'));
+    await waitFor(() => expect(description).toHaveFocus());
+    expect(updateListing).not.toHaveBeenCalled();
   });
 
   it('puts a refused title on the title field', async () => {

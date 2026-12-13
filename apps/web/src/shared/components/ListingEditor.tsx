@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Listing, UpdateListingRequest } from '@buybuild/contracts/types';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
+import { listingTextProblem } from '@buybuild/contracts/contact-details';
 
 type PropertyType = NonNullable<UpdateListingRequest['propertyType']>;
 import { Button } from '@buybuild/ui/Button';
@@ -92,9 +93,11 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<{ title?: string; videoUrl?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{ title?: string; description?: string; videoUrl?: string }>({});
   /** The saved YouTube link ('' for none), read when editing opens; null until then. */
   const [savedVideoUrl, setSavedVideoUrl] = useState<string | null>(null);
+  /** The saved description ('' for none), read with the link; null until then. */
+  const [savedDescription, setSavedDescription] = useState<string | null>(null);
   const [isVideoUrlUnread, setIsVideoUrlUnread] = useState(false);
   const noticeRef = useRef<HTMLParagraphElement>(null);
 
@@ -125,9 +128,10 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
     price: toRupees(isForSale ? listing.salePricePaise : listing.monthlyRentPaise),
     reraNumber: listing.reraNumber ?? '',
     videoUrl: '',
+    description: '',
   });
 
-  // The listing row carries no video link; the owner's own read does.
+  // The listing row carries no video link or description; the owner's own read does.
   useEffect(() => {
     if (!isEditing) return;
     let isCurrent = true;
@@ -136,8 +140,10 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
       .then((owned) => {
         if (!isCurrent) return;
         const saved = owned.listing.videoUrl ?? '';
+        const description = owned.listing.description ?? '';
         setSavedVideoUrl(saved);
-        setForm((current) => ({ ...current, videoUrl: saved }));
+        setSavedDescription(description);
+        setForm((current) => ({ ...current, videoUrl: saved, description }));
       })
       .catch(() => {
         if (isCurrent) setIsVideoUrlUnread(true);
@@ -160,7 +166,7 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
 
   const change = (field: keyof typeof form) => (value: string) => {
     setForm((current) => ({ ...current, [field]: value }));
-    if (field === 'title' || field === 'videoUrl') setFieldErrors((current) => ({ ...current, [field]: undefined }));
+    if (field === 'title' || field === 'description' || field === 'videoUrl') setFieldErrors((current) => ({ ...current, [field]: undefined }));
   };
 
   /** The link as it would be stored: '' for none, null when it is not a YouTube link. */
@@ -182,6 +188,10 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
     // Sent only once the saved link is known, and only when it changed; null removes it.
     if (savedVideoUrl !== null && typedVideoUrl !== null && typedVideoUrl !== savedVideoUrl) {
       patch.videoUrl = typedVideoUrl || null;
+    }
+    // Sent only once the saved one is known, and only when it changed; '' clears it, as the post form does.
+    if (savedDescription !== null && form.description.trim() !== savedDescription) {
+      patch.description = form.description.trim();
     }
     if (asksRera && form.reraNumber.trim() !== (listing.reraNumber ?? '')) {
       patch.reraNumber = form.reraNumber.trim();
@@ -216,6 +226,16 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
       focusInvalid();
       return;
     }
+    // Only a changed description is checked: an old one must not block fixing a price.
+    const descriptionProblem =
+      savedDescription !== null && form.description.trim() !== savedDescription
+        ? listingTextProblem('description', form.description)
+        : null;
+    if (descriptionProblem) {
+      setFieldErrors({ description: descriptionProblem });
+      focusInvalid();
+      return;
+    }
     const patch = patchFrom();
 
     if (Object.keys(patch).length === 0) {
@@ -229,16 +249,25 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
       const saved = await updateListing(listing.id, patch);
       onChanged(saved);
       if (patch.videoUrl !== undefined) setSavedVideoUrl(patch.videoUrl ?? '');
+      if (patch.description !== undefined) setSavedDescription(patch.description);
       setIsEditing(false);
       setNotice('Saved. Our team looks at edited listings again before they count as reviewed.');
     } catch (cause: unknown) {
       // A refused title or link is said on its field; anything else above the form.
       const code = cause instanceof ApiError ? cause.code : undefined;
       const message = cause instanceof Error ? cause.message : 'Could not save your changes.';
-      if (code === 'TITLE_HAS_CONTACT_DETAILS') setFieldErrors({ title: message });
-      else if (code === 'VIDEO_URL_INVALID') setFieldErrors({ videoUrl: message });
-      else setError(message);
-      if (code === 'TITLE_HAS_CONTACT_DETAILS' || code === 'VIDEO_URL_INVALID') focusInvalid();
+      const field =
+        code === 'TITLE_HAS_CONTACT_DETAILS'
+          ? 'title'
+          : code === 'DESCRIPTION_HAS_CONTACT_DETAILS'
+            ? 'description'
+            : code === 'VIDEO_URL_INVALID'
+              ? 'videoUrl'
+              : null;
+      if (field) {
+        setFieldErrors({ [field]: message });
+        focusInvalid();
+      } else setError(message);
     } finally {
       setIsSaving(false);
     }
@@ -436,6 +465,32 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
             error={fieldErrors.title}
           />
 
+          {savedDescription !== null && (
+            <div className="w-full">
+              <label
+                htmlFor={`description-${listing.id}`}
+                className="block text-sm font-semibold text-on-surface mb-1.5"
+              >
+                Description (optional)
+              </label>
+              <textarea
+                id={`description-${listing.id}`}
+                className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2 text-base text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+                rows={4}
+                maxLength={5000}
+                value={form.description}
+                onChange={(event) => change('description')(event.target.value)}
+                aria-invalid={fieldErrors.description ? true : undefined}
+                aria-describedby={fieldErrors.description ? `description-${listing.id}-error` : undefined}
+              />
+              {fieldErrors.description && (
+                <p id={`description-${listing.id}-error`} className="mt-1 text-sm text-error">
+                  {fieldErrors.description}
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
               label={isForSale ? 'Asking price (₹)' : 'Monthly rent (₹)'}
@@ -511,7 +566,7 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions, prompt }
             )}
             {isVideoUrlUnread && (
               <p className="text-xs text-on-surface-variant">
-                The YouTube link could not be loaded. Close and edit again to change it.
+                The YouTube link and description could not be loaded. Close and edit again to change them.
               </p>
             )}
             {asksRera && (

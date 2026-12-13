@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { Listing, OwnListingPhoto } from '@buybuild/contracts/types';
 import {
   LISTING_PHOTO_MAX_BYTES,
@@ -41,6 +41,16 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
   const [status, setStatus] = useState('');
   const [isBusy, setIsBusy] = useState(false);
   const kind = propertyKind(propertyType);
+  const uid = useId();
+  const controlId = (control: 'remove' | 'cover' | 'picker', id: string) => `${uid}-${control}-${id}`;
+  /** Where focus goes once the list is drawn again: the pressed button is gone or has moved. */
+  const focusAfter = useRef('');
+  const [focusTick, setFocusTick] = useState(0);
+  useEffect(() => {
+    if (!focusAfter.current) return;
+    document.getElementById(focusAfter.current)?.focus();
+    focusAfter.current = '';
+  }, [focusTick]);
 
   const load = useCallback(async () => {
     setError('');
@@ -60,16 +70,18 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
   const floorPlans = (media ?? []).filter((item) => item.kind === 'floor_plan');
   const livePlans = floorPlans.filter((item) => item.removedReason === null);
 
-  /** `note` is shown along with the outcome, e.g. that some picked files were skipped. */
-  async function run(work: () => Promise<void>, done: string, note = '') {
+  /** `note` is shown along with the outcome, e.g. that some picked files were skipped. True if the work went through. */
+  async function run(work: () => Promise<void>, done: string, note = ''): Promise<boolean> {
     setIsBusy(true);
     setError('');
     setStatus('');
     let problem = note;
+    let isDone = false;
     try {
       try {
         await work();
         setStatus(done);
+        isDone = true;
       } catch (cause) {
         problem = cause instanceof Error ? cause.message : 'That did not work. Try again.';
       }
@@ -80,7 +92,21 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
     } finally {
       setIsBusy(false);
     }
+    return isDone;
   }
+
+  /** Runs a remove or cover change, then puts focus on `next`, or back on `self` if it failed. */
+  async function runThenFocus(work: () => Promise<void>, done: string, self: string, next: string) {
+    const isDone = await run(work, done);
+    focusAfter.current = isDone ? next : self;
+    setFocusTick((tick) => tick + 1);
+  }
+
+  /** After a remove: the next one's Remove, else the previous one's, else the picker. */
+  const afterRemove = (list: readonly OwnListingPhoto[], index: number, picker: string) => {
+    const neighbour = list[index + 1] ?? list[index - 1];
+    return neighbour ? controlId('remove', neighbour.id) : picker;
+  };
 
   function add(files: FileList | null, as: 'photo' | 'floor_plan') {
     const picked = [...(files ?? [])];
@@ -114,6 +140,7 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
     <label className={ADD_LABEL}>
       {label}
       <input
+        id={controlId('picker', as)}
         type="file"
         accept={LISTING_PHOTO_TYPES.join(',')}
         multiple
@@ -201,8 +228,17 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
                       {!photo.isCover && !isRemoved && (
                         <button
                           type="button"
+                          id={controlId('cover', photo.id)}
                           disabled={isBusy}
-                          onClick={() => void run(() => setListingCover(listingId, photo.id), 'Cover changed.')}
+                          // Reloaded cover first, where it has a Remove but no Make cover.
+                          onClick={() =>
+                            void runThenFocus(
+                              () => setListingCover(listingId, photo.id),
+                              'Cover changed.',
+                              controlId('cover', photo.id),
+                              controlId('remove', photo.id),
+                            )
+                          }
                           aria-label={`Make photo ${index + 1} the cover`}
                           className={BUTTON}
                         >
@@ -211,8 +247,16 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
                       )}
                       <button
                         type="button"
+                        id={controlId('remove', photo.id)}
                         disabled={isBusy}
-                        onClick={() => void run(() => deleteListingPhoto(listingId, photo.id), 'Photo removed.')}
+                        onClick={() =>
+                          void runThenFocus(
+                            () => deleteListingPhoto(listingId, photo.id),
+                            'Photo removed.',
+                            controlId('remove', photo.id),
+                            afterRemove(photos, index, controlId('picker', 'photo')),
+                          )
+                        }
                         aria-label={`Remove photo ${index + 1}`}
                         className={REMOVE_BUTTON}
                       >
@@ -247,8 +291,16 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
                   {plan.removedReason === null ? null : removedNote(plan)}
                   <button
                     type="button"
+                    id={controlId('remove', plan.id)}
                     disabled={isBusy}
-                    onClick={() => void run(() => deleteListingPhoto(listingId, plan.id), 'Floor plan removed.')}
+                    onClick={() =>
+                      void runThenFocus(
+                        () => deleteListingPhoto(listingId, plan.id),
+                        'Floor plan removed.',
+                        controlId('remove', plan.id),
+                        afterRemove(floorPlans, index, controlId('picker', 'floor_plan')),
+                      )
+                    }
                     aria-label={`Remove floor plan ${index + 1}`}
                     className={REMOVE_BUTTON}
                   >

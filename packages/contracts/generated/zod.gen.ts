@@ -2355,9 +2355,7 @@ export const zUpdateListingRequest = z.object({
     }).nullish(),
     secondaryPhone: z.string().max(20).nullish(),
     legalDocs: zListingLegalDocs.nullish(),
-    reraApproved: z.boolean().register(z.globalRegistry, {
-        description: 'Plot or land only.'
-    }).optional()
+    reraApproved: z.boolean().nullish()
 }).register(z.globalRegistry, {
     description: 'Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.'
 });

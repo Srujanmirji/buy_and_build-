@@ -1646,9 +1646,9 @@ export type UpdateListingRequest = {
      */
     legalDocs?: ListingLegalDocs | null;
     /**
-     * Plot or land only.
+     * Plot or land only; null clears it on any kind.
      */
-    reraApproved?: boolean;
+    reraApproved?: boolean | null;
 };
 
 export type SetListingPausedRequest = {

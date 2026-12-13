@@ -118,6 +118,14 @@ describe('what the review step sends', () => {
     expect(pg.shownBy).toBeUndefined();
     expect(pg.legalDocs).toBeUndefined();
   });
+
+  test('RERA approval is withdrawn once the draft is not land, and kept while it is', () => {
+    // A plot answered, then switched to a flat: the stored answer is cleared, never resent.
+    expect(toDraftPatch({ ...FLAT, reraApproved: 'yes' }).reraApproved).toBeNull();
+    const plot = { ...FLAT, category: 'plot' as const, propertyType: 'plot' as const };
+    expect(toDraftPatch({ ...plot, reraApproved: 'no' }).reraApproved).toBe(false);
+    expect(toDraftPatch(plot).reraApproved).toBeNull();
+  });
 });
 
 describe('reading the review answers back', () => {

@@ -971,6 +971,19 @@ button.property-post-upload:focus-visible {
   outline: 2px solid var(--property-action);
   outline-offset: 2px;
 }
+/* Each photo's upload, said in words and not by colour alone. */
+.property-post-photo-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--property-text-xs);
+  font-weight: 600;
+  color: var(--property-muted);
+}
+.property-post-photo-state[data-status='failed'] {
+  color: var(--property-error);
+}
 .property-post-media {
   display: grid;
   gap: 6px;

@@ -17,6 +17,8 @@ const picked = (kind: PickedPhoto['kind']): PickedPhoto => ({
   url: 'blob:x',
   kind,
   tag: null,
+  serverId: null,
+  status: 'failed',
 });
 
 /** An owner's 2 BHK to rent with everything but a description and the deposit. */
