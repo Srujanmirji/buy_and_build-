@@ -53,6 +53,8 @@ test('an owner posts a flat to rent through every step, and the public page show
   await expect(page.getByRole('heading', { name: /Photos and a title/ })).toBeVisible();
   await page.getByLabel(/^Photos/).setInputFiles({ name: 'front.png', mimeType: 'image/png', buffer: TINY_PNG });
   await expect(page.getByRole('list', { name: 'Photos you picked' }).getByRole('listitem')).toHaveCount(1);
+  // It goes up to the draft as soon as it is picked; Continue waits until it is there.
+  await expect(page.getByRole('list', { name: 'Photos you picked' }).getByText('Uploaded', { exact: true })).toBeVisible();
   await page.getByLabel('Listing title', { exact: true }).fill('2 BHK flat for rent in Vidyanagar');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
 

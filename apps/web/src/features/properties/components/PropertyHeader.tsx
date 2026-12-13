@@ -17,12 +17,13 @@ import { PropertyIcon } from './PropertyIcon';
 
 export function PropertyBrand() {
   return (
-    <Link className="property-brand" to="/" aria-label="Buy N Build">
+    // Named by its visible words; the tagline is decoration, so the name stays "Buy N Build".
+    <Link className="property-brand" to="/">
       <span className="property-brand-mark">
         <img src="/logo-mark.png" alt="" width={624} height={312} />
       </span>
       <span>
-        Buy N Build<small>Homes today. A better tomorrow.</small>
+        Buy N Build<small aria-hidden="true">Homes today. A better tomorrow.</small>
       </span>
     </Link>
   );

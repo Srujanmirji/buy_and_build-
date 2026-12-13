@@ -9222,7 +9222,8 @@ components:
             - $ref: '#/components/schemas/ListingLegalDocs'
         reraApproved:
           type: boolean
-          description: Plot or land only.
+          nullable: true
+          description: Plot or land only; null clears it on any kind.
 
     SetListingPausedRequest:
       type: object

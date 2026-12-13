@@ -137,4 +137,50 @@ describe('the owner’s photo manager', () => {
     expect(await region.findByText('Photos · 1 of 30')).toBeInTheDocument();
     expect(onChanged).toHaveBeenCalled();
   });
+
+  test('after Remove, focus goes to the next photo\'s Remove, then the previous one\'s, then Add photos', async () => {
+    const user = userEvent.setup();
+    const live = [photo('p1', { isCover: true }), photo('p2'), photo('p3')];
+    vi.spyOn(listingsApi, 'fetchListingPhotos').mockImplementation(async () => [...live]);
+    vi.spyOn(listingsApi, 'deleteListingPhoto').mockImplementation(async (_listing, id) => {
+      live.splice(live.findIndex((item) => item.id === id), 1);
+    });
+    const region = renderManager();
+
+    // The first goes: what was the second is now first.
+    await user.click(await region.findByRole('button', { name: 'Remove photo 1' }));
+    await waitFor(() => expect(region.getAllByRole('button', { name: /^Remove photo/ })).toHaveLength(2));
+    await waitFor(() => expect(region.getByRole('button', { name: 'Remove photo 1' })).toHaveFocus());
+    expect(region.getByRole('img', { name: '2 BHK, photo 1' })).toHaveAttribute('src', '/p2');
+
+    // The last goes: focus falls back to the one before it.
+    await user.click(region.getByRole('button', { name: 'Remove photo 2' }));
+    await waitFor(() => expect(region.getAllByRole('button', { name: /^Remove photo/ })).toHaveLength(1));
+    await waitFor(() => expect(region.getByRole('button', { name: 'Remove photo 1' })).toHaveFocus());
+
+    await user.click(region.getByRole('button', { name: 'Remove photo 1' }));
+    await waitFor(() => expect(region.getByLabelText('Add photos')).toHaveFocus());
+  });
+
+  test('after Make cover, focus stays with that photo in its new place; on failure, on the button', async () => {
+    const user = userEvent.setup();
+    let live = [photo('p1', { isCover: true }), photo('p2')];
+    vi.spyOn(listingsApi, 'fetchListingPhotos').mockImplementation(async () => [...live]);
+    const cover = vi
+      .spyOn(listingsApi, 'setListingCover')
+      .mockRejectedValueOnce(new Error('Could not make that the cover photo.'))
+      .mockImplementation(async () => {
+        live = [photo('p2', { isCover: true }), photo('p1')];
+      });
+    const region = renderManager();
+
+    await user.click(await region.findByRole('button', { name: 'Make photo 2 the cover' }));
+    expect(await region.findByRole('alert')).toHaveTextContent('Could not make that the cover photo.');
+    await waitFor(() => expect(region.getByRole('button', { name: 'Make photo 2 the cover' })).toHaveFocus());
+
+    await user.click(region.getByRole('button', { name: 'Make photo 2 the cover' }));
+    expect(cover).toHaveBeenLastCalledWith('l-1', 'p2');
+    await waitFor(() => expect(region.getByRole('img', { name: '2 BHK, photo 1' })).toHaveAttribute('src', '/p2'));
+    await waitFor(() => expect(region.getByRole('button', { name: 'Remove photo 1' })).toHaveFocus());
+  });
 });

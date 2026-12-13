@@ -245,6 +245,14 @@ test('an edit sets, keeps and clears the fields; a new type drops what it does n
   const plot = await sale({ propertyType: 'plot', plotAreaSqft: 2_400, reraApproved: true });
   await estate.update(plot.id, owner, { propertyType: 'apartment' });
   assert.equal((await column(plot.id)).rera_approved, null);
+
+  // Withdrawn: null clears it on a plot, and is taken on any kind; an answer on a flat is still refused.
+  const land = await sale({ propertyType: 'plot', plotAreaSqft: 2_400, reraApproved: false });
+  await estate.update(land.id, owner, { reraApproved: null });
+  assert.equal((await column(land.id)).rera_approved, null);
+  await estate.update(listing.id, owner, { reraApproved: null });
+  await assert.rejects(estate.update(listing.id, owner, { reraApproved: true }), { code: 'PLOT_DETAILS_ONLY' });
+  assert.equal(zUpdateListingRequest.safeParse({ reraApproved: null }).success, true);
 });
 
 test('a server draft saves each field step by step and keeps them on publish', async () => {

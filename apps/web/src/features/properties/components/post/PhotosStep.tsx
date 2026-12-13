@@ -1,5 +1,4 @@
-import { useId, useState } from 'react';
-import type { ListingPhotoTag } from '@buybuild/contracts/types';
+import { useEffect, useId, useRef, useState } from 'react';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import {
   LISTING_PHOTO_MAX_BYTES,
@@ -12,24 +11,16 @@ import { PhotoTagSelect } from '../../../../shared/components/PhotoTagSelect';
 import { PostMedia } from './PostMedia';
 import { TextArea, TextField } from './PostFields';
 import { photoAt } from '../../../../shared/lib/photo-size';
+import type { DraftPhotos, PickedPhoto } from '../../use-draft-photos';
 
-/** A photo or floor plan picked but not yet sent: the file, a local preview, and what it shows. */
-export interface PickedPhoto {
-  id: string;
-  file: File;
-  url: string;
-  kind: 'photo' | 'floor_plan';
-  tag: ListingPhotoTag | null;
-}
+export type { PickedPhoto } from '../../use-draft-photos';
 
 interface PhotosStepProps {
   draft: OwnerListingDraft;
   errors: Partial<Record<keyof OwnerListingDraft, string>>;
   update: (patch: Partial<OwnerListingDraft>) => void;
-  photos: PickedPhoto[];
-  onPhotosChange: (photos: PickedPhoto[]) => void;
-  floorPlans: PickedPhoto[];
-  onFloorPlansChange: (floorPlans: PickedPhoto[]) => void;
+  /** Photos and floor plans, each sent to the draft as soon as it is picked. */
+  uploads: DraftPhotos;
   photoProblem: string;
   onPhotoProblem: (message: string) => void;
   video: File | null;
@@ -55,13 +46,22 @@ function pick(files: FileList, have: number, max: number, noun: string): { kept:
   return { kept, problem };
 }
 
-const picked = (file: File, kind: PickedPhoto['kind']): PickedPhoto => ({
-  id: crypto.randomUUID(),
-  file,
-  url: URL.createObjectURL(file),
-  kind,
-  tag: null,
-});
+const STATUS_TEXT: Record<PickedPhoto['status'], string> = {
+  waiting: 'Waiting to upload',
+  uploading: 'Uploading…',
+  uploaded: 'Uploaded',
+  failed: 'Did not upload',
+};
+
+/** One line for the whole set, said as each one lands rather than as bytes move. */
+function progress(items: readonly PickedPhoto[]): string {
+  const done = items.filter((item) => item.status === 'uploaded').length;
+  const going = items.filter((item) => item.status === 'uploading' || item.status === 'waiting').length;
+  const failed = items.length - done - going;
+  if (going > 0) return `Uploading: ${done} of ${done + going + failed} uploaded.`;
+  if (failed > 0) return `${failed} did not upload. Retry, or remove ${failed === 1 ? 'it' : 'them'} to go on.`;
+  return done > 0 ? `All ${done} uploaded.` : '';
+}
 
 /**
  * Photos, floor plans and a title — then a preview of the
@@ -71,10 +71,7 @@ export function PhotosStep({
   draft,
   errors,
   update,
-  photos,
-  onPhotosChange,
-  floorPlans,
-  onFloorPlansChange,
+  uploads,
   photoProblem,
   onPhotoProblem,
   video,
@@ -86,6 +83,16 @@ export function PhotosStep({
   const planInputId = useId();
   const [isDragging, setIsDragging] = useState(false);
   const [planProblem, setPlanProblem] = useState('');
+  const { photos, floorPlans } = uploads;
+  /** Where focus goes once a remove or cover change has been drawn. */
+  const focusAfter = useRef('');
+  const [focusTick, setFocusTick] = useState(0);
+  useEffect(() => {
+    if (!focusAfter.current) return;
+    document.getElementById(focusAfter.current)?.focus();
+    focusAfter.current = '';
+  }, [focusTick]);
+  const controlId = (control: 'remove' | 'cover', id: string) => `${inputId}-${control}-${id}`;
   const suggestion = suggestedTitle(draft);
   const kind = propertyKind(draft.propertyType);
   // Floor plans already picked stay listed if the kind changes, so they can be removed.
@@ -95,35 +102,53 @@ export function PhotosStep({
     if (!files) return;
     const { kept, problem } = pick(files, photos.length, MAX_PHOTOS, 'photos');
     onPhotoProblem(problem);
-    onPhotosChange([...photos, ...kept.map((file) => picked(file, 'photo'))]);
+    uploads.add(kept, 'photo');
   };
 
   const addPlans = (files: FileList | null) => {
     if (!files) return;
     const { kept, problem } = pick(files, floorPlans.length, MAX_FLOOR_PLANS, 'floor plans');
     setPlanProblem(problem);
-    onFloorPlansChange([...floorPlans, ...kept.map((file) => picked(file, 'floor_plan'))]);
+    uploads.add(kept, 'floor_plan');
   };
 
-  const remove = (id: string) => {
-    const gone = photos.find((photo) => photo.id === id);
-    if (gone) URL.revokeObjectURL(gone.url);
-    onPhotosChange(photos.filter((photo) => photo.id !== id));
+  /** Then focus the next one's Remove, else the previous one's, else the picker; on failure, stay. */
+  const remove = async (list: readonly PickedPhoto[], index: number, picker: string) => {
+    const photo = list[index]!;
+    const neighbour = list[index + 1] ?? list[index - 1];
+    const isRemoved = await uploads.remove(photo.id);
+    focusAfter.current = isRemoved
+      ? neighbour
+        ? controlId('remove', neighbour.id)
+        : picker
+      : controlId('remove', photo.id);
+    setFocusTick((tick) => tick + 1);
   };
 
-  const removePlan = (id: string) => {
-    const gone = floorPlans.find((plan) => plan.id === id);
-    if (gone) URL.revokeObjectURL(gone.url);
-    onFloorPlansChange(floorPlans.filter((plan) => plan.id !== id));
+  /** Then focus the photo in its new place: first, where it has a Remove but no Make cover. */
+  const makeCover = async (id: string) => {
+    const isCover = await uploads.makeCover(id);
+    focusAfter.current = controlId(isCover ? 'remove' : 'cover', id);
+    setFocusTick((tick) => tick + 1);
   };
 
-  const tag = (id: string, next: ListingPhotoTag | null) =>
-    onPhotosChange(photos.map((photo) => (photo.id === id ? { ...photo, tag: next } : photo)));
-
-  const makeCover = (id: string) => {
-    const chosen = photos.find((photo) => photo.id === id);
-    if (chosen) onPhotosChange([chosen, ...photos.filter((photo) => photo.id !== id)]);
+  /** Retry goes away once the photo is waiting again, so focus moves to its Remove. */
+  const retry = (id: string) => {
+    uploads.retry(id);
+    focusAfter.current = controlId('remove', id);
+    setFocusTick((tick) => tick + 1);
   };
+
+  const state =(photo: PickedPhoto, name: string) => (
+    <p className="property-post-photo-state" data-status={photo.status}>
+      {STATUS_TEXT[photo.status]}
+      {photo.status === 'failed' ? (
+        <button type="button" onClick={() => retry(photo.id)}>
+          Retry<span className="sr-only"> {name}</span>
+        </button>
+      ) : null}
+    </p>
+  );
 
   return (
     <div className="property-post-photos-layout">
@@ -181,20 +206,31 @@ export function PhotosStep({
                 <li key={photo.id}>
                   <img src={photoAt(photo.url, 480)} alt={`Photo ${index + 1}`} />
                   {index === 0 ? <span className="property-post-cover">Cover</span> : null}
+                  {state(photo, `photo ${index + 1}`)}
                   <PhotoTagSelect
                     className="property-post-photo-tag"
                     kind={kind}
                     value={photo.tag}
-                    onChange={(next) => tag(photo.id, next)}
+                    onChange={(next) => uploads.setTag(photo.id, next)}
                     photoName={`photo ${index + 1}`}
                   />
                   <div>
                     {index > 0 ? (
-                      <button type="button" onClick={() => makeCover(photo.id)}>
+                      <button
+                        type="button"
+                        id={controlId('cover', photo.id)}
+                        disabled={uploads.busy.has(photo.id)}
+                        onClick={() => void makeCover(photo.id)}
+                      >
                         Make cover<span className="sr-only">, photo {index + 1}</span>
                       </button>
                     ) : null}
-                    <button type="button" onClick={() => remove(photo.id)}>
+                    <button
+                      type="button"
+                      id={controlId('remove', photo.id)}
+                      disabled={uploads.busy.has(photo.id)}
+                      onClick={() => void remove(photos, index, inputId)}
+                    >
                       Remove<span className="sr-only"> photo {index + 1}</span>
                     </button>
                   </div>
@@ -202,6 +238,10 @@ export function PhotosStep({
               ))}
             </ul>
           ) : null}
+          {/* Polite, and only when a photo lands or fails: not once per byte. */}
+          <p className="property-post-hint" role="status">
+            {progress(photos)}
+          </p>
         </div>
 
         {showsFloorPlans ? (
@@ -237,8 +277,14 @@ export function PhotosStep({
                 {floorPlans.map((plan, index) => (
                   <li key={plan.id}>
                     <img src={photoAt(plan.url, 480)} alt={`Floor plan ${index + 1}`} />
+                    {state(plan, `floor plan ${index + 1}`)}
                     <div>
-                      <button type="button" onClick={() => removePlan(plan.id)}>
+                      <button
+                        type="button"
+                        id={controlId('remove', plan.id)}
+                        disabled={uploads.busy.has(plan.id)}
+                        onClick={() => void remove(floorPlans, index, planInputId)}
+                      >
                         Remove<span className="sr-only"> floor plan {index + 1}</span>
                       </button>
                     </div>
@@ -246,6 +292,9 @@ export function PhotosStep({
                 ))}
               </ul>
             ) : null}
+            <p className="property-post-hint" role="status">
+              {progress(floorPlans)}
+            </p>
           </div>
         ) : null}
 

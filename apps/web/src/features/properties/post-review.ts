@@ -136,7 +136,8 @@ function legalDocsOf(draft: OwnerListingDraft): ListingLegalDocs | undefined {
 
 /**
  * An answer rubbed out on the review step is cleared on the server draft,
- * as the RERA number is; one left unsaid on a kind that never asks it is not sent.
+ * as the RERA number is; one left unsaid on a kind that never asks it is not sent,
+ * save RERA approval, which the server takes as null on any kind.
  */
 export function clearedReview(draft: OwnerListingDraft, patch: UpdateListingRequest): UpdateListingRequest {
   return {
@@ -144,6 +145,8 @@ export function clearedReview(draft: OwnerListingDraft, patch: UpdateListingRequ
     visitAvailability: patch.visitAvailability ?? null,
     ...(asksShowing(draft) ? { shownBy: patch.shownBy ?? null, secondaryPhone: patch.secondaryPhone ?? null } : {}),
     ...(asksPapers(draft) ? { legalDocs: patch.legalDocs ?? null } : {}),
+    // Null clears it on any kind: a plot answer left on a draft that is now a flat must not stay.
+    reraApproved: patch.reraApproved ?? null,
   };
 }
 

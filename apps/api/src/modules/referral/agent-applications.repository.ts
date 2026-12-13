@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, isNotNull, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import {
@@ -109,13 +109,18 @@ export class AgentApplicationsRepository {
    * Whether this account is registered as an agent or builder: it has a
    * professional application in any status, draft and rejected included (user
    * decision 2026-12-13), not only an approved one. Builders apply as
-   * builder_ or developer_representative, so one table answers both.
+   * builder_ or developer_representative, so one table answers both. An
+   * account whose role is agent counts too, application or not.
    */
   async isRegisteredProfessional(userId: string): Promise<boolean> {
-    const [row] = await this.database
+    const applied = this.database
       .select({ id: agentApplications.id })
       .from(agentApplications)
-      .where(eq(agentApplications.userId, userId))
+      .where(eq(agentApplications.userId, users.id));
+    const [row] = await this.database
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.id, userId), or(eq(users.role, 'agent'), exists(applied))))
       .limit(1);
     return row !== undefined;
   }
