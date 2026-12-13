@@ -80,6 +80,12 @@ test('renew and keep-live have their own words, and expired is its own status', 
   assert.deepEqual(ownerStatus({ status: 'expired', purpose: 'rent' }), { label: 'Expired', tone: 'warning' });
 });
 
+test('a draft reads Draft, and can only be deleted: no pause, renew or availability', () => {
+  assert.deepEqual(ownerStatus({ status: 'draft', purpose: 'rent' }), { label: 'Draft', tone: 'neutral' });
+  assert.deepEqual(listingActions({ status: 'draft' }, NOW), ['delete']);
+  assert.equal(expiryNote({ status: 'draft' }, NOW), null);
+});
+
 test('the row says when a listing leaves search, and that an expired one is out of it', () => {
   assert.equal(expiryNote({ status: 'expired', expiresAt: inDays(-2) }, NOW), 'Out of search. Renew to bring it back.');
   assert.equal(

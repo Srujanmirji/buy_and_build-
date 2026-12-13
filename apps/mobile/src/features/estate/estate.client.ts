@@ -5,17 +5,23 @@ import {
   zListing,
   zListingSearchResult,
   zListPlacesResponse,
+  zOwnedListing,
+  zPincodePlace,
   zPublicListing,
 } from '@buybuild/contracts/schemas';
 import type {
   Listing,
   ListingSearchResult,
+  OwnedListing,
+  PincodePlace,
   PlaceSummary,
   Shortlist,
   SimilarListings,
   PlaceSummaryLink,
   PublicListing,
+  StartListingDraftRequest,
   SubmitListingRequest,
+  UpdateListingRequest,
 } from '@buybuild/contracts/types';
 import { apiRequest, apiUpload, parsedWith } from '@/lib/api';
 import { searchQuery, type SearchFilters } from './searchFilters';
@@ -33,6 +39,50 @@ export function submitListing(request: SubmitListingRequest): Promise<Listing> {
     method: 'POST',
     body: request,
     fallbackError: 'Could not post your listing.',
+  });
+}
+
+/** Starts a server draft from the first step's answers; nobody but the poster sees it. */
+export function startListingDraft(request: StartListingDraftRequest): Promise<Listing> {
+  return apiRequest('/v1/listings/drafts', parsedWith(zListing), {
+    method: 'POST',
+    body: request,
+    fallbackError: 'Could not save your draft.',
+  });
+}
+
+/** Saves answers to a draft (or edits a listing). Purpose and who is posting never change here. */
+export function updateListing(listingId: string, patch: UpdateListingRequest): Promise<Listing> {
+  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}`, parsedWith(zListing), {
+    method: 'PATCH',
+    body: patch,
+    fallbackError: 'Could not save your answers.',
+  });
+}
+
+/** A finished draft becomes a listing: live, or waiting for approval for an agent or builder. */
+export function publishListingDraft(listingId: string): Promise<Listing> {
+  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/publish`, parsedWith(zListing), {
+    method: 'POST',
+    fallbackError: 'Could not post your listing.',
+  });
+}
+
+/** One of your own listings in any status, private fields included, to resume or edit it. */
+export function getOwnListing(listingId: string): Promise<OwnedListing> {
+  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/edit`, parsedWith(zOwnedListing), {
+    fallbackError: 'Could not load your saved listing.',
+  });
+}
+
+/**
+ * City, state and the areas a pincode covers, from India Post's list, so the
+ * city is spelled the way listings are searched. A 404 says it is unknown.
+ */
+export function lookupPincode(pincode: string): Promise<PincodePlace> {
+  return apiRequest(`/v1/geo/pincodes/${encodeURIComponent(pincode)}`, parsedWith(zPincodePlace), {
+    anonymous: true,
+    fallbackError: 'Could not check that pincode.',
   });
 }
 

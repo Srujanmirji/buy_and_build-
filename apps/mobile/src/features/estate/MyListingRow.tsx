@@ -36,7 +36,10 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
   const status = ownerStatus(listing) ?? { label: listingStatusLabel(listing.status), tone: 'warning' as const };
   const strength = listingStrength(listing);
   const canOpen = listing.status === 'published' || listing.status === 'unavailable';
-  const price = listingPrice(listing);
+  const isDraft = listing.status === 'draft';
+  // A draft may not have a title or a price yet; "on request" would be a claim the poster never made.
+  const title = listing.title.trim() || 'Untitled draft';
+  const price = isDraft ? null : listingPrice(listing);
   const expiry = expiryNote(listing);
 
   const run = (chosen: ListingAction) =>
@@ -47,10 +50,16 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
     );
 
   const confirmDelete = () =>
-    Alert.alert(`Delete “${listing.title}”?`, 'Its photos and everything buyers saved go with it. This can’t be undone.', [
+    Alert.alert(
+      `Delete “${title}”?`,
+      listing.status === 'draft'
+        ? 'The draft and its photos are deleted. This can’t be undone.'
+        : 'Its photos and everything buyers saved go with it. This can’t be undone.',
+      [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => run('delete') },
-    ]);
+      ],
+    );
 
   const menuItems = listingActions(listing).map((each) => ({
     label: actionLabel(each, listing.purpose),
@@ -59,7 +68,7 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
   }));
 
   const asked = askedCount === null ? null : askedLabel(askedCount);
-  const summary = [listing.title, status.label, price, asked, expiry].filter(Boolean).join(', ');
+  const summary = [title, status.label, price, asked, expiry].filter(Boolean).join(', ');
 
   const body = (
     <>
@@ -72,15 +81,15 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
       )}
       <View style={styles.words}>
         <Text style={[textStyles.headline, { color: c.ink }]} numberOfLines={2}>
-          {listing.title}
+          {title}
         </Text>
         <Text style={[textStyles.footnote, { color: c.muted }]}>
           {[price, asked].filter(Boolean).join(' · ')}
         </Text>
         <View style={styles.pillRow}>
           <StatusPill label={status.label} tone={status.tone} />
-          {listing.status === 'paused' ? (
-            <Text style={[textStyles.caption, { color: c.muted }]}>Hidden from buyers</Text>
+          {listing.status === 'paused' || isDraft ? (
+            <Text style={[textStyles.caption, { color: c.muted }]}>{isDraft ? 'Not posted yet' : 'Hidden from buyers'}</Text>
           ) : null}
         </View>
         {expiry ? <Text style={[textStyles.footnote, { color: c.warning }]}>{expiry}</Text> : null}
@@ -108,8 +117,8 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
         )}
         {hasMenu ? (
           <ActionMenu
-            title={listing.title}
-            accessibilityLabel={`Actions for ${listing.title}`}
+            title={title}
+            accessibilityLabel={`Actions for ${title}`}
             items={menuItems}
             isDisabled={action.isPending}
           />
