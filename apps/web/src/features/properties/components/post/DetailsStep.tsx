@@ -331,6 +331,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
               value={draft.carpetArea}
               onChange={(text) => update({ carpetArea: decimal(text) })}
               hint="Inside the walls."
+              error={errors.carpetArea}
               optional
             />
             <TextField
@@ -360,6 +361,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
               value={draft.floor}
               onChange={(text) => update({ floor: text.replace(/[^\dgG]/g, '').slice(0, 3) })}
               hint="G for the ground floor."
+              error={errors.floor}
               optional
             />
             <TextField

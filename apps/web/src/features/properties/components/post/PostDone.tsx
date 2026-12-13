@@ -3,12 +3,13 @@ import { Link } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import type { StreamedMedia } from '../../../../shared/api/listings.api';
+import type { ListingHealth } from '../../../../shared/lib/listing-health';
 import type { PickedPhoto } from './PhotosStep';
 
 interface PostDoneProps {
   listing: Listing;
-  /** How many photos went up with it, so the next steps fit this listing. */
-  uploadedPhotos: number;
+  /** How strong it is now, with the next things worth adding (photos counted as they went up). */
+  health: ListingHealth;
   failed: PickedPhoto[];
   /** A video or voice-over that did not go up. */
   failedMedia: readonly StreamedMedia[];
@@ -21,7 +22,7 @@ interface PostDoneProps {
  * before, so the owner is told both — how to share it, and how to earn the
  * Verified badge.
  */
-export function PostDone({ listing, uploadedPhotos, failed, failedMedia, isRetrying, onRetry }: PostDoneProps) {
+export function PostDone({ listing, health, failed, failedMedia, isRetrying, onRetry }: PostDoneProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const path = `/properties/${listing.listingCode}`;
@@ -112,21 +113,25 @@ export function PostDone({ listing, uploadedPhotos, failed, failedMedia, isRetry
 
       <section className="property-post-next" aria-labelledby="post-next-heading">
         <h3 id="post-next-heading">Next steps</h3>
-        <ul>
-          {uploadedPhotos < 3 && (
-            <li>
-              <strong>Add more photos.</strong> Listings with a few clear photos of each room get looked at
-              first. You can add them from your listings.
+        <div className="property-post-done-strength">
+          <label htmlFor="post-done-strength">
+            <strong>Listing strength</strong> <span>{health.percent}%</span>
+          </label>
+          <progress id="post-done-strength" value={health.percent} max={100} />
+        </div>
+        <ul className="property-post-done-actions">
+          {nextActions(health, listing).map((action) => (
+            <li key={action.label}>
+              {action.text}{' '}
+              <Link className="property-post-textlink" to="/account/listings">
+                {action.label}
+              </Link>
             </li>
-          )}
-          <li>
-            <strong>Get the Verified badge.</strong> Upload a document showing you own it, such as a sale
-            deed or tax receipt. Only our team sees it.
-          </li>
-          <li>
-            <strong>Mark it rented or sold</strong> when it is, so nobody calls about it.
-          </li>
+          ))}
         </ul>
+        <p className="property-post-hint">
+          <strong>Mark it rented or sold</strong> when it is, so nobody calls about it.
+        </p>
       </section>
 
       <Link className="property-post-textlink" to="/properties/post" reloadDocument>
@@ -134,6 +139,20 @@ export function PostDone({ listing, uploadedPhotos, failed, failedMedia, isRetry
       </Link>
     </div>
   );
+}
+
+/**
+ * At most three things to do next, each fixed from the owner's listings: the
+ * strength tips (photos, then details), then the Verified badge until it is
+ * earned. The badge proves ownership, so an agent's or builder's listing
+ * (the ones that wait for review) is not offered it.
+ */
+function nextActions(health: ListingHealth, listing: Listing): Array<{ text: string; label: string }> {
+  const tips = health.tips.map((tip) => ({ text: tip.text, label: tip.fix === 'photos' ? 'Add photos' : 'Add details' }));
+  const verify = listing.isVerified || listing.status === 'pending_review'
+    ? []
+    : [{ text: 'Upload a document showing you own it, such as a sale deed or tax receipt. Only our team sees it.', label: 'Get verified' }];
+  return [...tips, ...verify].slice(0, 3);
 }
 
 /** "One photo did not upload." / "2 photos, one floor plan and the video did not upload." */

@@ -5,6 +5,8 @@ import { MemoryRouter } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { PostDone } from '../components/post/PostDone';
 import type { PickedPhoto } from '../components/post/PhotosStep';
+import { EMPTY_DRAFT } from '../post-property';
+import { postedHealth } from '../post-health';
 
 /** Just posted: where it is, how to share it, and what to do next. */
 const LISTING = { id: 'l1', listingCode: 'PROP-2026-000009', title: '2 BHK in Vidyanagar' } as Listing;
@@ -17,16 +19,31 @@ const picked = (kind: PickedPhoto['kind']): PickedPhoto => ({
   tag: null,
 });
 
+/** An owner's 2 BHK to rent with everything but a description and the deposit. */
+const DRAFT = {
+  ...EMPTY_DRAFT,
+  role: 'owner' as const,
+  propertyType: 'apartment' as const,
+  pincode: '580029',
+  locality: 'Vidyanagar',
+  price: '15000',
+  bedrooms: '2',
+  area: '1050',
+  furnishing: 'unfurnished' as const,
+  availableFrom: '2027-01-01',
+};
+
 function renderDone(
   uploadedPhotos = 4,
   failedMedia: ('video' | 'voice-over')[] = [],
   failed: PickedPhoto[] = [],
+  listing: Listing = LISTING,
 ) {
   render(
     <MemoryRouter>
       <PostDone
-        listing={LISTING}
-        uploadedPhotos={uploadedPhotos}
+        listing={listing}
+        health={postedHealth(DRAFT, uploadedPhotos)}
         failed={failed}
         failedMedia={failedMedia}
         isRetrying={false}
@@ -85,8 +102,32 @@ describe('after posting', () => {
     expect(screen.getByText('Link copied.')).toBeInTheDocument();
   });
 
-  test('suggests more photos only when there are few', () => {
+  test('shows the listing strength and at most three next actions, each linking to where it is fixed', () => {
     renderDone(1);
-    expect(screen.getByText('Add more photos.')).toBeInTheDocument();
+
+    // 1 photo, no description or deposit: 20 + 5 + 10 + 10 + 10 + 5 + 5 + 5 of 100.
+    expect(screen.getByLabelText(/Listing strength/)).toHaveValue(70);
+    expect(screen.getByText('70%')).toBeInTheDocument();
+    const actions = screen.getAllByRole('link', { name: /^(Add photos|Add details|Get verified)$/ });
+    expect(actions.map((link) => link.textContent)).toEqual(['Add photos', 'Add details', 'Get verified']);
+    for (const link of actions) expect(link).toHaveAttribute('href', '/account/listings');
+    // The live wording stays.
+    expect(screen.getByRole('heading', { name: 'Your listing is live' })).toBeInTheDocument();
+  });
+
+  test('a verified listing with enough photos is only asked for details, and still told how to close it', () => {
+    renderDone(4, [], [], { ...LISTING, isVerified: true });
+    // Description and deposit are still missing, so details tips remain; no photo or verify action.
+    expect(screen.queryByRole('link', { name: 'Add photos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Get verified' })).not.toBeInTheDocument();
+    expect(screen.getByText('Mark it rented or sold')).toBeInTheDocument();
+  });
+
+  test('an agent\'s listing under review keeps its waiting wording and still gets a score', () => {
+    renderDone(4, [], [], { ...LISTING, status: 'pending_review' });
+    expect(screen.getByRole('heading', { name: 'Waiting for approval' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Listing strength/)).toBeInTheDocument();
+    // The Verified badge proves ownership: not offered to an agent or builder.
+    expect(screen.queryByRole('link', { name: 'Get verified' })).not.toBeInTheDocument();
   });
 });

@@ -30,6 +30,8 @@ import { AmenitiesStep } from '../components/post/AmenitiesStep';
 import { LocationStep } from '../components/post/LocationStep';
 import { PostDone } from '../components/post/PostDone';
 import { PostPreview } from '../components/post/PostPreview';
+import { ReviewStep } from '../components/post/ReviewStep';
+import { postedHealth } from '../post-health';
 import {
   EMPTY_DRAFT,
   clearDraft,
@@ -60,6 +62,7 @@ const STEP_LOOK: Record<PostStep, { icon: MarketplaceIconName; lead: string }> =
   pricing: { icon: 'rupee', lead: 'What it costs, and the terms that come with it.' },
   photos: { icon: 'camera', lead: 'Clear photos and a plain title get far more enquiries.' },
   amenities: { icon: 'star', lead: 'What comes with it, and your rules.' },
+  review: { icon: 'check', lead: 'When people can visit, your papers, then one last look before posting.' },
 };
 
 const STEP_TITLES: Record<PostStep, string> = {
@@ -69,6 +72,7 @@ const STEP_TITLES: Record<PostStep, string> = {
   pricing: 'Price and terms',
   photos: 'Photos and a title',
   amenities: 'Amenities and rules',
+  review: 'Review and post',
 };
 
 type Submission =
@@ -80,12 +84,16 @@ type Submission =
 /** A video that did not go up with the listing, kept to try again. */
 type FailedMedia = { media: StreamedMedia; file: File }[];
 
-/** Fields on the photos step the server refuses by code; its message goes on the field. */
-type RefusedField = 'title' | 'description' | 'videoUrl';
-const FIELD_FOR_CODE: Partial<Record<string, RefusedField>> = {
-  TITLE_HAS_CONTACT_DETAILS: 'title',
-  DESCRIPTION_HAS_CONTACT_DETAILS: 'description',
-  VIDEO_URL_INVALID: 'videoUrl',
+/** Fields the server refuses by code, and the step each is on; its message goes on the field. */
+type RefusedField = 'title' | 'description' | 'videoUrl' | 'visitFrom' | 'secondaryPhone' | 'shownBy';
+const FIELD_FOR_CODE: Partial<Record<string, { field: RefusedField; step: PostStep }>> = {
+  TITLE_HAS_CONTACT_DETAILS: { field: 'title', step: 'photos' },
+  DESCRIPTION_HAS_CONTACT_DETAILS: { field: 'description', step: 'photos' },
+  VIDEO_URL_INVALID: { field: 'videoUrl', step: 'photos' },
+  INVALID_VISIT_TIMES: { field: 'visitFrom', step: 'review' },
+  SECONDARY_PHONE_IS_YOURS: { field: 'secondaryPhone', step: 'review' },
+  // A second number that is not an Indian mobile: the only phone a listing save takes.
+  PHONE_NOT_SUPPORTED: { field: 'secondaryPhone', step: 'review' },
 };
 
 /**
@@ -93,8 +101,8 @@ const FIELD_FOR_CODE: Partial<Record<string, RefusedField>> = {
  * button leads to.
  *
  * It used to lead to the materials-seller application, which never reached a
- * listing form at all. Six short steps instead: what, where, the details that
- * kind of property has, price and terms, photos and a title, then amenities and rules. Signing in happens over
+ * listing form at all. Seven short steps instead: what, where, the details that
+ * kind of property has, price and terms, photos and a title, amenities and rules, then a review with visits and papers. Signing in happens over
  * the page after the first step, so the first thing asked is the property,
  * not the person.
  */
@@ -137,6 +145,7 @@ export function PostPropertyPage() {
   const [elsewhere, setElsewhere] = useState<Listing | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const isFocusingRefused = useRef(false);
+  const refusedStep = useRef<PostStep>('photos');
   const requestedDraft = params.get('draft');
 
   const requested = params.get('step');
@@ -146,7 +155,8 @@ export function PostPropertyPage() {
     ? (requested as PostStep)
     : 'basics';
   const stepIndex = steps.indexOf(step);
-  const errors = { ...serverErrors, ...(showErrors ? stepErrors(step, draft) : {}) };
+  const accountPhone = session?.user.phone;
+  const errors = { ...serverErrors, ...(showErrors ? stepErrors(step, draft, accountPhone) : {}) };
 
   const update = useCallback((patch: Partial<OwnerListingDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
@@ -221,10 +231,10 @@ export function PostPropertyPage() {
   useEffect(() => {
     if (!isRestored) return;
     const unfinished = steps.slice(0, stepIndex).find(
-      (earlier) => Object.keys(stepErrors(earlier, draft)).length > 0,
+      (earlier) => Object.keys(stepErrors(earlier, draft, accountPhone)).length > 0,
     );
     if (unfinished) setParams({ step: unfinished }, { replace: true });
-  }, [draft, isRestored, setParams, stepIndex, steps]);
+  }, [accountPhone, draft, isRestored, setParams, stepIndex, steps]);
 
   // Previews hold memory until released, so let them go when the page closes.
   const photosRef = useRef(photos);
@@ -243,18 +253,19 @@ export function PostPropertyPage() {
   /** A failed save or post: the page says why, and a refused field gets the message too. */
   const refused = (cause: unknown, fallback: string) => {
     setSubmission({ state: 'failed', message: cause instanceof Error ? cause.message : fallback });
-    const field = cause instanceof ApiError && cause.code ? FIELD_FOR_CODE[cause.code] : undefined;
-    if (!field) return;
-    setServerErrors({ [field]: cause instanceof Error ? cause.message : fallback });
+    const refusal = cause instanceof ApiError && cause.code ? FIELD_FOR_CODE[cause.code] : undefined;
+    if (!refusal) return;
+    setServerErrors({ [refusal.field]: cause instanceof Error ? cause.message : fallback });
     // Not goTo: that focuses the step heading, and here the refused field should have focus.
-    if (step !== 'photos') setParams({ step: 'photos' });
+    refusedStep.current = refusal.step;
+    if (step !== refusal.step) setParams({ step: refusal.step });
     setShowErrors(true);
     isFocusingRefused.current = true;
   };
 
-  // Once the photos step shows the refused field, focus it.
+  // Once the refused field's step shows it, focus it.
   useEffect(() => {
-    if (!isFocusingRefused.current || step !== 'photos') return;
+    if (!isFocusingRefused.current || step !== refusedStep.current) return;
     isFocusingRefused.current = false;
     focusFirstError();
   }, [serverErrors, step]);
@@ -300,12 +311,12 @@ export function PostPropertyPage() {
   const advance = async () => {
     const id = await saveToServer();
     if (id === null) return;
-    if (step === 'amenities') await publish(id);
+    if (step === 'review') await publish(id);
     else goTo(steps[stepIndex + 1]!);
   };
 
   const next = () => {
-    if (Object.keys(stepErrors(step, draft)).length > 0) {
+    if (Object.keys(stepErrors(step, draft, accountPhone)).length > 0) {
       setShowErrors(true);
       focusFirstError();
       return;
@@ -390,7 +401,7 @@ export function PostPropertyPage() {
       <div className="property-container property-post">
         <PostDone
           listing={submission.listing}
-          uploadedPhotos={photos.length - submission.failed.filter((item) => item.kind === 'photo').length}
+          health={postedHealth(draft, photos.length - submission.failed.filter((item) => item.kind === 'photo').length)}
           failed={submission.failed}
           failedMedia={submission.failedMedia.map((item) => item.media)}
           isRetrying={submission.isRetrying}
@@ -510,6 +521,20 @@ export function PostPropertyPage() {
           {step === 'amenities' ? (
             <AmenitiesStep draft={draft} errors={errors} update={update} />
           ) : null}
+          {step === 'review' ? (
+            <ReviewStep
+              draft={draft}
+              errors={errors}
+              update={update}
+              isSending={isSending}
+              onEdit={goTo}
+              earlier={steps.slice(0, stepIndex).map((name) => ({
+                step: name,
+                title: STEP_TITLES[name],
+                summary: stepSummary(name, draft),
+              }))}
+            />
+          ) : null}
 
           {submission.state === 'failed' ? (
             <p className="property-post-error property-post-submit-error" role="alert">
@@ -535,7 +560,7 @@ export function PostPropertyPage() {
               disabled={isSending}
               aria-disabled={isSending}
             >
-              {isSending ? submission.message : step === 'amenities' ? 'Post listing' : 'Continue'}
+              {isSending ? submission.message : step === 'review' ? 'Post listing' : 'Continue'}
               {isSending ? null : <MarketplaceIcon name="arrow" className="h-4 w-4" />}
             </button>
           </div>
@@ -564,7 +589,7 @@ export function PostPropertyPage() {
             draft={draft}
             photoCount={photos.length}
             coverUrl={photos[0]?.url ?? null}
-            showCardOnPhone={step === 'photos' || step === 'amenities'}
+            showCardOnPhone={step === 'photos' || step === 'amenities' || step === 'review'}
           />
         </div>
       </div>

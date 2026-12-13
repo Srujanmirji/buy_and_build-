@@ -59,6 +59,7 @@ import {
   type LivingDraft,
   type RoomFacility,
 } from './post-living';
+import { restoreReview, reviewErrors, reviewFields, type HeldDoc, type Khata, type ShownBy, type VisitDays } from './post-review';
 
 // Moved to land-units.ts; still importable from here.
 export { AREA_UNITS, inSqft, type AreaUnit } from './land-units';
@@ -73,10 +74,10 @@ export { AREA_UNITS, inSqft, type AreaUnit } from './land-units';
  */
 type PropertyType = SubmitListingRequest['propertyType'];
 export type Category = 'residential' | 'commercial' | 'plot' | 'pg';
-export type PostStep = 'basics' | 'location' | 'details' | 'pricing' | 'photos' | 'amenities';
-export const POST_STEPS: readonly PostStep[] = ['basics', 'location', 'details', 'pricing', 'photos', 'amenities'];
+export type PostStep = 'basics' | 'location' | 'details' | 'pricing' | 'photos' | 'amenities' | 'review';
+export const POST_STEPS: readonly PostStep[] = ['basics', 'location', 'details', 'pricing', 'photos', 'amenities', 'review'];
 
-/** The steps this draft goes through: every kind has all six (a PG's charges are on the pricing step since PR 4b). */
+/** The steps this draft goes through: every kind has all seven (a PG's charges are on the pricing step since PR 4b). */
 export function postSteps(_draft: Pick<OwnerListingDraft, 'propertyType'>): readonly PostStep[] {
   return POST_STEPS;
 }
@@ -363,8 +364,28 @@ export interface OwnerListingDraft extends BranchDraft, LivingDraft {
   rentMode: RentMode | '';
   /** Percent as typed, agents and builders only. */
   brokerage: string;
-  /** Owners only. */
+  /**
+   * Owners only. The one "agents may contact me" answer: sent as
+   * shareWithAgents = !noBrokerResponses, and as itself so the old field agrees.
+   */
   noBrokerResponses: boolean;
+  /** The review step (onboarding PR 6b). '' days is no visit times given. */
+  visitDays: '' | VisitDays;
+  visitAllDay: boolean;
+  /** HH:MM, used only when not all day. */
+  visitFrom: string;
+  visitTo: string;
+  /** Private; not asked of a PG, flatmates or land. */
+  shownBy: '' | ShownBy;
+  /** Ten digits as typed after +91; private, given to buyers only with the main number. */
+  secondaryPhone: string;
+  /** Sale only: the papers the owner says they hold. */
+  khata: '' | Khata;
+  heldDocs: HeldDoc[];
+  /** Land only. */
+  reraApproved: YesNo;
+  /** Owners only, private: listed only on BuyNBuild. */
+  isExclusive: boolean;
 }
 
 export const EMPTY_DRAFT: OwnerListingDraft = {
@@ -467,6 +488,16 @@ export const EMPTY_DRAFT: OwnerListingDraft = {
   rentMode: '',
   brokerage: '',
   noBrokerResponses: false,
+  visitDays: '',
+  visitAllDay: true,
+  visitFrom: '',
+  visitTo: '',
+  shownBy: '',
+  secondaryPhone: '',
+  khata: '',
+  heldDocs: [],
+  reraApproved: '',
+  isExclusive: false,
 };
 
 export { MAX_FLOOR_PLANS, MAX_PHOTOS } from '../../shared/api/listings.api';
@@ -501,8 +532,15 @@ const MAX_NOTICE_MONTHS = 12;
 /** The API refuses a longer one. */
 export const RERA_MAX = 60;
 
-export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Record<keyof OwnerListingDraft, string>> {
+export function stepErrors(
+  step: PostStep,
+  draft: OwnerListingDraft,
+  /** The signed-in number, when known: a second number may not be the same one. */
+  accountPhone?: string,
+): Partial<Record<keyof OwnerListingDraft, string>> {
   const errors: Partial<Record<keyof OwnerListingDraft, string>> = {};
+
+  if (step === 'review') return reviewErrors(draft, accountPhone);
 
   if (step === 'basics') {
     if (draft.role === '') errors.role = 'Say whether you are the owner, an agent or the builder.';
@@ -510,6 +548,10 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
       errors.agentMandate = 'Say how the owner authorised you to list it.';
     }
     if (draft.propertyType === '') errors.propertyType = 'Choose what kind of property it is.';
+    // Commercial buyers filter by it (office, shop or showroom, warehouse...): asked wherever there are kinds to pick.
+    else if (draft.category === 'commercial' && SUBTYPE_OPTIONS[draft.propertyType] && draft.propertySubtype === '') {
+      errors.propertySubtype = 'Choose which kind it is, so the right buyers find it.';
+    }
   }
 
   if (step === 'location') {
@@ -544,6 +586,17 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
       } else if (rera.length > RERA_MAX) {
         errors.reraNumber = `A RERA number is at most ${RERA_MAX} characters.`;
       }
+    }
+    // The server refuses both; said here, on the field, before the last step.
+    const floor = floorNumber(draft.floor);
+    const floors = wholeNumber(draft.totalFloors);
+    if (!isPlot(draft) && floor !== undefined && floors !== undefined && floor > floors) {
+      errors.floor = `Floor ${floor} is above the building's ${floors} floors. Check both.`;
+    }
+    const carpet = areaSqft(draft, draft.carpetArea);
+    const builtUp = areaSqft(draft, draft.area);
+    if (!isPlot(draft) && carpet !== undefined && builtUp !== undefined && carpet > builtUp) {
+      errors.carpetArea = 'Carpet area is the floor inside the walls, so it cannot be more than the built-up area.';
     }
     if (!isPlot(draft) && draft.roadWidth.trim() !== '' && roadWidthFt(draft) === undefined) {
       errors.roadWidth = 'Enter the road width, up to 1,000 ft, or leave it empty.';
@@ -766,6 +819,7 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     ...commercialPricingFields(draft),
     ...livingFields(draft),
     ...(isPg(draft) ? pgFields(draft) : {}),
+    ...reviewFields(draft),
   };
 }
 
@@ -909,6 +963,7 @@ export function loadDraft(): OwnerListingDraft {
       ...restoreTerms(saved, restored),
       ...restoreBranches(saved),
       ...restoreLiving(saved),
+      ...restoreReview(restored),
       otherRooms: someOf(OTHER_ROOM_OPTIONS, saved.otherRooms),
       overlooking: someOf(OVERLOOKING_OPTIONS, saved.overlooking),
     };

@@ -76,12 +76,25 @@ export function RevealedContacts() {
                     Revealed {new Date(item.revealedAt).toLocaleDateString('en-IN')}
                   </p>
                 </div>
-                <a
-                  href={`tel:${item.phone}`}
-                  className="min-h-[44px] inline-flex items-center font-bold text-sm text-primary no-underline hover:underline tabular-nums"
-                >
-                  {item.phone}
-                </a>
+                <div className="flex flex-wrap items-center gap-x-3">
+                  <a
+                    href={`tel:${item.phone}`}
+                    className="min-h-[44px] inline-flex items-center font-bold text-sm text-primary no-underline hover:underline tabular-nums"
+                  >
+                    {item.phone}
+                  </a>
+                  {item.secondaryPhone ? (
+                    <span className="text-xs text-on-surface-variant">
+                      Also{' '}
+                      <a
+                        href={`tel:${item.secondaryPhone}`}
+                        className="min-h-[44px] inline-flex items-center font-bold text-sm text-primary no-underline hover:underline tabular-nums"
+                      >
+                        {item.secondaryPhone}
+                      </a>
+                    </span>
+                  ) : null}
+                </div>
               </Card>
             </li>
           ))}

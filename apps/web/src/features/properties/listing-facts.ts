@@ -3,6 +3,7 @@ import { formatArea, formatINR } from '@buybuild/utils/formatters';
 import { LOCATED_IN_OPTIONS, SUBTYPE_OPTIONS } from './post-property';
 import { LAND_TYPES } from '../../shared/lib/listing-strength';
 import { OTHER_ROOM_OPTIONS, OVERLOOKING_OPTIONS, amenityQuestions } from './amenities';
+import { HELD_DOC_OPTIONS, KHATA_OPTIONS, visitLabel } from './post-review';
 
 export interface ListingFact {
   label: string;
@@ -92,6 +93,9 @@ export function listingFacts(listing: PublicListing): ListingFact[] {
   const isLand = LAND_TYPES.has(listing.propertyType);
   // A home changed to an office may still hold its old rooms and views: shown only where they are asked.
   const ask = amenityQuestions(listing.propertyType, listing.purpose);
+  // Papers and RERA are asked of agents and builders too: credit each statement to whoever made it.
+  const poster = listing.listedBy ?? 'poster';
+  const stated = `(as stated by the ${poster})`;
   const candidates: Array<[string, string | null]> = [
     ['Kind', subtypeLabel(listing.propertyType, listing.propertySubtype)],
     ['PG name', listing.pgName ?? null],
@@ -120,6 +124,14 @@ export function listingFacts(listing: PublicListing): ListingFact[] {
     ['Ownership', listing.ownershipType ? OWNERSHIP[listing.ownershipType] : null],
     ['Water supply', listing.waterSupply ? WATER[listing.waterSupply] : null],
     ['Gated security', listing.hasGatedSecurity == null ? null : listing.hasGatedSecurity ? 'Yes' : 'No'],
+    // The review step (PR 6b): when to visit, and papers in the poster's own words. Nothing private.
+    ['Visits', listing.visitAvailability ? visitLabel(listing.visitAvailability) : null],
+    [`${poster[0].toUpperCase()}${poster.slice(1)} says they have`, heldDocsLabel(listing)],
+    ['Khata', khataLabel(listing, stated)],
+    [
+      'RERA approved layout',
+      listing.reraApproved == null ? null : `${listing.reraApproved ? 'Yes' : 'No'} ${stated}`,
+    ],
   ];
 
   return candidates
@@ -127,6 +139,19 @@ export function listingFacts(listing: PublicListing): ListingFact[] {
     .map(([label, value]) => ({ label, value }));
 }
 
+
+/** "Sale deed, Occupancy certificate": the documents the poster says they hold. */
+function heldDocsLabel(listing: PublicListing): string | null {
+  const held = HELD_DOC_OPTIONS.filter((option) => listing.legalDocs?.[option.value] === true).map((option) => option.label);
+  return held.length > 0 ? held.join(', ') : null;
+}
+
+/** A khata the poster names; "Not applicable" says nothing a buyer can use. */
+function khataLabel(listing: PublicListing, stated: string): string | null {
+  const khata = listing.legalDocs?.khata;
+  if (!khata || khata === 'none') return null;
+  return `${KHATA_OPTIONS.find((option) => option.value === khata)?.label ?? khata} ${stated}`;
+}
 
 /** Sale price per square foot, in rupees: plots by plot area, buildings by built-up. */
 export function ratePerSqft(listing: PublicListing): number | null {

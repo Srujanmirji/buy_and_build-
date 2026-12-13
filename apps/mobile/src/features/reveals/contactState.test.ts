@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ContactRevealSummary } from '@buybuild/contracts/types';
-import { allowanceResetsOn, contactState, formatPhone, leadSubjectLine } from './contactState.ts';
+import { allowanceResetsOn, contactState, formatPhone, leadSubjectLine, revealErrorMessage } from './contactState.ts';
 
 const summary = (over: Partial<ContactRevealSummary> = {}): ContactRevealSummary => ({
   monthlyQuota: 5,
@@ -130,4 +130,13 @@ test('a lead says whether the buyer revealed the number or wrote an enquiry', ()
     'Sent an enquiry about Sky Gardens',
   );
   assert.equal(leadSubjectLine({ kind: 'enquiry', subjectName: '', subjectCode: 'PRJ-1' }), 'Sent an enquiry about PRJ-1');
+});
+
+test('an owner who asked agents not to call is said plainly; anything else in the server\'s words', () => {
+  assert.equal(
+    revealErrorMessage({ message: 'The owner of this property has asked not to be contacted by agents or builders.', code: 'OWNER_PREFERS_NO_AGENTS' }),
+    'This owner has asked not to be contacted by agents.',
+  );
+  assert.equal(revealErrorMessage({ message: 'This listing is no longer available.', code: 'NOT_FOUND' }), 'This listing is no longer available.');
+  assert.equal(revealErrorMessage(new Error('Could not show that number.')), 'Could not show that number.');
 });

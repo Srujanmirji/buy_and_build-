@@ -551,6 +551,8 @@
 /* A ticked checkbox says so with a mark, not only a colour. */
 .property-post-choices input[type='checkbox']:checked + span::before {
   content: '✓';
+  /* Empty alt text: the tick is decoration, so it stays out of the control's name. */
+  content: '✓' / '';
   font-weight: 700;
 }
 .property-post-choices input:focus-visible + span {
@@ -592,6 +594,8 @@
 }
 .property-post-choices[data-look='cards'] input:checked + span::after {
   content: '✓';
+  /* Empty alt text: the tick is decoration, so it stays out of the control's name. */
+  content: '✓' / '';
   position: absolute;
   top: 8px;
   right: 8px;
@@ -1181,4 +1185,73 @@ button.property-post-upload:focus-visible {
       border-color 150ms,
       box-shadow 150ms;
   }
+}
+
+/* ── Review step and after posting (PR 6b) ────────────────────────────── */
+/* Each earlier step read back, with a way back to it. */
+.property-post-recap {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.property-post-recap > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--property-border);
+}
+.property-post-recap dt {
+  font-size: var(--property-text-sm);
+  font-weight: 700;
+  color: var(--property-ink);
+}
+.property-post-recap dd {
+  margin: 0;
+  font-size: var(--property-text-xs);
+  color: var(--property-muted);
+  overflow-wrap: anywhere;
+}
+.property-post-recap dd:last-child {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.property-post-done-strength {
+  display: grid;
+  gap: 8px;
+}
+.property-post-done-strength label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--property-text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--property-ink);
+}
+.property-post-done-strength progress {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--property-mist);
+  appearance: none;
+}
+.property-post-done-strength progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: var(--property-mist);
+}
+.property-post-done-strength progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--property-green);
+}
+.property-post-done-strength progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--property-green);
+}
+/* A link is inline, so its 44px target needs a box of its own. */
+.property-post-done-actions .property-post-textlink {
+  display: inline-flex;
+  align-items: center;
 }

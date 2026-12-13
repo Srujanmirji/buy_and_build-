@@ -1,5 +1,5 @@
 import type { Listing } from '@buybuild/contracts/types';
-import { strengthOf, type StrengthTip, LAND_TYPES } from '../../shared/lib/listing-strength';
+import { strengthOf, type StrengthFacts, type StrengthTip, LAND_TYPES } from './listing-strength';
 
 const HOME_TYPES = new Set(['apartment', 'villa', 'independent_house', 'duplex', 'penthouse', 'builder_floor', 'serviced_apartment', 'farmhouse', 'other_residential']);
 
@@ -22,7 +22,7 @@ export function listingHealth(listing: Listing): ListingHealth | null {
   if (!filled || !IMPROVABLE.has(listing.status)) return null;
 
   const isRent = listing.purpose === 'rent';
-  const { percent, tips } = strengthOf({
+  return healthOf({
     isRent,
     isPlot: LAND_TYPES.has(listing.propertyType),
     asksBedrooms: HOME_TYPES.has(listing.propertyType),
@@ -38,6 +38,14 @@ export function listingHealth(listing: Listing): ListingHealth | null {
     hasPossession: filled.hasPossession,
     descriptionLength: filled.descriptionLength,
   });
+}
+
+/**
+ * The score and next things worth adding, from facts any form or list gives.
+ * Shared by the owner's list and the page after posting (PR 6b), so the two agree.
+ */
+export function healthOf(facts: StrengthFacts): ListingHealth {
+  const { percent, tips } = strengthOf(facts);
   // One photo step at a time: "add a photo" and "add three" are the same button.
   const firstPhotoStep = tips.findIndex((tip) => tip.fix === 'photos');
   const distinct = tips.filter((tip, index) => tip.fix !== 'photos' || index === firstPhotoStep);
