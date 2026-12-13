@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import type { Order } from '@buybuild/contracts/types';
+import { sellerLabel } from '@/features/cart/cart';
 import { newestFirst, orderItemsLine, orderStatusLine } from '@/features/orders/orderDisplay';
 import { useMyOrders } from '@/features/orders/useMyOrders';
 import { formatShortDate } from '@/lib/dates';
@@ -67,13 +68,16 @@ function OrderRow({ order }: { order: Order }) {
   const placedOn = formatShortDate(order.placedAt);
   const status = orderStatusLine(order);
   const total = formatINR(order.totalPaise);
+  // A basket from two sellers becomes two orders placed together: the seller
+  // is what tells them apart.
+  const seller = sellerLabel(order.sellerName);
 
   return (
     <Pressable
       style={styles.card}
       onPress={() => router.push(`/order/${order.orderCode}`)}
       accessibilityRole="button"
-      accessibilityLabel={`Order ${order.orderCode}, ${status}, ${total}`}
+      accessibilityLabel={`Order ${order.orderCode} from ${seller}, ${status}, ${total}`}
     >
       <View style={styles.topRow}>
         <Text style={styles.code}>{order.orderCode}</Text>
@@ -81,6 +85,9 @@ function OrderRow({ order }: { order: Order }) {
       </View>
       <Text style={styles.items} numberOfLines={1}>
         {orderItemsLine(order)}
+      </Text>
+      <Text style={styles.seller} numberOfLines={1}>
+        Sold by {seller}
       </Text>
       <View style={styles.topRow}>
         <Text
@@ -109,6 +116,7 @@ const styles = StyleSheet.create({
   code: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
   total: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink },
   items: { fontSize: 14, fontFamily: fonts.regular, color: colors.body },
+  seller: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
   status: { fontSize: 12, fontFamily: fonts.bold, color: colors.ink, flexShrink: 1 },
   statusMuted: { color: colors.placeholder },
   date: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },

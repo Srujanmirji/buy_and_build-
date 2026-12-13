@@ -110,3 +110,85 @@ export function checkoutSummary(
     canPlace: true,
   };
 }
+
+/** One seller's delivery, said under that seller at checkout. */
+export function deliveryLine(state: QuoteState): string {
+  switch (state.kind) {
+    case 'quoted':
+      // ₹0 is the server's answer, shown as it is: never "Free".
+      return `Delivery ${formatINR(state.quote.deliveryPaise)}`;
+    case 'refused':
+      return refusalNote(state.code, state.message);
+    case 'idle':
+      return 'Delivery: enter your pincode';
+    case 'failed':
+      return 'Delivery shown before you pay';
+    default:
+      return PENDING_DELIVERY[state.kind];
+  }
+}
+
+/** One seller's part of the basket at checkout: this app's estimate, and the server's quote for it. */
+export interface SellerQuote {
+  estimate: { sellerName: string; subtotalPaise: number; gstPaise: number; totalPaise: number };
+  state: QuoteState;
+}
+
+/**
+ * The summary for a basket that becomes one order per seller.
+ *
+ * One seller reads exactly as before. Several get a row each and one total,
+ * which is the server's only once every seller has been quoted. One seller
+ * refused blocks the basket, as on the website: placing the others anyway
+ * would leave the buyer with half of what they meant to order.
+ */
+export function basketSummary(
+  sellers: readonly SellerQuote[],
+): { rows: SummaryRow[]; note: string | null; canPlace: boolean } {
+  const [only] = sellers;
+  if (sellers.length === 1 && only) return checkoutSummary(only.state, only.estimate);
+
+  const isAllQuoted = sellers.every(({ state }) => state.kind === 'quoted');
+  // The server's figures only once every seller has one, so the rows always
+  // add up to the total under them, as on the website.
+  const rows: SummaryRow[] = sellers.map(({ estimate, state }) => ({
+    label: estimate.sellerName,
+    value:
+      isAllQuoted && state.kind === 'quoted'
+        ? formatINR(state.quote.totalPaise)
+        : state.kind === 'refused'
+          ? 'Can’t deliver here'
+          : `${formatINR(estimate.totalPaise)} before delivery`,
+  }));
+  const total = sellers.reduce(
+    (sum, { estimate, state }) => sum + (isAllQuoted && state.kind === 'quoted' ? state.quote.totalPaise : estimate.totalPaise),
+    0,
+  );
+  rows.push({
+    label: isAllQuoted ? `Total, ${sellers.length} orders` : `Total before delivery, ${sellers.length} orders`,
+    value: formatINR(total),
+    isStrong: true,
+  });
+
+  const refused = sellers.find(({ state }) => state.kind === 'refused');
+  if (refused) {
+    return {
+      rows,
+      note: `${refused.estimate.sellerName} can’t deliver this order. Remove their items or change the pincode.`,
+      canPlace: false,
+    };
+  }
+  const isAnyFailed = sellers.some(({ state }) => state.kind === 'failed');
+  // Unlike one seller, several placed one after another could see the first
+  // order through and the next refused: wait for every answer first.
+  const isAnyLoading = sellers.some(({ state }) => state.kind === 'loading');
+  return {
+    rows,
+    note: isAnyLoading
+      ? 'Working out delivery for every seller…'
+      : isAnyFailed
+        ? 'Couldn’t work out delivery for every seller. It will be shown before you pay.'
+        : null,
+    canPlace: !isAnyLoading,
+  };
+}

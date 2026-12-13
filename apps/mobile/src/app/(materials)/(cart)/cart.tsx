@@ -1,10 +1,10 @@
 import { Stack, router } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { priceCart } from '@/features/cart/cart';
+import { priceCart, type PricedLine } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cartStore';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
 import { formatINR } from '@buybuild/utils/formatters';
-import { colors, fonts, radius } from '@/lib/theme';
+import { colors, fonts, minTouch, radius } from '@/lib/theme';
 
 /**
  * What is in the basket, priced from the catalogue.
@@ -44,60 +44,22 @@ export default function Cart() {
         </View>
       )}
 
-      {totals.lines.map(({ sku, quantity, subtotalPaise }) => (
-        <View key={sku.offerId} style={styles.row}>
-          <View style={styles.rowHead}>
-            <View style={styles.rowTitle}>
-              <Text style={styles.brand}>{sku.brand}</Text>
-              <Text style={styles.name}>{sku.name}</Text>
-              <Text style={styles.muted}>
-                {formatINR(sku.pricePaise)} per {sku.unit} · {sku.gstRateBp / 100}% GST
-              </Text>
-            </View>
-            <Text style={styles.lineTotal}>{formatINR(subtotalPaise)}</Text>
-          </View>
+      {/* Two sellers make two orders, delivered separately: say so before checkout (screen 16). */}
+      {totals.groups.length > 1 && (
+        <Text style={styles.note}>
+          From {totals.groups.length} sellers, so this becomes {totals.groups.length} orders. Each seller
+          delivers their own items.
+        </Text>
+      )}
 
-          <View style={styles.quantityRow}>
-            <Pressable
-              style={styles.step}
-              onPress={() => setLineQuantity(sku.offerId, quantity - 1, sku.minOrderQty ?? 1)}
-              accessibilityRole="button"
-              accessibilityLabel={`Reduce ${sku.name}`}
-            >
-              <Text style={styles.stepText}>−</Text>
-            </Pressable>
-
-            <Text style={styles.quantity}>
-              {quantity} {sku.unit}
-            </Text>
-
-            <Pressable
-              style={styles.step}
-              onPress={() => setLineQuantity(sku.offerId, quantity + 1, sku.minOrderQty ?? 1)}
-              accessibilityRole="button"
-              accessibilityLabel={`Add another ${sku.name}`}
-            >
-              <Text style={styles.stepText}>+</Text>
-            </Pressable>
-
-            <Pressable
-              style={styles.removeButton}
-              onPress={() => remove(sku.offerId)}
-              accessibilityRole="button"
-            >
-              <Text style={styles.remove}>Remove</Text>
-            </Pressable>
-          </View>
-
-          {/*
-            Stepping down from the minimum removes the line, so say so before
-            it happens rather than letting a card vanish under a thumb.
-          */}
-          {quantity === sku.minOrderQty && sku.minOrderQty > 1 && (
-            <Text style={styles.muted}>
-              Minimum order is {sku.minOrderQty} {sku.unit}. Going lower removes it.
-            </Text>
-          )}
+      {totals.groups.map((group) => (
+        <View key={group.sellerKey} style={styles.group}>
+          <Text style={styles.groupTitle} accessibilityRole="header">
+            Sold by {group.sellerName}
+          </Text>
+          {group.lines.map((line) => (
+            <CartLineCard key={line.sku.offerId} line={line} setLineQuantity={setLineQuantity} remove={remove} />
+          ))}
         </View>
       ))}
 
@@ -124,6 +86,74 @@ export default function Cart() {
   );
 }
 
+function CartLineCard({
+  line: { sku, quantity, subtotalPaise },
+  setLineQuantity,
+  remove,
+}: {
+  line: PricedLine;
+  setLineQuantity: (offerId: string, quantity: number, minOrderQty: number) => void;
+  remove: (offerId: string) => void;
+}) {
+  return (
+<View style={styles.row}>
+      <View style={styles.rowHead}>
+        <View style={styles.rowTitle}>
+          <Text style={styles.brand}>{sku.brand}</Text>
+          <Text style={styles.name}>{sku.name}</Text>
+          <Text style={styles.muted}>
+            {formatINR(sku.pricePaise)} per {sku.unit} · {sku.gstRateBp / 100}% GST
+          </Text>
+        </View>
+        <Text style={styles.lineTotal}>{formatINR(subtotalPaise)}</Text>
+      </View>
+
+      <View style={styles.quantityRow}>
+        <Pressable
+          style={styles.step}
+          onPress={() => setLineQuantity(sku.offerId, quantity - 1, sku.minOrderQty ?? 1)}
+          accessibilityRole="button"
+          accessibilityLabel={`Reduce ${sku.name}`}
+        >
+          <Text style={styles.stepText}>−</Text>
+        </Pressable>
+
+        <Text style={styles.quantity}>
+          {quantity} {sku.unit}
+        </Text>
+
+        <Pressable
+          style={styles.step}
+          onPress={() => setLineQuantity(sku.offerId, quantity + 1, sku.minOrderQty ?? 1)}
+          accessibilityRole="button"
+          accessibilityLabel={`Add another ${sku.name}`}
+        >
+          <Text style={styles.stepText}>+</Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.removeButton}
+          onPress={() => remove(sku.offerId)}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${sku.name}`}
+        >
+          <Text style={styles.remove}>Remove</Text>
+        </Pressable>
+      </View>
+
+      {/*
+        Stepping down from the minimum removes the line, so say so before
+        it happens rather than letting a card vanish under a thumb.
+      */}
+      {quantity === sku.minOrderQty && sku.minOrderQty > 1 && (
+        <Text style={styles.muted}>
+          Minimum order is {sku.minOrderQty} {sku.unit}. Going lower removes it.
+        </Text>
+      )}
+    </View>
+  );
+}
+
 function Line({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
     <View style={styles.summaryRow}>
@@ -136,6 +166,9 @@ function Line({ label, value, strong = false }: { label: string; value: string; 
 const styles = StyleSheet.create({
   page: { padding: 20, paddingBottom: 40, gap: 10, backgroundColor: colors.page },
   spinner: { marginTop: 24 },
+  note: { fontSize: 13, fontFamily: fonts.regular, color: colors.body },
+  group: { gap: 10 },
+  groupTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase', marginTop: 6 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 48 },
   emptyText: { fontSize: 14, fontFamily: fonts.regular, color: colors.muted },
   link: { color: colors.ink, fontFamily: fonts.bold, fontSize: 13 },
@@ -155,8 +188,8 @@ const styles = StyleSheet.create({
   lineTotal: { fontSize: 16, fontFamily: fonts.bold, color: colors.ink },
   quantityRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   step: {
-    width: 40,
-    height: 40,
+    width: minTouch,
+    height: minTouch,
     borderRadius: radius.control,
     borderColor: colors.control,
     borderWidth: 1,
@@ -165,7 +198,7 @@ const styles = StyleSheet.create({
   },
   stepText: { fontSize: 18, fontFamily: fonts.bold, color: colors.ink },
   quantity: { fontSize: 14, fontFamily: fonts.bold, color: colors.ink, minWidth: 80, textAlign: 'center' },
-  removeButton: { marginLeft: 'auto' },
+  removeButton: { marginLeft: 'auto', minHeight: minTouch, justifyContent: 'center' },
   remove: { fontSize: 12, fontFamily: fonts.bold, color: colors.error },
   summary: {
     backgroundColor: colors.surface,
