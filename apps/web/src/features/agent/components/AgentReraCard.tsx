@@ -162,6 +162,8 @@ export function AgentReraCard() {
             error={fieldErrors.reraNumber}
             autoCapitalize="characters"
             maxLength={60}
+            // Read-only while saving, so an edit cannot be overwritten by the earlier save's answer.
+            readOnly={isSaving}
             value={number}
             onChange={(value) => {
               setNumber(value);
@@ -173,6 +175,7 @@ export function AgentReraCard() {
             label="RERA state"
             autoComplete="address-level1"
             maxLength={60}
+            readOnly={isSaving}
             value={state}
             error={fieldErrors.reraState}
             onChange={(value) => {

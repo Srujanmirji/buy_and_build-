@@ -215,6 +215,9 @@ describe('an approved agent adding their RERA number', () => {
     expect(busy).toHaveFocus();
     await user.click(busy);
     expect(fetch.mock.calls.filter(([, call]) => call?.method === 'PUT')).toHaveLength(1);
+    // Edits wait for the save: the answer for the earlier values would overwrite them.
+    await user.type(screen.getByLabelText(/RERA state/i), 'x');
+    expect(screen.getByLabelText(/RERA state/i)).toHaveValue('Karnataka');
     release();
 
     expect(await screen.findByText(/not yet checked/i)).toBeInTheDocument();
