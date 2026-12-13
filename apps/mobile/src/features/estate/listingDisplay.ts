@@ -1,4 +1,5 @@
 import type { PublicListing } from '@buybuild/contracts/types';
+import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from '@buybuild/utils/listing-form/furnishing-items';
 import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
 import { formatShortDate, postedAgo } from '../../lib/dates.ts';
 import { imageUri } from '../../lib/images.ts';
@@ -149,30 +150,8 @@ export function furnishingLabel(listing: Pick<PublicListing, 'furnishing'>): str
 
 type FurnishingItems = NonNullable<PublicListing['furnishingItems']>;
 
-/** The website's list and order (shared/lib/furnishing-items.ts). */
-export const FURNISHING_ITEMS: readonly { key: keyof NonNullable<PublicListing['furnishingItems']>; label: string }[] = [
-  { key: 'fan', label: 'Fan' },
-  { key: 'light', label: 'Light' },
-  { key: 'ac', label: 'AC' },
-  { key: 'bed', label: 'Bed' },
-  { key: 'wardrobe', label: 'Wardrobe' },
-  { key: 'tv', label: 'TV' },
-  { key: 'fridge', label: 'Fridge' },
-  { key: 'washing_machine', label: 'Washing machine' },
-  { key: 'geyser', label: 'Geyser' },
-  { key: 'sofa', label: 'Sofa' },
-  { key: 'dining_table', label: 'Dining table' },
-  { key: 'modular_kitchen', label: 'Modular kitchen' },
-  { key: 'chimney', label: 'Chimney' },
-  { key: 'microwave', label: 'Microwave' },
-  { key: 'water_purifier', label: 'Water purifier' },
-  { key: 'exhaust_fan', label: 'Exhaust fan' },
-  { key: 'curtains', label: 'Curtains' },
-  { key: 'gas_stove', label: 'Gas stove' },
-];
-
-/** The most of any one item a listing can claim; the API refuses more. */
-export const FURNISHING_ITEM_MAX = 20;
+/** The website's list and order, and the API's cap, from the shared posting form. */
+export { FURNISHING_ITEMS, FURNISHING_ITEM_MAX };
 
 /**
  * The items with one count changed, as a new object: capped at the API's
@@ -185,8 +164,8 @@ export function withItemCount(items: FurnishingItems, key: keyof FurnishingItems
 
 /** What comes with it: "3 × Fan", or just "AC" for one. Nothing the poster left at zero. */
 export function furnishedItems(listing: Pick<PublicListing, 'furnishingItems'>): string[] {
-  return FURNISHING_ITEMS.flatMap(({ key, label }) => {
-    const count = listing.furnishingItems?.[key] ?? 0;
+  return FURNISHING_ITEMS.flatMap(({ value, label }) => {
+    const count = listing.furnishingItems?.[value] ?? 0;
     if (count <= 0) return [];
     return [count === 1 ? label : `${count} × ${label}`];
   });

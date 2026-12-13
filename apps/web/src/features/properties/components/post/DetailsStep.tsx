@@ -2,37 +2,28 @@ import { useState } from 'react';
 import { AREA_UNITS, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { bighaDefault } from '@buybuild/utils/listing-form/land-units';
 import { FLOORING_OPTIONS, KITCHEN_OPTIONS, OPEN_SIDES_OPTIONS } from '@buybuild/utils/listing-form/post-options';
-import { bedroomRows, conditionOptions } from '@buybuild/utils/listing-form/post-terms';
-import { todayInIndia } from '../../../../shared/lib/emi';
+import { asksCarSpaces, bedroomRows, conditionOptions } from '@buybuild/utils/listing-form/post-terms';
+import {
+  BEDROOM_OPTIONS,
+  FURNISHING_OPTIONS,
+  OWNERSHIP_OPTIONS,
+  PARKING_OPTIONS,
+  POSSESSION_OPTIONS,
+  ROAD_WIDTH_UNIT_OPTIONS,
+  YES_NO,
+  areaUnitPatch,
+  decimal,
+  digits,
+  floorText,
+  todayInIndia,
+} from '@buybuild/utils/listing-form/post-inputs';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
-import { FURNISHING_OPTIONS, PARKING_OPTIONS, YES_NO, digits } from './post-inputs';
 import type { StepProps } from './BasicsStep';
 import { PgProfile } from './PgProfile';
 import { FlatmateRoom } from './FlatmateRoom';
 import { CommercialProfile } from './CommercialProfile';
 import { PlotProfile } from './PlotProfile';
-import { OWNERSHIP } from '../../listing-facts';
 import { FurnishingItemsPicker } from '../../../../shared/components/FurnishingItemsPicker';
-
-const decimal = (text: string) => text.replace(/[^\d,.]/g, '');
-
-const BEDROOMS = [
-  { value: '0', label: '1 RK' },
-  { value: '1', label: '1 BHK' },
-  { value: '2', label: '2 BHK' },
-  { value: '3', label: '3 BHK' },
-  { value: '4', label: '4 BHK' },
-  { value: '5', label: '5+ BHK' },
-];
-
-/**
- * The questions that depend on what it is. A plot has no bedrooms and no
- * furnishing; asking anyway is how forms end up full of guesses.
- */
-const OWNERSHIP_OPTIONS = (Object.keys(OWNERSHIP) as Array<keyof typeof OWNERSHIP>).map((value) => ({
-  value,
-  label: OWNERSHIP[value],
-}));
 
 /** One length and breadth per bedroom, in feet. Rows left blank are not sent. */
 function BedroomSizes({ draft, update }: Pick<StepProps, 'draft' | 'update'>) {
@@ -95,7 +86,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
   const isHome = draft.category === 'residential';
   const isPlot = draft.category === 'plot';
   const isBuilt = isHome || draft.category === 'commercial';
-  const hasCar = draft.parking === 'four_wheeler' || draft.parking === 'both';
+  const hasCar = asksCarSpaces(draft);
   const conditions = conditionOptions(draft);
   const today = todayInIndia();
   const unit = AREA_UNITS.find((option) => option.value === draft.areaUnit)?.label ?? 'sq ft';
@@ -110,7 +101,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
         <ChoiceGroup
           name="bedrooms"
           legend="Bedrooms"
-          options={BEDROOMS}
+          options={BEDROOM_OPTIONS}
           value={draft.bedrooms}
           onChange={(bedrooms) => update({ bedrooms })}
           error={errors.bedrooms}
@@ -123,13 +114,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
         legend="Area unit"
         options={AREA_UNITS}
         value={draft.areaUnit}
-        onChange={(areaUnit) =>
-          update(
-            areaUnit === 'bigha' && draft.bighaSqft === '' && usualBigha !== undefined
-              ? { areaUnit, bighaSqft: String(usualBigha) }
-              : { areaUnit },
-          )
-        }
+        onChange={(areaUnit) => update(areaUnitPatch(draft, areaUnit))}
       />
       {draft.areaUnit === 'bigha' ? (
         <TextField
@@ -248,10 +233,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
           <ChoiceGroup
             name="possession"
             legend="Possession"
-            options={[
-              { value: 'ready', label: 'Ready to move' },
-              { value: 'under_construction', label: 'Under construction' },
-            ]}
+            options={POSSESSION_OPTIONS}
             value={draft.possession}
             onChange={(possession) => update({ possession })}
             optional
@@ -304,6 +286,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
         type="date"
         value={draft.availableFrom}
         onChange={(availableFrom) => update({ availableFrom })}
+        error={errors.availableFrom}
         optional
       />
       <div className="property-post-field">
@@ -359,7 +342,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
               id="post-floor"
               label="Floor"
               value={draft.floor}
-              onChange={(text) => update({ floor: text.replace(/[^\dgG]/g, '').slice(0, 3) })}
+              onChange={(text) => update({ floor: floorText(text) })}
               hint="G for the ground floor."
               error={errors.floor}
               optional
@@ -397,10 +380,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
               <ChoiceGroup
                 name="road-width-unit"
                 legend="Road width in"
-                options={[
-                  { value: 'ft', label: 'Feet' },
-                  { value: 'm', label: 'Metres' },
-                ]}
+                options={ROAD_WIDTH_UNIT_OPTIONS}
                 value={draft.roadWidthUnit}
                 onChange={(roadWidthUnit) => update({ roadWidthUnit })}
               />

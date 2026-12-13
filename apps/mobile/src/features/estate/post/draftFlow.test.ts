@@ -9,12 +9,16 @@ import {
   canLeave,
   draftPatch,
   errorsFor,
+  lastStep,
   nextStep,
+  previousStep,
+  reachesProfile,
   pickDraft,
   pincodePatch,
   resumeStep,
   saveDraft,
   savePlan,
+  wizardSteps,
   type DraftApi,
 } from './draftFlow.ts';
 
@@ -86,9 +90,20 @@ describe('step errors gate Next', () => {
     assert.deepEqual(pincodePatch('58 00-21x9'), { pincode: '580021', city: '', state: '' });
   });
 
-  test('basics then location then done', () => {
-    assert.equal(nextStep('basics'), 'location');
-    assert.equal(nextStep('location'), 'done');
+  test('a home goes basics, location, details, pricing, then done', () => {
+    assert.equal(nextStep('basics', BASICS), 'location');
+    assert.equal(nextStep('location', BASICS), 'details');
+    assert.equal(nextStep('details', BASICS), 'pricing');
+    assert.equal(nextStep('pricing', BASICS), 'done');
+    assert.equal(previousStep('pricing', BASICS), 'details');
+    assert.equal(previousStep('basics', BASICS), null);
+    assert.equal(lastStep(BASICS), 'pricing');
+  });
+
+  test('a kind whose questions come in M3 stops after the location', () => {
+    const office: OwnerListingDraft = { ...BASICS, category: 'commercial', propertyType: 'commercial_office' };
+    assert.equal(nextStep('location', office), 'done');
+    assert.equal(lastStep(office), 'location');
   });
 });
 
@@ -164,12 +179,133 @@ describe('resuming', () => {
     assert.equal(draft.agentMandate, 'authorized_agent');
     assert.equal(draft.locality, 'Vidyanagar');
     assert.deepEqual(savePlan(draft), { kind: 'patch', id: 'draft-9' });
-    assert.equal(resumeStep(draft), 'done');
+    // A home's profile is asked in the app now, so it carries on there.
+    assert.equal(resumeStep(draft), 'details');
   });
 
   test('a draft saved after step 1 resumes on the location step', () => {
     const draft = fromOwnedListing(asOwned(BASICS));
     assert.equal(resumeStep(draft), 'location');
     assert.equal(resumeStep(EMPTY_DRAFT), 'basics');
+  });
+});
+
+/** A home with every required answer, for rent. */
+const PROFILED: OwnerListingDraft = { ...LOCATED, bedrooms: '2', area: '1,050', price: '15,000' };
+
+describe('which drafts the app asks a profile and price (M2)', () => {
+  test('homes for rent or sale, whole or on sharing basis, go on; the rest wait for M3', () => {
+    assert.equal(reachesProfile(BASICS), true);
+    assert.equal(reachesProfile({ ...BASICS, occupancy: 'sharing' }), true);
+    assert.equal(reachesProfile({ ...BASICS, purpose: 'sale', propertyType: 'villa' }), true);
+    assert.equal(reachesProfile({ ...BASICS, occupancy: 'flatmates' }), false);
+    assert.equal(reachesProfile({ ...BASICS, category: 'commercial', propertyType: 'commercial_shop' }), false);
+    assert.equal(reachesProfile({ ...BASICS, category: 'plot', propertyType: 'plot' }), false);
+    assert.equal(reachesProfile({ ...BASICS, category: 'pg', propertyType: 'pg' }), false);
+    assert.deepEqual(wizardSteps({ ...BASICS, occupancy: 'flatmates' }), ['basics', 'location']);
+  });
+});
+
+describe('the details step (M2)', () => {
+  test('a home needs its bedrooms and built-up area', () => {
+    const errors = errorsFor('details', LOCATED);
+    assert.ok(errors.bedrooms);
+    assert.ok(errors.area);
+    assert.equal(canLeave('details', { ...LOCATED, bedrooms: '2', area: '1050' }), true);
+  });
+
+  test('every home kind leaves details on the same answers, for rent and sale', () => {
+    for (const propertyType of ['villa', 'independent_house', 'farmhouse', 'builder_floor', 'other_residential'] as const) {
+      for (const purpose of ['rent', 'sale'] as const) {
+        const home = { ...PROFILED, propertyType, purpose };
+        assert.deepEqual(errorsFor('details', home), {}, `${propertyType} for ${purpose}`);
+        assert.deepEqual(errorsFor('pricing', home), {}, `${propertyType} for ${purpose}`);
+      }
+    }
+  });
+
+  test('carpet area above built-up, and a floor above the building, are refused', () => {
+    const errors = errorsFor('details', { ...PROFILED, carpetArea: '2000', floor: '9', totalFloors: '4' });
+    assert.ok(errors.carpetArea);
+    assert.ok(errors.floor);
+  });
+
+  test('a fully furnished home lists at least three items', () => {
+    const furnished = { ...PROFILED, furnishing: 'fully_furnished' as const, furnishingItems: { fan: 2 } };
+    assert.ok(errorsFor('details', furnished).furnishingItems);
+    assert.equal(canLeave('details', { ...furnished, furnishingItems: { fan: 2, ac: 1, bed: 1 } }), true);
+  });
+
+  test('a home under construction for sale needs its RERA number; for rent it is not asked', () => {
+    const building = { ...PROFILED, purpose: 'sale' as const, possession: 'under_construction' as const };
+    assert.ok(errorsFor('details', building).reraNumber);
+    assert.equal(canLeave('details', { ...building, reraNumber: 'PRM/KA/RERA/1251' }), true);
+  });
+
+  test('a typed available-from date must be a real day', () => {
+    assert.ok(errorsFor('details', { ...PROFILED, availableFrom: '31-01-2027' }).availableFrom);
+    assert.equal(canLeave('details', { ...PROFILED, availableFrom: '2027-01-31' }), true);
+  });
+
+  test('the patch sends the profile in sq ft, with the bedrooms and furnishing items', () => {
+    const patch = draftPatch({ ...PROFILED, areaUnit: 'sqyd', area: '100', furnishing: 'semi_furnished', furnishingItems: { fan: 3 } });
+    assert.equal(patch.bedrooms, 2);
+    assert.equal(patch.builtUpAreaSqft, 900);
+    assert.equal(patch.areaUnit, 'sqyd');
+    assert.equal(patch.furnishing, 'semi_furnished');
+    assert.deepEqual(patch.furnishingItems, { fan: 3 });
+  });
+});
+
+describe('the pricing step (M2)', () => {
+  test('rent needs a monthly rent; a typed deposit must be rupees', () => {
+    assert.ok(errorsFor('pricing', { ...PROFILED, price: '' }).price);
+    assert.ok(errorsFor('pricing', { ...PROFILED, deposit: 'two months' }).deposit);
+    assert.equal(canLeave('pricing', { ...PROFILED, deposit: '30,000' }), true);
+  });
+
+  test('sale needs an asking price; a typed booking amount must be rupees', () => {
+    const sale = { ...PROFILED, purpose: 'sale' as const, price: '45,00,000' };
+    assert.equal(canLeave('pricing', sale), true);
+    assert.ok(errorsFor('pricing', { ...sale, price: '' }).price);
+    assert.ok(errorsFor('pricing', { ...sale, bookingAmount: 'lots' }).bookingAmount);
+  });
+
+  test('money goes as whole paise: rent, deposit and maintenance', () => {
+    const patch = draftPatch({ ...PROFILED, deposit: '30,000', maintenanceIncluded: 'no', maintenance: '2,500.50' });
+    assert.equal(patch.monthlyRentPaise, 1_500_000);
+    assert.equal(patch.securityDepositPaise, 3_000_000);
+    assert.equal(patch.maintenancePaise, 250_050);
+  });
+
+  test("a sale's asking price and booking amount go as paise too", () => {
+    const patch = draftPatch({ ...PROFILED, purpose: 'sale', price: '45,00,000', bookingAmount: '1,00,000' });
+    assert.equal(patch.salePricePaise, 450_000_000);
+    assert.equal(patch.monthlyRentPaise, undefined);
+    assert.equal(patch.bookingAmountPaise, 10_000_000);
+  });
+});
+
+describe('resuming across the four steps', () => {
+  test('a home opens at its first unfinished step', () => {
+    assert.equal(resumeStep(LOCATED), 'details');
+    assert.equal(resumeStep({ ...PROFILED, price: '' }), 'pricing');
+    assert.equal(resumeStep(PROFILED), 'done');
+  });
+
+  test('a home for sale opens at its price when only the price is missing', () => {
+    const sale = { ...PROFILED, purpose: 'sale' as const, price: '' };
+    assert.equal(resumeStep(sale), 'pricing');
+    assert.equal(resumeStep({ ...sale, price: '45,00,000' }), 'done');
+  });
+
+  test('a flatmates rental stops after location, going forward and resuming', () => {
+    const flatmates = { ...LOCATED, occupancy: 'flatmates' as const };
+    assert.equal(nextStep('location', flatmates), 'done');
+    assert.equal(resumeStep(flatmates), 'done');
+  });
+
+  test('a kind the app does not ask a profile yet is done once it is located', () => {
+    assert.equal(resumeStep({ ...LOCATED, category: 'commercial', propertyType: 'commercial_office', propertySubtype: 'bare_shell' }), 'done');
   });
 });

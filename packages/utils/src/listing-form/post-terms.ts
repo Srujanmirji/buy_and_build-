@@ -123,7 +123,7 @@ export function unitForCategory(
 export function profileFields(draft: OwnerListingDraft): Partial<ListingFields> {
   const isHome = draft.category === 'residential';
   const built = isBuilt(draft);
-  const hasCar = draft.parking === 'four_wheeler' || draft.parking === 'both';
+  const hasCar = asksCarSpaces(draft);
   // A row with one side, or a blank one, is not a size.
   const sizes = draft.bedroomSizes.slice(0, bedroomRows(draft.bedrooms)).flatMap((row) => {
     const lengthFt = Number(row.length);
@@ -156,6 +156,11 @@ export function hasParking(draft: Pick<OwnerListingDraft, 'parking'>): boolean {
 /** "Car parking" in the price means nothing without a car space. Unanswered still asks. */
 export function hasCarParking(draft: Pick<OwnerListingDraft, 'parking'>): boolean {
   return draft.parking !== 'none' && draft.parking !== 'two_wheeler';
+}
+
+/** Covered and open car spaces are asked only once a car space is chosen. Unanswered does not ask. */
+export function asksCarSpaces(draft: Pick<OwnerListingDraft, 'parking'>): boolean {
+  return draft.parking === 'four_wheeler' || draft.parking === 'both';
 }
 
 /** A sale whose price already includes club membership is not asked its charge again. */

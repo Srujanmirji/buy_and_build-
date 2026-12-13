@@ -1,3 +1,5 @@
+import { todayInIndia } from '@buybuild/utils/listing-form/post-inputs';
+
 /**
  * An EMI estimate for a home on sale. An estimate, never an offer.
  *
@@ -48,13 +50,8 @@ export function estimateEmi(pricePaise: number | null | undefined, propertyType:
   return { emiPaise: Math.round(emi / 100) * 100, loanPaise, loanToValue: ratio };
 }
 
-/**
- * Today's date in India, as YYYY-MM-DD — the same on the server and in the
- * browser, so "Available now" cannot render one way and hydrate another.
- */
-export function todayInIndia(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now);
-}
+// Shared with the app's posting wizard, whose "Available immediately" must mean the same day.
+export { todayInIndia };
 
 /** "Now", "From 5 Nov", or null when the poster did not say. */
 export function availabilityLabel(availableFrom: string | null | undefined, now = new Date()): string | null {

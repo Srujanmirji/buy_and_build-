@@ -23,17 +23,17 @@ export function FurnishingItemsPicker({
         What comes with it <Text style={styles.optional}>(optional)</Text>
       </Text>
       {FURNISHING_ITEMS.map((item) => {
-        const count = items[item.key] ?? 0;
+        const count = items[item.value] ?? 0;
         const name = item.label.toLowerCase();
         return (
-          <View key={item.key} style={[styles.row, count > 0 && styles.rowOn]}>
+          <View key={item.value} style={[styles.row, count > 0 && styles.rowOn]}>
             <Text style={[styles.itemLabel, count > 0 && styles.itemLabelOn]}>{item.label}</Text>
             <View style={styles.stepper}>
               <Step
                 symbol="−"
                 label={`One fewer ${name}`}
                 disabled={disabled || count === 0}
-                onPress={() => onChange(withItemCount(items, item.key, count - 1))}
+                onPress={() => onChange(withItemCount(items, item.value, count - 1))}
               />
               <Text style={styles.count} accessibilityLabel={`${item.label}: ${count}`}>
                 {count}
@@ -42,7 +42,7 @@ export function FurnishingItemsPicker({
                 symbol="+"
                 label={`One more ${name}`}
                 disabled={disabled || count >= FURNISHING_ITEM_MAX}
-                onPress={() => onChange(withItemCount(items, item.key, count + 1))}
+                onPress={() => onChange(withItemCount(items, item.value, count + 1))}
               />
             </View>
           </View>

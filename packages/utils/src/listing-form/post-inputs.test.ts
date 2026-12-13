@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { EMPTY_DRAFT, stepErrors, type OwnerListingDraft } from './post-property.ts';
+import {
+  DEPOSIT_OPTIONS,
+  OWNERSHIP_OPTIONS,
+  allInclusivePatch,
+  areaUnitPatch,
+  brokerageText,
+  dateText,
+  decimal,
+  floorText,
+  isCalendarDate,
+  pricingChoices,
+  taxExcludedPatch,
+  todayInIndia,
+} from './post-inputs.ts';
+import { asksCarSpaces } from './post-terms.ts';
+
+const HOME: OwnerListingDraft = { ...EMPTY_DRAFT, role: 'owner', purpose: 'rent', category: 'residential', propertyType: 'apartment' };
+
+test('text filters keep only what each field takes', () => {
+  assert.equal(decimal('1,050.5 sq ft'), '1,050.5');
+  assert.equal(floorText('g12a'), 'g12');
+  assert.equal(floorText('12345'), '123');
+  assert.equal(brokerageText('1.5%abc99'), '1.599');
+  assert.equal(dateText('2027-01-15 and more'), '2027-01-15');
+  assert.equal(dateText('2027/01/15'), '20270115');
+});
+
+test('picking bigha fills in the usual size only when none is typed and the state has one', () => {
+  const inState = { ...HOME, state: 'Rajasthan' };
+  const filled = areaUnitPatch(inState, 'bigha');
+  assert.equal(filled.areaUnit, 'bigha');
+  assert.equal(typeof filled.bighaSqft, 'string');
+  assert.deepEqual(areaUnitPatch({ ...inState, bighaSqft: '27000' }, 'bigha'), { areaUnit: 'bigha' });
+  assert.deepEqual(areaUnitPatch({ ...HOME, state: '' }, 'bigha'), { areaUnit: 'bigha' });
+  assert.deepEqual(areaUnitPatch(inState, 'sqft'), { areaUnit: 'sqft' });
+});
+
+test('all-inclusive and taxes-extra clear each other, and unticking leaves the other alone', () => {
+  assert.deepEqual(allInclusivePatch({ isTaxExcluded: true }, true), { isAllInclusive: true, isTaxExcluded: false });
+  assert.deepEqual(allInclusivePatch({ isTaxExcluded: true }, false), { isAllInclusive: false, isTaxExcluded: true });
+  assert.deepEqual(taxExcludedPatch({ isAllInclusive: true }, true), { isTaxExcluded: true, isAllInclusive: false });
+});
+
+test('pricing choices: car parking and no-brokerage are offered only where they mean something', () => {
+  // Parking unanswered still offers car parking; a bike space alone does not.
+  assert.ok(pricingChoices(HOME).priceIncludesOptions.some((option) => option.value === 'car_parking'));
+  const owner = pricingChoices({ ...HOME, parking: 'two_wheeler' });
+  assert.equal(owner.asksMaintenanceAmount, true);
+  assert.ok(!owner.priceIncludesOptions.some((option) => option.value === 'car_parking'));
+  assert.ok(!owner.rentOfferOptions.some((option) => option.value === 'zero_brokerage'));
+
+  const agent = pricingChoices({ ...HOME, role: 'agent', parking: 'both', maintenanceIncluded: 'yes' });
+  assert.equal(agent.asksMaintenanceAmount, false);
+  assert.ok(agent.priceIncludesOptions.some((option) => option.value === 'car_parking'));
+  assert.ok(agent.rentOfferOptions.some((option) => option.value === 'zero_brokerage'));
+  assert.equal(pricingChoices({ ...HOME, category: 'plot' }).asksMaintenanceAmount, false);
+});
+
+test('deposit chips and ownership read as the form shows them', () => {
+  assert.deepEqual(DEPOSIT_OPTIONS.map((option) => option.label), ['None', '1 month', '2 months', '6 months']);
+  assert.deepEqual(OWNERSHIP_OPTIONS[2], { value: 'cooperative_society', label: 'Co-operative society' });
+});
+
+test("today in India rolls over at India's midnight, not the device's", () => {
+  assert.equal(todayInIndia(new Date('2026-10-19T18:29:00Z')), '2026-10-19');
+  assert.equal(todayInIndia(new Date('2026-10-19T18:30:00Z')), '2026-10-20');
+});
+
+test('a typed available-from date must be a real day', () => {
+  assert.equal(isCalendarDate('2027-01-15'), true);
+  assert.equal(isCalendarDate('2027-02-30'), false);
+  assert.equal(isCalendarDate('15/01/2027'), false);
+  const details = { ...HOME, bedrooms: '2', area: '1050' };
+  assert.equal(stepErrors('details', { ...details, availableFrom: '2027-13-01' }).availableFrom !== undefined, true);
+  assert.equal(stepErrors('details', { ...details, availableFrom: '' }).availableFrom, undefined);
+  assert.equal(stepErrors('details', { ...details, availableFrom: '2027-01-15' }).availableFrom, undefined);
+});
+
+test('car spaces are asked only once a car space is chosen, unlike car parking in the price', () => {
+  assert.equal(asksCarSpaces(HOME), false);
+  assert.equal(asksCarSpaces({ ...HOME, parking: 'two_wheeler' }), false);
+  assert.equal(asksCarSpaces({ ...HOME, parking: 'four_wheeler' }), true);
+  assert.equal(asksCarSpaces({ ...HOME, parking: 'both' }), true);
+});

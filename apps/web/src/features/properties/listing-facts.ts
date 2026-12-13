@@ -4,6 +4,7 @@ import { LOCATED_IN_OPTIONS, SUBTYPE_OPTIONS } from '@buybuild/utils/listing-for
 import { LAND_TYPES } from '@buybuild/utils/listing-form/listing-strength';
 import { OTHER_ROOM_OPTIONS, OVERLOOKING_OPTIONS, amenityQuestions } from '@buybuild/utils/listing-form/amenities';
 import { HELD_DOC_OPTIONS, KHATA_OPTIONS, visitLabel } from '@buybuild/utils/listing-form/post-review';
+import { OWNERSHIP_LABELS } from '@buybuild/utils/listing-form/post-inputs';
 
 export interface ListingFact {
   label: string;
@@ -29,12 +30,7 @@ const POSSESSION: Record<NonNullable<PublicListing['possessionStatus']>, string>
 };
 
 /** How the title is held; exported so the post form offers the same words. */
-export const OWNERSHIP: Record<NonNullable<PublicListing['ownershipType']>, string> = {
-  freehold: 'Freehold',
-  leasehold: 'Leasehold',
-  cooperative_society: 'Co-operative society',
-  power_of_attorney: 'Power of attorney',
-};
+export const OWNERSHIP: Readonly<Record<NonNullable<PublicListing['ownershipType']>, string>> = OWNERSHIP_LABELS;
 
 const WATER: Record<NonNullable<PublicListing['waterSupply']>, string> = {
   corporation: 'Corporation',
