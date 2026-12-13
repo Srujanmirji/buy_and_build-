@@ -1,4 +1,4 @@
-import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../platform/http/app-error.js';
 import { contactRevealed, enquiryReceived } from '../notifications/lead-messages.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { BlocksService } from '../blocks/blocks.service.js';
@@ -23,12 +23,29 @@ type Notifications = Pick<NotificationsService, 'record'>;
 type Blocks = Pick<BlocksService, 'blockedBy' | 'isBlocked'>;
 
 /**
+ * Who counts as an agent or builder for a listing's "no agents" preference:
+ * referral owns professional applications, so it answers, not reveals.
+ */
+export interface Professionals {
+  isRegisteredProfessional(userId: string): Promise<boolean>;
+}
+
+/**
  * What estate (listings) and trades (providers) answer for reveals. Their
  * services, not their tables: reveals never reads another module's schema.
  */
 export interface SubjectDirectory {
-  /** A published subject's name and owner, or null — never its phone. */
-  findContactSubject(code: string): Promise<{ code: string; name: string; ownerUserId: string } | null>;
+  /**
+   * A published subject's name and owner, or null. Never the account phone; a
+   * listing may add its own second number and its agent preference.
+   */
+  findContactSubject(code: string): Promise<{
+    code: string;
+    name: string;
+    ownerUserId: string;
+    secondaryPhone?: string | null;
+    shareWithAgents?: boolean;
+  } | null>;
   listCodesPostedBy(userId: string): Promise<string[]>;
 }
 export type Subjects = Record<SubjectType, SubjectDirectory>;
@@ -56,6 +73,8 @@ export interface RevealedContact {
   subjectCode: string;
   name: string;
   phone: string;
+  /** A listing's second number, when it has one. */
+  secondaryPhone?: string;
   revealsRemaining: number;
   wasAlreadyRevealed: boolean;
 }
@@ -66,6 +85,7 @@ export class RevealsService {
     private readonly subjects: Subjects,
     private readonly notifications: Notifications | undefined,
     private readonly blocks: Blocks,
+    private readonly professionals: Professionals,
   ) {}
 
   /**
@@ -97,7 +117,11 @@ export class RevealsService {
     if (subject === null) return null;
 
     const phone = await this.repository.findPhone(subject.ownerUserId);
-    return phone === null ? null : { ...subject, phone };
+    if (phone === null) return null;
+    // Only a listing has a second number or an agent preference; never trust another directory to omit them.
+    return subjectType === 'listing'
+      ? { ...subject, phone }
+      : { ...subject, phone, secondaryPhone: null, shareWithAgents: undefined };
   }
 
   async allowance(userId: string, now = new Date()) {
@@ -118,6 +142,8 @@ export class RevealsService {
       subjectCode: row.subjectCode,
       subjectName: row.subjectName,
       phone: row.phone,
+      // The copy stored at reveal time, as with phone.
+      ...(row.secondaryPhone ? { secondaryPhone: row.secondaryPhone } : {}),
       revealedAt: row.revealedAt.toISOString(),
     }));
   }
@@ -336,9 +362,22 @@ export class RevealsService {
         subjectCode,
         name: subject.name,
         phone: already.phone,
-          ...(await this.allowance(input.userId, input.now)),
+        ...(already.secondaryPhone ? { secondaryPhone: already.secondaryPhone } : {}),
+        ...(await this.allowance(input.userId, input.now)),
         wasAlreadyRevealed: true,
       };
+    }
+
+    // After "already revealed", so an earlier reveal is never hidden; before spend, so a refusal costs nothing.
+    if (
+      subjectType === 'listing' &&
+      subject.shareWithAgents === false &&
+      (await this.professionals.isRegisteredProfessional(input.userId))
+    ) {
+      throw new ForbiddenError(
+        'OWNER_PREFERS_NO_AGENTS',
+        'The owner of this property has asked not to be contacted by agents or builders.',
+      );
     }
 
     const now = input.now ?? new Date();
@@ -349,6 +388,7 @@ export class RevealsService {
       subjectCode,
       subjectName: subject.name,
       phone: subject.phone,
+      secondaryPhone: subject.secondaryPhone ?? null,
       monthlyQuota: FREE_MONTHLY_REVEALS,
       now,
       // In the reveal's transaction: told if and only if it was recorded.
@@ -379,6 +419,7 @@ export class RevealsService {
       subjectCode,
       name: subject.name,
       phone: subject.phone,
+      ...(subject.secondaryPhone ? { secondaryPhone: subject.secondaryPhone } : {}),
       revealsRemaining: Math.max(0, FREE_MONTHLY_REVEALS - spent.used),
       wasAlreadyRevealed: false,
     };

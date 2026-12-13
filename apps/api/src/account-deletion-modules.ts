@@ -31,7 +31,7 @@ export function accountDeletionModules(
     unpaidAgentRupees: (userId) => unpaidAgentRupees(database, userId),
     erasers: [
       (tx, account) => eraseRevealsAccount(tx, account.id, account.phone),
-      (tx, account) => eraseEstateAccount(tx, account.id),
+      (tx, account) => eraseEstateAccount(tx, account.id, account.phone),
       (tx, account) => eraseTradesAccount(tx, account.id, account.phone, notifier),
       (tx, account) => eraseCatalogueAccount(tx, account.id),
       (tx, account) => eraseOrdersAccount(tx, account.id),

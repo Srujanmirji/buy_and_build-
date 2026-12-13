@@ -26,7 +26,8 @@ import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { ReferralService } from '../../referral/referral.service.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import { AUDIO_EXTENSION_FOR as VOICE_OVER_TYPES, type StorageService } from '../../../platform/storage/storage.service.js';
-import type { PgRoomOption } from '../estate.schema.js';
+import { indianMobileOrRefuse } from '../../identity/identity.service.js';
+import type { PgRoomOption, VisitAvailability } from '../estate.schema.js';
 import {
   EXPIRY_NOTICE_DAYS,
   LISTING_EXPIRY_DAYS,
@@ -67,6 +68,7 @@ type Repository = Pick<
   | 'listShortlist'
   | 'findSimilarTo'
   | 'deleteOwned'
+  | 'findPosterPhone'
 >;
 
 type Row = Awaited<ReturnType<EstateRepository['create']>>;
@@ -281,6 +283,11 @@ export function toPublicListing(row: PublicRow): PublicListing {
     noticeMonths: row.noticeMonths,
     possessionStatus: row.possessionStatus as PublicListing['possessionStatus'],
     reraNumber: row.reraNumber,
+    shareWithAgents: row.shareWithAgents,
+    // Absent, not null, as with locatedIn: an object $ref is not nullable in the contract.
+    visitAvailability: row.visitAvailability ?? undefined,
+    legalDocs: row.legalDocs ?? undefined,
+    reraApproved: row.reraApproved,
     // Absent, not null: the generated contract does not let an enum be null (as with locatedIn).
     pgFor: (row.pgFor ?? undefined) as PublicListing['pgFor'],
     pgSuitableFor: row.pgSuitableFor as NonNullable<PublicListing['pgSuitableFor']>,
@@ -339,6 +346,8 @@ interface ListingShape {
   noBrokerResponses?: boolean | null;
   possessionStatus?: string | null;
   reraNumber?: string | null;
+  isExclusive?: boolean | null;
+  shareWithAgents?: boolean;
 }
 
 const said = (list: readonly string[] | null | undefined) => (list?.length ?? 0) > 0;
@@ -370,6 +379,24 @@ function normaliseRera(value: string | null | undefined): string | null | undefi
     throw new BadRequestError('RERA_TOO_LONG', `A RERA number is at most ${RERA_MAX} characters`);
   }
   return trimmed === '' ? null : trimmed;
+}
+
+/** V5: a window needs both ends, in order; all day needs none. */
+function assertVisitAvailability(value: VisitAvailability | null | undefined): void {
+  if (value == null) return;
+  if (value.allDay) {
+    if (value.from !== undefined || value.to !== undefined) {
+      throw new BadRequestError('INVALID_VISIT_TIMES', 'Available all day needs no start or end time');
+    }
+    return;
+  }
+  if (!value.from || !value.to) {
+    throw new BadRequestError('INVALID_VISIT_TIMES', 'Give a start and an end time, or choose all day');
+  }
+  // HH:MM compares correctly as text.
+  if (value.from >= value.to) {
+    throw new BadRequestError('INVALID_VISIT_TIMES', 'The start time must be before the end time');
+  }
 }
 
 /**
@@ -411,6 +438,13 @@ function assertCoherent(listing: ListingShape, priced = true): void {
   }
   if (listing.noBrokerResponses && listing.relationship !== undefined && listing.relationship !== 'owner') {
     throw new BadRequestError('NO_BROKERS_FOR_OWNERS_ONLY', 'Only an owner can turn brokers away');
+  }
+  // False counts as given: an agent cannot answer the owner's question either way.
+  if (listing.isExclusive != null && listing.relationship !== undefined && listing.relationship !== 'owner') {
+    throw new BadRequestError('EXCLUSIVE_FOR_OWNERS_ONLY', 'Only an owner can say they post this only on BuyNBuild');
+  }
+  if (listing.shareWithAgents === false && listing.relationship !== undefined && listing.relationship !== 'owner') {
+    throw new BadRequestError('AGENT_CHOICE_FOR_OWNERS_ONLY', 'Only an owner can ask not to be contacted by agents');
   }
   const rentTerms =
     listing.rentMode != null ||
@@ -457,11 +491,16 @@ function assertCoherent(listing: ListingShape, priced = true): void {
 const COMMERCIAL_TYPES = new Set(['commercial_office', 'commercial_shop', 'warehouse', 'industrial', 'hospitality', 'other_commercial']);
 const LAND_TYPES = new Set(['plot', 'agricultural']);
 const COMMERCIAL_ONLY = ['zoneType', 'locationHub', 'buildingType', 'pantry', 'seatsMin', 'seatsMax', 'cabins', 'meetingRooms', 'passengerLifts', 'serviceLifts', 'staircases', 'privateWashrooms', 'sharedWashrooms', 'entranceWidthFt', 'ceilingHeightFt', 'locatedNear', 'idealFor', 'currentBusiness', 'hasFireNoc', 'hasOccupancyCertificate', 'willModifyInteriors'] as const;
-const PLOT_ONLY = ['plotLengthFt', 'plotBreadthFt', 'floorsAllowed', 'constructionTypes', 'electricityConnection', 'sewage'] as const;
+const PLOT_ONLY = ['plotLengthFt', 'plotBreadthFt', 'floorsAllowed', 'constructionTypes', 'electricityConnection', 'sewage', 'reraApproved'] as const;
 const PG_ONLY = ['pgTotalBeds', 'weekendMeals', 'foodCharges', 'foodChargePaise', 'pgRentIncludes', 'moveInChargePaise', 'electricityChargePaise', 'pgNoticeDays', 'pgLockInDays', 'commonAreas', 'pgServices', 'pgManagedBy', 'isManagerOnSite'] as const;
 const FLATMATES_ONLY = ['flatmateRoomType', 'flatmateRoomFeatures'] as const;
 const SALE_ONLY = ['isPreLeased', 'currentLeaseRentPaise', 'leaseYearsRemaining', 'expectedRoiBp'] as const;
 const RENT_ONLY = ['leaseDurationYears', 'rentEscalationBp', 'isDgUpsIncluded', 'allowedInHouse'] as const;
+/** Who shows it and a second number: not asked of a PG, flatmates or plot/land (V6, V7). */
+const SHOWING = ['shownBy', 'secondaryPhone'] as const;
+const SALE_DOCS = ['legalDocs'] as const;
+const noShowing = (type: string, occupancy?: string | null) =>
+  LAND_TYPES.has(type) || type === 'pg' || occupancy === 'flatmates';
 
 /** A value the poster actually gave: not left out, not null, not an empty list. */
 function given(value: unknown): boolean {
@@ -496,6 +535,15 @@ function assertKindDetails(
   if (any(RENT_ONLY) && kind.purpose !== 'rent') {
     throw new BadRequestError('RENT_TERMS_FOR_RENT_ONLY', 'Lease terms and house rules are only asked of a rental');
   }
+  if (any(SHOWING) && noShowing(type, kind.occupancy)) {
+    throw new BadRequestError(
+      'SHOWING_DETAILS_NOT_ASKED',
+      'Who shows the property and a second number are not asked of a PG, a flatmate listing or a plot',
+    );
+  }
+  if (any(SALE_DOCS) && kind.purpose !== 'sale') {
+    throw new BadRequestError('LEGAL_DOCS_FOR_SALE_ONLY', 'Documents held are only asked of a property for sale');
+  }
   const roi = fields.expectedRoiBp;
   if (typeof roi === 'number' && (roi < 0 || roi > 2000)) {
     throw new BadRequestError('ROI_OUT_OF_RANGE', 'Expected return is between 0 and 20% a year');
@@ -510,6 +558,7 @@ function staleKindDetails(kind: { propertyType?: string | null; occupancy?: stri
     ...(LAND_TYPES.has(type) ? [] : PLOT_ONLY),
     ...(type === 'pg' ? [] : PG_ONLY),
     ...(kind.occupancy === 'flatmates' ? [] : FLATMATES_ONLY),
+    ...(noShowing(type, kind.occupancy) ? SHOWING : []),
   ];
 }
 
@@ -550,6 +599,8 @@ function mergedShape(current: OwnedListing, patch: UpdateListingRequest): Listin
     possessionStatus: patch.possessionStatus ?? current.possessionStatus,
     // Null clears it, so only an absent field keeps what is stored.
     reraNumber: patch.reraNumber === undefined ? current.reraNumber : patch.reraNumber,
+    isExclusive: patch.isExclusive ?? current.isExclusive,
+    shareWithAgents: patch.shareWithAgents ?? current.shareWithAgents,
   };
 }
 
@@ -634,15 +685,28 @@ export class EstateService {
     return this.referrals.awardForApprovedListing(listingId, referralCode, postedByUserId);
   }
 
+  /** V7: stored as account phones are; never the poster's own number. Undefined stays "not sent", null clears. */
+  private async secondaryPhoneOrRefuse(raw: string | null | undefined, userId: string): Promise<string | null | undefined> {
+    if (raw == null) return raw;
+    const phone = indianMobileOrRefuse(raw);
+    if (phone === (await this.repository.findPosterPhone(userId))) {
+      throw new BadRequestError('SECONDARY_PHONE_IS_YOURS', 'Give a different number from the one you sign in with');
+    }
+    return phone;
+  }
+
   async submit(input: SubmitListingRequest, userId: string): Promise<Listing> {
     assertNoContactDetails(input);
     const bedRent = pgRent(input);
     const reraNumber = normaliseRera(input.reraNumber);
     const videoUrl = input.videoUrl === undefined ? undefined : youTubeUrlOrThrow(input.videoUrl);
+    assertVisitAvailability(input.visitAvailability);
+    const secondaryPhone = await this.secondaryPhoneOrRefuse(input.secondaryPhone, userId);
     const listing = {
       ...input,
       reraNumber,
       videoUrl,
+      secondaryPhone,
       ...(bedRent === undefined ? {} : { monthlyRentPaise: bedRent }),
     };
     assertCoherent(listing);
@@ -739,7 +803,7 @@ export class EstateService {
   async findOwn(listingId: string, userId: string): Promise<OwnListing> {
     const row = await this.repository.findOwnedFull(listingId, userId);
     if (!row) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
-    const { unitNoPrivate, exactAddressPrivate, noBrokerResponses } = row;
+    const { unitNoPrivate, exactAddressPrivate, noBrokerResponses, isExclusive, shownBy, secondaryPhone } = row;
     return {
       listing: toPublicListing(row),
       status: row.status,
@@ -747,6 +811,9 @@ export class EstateService {
       unitNoPrivate: unitNoPrivate ?? undefined,
       exactAddressPrivate: exactAddressPrivate ?? undefined,
       noBrokerResponses: noBrokerResponses ?? undefined,
+      isExclusive: isExclusive ?? undefined,
+      shownBy: (shownBy ?? undefined) as OwnListing['shownBy'],
+      secondaryPhone: secondaryPhone ?? undefined,
     };
   }
 
@@ -799,6 +866,10 @@ export class EstateService {
     }, current.status !== 'draft');
     if (bedRent !== undefined) patch = { ...patch, monthlyRentPaise: bedRent };
     if (patch.reraNumber !== undefined) patch = { ...patch, reraNumber: normaliseRera(patch.reraNumber) };
+    assertVisitAvailability(patch.visitAvailability);
+    if (patch.secondaryPhone !== undefined) {
+      patch = { ...patch, secondaryPhone: await this.secondaryPhoneOrRefuse(patch.secondaryPhone, userId) };
+    }
 
     const shape = mergedShape(current, patch);
     assertCoherent(shape, current.status !== 'draft');
@@ -949,7 +1020,11 @@ export class EstateService {
     }));
   }
 
-  /** For contact reveals: a published listing's title and owner. Never the phone. */
+  /**
+   * For contact reveals: a published listing's title and owner. Never the
+   * poster's account phone; the listing's own second number and agent
+   * preference for the reveal rules.
+   */
   async findContactSubject(listingCode: string) {
     return this.repository.findContactSubject(listingCode);
   }
@@ -1002,6 +1077,10 @@ export class EstateService {
             : null,
         // Scrubbing keeps platform codes, so quoting PROP-2026-000001 is not flagged.
         hasContactDetails: scrubContactDetails(text) !== text,
+        // Private to the poster; an admin sees them to review.
+        isExclusive: row.isExclusive ?? undefined,
+        shownBy: (row.shownBy ?? undefined) as ModerationQueueItem['shownBy'],
+        secondaryPhone: row.secondaryPhone ?? undefined,
       };
     });
   }

@@ -379,6 +379,7 @@ const revealsService: RevealsService = new RevealsService(
   { listing: estateService, provider: tradesService, project: projectsService },
   notificationsService,
   blocksService,
+  builderApplications,
 );
 
 const projectsRouter = createProjectsRouter(projectsService, identityService, publicReadCache);

@@ -106,6 +106,21 @@ export class AgentApplicationsRepository {
   }
 
   /**
+   * Whether this account is registered as an agent or builder: it has a
+   * professional application in any status, draft and rejected included (user
+   * decision 2026-12-13), not only an approved one. Builders apply as
+   * builder_ or developer_representative, so one table answers both.
+   */
+  async isRegisteredProfessional(userId: string): Promise<boolean> {
+    const [row] = await this.database
+      .select({ id: agentApplications.id })
+      .from(agentApplications)
+      .where(eq(agentApplications.userId, userId))
+      .limit(1);
+    return row !== undefined;
+  }
+
+  /**
    * Opens the account's application, or changes its agent type. The status is
    * left alone, so this never pulls a submitted application back to draft.
    */

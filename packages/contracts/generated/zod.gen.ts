@@ -1129,6 +1129,46 @@ export const zStartVoiceOverUploadRequest = z.object({
     })
 });
 
+/**
+ * When buyers may visit. With allDay false, from and to are both required and from is before to; with allDay true, neither is sent.
+ */
+export const zListingVisitAvailability = z.object({
+    days: z.enum([
+        'everyday',
+        'weekdays',
+        'weekends'
+    ]),
+    allDay: z.boolean(),
+    from: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).register(z.globalRegistry, {
+        description: 'HH:MM'
+    }).optional(),
+    to: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).register(z.globalRegistry, {
+        description: 'HH:MM'
+    }).optional()
+}).register(z.globalRegistry, {
+    description: 'When buyers may visit. With allDay false, from and to are both required and from is before to; with allDay true, neither is sent.'
+});
+
+/**
+ * Documents the owner says they hold. Self-declared; sale listings only.
+ */
+export const zListingLegalDocs = z.object({
+    khata: z.enum([
+        'a_khata',
+        'b_khata',
+        'e_khata',
+        'none'
+    ]).optional(),
+    allotmentLetter: z.boolean().optional(),
+    saleDeed: z.boolean().optional(),
+    propertyTaxPaid: z.boolean().optional(),
+    occupancyCertificate: z.boolean().optional(),
+    encumbranceCertificate: z.boolean().optional(),
+    conversionCertificate: z.boolean().optional()
+}).register(z.globalRegistry, {
+    description: 'Documents the owner says they hold. Self-declared; sale listings only.'
+});
+
 export const zPgRoomOption = z.object({
     sharing: z.int().gte(1).lte(4).register(z.globalRegistry, {
         description: 'Beds in the room; 4 means four or more.'
@@ -1720,6 +1760,30 @@ export const zSubmitListingRequest = z.object({
     possessionStatus: z.enum(['ready', 'under_construction']).optional(),
     reraNumber: z.string().max(60).register(z.globalRegistry, {
         description: 'The project\'s RERA registration number. Required for an under-construction sale; refused on a rental. Stored trimmed and upper-cased.'
+    }).optional(),
+    isExclusive: z.boolean().register(z.globalRegistry, {
+        description: 'Owners only, even when false. Private.'
+    }).optional(),
+    shareWithAgents: z.boolean().register(z.globalRegistry, {
+        description: 'Owners only; default true. False stops accounts registered as agents or builders from revealing the contact.'
+    }).optional(),
+    visitAvailability: zListingVisitAvailability.optional(),
+    shownBy: z.enum([
+        'owner',
+        'neighbour',
+        'friend_relative',
+        'security',
+        'tenant',
+        'other'
+    ]).register(z.globalRegistry, {
+        description: 'Private. Not on a PG, flatmates or plot/land.'
+    }).optional(),
+    secondaryPhone: z.string().max(20).register(z.globalRegistry, {
+        description: 'Private. An Indian mobile, not the poster\'s own; buyers get it with the main number when they reveal. Not on a PG, flatmates or plot/land.'
+    }).optional(),
+    legalDocs: zListingLegalDocs.optional(),
+    reraApproved: z.boolean().register(z.globalRegistry, {
+        description: 'Plot or land only.'
     }).optional()
 });
 
@@ -2271,7 +2335,29 @@ export const zUpdateListingRequest = z.object({
     lockInMonths: z.int().gte(0).lte(120).optional(),
     noticeMonths: z.int().gte(0).lte(12).optional(),
     possessionStatus: z.enum(['ready', 'under_construction']).optional(),
-    reraNumber: z.string().max(60).nullish()
+    reraNumber: z.string().max(60).nullish(),
+    isExclusive: z.boolean().register(z.globalRegistry, {
+        description: 'Owners only, even when false. Private.'
+    }).optional(),
+    shareWithAgents: z.boolean().register(z.globalRegistry, {
+        description: 'Owners only may set it false.'
+    }).optional(),
+    visitAvailability: zListingVisitAvailability.nullish(),
+    shownBy: z.enum([
+        'owner',
+        'neighbour',
+        'friend_relative',
+        'security',
+        'tenant',
+        'other'
+    ]).register(z.globalRegistry, {
+        description: 'Private; null clears it. Not on a PG, flatmates or plot/land.'
+    }).nullish(),
+    secondaryPhone: z.string().max(20).nullish(),
+    legalDocs: zListingLegalDocs.nullish(),
+    reraApproved: z.boolean().register(z.globalRegistry, {
+        description: 'Plot or land only.'
+    }).optional()
 }).register(z.globalRegistry, {
     description: 'Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.'
 });
@@ -2345,7 +2431,23 @@ export const zModerationQueueItem = zListing.and(z.object({
     voiceOver: zListingVoiceOver.nullable(),
     hasContactDetails: z.boolean().register(z.globalRegistry, {
         description: 'The title or description looks like it carries a phone number, email, link or "WhatsApp me", which would let buyers skip contact gating. A hint for the moderator: a price or date written as one long run of digits also trips it; platform codes do not.'
-    })
+    }),
+    isExclusive: z.boolean().register(z.globalRegistry, {
+        description: 'Admin only; private to the poster.'
+    }).optional(),
+    shownBy: z.enum([
+        'owner',
+        'neighbour',
+        'friend_relative',
+        'security',
+        'tenant',
+        'other'
+    ]).register(z.globalRegistry, {
+        description: 'Private. Not on a PG, flatmates or plot/land.'
+    }).optional(),
+    secondaryPhone: z.string().register(z.globalRegistry, {
+        description: 'Admin only; private to the poster.'
+    }).optional()
 }));
 
 /**
@@ -2724,6 +2826,12 @@ export const zPublicListing = z.object({
     noticeMonths: z.int().nullish(),
     possessionStatus: z.enum(['ready', 'under_construction']).nullish(),
     reraNumber: z.string().nullish(),
+    shareWithAgents: z.boolean().register(z.globalRegistry, {
+        description: 'False when the owner prefers not to be contacted by agents.'
+    }).optional(),
+    visitAvailability: zListingVisitAvailability.optional(),
+    legalDocs: zListingLegalDocs.optional(),
+    reraApproved: z.boolean().nullish(),
     listedBy: z.enum([
         'owner',
         'agent',
@@ -2771,7 +2879,19 @@ export const zOwnedListing = z.object({
     }),
     unitNoPrivate: z.string().optional(),
     exactAddressPrivate: z.string().optional(),
-    noBrokerResponses: z.boolean().optional()
+    noBrokerResponses: z.boolean().optional(),
+    isExclusive: z.boolean().optional(),
+    shownBy: z.enum([
+        'owner',
+        'neighbour',
+        'friend_relative',
+        'security',
+        'tenant',
+        'other'
+    ]).register(z.globalRegistry, {
+        description: 'Private. Not on a PG, flatmates or plot/land.'
+    }).optional(),
+    secondaryPhone: z.string().optional()
 }).register(z.globalRegistry, {
     description: 'The poster\'s own listing: everything the public sees, plus its status, how it was posted and the private fields. Never served to anyone else.'
 });
@@ -3378,6 +3498,9 @@ export const zRevealedContact = z.object({
     subjectCode: z.string(),
     name: z.string(),
     phone: z.string(),
+    secondaryPhone: z.string().register(z.globalRegistry, {
+        description: 'The listing\'s second number, when it has one. Listings only.'
+    }).optional(),
     revealsRemaining: z.int(),
     wasAlreadyRevealed: z.boolean()
 });
@@ -3392,6 +3515,9 @@ export const zContactRevealEntry = z.object({
     subjectCode: z.string(),
     subjectName: z.string(),
     phone: z.string(),
+    secondaryPhone: z.string().register(z.globalRegistry, {
+        description: 'The listing\'s second number as disclosed, when it had one. Listings only.'
+    }).optional(),
     revealedAt: z.iso.datetime()
 });
 

@@ -42,6 +42,8 @@ export const contactReveals = revealsSchema.table(
      */
     subjectName: text('subject_name').notNull().default(''),
     phone: text('phone').notNull(),
+    /** The listing's second number as disclosed at the time; null when it had none. Never on projects or providers. */
+    secondaryPhone: text('secondary_phone'),
     revealedAt: timestamp('revealed_at', { withTimezone: true }).notNull().defaultNow(),
     /**
      * Whether the owner may see who asked: this person's name and number.

@@ -22,9 +22,14 @@ import {
  * shortcut: a draft's photos stay in storage unreferenced (this runs inside the
  * identity transaction, which cannot remove files); sweep unreferenced keys if that matters.
  *
+ * The listings' second numbers are cleared too, in any status, and so is the
+ * erased person's number wherever another poster named it as their second
+ * number. `phone` is the account's real number, read before identity
+ * anonymises it.
+ *
  * Safe to run twice: every statement is a delete or an update to the same end.
  */
-export async function eraseEstateAccount(tx: Executor, userId: string): Promise<void> {
+export async function eraseEstateAccount(tx: Executor, userId: string, phone: string): Promise<void> {
   const now = new Date();
 
   await tx.delete(shortlistedListings).where(eq(shortlistedListings.userId, userId));
@@ -36,6 +41,8 @@ export async function eraseEstateAccount(tx: Executor, userId: string): Promise<
   await tx.delete(pageReports).where(eq(pageReports.reporterUserId, userId));
 
   await tx.delete(listings).where(and(eq(listings.postedByUserId, userId), eq(listings.status, 'draft')));
+  await tx.update(listings).set({ secondaryPhone: null }).where(eq(listings.postedByUserId, userId));
+  await tx.update(listings).set({ secondaryPhone: null }).where(eq(listings.secondaryPhone, phone));
 
   await tx
     .update(listings)

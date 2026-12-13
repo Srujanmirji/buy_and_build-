@@ -179,7 +179,7 @@ test('deleting an account removes its drafts, private details and all', async ()
   const draft = await estate.startDraft({ purpose: 'sale', propertyType: 'apartment', relationship: 'owner' } as never, owner);
   await estate.update(draft.id, owner, { unitNoPrivate: 'B-404' } as never);
 
-  await db.transaction((tx) => eraseEstateAccount(tx as never, owner));
+  await db.transaction((tx) => eraseEstateAccount(tx as never, owner, '+919800000000'));
 
   const { rows } = await pg.query(`select 1 from estate.listings where id = $1`, [draft.id]);
   assert.equal(rows.length, 0);
