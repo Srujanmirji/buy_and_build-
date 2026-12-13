@@ -1,9 +1,8 @@
 import { branchAsks } from '@buybuild/utils/listing-form/post-branches';
+import { percentText as percent } from '@buybuild/utils/listing-form/post-inputs';
 import { ChoiceGroup, TextField } from './PostFields';
 import type { StepProps } from './BasicsStep';
 import { YES_NO, digits, moneyText } from './post-inputs';
-
-const percent = (text: string) => text.replace(/[^\d.]/g, '').slice(0, 6);
 
 /**
  * A sale of commercial space or land that already has a tenant, or the

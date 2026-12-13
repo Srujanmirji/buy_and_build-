@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MAX_TAGS, MAX_TAG_LENGTH, cleanTags } from '@buybuild/utils/listing-form/post-branches';
+import { MAX_TAG_LENGTH, cleanTags, tagView, withTypedTag } from '@buybuild/utils/listing-form/post-branches';
 import { CheckGroup, TextField } from './PostFields';
 import './post-tags.css';
 
@@ -20,16 +20,11 @@ interface TagPickerProps {
 export function TagPicker({ name, legend, addLabel, suggestions, values, onChange }: TagPickerProps) {
   const [typed, setTyped] = useState('');
   const inputId = `post-${name}-own`;
-  const suggestionFor = (tag: string) => suggestions.find((option) => option.toLowerCase() === tag.trim().toLowerCase());
   // "office" restored from a server draft or the agent portal ticks "Office".
-  const shown = values.map((tag) => suggestionFor(tag) ?? tag);
-  const custom = shown.filter((tag) => !suggestions.includes(tag));
-  const isFull = values.length >= MAX_TAGS;
-  const limit = isFull ? `Up to ${MAX_TAGS}. Remove one to add another.` : undefined;
+  const { shown, custom, isFull, limit } = tagView(values, suggestions);
   const add = () => {
     if (isFull || typed.trim() === '') return;
-    // Typing a suggestion ticks it, in its own spelling.
-    onChange(cleanTags([...shown, suggestionFor(typed) ?? typed]));
+    onChange(withTypedTag(values, suggestions, typed));
     setTyped('');
   };
   const remove = (tag: string) => {

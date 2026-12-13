@@ -1,6 +1,6 @@
 import { formatPropertyPrice, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { SHARING_OPTIONS, type PgRoomDraft } from '@buybuild/utils/listing-form/post-property';
-import { ROOM_BEDS_MAX, ROOM_FACILITY_OPTIONS, roomBeds } from '@buybuild/utils/listing-form/post-living';
+import { ROOM_FACILITY_OPTIONS, roomBedsProblem } from '@buybuild/utils/listing-form/post-living';
 import { CheckGroup, TextField } from './PostFields';
 import { digits, moneyText } from './post-inputs';
 
@@ -14,7 +14,7 @@ interface PgRoomCardProps {
 /** One kind of room in a PG: its sharing, rent per bed, beds and what is in it. */
 export function PgRoomCard({ room, index, onChange, onRemove }: PgRoomCardProps) {
   const rent = parseRupeesToPaise(room.rent);
-  const bedsWrong = room.totalBeds.trim() !== '' && roomBeds(room) === undefined;
+  const bedsProblem = roomBedsProblem(room);
   return (
     <li>
       <div className="property-post-room-fields">
@@ -47,7 +47,7 @@ export function PgRoomCard({ room, index, onChange, onRemove }: PgRoomCardProps)
           inputMode="numeric"
           value={room.totalBeds}
           onChange={(text) => onChange({ totalBeds: digits(text, 3) })}
-          error={bedsWrong ? `Enter 1 to ${ROOM_BEDS_MAX}, or leave it empty.` : undefined}
+          error={bedsProblem}
           optional
         />
         <TextField

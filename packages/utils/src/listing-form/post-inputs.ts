@@ -28,6 +28,9 @@ export const dateText = (text: string) => text.replace(/[^\d-]/g, '').slice(0, 1
 /** A brokerage percent as typed; post-terms' `brokerageBp` checks it. */
 export const brokerageText = (text: string) => text.replace(/[^\d.]/g, '').slice(0, 5);
 
+/** A yearly percent as typed (expected return, rent increase): digits and a point. */
+export const percentText = (text: string) => text.replace(/[^\d.]/g, '').slice(0, 6);
+
 export const YES_NO = [
   { value: 'yes', label: 'Yes' },
   { value: 'no', label: 'No' },

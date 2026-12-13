@@ -5,20 +5,22 @@ import { fromOwnedListing } from '@buybuild/utils/listing-form/post-draft';
 import { EMPTY_DRAFT, toFields, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { toListingRequest } from '@buybuild/utils/listing-form/listing-request';
 import { purposePatch } from '@buybuild/utils/listing-form/post-basics';
+import { areaUnitPatch } from '@buybuild/utils/listing-form/post-inputs';
+import { MAX_TAGS, withTickedTags } from '@buybuild/utils/listing-form/post-branches';
+import { CATEGORIES, MAX_PG_ROOMS, SUBTYPE_OPTIONS, addPgRoom } from '@buybuild/utils/listing-form/post-property';
 import {
+  DRAFT_STEPS,
+  LAST_STEP,
   canLeave,
   draftPatch,
   errorsFor,
-  lastStep,
   nextStep,
   previousStep,
-  reachesProfile,
   pickDraft,
   pincodePatch,
   resumeStep,
   saveDraft,
   savePlan,
-  wizardSteps,
   type DraftApi,
 } from './draftFlow.ts';
 
@@ -91,19 +93,13 @@ describe('step errors gate Next', () => {
   });
 
   test('a home goes basics, location, details, pricing, then done', () => {
-    assert.equal(nextStep('basics', BASICS), 'location');
-    assert.equal(nextStep('location', BASICS), 'details');
-    assert.equal(nextStep('details', BASICS), 'pricing');
-    assert.equal(nextStep('pricing', BASICS), 'done');
-    assert.equal(previousStep('pricing', BASICS), 'details');
-    assert.equal(previousStep('basics', BASICS), null);
-    assert.equal(lastStep(BASICS), 'pricing');
-  });
-
-  test('a kind whose questions come in M3 stops after the location', () => {
-    const office: OwnerListingDraft = { ...BASICS, category: 'commercial', propertyType: 'commercial_office' };
-    assert.equal(nextStep('location', office), 'done');
-    assert.equal(lastStep(office), 'location');
+    assert.equal(nextStep('basics'), 'location');
+    assert.equal(nextStep('location'), 'details');
+    assert.equal(nextStep('details'), 'pricing');
+    assert.equal(nextStep('pricing'), 'done');
+    assert.equal(previousStep('pricing'), 'details');
+    assert.equal(previousStep('basics'), null);
+    assert.equal(LAST_STEP, 'pricing');
   });
 });
 
@@ -192,19 +188,6 @@ describe('resuming', () => {
 
 /** A home with every required answer, for rent. */
 const PROFILED: OwnerListingDraft = { ...LOCATED, bedrooms: '2', area: '1,050', price: '15,000' };
-
-describe('which drafts the app asks a profile and price (M2)', () => {
-  test('homes for rent or sale, whole or on sharing basis, go on; the rest wait for M3', () => {
-    assert.equal(reachesProfile(BASICS), true);
-    assert.equal(reachesProfile({ ...BASICS, occupancy: 'sharing' }), true);
-    assert.equal(reachesProfile({ ...BASICS, purpose: 'sale', propertyType: 'villa' }), true);
-    assert.equal(reachesProfile({ ...BASICS, occupancy: 'flatmates' }), false);
-    assert.equal(reachesProfile({ ...BASICS, category: 'commercial', propertyType: 'commercial_shop' }), false);
-    assert.equal(reachesProfile({ ...BASICS, category: 'plot', propertyType: 'plot' }), false);
-    assert.equal(reachesProfile({ ...BASICS, category: 'pg', propertyType: 'pg' }), false);
-    assert.deepEqual(wizardSteps({ ...BASICS, occupancy: 'flatmates' }), ['basics', 'location']);
-  });
-});
 
 describe('the details step (M2)', () => {
   test('a home needs its bedrooms and built-up area', () => {
@@ -298,14 +281,159 @@ describe('resuming across the four steps', () => {
     assert.equal(resumeStep(sale), 'pricing');
     assert.equal(resumeStep({ ...sale, price: '45,00,000' }), 'done');
   });
+});
 
-  test('a flatmates rental stops after location, going forward and resuming', () => {
-    const flatmates = { ...LOCATED, occupancy: 'flatmates' as const };
-    assert.equal(nextStep('location', flatmates), 'done');
-    assert.equal(resumeStep(flatmates), 'done');
+const RENT = { ...LOCATED };
+const OFFICE: OwnerListingDraft = { ...RENT, category: 'commercial', propertyType: 'commercial_office', propertySubtype: 'ready_to_move', area: '2,000', price: '1,20,000' };
+const SHOP: OwnerListingDraft = { ...RENT, purpose: 'sale', category: 'commercial', propertyType: 'commercial_shop', propertySubtype: 'shop', area: '400', price: '85,00,000' };
+const PLOT_BASE: OwnerListingDraft = { ...RENT, purpose: 'sale', category: 'plot', propertyType: 'plot', state: 'Rajasthan', price: '30,00,000' };
+/** Two bigha in Rajasthan, where a bigha is usually 27,225 sq ft. */
+const PLOT: OwnerListingDraft = { ...PLOT_BASE, ...areaUnitPatch(PLOT_BASE, 'bigha'), area: '2' };
+const PG_BASE: OwnerListingDraft = { ...RENT, category: 'pg', propertyType: 'pg' };
+const [ROOM_A, ROOM_B] = addPgRoom(addPgRoom([]));
+const PG: OwnerListingDraft = {
+  ...PG_BASE,
+  pgFor: 'women',
+  pgRooms: [
+    { ...ROOM_A!, rent: '9,000', totalBeds: '10' },
+    { ...ROOM_B!, rent: '12,500.50', hasAc: true },
+  ],
+};
+const FLATMATES: OwnerListingDraft = { ...PROFILED, occupancy: 'flatmates', flatmateRoomType: 'private_room', flatmateRoomFeatures: ['attached_bathroom'] };
+
+describe('every kind reaches its profile and price (M3)', () => {
+  test('every property kind of every category, flatmates too, goes on from the location to details', () => {
+    assert.deepEqual(DRAFT_STEPS, ['basics', 'location', 'details', 'pricing']);
+    assert.equal(nextStep('location'), 'details');
+    for (const category of CATEGORIES) {
+      for (const type of category.types) {
+        const propertySubtype = SUBTYPE_OPTIONS[type.value]?.options[0]?.value ?? '';
+        const draft = { ...LOCATED, category: category.id, propertyType: type.value, propertySubtype };
+        assert.equal(resumeStep(draft), 'details', type.value);
+      }
+    }
+    assert.equal(resumeStep({ ...LOCATED, occupancy: 'flatmates' }), 'details');
   });
 
-  test('a kind the app does not ask a profile yet is done once it is located', () => {
-    assert.equal(resumeStep({ ...LOCATED, category: 'commercial', propertyType: 'commercial_office', propertySubtype: 'bare_shell' }), 'done');
+  test('an office for rent needs its area and rent; the lease terms are checked', () => {
+    assert.ok(errorsFor('details', { ...OFFICE, area: '' }).area);
+    assert.equal(canLeave('details', OFFICE), true);
+    assert.ok(errorsFor('pricing', { ...OFFICE, price: '' }).price);
+    assert.ok(errorsFor('details', { ...OFFICE, seatsMin: '50', seatsMax: '10' }).seatsMax);
+    assert.equal(canLeave('pricing', OFFICE), true);
+  });
+
+  test("an office's patch: seats, rent as paise, lease length and increase", () => {
+    const patch = draftPatch({
+      ...OFFICE,
+      seatsMin: '20',
+      seatsMax: '40',
+      leaseDuration: '5',
+      rentEscalation: '7.5',
+      isDepositNegotiable: true,
+      isDgUpsIncluded: 'yes',
+      idealFor: ['Startup'],
+    });
+    assert.equal(patch.builtUpAreaSqft, 2000);
+    assert.equal(patch.monthlyRentPaise, 12_000_000);
+    assert.equal(patch.seatsMin, 20);
+    assert.equal(patch.seatsMax, 40);
+    assert.equal(patch.leaseDurationYears, 5);
+    assert.equal(patch.rentEscalationBp, 750);
+    assert.equal(patch.isDepositNegotiable, true);
+    assert.equal(patch.isDgUpsIncluded, true);
+    assert.equal(patch.idealFor?.[0], 'Startup');
+  });
+
+  test("an office's ideal-for tags stop at the limit: a tick past it is dropped", () => {
+    const full = Array.from({ length: MAX_TAGS }, (_, i) => `Tag ${i}`);
+    const idealFor = withTickedTags(full, ['Startup'], ['Startup']);
+    assert.deepEqual(idealFor, full);
+    assert.equal(draftPatch({ ...OFFICE, idealFor }).idealFor?.length, MAX_TAGS);
+  });
+
+  test('a shop for sale: pre-leased rent goes as paise, a bad return is refused', () => {
+    assert.equal(canLeave('details', SHOP), true);
+    assert.equal(canLeave('pricing', SHOP), true);
+    assert.ok(errorsFor('pricing', { ...SHOP, isPreLeased: 'no', expectedRoi: '45' }).expectedRoi);
+    const patch = draftPatch({ ...SHOP, isPreLeased: 'yes', currentLeaseRent: '60,000', leaseYearsRemaining: '3', entranceWidthFt: '12' });
+    assert.equal(patch.salePricePaise, 850_000_000);
+    assert.equal(patch.currentLeaseRentPaise, 6_000_000);
+    assert.equal(patch.entranceWidthFt, 12);
+  });
+
+  test('a plot for sale in bigha needs its area; it goes as sq ft by the local bigha', () => {
+    assert.equal(PLOT.bighaSqft, '27225');
+    assert.ok(errorsFor('details', { ...PLOT, area: '' }).area);
+    assert.ok(errorsFor('details', { ...PLOT, bighaSqft: '' }).bighaSqft);
+    assert.equal(canLeave('details', PLOT), true);
+    assert.equal(canLeave('pricing', PLOT), true);
+    const patch = draftPatch({ ...PLOT, plotLength: '120', plotBreadth: '90' });
+    assert.equal(patch.plotAreaSqft, 54_450);
+    assert.equal(patch.builtUpAreaSqft, undefined);
+    assert.equal(patch.areaUnit, 'bigha');
+    assert.equal(patch.salePricePaise, 300_000_000);
+  });
+
+  test('a PG needs who it is for and a rent on every room; it has no price of its own', () => {
+    const errors = errorsFor('details', PG_BASE);
+    assert.ok(errors.pgFor);
+    assert.ok(errors.pgRooms);
+    assert.ok(errorsFor('details', { ...PG, pgRooms: [{ ...ROOM_A!, rent: '' }] }).pgRooms);
+    assert.ok(errorsFor('details', { ...PG, pgRooms: [{ ...ROOM_A!, rent: '9000', totalBeds: '0' }] }).pgRooms);
+    assert.equal(canLeave('details', PG), true);
+    assert.equal(canLeave('pricing', PG), true);
+    assert.ok(errorsFor('pricing', { ...PG, moveInCharge: 'some' }).moveInCharge);
+  });
+
+  test("a PG's two rooms go with their rents as paise; the listing's rent is the cheapest bed", () => {
+    const patch = draftPatch(PG);
+    assert.equal(patch.pgRoomOptions?.length, 2);
+    assert.equal(patch.pgRoomOptions?.[0]?.rentPaise, 900_000);
+    assert.equal(patch.pgRoomOptions?.[0]?.totalBeds, 10);
+    assert.equal(patch.pgRoomOptions?.[1]?.rentPaise, 1_250_050);
+    assert.equal(patch.pgRoomOptions?.[1]?.hasAc, true);
+    assert.equal(patch.monthlyRentPaise, 900_000);
+    assert.equal(patch.builtUpAreaSqft, undefined);
+  });
+
+  test('rooms stop at the cap, each with its own id', () => {
+    let rooms = addPgRoom([]);
+    for (let i = 0; i < MAX_PG_ROOMS + 2; i += 1) rooms = addPgRoom(rooms);
+    assert.equal(rooms.length, MAX_PG_ROOMS);
+    assert.equal(new Set(rooms.map((room) => room.id)).size, MAX_PG_ROOMS);
+  });
+
+  test("a flatmates room is a home's details, with the room on offer sent", () => {
+    assert.equal(canLeave('details', FLATMATES), true);
+    assert.equal(canLeave('pricing', FLATMATES), true);
+    const patch = draftPatch(FLATMATES);
+    assert.equal(patch.flatmateRoomType, 'private_room');
+    assert.deepEqual(patch.flatmateRoomFeatures, ['attached_bathroom']);
+    assert.equal(patch.monthlyRentPaise, 1_500_000);
+  });
+});
+
+describe('resuming every kind across the four steps (M3)', () => {
+  const cases: [string, OwnerListingDraft, Partial<OwnerListingDraft>, Partial<OwnerListingDraft>][] = [
+    ['office for rent', OFFICE, { area: '' }, { price: '' }],
+    ['shop for sale', SHOP, { area: '' }, { price: '' }],
+    ['plot for sale', PLOT, { area: '' }, { price: '' }],
+    ['PG', PG, { pgFor: '' }, { foodCharge: 'x', meals: ['breakfast'], foodCharges: 'fixed_monthly' }],
+    ['flatmates room', FLATMATES, { bedrooms: '' }, { price: '' }],
+  ];
+  for (const [name, done, noDetails, noPricing] of cases) {
+    test(`a ${name} opens at details, then pricing, then the end`, () => {
+      assert.equal(resumeStep({ ...done, ...noDetails }), 'details');
+      assert.equal(resumeStep({ ...done, ...noPricing }), 'pricing');
+      assert.equal(resumeStep(done), 'done');
+    });
+  }
+
+  test('a saved PG read back from the server keeps both rooms and carries on at the end', () => {
+    const resumed = fromOwnedListing(asOwned(PG, 'pg-1'));
+    assert.equal(resumed.pgRooms.length, 2);
+    assert.notEqual(resumed.pgRooms[0]?.id, resumed.pgRooms[1]?.id);
+    assert.equal(resumeStep(resumed), 'done');
   });
 });

@@ -15,20 +15,34 @@ import {
   DEPOSIT_OPTIONS,
   MAINTENANCE_INCLUDED_OPTIONS,
   allInclusivePatch,
-  brokerageText,
-  isAgentOrBuilder,
   moneyText,
   pricingChoices,
   taxExcludedPatch,
 } from '@buybuild/utils/listing-form/post-inputs';
 import { CheckBox, CheckGroup, ChoiceGroup, Field, Subhead, fieldStyles, type FieldsProps } from '../fields';
+import { Brokers } from './pricing/Brokers';
+import { CommercialLeaseTerms, CommercialTerms } from './pricing/CommercialTerms';
+import { PgCharges } from './pricing/PgCharges';
 
 /**
- * A home's price and terms (mobile posting M2): the website's PricingStep for
- * a residential listing, for rent or sale. Rupees are typed; the shared
- * request mapping sends them as whole paise.
+ * Price and terms (mobile posting M2 and M3): the website's PricingStep for
+ * every kind, for rent or sale. A PG prices its rooms on the details step, so
+ * here it is asked only its charges and about brokers. Rupees are typed; the
+ * shared request mapping sends them as whole paise.
  */
 export function PricingStep({ draft, errors, update }: FieldsProps) {
+  if (draft.propertyType === 'pg') {
+    return (
+      <>
+        <PgCharges draft={draft} errors={errors} update={update} />
+        <Brokers draft={draft} errors={errors} update={update} />
+      </>
+    );
+  }
+  return <PriceAndTerms draft={draft} errors={errors} update={update} />;
+}
+
+function PriceAndTerms({ draft, errors, update }: FieldsProps) {
   const isSale = draft.purpose === 'sale';
   const ask = amenityQuestions(draft.propertyType, draft.purpose);
   const price = parseRupeesToPaise(draft.price);
@@ -123,6 +137,8 @@ export function PricingStep({ draft, errors, update }: FieldsProps) {
         </>
       )}
 
+      <CommercialTerms draft={draft} errors={errors} update={update} />
+
       {ask.maintenance || asksMaintenanceAmount || asksMembershipCharge ? <Subhead>Maintenance and charges</Subhead> : null}
       {ask.maintenance ? (
         <ChoiceGroup
@@ -169,7 +185,10 @@ export function PricingStep({ draft, errors, update }: FieldsProps) {
       {isSale ? null : (
         <>
           <Subhead>Rental terms</Subhead>
-          <ChoiceGroup legend="Rent or lease" options={RENT_MODE_OPTIONS} value={draft.rentMode} onChange={(rentMode) => update({ rentMode })} isOptional />
+          <CommercialLeaseTerms draft={draft} errors={errors} update={update} />
+          {draft.category === 'residential' ? (
+            <ChoiceGroup legend="Rent or lease" options={RENT_MODE_OPTIONS} value={draft.rentMode} onChange={(rentMode) => update({ rentMode })} isOptional />
+          ) : null}
           {hasParking(draft) ? (
             <ChoiceGroup
               legend="Parking charges"
@@ -191,23 +210,7 @@ export function PricingStep({ draft, errors, update }: FieldsProps) {
         </>
       )}
 
-      {/* Brokerage from an agent or builder. An owner turns agents away on the review step instead. */}
-      {isAgentOrBuilder(draft) ? (
-        <>
-          <Subhead>Brokers</Subhead>
-          <Field
-            label="Brokerage (%)"
-            keyboardType="decimal-pad"
-            placeholder="1.5"
-            value={draft.brokerage}
-            onChangeText={(text) => update({ brokerage: brokerageText(text) })}
-            suffix="%"
-            hint="A percent of the price, from 0 to 10."
-            error={errors.brokerage}
-            isOptional
-          />
-        </>
-      ) : null}
+      <Brokers draft={draft} errors={errors} update={update} />
     </>
   );
 }

@@ -16,11 +16,10 @@ import { deleteListing, getOwnListing, listMyListings, lookupPincode, startListi
 import {
   errorsFor,
   isFullPincode,
-  lastStep,
+  LAST_STEP,
   nextStep,
   pickDraft,
   previousStep,
-  reachesProfile,
   resumeStep,
   saveDraft,
   savePlan,
@@ -65,8 +64,8 @@ async function loadSavedDraft(): Promise<OwnerListingDraft | null> {
 }
 
 /**
- * Post a property on a server draft (mobile posting M1 and M2): the shared
- * form's first two steps, and a home's profile and price, saved to the account as they are left, and carried on from
+ * Post a property on a server draft (mobile posting M1 to M3): the shared
+ * form's first four steps for every kind, saved to the account as they are left, and carried on from
  * the account's newest draft on any device. Not yet the live route: M5 swaps
  * it in for PostWizard once every step is here.
  */
@@ -196,7 +195,7 @@ export function DraftWizard() {
       AccessibilityInfo.announceForAccessibility(errors[0] ?? '');
       return;
     }
-    const to = nextStep(from, draft);
+    const to = nextStep(from);
     if (savePlan(draft).kind !== 'restart') return void save(to);
     // Purpose and who is posting are fixed on a draft: changing them replaces it, photos and all.
     Alert.alert(
@@ -225,15 +224,13 @@ export function DraftWizard() {
           Your draft is saved
         </Text>
         <Text style={[textStyles.body, { color: c.ink }]}>
-          {reachesProfile(draft)
-            ? 'What you are listing, where it is, its details and its price are saved to your account. Photos, amenities and the review are coming to the app soon.'
-            : 'What you are listing and where it is are saved to your account. The rest of the steps (details, price, photos, amenities and review) are coming to the app soon.'}{' '}
-          Until then you can finish it on the website, where it is waiting.
+          What you are listing, where it is, its details and its price are saved to your account. Photos, amenities and
+          the review are coming to the app soon. Until then you can finish it on the website, where it is waiting.
         </Text>
         <Text style={[textStyles.footnote, { color: c.muted }]}>It shows as a draft in My listings. Nobody else can see it.</Text>
         <View style={styles.actions}>
           <Button label="Done" onPress={() => router.back()} />
-          <Button label="Change my answers" variant="secondary" onPress={() => setStep(lastStep(draft))} />
+          <Button label="Change my answers" variant="secondary" onPress={() => setStep(LAST_STEP)} />
         </View>
       </ScrollView>
     );
@@ -246,7 +243,7 @@ export function DraftWizard() {
   const steps = postSteps(draft);
   const stepNumber = steps.indexOf(step) + 1;
   const copy = STEP_COPY[step];
-  const back = previousStep(step, draft);
+  const back = previousStep(step);
   const firstError = Object.values(errors)[0];
 
   return (

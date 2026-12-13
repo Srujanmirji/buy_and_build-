@@ -3,7 +3,7 @@ import {
   MEAL_OPTIONS,
   PG_FOR_OPTIONS,
   PG_SUITABLE_OPTIONS,
-  newPgRoom,
+  addPgRoom,
   type PgRoomDraft,
 } from '@buybuild/utils/listing-form/post-property';
 import {
@@ -89,9 +89,7 @@ export function PgProfile({ draft, errors, update }: StepProps) {
           <button
             type="button"
             className="property-outline-button"
-            onClick={() =>
-              update({ pgRooms: [...rooms, newPgRoom(rooms.length === 0 ? '2' : '1')] })
-            }
+            onClick={() => update({ pgRooms: addPgRoom(rooms) })}
           >
             {rooms.length === 0 ? 'Add a kind of room' : 'Add another kind of room'}
           </button>
