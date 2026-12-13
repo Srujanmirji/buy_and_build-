@@ -347,6 +347,7 @@ export function CheckoutPage() {
     placedOrders.length > 0 && placedOrders.every((order) => paymentOf(order.orderCode) === 'paid');
   const anyChecking = placedOrders.some((order) => paymentOf(order.orderCode) === 'checking');
   const anyUnknown = placedOrders.some((order) => paymentOf(order.orderCode) === 'unknown');
+  const anyUnapplied = placedOrders.some((order) => paymentOf(order.orderCode) === 'unapplied');
   // A paid order becomes confirmed, which the order history shows, and the
   // buyer is notified. Which order is meant, when the basket was split.
   const unsureOrder =
@@ -391,6 +392,7 @@ export function CheckoutPage() {
                       checking: 'Confirming payment',
                       unknown: 'Payment not confirmed yet',
                       unpaid: 'Not paid yet',
+                      unapplied: 'Payment to be refunded',
                     }[paymentOf(order.orderCode)]
                   }
                 </li>
@@ -455,6 +457,16 @@ export function CheckoutPage() {
               className="text-xs font-bold text-emerald-700 mt-6 leading-relaxed"
             >
               Payment received. We will call to confirm stock before dispatch.
+            </p>
+          ) : anyUnapplied ? (
+            <p
+              role="status"
+              data-testid="order-payment-unapplied"
+              className="text-xs font-bold text-on-surface mt-6 leading-relaxed"
+            >
+              A payment couldn&rsquo;t be applied to{' '}
+              {placedOrders.length > 1 ? 'the order marked “Payment to be refunded”' : 'this order'}, so
+              we&rsquo;ll refund it — you don&rsquo;t need to do anything, and please do not pay again.
             </p>
           ) : anyChecking ? (
             <p

@@ -68,8 +68,28 @@ So cancelling an order with a Cashfree order open:
   recorded instead of cancelling, and one still in progress (a UPI request
   not yet approved) refuses the cancel, like a payment still being made.
 
-A payment that lands on an order we already cancelled is not recorded. It is
-logged at error level with the order code, so someone refunds it by hand.
+A payment that lands on an order we already cancelled is not recorded against
+it. It is **held** in `orders.unapplied_payments`, once per Cashfree payment,
+and so are three other payments no order can take: one paid on an earlier
+"Pay" attempt since replaced, one for a different amount from the order total,
+and a second payment on an order already paid. For each:
+
+- the buyer is told once (`payment_unapplied`) that it will be refunded, and
+  confirm answers `PAYMENT_UNAPPLIED` instead of a mismatch;
+- it is logged at error level once, when first held;
+- staff refund it from the admin console's **Payments to refund**, which sends
+  the whole amount back through **the Cashfree order it was paid on** (refund
+  ids `rfu<payment id>a<attempt>`), or resolve it with a note if it was
+  handled another way;
+- the refund settles through the same webhook and a reconciler, and the buyer
+  is told when it is made (`order_refunded`). The seller never is.
+
+The payment reconciler also asks Cashfree about orders cancelled in the last
+3 days, so a payment whose webhook was lost is still found.
+
+Not automatic yet: whether Cashfree refunds a payment on a TERMINATED order,
+and allows two successful payments on one order, are to be checked in the
+sandbox first (production-audit follow-up, "payment after cancel").
 
 ## Look up payments for an order
 

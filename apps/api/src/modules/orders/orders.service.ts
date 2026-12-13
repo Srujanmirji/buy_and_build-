@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import type { Logger } from 'pino';
 
 import type { NotificationsService } from '../notifications/notifications.service.js';
+import type { UnappliedPaymentsService } from './unapplied-payments.service.js';
 import { orderCancelled, orderConfirmed, orderReceived } from '../notifications/order-messages.js';
 import type {
   ConfirmPaymentRequest,
@@ -79,6 +80,7 @@ type Repository = Pick<
   | 'listActiveSkus'
   | 'listAwaitingPayment'
   | 'listForSeller'
+  | 'listRecentlyCancelled'
   | 'listForUser'
   | 'listStaleUnpaid'
   | 'markPaid'
@@ -330,6 +332,11 @@ export class OrdersService {
     private readonly notifications?: Pick<NotificationsService, 'record'>,
     /** Optional for the same reason. Absent, money for a cancelled order is not reported. */
     private readonly logger?: Pick<Logger, 'error'>,
+    /**
+     * Optional for the same reason. Absent, money no order can take is only
+     * logged, as before; present, it is held for staff to refund.
+     */
+    private readonly unapplied?: Pick<UnappliedPaymentsService, 'hold'>,
   ) {}
 
   /**
@@ -714,10 +721,22 @@ export class OrdersService {
       );
     }
 
-    const paid = await this.recordPayment(order.gatewayOrderId, payment);
+    const { paid, isHeld } = await this.applyPayment(order.gatewayOrderId, payment);
     if (!paid) {
       const latest = await this.repository.findForUser(input.orderCode, userId);
+      // Paid is the answer the buyer needs, even when this lookup found a
+      // second payment: that one is held, and the buyer told separately.
       if (latest?.paymentStatus === 'paid') return toOrder(latest);
+      if (isHeld) {
+        // The money is real and on its way back: telling the buyer it doesn't
+        // match an order would send them looking for a payment that went wrong.
+        throw new ConflictError(
+          'PAYMENT_UNAPPLIED',
+          latest?.status === 'cancelled'
+            ? 'This payment arrived after the order was cancelled. We\'ll refund it — you don\'t need to do anything.'
+            : 'This payment couldn\'t be applied to the order. We\'ll refund it — you don\'t need to do anything.',
+        );
+      }
       throw new ConflictError(
         'PAYMENT_NOT_APPLIED',
         'That payment does not match an order awaiting payment',
@@ -775,7 +794,22 @@ export class OrdersService {
         failures.push({ error, id: gatewayOrderId });
       }
     }
-    return { checked: pending.length, failures, recorded };
+
+    // Money paid on an order after it was cancelled is only ever reported by
+    // its webhook: the list above holds orders awaiting payment, and a
+    // cancelled one is not. So recently cancelled ones are asked about too,
+    // and a payment found is held for a refund.
+    const cancelled = this.unapplied
+      ? await this.repository.listRecentlyCancelled(new Date(now.getTime() - RECONCILE_WITHIN_MS), RECONCILE_BATCH)
+      : [];
+    for (const gatewayOrderId of cancelled) {
+      try {
+        await this.reconcile(config, gatewayOrderId);
+      } catch (error) {
+        failures.push({ error, id: gatewayOrderId });
+      }
+    }
+    return { checked: pending.length + cancelled.length, failures, recorded };
   }
 
   private async reconcile(
@@ -796,6 +830,18 @@ export class OrdersService {
     gatewayOrderId: string,
     payment: { amountPaise: number; paymentId: string },
   ) {
+    return (await this.applyPayment(gatewayOrderId, payment)).paid;
+  }
+
+  /**
+   * Applies a payment to its order or, when the order can't take it, holds it
+   * for a refund (`isHeld`). Without the held-payments service it is only
+   * logged, as before.
+   */
+  private async applyPayment(
+    gatewayOrderId: string,
+    payment: { amountPaise: number; paymentId: string },
+  ) {
     const notifications = this.notifications;
     const paid = await this.repository.markPaid(
       gatewayOrderId,
@@ -808,8 +854,10 @@ export class OrdersService {
           if (seller) await notifications.record(tx, seller);
         }),
     );
-    if (paid === null) await this.reportPaymentForCancelledOrder(gatewayOrderId, payment);
-    return paid;
+    if (paid !== null) return { paid, isHeld: false };
+    if (this.unapplied) return { paid, isHeld: await this.unapplied.hold(gatewayOrderId, payment) };
+    await this.reportPaymentForCancelledOrder(gatewayOrderId, payment);
+    return { paid, isHeld: false };
   }
 
   /**

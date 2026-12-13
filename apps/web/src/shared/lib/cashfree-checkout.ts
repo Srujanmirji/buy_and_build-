@@ -45,7 +45,8 @@ export type CheckoutOutcome = 'finished' | 'closed' | 'redirected';
  * the popup was closed and no check reached Cashfree, so it may or may not be
  * paid.
  */
-export type PaymentState = 'paid' | 'unpaid' | 'checking' | 'unknown';
+/** `unapplied`: money was taken but the order couldn't take it (cancelled first, say); it is being refunded. */
+export type PaymentState = 'paid' | 'unpaid' | 'checking' | 'unknown' | 'unapplied';
 
 /** Waits between tries at confirming a payment Cashfree already took. */
 const CONFIRM_RETRY_DELAYS_MS = [1_000, 3_000, 9_000] as const;
@@ -114,7 +115,8 @@ export async function payWithCashfree(intent: PaymentIntent): Promise<CheckoutOu
  * no successful payment and none in progress (402) is the ordinary answer:
  * nothing was taken. Only that answer says so. A UPI request still awaiting
  * approval (409) is checked again, and like a check that never got an answer
- * leaves it unknown.
+ * leaves it unknown. A payment the order couldn't take (409 PAYMENT_UNAPPLIED)
+ * is final: it is held for a refund, and asking again changes nothing.
  */
 export async function confirmPaymentWithRetries(
   orderCode: string,
@@ -129,6 +131,7 @@ export async function confirmPaymentWithRetries(
       if (outcome === 'closed' && error instanceof ApiError && error.status === 402) {
         return 'unpaid';
       }
+      if (error instanceof ApiError && error.code === 'PAYMENT_UNAPPLIED') return 'unapplied';
       // Tried again below; after the last try the webhook still records it.
     }
   }

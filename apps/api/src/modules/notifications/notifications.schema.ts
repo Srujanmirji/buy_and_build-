@@ -38,6 +38,7 @@ export const NOTIFICATION_KINDS = [
   'order_cancelled',
   'order_refunded',
   'order_refunded_seller',
+  'payment_unapplied',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

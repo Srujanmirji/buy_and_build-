@@ -11,6 +11,7 @@ import type { PremiumService } from '../premium/premium.service.js';
 import type { PayoutsService } from '../payouts/payouts.service.js';
 import type { CatalogueService } from '../catalogue/catalogue.service.js';
 import type { RefundsService } from '../orders/refunds.service.js';
+import type { UnappliedPaymentsService } from '../orders/unapplied-payments.service.js';
 import type { SellerService } from '../seller/seller.service.js';
 import type { SupportService } from '../support/support.service.js';
 import type { AdminRepository } from './admin.repository.js';
@@ -87,6 +88,8 @@ export function createAdminRouter(
   catalogue: Catalogue,
   payouts: Payouts,
   refunds: Pick<RefundsService, 'refund'>,
+  /** Optional so existing route tests build the router unchanged. Absent, these routes answer 404. */
+  unapplied?: Pick<UnappliedPaymentsService, 'list' | 'refund' | 'resolve'>,
 ): Router {
   const router = Router();
 
@@ -615,6 +618,56 @@ export function createAdminRouter(
     });
 
     response.status(201).json(refund);
+  });
+
+  /** Payments Cashfree took that no order could take, still to refund. */
+  router.get('/unapplied-payments', async (request, response, next) => {
+    await identity.requireAdmin(readSessionToken(request));
+    if (!unapplied) return next();
+    response.status(200).json({ items: await unapplied.list() });
+  });
+
+  router.post('/unapplied-payments/:id/refund', async (request, response, next) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    if (!unapplied) return next();
+
+    const payment = await unapplied.refund(request.params.id, admin.id);
+    await audit.record({
+      actorUserId: admin.id,
+      action: `unapplied_payment.refund.${payment.status}`,
+      subjectType: 'unapplied_payment',
+      subjectId: payment.id,
+      detail: {
+        amountPaise: payment.amountPaise,
+        orderCode: payment.orderCode,
+        reason: payment.reason,
+        refundAttempts: payment.refundAttempts,
+        // Cashfree's words when it refused this attempt: the row's own copy is
+        // overwritten by the next one.
+        refundFailure: payment.refundFailure,
+      },
+    });
+    response.status(200).json(payment);
+  });
+
+  router.post('/unapplied-payments/:id/resolve', async (request, response, next) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    if (!unapplied) return next();
+
+    const payment = await unapplied.resolve(request.params.id, request.body, admin.id);
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'unapplied_payment.resolve',
+      subjectType: 'unapplied_payment',
+      subjectId: payment.id,
+      detail: {
+        amountPaise: payment.amountPaise,
+        orderCode: payment.orderCode,
+        reason: payment.reason,
+        note: typeof (request.body as { note?: unknown })?.note === 'string' ? (request.body as { note: string }).note.trim() : null,
+      },
+    });
+    response.status(200).json(payment);
   });
 
   router.get('/premium', async (request, response) => {

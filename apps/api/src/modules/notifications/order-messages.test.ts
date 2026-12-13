@@ -10,6 +10,7 @@ import {
   orderReceived,
   orderRefunded,
   orderRefundedToSeller,
+  paymentUnapplied,
   type OrderAudience,
   type SettledRefund,
 } from './order-messages.js';
@@ -154,4 +155,19 @@ test('a seller whose cancelled order is already with the driver is not told to h
   const n = orderRefundedToSeller(order, { ...cancelling, wasDispatched: true });
   assert.equal(n?.title, 'Order cancelled');
   assert.equal(n?.body, "#BNB-2026-000123 was cancelled and the buyer refunded. It's already with the driver; we'll be in touch about getting it back.");
+});
+
+test('a held payment tells the buyer it came too late, and that it will be refunded', () => {
+  const held = { amountPaise: 4_820_000, gatewayPaymentId: '5114910' };
+  const cancelled = paymentUnapplied(order, { ...held, reason: 'order_cancelled' });
+  assert.equal(cancelled.userId, 'buyer-1');
+  assert.equal(cancelled.kind, 'payment_unapplied');
+  assert.equal(cancelled.title, 'Payment to be refunded');
+  assert.equal(cancelled.body, "We received ₹48,200 for #BNB-2026-000123 after it was cancelled. We'll refund it to you.");
+  assert.equal(cancelled.link, '/order/BNB-2026-000123');
+  assert.equal(cancelled.dedupeKey, 'unapplied:5114910');
+
+  assert.match(paymentUnapplied(order, { ...held, reason: 'earlier_attempt' }).body, /on an earlier payment attempt\. We'll refund it/);
+  assert.match(paymentUnapplied(order, { ...held, reason: 'amount_mismatch' }).body, /didn't match the order total\. We'll refund it/);
+  assert.match(paymentUnapplied(order, { ...held, reason: 'second_payment' }).body, /^We received a second payment of ₹48,200 for #BNB-2026-000123\. We'll refund it to you\.$/);
 });

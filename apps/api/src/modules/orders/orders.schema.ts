@@ -339,3 +339,88 @@ export const refunds = ordersSchema.table(
     ),
   ],
 );
+
+/** Why a payment Cashfree took could not be applied to its order. */
+export const unappliedReason = ordersSchema.enum('unapplied_reason', [
+  /** Paid after the order was cancelled: the expiry, or the buyer's own cancel, got there first. */
+  'order_cancelled',
+  /** Paid on a Cashfree order an earlier "Pay" attempt opened, since replaced by a newer one. */
+  'earlier_attempt',
+  /** Paid a different amount from the order's total. */
+  'amount_mismatch',
+  /** A second successful payment on an order already paid. */
+  'second_payment',
+]);
+
+/** Where an unapplied payment stands: waiting for staff, being refunded, refunded, or handled another way. */
+export const unappliedStatus = ordersSchema.enum('unapplied_status', [
+  'open',
+  'refunding',
+  'refunded',
+  'resolved',
+]);
+
+/**
+ * Money Cashfree took that no order could take.
+ *
+ * Before this, such a payment was a log line saying "refund it by hand",
+ * written again every time it was reported, with nothing in the database and
+ * nobody told. Now it is one row per Cashfree payment, which staff refund or
+ * resolve from the admin page, and the buyer is told once.
+ *
+ * Kept apart from `refunds`, which belongs to orders that were paid: an order
+ * never paid has nothing refundable there, no seller share to take back and
+ * no seller to tell.
+ */
+export const unappliedPayments = ordersSchema.table(
+  'unapplied_payments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** The Cashfree order the money was paid on; a refund goes back through this one. */
+    gatewayOrderId: text('gateway_order_id').notNull(),
+    gatewayPaymentId: text('gateway_payment_id').notNull(),
+    /** Null only when the Cashfree order names no order we have. */
+    orderId: uuid('order_id').references(() => orders.id),
+    amountPaise: bigint('amount_paise', { mode: 'bigint' }).notNull(),
+    reason: unappliedReason('reason').notNull(),
+    status: unappliedStatus('status').notNull().default('open'),
+    /** Ours, sent to Cashfree; a new one for each attempt, so a refused one can be tried again. */
+    refundId: text('refund_id'),
+    refundAttempts: smallint('refund_attempts').notNull().default(0),
+    cfRefundId: text('cf_refund_id'),
+    /** Cashfree's words for the last refund it refused; cleared when one is sent again. */
+    refundFailure: text('refund_failure'),
+    /** Required to resolve without a refund here: what was done instead. */
+    resolutionNote: text('resolution_note'),
+    handledBy: uuid('handled_by').references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    settledAt: timestamp('settled_at', { withTimezone: true }),
+  },
+  (table) => [
+    // One row per payment: a webhook delivered twice, or a buyer pressing
+    // confirm again, finds the row already there.
+    uniqueIndex('unapplied_payments_payment_idx').on(table.gatewayPaymentId),
+    uniqueIndex('unapplied_payments_refund_id_idx')
+      .on(table.refundId)
+      .where(sql`${table.refundId} is not null`),
+    // The admin list and the refund reconciler read only what is still open.
+    index('unapplied_payments_active_idx')
+      .on(table.createdAt)
+      .where(sql`${table.status} in ('open', 'refunding')`),
+    check('unapplied_payments_amount_positive', sql`${table.amountPaise} > 0`),
+    check(
+      'unapplied_payments_refund_named',
+      sql`${table.status} not in ('refunding', 'refunded') or ${table.refundId} is not null`,
+    ),
+    check(
+      'unapplied_payments_resolved_explained',
+      sql`${table.status} <> 'resolved'
+        or (${table.resolutionNote} is not null and ${table.handledBy} is not null)`,
+    ),
+    check(
+      'unapplied_payments_settled_when_final',
+      sql`(${table.status} in ('refunded', 'resolved')) = (${table.settledAt} is not null)`,
+    ),
+  ],
+);
