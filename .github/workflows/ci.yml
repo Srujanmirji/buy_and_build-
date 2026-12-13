@@ -72,12 +72,15 @@ jobs:
         working-directory: apps/api
         shell: bash # -e and pipefail, so a failing test run fails the step even through `tee`
         run: |
-          # On the runner, Node's V8 sometimes dies with "Check failed: jit_page.has_value()"
-          # (seen in several different test files, on Node 24.22.2 and 24.22.3). That is the
-          # engine failing, not a test result, so run the shard once more, but only when that
+          # Node 24's V8 sometimes frees a Wasm import wrapper twice when it collects the
+          # code of a closed PGlite (nodejs/node#66366, fixed in V8 but in no Node 24 yet).
+          # The process then dies in a random test file, with "Check failed:
+          # jit_page.has_value()" here or "end > addr" on a Mac. --no-wasm-code-gc stops V8
+          # collecting Wasm code, which is that crash's only path; memory and run time are
+          # unchanged. Should it still happen, run the shard once more, but only when that
           # message is why it failed: any other failure fails straight away.
           run_shard() {
-            pnpm exec tsx --test --test-shard=${{ matrix.shard }}/3 'src/**/*.test.ts' 2>&1 | tee "$RUNNER_TEMP/backend-tests.log"
+            pnpm exec tsx --no-wasm-code-gc --test --test-shard=${{ matrix.shard }}/3 'src/**/*.test.ts' 2>&1 | tee "$RUNNER_TEMP/backend-tests.log"
           }
           if ! run_shard; then
             grep -q 'jit_page.has_value' "$RUNNER_TEMP/backend-tests.log" || exit 1

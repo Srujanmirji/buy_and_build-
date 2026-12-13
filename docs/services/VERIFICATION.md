@@ -23,7 +23,7 @@ pnpm build --concurrency=1
 
 # apps/api, outside the sandbox OS-user restriction
 $serviceRegressionFiles = @(rg --files src -g '*.test.ts')
-node --import tsx --test --test-concurrency=2 @serviceRegressionFiles
+node --no-wasm-code-gc --import tsx --test --test-concurrency=2 @serviceRegressionFiles
 
 # Repository root; Node 26 built-in storage conflicts with jsdom otherwise
 $env:NODE_OPTIONS='--no-experimental-webstorage'
@@ -92,7 +92,7 @@ Backend command from apps/api (tsx required the sandbox OS-user restriction to b
 lifted; databases remain disposable):
 
 ```powershell
-node --import tsx --test --test-concurrency=1 src/modules/trades/professionals/professionals.integration.test.ts src/modules/trades/work/services.integration.test.ts src/modules/trades/trades.test.ts src/modules/trades/trades-search.integration.test.ts src/modules/module-boundaries.test.ts
+node --no-wasm-code-gc --import tsx --test --test-concurrency=1 src/modules/trades/professionals/professionals.integration.test.ts src/modules/trades/work/services.integration.test.ts src/modules/trades/trades.test.ts src/modules/trades/trades-search.integration.test.ts src/modules/module-boundaries.test.ts
 node test/schema.test.mjs
 ```
 
