@@ -14,7 +14,7 @@ export const MAX_DEVICES_PER_USER = 10;
  * the error handler logs what it is given. Keep the SQLSTATE, which the
  * handler reads to answer 503, and the driver's message; drop the rest.
  */
-function withoutParameters(error: unknown): Error {
+export function withoutParameters(error: unknown): Error {
   const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error;
   const code = cause instanceof Error && 'code' in cause && typeof cause.code === 'string' ? cause.code : undefined;
   const message = cause instanceof Error ? cause.message : 'unknown error';

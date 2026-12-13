@@ -11,6 +11,9 @@ import { NotificationsRepository } from './modules/notifications/notifications.r
 import { NotificationsService } from './modules/notifications/notifications.service.js';
 import { InboxRepository } from './modules/notifications/inbox.repository.js';
 import { DevicesRepository } from './modules/notifications/devices.repository.js';
+import { sendPushes } from './modules/notifications/push-sender.js';
+import { PushRepository } from './modules/notifications/push.repository.js';
+import { PushService, startPushSweeper } from './modules/notifications/push.service.js';
 import { createInboxRouter } from './modules/notifications/inbox.routes.js';
 
 import { IdentityRepository } from './modules/identity/identity.repository.js';
@@ -462,7 +465,10 @@ process.once('SIGTERM', () => {
     process.exit(1);
   }, SHUTDOWN_GRACE_MS).unref();
   server.close(() => {
-    void Promise.allSettled([databasePool.end(), cacheStore?.quit()]).then(() => process.exit(0));
+    // A push sweep in progress finishes its rows before the pool closes.
+    void Promise.allSettled([pushSweeper?.stop()])
+      .then(() => Promise.allSettled([databasePool.end(), cacheStore?.quit()]))
+      .then(() => process.exit(0));
   });
 });
 
@@ -574,3 +580,15 @@ if (process.env.NODE_ENV === 'production') {
   setTimeout(purge, 5 * 60 * 1000).unref();
   setInterval(purge, DAY_MS).unref();
 }
+
+/**
+ * Pushes, every fifteen seconds: what the inbox holds goes to the account's
+ * phones through Expo. Production only, so a laptop never pushes to a real
+ * phone. Safe on every instance at once: rows are claimed with SKIP LOCKED.
+ */
+const pushService = new PushService(new PushRepository(database), (messages) => sendPushes(messages), logger);
+const pushSweeper = startPushSweeper({
+  isProduction: process.env.NODE_ENV === 'production',
+  sweep: () => pushService.sweep(),
+  logger,
+});

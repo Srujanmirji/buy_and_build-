@@ -253,45 +253,73 @@ hidden, it is a copy change.
 
 ## Sending the push
 
-After the transaction commits. Never inside it — an HTTP call cannot roll back, and a
+After the transaction commits, never inside it: an HTTP call cannot roll back, and a
 slow response from Expo would hold a database transaction open for its duration.
 
-**1. Immediately, from the request.** `record()` returns the new row's id. After the
-transaction resolves, the calling service hands those ids to `notifications.push(ids)`
-— fire and forget. **A failed push must never fail the request.** The driver marked
-the delivery; the delivery happened. Log the push failure, do not throw it.
+**One sender: a sweep every 15 seconds** (`push.service.ts`), started in `main.ts` in
+production only, so a laptop never pushes to a real phone. A tick while the last sweep
+still runs is skipped; a sweep that throws is logged and the timer keeps going. On
+SIGTERM, shutdown waits for the sweep in progress before it closes the pool. There is
+no immediate push from the request: a notification goes out at most 15 seconds after
+its event commits, and a request never waits on Expo.
 
-**2. A sweeper, for anything that missed.** Every 60 seconds, in-process:
+Every API instance runs the sweep. Each sweep (`push.repository.ts`):
 
-- picks rows with `push_status = 'pending'`, or `'sending'` for more than two minutes
-  (the process died mid-send), created in the last hour, with fewer than 3 attempts
-- anything older than an hour that never went out is marked `failed`. *"Your order is
-  on the way"* arriving four hours after it was delivered is worse than nothing
-
-`// ponytail: an in-process timer is fine on one replica — and the storage volume pins
-the backend to one. Move it to a scheduled job when that changes.`
-
-**Claim before sending**, so the request and the sweeper never send the same row twice:
+1. **Gives up on what is too late.** Anything `pending` created over an hour ago, or
+   `sending` with its lease run out, is marked `failed`; a sender still at work
+   finishes its own rows. *"Your order is on the way"* arriving four hours after it
+   was delivered is worse than nothing. On the first production run this fails the whole
+   old backlog, so turning push on never sends old news.
+2. **Claims rows in one statement**, so two instances never take the same row:
 
 ```sql
 UPDATE notifications.notifications
    SET push_status = 'sending', push_attempts = push_attempts + 1, updated_at = now()
- WHERE id = ANY($1) AND push_status = 'pending'
-RETURNING id, user_id, title, body, link
+ WHERE id IN (
+   SELECT id FROM notifications.notifications
+    WHERE created_at > now() - interval '1 hour' AND push_attempts < 3
+      AND ((push_status = 'pending' AND (push_attempts = 0 OR updated_at < now() - interval '1 minute'))
+        OR (push_status = 'sending' AND updated_at < now() - interval '2 minutes'))
+    ORDER BY created_at LIMIT 100
+    FOR UPDATE SKIP LOCKED)
+RETURNING id, user_id, title, body, link, push_attempts
 ```
 
-Whoever gets the row back sends it. Then:
+   - A retry waits at least a minute, so a short Expo outage does not use up all three
+     attempts.
+   - A `sending` row untouched for two minutes is a lease whose sender died (a deploy, a
+     crash), and is claimed again. A third attempt that dies that way is failed.
+   - `notifications_push_pending_idx` covers it.
 
-| Outcome | Set `push_status` to |
+3. **Looks up the batch's phones in one query**, and sends one message per phone:
+   exactly `{ to, title, body, data: { link }, sound: 'default', channelId: 'default' }`.
+   Without `sound`, iOS shows the push silently; `channelId` matches the Android channel
+   the app creates.
+
+Each row then ends as:
+
+| Outcome | `push_status` |
 |---|---|
-| Expo accepted it | `sent` |
-| The user has no devices | `no_device` — nothing to retry |
-| Expo returned an error | back to `pending`, so the sweeper retries |
-| Third attempt failed | `failed` |
-| Expo says `DeviceNotRegistered` | delete that `devices` row; the app was uninstalled |
+| The account has no phone | `no_device` |
+| At least one phone's ticket is `ok` | `sent` |
+| Every phone answered `DeviceNotRegistered` | `no_device` |
+| A phone's request failed, timed out or answered non-2xx; or no ticket is `ok` and one is another error (`MessageRateExceeded`, `InvalidCredentials`, …) | `pending`, or `failed` on the third attempt |
+
+A `DeviceNotRegistered` ticket deletes that phone's `devices` row whatever happens to
+the notification: the app was uninstalled. Other error codes are logged, without the
+token, so `InvalidCredentials` (FCM or APNs keys missing in EAS) shows up. A row is
+finished only if this sweep still holds it. Every row is finished before dead phones are
+deleted, and a failed write is logged rather than ending the sweep, so a push Expo
+already took is not left in `sending` to be claimed and sent again. Database errors are
+logged without their parameters, which hold tokens.
 
 **Plain `fetch` to `https://exp.host/--/api/v2/push/send`.** No `expo-server-sdk` on the
-backend — it is a dependency for one POST. Batch up to 100 messages per request.
+backend: it is a dependency for one POST. At most 100 messages per request, with a
+10-second timeout; Expo answers one ticket per message, in order. A failed request only
+makes its own messages unknown: the others keep their tickets. Expo refuses a request
+whose tokens belong to more than one Expo project (`PUSH_TOO_MANY_EXPERIENCE_IDS`), so
+the sender splits it by project, as Expo's answer lists, and sends each part on its own;
+one stray token never sinks everyone else's push.
 
 **Push receipts are not in v1.** Expo can report final delivery about 15 minutes later
 through a second endpoint; the immediate ticket already catches `DeviceNotRegistered`,
