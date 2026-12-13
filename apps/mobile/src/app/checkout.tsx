@@ -17,6 +17,7 @@ import { PINCODE_NOT_SERVICEABLE, placeOrder, quoteOrder } from '@/features/orde
 import { checkoutSummary, quoteStateOf } from '@/features/orders/quote';
 import { ApiError } from '@/lib/api';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
+import { usePush } from '@/features/notifications/PushProvider';
 import { useSession } from '@/lib/sessionContext';
 import { colors, fonts, radius } from '@/lib/theme';
 
@@ -41,6 +42,7 @@ const PINCODE = /^[1-9][0-9]{5}$/;
 export default function Checkout() {
   const { user } = useSession();
   const { lines, clear, checkoutKey, lastAttempt } = useCart();
+  const { offer: offerPush } = usePush();
   const { data, isPending: isCatalogueLoading } = useCatalogue();
 
   const totals = priceCart(lines, data ?? []);
@@ -107,6 +109,8 @@ export default function Checkout() {
       // basket on a failed request and leaves nothing to retry with.
       clear();
       router.dismissTo(`/order/${order.orderCode}`);
+      // A first order is the moment to ask about push (N4); not again after.
+      offerPush();
     } catch (cause) {
       // A pincode nobody delivers to is not a fault, it is an answer — and it
       // is about one field, so it should not read like the order failed.

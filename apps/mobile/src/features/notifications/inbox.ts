@@ -34,6 +34,20 @@ export function destinationFor(link: string | null): Destination | null {
   return APP_SCREENS.some((screen) => screen.test(link)) ? { app: link } : { site: link };
 }
 
+/** Where a push opens when it has no link the app trusts. */
+export const INBOX_PATH = '/notifications';
+
+/**
+ * Where tapping a push leads: the same mapping as tapping its row in the inbox,
+ * read from the push's data, which arrives from outside the app and is checked
+ * like any other link. No trusted link opens the inbox, never nowhere.
+ */
+export function pushDestination(data: unknown): Destination {
+  const link =
+    typeof data === 'object' && data !== null && 'link' in data && typeof data.link === 'string' ? data.link : null;
+  return destinationFor(link) ?? { app: INBOX_PATH };
+}
+
 export interface DaySection<T> {
   title: 'Today' | 'Earlier';
   data: T[];

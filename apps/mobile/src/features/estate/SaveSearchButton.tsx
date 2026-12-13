@@ -4,6 +4,7 @@ import type { ListingPurpose } from './estate.client';
 import { savedSearchLabel, searchParam, webSearchUrl } from './savedSearch';
 import { searchParams, type SearchFilters } from './searchFilters';
 import { useSavedSearchActions, useSavedSearches } from './useSavedSearches';
+import { usePush } from '@/features/notifications/PushProvider';
 import { Icon } from '@/features/ui/Icon';
 import { useSession } from '@/lib/sessionContext';
 import { colors, fonts, radius } from '@/lib/theme';
@@ -26,6 +27,7 @@ export function SaveSearchButton({
   const userId = user?.id ?? null;
   const saved = useSavedSearches(userId);
   const { save, remove } = useSavedSearchActions(userId);
+  const { offer: offerPush } = usePush();
   const url = webSearchUrl(purpose, filters);
   const match = saved.data?.find((search) => search.url === url);
   const isBusy = save.isPending || remove.isPending;
@@ -48,8 +50,11 @@ export function SaveSearchButton({
     save.mutate(
       { label: savedSearchLabel(purpose, filters), url, query: searchParams(purpose, filters) },
       {
-        onSuccess: () =>
-          onNote('Saved. We will tell you when new homes match, at most once a day.'),
+        onSuccess: () => {
+          onNote('Saved. We will tell you when new homes match, at most once a day.');
+          // A first saved search is the moment to ask about push (N4).
+          offerPush();
+        },
         onError: (error) => onNote(error.message),
       },
     );

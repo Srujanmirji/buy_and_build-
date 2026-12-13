@@ -20,7 +20,8 @@ const DOT = 8;
  * read sits in the navigation bar. New ones join the list on the next refresh
  * instead of interrupting (HIG: Notifications, app in the foreground).
  *
- * The push permission card is task 2.4: it needs `expo-notifications`.
+ * The push permission card is not here: it follows a first order or saved
+ * search, where the reason is plain (PushProvider, PHASE1_PLAN N4).
  */
 export function NotificationsInbox() {
   const c = useColors();

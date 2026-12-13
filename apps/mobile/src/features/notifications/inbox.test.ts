@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { destinationFor, sectionsByDay, whenLabel } from './inbox.ts';
+import { destinationFor, pushDestination, sectionsByDay, whenLabel } from './inbox.ts';
 
 test('links with a screen in the app open that screen', () => {
   assert.deepEqual(destinationFor('/properties/PROP-2026-000001'), { app: '/properties/PROP-2026-000001' });
@@ -59,4 +59,16 @@ test('a time today reads as a clock time; anything older as its date', () => {
   assert.equal(whenLabel(new Date(2026, 11, 6, 12, 0).toISOString(), now), '12:00 pm');
   assert.equal(whenLabel(new Date(2026, 11, 5, 23, 0).toISOString(), now), '5 Dec 2026');
   assert.equal(whenLabel('nope', now), '');
+});
+
+test('tapping a push opens what its link names, the same way the inbox does', () => {
+  assert.deepEqual(pushDestination({ link: '/order/BNB-2026-000123' }), { app: '/order/BNB-2026-000123' });
+  assert.deepEqual(pushDestination({ link: '/account/searches' }), { app: '/saved' });
+  assert.deepEqual(pushDestination({ link: '/support' }), { site: '/support' });
+});
+
+test('a push with no link, or one the app does not trust, opens the inbox', () => {
+  for (const data of [undefined, null, {}, { link: null }, { link: 42 }, { link: ['/order/BNB-2026-000123'] }, { link: 'https://evil.example' }, { link: '//evil.example' }]) {
+    assert.deepEqual(pushDestination(data), { app: '/notifications' }, JSON.stringify(data));
+  }
 });
