@@ -9,6 +9,7 @@ import { fetchMyListings } from '../../../shared/api/listings.api';
 import { useSession } from '../../../shared/stores/session.store';
 import { listDrafts } from '../agent-drafts.store';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { AgentReraCard } from '../components/AgentReraCard';
 
 const STALE_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -133,6 +134,8 @@ export function AgentDashboardPage() {
             </div>
           </div>
         </div>
+
+        <AgentReraCard />
 
         {isNewAgent ? (
           <Card

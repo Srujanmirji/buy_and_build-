@@ -84,6 +84,9 @@ export function ReviewStep({ form, onChange, onEditStep, onSubmitted }: ReviewSt
           {AGENCY_TYPES.has(form.agentType) && form.agencyName.trim() !== '' && (
             <Row label="Agency" value={form.agencyName} />
           )}
+          {form.reraNumber.trim() !== '' && (
+            <Row label="RERA" value={`${form.reraNumber.trim().toUpperCase()} (${form.reraState.trim()})`} />
+          )}
           {form.yearsOfExperience !== '' && (
             <Row label="Experience" value={`${form.yearsOfExperience} years`} />
           )}

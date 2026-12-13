@@ -1,4 +1,5 @@
 import type {
+  AgentApplicationStatus,
   AgentApplicationType,
   SubmitAgentApplicationRequest,
 } from '@buybuild/contracts/types';
@@ -18,6 +19,9 @@ export interface OnboardingForm {
   primaryCity: string;
   agencyName: string;
   yearsOfExperience: string;
+  /** Optional; sent only with its state. */
+  reraNumber: string;
+  reraState: string;
   aadhaarNumber: string;
   panNumber: string;
   informationAccurate: boolean;
@@ -39,6 +43,8 @@ export function emptyOnboardingForm(fullName = ''): OnboardingForm {
     primaryCity: '',
     agencyName: '',
     yearsOfExperience: '',
+    reraNumber: '',
+    reraState: '',
     aadhaarNumber: '',
     panNumber: '',
     informationAccurate: false,
@@ -61,6 +67,39 @@ export function panError(raw: string): string | undefined {
   return undefined;
 }
 
+/** As the server stores it: trimmed, upper-cased, letters, digits, / and - only. */
+const RERA_NUMBER = /^[A-Z0-9/-]{1,60}$/;
+const MAX_RERA_STATE = 60;
+// The server refuses these in a state name; a tab survives a paste into an input.
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
+
+/** An application coming back (sent back for more information, say) with what the server kept. */
+export function resumeForm(current: OnboardingForm, found: AgentApplicationStatus): OnboardingForm {
+  return {
+    ...current,
+    agentType: found.agentType,
+    reraNumber: found.reraNumber ?? '',
+    reraState: found.reraState ?? '',
+  };
+}
+
+/** The server's rules for an agent's RERA registration, or undefined when it is fine. */
+export function reraErrors(number: string, state: string): { reraNumber?: string; reraState?: string } {
+  const value = number.trim().toUpperCase();
+  const place = state.trim();
+  if (value === '' && place === '') return {};
+  if (value === '') return { reraNumber: 'Enter the RERA number too, or clear the state.' };
+  if (!RERA_NUMBER.test(value)) {
+    return { reraNumber: 'Use letters, digits, / and - only, up to 60 characters, as on the certificate.' };
+  }
+  if (place === '') return { reraState: 'Enter the state whose RERA register lists your number.' };
+  if (place.length > MAX_RERA_STATE || CONTROL_CHARACTERS.test(place)) {
+    return { reraState: `Enter the state name in up to ${MAX_RERA_STATE} characters.` };
+  }
+  return {};
+}
+
 export function detailsErrors(form: OnboardingForm): Partial<Record<keyof OnboardingForm, string>> {
   const errors: Partial<Record<keyof OnboardingForm, string>> = {};
   if (form.fullName.trim() === '') errors.fullName = 'Enter your full name as on your PAN card.';
@@ -71,7 +110,7 @@ export function detailsErrors(form: OnboardingForm): Partial<Record<keyof Onboar
       errors.yearsOfExperience = 'Enter a whole number of years, 0 to 60.';
     }
   }
-  return errors;
+  return { ...errors, ...reraErrors(form.reraNumber, form.reraState) };
 }
 
 /** "2345 6789 0123" as the applicant types it. */
@@ -84,9 +123,18 @@ export function formatAadhaar(raw: string): string {
 
 export function toSubmitRequest(form: OnboardingForm): SubmitAgentApplicationRequest {
   const years = form.yearsOfExperience === '' ? undefined : Number(form.yearsOfExperience);
+  const reraNumber = form.reraNumber.trim().toUpperCase();
+  const reraState = form.reraState.trim();
 
   return {
     agentType: form.agentType,
+    // Both empty clears it on the server, so a number stored earlier can be removed.
+    rera:
+      reraNumber && reraState
+        ? { number: reraNumber, state: reraState }
+        : !reraNumber && !reraState
+          ? { number: '', state: '' }
+          : undefined,
     details: {
       fullName: form.fullName.trim(),
       displayName: form.displayName.trim() || undefined,
