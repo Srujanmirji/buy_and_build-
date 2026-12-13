@@ -551,6 +551,8 @@
 /* A ticked checkbox says so with a mark, not only a colour. */
 .property-post-choices input[type='checkbox']:checked + span::before {
   content: '✓';
+  /* Empty alt text: the tick is decoration, so it stays out of the control's name. */
+  content: '✓' / '';
   font-weight: 700;
 }
 .property-post-choices input:focus-visible + span {
@@ -592,6 +594,8 @@
 }
 .property-post-choices[data-look='cards'] input:checked + span::after {
   content: '✓';
+  /* Empty alt text: the tick is decoration, so it stays out of the control's name. */
+  content: '✓' / '';
   position: absolute;
   top: 8px;
   right: 8px;
