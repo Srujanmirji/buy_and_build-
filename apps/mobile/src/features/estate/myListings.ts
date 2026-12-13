@@ -112,6 +112,8 @@ export function ownerStatus(listing: Pick<Listing, 'status' | 'purpose'>): { lab
       return { label: listing.purpose === 'rent' ? 'Rented' : 'Sold', tone: 'neutral' };
     case 'expired':
       return { label: 'Expired', tone: 'warning' };
+    case 'draft':
+      return { label: 'Draft', tone: 'neutral' };
     default:
       return null;
   }

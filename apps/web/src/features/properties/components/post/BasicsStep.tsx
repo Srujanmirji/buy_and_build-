@@ -13,7 +13,7 @@ import {
   type OwnerListingDraft,
 } from '@buybuild/utils/listing-form/post-property';
 import { ChoiceGroup } from './PostFields';
-import { unitForCategory } from '@buybuild/utils/listing-form/post-terms';
+import { categoryPatch, hasLaterAnswers, purposePatch, rolePatch, typePatch } from '@buybuild/utils/listing-form/post-basics';
 
 /** The picture on each kind's card. */
 const TYPE_ICONS = {
@@ -43,15 +43,6 @@ export interface StepProps {
   update: (patch: Partial<OwnerListingDraft>) => void;
 }
 
-/** Answers from later steps that a change of purpose or category would turn into different questions. */
-function hasLaterAnswers(draft: OwnerListingDraft): boolean {
-  return [draft.price, draft.area, draft.bedrooms, draft.title].some((value) => value.trim() !== '') ||
-    draft.pgRooms.length > 0 ||
-    draft.amenities.length > 0 ||
-    draft.otherRooms.length > 0 ||
-    draft.overlooking.length > 0;
-}
-
 /**
  * Who is posting and what it is: the only questions asked before signing in,
  * and the ones that decide which details come next.
@@ -70,7 +61,7 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
         options={ROLE_OPTIONS}
         icons={{ owner: 'key', agent: 'briefcase', builder: 'crane' }}
         value={draft.role}
-        onChange={(role) => update(role === 'agent' ? { role } : { role, agentMandate: '' })}
+        onChange={(role) => update(rolePatch(role))}
         error={errors.role}
       />
 
@@ -101,15 +92,7 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
         icons={{ rent: 'key', sale: 'tag' }}
         value={draft.purpose}
         // A PG is only ever rented, so selling one starts the type again.
-        onChange={(purpose) =>
-          change(
-            purpose === 'sale' && draft.category === 'pg'
-              ? { purpose, category: 'residential', propertyType: '', occupancy: '' }
-              : purpose === 'sale'
-                ? { purpose, occupancy: '' }
-                : { purpose, transactionType: '' },
-          )
-        }
+        onChange={(purpose) => change(purposePatch(draft, purpose))}
       />
 
       <ChoiceGroup<Category>
@@ -119,18 +102,7 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
         icons={{ residential: 'home', commercial: 'briefcase', plot: 'ruler', pg: 'users' }}
         value={draft.category}
         // A shop is not a kind of flat: changing the group clears the kind.
-        onChange={(next) =>
-          change(
-            next === 'pg'
-              ? { category: next, propertyType: 'pg', purpose: 'rent', transactionType: '', occupancy: '' }
-              : {
-                  category: next,
-                  propertyType: '',
-                  occupancy: next === 'residential' ? draft.occupancy : '',
-                  ...unitForCategory(draft, next),
-                },
-          )
-        }
+        onChange={(next) => change(categoryPatch(draft, next))}
       />
 
       {draft.category === 'pg' ? null : (
@@ -141,7 +113,7 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
           icons={TYPE_ICONS}
           value={draft.propertyType}
           // A new type takes new follow-up answers: an office is never "in a mall".
-          onChange={(propertyType) => update({ propertyType, propertySubtype: '', locatedIn: '' })}
+          onChange={(propertyType) => update(typePatch(propertyType))}
           error={errors.propertyType}
         />
       )}

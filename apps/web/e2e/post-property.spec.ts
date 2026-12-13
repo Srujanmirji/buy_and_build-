@@ -67,8 +67,13 @@ test('an owner posts a flat to rent through every step, and the public page show
 
   // Review and post
   await expect(page.getByRole('heading', { name: /Review and post/ })).toBeVisible();
-  await page.getByRole('radio', { name: 'Weekdays', exact: true }).check({ force: true });
-  await page.getByLabel('Any time of day', { exact: true }).uncheck({ force: true });
+  // Clicked through the visible label: a forced click on the hidden input can miss.
+  const weekdays = page.getByRole('radio', { name: 'Weekdays', exact: true });
+  await page.locator('label').filter({ has: weekdays }).click();
+  await expect(weekdays).toBeChecked();
+  const anyTime = page.getByLabel('Any time of day', { exact: true });
+  await page.locator('label').filter({ has: anyTime }).click();
+  await expect(anyTime).not.toBeChecked();
   await page.getByLabel('From', { exact: true }).fill('10:00');
   await page.getByLabel('To', { exact: true }).fill('18:00');
   await page.getByLabel(/Second contact number/).fill(SECOND_NUMBER);
