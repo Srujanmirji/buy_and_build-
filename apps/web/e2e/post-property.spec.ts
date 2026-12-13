@@ -8,7 +8,8 @@ const TINY_PNG = Buffer.from(
   'base64',
 );
 /** Not the poster's own number, which signIn below uses. */
-const SECOND_NUMBER = '9845012345';
+// Not 98450 12345: the sign-in dialog on every page uses that as its placeholder.
+const SECOND_NUMBER = '9845067890';
 
 test('an owner posts a flat to rent through every step, and the public page shows visits but not the second number', async ({
   page,
@@ -57,7 +58,9 @@ test('an owner posts a flat to rent through every step, and the public page show
 
   // Amenities and rules
   await expect(page.getByRole('heading', { name: /Amenities and rules/ })).toBeVisible();
-  await page.getByLabel('I own this property.', { exact: true }).check({ force: true });
+  // Clicked by its words, as a person would; a forced click on the hidden box once missed.
+  await page.getByText('I own this property.', { exact: true }).click();
+  await expect(page.getByLabel('I own this property.', { exact: true })).toBeChecked();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
   // Review and post
@@ -83,5 +86,5 @@ test('an owner posts a flat to rent through every step, and the public page show
   // Private means absent from the page source, not hidden by CSS.
   const html = await page.content();
   expect(html).not.toContain(SECOND_NUMBER);
-  expect(html).not.toContain('98450 12345');
+  expect(html).not.toContain('98450 67890');
 });
