@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { revealContact } from '../api/reveals.api';
+import { ApiError } from '../api/problem';
 import { useSession } from '../stores/session.store';
 import { SignInDialog } from './SignInDialog';
 
@@ -38,6 +39,8 @@ export function RevealContactCard({
   const isInline = variant === 'inline';
   const session = useSession();
   const [phone, setPhone] = useState('');
+  /** A listing's second number, given only with the first. */
+  const [secondaryPhone, setSecondaryPhone] = useState('');
   const [remaining, setRemaining] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [isRevealing, setIsRevealing] = useState(false);
@@ -49,9 +52,16 @@ export function RevealContactCard({
     try {
       const revealed = await revealContact(subjectType, subjectCode);
       setPhone(revealed.phone);
+      setSecondaryPhone(revealed.secondaryPhone ?? '');
       setRemaining(revealed.revealsRemaining);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not reveal this contact.');
+      setError(
+        cause instanceof ApiError && cause.code === 'OWNER_PREFERS_NO_AGENTS'
+          ? 'This owner has asked not to be contacted by agents.'
+          : cause instanceof Error
+            ? cause.message
+            : 'Could not reveal this contact.',
+      );
     } finally {
       setIsRevealing(false);
     }
@@ -86,6 +96,17 @@ export function RevealContactCard({
           >
             {phone}
           </a>
+          {secondaryPhone !== '' && (
+            <p className="text-sm text-on-surface-variant mt-1">
+              Also{' '}
+              <a
+                href={`tel:${secondaryPhone}`}
+                className="inline-flex min-h-[44px] items-center font-bold text-on-surface no-underline hover:underline tabular-nums"
+              >
+                {secondaryPhone}
+              </a>
+            </p>
+          )}
           {remaining !== null && (
             <p className="text-xs text-on-surface-variant mt-1 font-semibold">
               {remaining} {remaining === 1 ? 'reveal' : 'reveals'} left this month.

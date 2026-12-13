@@ -71,7 +71,15 @@ type BranchKey =
   | 'allowedInHouse'
   // Other rooms and what the home overlooks (onboarding PR 5a).
   | 'otherRooms'
-  | 'overlooking';
+  | 'overlooking'
+  // The review step (onboarding PR 6b).
+  | 'visitAvailability'
+  | 'shownBy'
+  | 'secondaryPhone'
+  | 'legalDocs'
+  | 'reraApproved'
+  | 'isExclusive'
+  | 'shareWithAgents';
 
 /**
  * A listing as a form holds it, before it becomes a request.
@@ -290,6 +298,28 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     noticeMonths: isSale ? undefined : fields.noticeMonths,
     ...termsRequest(fields),
     ...branchRequest(fields),
+    ...reviewRequest(fields),
+  };
+}
+
+/**
+ * Visits, papers and an owner's choices, each only where the server takes
+ * it: it refuses any of them elsewhere, a false included.
+ */
+function reviewRequest(fields: ListingFields): Partial<SubmitListingRequest> {
+  const isSale = fields.purpose === 'sale';
+  const isOwner = fields.relationship === 'owner';
+  const isLand = LAND_TYPES.has(fields.propertyType);
+  // Who shows it and a second number: not a PG, a flatmate listing or land.
+  const isShown = !isLand && fields.propertyType !== 'pg' && !(!isSale && fields.occupancy === 'flatmates');
+  return {
+    visitAvailability: fields.visitAvailability,
+    shownBy: isShown ? fields.shownBy : undefined,
+    secondaryPhone: isShown ? fields.secondaryPhone : undefined,
+    legalDocs: isSale ? fields.legalDocs : undefined,
+    reraApproved: isLand ? fields.reraApproved : undefined,
+    isExclusive: isOwner ? fields.isExclusive : undefined,
+    shareWithAgents: isOwner ? fields.shareWithAgents : undefined,
   };
 }
 

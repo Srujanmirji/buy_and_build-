@@ -7,7 +7,7 @@ import { StatusPill } from '@/features/ui/StatusPill';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
-import { allowanceResetsOn, contactState, formatPhone, type SubjectType } from './contactState';
+import { allowanceResetsOn, contactState, formatPhone, revealErrorMessage, type SubjectType } from './contactState';
 import { useContactReveals, useRevealContact } from './useReveals';
 
 interface ContactPanelProps {
@@ -79,6 +79,14 @@ export function ContactPanel({ subjectType, subjectCode, who, name }: ContactPan
               Find it again in Account.
             </Text>
             <Button label={`Call ${revealed.name}`} onPress={() => void Linking.openURL(`tel:${revealed.phone}`)} />
+            {/* A listing's second number comes only with the first. */}
+            {revealed.secondaryPhone ? (
+              <Button
+                label={`Also ${formatPhone(revealed.secondaryPhone)}`}
+                variant="secondary"
+                onPress={() => void Linking.openURL(`tel:${revealed.secondaryPhone}`)}
+              />
+            ) : null}
           </View>
         ) : state.kind === 'can_reveal' ? (
           <View style={styles.block}>
@@ -123,7 +131,7 @@ export function ContactPanel({ subjectType, subjectCode, who, name }: ContactPan
         {/* The server's own words: "no longer available", "used all five". */}
         {reveal.error ? (
           <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">
-            {reveal.error.message}
+            {revealErrorMessage(reveal.error)}
           </Text>
         ) : null}
       </Sheet>

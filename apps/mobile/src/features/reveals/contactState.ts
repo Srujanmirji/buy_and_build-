@@ -68,6 +68,14 @@ export function formatPhone(e164: string): string {
   return match ? `+91 ${match[1]} ${match[2]}` : e164;
 }
 
+/**
+ * What a refused reveal says. The server's own words, except an owner who
+ * asked agents not to call, which is said the same plainly on web and here.
+ */
+export function revealErrorMessage(error: { message: string; code?: string }): string {
+  return error.code === 'OWNER_PREFERS_NO_AGENTS' ? 'This owner has asked not to be contacted by agents.' : error.message;
+}
+
 /** What a lead was about, in words: a revealed number or a written enquiry. */
 export function leadSubjectLine(lead: Pick<ReceivedContactReveal, 'kind' | 'subjectName' | 'subjectCode'>): string {
   const subject = lead.subjectName || lead.subjectCode;

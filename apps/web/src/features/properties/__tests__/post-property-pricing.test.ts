@@ -169,7 +169,7 @@ describe('price and terms', () => {
 
   test('a PG has the pricing step (PR 4b): its charges and brokers, none of a home\'s price terms', () => {
     const pg: OwnerListingDraft = { ...RENT, category: 'pg', propertyType: 'pg', brokerage: '5', noBrokerResponses: true };
-    expect(postSteps(pg)).toHaveLength(6);
+    expect(postSteps(pg)).toHaveLength(7);
     expect(postSteps(pg)).toContain('pricing');
     expect(postSteps(RENT)).toContain('pricing');
     // No price of its own: the rooms carry it. A stale "No brokerage" offer is not held against it.

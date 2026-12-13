@@ -153,7 +153,9 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
           options={SUBTYPE_OPTIONS[draft.propertyType]!.options}
           value={draft.propertySubtype}
           onChange={(propertySubtype) => update({ propertySubtype })}
-          optional
+          error={errors.propertySubtype}
+          // Asked of commercial space (stepErrors); a plot's kind stays optional.
+          optional={draft.category !== 'commercial'}
         />
       ) : null}
 

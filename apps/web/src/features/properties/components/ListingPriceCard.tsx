@@ -250,6 +250,10 @@ export function ListingSellerCard({ listing, isMine = false }: { listing: Public
         <p className="property-seller-closed">This listing is closed and not taking enquiries.</p>
       )}
 
+      {listing.isAvailable && listing.shareWithAgents === false && (
+        <p className="property-seller-role">Owner prefers no agents.</p>
+      )}
+
       {listing.isAvailable && (
         <ul className="property-seller-tips" aria-label={`When you call the ${role}`}>
           <li>

@@ -31,6 +31,14 @@ const READY = {
 
 const LISTING = { id: 'l-1', listingCode: 'PROP-2026-000009', title: READY.title } as Listing;
 
+/** From the photos step, on through amenities (already confirmed) to the review step. */
+async function continueToReview(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Continue' }));
+  await screen.findByRole('heading', { name: /Amenities and rules/ });
+  await user.click(screen.getByRole('button', { name: 'Continue' }));
+  await screen.findByRole('heading', { name: /Review and post/ });
+}
+
 function renderAt(step = '') {
   return render(
     <MemoryRouter initialEntries={[`/properties/post${step ? `?step=${step}` : ''}`]}>
@@ -100,7 +108,11 @@ describe('posting a property', () => {
     renderAt('amenities');
 
     expect(screen.getByLabelText('The owner has authorised me to list this property.')).toBeChecked();
-    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    // An agent is not asked an owner's choices.
+    await screen.findByRole('heading', { name: /Review and post/ });
+    expect(screen.queryByLabelText('Agents may contact me')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Post listing' }));
 
     expect(await screen.findByRole('heading', { name: 'Waiting for approval' })).toBeInTheDocument();
     expect(listingsApi.startListingDraft).toHaveBeenCalledWith(expect.objectContaining({ relationship: 'exclusive_agent' }));
@@ -141,7 +153,7 @@ describe('posting a property', () => {
       new File(['b'], 'kitchen.png', { type: 'image/png' }),
     ]);
     await user.click(screen.getByRole('button', { name: /Make cover/ }));
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await continueToReview(user);
     await user.click(await screen.findByRole('button', { name: 'Post listing' }));
 
     expect(await screen.findByRole('heading', { name: 'Your listing is live' })).toBeInTheDocument();
@@ -177,7 +189,7 @@ describe('posting a property', () => {
       new File(['v'], 'tour.mp4', { type: 'video/mp4' }),
     ]);
     expect(screen.getByLabelText('Your voice-over')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await continueToReview(user);
     await user.click(await screen.findByRole('button', { name: 'Post listing' }));
 
     expect(await screen.findByRole('heading', { name: 'Your listing is live' })).toBeInTheDocument();
@@ -218,7 +230,7 @@ describe('posting a property', () => {
     ]);
     await user.selectOptions(screen.getByLabelText(/What’s in this photo, photo 2/), 'Bedroom');
     expect(screen.getByRole('list', { name: 'Floor plans you picked' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await continueToReview(user);
     await user.click(await screen.findByRole('button', { name: 'Post listing' }));
 
     expect(await screen.findByRole('heading', { name: 'Your listing is live' })).toBeInTheDocument();
@@ -260,7 +272,7 @@ describe('posting a property', () => {
     vi.mocked(listingsApi.publishListingDraft).mockRejectedValue(
       new ApiError(400, message, 'DESCRIPTION_HAS_CONTACT_DETAILS'),
     );
-    renderAt('amenities');
+    renderAt('review');
 
     await user.click(await screen.findByRole('button', { name: 'Post listing' }));
 
@@ -330,7 +342,8 @@ describe('posting a property', () => {
     expect(listingsApi.startListingDraft).not.toHaveBeenCalled();
 
     await user.click(screen.getByLabelText('I own this property.'));
-    await user.click(screen.getByRole('button', { name: 'Post listing' }));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
     expect(await screen.findByRole('heading', { name: 'Your listing is live' })).toBeInTheDocument();
     expect(listingsApi.publishListingDraft).toHaveBeenCalledWith('d-1');
   });
@@ -349,7 +362,7 @@ describe('posting a property', () => {
       new File(['a'], 'front.png', { type: 'image/png' }),
       new File(['b'], 'kitchen.png', { type: 'image/png' }),
     ]);
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await continueToReview(user);
     await user.click(await screen.findByRole('button', { name: 'Post listing' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('One photo did not upload.');
@@ -386,7 +399,7 @@ describe('posting a property', () => {
     await user.upload(screen.getByLabelText(/^Voice-over/) as HTMLInputElement, [
       new File(['a'], 'talk.mp3', { type: 'audio/mpeg' }),
     ]);
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await continueToReview(user);
     await user.click(await screen.findByRole('button', { name: 'Post listing' }));
     await user.click(await screen.findByRole('button', { name: 'Try again' }));
 
@@ -411,13 +424,96 @@ describe('posting a property', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  test('the review step sends visits and the owner\'s choices, then posts', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, isOwner: true });
+    renderAt('review');
+
+    await user.click(await screen.findByRole('radio', { name: 'Weekdays' }));
+    await user.click(screen.getByLabelText('Any time of day'));
+    await user.type(screen.getByLabelText('From'), '10:00');
+    await user.type(screen.getByLabelText('To'), '18:00');
+    await user.click(screen.getByLabelText('Agents may contact me'));
+    await user.click(screen.getByRole('button', { name: 'Post listing' }));
+
+    expect(await screen.findByRole('heading', { name: 'Your listing is live' })).toBeInTheDocument();
+    expect(listingsApi.updateListing).toHaveBeenLastCalledWith(
+      'l-1',
+      expect.objectContaining({
+        visitAvailability: { days: 'weekdays', allDay: false, from: '10:00', to: '18:00' },
+        shareWithAgents: false,
+        noBrokerResponses: true,
+      }),
+    );
+    expect(screen.getByLabelText(/Listing strength/)).toBeInTheDocument();
+  });
+
+  test('visit times out of order stop the review step, on the field', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, isOwner: true, visitDays: 'weekdays', visitAllDay: false, visitFrom: '18:00', visitTo: '10:00' });
+    renderAt('review');
+
+    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
+
+    expect(screen.getByLabelText('To')).toHaveAccessibleDescription('The end time must be after the start time.');
+    expect(listingsApi.publishListingDraft).not.toHaveBeenCalled();
+  });
+
+  test('a second number the server says is the poster\'s own lands back on its field', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, isOwner: true, secondaryPhone: '9845012345' });
+    const message = 'Give a different number from the one you sign in with';
+    vi.mocked(listingsApi.updateListing).mockRejectedValueOnce(new ApiError(400, message, 'SECONDARY_PHONE_IS_YOURS'));
+    renderAt('review');
+
+    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
+
+    const phone = await screen.findByLabelText(/Second contact number/);
+    await waitFor(() => expect(phone).toHaveAccessibleDescription(expect.stringContaining(message)));
+    await waitFor(() => expect(phone).toHaveFocus());
+    expect(listingsApi.publishListingDraft).not.toHaveBeenCalled();
+  });
+
+  test('a commercial space must say which kind it is, on the field', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, category: 'commercial', propertyType: 'commercial_office', bedrooms: '' });
+    renderAt();
+
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+
+    const kinds = screen.getByRole('group', { name: /What kind of office is it/ });
+    expect(kinds).toHaveAccessibleDescription('Choose which kind it is, so the right buyers find it.');
+    expect(kinds).not.toHaveTextContent('(optional)');
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Ready to move office space' })).toHaveFocus());
+    expect(listingsApi.startListingDraft).not.toHaveBeenCalled();
+  });
+
+  test('half-typed visit times are held back when an earlier step is saved', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, visitDays: 'weekdays', visitAllDay: false, visitFrom: '10:00', secondaryPhone: '12345' });
+    renderAt();
+
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+
+    await waitFor(() => expect(listingsApi.updateListing).toHaveBeenCalledTimes(1));
+    const saved = vi.mocked(listingsApi.updateListing).mock.calls[0]![1];
+    expect(saved.visitAvailability).toBeNull();
+    expect(saved.secondaryPhone).toBeNull();
+    expect(await screen.findByRole('heading', { name: /Where is it/ })).toBeInTheDocument();
+  });
+
   test('nothing is sent until the owner says it is theirs', async () => {
     const user = userEvent.setup();
     signInAsBuyer();
     saveDraft(READY);
     renderAt('amenities');
 
-    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
 
     expect(screen.getByText('Confirm that you own this property.')).toBeInTheDocument();
     expect(listingsApi.startListingDraft).not.toHaveBeenCalled();
@@ -450,7 +546,7 @@ describe('posting a property', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Continue' }));
     expect(await screen.findByRole('heading', { name: /Price and terms/ })).toBeInTheDocument();
-    expect(screen.getByText('Step 4 of 6')).toBeInTheDocument();
+    expect(screen.getByText('Step 4 of 7')).toBeInTheDocument();
     expect(screen.getByLabelText(/Monthly rent/)).toHaveValue('15000');
     unmount();
 
@@ -465,7 +561,7 @@ describe('posting a property', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Continue' }));
     expect(await screen.findByRole('heading', { name: /Price and terms/ })).toBeInTheDocument();
-    expect(screen.getByText('Step 4 of 6')).toBeInTheDocument();
+    expect(screen.getByText('Step 4 of 7')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: /Rent includes/ })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Monthly rent/)).not.toBeInTheDocument();
   });

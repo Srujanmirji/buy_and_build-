@@ -14,6 +14,7 @@ import { bighaDefault, fromSqft } from './land-units';
 import { branchesFromListing } from './post-branches';
 import { ROOM_FACILITY_OPTIONS, livingFromListing } from './post-living';
 import { someOf } from './post-options';
+import { clearedReview, reviewFromListing } from './post-review';
 import type { OpenSides } from './post-options';
 
 /**
@@ -67,7 +68,7 @@ export function toDraftPatch(draft: OwnerListingDraft): UpdateListingRequest {
     if (priced.length > 0) patch.pgRoomOptions = priced;
     else delete patch.pgRoomOptions;
   }
-  return patch;
+  return clearedReview(draft, patch);
 }
 
 const rupees = (paise: number | null | undefined) => (paise == null ? '' : String(paise / 100));
@@ -198,6 +199,8 @@ export function fromOwnedListing(owned: OwnedListing): OwnerListingDraft {
     // Kept beside the listing, not on it: the public never sees it.
     noBrokerResponses: owned.noBrokerResponses === true,
     isOwner: false,
+    // Visits, papers and the owner's choices; the private ones come from beside the listing.
+    ...reviewFromListing(owned),
   };
   // After the PG and branch answers are in: an old tick fills only a question left blank.
   return { ...draft, ...legacyAmenityAnswers(draft), serverKey: draftKey(draft) };

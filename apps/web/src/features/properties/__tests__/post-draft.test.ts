@@ -53,6 +53,16 @@ const SAMPLES: Record<string, OwnerListingDraft> = {
     expectedRental: '22000',
     membershipCharge: '50000',
     noBrokerResponses: true,
+    // The review step (PR 6b): visits, who shows it, a second number, papers and the owner's choices.
+    visitDays: 'weekdays',
+    visitAllDay: false,
+    visitFrom: '10:00',
+    visitTo: '18:00',
+    shownBy: 'neighbour',
+    secondaryPhone: '98450 12345',
+    khata: 'a_khata',
+    heldDocs: ['saleDeed', 'occupancyCertificate'],
+    isExclusive: true,
     bedrooms: '3',
     bedroomSizes: [
       { length: '12', breadth: '10' },
@@ -110,6 +120,8 @@ const SAMPLES: Record<string, OwnerListingDraft> = {
     role: 'agent',
     agentMandate: 'exclusive_agent',
     purpose: 'rent',
+    visitDays: 'weekends',
+    shownBy: 'tenant',
     propertyType: 'independent_house',
     occupancy: 'sharing',
     price: '18000',
@@ -223,6 +235,9 @@ const SAMPLES: Record<string, OwnerListingDraft> = {
     purpose: 'sale',
     category: 'plot',
     propertyType: 'plot',
+    reraApproved: 'yes',
+    visitDays: 'everyday',
+    heldDocs: ['conversionCertificate'],
     propertySubtype: 'commercial',
     price: '2500000',
     // Land is typed in sq yd.
@@ -380,7 +395,8 @@ const SAMPLES: Record<string, OwnerListingDraft> = {
 /** The request read back the way the server returns it: every field on the listing, the private ones beside it. */
 function asOwned(draft: OwnerListingDraft): OwnedListing {
   const sent = toListingRequest(toFields(draft));
-  const { relationship, unitNoPrivate, exactAddressPrivate, noBrokerResponses, ...shown } = sent;
+  const { relationship, unitNoPrivate, exactAddressPrivate, noBrokerResponses, isExclusive, shownBy, secondaryPhone, ...shown } =
+    sent;
   return {
     listing: {
       ...shown,
@@ -395,6 +411,9 @@ function asOwned(draft: OwnerListingDraft): OwnedListing {
     unitNoPrivate,
     exactAddressPrivate,
     noBrokerResponses,
+    isExclusive,
+    shownBy,
+    secondaryPhone,
   };
 }
 
@@ -510,7 +529,10 @@ describe('what the form sends is a request the contract accepts', () => {
 const API_COMMERCIAL_TYPES = new Set(['commercial_office', 'commercial_shop', 'warehouse', 'industrial', 'hospitality', 'other_commercial']);
 const API_LAND_TYPES = new Set(['plot', 'agricultural']);
 const COMMERCIAL_ONLY = ['zoneType', 'locationHub', 'buildingType', 'pantry', 'seatsMin', 'seatsMax', 'cabins', 'meetingRooms', 'passengerLifts', 'serviceLifts', 'staircases', 'privateWashrooms', 'sharedWashrooms', 'entranceWidthFt', 'ceilingHeightFt', 'locatedNear', 'idealFor', 'currentBusiness', 'hasFireNoc', 'hasOccupancyCertificate', 'willModifyInteriors'];
-const PLOT_ONLY = ['plotLengthFt', 'plotBreadthFt', 'floorsAllowed', 'constructionTypes', 'electricityConnection', 'sewage'];
+const PLOT_ONLY = ['plotLengthFt', 'plotBreadthFt', 'floorsAllowed', 'constructionTypes', 'electricityConnection', 'sewage', 'reraApproved'];
+/** Not on a PG, flatmates or land (V6, V7); papers on a sale only; an owner's choices from an owner only. */
+const SHOWING = ['shownBy', 'secondaryPhone'];
+const OWNER_ONLY = ['isExclusive'];
 const SALE_ONLY = ['isPreLeased', 'currentLeaseRentPaise', 'leaseYearsRemaining', 'expectedRoiBp'];
 const RENT_ONLY = ['leaseDurationYears', 'rentEscalationBp', 'isDgUpsIncluded', 'allowedInHouse'];
 const PG_ONLY = ['pgTotalBeds', 'weekendMeals', 'foodCharges', 'foodChargePaise', 'pgRentIncludes', 'moveInChargePaise', 'electricityChargePaise', 'pgNoticeDays', 'pgLockInDays', 'commonAreas', 'pgServices', 'pgManagedBy', 'isManagerOnSite'];
@@ -540,6 +562,10 @@ function refused(draft: OwnerListingDraft, sent: object): string[] {
     ...wrong(FLATMATES_ONLY, toFields(draft).occupancy === 'flatmates'),
     ...wrong(HOME_ONLY, !API_COMMERCIAL_TYPES.has(type) && !API_LAND_TYPES.has(type) && type !== 'pg'),
     ...(draft.purpose === 'sale' && given(fields.isDepositNegotiable) ? ['isDepositNegotiable'] : []),
+    ...wrong(SHOWING, !API_LAND_TYPES.has(type) && type !== 'pg' && toFields(draft).occupancy !== 'flatmates'),
+    ...wrong(['legalDocs'], draft.purpose === 'sale'),
+    ...wrong(OWNER_ONLY, draft.role === 'owner'),
+    ...(draft.role !== 'owner' && fields.shareWithAgents === false ? ['shareWithAgents'] : []),
   ];
 }
 
@@ -564,6 +590,25 @@ const CHANGED: Record<string, OwnerListingDraft> = {
     price: '15000',
     bedrooms: '2',
     area: '1000',
+  },
+  'a flat for sale with its papers and second number switched to a PG': {
+    ...SAMPLES['a PG']!,
+    shownBy: 'neighbour',
+    secondaryPhone: '9845012345',
+    heldDocs: ['saleDeed'],
+    khata: 'a_khata',
+    reraApproved: 'yes',
+  },
+  'a plot with its RERA approval switched to a flat for a flatmate': {
+    ...SAMPLES['a flat for a flatmate, with house rules']!,
+    reraApproved: 'no',
+    shownBy: 'owner',
+    secondaryPhone: '9845012345',
+  },
+  'an owner\'s flat with their choices switched to an agent\'s': {
+    ...flatSold,
+    role: 'agent',
+    agentMandate: 'authorized_agent',
   },
   'a flatmate listing switched to the whole place': { ...SAMPLES['a flat for a flatmate, with house rules']!, occupancy: 'whole' },
   'a flat to rent with house rules switched to sale': {
@@ -743,9 +788,9 @@ describe('sends nothing the API refuses for its kind', () => {
     expect(toDraftPatch(back).allowedInHouse).toEqual(['smoking', 'pets', 'visitors']);
   });
 
-  test('a PG goes through all six steps, and its price step checks only its charges', () => {
+  test('a PG goes through all seven steps, and its price step checks only its charges', () => {
     const pg = SAMPLES['a PG with its charges, rules and rooms']!;
-    expect(postSteps(pg)).toEqual(['basics', 'location', 'details', 'pricing', 'photos', 'amenities']);
+    expect(postSteps(pg)).toEqual(['basics', 'location', 'details', 'pricing', 'photos', 'amenities', 'review']);
     expect(stepErrors('pricing', pg)).toEqual({});
     expect(stepErrors('pricing', { ...pg, foodCharge: 'abc', moveInCharge: '5k', electricityCharge: 'x' })).toEqual({
       foodCharge: expect.any(String),

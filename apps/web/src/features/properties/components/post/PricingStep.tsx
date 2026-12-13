@@ -302,39 +302,23 @@ function PriceAndTerms({ draft, errors, update }: StepProps) {
 
 const isAgentOrBuilder = (draft: StepProps['draft']) => draft.role === 'agent' || draft.role === 'builder';
 
-/** Brokerage from an agent or builder; an owner can turn brokers away instead. */
+/** Brokerage from an agent or builder. An owner turns agents away on the review step instead. */
 function Brokers({ draft, errors, update }: StepProps) {
+  if (!isAgentOrBuilder(draft)) return null;
   return (
     <>
       <h2 className="property-post-subhead">Brokers</h2>
-      {isAgentOrBuilder(draft) ? (
-        <TextField
-          id="post-brokerage"
-          label="Brokerage (%)"
-          inputMode="decimal"
-          placeholder="1.5"
-          value={draft.brokerage}
-          onChange={(text) => update({ brokerage: text.replace(/[^\d.]/g, '').slice(0, 5) })}
-          hint="A percent of the price, from 0 to 10."
-          error={errors.brokerage}
-          optional
-        />
-      ) : (
-        <div className="property-post-field">
-          <label className="property-post-check">
-            <input
-              type="checkbox"
-              checked={draft.noBrokerResponses}
-              onChange={(event) => update({ noBrokerResponses: event.target.checked })}
-              aria-describedby="post-no-brokers-hint"
-            />
-            <span>Don&apos;t send me brokers</span>
-          </label>
-          <p id="post-no-brokers-hint" className="property-post-hint">
-            Brokers will not see your number.
-          </p>
-        </div>
-      )}
+      <TextField
+        id="post-brokerage"
+        label="Brokerage (%)"
+        inputMode="decimal"
+        placeholder="1.5"
+        value={draft.brokerage}
+        onChange={(text) => update({ brokerage: text.replace(/[^\d.]/g, '').slice(0, 5) })}
+        hint="A percent of the price, from 0 to 10."
+        error={errors.brokerage}
+        optional
+      />
     </>
   );
 }
