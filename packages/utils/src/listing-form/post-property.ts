@@ -188,8 +188,17 @@ export const SHARING_OPTIONS: ReadonlyArray<{ value: PgRoomDraft['sharing']; lab
 ];
 export const MAX_PG_ROOMS = 6;
 
+/**
+ * A room's key on the form; never sent. The app's Hermes has no `crypto`, so
+ * there it is made from the time and Math.random, unique enough among six rooms.
+ */
+const roomId = (): string =>
+  typeof globalThis.crypto?.randomUUID === 'function'
+    ? globalThis.crypto.randomUUID()
+    : `room-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
 export const newPgRoom = (sharing: PgRoomDraft['sharing'] = '2'): PgRoomDraft => ({
-  id: crypto.randomUUID(),
+  id: roomId(),
   sharing,
   rent: '',
   hasAttachedBath: false,
@@ -198,6 +207,12 @@ export const newPgRoom = (sharing: PgRoomDraft['sharing'] = '2'): PgRoomDraft =>
   totalBeds: '',
   facilities: [],
 });
+
+/** The rooms with one more kind added: twin sharing first, single rooms after. Unchanged at MAX_PG_ROOMS. */
+export function addPgRoom(rooms: readonly PgRoomDraft[]): PgRoomDraft[] {
+  if (rooms.length >= MAX_PG_ROOMS) return [...rooms];
+  return [...rooms, newPgRoom(rooms.length === 0 ? '2' : '1')];
+}
 
 export const PG_FOR_OPTIONS = [
   { value: 'men', label: 'Men' },

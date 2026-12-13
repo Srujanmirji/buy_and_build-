@@ -173,6 +173,10 @@ const numberOf = (draft: LivingDraft, key: keyof typeof RANGES) => upTo(draft[ke
 /** A room's beds of its kind, 1–500, or nothing. */
 export const roomBeds = (room: Pick<PgRoomDraft, 'totalBeds'>) => upTo(room.totalBeds, ROOM_BEDS_MAX, 1);
 
+/** What is wrong with one room's beds, said on the room itself, or undefined. */
+export const roomBedsProblem = (room: Pick<PgRoomDraft, 'totalBeds'>) =>
+  room.totalBeds.trim() !== '' && roomBeds(room) === undefined ? `Enter 1 to ${ROOM_BEDS_MAX}, or leave it empty.` : undefined;
+
 /** A room's facilities in the form's order, or nothing when none are ticked. */
 export const roomFacilities = (room: Pick<PgRoomDraft, 'facilities'>) => listed(someOf(ROOM_FACILITY_OPTIONS, room.facilities));
 
@@ -218,7 +222,7 @@ export function livingErrors(draft: OwnerListingDraft): Errors {
   if (draft.pgTotalBeds.trim() !== '' && numberOf(draft, 'pgTotalBeds') === undefined) {
     errors.pgTotalBeds = 'Enter a whole number from 1 to 5,000, or leave it empty.';
   }
-  if (draft.pgRooms.some((room) => room.totalBeds.trim() !== '' && roomBeds(room) === undefined)) {
+  if (draft.pgRooms.some((room) => roomBedsProblem(room) !== undefined)) {
     errors.pgRooms = 'Enter the beds of each kind from 1 to 500, or leave it empty.';
   }
   return errors;

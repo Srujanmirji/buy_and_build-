@@ -58,10 +58,12 @@ interface CheckGroupProps<T extends string> {
   options: readonly { value: T; label: string }[];
   values: readonly T[];
   onChange: (values: T[]) => void;
+  /** Said under the chips, e.g. what leaving them all unticked means. */
+  hint?: string;
 }
 
 /** Choose several: the same chips as checkboxes, in the options' order. Always optional, as on the website. */
-export function CheckGroup<T extends string>({ legend, options, values, onChange }: CheckGroupProps<T>) {
+export function CheckGroup<T extends string>({ legend, options, values, onChange, hint }: CheckGroupProps<T>) {
   const c = useColors();
   const toggle = (value: T) =>
     onChange(options.map((option) => option.value).filter((each) => (each === value ? !values.includes(each) : values.includes(each))));
@@ -90,18 +92,30 @@ export function CheckGroup<T extends string>({ legend, options, values, onChange
           );
         })}
       </View>
+      {hint ? <Note>{hint}</Note> : null}
     </View>
   );
 }
 
 /** One yes-or-no statement, as a checkbox with its words beside it. */
-export function CheckBox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+export function CheckBox({
+  label,
+  checked,
+  onChange,
+  accessibilityLabel = label,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  /** More than the visible words where several boxes read the same, e.g. "Room 2: AC". */
+  accessibilityLabel?: string;
+}) {
   const c = useColors();
   return (
     <Pressable
       onPress={() => onChange(!checked)}
       accessibilityRole="checkbox"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked }}
       style={({ pressed }) => [styles.check, pressed && styles.pressed]}
     >

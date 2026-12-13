@@ -1,7 +1,6 @@
 import type { Listing, StartListingDraftRequest, UpdateListingRequest } from '@buybuild/contracts/types';
 import { draftKey, startRequest, toDraftPatch } from '@buybuild/utils/listing-form/post-draft';
 import { stepErrors, type OwnerListingDraft, type PostStep } from '@buybuild/utils/listing-form/post-property';
-import { livingAsks } from '@buybuild/utils/listing-form/post-living';
 
 /**
  * The app's server-draft posting flow (mobile posting M1): which step is
@@ -16,21 +15,6 @@ export type DraftStep = (typeof DRAFT_STEPS)[number];
 /** Where the wizard is: one of its steps, or past the last with the draft saved. */
 export type WizardStep = DraftStep | 'done';
 
-/**
- * Whether the app asks this draft its profile and price yet (M2): a home for
- * rent or sale, whole or on sharing basis. Commercial, plot, PG and flatmate
- * listings have their own questions, which come in M3; until then they stop
- * after the location, saved, and are finished on the website.
- */
-export function reachesProfile(draft: OwnerListingDraft): boolean {
-  return draft.category === 'residential' && !livingAsks(draft).flatmates;
-}
-
-/** The steps this draft goes through in the app. */
-export function wizardSteps(draft: OwnerListingDraft): readonly DraftStep[] {
-  return reachesProfile(draft) ? DRAFT_STEPS : DRAFT_STEPS.slice(0, 2);
-}
-
 export type StepErrors = Partial<Record<keyof OwnerListingDraft, string>>;
 
 export function errorsFor(step: DraftStep, draft: OwnerListingDraft): StepErrors {
@@ -42,26 +26,22 @@ export function canLeave(step: DraftStep, draft: OwnerListingDraft): boolean {
   return Object.keys(errorsFor(step, draft)).length === 0;
 }
 
-export function nextStep(step: DraftStep, draft: OwnerListingDraft): WizardStep {
-  const steps = wizardSteps(draft);
-  return steps[steps.indexOf(step) + 1] ?? 'done';
+/** Every kind goes through every step; each step asks what fits the kind. */
+export function nextStep(step: DraftStep): WizardStep {
+  return DRAFT_STEPS[DRAFT_STEPS.indexOf(step) + 1] ?? 'done';
 }
 
 /** The step Back goes to, or null on the first. */
-export function previousStep(step: DraftStep, draft: OwnerListingDraft): DraftStep | null {
-  const steps = wizardSteps(draft);
-  return steps[steps.indexOf(step) - 1] ?? null;
+export function previousStep(step: DraftStep): DraftStep | null {
+  return DRAFT_STEPS[DRAFT_STEPS.indexOf(step) - 1] ?? null;
 }
 
-/** The last step this draft is asked, where "Change my answers" on the end screen goes back to. */
-export function lastStep(draft: OwnerListingDraft): DraftStep {
-  const steps = wizardSteps(draft);
-  return steps[steps.length - 1] ?? 'basics';
-}
+/** The last step the app asks, where "Change my answers" on the end screen goes back to. */
+export const LAST_STEP: DraftStep = 'pricing';
 
-/** A resumed draft opens at its first unfinished step, or at the end when every step it is asked is done. */
+/** A resumed draft opens at its first unfinished step, or at the end when every step is done. */
 export function resumeStep(draft: OwnerListingDraft): WizardStep {
-  return wizardSteps(draft).find((step) => !canLeave(step, draft)) ?? 'done';
+  return DRAFT_STEPS.find((step) => !canLeave(step, draft)) ?? 'done';
 }
 
 /**

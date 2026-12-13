@@ -29,7 +29,8 @@ export function TextField({ label, value, onChangeText, hint, prefix, suffix, mu
           value={value}
           onChangeText={onChangeText}
           multiline={multiline}
-          accessibilityLabel={label}
+          // A caller may say more than the visible label, e.g. which of several rooms the field is in; the unit is said too.
+          accessibilityLabel={input.accessibilityLabel ?? (suffix ? `${label}, ${suffix}` : label)}
           accessibilityHint={hint}
           placeholderTextColor={c.placeholder}
           style={[textStyles.body, styles.input, { color: c.ink }]}

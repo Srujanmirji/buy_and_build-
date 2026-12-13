@@ -269,6 +269,46 @@ export function cleanTags(values: unknown): string[] {
     .slice(0, MAX_TAGS);
 }
 
+/** A tag as the suggestion it is, whatever its case: "office" from a server draft ticks "Office". */
+export function tagSuggestion(suggestions: readonly string[], tag: string): string | undefined {
+  const wanted = tag.trim().toLowerCase();
+  return suggestions.find((option) => option.toLowerCase() === wanted);
+}
+
+/**
+ * A tag question as the form shows it: every tag, a suggestion in its own
+ * spelling; which are the poster's own; and, at the limit, what to say.
+ */
+export function tagView(values: readonly string[], suggestions: readonly string[]) {
+  const shown = values.map((tag) => tagSuggestion(suggestions, tag) ?? tag);
+  const isFull = values.length >= MAX_TAGS;
+  return {
+    shown,
+    custom: shown.filter((tag) => !suggestions.includes(tag)),
+    isFull,
+    limit: isFull ? `Up to ${MAX_TAGS}. Remove one to add another.` : undefined,
+  };
+}
+
+/**
+ * The tags after the suggestions ticked became `ticked`, as the website's
+ * checkboxes do it: a new tick goes at the end (so at the limit it is the one
+ * dropped, never the poster's own), and an untick keeps the order.
+ */
+export function withTickedTags(values: readonly string[], suggestions: readonly string[], ticked: readonly string[]): string[] {
+  const { shown } = tagView(values, suggestions);
+  const added = ticked.find((tag) => !shown.includes(tag));
+  if (added !== undefined) return cleanTags([...shown, added]);
+  return shown.filter((tag) => !suggestions.includes(tag) || ticked.includes(tag));
+}
+
+/** The tags with one typed in added; typing a suggestion ticks it, in its own spelling. Unchanged when blank or full. */
+export function withTypedTag(values: readonly string[], suggestions: readonly string[], typed: string): string[] {
+  const { shown, isFull } = tagView(values, suggestions);
+  if (isFull || typed.trim() === '') return shown;
+  return cleanTags([...shown, tagSuggestion(suggestions, typed) ?? typed]);
+}
+
 /** What a commercial space is like, from the details step. */
 export function commercialFields(draft: OwnerListingDraft): Partial<ListingFields> {
   const ask = branchAsks(draft);
