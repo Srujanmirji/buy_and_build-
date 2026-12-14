@@ -144,6 +144,20 @@ export function createSellerRouter(service: SellerService, identity: Identity): 
     response.status(200).json(await service.statement(user.id, request.query));
   });
 
+  router.get('/enquiries', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await service.enquiries(user.id, request.query));
+  });
+
+  router.post('/enquiries/:enquiryId/status', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response
+      .status(200)
+      .json(await service.setEnquiryStatus(user.id, request.params.enquiryId, request.body));
+  });
+
   router.post('/offers', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
 

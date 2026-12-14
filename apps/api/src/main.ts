@@ -97,6 +97,9 @@ import { createPremiumRouter } from './modules/premium/premium.routes.js';
 import { PremiumService } from './modules/premium/premium.service.js';
 import { GeoService } from './modules/geo/geo.service.js';
 import { createOrdersRouter } from './modules/orders/orders.routes.js';
+import { createMaterialsRouter } from './modules/orders/materials.routes.js';
+import { MaterialEnquiriesService } from './modules/orders/material-enquiries.service.js';
+import { ShopsService } from './modules/orders/shops.service.js';
 import { OrdersRepository } from './modules/orders/orders.repository.js';
 import { OrdersService } from './modules/orders/orders.service.js';
 import { EstateService } from './modules/estate/listings/listings.service.js';
@@ -341,8 +344,9 @@ const unappliedPaymentsService = new UnappliedPaymentsService(
   notificationsService,
   logger,
 );
+const ordersRepository = new OrdersRepository(database);
 const ordersService = new OrdersService(
-  new OrdersRepository(database),
+  ordersRepository,
   geoRepository,
   notificationsService,
   logger,
@@ -353,12 +357,14 @@ const ordersService = new OrdersService(
 const payoutsRepository = new PayoutsRepository(database);
 const payoutsService = new PayoutsService(payoutsRepository);
 
+const materialEnquiriesService = new MaterialEnquiriesService(ordersRepository, notificationsService);
 const sellerService = new SellerService(
   new SellerRepository(database),
   storage,
   notificationsService,
   ordersService,
   payoutsService,
+  materialEnquiriesService,
 );
 const supportService = new SupportService(new SupportRepository(database), notificationsService);
 const premiumService = new PremiumService(new PremiumRepository(database));
@@ -378,6 +384,15 @@ const ordersRouter = createOrdersRouter(
   publicReadCache,
   rareReadCache,
   refundsService,
+);
+// Sellers near the buyer, each seller's page, and enquiries to them.
+ordersRouter.use(
+  createMaterialsRouter(
+    new ShopsService(ordersRepository),
+    materialEnquiriesService,
+    identityService,
+    publicReadCache,
+  ),
 );
 ordersRouter.use(
   '/catalogue',

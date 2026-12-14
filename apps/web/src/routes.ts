@@ -43,6 +43,7 @@ export default [
 
     route('materials', 'features/materials/routes/MaterialsPage.tsx'),
     route('materials/category/:categorySlug', 'features/materials/routes/MaterialCategoryPage.tsx'),
+    route('materials/sellers/:sellerId', 'features/materials/routes/SellerShopPage.tsx'),
     route('materials/:productId', 'features/materials/routes/MaterialProductDetailPage.tsx'),
     route('checkout', 'features/materials/routes/CheckoutPage.tsx'),
 
@@ -103,6 +104,7 @@ export default [
       route('seller/materials', 'features/seller/routes/SellerMaterialsPage.tsx'),
       route('seller/orders', 'features/seller/routes/SellerOrdersPage.tsx'),
       route('seller/earnings', 'features/seller/routes/SellerEarningsPage.tsx'),
+      route('seller/enquiries', 'features/seller/routes/SellerEnquiriesPage.tsx'),
     ]),
 
     // Operations staff only. Kept in its own layout so the console's code

@@ -108,9 +108,14 @@ export function SellerMaterialsPage() {
       <header className="space-y-1">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h1 className="text-2xl font-extrabold text-on-surface">{workspace.businessName}</h1>
-          <Link to="/seller/orders" className="text-sm font-bold text-primary underline">
-            Your orders →
-          </Link>
+          <span className="flex flex-wrap gap-4">
+            <Link to="/seller/enquiries" className="text-sm font-bold text-primary underline">
+              Enquiries →
+            </Link>
+            <Link to="/seller/orders" className="text-sm font-bold text-primary underline">
+              Your orders →
+            </Link>
+          </span>
         </div>
         <ReadinessNotice workspace={workspace} />
       </header>

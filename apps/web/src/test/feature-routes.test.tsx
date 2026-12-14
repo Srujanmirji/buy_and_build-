@@ -37,6 +37,13 @@ vi.mock('../shared/api/listings-search.api', () => ({
 
 // The account page reads orders too; a partial mock leaves fetchMyOrders
 // undefined and the component throws on render.
+vi.mock('../shared/api/marketplace.api', () => ({
+  fetchSellersNearby: vi.fn().mockResolvedValue({ items: [] }),
+  fetchSellerShop: vi.fn(),
+  fetchSellersStocking: vi.fn().mockResolvedValue({ items: [] }),
+  sendMaterialEnquiry: vi.fn(),
+}));
+
 vi.mock('../shared/api/orders.api', async () => {
   const { pagedFrom } = await import('./catalogue-page-mock');
   const fetchCatalogue = vi.fn();
@@ -58,6 +65,7 @@ const sku = (skuCode: string, name: string, pricePaise: number) => ({
   brandName: 'UltraTech',
   specification: '50kg bag',
   pricePaise,
+  priceRange: { lowPaise: pricePaise - 2000, highPaise: pricePaise + 2000 },
   mrpPaise: pricePaise + 4000,
   unit: 'bag',
   gstRateBp: 2800,
@@ -119,13 +127,10 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     expect(
       screen.getByRole('heading', { name: 'Construction Materials Marketplace' }),
     ).toBeInTheDocument();
-    // The price shown is the server's with its GST, which is what checkout
-    // bills: ₹380 + 28% is ₹486.40. Its MRP of ₹420 is below that, so no discount.
+    // Buyers see the server's range, never one seller's exact price.
     expect(await screen.findByText('UltraTech Super Cement (OPC 53 Grade)')).toBeInTheDocument();
-    expect(screen.getAllByText('₹486.40')[0]).toBeInTheDocument();
-    expect(screen.queryByText('₹380')).toBeNull();
-    expect(screen.queryByText(/% OFF/)).toBeNull();
-    expect(screen.queryByText('₹420')).toBeNull();
+    expect(screen.getAllByText('₹360 – ₹400')[0]).toBeInTheDocument();
+    expect(screen.queryByText('₹380')).not.toBeInTheDocument();
   });
 
   it('renders /properties and never ships a phone number to the public list', async () => {

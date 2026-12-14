@@ -4240,6 +4240,84 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/seller/enquiries:
+    get:
+      operationId: listSellerEnquiries
+      summary: The enquiries buyers sent this seller
+      description: >-
+        Newest first, one page at a time. Each carries the buyer's name and
+        phone — they sent the enquiry so this seller would call them — read
+        from the buyer's account when the list is opened.
+      tags: [seller]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [new, called, closed]
+          description: Only enquiries in this state. Omit for all of them.
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: One page of this seller's enquiries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerEnquiryPage'
+        '400':
+          description: A status, page or limit that is not one of the allowed values.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/seller/enquiries/{enquiryId}/status:
+    post:
+      operationId: setSellerEnquiryStatus
+      summary: Mark an enquiry as called or closed
+      tags: [seller]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: enquiryId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SellerEnquiryStatusRequest'
+      responses:
+        '200':
+          description: The enquiry as it now stands.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerEnquiry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/catalogue/categories:
     get:
       operationId: listCategories
@@ -5540,6 +5618,171 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/catalogue/sellers:
+    get:
+      tags:
+        - Orders
+      operationId: listSellersNearby
+      summary: The sellers who deliver to a pincode, each with three products
+      description: >-
+        Public. Only sellers who could sell here right now: active, a commission
+        rate set, this pincode registered and at least one live product. Most
+        products first. Each carries three of their products with a price range,
+        never an exact price, and nothing private — no phone, address or GSTIN.
+      parameters:
+        - name: pincode
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{5}$'
+          description: The buyer's pincode.
+      responses:
+        '200':
+          description: The sellers near this pincode. Empty when nobody delivers here.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NearbySellerList'
+        '400':
+          description: The pincode is missing or is not six digits.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /v1/catalogue/sellers/{sellerId}:
+    get:
+      tags:
+        - Orders
+      operationId: getSellerStore
+      summary: One seller's page — everything they sell to this pincode
+      description: >-
+        Public. Every live product this seller prices, one page at a time, each
+        with a price range rather than the exact price, and the seller's
+        categories with a count each for the filters. 404 when the seller does
+        not exist, cannot sell right now, or does not deliver to this pincode,
+        so a shared link from another town says so instead of listing goods
+        that cannot reach the buyer.
+      parameters:
+        - name: sellerId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: pincode
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{5}$'
+        - name: category
+          in: query
+          required: false
+          schema: { type: string }
+          description: Only products in this category, by slug.
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 60, default: 24 }
+      responses:
+        '200':
+          description: The seller and one page of their products.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerStorePage'
+        '400':
+          description: A missing pincode, or a page or limit out of range.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/catalogue/skus/{skuCode}/sellers:
+    get:
+      tags:
+        - Orders
+      operationId: listSellersStockingSku
+      summary: The sellers near a pincode who sell this product, by name only
+      description: >-
+        Public. What the enquiry form offers the buyer to choose from: names
+        and whether each has it in stock. No prices and no contact details.
+      parameters:
+        - name: skuCode
+          in: path
+          required: true
+          schema: { type: string }
+        - name: pincode
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{5}$'
+      responses:
+        '200':
+          description: The sellers, in stock first. Empty when nobody here sells it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockingSellerList'
+        '400':
+          description: The pincode is missing or is not six digits.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /v1/materials/enquiries:
+    post:
+      tags:
+        - Orders
+      operationId: sendMaterialEnquiry
+      summary: Ask one or more nearby sellers to call back about materials
+      description: >-
+        Signed in only, so a seller only ever receives a verified number. Each
+        seller named gets the buyer's name and phone — read from the account,
+        never typed — with the product, quantity and message. With a product,
+        every seller must sell it to this pincode; without one, it is a general
+        enquiry from a seller's card. A seller this buyer already asked about
+        the same product is skipped and listed in `alreadySent`; asking only
+        those again is a 409. At most 20 seller enquiries a day per buyer.
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaterialEnquiryRequest'
+      responses:
+        '201':
+          description: Sent. Lists who got it and who already had it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialEnquiryResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: A seller cannot be reached from this pincode, or does not sell this product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Every seller named already has this enquiry, or the daily limit is reached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /v1/catalogue/skus:
     get:
       tags:
@@ -11932,6 +12175,226 @@ components:
               type: string
               description: Ready to show in a dropdown.
 
+    PriceRange:
+      type: object
+      additionalProperties: false
+      description: >-
+        A rounded band around what sellers charge, per unit before GST — what a
+        buyer is shown instead of any one seller's exact price. With several
+        sellers it spans the lowest to the highest; with one it is a band
+        around that price, so no exact figure is ever on the screen.
+      required: [lowPaise, highPaise]
+      properties:
+        lowPaise: { type: integer }
+        highPaise: { type: integer }
+
+    SellerCategory:
+      type: object
+      additionalProperties: false
+      required: [slug, name]
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        productCount:
+          type: integer
+          description: On a seller's page only, for the filter chips.
+
+    ShopProduct:
+      type: object
+      additionalProperties: false
+      description: One product as a seller's card or page shows it.
+      required: [skuCode, name, brandName, category, categoryName, unit, imageUrl, inStock, priceRange]
+      properties:
+        skuCode: { type: string }
+        name: { type: string }
+        brandName: { type: string }
+        category: { type: string }
+        categoryName: { type: string }
+        unit: { type: string }
+        imageUrl: { type: string, nullable: true }
+        inStock: { type: boolean }
+        priceRange:
+          $ref: '#/components/schemas/PriceRange'
+
+    NearbySellerList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 24
+          items:
+            $ref: '#/components/schemas/NearbySeller'
+
+    NearbySeller:
+      type: object
+      additionalProperties: false
+      description: A seller who delivers to the buyer's pincode, as a card shows them.
+      required: [id, businessName, productCount, categories, products]
+      properties:
+        id: { type: string, format: uuid }
+        businessName: { type: string }
+        productCount:
+          type: integer
+          description: Live products this seller prices, in stock or not.
+        categories:
+          type: array
+          maxItems: 3
+          description: The categories this seller has most products in, most first.
+          items:
+            $ref: '#/components/schemas/SellerCategory'
+        products:
+          type: array
+          maxItems: 3
+          description: Three of this seller's in-stock products, most rated first.
+          items:
+            $ref: '#/components/schemas/ShopProduct'
+
+    SellerStorePage:
+      type: object
+      additionalProperties: false
+      required: [seller, items, total, page, limit]
+      properties:
+        seller:
+          type: object
+          additionalProperties: false
+          required: [id, businessName, productCount, categories]
+          properties:
+            id: { type: string, format: uuid }
+            businessName: { type: string }
+            productCount: { type: integer }
+            categories:
+              type: array
+              description: Every category this seller has products in, most first.
+              items:
+                $ref: '#/components/schemas/SellerCategory'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShopProduct'
+        total:
+          type: integer
+          description: Products matching the category filter, across every page.
+        page: { type: integer }
+        limit: { type: integer }
+
+    StockingSellerList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, businessName, inStock]
+            properties:
+              id: { type: string, format: uuid }
+              businessName: { type: string }
+              inStock: { type: boolean }
+
+    MaterialEnquiryRequest:
+      type: object
+      additionalProperties: false
+      required: [pincode, sellerIds]
+      properties:
+        pincode:
+          type: string
+          pattern: '^[1-9][0-9]{5}$'
+          description: Where the materials are wanted.
+        sellerIds:
+          type: array
+          minItems: 1
+          maxItems: 5
+          uniqueItems: true
+          items: { type: string, format: uuid }
+        skuCode:
+          type: string
+          description: The product asked about. Omit for a general enquiry to one seller.
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+          description: How many units, in the product's unit.
+        message:
+          type: string
+          maxLength: 500
+
+    MaterialEnquiryResult:
+      type: object
+      additionalProperties: false
+      required: [sentTo, alreadySent]
+      properties:
+        sentTo:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnquirySeller'
+        alreadySent:
+          type: array
+          description: Sellers this buyer had already asked about the same thing; not sent again.
+          items:
+            $ref: '#/components/schemas/EnquirySeller'
+
+    EnquirySeller:
+      type: object
+      additionalProperties: false
+      required: [sellerId, businessName]
+      properties:
+        sellerId: { type: string, format: uuid }
+        businessName: { type: string }
+
+    SellerEnquiryPage:
+      type: object
+      additionalProperties: false
+      required: [items, total, page, limit, newCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerEnquiry'
+        total:
+          type: integer
+          description: Enquiries matching the status filter, across every page.
+        page: { type: integer }
+        limit: { type: integer }
+        newCount:
+          type: integer
+          description: Enquiries not yet marked called or closed, whatever the filter.
+
+    SellerEnquiry:
+      type: object
+      additionalProperties: false
+      required: [id, createdAt, status, skuCode, productName, unit, quantity, pincode, message, buyerName, buyerPhone]
+      properties:
+        id: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        status:
+          type: string
+          enum: [new, called, closed]
+        skuCode: { type: string, nullable: true }
+        productName:
+          type: string
+          nullable: true
+          description: As it was named when asked. Null for a general enquiry.
+        unit: { type: string, nullable: true }
+        quantity: { type: integer, nullable: true }
+        pincode: { type: string }
+        message: { type: string, nullable: true }
+        buyerName: { type: string, nullable: true }
+        buyerPhone: { type: string }
+
+    SellerEnquiryStatusRequest:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [new, called, closed]
+
     Sku:
       type: object
       additionalProperties: false
@@ -12034,6 +12497,14 @@ components:
           type: number
           nullable: true
           description: Null until somebody has rated it; never shown as zero stars.
+        priceRange:
+          allOf:
+            - $ref: '#/components/schemas/PriceRange'
+          nullable: true
+          description: >-
+            The band every seller who reaches this pincode prices the product
+            in, the same on every row of the product. Null when nobody here
+            sells it. Show this to buyers rather than `pricePaise`.
 
     AdminSeller:
       type: object

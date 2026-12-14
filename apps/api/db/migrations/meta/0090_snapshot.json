@@ -1,5 +1,5 @@
 {
-  "id": "0739f39a-9ab2-4c96-8dd4-7203512294e5",
+  "id": "3be81b09-1524-4f5b-ba6e-cf2aa5621401",
   "prevId": "b40e657a-d515-4262-872f-57b30553de1b",
   "version": "7",
   "dialect": "postgresql",
@@ -5348,18 +5348,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "pan_enc": {
-          "name": "pan_enc",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "pan_last4": {
-          "name": "pan_last4",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "primary_city": {
           "name": "primary_city",
           "type": "text",
@@ -5561,14 +5549,6 @@
         "agent_applications_pan_number_check": {
           "name": "agent_applications_pan_number_check",
           "value": "\"identity\".\"agent_applications\".\"pan_number\" ~ '^[A-Z]{5}[0-9]{4}[A-Z]$'"
-        },
-        "agent_applications_pan_last4_check": {
-          "name": "agent_applications_pan_last4_check",
-          "value": "\"identity\".\"agent_applications\".\"pan_last4\" ~ '^[0-9]{3}[A-Z]$'"
-        },
-        "agent_applications_pan_sealed_whole_check": {
-          "name": "agent_applications_pan_sealed_whole_check",
-          "value": "(\"identity\".\"agent_applications\".\"pan_enc\" is null) = (\"identity\".\"agent_applications\".\"pan_last4\" is null)"
         },
         "agent_applications_rera_number_check": {
           "name": "agent_applications_rera_number_check",
@@ -6026,18 +6006,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "pan_enc": {
-          "name": "pan_enc",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "pan_last4": {
-          "name": "pan_last4",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "bank_account_last4": {
           "name": "bank_account_last4",
           "type": "text",
@@ -6181,14 +6149,6 @@
         "seller_applications_pan_number_check": {
           "name": "seller_applications_pan_number_check",
           "value": "\"identity\".\"seller_applications\".\"pan_number\" ~ '^[A-Z]{5}[0-9]{4}[A-Z]$'"
-        },
-        "seller_applications_pan_last4_check": {
-          "name": "seller_applications_pan_last4_check",
-          "value": "\"identity\".\"seller_applications\".\"pan_last4\" ~ '^[0-9]{3}[A-Z]$'"
-        },
-        "seller_applications_pan_sealed_whole_check": {
-          "name": "seller_applications_pan_sealed_whole_check",
-          "value": "(\"identity\".\"seller_applications\".\"pan_enc\" is null) = (\"identity\".\"seller_applications\".\"pan_last4\" is null)"
         },
         "seller_applications_bank_account_last4_check": {
           "name": "seller_applications_bank_account_last4_check",
@@ -6991,7 +6951,7 @@
       "checkConstraints": {
         "notifications_kind_check": {
           "name": "notifications_kind_check",
-          "value": "kind in ('service_update', 'order_confirmed', 'order_received', 'order_dispatched', 'order_delivered', 'order_delivered_seller', 'seller_application_approved', 'seller_application_rejected', 'seller_application_more_info', 'agent_application_approved', 'agent_application_rejected', 'agent_application_more_info', 'support_replied', 'listing_approved', 'listing_rejected', 'listing_paused', 'listing_restored', 'contact_revealed', 'enquiry_received', 'saved_search_match', 'project_reviewed', 'requirement_response', 'listing_expiring', 'listing_expired', 'listing_photo_removed', 'order_cancelled', 'order_refunded', 'order_refunded_seller', 'payout_account_changed', 'payment_unapplied')"
+          "value": "kind in ('service_update', 'order_confirmed', 'order_received', 'order_dispatched', 'order_delivered', 'order_delivered_seller', 'seller_application_approved', 'seller_application_rejected', 'seller_application_more_info', 'agent_application_approved', 'agent_application_rejected', 'agent_application_more_info', 'support_replied', 'listing_approved', 'listing_rejected', 'listing_paused', 'listing_restored', 'contact_revealed', 'enquiry_received', 'material_enquiry_received', 'saved_search_match', 'project_reviewed', 'requirement_response', 'listing_expiring', 'listing_expired', 'listing_photo_removed', 'order_cancelled', 'order_refunded', 'order_refunded_seller', 'payout_account_changed', 'payment_unapplied')"
         },
         "notifications_title_check": {
           "name": "notifications_title_check",
@@ -7012,6 +6972,184 @@
         "notifications_push_attempts_check": {
           "name": "notifications_push_attempts_check",
           "value": "\"notifications\".\"notifications\".\"push_attempts\" between 0 and 10"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "orders.material_enquiries": {
+      "name": "material_enquiries",
+      "schema": "orders",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "seller_id": {
+          "name": "seller_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sku_code": {
+          "name": "sku_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "product_name": {
+          "name": "product_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unit": {
+          "name": "unit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pincode": {
+          "name": "pincode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "enquiry_status",
+          "typeSchema": "orders",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'new'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "material_enquiries_by_seller_idx": {
+          "name": "material_enquiries_by_seller_idx",
+          "columns": [
+            {
+              "expression": "seller_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "material_enquiries_by_user_idx": {
+          "name": "material_enquiries_by_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "material_enquiries_user_id_users_id_fk": {
+          "name": "material_enquiries_user_id_users_id_fk",
+          "tableFrom": "material_enquiries",
+          "tableTo": "users",
+          "schemaTo": "identity",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "material_enquiries_seller_id_sellers_id_fk": {
+          "name": "material_enquiries_seller_id_sellers_id_fk",
+          "tableFrom": "material_enquiries",
+          "tableTo": "sellers",
+          "schemaTo": "identity",
+          "columnsFrom": [
+            "seller_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "material_enquiries_once": {
+          "name": "material_enquiries_once",
+          "nullsNotDistinct": true,
+          "columns": [
+            "user_id",
+            "seller_id",
+            "sku_code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "material_enquiries_quantity_positive": {
+          "name": "material_enquiries_quantity_positive",
+          "value": "\"orders\".\"material_enquiries\".\"quantity\" is null or \"orders\".\"material_enquiries\".\"quantity\" > 0"
+        },
+        "material_enquiries_pincode_format": {
+          "name": "material_enquiries_pincode_format",
+          "value": "\"orders\".\"material_enquiries\".\"pincode\" ~ '^[1-9][0-9]{5}$'"
+        },
+        "material_enquiries_message_length": {
+          "name": "material_enquiries_message_length",
+          "value": "\"orders\".\"material_enquiries\".\"message\" is null or char_length(\"orders\".\"material_enquiries\".\"message\") <= 500"
         }
       },
       "isRLSEnabled": false
@@ -10382,19 +10520,7 @@
           "name": "reference",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
-        },
-        "reference_enc": {
-          "name": "reference_enc",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reference_last4": {
-          "name": "reference_last4",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "storage_key": {
           "name": "storage_key",
@@ -10509,18 +10635,6 @@
         "provider_verification_checks_reference_check": {
           "name": "provider_verification_checks_reference_check",
           "value": "length(\"trades\".\"provider_verification_checks\".\"reference\") between 3 and 40"
-        },
-        "provider_verification_checks_has_reference_check": {
-          "name": "provider_verification_checks_has_reference_check",
-          "value": "\"trades\".\"provider_verification_checks\".\"reference\" is not null or \"trades\".\"provider_verification_checks\".\"reference_enc\" is not null"
-        },
-        "provider_verification_checks_reference_last4_check": {
-          "name": "provider_verification_checks_reference_last4_check",
-          "value": "\"trades\".\"provider_verification_checks\".\"reference_last4\" ~ '^[0-9]{3}[A-Z]$'"
-        },
-        "provider_verification_checks_sealed_whole_check": {
-          "name": "provider_verification_checks_sealed_whole_check",
-          "value": "(\"trades\".\"provider_verification_checks\".\"reference_enc\" is null) = (\"trades\".\"provider_verification_checks\".\"reference_last4\" is null)"
         },
         "provider_verification_checks_rejected_note_check": {
           "name": "provider_verification_checks_rejected_note_check",
@@ -12425,6 +12539,15 @@
       "values": [
         "otp",
         "photo"
+      ]
+    },
+    "orders.enquiry_status": {
+      "name": "enquiry_status",
+      "schema": "orders",
+      "values": [
+        "new",
+        "called",
+        "closed"
       ]
     },
     "orders.order_status": {

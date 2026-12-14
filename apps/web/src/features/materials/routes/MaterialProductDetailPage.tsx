@@ -5,7 +5,7 @@ import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { loaded } from '../../../shared/api/problem';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { ReportMaterial } from '../components/ReportMaterial';
-import { formatINR } from '@buybuild/utils/formatters';
+import { formatINR, formatINRRange } from '@buybuild/utils/formatters';
 import { fetchCataloguePage } from '../../../shared/api/orders.api';
 import { groupByProduct } from '../grouping';
 import { isBuyable } from '../../../shared/types/materials';
@@ -13,6 +13,10 @@ import { addToCart } from '../../../shared/stores/cart.store';
 import { CATEGORY_SLUG, toMaterialSKU, withGstPaise } from '../../../shared/lib/catalogue';
 import type { MaterialSKU } from '../../../shared/types/materials';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { ProductPicture } from '../components/MaterialArt';
+import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
+import { ProductEnquiryPanel } from '../components/ProductEnquiryPanel';
+import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 
 interface IconProps {
   className?: string;
@@ -195,6 +199,7 @@ export function MaterialProductDetailPage() {
   const [isAdded, setIsAdded] = useState(false);
   /** Which seller's line was just added, so only that row says so. */
   const [addedOfferId, setAddedOfferId] = useState<string | null>(null);
+  const [enquiry, setEnquiry] = useState<EnquiryTarget | null>(null);
 
   useEffect(() => {
     if (product) {
@@ -292,27 +297,25 @@ export function MaterialProductDetailPage() {
                       : 'border-outline-variant opacity-75 hover:opacity-100'
                   }`}
                 >
-                  <img src={image} alt="" loading="lazy" className="h-full w-full object-contain" />
+                  <ProductPicture
+                    src={image}
+                    category={product.category}
+                    className="h-full w-full object-contain"
+                    artClassName="h-full w-full"
+                  />
                 </button>
               ))}
             </div>
 
             <div className="order-1 relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low p-8 shadow-sm sm:order-2">
-              {galleryImages[activeImage] ? (
-                <img
-                  src={galleryImages[activeImage]}
-                  alt={`${product.name} product view ${activeImage + 1}`}
-                  fetchPriority="high"
-                  className="max-h-full max-w-full object-contain drop-shadow-xl"
-                />
-              ) : (
-                <span
-                  aria-hidden
-                  className="flex h-28 w-28 items-center justify-center rounded-3xl bg-slate-200/70 font-heading text-5xl font-black text-slate-400"
-                >
-                  {product.name.trim().charAt(0).toUpperCase()}
-                </span>
-              )}
+              <ProductPicture
+                src={galleryImages[activeImage]}
+                category={product.category}
+                alt={`${product.name} product view ${activeImage + 1}`}
+                className="max-h-full max-w-full object-contain drop-shadow-xl"
+                artClassName="h-3/4 w-3/4 drop-shadow-xl"
+                priority
+              />
             </div>
           </div>
 
@@ -325,11 +328,28 @@ export function MaterialProductDetailPage() {
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-bold">
               <span className={`inline-flex items-center gap-2 ${product.inStock ? 'text-brand-green' : 'text-error'}`}>
                 <span className="h-2 w-2 rounded-full bg-current" />
-                {product.inStock ? 'In Stock · Ready to ship' : 'Out of Stock'}
+                {product.inStock ? (MATERIALS_ORDERING ? 'In Stock · Ready to ship' : 'In stock near you') : 'Out of Stock'}
               </span>
             </div>
 
             <div className="mt-6 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 shadow-card sm:p-6">
+              {/* Ordering is off for now: a range and Enquire now instead of a
+                  price and a cart. The cart below stays for when it is back. */}
+              {!MATERIALS_ORDERING ? (
+                <ProductEnquiryPanel
+                  offers={sellersOfThis?.offers ?? [product]}
+                  unit={product.unit}
+                  pincode={place.pincode}
+                  onEnquire={() =>
+                    setEnquiry({
+                      kind: 'product',
+                      product: { skuCode: product.id, name: product.name, unit: product.unit },
+                    })
+                  }
+                  onAskTeam={() => navigate(`/support?about=${encodeURIComponent(product.name)}`)}
+                />
+              ) : (
+              <>
               <div className="flex flex-wrap items-end justify-between gap-3 border-b border-outline-variant pb-5">
                 <div>
                   <p className="font-heading text-3xl font-black text-brand-ink">
@@ -497,6 +517,8 @@ export function MaterialProductDetailPage() {
                   </ul>
                 </section>
               )}
+              </>
+              )}
 
               {sellersOfThis ? <ReportMaterial skuCode={sellersOfThis.id} /> : null}
             </div>
@@ -508,7 +530,7 @@ export function MaterialProductDetailPage() {
             { label: 'Overview', target: 'overview' },
             { label: 'Specifications', target: 'specifications' },
             { label: 'Applications', target: 'applications' },
-            { label: 'Delivery & Returns', target: 'delivery-returns' },
+            { label: MATERIALS_ORDERING ? 'Delivery & Returns' : 'How buying works', target: 'delivery-returns' },
           ].map(({ label, target }, index) => (
             <a
               key={label}
@@ -575,16 +597,25 @@ export function MaterialProductDetailPage() {
           ) : null}
 
           <section id="delivery-returns" className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6">
-            <h2 className="font-heading text-xl font-extrabold text-brand-ink">Delivery &amp; Returns</h2>
+            <h2 className="font-heading text-xl font-extrabold text-brand-ink">
+              {MATERIALS_ORDERING ? 'Delivery & Returns' : 'How buying works'}
+            </h2>
             <dl className="mt-4 space-y-4 text-sm">
-              {[
-                [
-                  'Delivery',
-                  "By the seller, to your site, at the seller's rate for your pincode. It is added when you place the order.",
-                ],
-                ['Delivery area', `Sellers who deliver to ${place.pincode}`],
-                ['Problems', 'Damaged or wrong items: contact support from your order.'],
-              ].map(([label, value]) => (
+              {(MATERIALS_ORDERING
+                ? [
+                    [
+                      'Delivery',
+                      "By the seller, to your site, at the seller's rate for your pincode. It is added when you place the order.",
+                    ],
+                    ['Delivery area', `Sellers who deliver to ${place.pincode}`],
+                    ['Problems', 'Damaged or wrong items: contact support from your order.'],
+                  ]
+                : [
+                    ['Price', 'The range is an estimate. The seller tells you the exact price when they call.'],
+                    ['Delivery', 'Agreed with the seller on that call.'],
+                    ['Sellers', `Verified shops that serve ${place.pincode}`],
+                  ]
+              ).map(([label, value]) => (
                 <div key={label} className="grid grid-cols-[120px_minmax(0,1fr)] gap-4">
                   <dt className="font-bold text-on-surface">{label}</dt>
                   <dd className="font-medium text-on-surface-variant">{value}</dd>
@@ -612,21 +643,13 @@ export function MaterialProductDetailPage() {
                 className="group overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm transition hover:-translate-y-0.5 hover:shadow-card"
               >
                 <div className="flex aspect-[4/3] items-center justify-center bg-surface-container-low p-5">
-                  {item.imageUrl ? (
-                    <img
-                      src={item.imageUrl}
-                      alt={item.name}
-                      loading="lazy"
-                      className="max-h-full max-w-full object-contain"
-                    />
-                  ) : (
-                    <span
-                      aria-hidden
-                      className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-200/70 font-heading text-2xl font-black text-slate-400"
-                    >
-                      {item.name.trim().charAt(0).toUpperCase()}
-                    </span>
-                  )}
+                  <ProductPicture
+                    src={item.imageUrl}
+                    category={item.category}
+                    alt={item.name}
+                    className="max-h-full max-w-full object-contain"
+                    artClassName="h-full max-h-32 w-full"
+                  />
                 </div>
                 <div className="p-4">
                   <p className="text-[10px] font-black uppercase tracking-[0.1em] text-primary">{item.brand}</p>
@@ -634,15 +657,13 @@ export function MaterialProductDetailPage() {
                     {item.name}
                   </h3>
                   <p className="mt-3 font-heading text-xl font-black text-brand-ink">
-                    {item.pricePaise === null ? (
-                      'Price on request'
-                    ) : (
+                    {item.priceRange ? (
                       <>
-                        {formatINR(withGstPaise(item.pricePaise, item.gstRateBp))}
-                        <span className="ml-1 text-xs font-semibold text-on-surface-variant">
-                          / {item.unit} incl. GST
-                        </span>
+                        {formatINRRange(item.priceRange)}
+                        <span className="ml-1 text-xs font-semibold text-on-surface-variant">/ {item.unit} incl. GST</span>
                       </>
+                    ) : (
+                      'Price on request'
                     )}
                   </p>
                 </div>
@@ -651,6 +672,8 @@ export function MaterialProductDetailPage() {
           </div>
         </section>
       </div>
+
+      <EnquireDialog target={enquiry} pincode={place.pincode} onClose={() => setEnquiry(null)} />
     </div>
   );
 }

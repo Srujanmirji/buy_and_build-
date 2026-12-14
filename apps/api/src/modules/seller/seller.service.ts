@@ -1,3 +1,4 @@
+import type { MaterialEnquiriesService } from '../orders/material-enquiries.service.js';
 import type { OrdersService } from '../orders/orders.service.js';
 import type { PayoutsService } from '../payouts/payouts.service.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
@@ -124,6 +125,8 @@ export class SellerService {
     private readonly orderBook?: Pick<OrdersService, 'listForSeller'>,
     /** Payouts are the payouts module's; this only asks it for one seller's statement. */
     private readonly earnings?: Pick<PayoutsService, 'statement'>,
+    /** Enquiries are the orders module's too; this only asks for one seller's. */
+    private readonly enquiryBook?: Pick<MaterialEnquiriesService, 'listForSeller' | 'setStatus'>,
   ) {}
 
   async mine(userId: string) {
@@ -543,6 +546,27 @@ export class SellerService {
     if (!this.earnings) throw new Error('SellerService was built without the payouts service.');
 
     return this.earnings.statement(seller.id, query);
+  }
+
+  /**
+   * The enquiries buyers sent this seller, with their name and number.
+   *
+   * As with orders, the seller id comes from `requireSeller`: an account sees
+   * only its own enquiries, and a suspended seller none.
+   */
+  async enquiries(userId: string, query: Record<string, unknown>) {
+    const seller = await this.requireSeller(userId);
+    if (!this.enquiryBook) throw new Error('SellerService was built without the enquiries service.');
+
+    return this.enquiryBook.listForSeller(seller.id, query);
+  }
+
+  /** Marks one of this seller's enquiries called or closed. */
+  async setEnquiryStatus(userId: string, enquiryId: string, body: unknown) {
+    const seller = await this.requireSeller(userId);
+    if (!this.enquiryBook) throw new Error('SellerService was built without the enquiries service.');
+
+    return this.enquiryBook.setStatus(seller.id, enquiryId, body);
   }
 
   /**

@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
-import { formatINR } from '@buybuild/utils/formatters';
-import { withGstPaise } from '../../../shared/lib/catalogue';
+import { formatINRRange } from '@buybuild/utils/formatters';
 import {
   MarketplaceIcon,
   type MarketplaceIconName,
 } from '../../../shared/components/MarketplaceIcon';
 import type { MaterialSKU } from '../../../shared/types/materials';
 import { categoryPath } from '../categories';
+import { MaterialArt, ProductPicture } from './MaterialArt';
+import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 
 /**
  * The sections of the materials home page, in the order a buyer meets them:
@@ -52,7 +53,8 @@ interface Slide {
   body: string;
   cta: string;
   to: string;
-  icon: MarketplaceIconName;
+  /** Three category drawings, shown as a little collage beside the words. */
+  art: [string, string, string];
   tone: string;
 }
 
@@ -61,39 +63,39 @@ const SLIDES: Slide[] = [
     id: 'cement',
     eyebrow: 'Cement',
     title: 'Cement from sellers near you',
-    body: 'UltraTech, ACC, Ambuja and more, priced by the sellers who deliver to your pincode.',
+    body: 'UltraTech, ACC, Ambuja and more, from the sellers who serve your pincode.',
     cta: 'Shop cement',
     to: categoryPath('cement'),
-    icon: 'brick',
+    art: ['cement', 'walling', 'steel'],
     tone: 'from-slate-900 via-slate-800 to-emerald-900',
   },
   {
     id: 'compare',
     eyebrow: 'Compare sellers',
-    title: 'The same product, several sellers. Pick the best price.',
-    body: 'Every product page lists each seller’s price, minimum order and delivery promise side by side.',
-    cta: 'Browse lowest prices',
-    to: '/materials?view=all&sort=price_asc',
-    icon: 'tag',
+    title: 'One enquiry, several sellers. Compare their quotes.',
+    body: 'See a price range for every product, then ask up to five sellers near you at once. They call you back.',
+    cta: 'Browse all products',
+    to: '/materials?view=all',
+    art: ['paints', 'plumbing', 'electrical'],
     tone: 'from-emerald-900 via-slate-900 to-slate-950',
   },
   {
     id: 'sell',
     eyebrow: 'For sellers',
     title: 'Sell building materials to buyers in your area',
-    body: 'Apply once, set your pincodes and prices, and take orders from people building nearby.',
+    body: 'Apply once, set your pincodes and prices, and hear from people building nearby.',
     cta: 'Become a seller',
     to: '/seller',
-    icon: 'briefcase',
+    art: ['plywood', 'tiles', 'hardware'],
     tone: 'from-slate-950 via-slate-800 to-amber-900',
   },
 ];
 
 const TRUST_POINTS: { icon: MarketplaceIconName; label: string }[] = [
   { icon: 'shield', label: 'Sellers verified by our team' },
-  { icon: 'pin', label: 'Prices for your pincode' },
-  { icon: 'truck', label: 'Delivered to your site' },
-  { icon: 'lock', label: 'Delivery confirmed with a code' },
+  { icon: 'pin', label: 'Price ranges for your pincode' },
+  { icon: 'message', label: 'Enquire with up to five sellers' },
+  { icon: 'phone', label: 'Sellers call you back' },
 ];
 
 /** The banner: a few slides that turn on their own and stop when touched. */
@@ -140,10 +142,23 @@ export function StorefrontHero() {
               <span aria-hidden="true">→</span>
             </Link>
           </div>
-          <MarketplaceIcon
-            name={slide.icon}
-            className="hidden md:block h-40 w-40 shrink-0 ml-auto text-white/15"
-          />
+          <div aria-hidden className="relative hidden md:block h-56 w-80 shrink-0 ml-auto">
+            <div className="absolute inset-6 rounded-full bg-white/10 blur-2xl" />
+            {slide.art.map((category, position) => (
+              <div
+                key={`${slide.id}-${category}`}
+                className={`absolute flex items-center justify-center rounded-3xl bg-white shadow-2xl ring-1 ring-white/40 transition-transform duration-500 ${
+                  [
+                    'left-0 top-10 h-32 w-32 -rotate-6',
+                    'left-24 top-0 z-10 h-40 w-40 rotate-2',
+                    'right-0 top-16 h-32 w-32 rotate-6',
+                  ][position]
+                }`}
+              >
+                <MaterialArt category={category} className="h-4/5 w-4/5" />
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-2">
@@ -278,25 +293,20 @@ export function FeaturedProducts({
             <Link
               key={item.id}
               to={`/materials/${item.id}`}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white no-underline shadow-sm transition hover:shadow-md"
+              className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-lg"
             >
-              <div className="flex h-36 items-center justify-center bg-slate-100">
-                {item.imageUrl ? (
-                  <img
-                    src={item.imageUrl}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    className="max-h-32 object-contain group-hover:scale-105 transition-transform"
-                  />
-                ) : (
-                  <span
-                    aria-hidden
-                    className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-200/70 font-heading text-2xl font-black text-slate-500"
-                  >
-                    {item.name.trim().charAt(0).toUpperCase()}
+              <div className="relative flex h-40 items-center justify-center bg-gradient-to-b from-white to-slate-100 p-3">
+                {item.sellerCount > 1 && (
+                  <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-black text-emerald-800 shadow-sm">
+                    {item.sellerCount} sellers
                   </span>
                 )}
+                <ProductPicture
+                  src={item.imageUrl}
+                  category={item.category}
+                  className="max-h-full rounded-lg object-contain transition-transform duration-300 group-hover:scale-105"
+                  artClassName="h-32 w-32 transition-transform duration-300 group-hover:scale-105"
+                />
               </div>
               <div className="flex flex-1 flex-col gap-1 p-3">
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
@@ -305,22 +315,30 @@ export function FeaturedProducts({
                 <span className="text-sm font-bold text-slate-900 leading-snug line-clamp-2">
                   {item.name}
                 </span>
-                <span className="mt-auto pt-2 text-base font-black text-slate-900">
-                  {item.pricePaise === null ? (
-                    'Price on request'
-                  ) : (
-                    <>
-                      {item.sellerCount > 1 && (
-                        <span className="mr-1 text-xs font-bold text-slate-500">from</span>
-                      )}
-                      {formatINR(withGstPaise(item.pricePaise, item.gstRateBp))}
-                      <span className="ml-1 whitespace-nowrap text-xs font-bold text-slate-500">incl. GST</span>
-                    </>
-                  )}
+                <span className="mt-auto flex items-end justify-between gap-2 pt-2">
+                  <span className="text-base font-black text-slate-900">
+                    {/* A range, never one seller's exact price. */}
+                    {item.priceRange ? (
+                      <>
+                        {formatINRRange(item.priceRange)}
+                        <span className="ml-0.5 text-[11px] font-semibold text-slate-500">
+                          /{item.unit} incl. GST
+                        </span>
+                      </>
+                    ) : (
+                      'Price on request'
+                    )}
+                  </span>
+                  <span
+                    aria-hidden
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-fixed text-[var(--color-accent)] transition-colors group-hover:bg-[var(--color-accent)] group-hover:text-white"
+                  >
+                    →
+                  </span>
                 </span>
                 {item.sellerCount > 1 && (
                   <span className="text-[11px] font-bold text-emerald-800">
-                    {item.sellerCount} sellers · compare prices
+                    {item.sellerCount} sellers near you
                   </span>
                 )}
               </div>
@@ -330,6 +348,20 @@ export function FeaturedProducts({
       </div>
     </section>
   );
+}
+
+/** A tint per brand, picked from the name so a brand keeps its colour between visits. */
+const BRAND_TINTS = [
+  'from-[#004E72] to-[#092634]',
+  'from-[#092634] to-[#1F6A8C]',
+  'from-[#C6421B] to-[#FF6E42]',
+  'from-[#304B57] to-[#004E72]',
+] as const;
+
+export function tintFor(name: string) {
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return BRAND_TINTS[hash % BRAND_TINTS.length]!;
 }
 
 interface BrandGridProps {
@@ -350,11 +382,11 @@ export function BrandGrid({ brands }: BrandGridProps) {
             <li key={brand.slug}>
               <Link
                 to={`/materials?brand=${brand.slug}`}
-                className="flex h-full flex-col items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center no-underline transition hover:border-slate-400 hover:bg-white hover:shadow-sm"
+                className="flex h-full flex-col items-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-center no-underline transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"
               >
                 <span
                   aria-hidden
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200 font-heading text-base font-black text-slate-700"
+                  className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${tintFor(brand.name)} font-heading text-lg font-black text-white shadow-sm`}
                 >
                   {brand.name.charAt(0)}
                 </span>
@@ -368,7 +400,7 @@ export function BrandGrid({ brands }: BrandGridProps) {
   );
 }
 
-const STEPS: { icon: MarketplaceIconName; title: string; body: string }[] = [
+const ORDER_STEPS: { icon: MarketplaceIconName; title: string; body: string }[] = [
   {
     icon: 'pin',
     title: 'Choose your place',
@@ -396,14 +428,42 @@ const STEPS: { icon: MarketplaceIconName; title: string; body: string }[] = [
   },
 ];
 
+/** While ordering is off: browse, enquire, get a call back. */
+const ENQUIRY_STEPS: { icon: MarketplaceIconName; title: string; body: string }[] = [
+  {
+    icon: 'pin',
+    title: 'Choose your place',
+    body: 'Sellers and price ranges follow your pincode, so you only see who can reach you.',
+  },
+  {
+    icon: 'search',
+    title: 'Compare ranges',
+    body: 'Each product shows the range sellers near you charge for it, lowest to highest.',
+  },
+  {
+    icon: 'message',
+    title: 'Enquire',
+    body: 'Pick up to five sellers and send one enquiry, with how much you need.',
+  },
+  {
+    icon: 'phone',
+    title: 'Get a call back',
+    body: 'The sellers you picked get your name and number and call you with their price.',
+  },
+];
+
+const STEPS = MATERIALS_ORDERING ? ORDER_STEPS : ENQUIRY_STEPS;
+
 export function HowItWorks() {
   return (
     <section className={`${SECTION} py-8`} data-testid="how-it-works">
       <h2 className={HEADING}>How it works</h2>
       <p className="text-xs md:text-sm text-slate-500 mt-0.5">
-        From browsing to your site in five steps
+        {MATERIALS_ORDERING ? 'From browsing to your site in five steps' : 'From browsing to a seller’s call in four steps'}
       </p>
-      <ol className="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+      <ol
+        className={`mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 ${STEPS.length === 5 ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}
+      >
         {STEPS.map((step, position) => (
           <li key={step.title} className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex items-center gap-2">
@@ -432,17 +492,17 @@ const REASONS: { icon: MarketplaceIconName; title: string; body: string }[] = [
   {
     icon: 'rupee',
     title: 'Local prices',
-    body: 'Prices come from sellers who deliver to your pincode, not from a national list.',
+    body: 'Price ranges come from sellers who serve your pincode, not from a national list.',
   },
   {
     icon: 'file',
     title: 'Prices include GST',
-    body: 'Each item carries its own GST rate, and checkout lists the GST on your order.',
+    body: 'Every price range includes the item’s GST, so a seller’s quote is compared like for like.',
   },
   {
     icon: 'headset',
     title: 'A team to ask',
-    body: 'Questions about an order or a product go to a support desk, not a dead end.',
+    body: 'Questions about a product or a seller go to a support desk, not a dead end.',
   },
 ];
 
@@ -525,13 +585,13 @@ const SAMPLE_TESTIMONIALS = [
   },
   {
     quote:
-      'I filled one cart with cement and paint and checked out once. Each seller delivered their own part.',
+      'I sent one enquiry for cement to three sellers and had two calls back the same afternoon.',
     name: 'Sample customer',
     role: 'Contractor, Dharwad',
   },
   {
     quote:
-      'The delivery code at the door meant there was no argument later about what was handed over.',
+      'The price range told me what to expect before I called, so nobody could quote me double.',
     name: 'Sample customer',
     role: 'Site supervisor, Belagavi',
   },
@@ -614,8 +674,9 @@ export function BuyingGuides() {
               key={guide.title}
               className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"
             >
-              <div className="flex h-28 items-center justify-center bg-gradient-to-br from-slate-200 to-slate-300">
-                <span className="rounded-full bg-white/80 px-3 py-1 text-[11px] font-black uppercase tracking-widest text-slate-600">
+              <div className="relative flex h-36 items-center justify-center overflow-hidden bg-gradient-to-br from-primary-fixed via-white to-slate-100">
+                <MaterialArt category={guide.tag} className="h-28 w-28 drop-shadow-md" />
+                <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-black uppercase tracking-widest text-slate-600 shadow-sm">
                   {guide.tag}
                 </span>
               </div>

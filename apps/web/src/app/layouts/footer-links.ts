@@ -1,3 +1,4 @@
+import { MATERIALS_ORDERING } from '../../shared/lib/materials-ordering';
 /**
  * The footer's link columns, as data — one set for every page.
  *
@@ -33,7 +34,8 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
     title: 'Materials',
     links: [
       { label: 'Browse materials', to: '/materials' },
-      { label: 'Your cart', to: '/checkout' },
+      // The cart is hidden while materials take enquiries instead of orders.
+      ...(MATERIALS_ORDERING ? [{ label: 'Your cart', to: '/checkout' }] : []),
       { label: 'Sell on Buy N Build', to: '/seller' },
     ],
   },

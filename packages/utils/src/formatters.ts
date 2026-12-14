@@ -28,6 +28,17 @@ export function formatINR(paise: number): string {
 }
 
 /**
+ * A price range the way buyers are shown materials: "₹360 – ₹400".
+ *
+ * The server works out the range; this only prints it. Equal ends print once,
+ * which should not happen but reads better than "₹400 – ₹400" if it does.
+ */
+export function formatINRRange(range: { lowPaise: number; highPaise: number }): string {
+  if (range.lowPaise === range.highPaise) return formatINR(range.lowPaise);
+  return `${formatINR(range.lowPaise)} – ${formatINR(range.highPaise)}`;
+}
+
+/**
  * Property prices the way Indian listings quote them: ₹3.5 Cr, ₹85 L.
  *
  * ₹7,50,00,000 on a card is a number people have to count digits on; crore and

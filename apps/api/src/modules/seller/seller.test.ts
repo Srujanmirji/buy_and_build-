@@ -584,3 +584,51 @@ test("an active seller's statement is asked for by their own seller id, not the 
 
   assert.deepEqual(asked, [{ sellerId: 'seller-1', query: { sellerId: 'someone-else', page: '2' } }]);
 });
+
+function enquiryBook(asked: { sellerId: string; args: unknown[] }[]) {
+  return {
+    async listForSeller(sellerId: string, query: Record<string, unknown>) {
+      asked.push({ sellerId, args: [query] });
+      return { items: [], total: 0, page: 1, limit: 20, newCount: 0 };
+    },
+    async setStatus(sellerId: string, enquiryId: string, body: unknown) {
+      asked.push({ sellerId, args: [enquiryId, body] });
+      return {
+        id: enquiryId, createdAt: '2026-12-14T10:00:00.000Z', status: 'called' as const, skuCode: null,
+        productName: null, unit: null, quantity: null, pincode: '580020', message: null,
+        buyerName: null, buyerPhone: '+919800000000',
+      };
+    },
+  };
+}
+
+test('enquiries are read and marked as the signed-in seller, whatever the request says', async () => {
+  const asked: { sellerId: string; args: unknown[] }[] = [];
+  const repository = {
+    async findSellerForUser() {
+      return { id: 'seller-1', status: 'active', commissionBp: 250 };
+    },
+  };
+  const service = new SellerService(repository as never, {} as never, undefined, undefined, undefined, enquiryBook(asked));
+
+  await service.enquiries('user-1', { sellerId: 'seller-2' });
+  await service.setEnquiryStatus('user-1', 'enquiry-1', { status: 'called', sellerId: 'seller-2' });
+
+  assert.deepEqual(asked.map((call) => call.sellerId), ['seller-1', 'seller-1']);
+});
+
+test('a suspended seller sees no enquiries', async () => {
+  const asked: { sellerId: string; args: unknown[] }[] = [];
+  const repository = {
+    async findSellerForUser() {
+      return { id: 'seller-1', status: 'suspended', commissionBp: 250 };
+    },
+  };
+  const service = new SellerService(repository as never, {} as never, undefined, undefined, undefined, enquiryBook(asked));
+
+  await assert.rejects(service.enquiries('user-1', {}), { code: 'SELLER_SUSPENDED' });
+  await assert.rejects(service.setEnquiryStatus('user-1', 'enquiry-1', { status: 'called' }), {
+    code: 'SELLER_SUSPENDED',
+  });
+  assert.deepEqual(asked, []);
+});

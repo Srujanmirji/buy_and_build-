@@ -3274,6 +3274,154 @@ export type PlaceSuggestion = Place & {
 };
 
 /**
+ * A rounded band around what sellers charge, per unit before GST — what a buyer is shown instead of any one seller's exact price. With several sellers it spans the lowest to the highest; with one it is a band around that price, so no exact figure is ever on the screen.
+ */
+export type PriceRange = {
+    lowPaise: number;
+    highPaise: number;
+};
+
+export type SellerCategory = {
+    slug: string;
+    name: string;
+    /**
+     * On a seller's page only, for the filter chips.
+     */
+    productCount?: number;
+};
+
+/**
+ * One product as a seller's card or page shows it.
+ */
+export type ShopProduct = {
+    skuCode: string;
+    name: string;
+    brandName: string;
+    category: string;
+    categoryName: string;
+    unit: string;
+    imageUrl: string | null;
+    inStock: boolean;
+    priceRange: PriceRange;
+};
+
+export type NearbySellerList = {
+    items: Array<NearbySeller>;
+};
+
+/**
+ * A seller who delivers to the buyer's pincode, as a card shows them.
+ */
+export type NearbySeller = {
+    id: string;
+    businessName: string;
+    /**
+     * Live products this seller prices, in stock or not.
+     */
+    productCount: number;
+    /**
+     * The categories this seller has most products in, most first.
+     */
+    categories: Array<SellerCategory>;
+    /**
+     * Three of this seller's in-stock products, most rated first.
+     */
+    products: Array<ShopProduct>;
+};
+
+export type SellerStorePage = {
+    seller: {
+        id: string;
+        businessName: string;
+        productCount: number;
+        /**
+         * Every category this seller has products in, most first.
+         */
+        categories: Array<SellerCategory>;
+    };
+    items: Array<ShopProduct>;
+    /**
+     * Products matching the category filter, across every page.
+     */
+    total: number;
+    page: number;
+    limit: number;
+};
+
+export type StockingSellerList = {
+    items: Array<{
+        id: string;
+        businessName: string;
+        inStock: boolean;
+    }>;
+};
+
+export type MaterialEnquiryRequest = {
+    /**
+     * Where the materials are wanted.
+     */
+    pincode: string;
+    sellerIds: Array<string>;
+    /**
+     * The product asked about. Omit for a general enquiry to one seller.
+     */
+    skuCode?: string;
+    /**
+     * How many units, in the product's unit.
+     */
+    quantity?: number;
+    message?: string;
+};
+
+export type MaterialEnquiryResult = {
+    sentTo: Array<EnquirySeller>;
+    /**
+     * Sellers this buyer had already asked about the same thing; not sent again.
+     */
+    alreadySent: Array<EnquirySeller>;
+};
+
+export type EnquirySeller = {
+    sellerId: string;
+    businessName: string;
+};
+
+export type SellerEnquiryPage = {
+    items: Array<SellerEnquiry>;
+    /**
+     * Enquiries matching the status filter, across every page.
+     */
+    total: number;
+    page: number;
+    limit: number;
+    /**
+     * Enquiries not yet marked called or closed, whatever the filter.
+     */
+    newCount: number;
+};
+
+export type SellerEnquiry = {
+    id: string;
+    createdAt: string;
+    status: 'new' | 'called' | 'closed';
+    skuCode: string | null;
+    /**
+     * As it was named when asked. Null for a general enquiry.
+     */
+    productName: string | null;
+    unit: string | null;
+    quantity: number | null;
+    pincode: string;
+    message: string | null;
+    buyerName: string | null;
+    buyerPhone: string;
+};
+
+export type SellerEnquiryStatusRequest = {
+    status: 'new' | 'called' | 'closed';
+};
+
+/**
  * A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.
  */
 export type Sku = {
@@ -3339,6 +3487,10 @@ export type Sku = {
      * Null until somebody has rated it; never shown as zero stars.
      */
     averageRating?: number | null;
+    /**
+     * The band every seller who reaches this pincode prices the product in, the same on every row of the product. Null when nobody here sells it. Show this to buyers rather than `pricePaise`.
+     */
+    priceRange?: PriceRange | null;
 };
 
 export type AdminSeller = {
@@ -9147,6 +9299,85 @@ export type GetSellerStatementResponses = {
 
 export type GetSellerStatementResponse = GetSellerStatementResponses[keyof GetSellerStatementResponses];
 
+export type ListSellerEnquiriesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Only enquiries in this state. Omit for all of them.
+         */
+        status?: 'new' | 'called' | 'closed';
+        page?: number;
+        limit?: number;
+    };
+    url: '/v1/seller/enquiries';
+};
+
+export type ListSellerEnquiriesErrors = {
+    /**
+     * A status, page or limit that is not one of the allowed values.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListSellerEnquiriesError = ListSellerEnquiriesErrors[keyof ListSellerEnquiriesErrors];
+
+export type ListSellerEnquiriesResponses = {
+    /**
+     * One page of this seller's enquiries.
+     */
+    200: SellerEnquiryPage;
+};
+
+export type ListSellerEnquiriesResponse = ListSellerEnquiriesResponses[keyof ListSellerEnquiriesResponses];
+
+export type SetSellerEnquiryStatusData = {
+    body: SellerEnquiryStatusRequest;
+    path: {
+        enquiryId: string;
+    };
+    query?: never;
+    url: '/v1/seller/enquiries/{enquiryId}/status';
+};
+
+export type SetSellerEnquiryStatusErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type SetSellerEnquiryStatusError = SetSellerEnquiryStatusErrors[keyof SetSellerEnquiryStatusErrors];
+
+export type SetSellerEnquiryStatusResponses = {
+    /**
+     * The enquiry as it now stands.
+     */
+    200: SellerEnquiry;
+};
+
+export type SetSellerEnquiryStatusResponse = SetSellerEnquiryStatusResponses[keyof SetSellerEnquiryStatusResponses];
+
 export type ListCategoriesData = {
     body?: never;
     path?: never;
@@ -10565,6 +10796,141 @@ export type ResolveMaterialReportsResponses = {
 };
 
 export type ResolveMaterialReportsResponse = ResolveMaterialReportsResponses[keyof ResolveMaterialReportsResponses];
+
+export type ListSellersNearbyData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * The buyer's pincode.
+         */
+        pincode: string;
+    };
+    url: '/v1/catalogue/sellers';
+};
+
+export type ListSellersNearbyErrors = {
+    /**
+     * The pincode is missing or is not six digits.
+     */
+    400: Problem;
+};
+
+export type ListSellersNearbyError = ListSellersNearbyErrors[keyof ListSellersNearbyErrors];
+
+export type ListSellersNearbyResponses = {
+    /**
+     * The sellers near this pincode. Empty when nobody delivers here.
+     */
+    200: NearbySellerList;
+};
+
+export type ListSellersNearbyResponse = ListSellersNearbyResponses[keyof ListSellersNearbyResponses];
+
+export type GetSellerStoreData = {
+    body?: never;
+    path: {
+        sellerId: string;
+    };
+    query: {
+        pincode: string;
+        /**
+         * Only products in this category, by slug.
+         */
+        category?: string;
+        page?: number;
+        limit?: number;
+    };
+    url: '/v1/catalogue/sellers/{sellerId}';
+};
+
+export type GetSellerStoreErrors = {
+    /**
+     * A missing pincode, or a page or limit out of range.
+     */
+    400: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetSellerStoreError = GetSellerStoreErrors[keyof GetSellerStoreErrors];
+
+export type GetSellerStoreResponses = {
+    /**
+     * The seller and one page of their products.
+     */
+    200: SellerStorePage;
+};
+
+export type GetSellerStoreResponse = GetSellerStoreResponses[keyof GetSellerStoreResponses];
+
+export type ListSellersStockingSkuData = {
+    body?: never;
+    path: {
+        skuCode: string;
+    };
+    query: {
+        pincode: string;
+    };
+    url: '/v1/catalogue/skus/{skuCode}/sellers';
+};
+
+export type ListSellersStockingSkuErrors = {
+    /**
+     * The pincode is missing or is not six digits.
+     */
+    400: Problem;
+};
+
+export type ListSellersStockingSkuError = ListSellersStockingSkuErrors[keyof ListSellersStockingSkuErrors];
+
+export type ListSellersStockingSkuResponses = {
+    /**
+     * The sellers, in stock first. Empty when nobody here sells it.
+     */
+    200: StockingSellerList;
+};
+
+export type ListSellersStockingSkuResponse = ListSellersStockingSkuResponses[keyof ListSellersStockingSkuResponses];
+
+export type SendMaterialEnquiryData = {
+    body: MaterialEnquiryRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/materials/enquiries';
+};
+
+export type SendMaterialEnquiryErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * A seller cannot be reached from this pincode, or does not sell this product.
+     */
+    404: Problem;
+    /**
+     * Every seller named already has this enquiry, or the daily limit is reached.
+     */
+    409: Problem;
+};
+
+export type SendMaterialEnquiryError = SendMaterialEnquiryErrors[keyof SendMaterialEnquiryErrors];
+
+export type SendMaterialEnquiryResponses = {
+    /**
+     * Sent. Lists who got it and who already had it.
+     */
+    201: MaterialEnquiryResult;
+};
+
+export type SendMaterialEnquiryResponse = SendMaterialEnquiryResponses[keyof SendMaterialEnquiryResponses];
 
 export type ListSkusData = {
     body?: never;

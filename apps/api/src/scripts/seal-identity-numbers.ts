@@ -1,7 +1,7 @@
 /**
- * Seals the PANs stored in the clear before sealing existed (migration 0090),
+ * Seals the PANs stored in the clear before sealing existed (migration 0091),
  * and blanks the plain values. Run once on each environment, after the deploy
- * that brings 0090, with IDENTITY_NUMBER_KEY set to the same key the API uses:
+ * that brings 0091, with IDENTITY_NUMBER_KEY set to the same key the API uses:
  *
  *   node dist/src/scripts/seal-identity-numbers.js
  *

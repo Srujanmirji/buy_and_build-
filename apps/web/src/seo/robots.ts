@@ -21,6 +21,7 @@ export function loader({ request }: LoaderFunctionArgs) {
     'Disallow: /agent/',
     'Disallow: /seller/materials',
     'Disallow: /seller/orders',
+    'Disallow: /seller/enquiries',
     'Disallow: /dev-login',
     'Disallow: /error/',
     'Disallow: /properties?',

@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import { addToCart, useCart } from '../../../shared/stores/cart.store';
-import { formatINR } from '@buybuild/utils/formatters';
+import { formatINR, formatINRRange } from '@buybuild/utils/formatters';
 import { withGstPaise } from '../../../shared/lib/catalogue';
+import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 import { isBuyable, type MaterialSKU } from '../../../shared/types/materials';
 import { MarketplaceImage } from './MarketplaceImage';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
@@ -26,6 +27,23 @@ export function MaterialDiscoveryCard({
           <Link to={`/materials/${encodeURIComponent(item.id)}`}>{item.name}</Link>
         </h3>
         <p className="discovery-specification">{item.specification}</p>
+        {!MATERIALS_ORDERING ? (
+          <>
+            {/* Ordering is off: a range, and the product page to enquire from. */}
+            <p className="discovery-price">
+              {item.priceRange ? formatINRRange(item.priceRange) : 'Enquire for price'}
+              {item.priceRange && <small> /{item.unit} incl. GST</small>}
+            </p>
+            <Link
+              to={`/materials/${encodeURIComponent(item.id)}`}
+              className="marketplace-button marketplace-button-outline discovery-cart"
+            >
+              <MarketplaceIcon name="message" />
+              Enquire now
+            </Link>
+          </>
+        ) : (
+          <>
         <p className="discovery-price">
           {item.pricePaise === null
             ? 'Enquire for price'
@@ -54,6 +72,8 @@ export function MaterialDiscoveryCard({
               ? `Add more · ${quantity} in cart`
               : 'Add to Cart'}
         </button>
+          </>
+        )}
       </div>
     </article>
   );
