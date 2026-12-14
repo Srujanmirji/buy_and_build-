@@ -894,6 +894,39 @@ describe('photos sent to the draft as they are picked', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:front.png');
   });
 
+  test('a cover picked while the first photo is being made cover is sent after it', async () => {
+    const onServer = ['a', 'b', 'c'].map((id) => ({ id, url: id, kind: 'photo' as const, tag: null, isCover: false, removedReason: null }));
+    vi.spyOn(listingsApi, 'fetchListingPhotos').mockResolvedValue(
+      onServer as unknown as Awaited<ReturnType<typeof listingsApi.fetchListingPhotos>>,
+    );
+    let arrive = () => undefined as void;
+    vi.mocked(listingsApi.setListingCover).mockImplementationOnce(() => new Promise((resolve) => (arrive = () => resolve())));
+    const { result } = renderHook(() => useDraftPhotos('d', () => undefined));
+    await act(async () => {
+      await result.current.load('d');
+    });
+
+    // Removing a photo makes the first one the cover; "Make cover" on another follows before that lands.
+    await act(async () => {
+      await result.current.remove('c');
+    });
+    let made: Promise<boolean> | undefined;
+    act(() => {
+      made = result.current.makeCover('b');
+    });
+    expect(listingsApi.setListingCover).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      arrive();
+      await made;
+    });
+    expect(vi.mocked(listingsApi.setListingCover).mock.calls).toEqual([
+      ['d', 'a'],
+      ['d', 'b'],
+    ]);
+    expect(result.current.photos[0]?.id).toBe('b');
+  });
+
   test('a photo on its way when the draft restarts is sent again to the new draft', async () => {
     const held = heldUploads();
     const { result, rerender } = renderHook(({ id }) => useDraftPhotos(id, () => undefined), {
