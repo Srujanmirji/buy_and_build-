@@ -313,11 +313,23 @@ export default function Checkout() {
     if (wasHeldOnOpen) AccessibilityInfo.announceForAccessibility(HOLD_NOTE);
   }, [wasHeldOnOpen]);
 
-  // A held seller can always be checked by its key, whatever pricing says now.
-  // Not while prices are loading or failed: a held seller sent alone would
-  // end the checkout and lose the other sellers' items unordered.
+  // A held seller is checked by its key, whatever its quote says now, but
+  // only it: every other seller still needs its quote to place, as before,
+  // so a known refusal can't let part of the basket go through. And not
+  // while prices are loading or failed, or the held seller sent alone would
+  // end the checkout and lose the others' items unordered.
+  const unheld = groups.flatMap((group, index) =>
+    heldSellers.includes(group.sellerKey)
+      ? []
+      : [{ estimate: group, state: states[index] ?? ({ kind: 'loading' } as const) }],
+  );
   const canPlace =
-    summary.canPlace || (heldSellers.length > 0 && !isCatalogueLoading && !catalogueError && user != null);
+    heldSellers.length === 0
+      ? summary.canPlace
+      : !isCatalogueLoading &&
+        !catalogueError &&
+        user != null &&
+        (unheld.length === 0 || basketSummary(unheld).canPlace);
 
   const confirmStartOver = () =>
     Alert.alert(
