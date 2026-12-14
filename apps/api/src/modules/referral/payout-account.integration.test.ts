@@ -17,6 +17,7 @@ import { closeAfterEach } from '../../platform/database/test-databases.js';
 import { SESSION_COOKIE } from '../identity/session-cookie.js';
 import { NotificationsRepository } from '../notifications/notifications.repository.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { lockActiveAccount } from '../identity/account-lock.js';
 import { eraseReferralAccount } from './account-erasure.js';
 import { ReferralRepository } from './referral.repository.js';
 import { createReferralRouter } from './referral.routes.js';
@@ -35,6 +36,9 @@ test.afterEach(async () => {
   for (const close of closers.splice(0)) await close();
 });
 
+/** A parsed JSON response, read field by field: a missing field is undefined. */
+type Json = { readonly [key: string]: Json | undefined };
+
 const NUMBER = '001234567890';
 const OTHER_NUMBER = '998877665544';
 const DETAILS = { accountName: 'Asha Rao', accountNumber: NUMBER, ifsc: 'HDFC0001234' };
@@ -42,7 +46,8 @@ const DETAILS = { accountName: 'Asha Rao', accountNumber: NUMBER, ifsc: 'HDFC000
 async function serve({
   hasKey = true,
   auditFails = false,
-}: { hasKey?: boolean; auditFails?: boolean } = {}) {
+  deletedDuringCode = false,
+}: { hasKey?: boolean; auditFails?: boolean; deletedDuringCode?: boolean } = {}) {
   const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
@@ -81,6 +86,11 @@ async function serve({
       return { id: token, phone: phones.get(token)! };
     },
     verifyFreshOtp: async (input: { accessToken?: string }) => {
+      // The agent deletes their account while the code is being checked.
+      if (deletedDuringCode) {
+        await pg.query(`update identity.users set disabled_at = now() where id = $1`, [agentUser]);
+        await eraseReferralAccount(db as never, agentUser);
+      }
       if (!input.accessToken?.startsWith('otp:'))
         throw new UnauthorizedError('OTP_INVALID', 'Wrong code');
       return input.accessToken.slice(4);
@@ -97,6 +107,7 @@ async function serve({
   const service = new ReferralService(new ReferralRepository(db as never), audit as never, {
     key: hasKey ? randomBytes(32) : null,
     identity,
+    lockActiveAccount,
     notifications: new NotificationsService(new NotificationsRepository()),
   });
   const server = createApp(
@@ -126,7 +137,7 @@ async function serve({
       cacheControl: response.headers.get('cache-control'),
       status: response.status,
       text,
-      body: text ? (JSON.parse(text) as Record<string, any>) : null,
+      body: text ? (JSON.parse(text) as Json) : null,
     };
   };
   const setAccount = (details: Record<string, unknown>, as = agentUser) =>
@@ -325,7 +336,7 @@ test('the admin list names the payee masked; the full number is revealed only on
   const { id } = await app.withdrawalRow();
 
   const overview = await app.call('GET', '/admin/overview', app.admin);
-  assert.deepEqual(overview.body?.pendingWithdrawals[0]?.payee, {
+  assert.deepEqual(overview.body?.pendingWithdrawals?.[0]?.payee, {
     accountName: 'Asha Rao',
     accountLast4: '7890',
     ifsc: 'HDFC0001234',
@@ -463,4 +474,20 @@ test('a bank reference too short once trimmed is refused as a bad request, not a
   });
   assert.equal(padded.status, 400);
   assert.equal(padded.body?.code, 'TRANSFER_REFERENCE_REQUIRED');
+});
+
+test('a save that races a deletion writes nothing back once the account is gone', async () => {
+  const app = await serve({ deletedDuringCode: true });
+
+  const refused = await app.setAccount(DETAILS);
+  assert.equal(refused.status, 401);
+  assert.equal(refused.body?.code, 'ACCOUNT_DISABLED');
+
+  const row = await app.agentRow();
+  assert.equal(row.payout_account_enc, null);
+  assert.equal(row.payout_account_last4, null);
+  const inbox = await app.pg.query(`select 1 from notifications.notifications where user_id = $1`, [
+    app.agentUser,
+  ]);
+  assert.equal(inbox.rows.length, 0);
 });

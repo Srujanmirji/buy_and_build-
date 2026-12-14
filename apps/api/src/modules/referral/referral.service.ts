@@ -23,7 +23,9 @@ import {
   ForbiddenError,
   NotFoundError,
   ServiceUnavailableError,
+  UnauthorizedError,
 } from '../../platform/http/app-error.js';
+import type { Executor } from '../notifications/notifications.repository.js';
 import { openAccountNumber, parsePayoutAccount, sealAccountNumber } from './payout-account.js';
 import type { AgentBalance, AwardOutcome, ReferralRepository } from './referral.repository.js';
 
@@ -250,7 +252,7 @@ export class ReferralService {
     }
 
     const accountLast4 = account.accountNumber.slice(-4);
-    const notifications = this.payouts?.notifications;
+    const { lockActiveAccount, notifications } = this.requirePayouts();
     const updatedAt = await this.repository.setPayoutAccount(
       agent.code,
       {
@@ -259,6 +261,8 @@ export class ReferralService {
         ifsc: account.ifsc,
         sealed: sealAccountNumber(key, agent.code, account.accountNumber),
       },
+      // The account may have been deleted while the code was being checked.
+      (tx) => lockActiveAccount(tx, user.id),
       // Told in the same transaction, so a change nobody hears about cannot stick.
       notifications &&
         (async (tx) => {
@@ -271,6 +275,7 @@ export class ReferralService {
           });
         }),
     );
+    if (!updatedAt) throw new UnauthorizedError('ACCOUNT_DISABLED', 'This account is disabled');
 
     await this.audit?.record({
       action: 'agent.payout_account.changed',
@@ -471,6 +476,8 @@ export interface PayoutAccountDependencies {
   /** PAYOUT_ACCOUNT_KEY, or null when it is not configured. */
   key: Buffer | null;
   identity: Pick<IdentityService, 'verifyFreshOtp'>;
+  /** identity's account lock (account-lock.ts), taken inside the save's transaction. */
+  lockActiveAccount: (executor: Executor, userId: string) => Promise<boolean>;
   notifications?: Pick<NotificationsService, 'record'>;
 }
 

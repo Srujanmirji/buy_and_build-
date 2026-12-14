@@ -392,13 +392,20 @@ export class ReferralRepository {
   /**
    * Saves the account, already sealed, and runs `afterWrite` in the same
    * transaction: telling the agent can never be lost while the change sticks.
+   *
+   * `isAccountActive` runs first, in the transaction, and takes the account
+   * lock deletion takes: a save racing a deletion cannot write the details
+   * back after they were erased. Null, and nothing written, when it says no.
    */
   async setPayoutAccount(
     agentCode: string,
     account: { accountName: string; accountLast4: string; ifsc: string; sealed: string },
+    isAccountActive: (tx: Executor) => Promise<boolean>,
     afterWrite?: (tx: Executor) => Promise<void>,
   ) {
     return this.database.transaction(async (tx) => {
+      if (!(await isAccountActive(tx))) return null;
+
       const [row] = await tx
         .update(agents)
         .set({
