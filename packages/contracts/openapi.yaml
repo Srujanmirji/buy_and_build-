@@ -1428,14 +1428,15 @@ paths:
       tags:
         - Listings
       operationId: getModerationQueue
-      summary: Read live listings that have not been reviewed yet
+      summary: Read the listings awaiting review
       security:
         - sessionCookie: []
       responses:
         '200':
           description: >-
-            Live listings nobody has checked yet, oldest first. Nothing here is
-            hidden from users; this is post-moderation.
+            At most 100. First the listings hidden until approved
+            (pending_review: agents' and builders'), then live ones nobody has
+            checked yet, each oldest first.
           content:
             application/json:
               schema:
@@ -12107,7 +12108,7 @@ components:
         publishedListings: { type: integer }
         awaitingReview:
           type: integer
-          description: Live but not yet checked — the queue an admin works through.
+          description: Every listing awaiting review, live or hidden until approved.
         providerCount: { type: integer }
         orderCount: { type: integer }
         revenuePaise:

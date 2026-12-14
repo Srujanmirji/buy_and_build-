@@ -9,6 +9,7 @@ import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
+import { AdminRepository } from '../../admin/admin.repository.js';
 import { NotificationsRepository } from '../../notifications/notifications.repository.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { EstateRepository } from './listings.repository.js';
@@ -67,7 +68,7 @@ async function setup() {
     },
   );
 
-  const submit = (title: string, description: string) =>
+  const submit = (title: string, description: string, relationship: 'owner' | 'authorized_agent' = 'owner') =>
     estate.submit(
       {
         title,
@@ -77,11 +78,11 @@ async function setup() {
         localityPublic: 'Vidyanagar',
         city: 'Hubballi',
         state: 'Karnataka',
-        relationship: 'owner',
         salePricePaise: 4_500_000_000,
         builtUpAreaSqft: 1100,
         totalFloors: 4,
         propertyFloor: 2,
+        relationship,
       },
       poster,
     );
@@ -117,7 +118,9 @@ async function setup() {
     return { id: upload.id, url };
   };
 
-  return { estate, repository, poster, submit, addPhoto, addVideo };
+  const admin = new AdminRepository(db as never);
+
+  return { admin, estate, repository, poster, submit, addPhoto, addVideo };
 }
 
 test('the queue shows the description, the photos cover first, the video and the voice-over', async () => {
@@ -246,3 +249,39 @@ test('the queue shows a moderator the poster\'s private review fields; the publi
   const shown = JSON.parse(JSON.stringify(await estate.findPublic(listing.listingCode))) as Record<string, unknown>;
   for (const key of ['isExclusive', 'shownBy', 'secondaryPhone']) assert.ok(!(key in shown), key);
 });
+
+test('hidden listings come first, then live ones, each oldest first', async () => {
+  const { estate, submit } = await setup();
+  const live = await submit('Live, oldest', 'East facing.');
+  const hidden = await submit('Hidden, older', 'West facing.', 'authorized_agent');
+  const newerLive = await submit('Live, newer', 'North facing.');
+  const newerHidden = await submit('Hidden, newer', 'South facing.', 'authorized_agent');
+
+  const queue = await estate.moderationQueue();
+
+  assert.deepEqual(
+    queue.map((item) => [item.id, item.status]),
+    [
+      [hidden.id, 'pending_review'],
+      [newerHidden.id, 'pending_review'],
+      [live.id, 'published'],
+      [newerLive.id, 'published'],
+    ],
+  );
+});
+
+test('the admin count is the queue, hidden listings included', async () => {
+  const { admin, estate, poster, submit } = await setup();
+  await submit('Live', 'East facing.');
+  const hidden = await submit('Hidden', 'West facing.', 'authorized_agent');
+  const count = async () => (await admin.getOverview()).awaitingReview;
+
+  assert.equal(await count(), 2);
+  assert.equal((await estate.moderationQueue()).length, 2);
+
+  await estate.moderate(hidden.id, { decision: 'approve' }, poster);
+
+  assert.equal(await count(), 1);
+  assert.equal((await estate.moderationQueue()).length, 1);
+});
+

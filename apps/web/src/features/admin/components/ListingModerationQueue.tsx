@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ModerationQueueItem } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { ListingReviewContent } from './ListingReviewContent';
@@ -7,6 +7,9 @@ import { fetchModerationQueue, moderateListing } from '../../../shared/api/listi
 import { ApiError } from '../../../shared/api/problem';
 import { PAISE_PER_POINT } from '../../../shared/types/referral';
 import { formatINR } from '@buybuild/utils/formatters';
+
+/** The most the API returns at once. */
+const QUEUE_LIMIT = 100;
 
 /** Agents' and builders' listings wait for approval; owners' are already live. */
 const isHidden = (item: ModerationQueueItem) => item.status === 'pending_review';
@@ -26,11 +29,15 @@ export function ListingModerationQueue() {
   const [loadError, setLoadError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [isFullLoad, setIsFullLoad] = useState(false);
+  const hasDecided = useRef(false);
 
   const load = useCallback(async () => {
     setIsLoading(true);
     try {
-      setItems(await fetchModerationQueue());
+      const waiting = await fetchModerationQueue();
+      setItems(waiting);
+      setIsFullLoad(waiting.length >= QUEUE_LIMIT);
       setLoadError('');
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'Could not load the queue.');
@@ -42,6 +49,15 @@ export function ListingModerationQueue() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Deciding the last card says nothing about what is behind this load, so ask
+  // again before saying that everything has been reviewed. Before paint, so the
+  // empty message never flashes in between.
+  useLayoutEffect(() => {
+    if (!hasDecided.current || items.length > 0) return;
+    hasDecided.current = false;
+    void load();
+  }, [items, load]);
 
   /**
    * Reviewing is a spending decision, and the server makes it.
@@ -76,12 +92,14 @@ export function ListingModerationQueue() {
         setNotice(approved);
       }
 
+      hasDecided.current = true;
       setItems((prev) => prev.filter((entry) => entry.id !== id));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not moderate this listing.');
       // 404: someone else reviewed it, reports hid it, or the owner paused or
       // sold it since the queue loaded. There is nothing left to decide.
       if (error instanceof ApiError && error.status === 404) {
+        hasDecided.current = true;
         setItems((prev) => prev.filter((entry) => entry.id !== id));
       }
     } finally {
@@ -99,26 +117,6 @@ export function ListingModerationQueue() {
     void moderate(item, 'reject', reason.trim());
   };
 
-  if (isLoading) {
-    return (
-      <div role="status" className="py-16 text-center text-sm font-bold text-slate-500">
-        Loading listings…
-      </div>
-    );
-  }
-
-  if (loadError) {
-    return (
-      <div
-        role="alert"
-        className="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
-        data-testid="moderation-error"
-      >
-        {loadError}
-      </div>
-    );
-  }
-
   const hiddenCount = items.filter(isHidden).length;
 
   return (
@@ -128,11 +126,15 @@ export function ListingModerationQueue() {
           <h2 className="font-heading font-black text-lg text-slate-900">
             Listings awaiting review
           </h2>
-          <p className="text-xs text-slate-500 font-semibold mt-0.5">
-            {items.length} to review
-            {hiddenCount > 0 && ` · ${hiddenCount} hidden until you approve`} · keeping one that
-            quoted a referral code pays that agent
-          </p>
+          {!isLoading && !loadError && (
+            <p className="text-xs text-slate-500 font-semibold mt-0.5">
+              {isFullLoad
+                ? `${items.length} left of the first ${QUEUE_LIMIT} · more may be waiting`
+                : `${items.length} to review`}
+              {hiddenCount > 0 && ` · ${hiddenCount} hidden until you approve`} · keeping one that
+              quoted a referral code pays that agent
+            </p>
+          )}
         </div>
         <Button variant="outline" size="sm" onClick={() => void load()} className="text-xs">
           Refresh
@@ -148,7 +150,20 @@ export function ListingModerationQueue() {
         </div>
       )}
 
-      {items.length === 0 ? (
+      {/* The notice and Refresh stay put while loading again, or when that fails. */}
+      {isLoading ? (
+        <div role="status" className="py-16 text-center text-sm font-bold text-slate-500">
+          Loading listings…
+        </div>
+      ) : loadError ? (
+        <div
+          role="alert"
+          className="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+          data-testid="moderation-error"
+        >
+          {loadError}
+        </div>
+      ) : items.length === 0 ? (
         <div className="py-14 text-center">
           <p className="text-sm font-bold text-slate-700">Everything has been reviewed.</p>
           <p className="text-xs text-slate-500 mt-1">

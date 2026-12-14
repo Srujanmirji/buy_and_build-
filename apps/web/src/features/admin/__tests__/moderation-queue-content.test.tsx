@@ -139,10 +139,14 @@ describe('What a moderator sees before keeping a listing', () => {
     );
 
     await renderQueue();
+    // It was the only card, so the queue loads again, and the server no longer has it.
+    const { fetchModerationQueue } = await import('../../../shared/api/listings.api');
+    vi.mocked(fetchModerationQueue).mockResolvedValue([]);
     await user.click(screen.getByRole('button', { name: /Keep & pay/i }));
 
     expect(await screen.findByText(/no longer waiting for review/i)).toBeInTheDocument();
     expect(screen.queryByText('3 BHK near Gokul Road')).not.toBeInTheDocument();
+    await waitFor(() => expect(fetchModerationQueue).toHaveBeenCalledTimes(2));
   });
 
   it('labels floor plans apart from photos, says what a photo shows, and links the YouTube video', async () => {
@@ -305,5 +309,112 @@ describe('A listing that is hidden until it is approved', () => {
         'Owners’ listings go live at once. Agents’ and builders’ wait here until you approve them.',
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe('A queue longer than one load', () => {
+  const next: ModerationQueueItem = { ...ITEM, id: 'listing-2', title: 'Plot near Keshwapur' };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  async function keepTheOnlyCard(secondLoad: ModerationQueueItem[]) {
+    const user = userEvent.setup();
+    const { fetchModerationQueue, moderateListing } = await import('../../../shared/api/listings.api');
+    vi.mocked(fetchModerationQueue).mockResolvedValueOnce([ITEM]).mockResolvedValue(secondLoad);
+    vi.mocked(moderateListing).mockResolvedValue({ award: { paid: false } } as never);
+    render(<ListingModerationQueue />);
+    await user.click(await screen.findByRole('button', { name: 'Keep & pay' }));
+    return vi.mocked(fetchModerationQueue);
+  }
+
+  it('loads what is still waiting once the last card is decided', async () => {
+    await keepTheOnlyCard([next]);
+
+    expect(await screen.findByText('Plot near Keshwapur')).toBeInTheDocument();
+    expect(screen.queryByText('Everything has been reviewed.')).not.toBeInTheDocument();
+    expect(screen.getByText('Reviewed and kept.')).toBeInTheDocument();
+  });
+
+  it('says everything has been reviewed only after the server has nothing more', async () => {
+    const load = await keepTheOnlyCard([]);
+
+    expect(await screen.findByText('Everything has been reviewed.')).toBeInTheDocument();
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the outcome on screen while it loads again, and does not call the queue clear', async () => {
+    const user = userEvent.setup();
+    const { fetchModerationQueue, moderateListing } = await import('../../../shared/api/listings.api');
+    vi.mocked(fetchModerationQueue)
+      .mockResolvedValueOnce([ITEM])
+      .mockReturnValue(new Promise(() => {}));
+    vi.mocked(moderateListing).mockResolvedValue({ award: { paid: false } } as never);
+    render(<ListingModerationQueue />);
+    await user.click(await screen.findByRole('button', { name: 'Keep & pay' }));
+
+    expect(await screen.findByText('Loading listings…')).toBeInTheDocument();
+    expect(screen.getByText('Reviewed and kept.')).toBeInTheDocument();
+    expect(screen.queryByText('Everything has been reviewed.')).not.toBeInTheDocument();
+  });
+
+  it('keeps the outcome and offers a retry when loading again fails', async () => {
+    const user = userEvent.setup();
+    const { fetchModerationQueue, moderateListing } = await import('../../../shared/api/listings.api');
+    vi.mocked(fetchModerationQueue)
+      .mockResolvedValueOnce([ITEM])
+      .mockRejectedValueOnce(new Error('Could not load the moderation queue.'))
+      .mockResolvedValue([next]);
+    vi.mocked(moderateListing).mockResolvedValue({ award: { paid: false } } as never);
+    render(<ListingModerationQueue />);
+    await user.click(await screen.findByRole('button', { name: 'Keep & pay' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the moderation queue.');
+    expect(screen.getByText('Reviewed and kept.')).toBeInTheDocument();
+    expect(screen.queryByText('Everything has been reviewed.')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(await screen.findByText('Plot near Keshwapur')).toBeInTheDocument();
+  });
+
+  it.each([
+    [100, true],
+    [99, false],
+  ])('with %i loaded, says more may be waiting: %s', async (count, more) => {
+    const { fetchModerationQueue } = await import('../../../shared/api/listings.api');
+    vi.mocked(fetchModerationQueue).mockResolvedValue(
+      // Bare cards: a hundred with media would only slow the test.
+      Array.from({ length: count }, (_, at) => ({
+        ...ITEM,
+        id: `listing-${at}`,
+        photos: [],
+        video: null,
+        voiceOver: null,
+      })),
+    );
+    render(<ListingModerationQueue />);
+
+    const line = await screen.findByText(/to review|left of the first/);
+    expect(line).toHaveTextContent(more ? '100 left of the first 100 · more may be waiting' : '99 to review');
+  });
+
+  it('counts down truthfully as a full load is decided', async () => {
+    const user = userEvent.setup();
+    const { fetchModerationQueue, moderateListing } = await import('../../../shared/api/listings.api');
+    vi.mocked(fetchModerationQueue).mockResolvedValue(
+      Array.from({ length: 100 }, (_, at) => ({
+        ...ITEM,
+        id: `listing-${at}`,
+        photos: [],
+        video: null,
+        voiceOver: null,
+      })),
+    );
+    vi.mocked(moderateListing).mockResolvedValue({ award: { paid: false } } as never);
+    render(<ListingModerationQueue />);
+    await user.click((await screen.findAllByRole('button', { name: 'Keep & pay' }))[0]!);
+
+    expect(await screen.findByText(/99 left of the first 100 · more may be waiting/)).toBeInTheDocument();
   });
 });

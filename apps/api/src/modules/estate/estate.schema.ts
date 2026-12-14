@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { and, eq, isNull, or, sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
@@ -517,6 +517,15 @@ export const LISTING_PHOTO_TAGS = [
   'meeting_room', 'pantry', 'washroom', 'shop_front', 'interior', 'plot', 'road', 'master_plan',
   'location_map', 'other',
 ] as const;
+
+/**
+ * Live and not yet checked, or an agent's or builder's listing hidden until it is
+ * let through. The review queue and the admin's count of it both use this.
+ */
+export const AWAITING_REVIEW = or(
+  and(eq(listings.status, 'published'), isNull(listings.reviewedAt)),
+  eq(listings.status, 'pending_review'),
+);
 
 export const listingMedia = estateSchema.table(
   'listing_media',

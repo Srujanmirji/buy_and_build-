@@ -6,14 +6,13 @@ import {
   eq,
   ilike,
   isNotNull,
-  isNull,
   or,
   type SQL,
   sql,
 } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { listings } from '../estate/estate.schema.js';
+import { AWAITING_REVIEW, listings } from '../estate/estate.schema.js';
 import { agentApplications, sellers, users } from '../identity/identity.schema.js';
 import { normalisePhone } from '../identity/identity.service.js';
 import { orders, PAID_AND_MOVING, refunds } from '../orders/orders.schema.js';
@@ -80,7 +79,7 @@ export class AdminRepository {
       this.database
         .select({ value: count() })
         .from(listings)
-        .where(and(eq(listings.status, 'published'), isNull(listings.reviewedAt))),
+        .where(AWAITING_REVIEW),
       this.database
         .select({ value: count() })
         .from(providers)

@@ -3884,7 +3884,7 @@ export const zAdminOverview = z.object({
     userCount: z.int(),
     publishedListings: z.int(),
     awaitingReview: z.int().register(z.globalRegistry, {
-        description: 'Live but not yet checked — the queue an admin works through.'
+        description: 'Every listing awaiting review, live or hidden until approved.'
     }),
     providerCount: z.int(),
     orderCount: z.int(),
@@ -5745,10 +5745,10 @@ export const zGetLocalityPlacePath = z.object({
 export const zGetLocalityPlaceResponse = zPlaceSummary;
 
 /**
- * Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.
+ * At most 100. First the listings hidden until approved (pending_review: agents' and builders'), then live ones nobody has checked yet, each oldest first.
  */
 export const zGetModerationQueueResponse = z.array(zModerationQueueItem).register(z.globalRegistry, {
-    description: 'Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.'
+    description: 'At most 100. First the listings hidden until approved (pending_review: agents\' and builders\'), then live ones nobody has checked yet, each oldest first.'
 });
 
 export const zTakeDownListingBody = zTakeDownListingRequest;
