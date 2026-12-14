@@ -29,6 +29,32 @@ const SEED = `
   insert into catalogue.offers (sku_id, price_paise, mrp_paise, stock_qty, min_order_qty)
     select id, 40000, 45000, 500, 1 from sku;
 
+  -- A seller who serves 580020, for e2e/enquiries.spec.ts. It sells a product
+  -- of its own, so the platform's cement in e2e/checkout.spec.ts stays the
+  -- only offer on that one. Not onboarded, so the test signs it in like a new
+  -- person (session.ts).
+  insert into catalogue.categories (slug, name) values ('steel', 'Steel') on conflict do nothing;
+  insert into catalogue.brands (slug, name) values ('e2e_steel', 'E2E Steel') on conflict do nothing;
+  with seller_user as (
+    insert into identity.users (phone) values ('+919800000301') returning id
+  ), application as (
+    insert into identity.seller_applications (user_id, reference_number, status, submitted_at, reviewed_at)
+      select id, 'BNB-SELLER-E2E', 'approved', now(), now() from seller_user
+      returning id, user_id
+  ), seller as (
+    insert into identity.sellers (user_id, application_id, business_name, commission_bp)
+      select user_id, id, 'Dharwad Steel Depot', 500 from application
+      returning id
+  ), served as (
+    insert into identity.seller_pincodes (seller_id, pincode) select id, '580020' from seller
+  ), sku as (
+    insert into catalogue.skus (sku_code, name, category, brand, unit, gst_rate_bp, specification)
+      values ('TMT-E2E', 'Fe 500D TMT Bar', 'steel', 'e2e_steel', 'kg', 1800, '12 mm')
+      returning id
+  )
+  insert into catalogue.offers (sku_id, seller_id, price_paise, mrp_paise, stock_qty, min_order_qty)
+    select sku.id, seller.id, 6500, 7000, 5000, 1 from sku, seller;
+
   with owner as (
     insert into identity.users (phone, full_name) values ('+919800000201', 'Owner Person')
       returning id
