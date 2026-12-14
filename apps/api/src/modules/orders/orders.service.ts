@@ -42,6 +42,7 @@ import type {
   SkuQuery,
   SkuSort,
 } from './orders.repository.js';
+import { sellerPartOfRefund } from './refund-split.js';
 
 /** Left this long, a payment's webhook should have arrived; ask Cashfree instead. */
 const RECONCILE_AFTER_MS = 15 * 60 * 1000;
@@ -1086,7 +1087,12 @@ export class OrdersService {
    * here can widen the list beyond that one seller.
    *
    * The seller's share is the total less the commission, the same figure the
-   * payout ledger records in `markPaid`.
+   * payout ledger records in `markPaid`, less the seller's part of whatever has
+   * been refunded, worked out as the ledger works it: it always equals what the
+   * ledger holds for the seller. The commission is what the platform keeps of
+   * the money not refunded. That can be a paisa or two under the ledger's
+   * commission, because a refund too small to move the seller's share writes
+   * no ledger entry at all, so the ledger never records the platform giving it.
    */
   async listForSeller(sellerId: string, query: Record<string, unknown>): Promise<SellerOrderPage> {
     const filter = toSellerOrderFilter(query);
@@ -1102,6 +1108,10 @@ export class OrdersService {
           0,
         );
         const totalPaise = Number(row.totalPaise);
+        const sharePaise = totalPaise - commissionPaise;
+        const sellerRefundPaise = Number(
+          sellerPartOfRefund(BigInt(sharePaise), BigInt(totalPaise), BigInt(row.refundedPaise)),
+        );
 
         return {
           orderCode: row.orderCode,
@@ -1126,8 +1136,9 @@ export class OrdersService {
           gstPaise: Number(row.gstPaise),
           deliveryPaise: Number(row.deliveryPaise),
           totalPaise,
-          commissionPaise,
-          sellerSharePaise: totalPaise - commissionPaise,
+          commissionPaise: commissionPaise - (row.refundedPaise - sellerRefundPaise),
+          sellerSharePaise: sharePaise - sellerRefundPaise,
+          refundedPaise: row.refundedPaise,
         };
       }),
       total,

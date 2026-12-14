@@ -6,6 +6,7 @@ import type { Executor } from '../notifications/notifications.repository.js';
 import type { OrderAudience, SettledRefund } from '../notifications/order-messages.js';
 import { orderAudience } from './orders.repository.js';
 import { orders, refunds } from './orders.schema.js';
+import { sellerPartOfRefund } from './refund-split.js';
 
 type Tx = Parameters<Parameters<NodePgDatabase['transaction']>[0]>[0];
 
@@ -271,8 +272,7 @@ async function takeSellerShare(
       ),
     );
   const before = BigInt(earlier?.paise ?? 0);
-  // bigint division rounds down, which for these non-negative amounts is floor.
-  const shareOf = (refunded: bigint) => (sale.sharePaise * refunded) / grossPaise;
+  const shareOf = (refunded: bigint) => sellerPartOfRefund(sale.sharePaise, grossPaise, refunded);
   const sellerPaise = shareOf(before + refund.amountPaise) - shareOf(before);
   // A refund too small to move the seller's share by a paisa is the platform's.
   if (sellerPaise === 0n) return;

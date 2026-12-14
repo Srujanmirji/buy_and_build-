@@ -5,6 +5,7 @@ import type { SellerOrder, SellerOrderPage } from '@buybuild/contracts/types';
 import { SellerOrdersPage } from '../routes/SellerOrdersPage';
 import { setSession } from '../../../shared/stores/session.store';
 import * as client from '../seller.api';
+import { zSellerOrderPage } from '@buybuild/contracts/schemas';
 
 const order = (over: Partial<SellerOrder> = {}): SellerOrder => ({
   orderCode: 'BNB-2026-000101',
@@ -33,6 +34,7 @@ const order = (over: Partial<SellerOrder> = {}): SellerOrder => ({
   totalPaise: 281000,
   commissionPaise: 7025,
   sellerSharePaise: 273975,
+  refundedPaise: 0,
   ...over,
 });
 
@@ -93,6 +95,58 @@ describe("A seller's orders", () => {
     expect(within(card).getByText('5 bag')).toBeInTheDocument();
     expect(within(card).getByText('To pack')).toBeInTheDocument();
     expect(within(card).getByTestId('seller-share')).toHaveTextContent('2,739.75');
+    // Nothing about refunds on an order without one.
+    expect(within(card).queryByText(/refund/i)).not.toBeInTheDocument();
+  });
+
+  test('a partly refunded order shows the refund and the share after it', async () => {
+    vi.spyOn(client, 'fetchSellerOrders').mockResolvedValue(
+      page([order({ refundedPaise: 50000, sellerSharePaise: 225225, commissionPaise: 5775 })]),
+    );
+
+    renderPage();
+
+    const card = await screen.findByRole('article', { name: 'Order BNB-2026-000101' });
+    expect(within(card).getByText('Refunded to buyer').nextElementSibling).toHaveTextContent(
+      /^₹500$/,
+    );
+    expect(within(card).getByText('Buyer paid').nextElementSibling).toHaveTextContent(/^₹2,810$/);
+    expect(within(card).getByTestId('seller-share')).toHaveTextContent(/^₹2,252\.25$/);
+    expect(within(card).getByText('After the refund')).toBeInTheDocument();
+  });
+
+  test('still shows orders from an API that does not send refunds yet', async () => {
+    const { refundedPaise: _left, ...fromOldApi } = order();
+    void _left;
+    vi.spyOn(client, 'fetchSellerOrders').mockResolvedValue(page([fromOldApi as SellerOrder]));
+
+    renderPage();
+
+    const card = await screen.findByRole('article', { name: 'Order BNB-2026-000101' });
+    expect(within(card).getByTestId('seller-share')).toHaveTextContent('2,739.75');
+    expect(within(card).queryByText(/refund/i)).not.toBeInTheDocument();
+    // The response check the page runs accepts it too, rather than failing the whole list.
+    expect(zSellerOrderPage.safeParse(page([fromOldApi as SellerOrder])).success).toBe(true);
+  });
+
+  test('an order refunded in full says so, with nothing left for the seller', async () => {
+    vi.spyOn(client, 'fetchSellerOrders').mockResolvedValue(
+      page([
+        order({
+          status: 'cancelled',
+          paymentStatus: 'refunded',
+          refundedPaise: 281000,
+          sellerSharePaise: 0,
+          commissionPaise: 0,
+        }),
+      ]),
+    );
+
+    renderPage();
+
+    const card = await screen.findByRole('article', { name: 'Order BNB-2026-000101' });
+    expect(within(card).getByTestId('seller-share')).toHaveTextContent(/^₹0$/);
+    expect(within(card).getByText('Refunded in full')).toBeInTheDocument();
   });
 
   test('says so when there are no orders yet', async () => {

@@ -4085,11 +4085,14 @@ export const zSellerOrder = z.object({
     deliveryPaise: z.int(),
     totalPaise: z.int(),
     commissionPaise: z.int().register(z.globalRegistry, {
-        description: 'The platform\'s cut, summed from the rate snapshotted on each line.'
+        description: 'The platform\'s cut, summed from the rate snapshotted on each line, after refunds: what it keeps of the money not refunded, which is the total less refunds less the seller\'s share.'
     }),
     sellerSharePaise: z.int().register(z.globalRegistry, {
-        description: 'The total less the commission: the same figure the payout ledger records when the order is paid.'
-    })
+        description: 'The total less the commission, after the seller\'s part of any refunds: the same figure the payout ledger holds for the order.'
+    }),
+    refundedPaise: z.int().register(z.globalRegistry, {
+        description: 'What went back to the buyer, completed refunds only. Zero when nothing did. Always sent; optional so a client can run against an API from before it existed, reading absent as zero.'
+    }).optional()
 }).register(z.globalRegistry, {
     description: 'An order as its seller sees it: what to pack, where it is going by pincode, and what he keeps. No buyer name, phone or address.'
 });
