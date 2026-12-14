@@ -61,6 +61,12 @@ export default defineConfig({
         VITE_MSG91_WIDGET_ID: 'e2e',
         VITE_MSG91_TOKEN_AUTH: 'e2e',
         VITE_GOOGLE_MAPS_API_KEY: '',
+        // Online ordering of materials is off in production for now (delivery
+        // isn't ready; DECISIONS.md, 14 Dec 2026), and buyers enquire instead.
+        // The cart and checkout are kept behind this flag to come back, and
+        // e2e/checkout.spec.ts is the only test of placing an order end to
+        // end, so this build turns them on. Nothing else here visits materials.
+        VITE_MATERIALS_ORDERING: 'true',
       },
     },
   ],
