@@ -176,9 +176,15 @@ export class PayoutsRepository {
    * The list somebody works from when settling up by hand, which is how this
    * happens until Cashfree Payouts is live. One row per order: `amountPaise`
    * is what is left to send, net of refunds, payouts and adjustments, so an
-   * order drops off once it is paid. `commissionPaise` is what the platform
-   * still keeps and `refundedPaise` what went back to the buyer. Oldest release
-   * first, a page at a time, with the total across pages.
+   * order drops off once it is paid. `refundedPaise` is what went back to the
+   * buyer and `commissionPaise` what the platform still keeps: the sale, less
+   * that, less the seller's part. Oldest release first, a page at a time, with
+   * the total across pages.
+   *
+   * Refunds are read from `orders.refunds`, not from their ledger rows: one too
+   * small to move the seller's share writes none. An order refunded before
+   * refunds reached the ledger has none either, and can show a commission below
+   * zero, because nothing was taken from the seller.
    */
   async dueForRelease({
     sellerId,
@@ -186,7 +192,11 @@ export class PayoutsRepository {
     limit = DUE_PAGE_SIZE,
   }: { sellerId?: string; page?: number; limit?: number } = {}) {
     const isSale = sql`${ledgerEntries.entryType} = 'sale'`;
-    const isRefund = sql`${ledgerEntries.entryType} = 'refund'`;
+    const isOrderMoney = sql`${ledgerEntries.entryType} in ('sale', 'refund')`;
+    const saleGross = sql`sum(${ledgerEntries.grossPaise}) filter (where ${isSale})`;
+    // A subquery, not a join: a join would repeat each ledger row per refund.
+    const refunded = sql`(select coalesce(sum(r.amount_paise), 0) from orders.refunds r
+      where r.order_id = ${orders.id} and r.status = 'succeeded')`;
 
     const due = this.database
       .select({
@@ -194,16 +204,10 @@ export class PayoutsRepository {
         sellerId: sql<string>`${sellers.id}`.as('seller_id'),
         sellerName: sql<string>`${sellers.businessName}`.as('seller_name'),
         amountPaise: sql<string>`sum(${ledgerEntries.amountPaise})`.as('amount_paise'),
-        grossPaise: sql<string>`sum(${ledgerEntries.grossPaise}) filter (where ${isSale})`.as(
-          'gross_paise',
-        ),
-        commissionPaise: sql<string>`sum(${ledgerEntries.commissionPaise}) filter (where ${isSale})
-          - coalesce(sum(${ledgerEntries.commissionPaise}) filter (where ${isRefund}), 0)`.as(
-          'commission_paise',
-        ),
-        refundedPaise: sql<string>`coalesce(sum(${ledgerEntries.grossPaise}) filter (where ${isRefund}), 0)`.as(
-          'refunded_paise',
-        ),
+        grossPaise: sql<string>`${saleGross}`.as('gross_paise'),
+        commissionPaise: sql<string>`${saleGross} - ${refunded}
+          - sum(${ledgerEntries.amountPaise}) filter (where ${isOrderMoney})`.as('commission_paise'),
+        refundedPaise: sql<string>`${refunded}`.as('refunded_paise'),
         deliveredAt: sql<Date | null>`${orders.deliveredAt}`.as('delivered_at'),
         releaseAt: sql<Date | null>`${orders.payoutReleaseAt}`.as('release_at'),
       })

@@ -305,6 +305,43 @@ test('the due list shows a partly refunded order net, and drops one refunded in 
   assert.deepEqual(await order(), { payment_status: 'refunded', status: 'delivered' });
 });
 
+test('the due list counts a refund too small to reach the ledger', async (t) => {
+  const { payouts, refund, refundEntries } = await setup({ delivery: 'released' });
+  stubCashfree(t, (call) => cfRefund(call, 'SUCCESS'));
+
+  await refund(1);
+  await refund(33_333);
+  assert.equal((await refundEntries()).length, 1);
+
+  const [row] = (await payouts.due()).items;
+  assert.equal(row?.refundedPaise, 33_334);
+  // floor(89,999 × 33,334 / 100,000) = 30,000 comes back from the seller.
+  assert.equal(row?.amountPaise, SELLER_SHARE - 30_000);
+  assert.equal(row?.commissionPaise, TOTAL - 33_334 - (SELLER_SHARE - 30_000));
+});
+
+test('the due list counts only completed refunds, and several do not multiply the row', async (t) => {
+  const { payouts, refund } = await setup({ delivery: 'released' });
+  let answer: 'SUCCESS' | 'CANCELLED' | 'PENDING' = 'SUCCESS';
+  stubCashfree(t, (call) => cfRefund(call, answer));
+
+  await refund(1);
+  await refund(1);
+  await refund(10_000);
+  answer = 'CANCELLED';
+  await refund(5_000);
+  answer = 'PENDING';
+  await refund(7_000);
+
+  const { items, total } = await payouts.due();
+  assert.equal(total, 1);
+  assert.equal(items.length, 1);
+  assert.equal(items[0]?.grossPaise, TOTAL);
+  assert.equal(items[0]?.refundedPaise, 10_002);
+  assert.equal(items[0]?.amountPaise, 80_998);
+  assert.equal(items[0]?.commissionPaise, 9_000);
+});
+
 test('balances net refunds into the bucket of their order', async (t) => {
   const { payouts, refund } = await setup();
   stubCashfree(t, (call) => cfRefund(call, 'SUCCESS'));

@@ -9,6 +9,8 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { closeAfterEach } from '../../platform/database/test-databases.js';
+import { PayoutsRepository } from '../payouts/payouts.repository.js';
+import { PayoutsService } from '../payouts/payouts.service.js';
 import { OrdersRepository } from './orders.repository.js';
 import { OrdersService } from './orders.service.js';
 import { RefundsRepository } from './refunds.repository.js';
@@ -155,6 +157,8 @@ async function setup() {
     dharwad,
     hubli,
     ledger,
+    payouts: new PayoutsService(new PayoutsRepository(db as never)),
+    pg,
     refund,
     service: new OrdersService(new OrdersRepository(db as never)),
   };
@@ -304,4 +308,23 @@ test("a refund too small to move the seller's share leaves it whole, and comes o
   assert.equal(order?.sellerSharePaise, 281000 - 9999);
   // The platform kept the rest of the money that was not refunded.
   assert.equal(order?.commissionPaise, 281000 - 1 - (281000 - 9999));
+});
+
+test("the admin's due list shows the same refund and commission as the seller's page", async (t) => {
+  const { hubli, payouts, pg, refund, service } = await setup();
+  stubCashfree(t, 'SUCCESS');
+  await pg.exec(
+    `update orders.orders set status = 'delivered', delivered_at = now() - interval '5 days',
+       payout_release_at = now() - interval '2 days' where order_code = 'BB-0004'`,
+  );
+
+  await refund('BB-0004', 1);
+  await refund('BB-0004', 33_333);
+  const [order] = (await service.listForSeller(hubli, {})).items;
+  const [due] = (await payouts.due()).items;
+
+  assert.equal(due?.orderCode, 'BB-0004');
+  assert.equal(due?.refundedPaise, order?.refundedPaise);
+  assert.equal(due?.commissionPaise, order?.commissionPaise);
+  assert.equal(due?.amountPaise, order?.sellerSharePaise);
 });
