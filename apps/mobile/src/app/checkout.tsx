@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
-import { Stack, router } from 'expo-router';
+import { Redirect, Stack, router } from 'expo-router';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -27,6 +27,7 @@ import { placeEachSeller, placeFailureMessage, type PlacedOrder, type SellerRequ
 import { basketSummary, checkoutSummary, deliveryLine, quoteStateOf } from '@/features/orders/quote';
 import { ApiError } from '@/lib/api';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { usePush } from '@/features/notifications/PushProvider';
 import { within } from '@/features/notifications/push';
 import { useSession } from '@/lib/sessionContext';
@@ -64,7 +65,7 @@ const HOLD_NOTE =
  * says delivery is still to come; placing prices each order on the server
  * either way.
  */
-export default function Checkout() {
+function Checkout() {
   const { user } = useSession();
   const {
     lines,
@@ -640,3 +641,12 @@ const styles = StyleSheet.create({
   error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14 },
   errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
 });
+
+/**
+ * While materials take enquiries instead of orders (MATERIALS_ORDERING), the
+ * checkout isn't reachable from anywhere in the app, and a deep link to it lands
+ * on the Materials home rather than on a checkout that can't be finished.
+ */
+export default function CheckoutRoute() {
+  return MATERIALS_ORDERING ? <Checkout /> : <Redirect href="/materials" />;
+}

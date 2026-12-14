@@ -187,6 +187,25 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-14 — Materials take enquiries, not orders, and show price ranges.** The app's half
+of the website's change (#270; DECISIONS.md, same day). Delivery isn't ready, so while
+`EXPO_PUBLIC_MATERIALS_ORDERING` is unset the Materials section has no Cart tab (Home,
+Categories, Orders, Account; Orders stays for orders placed before), and the cart and checkout
+routes send anyone who reaches them to the Materials home. Their code is kept to come back. The
+flag is fixed per build, so a tab never comes and goes in use. Every product shows its range with
+GST ("₹430 – ₹480 / bag incl. GST", worked out on the server) and **Enquire now**, never one
+seller's exact price, MRP or discount. On the product page the sellers are names only, in
+alphabetical order, because cheapest-first would give the prices away; each opens that seller's
+shop. Enquire now is a sheet: the sellers near the buyer who sell it (in-stock ones ticked, up to
+five), an optional quantity and note, and a line saying the buyer's name and number go to the
+sellers picked. Signed out, its button reads **Sign in to send** and comes back to the screen.
+The Materials home adds **Sellers near you** under the pincode: one card per shop, swiped
+sideways so the product list keeps its place, each with three products and their ranges,
+**Enquire** and **See all**. A seller's shop (`/shop/[id]`) lists everything they sell to the
+pincode as rows, with category chips and **Enquire with this shop**. Rejected: a Sellers tab (a
+fifth materials tab for one list) and a grid of product cards (rows read the range and the button
+at a glance, as the website now does).
+
 **2026-12-14 — Checkout holds after a dropped connection (screens 16, 15).** The app's half
 of the website's fix (#262). Each seller's order keeps one idempotency key for the whole
 checkout, in memory, until it is placed. After an unanswered request (a dropped connection, a

@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  buildEnquiry,
+  enquiryOutcome,
+  initialPick,
+  parseQuantity,
+  rangeLabel,
+  togglePick,
+} from './enquiry.ts';
+
+const A = '6f1c2a54-1d1e-4a37-9b55-0c8f7d3e2a10';
+const B = '7a2d3b65-2e2f-4b48-8c66-1d9f8e4f3b21';
+
+test('a range says it includes GST, and one figure when the ends meet', () => {
+  assert.equal(
+    rangeLabel({ lowPaise: 43000, highPaise: 48000 }, 'bag'),
+    '₹430 – ₹480 / bag incl. GST',
+  );
+  assert.equal(rangeLabel({ lowPaise: 43000, highPaise: 43000 }, 'bag'), '₹430 / bag incl. GST');
+});
+
+test('in-stock sellers start ticked, at most five', () => {
+  const sellers = [
+    { id: 'out', inStock: false },
+    ...['1', '2', '3', '4', '5', '6'].map((id) => ({ id, inStock: true })),
+  ];
+  assert.deepEqual(initialPick(sellers), ['1', '2', '3', '4', '5']);
+});
+
+test('a sixth seller cannot be ticked, and a ticked one can be unticked', () => {
+  const five = ['1', '2', '3', '4', '5'];
+  assert.deepEqual(togglePick(five, '6'), five);
+  assert.deepEqual(togglePick(five, '3'), ['1', '2', '4', '5']);
+  assert.deepEqual(togglePick(['1'], '2'), ['1', '2']);
+});
+
+test('the quantity is optional, and a whole number within the API limits', () => {
+  assert.deepEqual(parseQuantity('  '), { ok: true, quantity: undefined });
+  assert.deepEqual(parseQuantity('120'), { ok: true, quantity: 120 });
+  assert.equal(parseQuantity('2.5').ok, false);
+  assert.equal(parseQuantity('0').ok, false);
+  assert.equal(parseQuantity('1000001').ok, false);
+});
+
+test('an enquiry needs a pincode and a seller, and leaves out what was not given', () => {
+  const draft = {
+    pincode: '580020',
+    sellerIds: [A, B],
+    skuCode: 'mat-101',
+    quantityText: '',
+    message: '  ',
+  };
+  assert.deepEqual(buildEnquiry(draft), {
+    ok: true,
+    request: { pincode: '580020', sellerIds: [A, B], skuCode: 'mat-101' },
+  });
+  assert.deepEqual(buildEnquiry({ ...draft, quantityText: '40', message: ' By Friday ' }), {
+    ok: true,
+    request: {
+      pincode: '580020',
+      sellerIds: [A, B],
+      skuCode: 'mat-101',
+      quantity: 40,
+      message: 'By Friday',
+    },
+  });
+  assert.equal(buildEnquiry({ ...draft, pincode: null }).ok, false);
+  assert.equal(buildEnquiry({ ...draft, sellerIds: [] }).ok, false);
+  assert.equal(buildEnquiry({ ...draft, message: 'x'.repeat(501) }).ok, false);
+});
+
+test('the outcome names who will call, and who already had it', () => {
+  assert.equal(
+    enquiryOutcome({
+      sentTo: [
+        { sellerId: A, businessName: 'Sri Basaveshwar Traders' },
+        { sellerId: B, businessName: 'Hubli Building Mart' },
+      ],
+      alreadySent: [],
+    }),
+    'Sent to Sri Basaveshwar Traders and Hubli Building Mart. They’ll call you on your account’s number.',
+  );
+  assert.equal(
+    enquiryOutcome({
+      sentTo: [],
+      alreadySent: [{ sellerId: A, businessName: 'Sri Basaveshwar Traders' }],
+    }),
+    'You’d already asked Sri Basaveshwar Traders about this, so it wasn’t sent again.',
+  );
+});
