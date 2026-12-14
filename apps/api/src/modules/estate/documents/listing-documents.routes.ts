@@ -51,11 +51,11 @@ export function createListingDocumentsRouter(documents: Documents, identity: Ide
   });
 
   router.get('/admin/:listingId/documents', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    const admin = await identity.requireAdmin(readSessionToken(request));
 
     response
       .status(200)
-      .json(await documents.listForReview(uuidParam(request.params.listingId)));
+      .json(await documents.listForReview(uuidParam(request.params.listingId), admin.id));
   });
 
   router.patch('/admin/:listingId/verification', async (request, response) => {

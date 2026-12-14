@@ -27,12 +27,58 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+const openDocuments = async (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(await screen.findByRole('button', { name: 'Check documents' }));
+
 describe('a reviewer deciding the badge', () => {
+  it('asks for the documents only when the reviewer opens them, since each look is logged', async () => {
+    const user = userEvent.setup();
+    const { fetchListingDocumentsForReview } = await import('../shared/api/listings.api');
+    vi.mocked(fetchListingDocumentsForReview).mockResolvedValue([DEED]);
+
+    render(<ListingVerification listingId="uuid-1" isVerified={false} />);
+
+    expect(fetchListingDocumentsForReview).not.toHaveBeenCalled();
+    // Nothing has been looked at, so there is nothing to grant the badge on.
+    expect(screen.getByRole('button', { name: 'Mark as verified' })).toBeDisabled();
+
+    await openDocuments(user);
+    expect(fetchListingDocumentsForReview).toHaveBeenCalledWith('uuid-1');
+    expect(await screen.findByRole('link', { name: 'sale-deed.pdf' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mark as verified' })).toBeEnabled();
+  });
+
+  it('can take a badge back without opening anything', () => {
+    render(<ListingVerification listingId="uuid-1" isVerified />);
+
+    expect(screen.getByRole('button', { name: 'Remove badge' })).toBeEnabled();
+  });
+
+  it('says the documents could not be shown, not that there are none, and can try again', async () => {
+    const user = userEvent.setup();
+    const { fetchListingDocumentsForReview } = await import('../shared/api/listings.api');
+    vi.mocked(fetchListingDocumentsForReview)
+      .mockRejectedValueOnce(new Error('This cannot be shown right now. Try again.'))
+      .mockResolvedValue([DEED]);
+
+    render(<ListingVerification listingId="uuid-1" isVerified={false} />);
+    await openDocuments(user);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('cannot be shown right now');
+    expect(screen.queryByText(/Nothing on file/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mark as verified' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('link', { name: 'sale-deed.pdf' })).toBeInTheDocument();
+  });
+
   it('cannot grant it when nothing is on file, and says why', async () => {
+    const user = userEvent.setup();
     const { fetchListingDocumentsForReview } = await import('../shared/api/listings.api');
     vi.mocked(fetchListingDocumentsForReview).mockResolvedValue([]);
 
     render(<ListingVerification listingId="uuid-1" isVerified={false} />);
+    await openDocuments(user);
 
     expect(await screen.findByText(/Nothing on file/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mark as verified' })).toBeDisabled();
@@ -50,6 +96,7 @@ describe('a reviewer deciding the badge', () => {
     });
 
     render(<ListingVerification listingId="uuid-1" isVerified={false} />);
+    await openDocuments(user);
 
     const link = await screen.findByRole('link', { name: 'sale-deed.pdf' });
     expect(link).toHaveAttribute('href', '/v1/listings/documents/doc-1');
@@ -71,7 +118,9 @@ describe('a reviewer deciding the badge', () => {
     );
 
     render(<ListingVerification listingId="uuid-1" isVerified={false} />);
-    await user.click(await screen.findByRole('button', { name: 'Mark as verified' }));
+    await openDocuments(user);
+    await screen.findByRole('link', { name: 'sale-deed.pdf' });
+    await user.click(screen.getByRole('button', { name: 'Mark as verified' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('nothing to verify');
     expect(screen.getByText('Not verified')).toBeInTheDocument();

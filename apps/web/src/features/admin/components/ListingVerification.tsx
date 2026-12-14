@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ListingDocument } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import {
@@ -15,9 +15,10 @@ const KIND_LABEL: Record<string, string> = {
 /**
  * The badge, decided on what the poster actually sent.
  *
- * The documents are listed here rather than behind another click because the
- * decision is the documents: the server refuses to verify a listing with
- * nothing on file, so an empty list is a decision already made.
+ * The documents load when the reviewer opens them, not when the queue does:
+ * each look at someone's deeds is written to the audit log, and a queue of a
+ * hundred listings would otherwise log a hundred looks nobody took. The badge
+ * can only be granted once they have been opened and something is on file.
  */
 export function ListingVerification({
   listingId,
@@ -26,26 +27,27 @@ export function ListingVerification({
   listingId: string;
   isVerified: boolean;
 }) {
-  const [documents, setDocuments] = useState<ListingDocument[] | null>(null);
+  // Not opened yet, loading, could not be shown, or what is on file.
+  const [documents, setDocuments] = useState<ListingDocument[] | 'closed' | 'loading' | 'failed'>(
+    'closed',
+  );
   const [verified, setVerified] = useState(isVerified);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
 
-  useEffect(() => {
-    let isCurrent = true;
+  async function openDocuments() {
+    setDocuments('loading');
+    setLoadError('');
+    try {
+      setDocuments(await fetchListingDocumentsForReview(listingId));
+    } catch (cause: unknown) {
+      setDocuments('failed');
+      setLoadError(cause instanceof Error ? cause.message : 'Could not load the documents.');
+    }
+  }
 
-    fetchListingDocumentsForReview(listingId)
-      .then((rows) => isCurrent && setDocuments(rows))
-      .catch((cause: unknown) => {
-        if (!isCurrent) return;
-        setDocuments([]);
-        setError(cause instanceof Error ? cause.message : 'Could not load the documents.');
-      });
-
-    return () => {
-      isCurrent = false;
-    };
-  }, [listingId]);
+  const onFile = Array.isArray(documents) ? documents : null;
 
   async function decide(next: boolean) {
     setIsSaving(true);
@@ -66,21 +68,46 @@ export function ListingVerification({
         Verification
       </p>
 
-      {documents === null && (
+      {documents === 'closed' && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="text-xs"
+          onClick={() => void openDocuments()}
+        >
+          Check documents
+        </Button>
+      )}
+
+      {documents === 'loading' && (
         <p role="status" className="text-xs font-semibold text-slate-500">
           Loading documents…
         </p>
       )}
 
-      {documents?.length === 0 && (
+      {documents === 'failed' && (
+        <div role="alert" className="text-xs font-bold text-rose-900">
+          {loadError}{' '}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs"
+            onClick={() => void openDocuments()}
+          >
+            Try again
+          </Button>
+        </div>
+      )}
+
+      {onFile?.length === 0 && (
         <p className="text-xs font-bold text-slate-600">
           Nothing on file. The badge cannot be granted until the poster uploads proof.
         </p>
       )}
 
-      {documents && documents.length > 0 && (
+      {onFile && onFile.length > 0 && (
         <ul className="space-y-1">
-          {documents.map((document) => (
+          {onFile.map((document) => (
             <li key={document.id} className="text-xs font-semibold text-slate-700">
               {KIND_LABEL[document.kind] ?? document.kind}:{' '}
               <a
@@ -115,7 +142,7 @@ export function ListingVerification({
           variant="outline"
           size="sm"
           className="text-xs"
-          disabled={isSaving || (!verified && documents?.length === 0)}
+          disabled={isSaving || (!verified && !onFile?.length)}
           onClick={() => void decide(!verified)}
         >
           {verified ? 'Remove badge' : 'Mark as verified'}
