@@ -114,6 +114,11 @@ export default [
       route('admin/services', 'features/services/routes/AdminServicesPage.tsx'),
     ]),
 
+    // Identity checks only: the verification team, and admins.
+    layout('app/guards/RequireVerifierLayout.tsx', [
+      route('verify', 'app/verify/VerifyPage.tsx'),
+    ]),
+
     // Approved referral agents, checked against the agents table.
     layout('features/agent/components/layout/AgentWorkspaceLayout.tsx', [
       route('agent/dashboard', 'features/agent/routes/AgentDashboardPage.tsx'),

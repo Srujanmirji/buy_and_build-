@@ -77,8 +77,9 @@ async function serve() {
     requireAdmin: async (token: string | undefined) => {
       if (!token) throw new UnauthorizedError('SESSION_REQUIRED', 'Sign in');
       if (token !== admin) throw new ForbiddenError('ADMIN_REQUIRED', 'Admins only');
-      return { id: token };
+      return { id: token, role: 'admin' };
     },
+    requireVerifier: async (token: string | undefined) => identity.requireAdmin(token),
   };
   const audits: Record<string, unknown>[] = [];
   // Only the RERA entries: approving an application writes its own.
@@ -510,4 +511,15 @@ test('verifying names the state staff checked too: a state changed since is refu
   });
   assert.equal(current.status, 200);
   assert.equal(current.body?.reraState, 'Goa');
+});
+
+test('an admin may still decide their own application and mark its RERA', async () => {
+  // The routes pass the reviewer's role on; without it an admin would be held
+  // to a verifier's rule and refused here.
+  const app = await serve();
+  const id = await app.approved(app.admin);
+
+  await app.call('PUT', '/rera', app.admin, { number: RERA, state: 'Karnataka' });
+  const verified = await app.call('POST', `/admin/${id}/rera-verified`, app.admin, { isVerified: true, reraNumber: RERA });
+  assert.equal(verified.status, 200, JSON.stringify(verified.body));
 });

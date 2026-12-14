@@ -28,16 +28,24 @@ import { createAdminRouter } from './admin.routes.js';
  * called: a route that reaches one has no guard in front of it.
  */
 const BUYER_TOKEN = 'buyer-session';
+const VERIFIER_TOKEN = 'verifier-session';
 const SAMPLE_ID = '11111111-1111-4111-8111-111111111111';
 
 const identity = {
   async requireUser(token: string | undefined) {
-    if (token !== BUYER_TOKEN) throw new UnauthorizedError('UNAUTHENTICATED', 'Sign in');
-    return { id: SAMPLE_ID, role: 'buyer', phone: '+919800000001' };
+    if (token !== BUYER_TOKEN && token !== VERIFIER_TOKEN)
+      throw new UnauthorizedError('UNAUTHENTICATED', 'Sign in');
+    const role = token === VERIFIER_TOKEN ? 'verifier' : 'buyer';
+    return { id: SAMPLE_ID, role, phone: '+919800000001' };
   },
   async requireAdmin(token: string | undefined) {
     await identity.requireUser(token);
     throw new ForbiddenError('ADMIN_REQUIRED', 'Admins only');
+  },
+  async requireVerifier(token: string | undefined) {
+    const user = await identity.requireUser(token);
+    if (user.role !== 'verifier') throw new ForbiddenError('VERIFIER_REQUIRED', 'Verifiers only');
+    return user;
   },
 };
 
@@ -125,7 +133,7 @@ function adminRoutes() {
   );
 }
 
-test('every admin route refuses no session with 401 and a buyer with 403', async (t) => {
+async function serve(t: { after(fn: () => void): void }) {
   const app = express();
   app.use(express.json());
   for (const { mount, router } of ROUTERS) app.use(mount, router);
@@ -134,13 +142,7 @@ test('every admin route refuses no session with 401 and a buyer with 403', async
   t.after(() => server.close());
   const { port } = server.address() as AddressInfo;
 
-  const routes = adminRoutes();
-  assert.ok(
-    routes.length >= 77,
-    `found only ${routes.length} admin routes; is the route list being read?`,
-  );
-
-  const call = (method: string, url: string, token?: string) =>
+  return (method: string, url: string, token?: string) =>
     fetch(`http://127.0.0.1:${port}${url}`, {
       method,
       headers: {
@@ -149,6 +151,15 @@ test('every admin route refuses no session with 401 and a buyer with 403', async
       },
       ...(method === 'GET' || method === 'HEAD' ? {} : { body: '{}' }),
     }).then((response) => response.status);
+}
+
+test('every admin route refuses no session with 401 and a buyer with 403', async (t) => {
+  const call = await serve(t);
+  const routes = adminRoutes();
+  assert.ok(
+    routes.length >= 77,
+    `found only ${routes.length} admin routes; is the route list being read?`,
+  );
 
   const wrong: string[] = [];
   for (const route of routes) {
@@ -160,4 +171,36 @@ test('every admin route refuses no session with 401 and a buyer with 403', async
   }
 
   assert.deepEqual(wrong, [], `admin routes without a working guard:\n${wrong.join('\n')}`);
+});
+
+/**
+ * Everything the verification team may reach. A closed list: a new admin route
+ * stays shut to them until it is written here on purpose.
+ */
+const VERIFIER_ROUTES = [
+  'admin: GET /seller-applications',
+  'admin: GET /seller-applications/:id/documents',
+  'admin: GET /seller-applications/documents/:documentId/file',
+  'admin: POST /seller-applications/:id/review',
+  'agent applications: GET /admin',
+  'agent applications: GET /admin/:id/documents',
+  'agent applications: GET /admin/documents/:documentId/file',
+  'agent applications: POST /admin/:id/rera-verified',
+  'agent applications: POST /admin/:id/review',
+  'services: GET /admin/providers',
+  'services: GET /admin/providers/:id/checks',
+  'services: GET /admin/providers/:id/checks/:kind/file',
+  'services: GET /admin/providers/:id/checks/identity/reference',
+  'services: PUT /admin/providers/:id/checks/:kind',
+];
+
+test('a verifier gets past the guard on the verification routes and no others', async (t) => {
+  const call = await serve(t);
+  const open: string[] = [];
+  for (const route of adminRoutes()) {
+    // Past the guard, a stubbed service answers with something other than 403.
+    if ((await call(route.method, route.url, VERIFIER_TOKEN)) !== 403) open.push(route.label);
+  }
+
+  assert.deepEqual(open.sort(), [...VERIFIER_ROUTES].sort());
 });

@@ -449,4 +449,15 @@ export class IdentityService {
 
     return user;
   }
+
+  /** The verification team, and admins: whoever may check identity applications. */
+  async requireVerifier(sessionToken: string | undefined) {
+    const user = await this.requireUser(sessionToken);
+
+    if (user.role !== 'admin' && user.role !== 'verifier') {
+      throw new ForbiddenError('VERIFIER_REQUIRED', 'This action is for the verification team');
+    }
+
+    return user;
+  }
 }

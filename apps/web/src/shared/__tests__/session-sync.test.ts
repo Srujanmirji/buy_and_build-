@@ -34,6 +34,34 @@ describe('Session verification', () => {
     expect(getSession()?.user.id).toBe('real');
   });
 
+  it('takes the role the server now has, so a newly made verifier needs no sign-out', async () => {
+    setSession({ id: 'real', name: 'Srujan' } as never, 'buyer');
+    const changed = vi.fn();
+    window.addEventListener('buybuild:session-changed', changed);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ id: 'real', role: 'verifier' })),
+    );
+
+    await verifyStoredSession();
+
+    window.removeEventListener('buybuild:session-changed', changed);
+    expect(getSession()?.role).toBe('verifier');
+    expect(changed).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a role this build does not know', { id: 'real', role: 'superuser' }],
+    ['another account', { id: 'someone-else', role: 'admin' }],
+  ])('keeps the stored role when the server names %s', async (_, body) => {
+    setSession({ id: 'real', name: 'Srujan' } as never, 'buyer');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(body)));
+
+    await verifyStoredSession();
+
+    expect(getSession()?.role).toBe('buyer');
+  });
+
   it('keeps the session when the server cannot be reached', async () => {
     // Offline is not evidence that the session ended. Signing someone out
     // because their train went into a tunnel would be its own bug.

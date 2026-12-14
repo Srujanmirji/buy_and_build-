@@ -30,7 +30,7 @@ interface Audited {
 async function withServer(
   auditFails: boolean,
   run: (
-    get: (path: string) => Promise<Response>,
+    get: (path: string, init?: RequestInit) => Promise<Response>,
     audited: Audited[],
     reads: string[],
   ) => Promise<void>,
@@ -41,9 +41,10 @@ async function withServer(
     requireAdmin: async (token: string | undefined) => {
       if (token === undefined) throw new UnauthorizedError('UNAUTHENTICATED', 'Sign in');
       if (token !== 'admin') throw new ForbiddenError('ADMIN_REQUIRED', 'Admins only');
-      return { id: 'admin-1' };
+      return { id: 'admin-1', role: 'admin' };
     },
     requireUser: async () => ({ id: 'admin-1' }),
+    requireVerifier: async (token: string | undefined) => identity.requireAdmin(token),
   };
   const audit = {
     record: async (entry: Audited) => void audited.push(entry),
@@ -69,6 +70,10 @@ async function withServer(
       return documents;
     },
     readDocumentForReview: async () => file('seller-file'),
+    review: async (input: { reviewerRole?: string }) => {
+      reads.push(`seller-review as ${input.reviewerRole}`);
+      return { status: 'approved', referenceNumber: 'SA-1' };
+    },
   };
   const agents = {
     documentsForReview: async () => {
@@ -91,9 +96,10 @@ async function withServer(
   const address = server.address();
   assert(address && typeof address === 'object');
 
-  const get = (path: string) =>
+  const get = (path: string, init: RequestInit = {}) =>
     fetch(`http://127.0.0.1:${address.port}${path}`, {
-      headers: { cookie: `${SESSION_COOKIE}=admin` },
+      ...init,
+      headers: { cookie: `${SESSION_COOKIE}=admin`, 'content-type': 'application/json' },
     });
 
   try {
@@ -149,3 +155,15 @@ for (const route of ROUTES) {
     });
   });
 }
+
+test('a seller decision carries the reviewer role, so the own-application rule can tell an admin', async () => {
+  await withServer(false, async (get, _audited, reads) => {
+    const response = await get(`/v1/admin/seller-applications/${APP_ID}/review`, {
+      method: 'POST',
+      body: JSON.stringify({ decision: 'approved' }),
+    });
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(reads, ['seller-review as admin']);
+  });
+});

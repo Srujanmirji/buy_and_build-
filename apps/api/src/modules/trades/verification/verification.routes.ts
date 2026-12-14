@@ -6,7 +6,7 @@ import type { IdentityService } from '../../identity/identity.service.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
 import type { VerificationService } from './verification.service.js';
 
-type Identity = Pick<IdentityService, 'requireUser' | 'requireAdmin'>;
+type Identity = Pick<IdentityService, 'requireUser' | 'requireVerifier'>;
 
 const FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
@@ -58,11 +58,11 @@ export function addVerificationRoutes(
   identity: Identity,
 ) {
   router.get('/admin/providers/:id/checks', async (r, s) => {
-    await identity.requireAdmin(readSessionToken(r));
+    await identity.requireVerifier(readSessionToken(r));
     s.json(await checks.forReview(providerId(String(r.params.id))));
   });
   router.put('/admin/providers/:id/checks/:kind', async (r, s) => {
-    const admin = await identity.requireAdmin(readSessionToken(r));
+    const admin = await identity.requireVerifier(readSessionToken(r));
     const decision = zProviderCheckDecision.safeParse(r.body);
     if (!decision.success)
       throw new BadRequestError(
@@ -75,18 +75,19 @@ export function addVerificationRoutes(
         providerId(String(r.params.id)),
         String(r.params.kind),
         decision.data,
+        admin.role,
       ),
     );
   });
   // The full PAN, for checking against the card: logged first, never cached.
   router.get('/admin/providers/:id/checks/identity/reference', async (r, s) => {
-    const admin = await identity.requireAdmin(readSessionToken(r));
+    const admin = await identity.requireVerifier(readSessionToken(r));
     const reference = await checks.revealReference(admin.id, providerId(String(r.params.id)));
     s.set('Cache-Control', 'private, no-store');
     s.json({ reference });
   });
   router.get('/admin/providers/:id/checks/:kind/file', async (r, s) => {
-    const admin = await identity.requireAdmin(readSessionToken(r));
+    const admin = await identity.requireVerifier(readSessionToken(r));
     sendFile(s, await checks.file(admin, providerId(String(r.params.id)), String(r.params.kind)));
   });
 

@@ -305,3 +305,26 @@ test('an application from before sealing still shows its last four until it is s
   const [queued] = await new AgentApplicationsRepository(db as never).listForReview();
   assert.equal(queued?.panLast4, '876Z');
 });
+
+test('a verifier cannot decide their own application or mark their own RERA', async () => {
+  const { service, user } = await setup();
+  const applicant = await user();
+  await readyToSubmit(service, applicant);
+  await service.submit(finished, applicant);
+  const [pending] = await service.listForReview();
+  const own = { id: pending!.id, adminUserId: applicant, reviewerRole: 'verifier' };
+
+  await assert.rejects(service.review({ ...own, decision: 'approved', feedback: '' }), {
+    code: 'CANNOT_REVIEW_OWN',
+  });
+  await assert.rejects(
+    service.setReraVerified({ ...own, isVerified: false, reraNumber: '' }),
+    { code: 'CANNOT_REVIEW_OWN' },
+  );
+  assert.equal((await service.listForReview())[0]?.status, 'submitted');
+
+  // An admin is as before.
+  const approved = await service.review({ ...own, reviewerRole: 'admin', decision: 'approved', feedback: '' });
+  assert.equal(approved.status, 'approved');
+});
+

@@ -363,7 +363,7 @@ export type UserProfile = {
     /**
      * The account role. `agent` is a referral agent, not a delivery one — delivery staff are `driver`.
      */
-    role: 'buyer' | 'agent' | 'admin' | 'driver';
+    role: 'buyer' | 'agent' | 'admin' | 'driver' | 'verifier';
     buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker' | null;
     city?: string | null;
     pincode?: string | null;
@@ -404,7 +404,7 @@ export type SessionUser = {
     /**
      * `agent` is a referral agent, not a delivery one — that word was already spent when delivery staff arrived, so they are `driver`.
      */
-    role: 'buyer' | 'agent' | 'admin' | 'driver';
+    role: 'buyer' | 'agent' | 'admin' | 'driver' | 'verifier';
     buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
     /**
      * Where this account said it is, from onboarding. What a buyer sees in the materials catalogue depends on it, so it travels with the session rather than being asked for again on every device. - null
@@ -2780,7 +2780,7 @@ export type AdminDelivery = {
     collectedBy: {
         id: string;
         name: string | null;
-        role: 'buyer' | 'agent' | 'admin' | 'driver';
+        role: 'buyer' | 'agent' | 'admin' | 'driver' | 'verifier';
     } | null;
 };
 
@@ -2818,7 +2818,7 @@ export type AdminUser = {
     id: string;
     phone: string;
     fullName: string | null;
-    role: 'buyer' | 'agent' | 'admin' | 'driver';
+    role: 'buyer' | 'agent' | 'admin' | 'driver' | 'verifier';
     city: string | null;
     isOnboarded: boolean;
     disabledAt: string | null;
@@ -10182,7 +10182,7 @@ export type ListAdminUsersData = {
     path?: never;
     query?: {
         q?: string;
-        role?: 'buyer' | 'agent' | 'admin';
+        role?: 'buyer' | 'agent' | 'admin' | 'driver' | 'verifier';
     };
     url: '/v1/admin/users';
 };
@@ -10204,6 +10204,54 @@ export type ListAdminUsersResponses = {
 };
 
 export type ListAdminUsersResponse = ListAdminUsersResponses[keyof ListAdminUsersResponses];
+
+export type SetUserVerifierData = {
+    body: {
+        verifier: boolean;
+    };
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/admin/users/{userId}/role';
+};
+
+export type SetUserVerifierErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * Your own account, or not a buyer or verifier
+     */
+    409: unknown;
+    /**
+     * The change could not be recorded, so it was not made
+     */
+    503: unknown;
+};
+
+export type SetUserVerifierError = SetUserVerifierErrors[keyof SetUserVerifierErrors];
+
+export type SetUserVerifierResponses = {
+    /**
+     * The account's role now
+     */
+    200: {
+        id: string;
+        role: 'buyer' | 'verifier';
+    };
+};
+
+export type SetUserVerifierResponse = SetUserVerifierResponses[keyof SetUserVerifierResponses];
 
 export type SetUserDisabledData = {
     body: {

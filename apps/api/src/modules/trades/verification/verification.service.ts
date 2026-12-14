@@ -9,6 +9,7 @@ import type { ServicesRepository } from '../work/services.repository.js';
 import { OWNER_MANAGEABLE } from '../work/services.service.js';
 import { checksFor, isCheckKind, normalReference, type CheckKind } from './verification-rules.js';
 import { VerificationRepository, type CheckRow } from './verification.repository.js';
+import { refuseOwnReview } from '../../identity/refuse-own-review.js';
 
 type Storage = Pick<StorageService, 'read' | 'remove' | 'save'>;
 type Provider = NonNullable<Awaited<ReturnType<ServicesRepository['provider']>>>;
@@ -136,7 +137,8 @@ export class VerificationService {
   ): Promise<{ stream: Readable; contentType: string; sizeBytes: number; fileName: string }> {
     if (!isCheckKind(kindName)) return noCheck();
     const provider = await this.store.provider(providerId);
-    if (!provider || (viewer.role !== 'admin' && provider.postedByUserId !== viewer.id))
+    const isTeam = viewer.role === 'admin' || viewer.role === 'verifier';
+    if (!provider || (!isTeam && provider.postedByUserId !== viewer.id))
       return noCheck();
     const row =
       (await new VerificationRepository(this.store.executor).find(providerId, kindName)) ??
@@ -182,8 +184,11 @@ export class VerificationService {
     providerId: string,
     kindName: string,
     input: { status: 'approved' | 'rejected'; note?: string; uploadedAt: string },
+    reviewerRole?: string,
   ) {
     const kind = kindOf(kindName);
+    const provider = await this.store.provider(providerId);
+    if (provider) refuseOwnReview(provider.postedByUserId, adminId, reviewerRole);
     const note = input.note?.trim() || null;
     if (input.status === 'rejected' && (note?.length ?? 0) < 10)
       throw new BadRequestError(

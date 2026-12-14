@@ -67,7 +67,7 @@ function readRateBody(body: unknown): {
   return { baseFeePaise, freeAbovePaise, isServiceable: source.isServiceable };
 }
 
-type Identity = Pick<IdentityService, 'requireAdmin'>;
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireVerifier'>;
 
 /** Admin-gated server-side. Hiding the tab only ever hid the tab. */
 export function createAdminRouter(
@@ -212,13 +212,13 @@ export function createAdminRouter(
   });
 
   router.get('/seller-applications', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await identity.requireVerifier(readSessionToken(request));
 
     response.status(200).json(await seller.listForReview());
   });
 
   router.get('/seller-applications/:id/documents', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await identity.requireVerifier(readSessionToken(request));
     await logIdentityAccessFirst(audit, {
       action: 'kyc.documents_listed',
       actorUserId: admin.id,
@@ -244,7 +244,7 @@ export function createAdminRouter(
    * nobody decided to keep.
    */
   router.get('/seller-applications/documents/:documentId/file', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await identity.requireVerifier(readSessionToken(request));
     await logIdentityAccessFirst(audit, {
       action: 'kyc.document_viewed',
       actorUserId: admin.id,
@@ -481,7 +481,7 @@ export function createAdminRouter(
   });
 
   router.post('/seller-applications/:id/review', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await identity.requireVerifier(readSessionToken(request));
     const body = (request.body ?? {}) as Record<string, unknown>;
 
     const reviewed = await seller.review({
@@ -489,6 +489,7 @@ export function createAdminRouter(
       decision: body.decision,
       feedback: body.feedback,
       adminUserId: admin.id,
+      reviewerRole: admin.role,
     });
 
     await audit.record({
@@ -598,6 +599,45 @@ export function createAdminRouter(
     });
 
     response.status(200).json({ id: saved.id, disabledAt: saved.disabledAt?.toISOString() ?? null });
+  });
+
+  /**
+   * Gives or takes back the verification role, which opens people's identity
+   * documents. Only ever between buyer and verifier, so it can neither make nor
+   * unmake an admin, and logged before it changes: no record, no change.
+   */
+  router.post('/users/:userId/role', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const { userId } = request.params;
+    const { verifier } = (request.body ?? {}) as Record<string, unknown>;
+
+    if (typeof verifier !== 'boolean') {
+      throw new BadRequestError('INVALID_STATE', 'Say whether they should be a verifier.');
+    }
+
+    const target = await repository.findUser(userId);
+    if (target === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
+    if (target.id === admin.id) {
+      throw new ConflictError('CANNOT_CHANGE_OWN_ROLE', 'You cannot change your own role.');
+    }
+    const notChangeable = new ConflictError(
+      'ROLE_NOT_CHANGEABLE',
+      'Only a buyer can be made a verifier, or go back to being one.',
+    );
+    if (target.role !== 'buyer' && target.role !== 'verifier') throw notChangeable;
+
+    await logIdentityAccessFirst(audit, {
+      actorUserId: admin.id,
+      action: verifier ? 'user.verifier_granted' : 'user.verifier_removed',
+      subjectType: 'user',
+      subjectId: userId,
+      detail: { phone: target.phone },
+    });
+
+    const saved = await repository.setVerifier(userId, verifier);
+    if (saved === null) throw notChangeable;
+
+    response.status(200).json(saved);
   });
 
   router.get('/ledger', async (request, response) => {

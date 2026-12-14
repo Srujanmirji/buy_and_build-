@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   ilike,
+  inArray,
   isNotNull,
   or,
   type SQL,
@@ -218,11 +219,9 @@ export class AdminRepository {
       );
     }
 
-    // buyer | agent | admin. The screen this feeds offered a "sellers" filter,
-    // which is not a role this platform has.
-    if (input.role === 'admin' || input.role === 'buyer' || input.role === 'agent') {
-      filters.push(eq(users.role, input.role));
-    }
+    // Anything that is not a role (the screen once offered "sellers") filters nothing.
+    const role = users.role.enumValues.find((value) => value === input.role);
+    if (role) filters.push(eq(users.role, role));
 
     return this.database
       .select({
@@ -368,6 +367,18 @@ export class AdminRepository {
       .set({ disabledAt, updatedAt: new Date() })
       .where(eq(users.id, userId))
       .returning({ id: users.id, disabledAt: users.disabledAt });
+
+    return row ?? null;
+  }
+
+  /** Buyer to verifier or back. Null when the account is anything else by now. */
+  async setVerifier(userId: string, verifier: boolean) {
+    const [row] = await this.database
+      .update(users)
+      .set({ role: verifier ? 'verifier' : 'buyer', updatedAt: new Date() })
+      // Also the no-op case, so asking twice is not an error.
+      .where(and(eq(users.id, userId), inArray(users.role, ['buyer', 'verifier'])))
+      .returning({ id: users.id, role: users.role });
 
     return row ?? null;
   }
