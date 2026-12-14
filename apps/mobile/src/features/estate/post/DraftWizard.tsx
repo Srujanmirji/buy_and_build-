@@ -3,38 +3,56 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccessibilityInfo, Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View, findNodeHandle } from 'react-native';
 import { fromOwnedListing } from '@buybuild/utils/listing-form/post-draft';
-import { EMPTY_DRAFT, postSteps, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import type { Listing } from '@buybuild/contracts/types';
+import { postedHealth } from '@buybuild/utils/listing-form/post-health';
+import { EMPTY_DRAFT, postSteps, stepSummary, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { Button } from '@/features/ui/Button';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
-import { ApiError } from '@/lib/api';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
-import { deleteListing, getOwnListing, listMyListings, lookupPincode, startListingDraft, updateListing } from '../estate.client';
 import {
+  deleteListing,
+  getOwnListing,
+  listMyListings,
+  publishListingDraft,
+  startListingDraft,
+  updateListing,
+  uploadListingVideo,
+} from '../estate.client';
+import {
+  DRAFT_STEPS,
   errorsFor,
-  isFullPincode,
-  LAST_STEP,
   nextStep,
   pickDraft,
   previousStep,
   resumeStep,
   saveDraft,
   savePlan,
-  type DraftApi,
   type DraftStep,
   type WizardStep,
 } from './draftFlow';
-import { DraftDone } from './DraftDone';
+import { PostDone } from './PostDone';
+import { publishDraft, sendVideo, type PickedVideo, type PublishApi } from './publishFlow';
 import { useDraftPhotos } from './useDraftPhotos';
+import { usePincodeLookup } from './usePincodeLookup';
 import { AmenitiesStep } from './steps/AmenitiesStep';
 import { BasicsFields } from './steps/BasicsStep';
 import { LocationFields } from './steps/LocationStep';
 import { DetailsStep } from './steps/DetailsStep';
 import { PhotosStep } from './steps/PhotosStep';
 import { PricingStep } from './steps/PricingStep';
+import { ReviewStep } from './steps/ReviewStep';
+import { ListingPreview } from './steps/review/ListingPreview';
 
-const API: DraftApi = { start: startListingDraft, update: updateListing, remove: deleteListing };
+const API: PublishApi = {
+  start: startListingDraft,
+  update: updateListing,
+  remove: deleteListing,
+  publish: publishListingDraft,
+  listMine: listMyListings,
+  uploadVideo: uploadListingVideo,
+};
 
 /** The website's step titles and leads, so the two read the same. */
 const STEP_COPY: Record<DraftStep, { title: string; lead: string }> = {
@@ -44,36 +62,39 @@ const STEP_COPY: Record<DraftStep, { title: string; lead: string }> = {
   pricing: { title: 'Price and terms', lead: 'What it costs, and the terms that come with it.' },
   photos: { title: 'Photos and a title', lead: 'Clear photos and a plain title get far more enquiries.' },
   amenities: { title: 'Amenities and rules', lead: 'What comes with it, and your rules.' },
+  review: { title: 'Review and post', lead: 'When people can visit, your papers, then one last look before posting.' },
 };
 
-type Load = { state: 'loading' } | { state: 'failed'; message: string } | { state: 'ready'; isResumed: boolean };
-/** What the server said about one pincode: its areas, or why it could not say. */
-interface Lookup {
-  pincode: string;
-  localities: readonly string[];
-  failure: string;
-  /** The server could not be reached, so asking again may work; an unknown pincode stays unknown. */
-  canRetry: boolean;
+type Load = { state: 'loading' } | { state: 'failed'; message: string } | { state: 'ready'; isResumed: boolean; isMissing: boolean };
+/** The draft asked for (or else the account's newest) as the form holds it, or null to start a new one; missing when the one asked for is gone. */
+async function loadSavedDraft(wantedId?: string): Promise<{ saved: OwnerListingDraft | null; isMissing: boolean }> {
+  const id = pickDraft(await listMyListings(), wantedId);
+  const owned = id ? await getOwnListing(id) : null;
+  // Posted in the meantime (here or elsewhere): start a new one instead.
+  const saved = owned?.status === 'draft' ? fromOwnedListing(owned) : null;
+  return { saved, isMissing: Boolean(wantedId) && saved?.serverId !== wantedId };
 }
 
-const NO_LOCALITIES: readonly string[] = [];
+/** The listing once posted, and whether its video still has to go up. */
+interface Posted {
+  listing: Listing;
+  failedVideo: PickedVideo | null;
+  isRetrying: boolean;
+}
 
-/** The account's newest draft as the form holds it, or null to start a new one. */
-async function loadSavedDraft(): Promise<OwnerListingDraft | null> {
-  const id = pickDraft(await listMyListings());
-  if (!id) return null;
-  const owned = await getOwnListing(id);
-  // Posted in the meantime (here or elsewhere): start a new one instead.
-  return owned.status === 'draft' ? fromOwnedListing(owned) : null;
+interface DraftWizardProps {
+  /** A draft opened from My listings; otherwise the account's newest draft is carried on. */
+  draftId?: string;
+  /** The signed-in number: the review's second number may not be the same one. */
+  accountPhone?: string;
 }
 
 /**
- * Post a property on a server draft (mobile posting M1 to M4): the shared
- * form's steps up to amenities for every kind, saved to the account as they are left, and carried on from
- * the account's newest draft on any device. Not yet the live route: M5 swaps
- * it in for PostWizard once every step is here.
+ * Post a property on a server draft: the shared form's seven steps for every
+ * kind, saved to the account as they are left and carried on from any device,
+ * then posted from the review, with a picked video sent after (as the website does).
  */
-export function DraftWizard() {
+export function DraftWizard({ draftId, accountPhone }: DraftWizardProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -83,11 +104,12 @@ export function DraftWizard() {
   const [showErrors, setShowErrors] = useState(false);
   const [isSaving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
-  const [lookup, setLookup] = useState<Lookup | null>(null);
-  const [lookupAttempt, setLookupAttempt] = useState(0);
   // Photos go to the draft as they are picked; Next waits for them, with the reason shown until they are up.
   const photos = useDraftPhotos(draft.serverId);
   const [isHoldShown, setHoldShown] = useState(false);
+  // Kept on the phone until the listing is posted; then it goes up, as on the website.
+  const [video, setVideo] = useState<PickedVideo | null>(null);
+  const [posted, setPosted] = useState<Posted | null>(null);
   // Set before the first await, so a second tap before the re-render cannot start a second draft.
   const inFlight = useRef(false);
   const heading = useRef<Text>(null);
@@ -99,12 +121,12 @@ export function DraftWizard() {
   // The account's newest draft, read from the server: the same one the website carries on.
   useEffect(() => {
     let isCurrent = true;
-    loadSavedDraft()
-      .then((saved) => {
+    loadSavedDraft(draftId)
+      .then(({ saved, isMissing }) => {
         if (!isCurrent) return;
         setDraft(saved ?? EMPTY_DRAFT);
-        setStep(saved ? resumeStep(saved) : 'basics');
-        setLoad({ state: 'ready', isResumed: saved !== null });
+        setStep(saved ? resumeStep(saved, accountPhone) : 'basics');
+        setLoad({ state: 'ready', isResumed: saved !== null, isMissing });
       })
       .catch((cause: unknown) => {
         if (isCurrent) setLoad({ state: 'failed', message: cause instanceof Error ? cause.message : 'Could not load your saved listing.' });
@@ -112,34 +134,9 @@ export function DraftWizard() {
     return () => {
       isCurrent = false;
     };
-  }, [attempt]);
+  }, [attempt, draftId, accountPhone]);
 
-  // City and state come from the pincode, so the city is spelled the way buyers search it.
-  const pincode = draft.pincode;
-  useEffect(() => {
-    if (step !== 'location' || !isFullPincode(pincode)) return;
-    let isCurrent = true;
-    lookupPincode(pincode)
-      .then((place) => {
-        if (!isCurrent) return;
-        update({ city: place.district, state: place.state });
-        setLookup({ pincode, localities: place.localities, failure: '', canRetry: false });
-      })
-      .catch((cause: unknown) => {
-        if (!isCurrent) return;
-        update({ city: '', state: '' });
-        const isUnknown = cause instanceof ApiError && cause.status >= 400 && cause.status < 500;
-        setLookup({
-          pincode,
-          localities: NO_LOCALITIES,
-          failure: cause instanceof Error ? cause.message : 'Could not check that pincode.',
-          canRetry: !isUnknown,
-        });
-      });
-    return () => {
-      isCurrent = false;
-    };
-  }, [pincode, step, update, lookupAttempt]);
+  const place = usePincodeLookup(draft.pincode, step === 'location', update);
 
   // A new step moves the screen reader to its heading, as the website moves focus.
   useEffect(() => {
@@ -183,7 +180,7 @@ export function DraftWizard() {
     }
   };
 
-  const save = async (to: WizardStep, from: DraftStep) => {
+  const save = async (to: DraftStep, from: DraftStep) => {
     if (inFlight.current) return;
     inFlight.current = true;
     // The step is locked while it saves, so nothing typed now is left out of the save.
@@ -208,28 +205,67 @@ export function DraftWizard() {
     }
   };
 
+  // The review's answers are saved, the draft posted, then the video sent. A refused post keeps the draft.
+  const post = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    Keyboard.dismiss();
+    setSaving(true);
+    setSaveError('');
+    try {
+      const result = await publishDraft(draft, video, API, keepStarted(savePlan(draft).kind === 'restart'));
+      keepIds(result.saved);
+      void queryClient.invalidateQueries({ queryKey: ['my-listings'] });
+      if (result.kind === 'failed') {
+        setSaveError(result.message);
+        AccessibilityInfo.announceForAccessibility(result.message);
+        return;
+      }
+      setPosted({ listing: result.listing, failedVideo: result.failedVideo, isRetrying: false });
+      setVideo(null);
+      setStep('done');
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
+    }
+  };
+
+  // Live already: only the video is sent again, never the listing.
+  const retryVideo = async () => {
+    if (!posted?.failedVideo || inFlight.current) return;
+    inFlight.current = true;
+    const { listing, failedVideo } = posted;
+    setPosted({ ...posted, isRetrying: true });
+    const still = await sendVideo(listing.id, failedVideo, API);
+    inFlight.current = false;
+    setPosted({ listing, failedVideo: still, isRetrying: false });
+    AccessibilityInfo.announceForAccessibility(still ? 'The video did not upload.' : 'The video is on your listing.');
+  };
+
   const next = (from: DraftStep) => {
     if (inFlight.current) return;
-    const errors = Object.values(errorsFor(from, draft));
+    const errors = Object.values(errorsFor(from, draft, accountPhone));
     if (errors.length > 0) {
       setShowErrors(true);
       AccessibilityInfo.announceForAccessibility(errors[0] ?? '');
       return;
     }
-    if (from === 'photos' && photos.hold) {
+    // The review holds too, as on the website: nothing is posted while a photo is still going up.
+    if ((from === 'photos' || from === 'review') && photos.hold) {
       setHoldShown(true);
       AccessibilityInfo.announceForAccessibility(photos.hold);
       return;
     }
     const to = nextStep(from);
-    if (savePlan(draft).kind !== 'restart') return void save(to, from);
+    const go = () => void (to === null ? post() : save(to, from));
+    if (savePlan(draft).kind !== 'restart') return go();
     // Purpose and who is posting are fixed on a draft: changing them replaces it, photos and all.
     Alert.alert(
       'Start a new draft?',
       'Changing rent or sale, or who is posting, replaces your saved draft. Anything saved on it, photos included, is deleted.',
       [
         { text: 'Keep it as it was', style: 'cancel' },
-        { text: 'Start a new draft', style: 'destructive', onPress: () => void save(to, from) },
+        { text: 'Start a new draft', style: 'destructive', onPress: go },
       ],
     );
   };
@@ -237,24 +273,38 @@ export function DraftWizard() {
   // Back saves the step too when its answers are complete; unfinished ones wait for Next, as before.
   const goBack = (from: DraftStep, to: DraftStep) => {
     if (inFlight.current) return;
-    const canSave = Object.keys(errorsFor(from, draft)).length === 0 && savePlan(draft).kind === 'patch';
+    const canSave = Object.keys(errorsFor(from, draft, accountPhone)).length === 0 && savePlan(draft).kind === 'patch';
     if (canSave) return void save(to, from);
     setHoldShown(false);
     setStep(to);
   };
 
-  if (step === 'done') return <DraftDone headingRef={heading} onChange={() => setStep(LAST_STEP)} />;
+  if (step === 'done' && posted) {
+    return (
+      <PostDone
+        headingRef={heading}
+        listing={posted.listing}
+        health={postedHealth(draft, photos.photos.filter((photo) => photo.status === 'uploaded').length)}
+        isVideoFailed={posted.failedVideo !== null}
+        isRetrying={posted.isRetrying}
+        onRetry={() => void retryVideo()}
+      />
+    );
+  }
+  // 'done' is reached only by posting; anything else is the review again.
+  if (step === 'done') return null;
 
-  const errors = showErrors ? errorsFor(step, draft) : {};
-  // An answer for this pincode, or none yet while it is being looked up.
-  const answer = lookup?.pincode === pincode ? lookup : null;
-  const isLooking = isFullPincode(pincode) && answer === null;
+  const errors = showErrors ? errorsFor(step, draft, accountPhone) : {};
+  const isLooking = place.isLooking;
   const steps = postSteps(draft);
   const stepNumber = steps.indexOf(step) + 1;
   const copy = STEP_COPY[step];
   const back = previousStep(step);
   // Said until every photo is up; it goes by itself after a Retry or a Remove.
-  const firstError = Object.values(errors)[0] ?? (isHoldShown && step === 'photos' ? photos.hold : '');
+  const firstError = Object.values(errors)[0] ?? (isHoldShown && (step === 'photos' || step === 'review') ? photos.hold : '');
+  const openedAt = load.isResumed ? resumeStep(draft, accountPhone) : 'basics';
+  const gone = load.isMissing ? `That draft was already posted or removed${load.isResumed ? ', so your newest draft is open instead' : ''}.` : '';
+  const loadNote = gone || (load.isResumed ? 'Carrying on with the draft saved to your account.' : '');
 
   return (
     <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { backgroundColor: c.page }]}>
@@ -279,23 +329,37 @@ export function DraftWizard() {
           </Text>
           <Text style={[textStyles.subheadline, { color: c.muted }]}>{copy.lead}</Text>
         </View>
-        {load.isResumed && step === resumeStep(draft) ? (
-          <Text style={[textStyles.footnote, { color: c.muted }]}>Carrying on with the draft saved to your account.</Text>
-        ) : null}
+        {loadNote && step === openedAt ? <Text style={[textStyles.footnote, { color: c.muted }]}>{loadNote}</Text> : null}
 
         <View style={[styles.body, isSaving && styles.locked]}>
           {step === 'basics' ? <BasicsFields draft={draft} errors={errors} update={update} /> : null}
           {step === 'details' ? <DetailsStep draft={draft} errors={errors} update={update} /> : null}
           {step === 'pricing' ? <PricingStep draft={draft} errors={errors} update={update} /> : null}
-          {step === 'photos' ? <PhotosStep draft={draft} errors={errors} update={update} photos={photos} /> : null}
+          {step === 'photos' ? <PhotosStep draft={draft} errors={errors} update={update} photos={photos} video={video} onVideo={setVideo} /> : null}
           {step === 'amenities' ? <AmenitiesStep draft={draft} errors={errors} update={update} /> : null}
-          {step === 'location' ? <LocationFields draft={draft} errors={errors} update={update} isLooking={isLooking} localities={answer?.localities ?? NO_LOCALITIES} failure={answer?.failure ?? ''} onRetry={answer?.canRetry ? () => setLookupAttempt((count) => count + 1) : undefined} /> : null}
+          {step === 'review' ? (
+            <>
+              <ReviewStep
+                draft={draft}
+                errors={errors}
+                update={update}
+                earlier={DRAFT_STEPS.filter((each) => each !== 'review').map((each) => ({
+                  step: each,
+                  title: STEP_COPY[each].title,
+                  summary: stepSummary(each, draft),
+                }))}
+                onEdit={(to) => goBack('review', to)}
+              />
+              <ListingPreview draft={draft} photos={photos.photos} token={photos.token} />
+            </>
+          ) : null}
+          {step === 'location' ? <LocationFields draft={draft} errors={errors} update={update} isLooking={isLooking} localities={place.localities} failure={place.failure} onRetry={place.onRetry} /> : null}
         </View>
       </ScrollView>
 
       <View style={[styles.footer, { borderTopColor: c.border, backgroundColor: c.page, paddingBottom: Math.max(insets.bottom, 16) }]}>
         {saveError ? (
-          <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">
             {saveError}
           </Text>
         ) : null}
@@ -309,7 +373,7 @@ export function DraftWizard() {
           ) : null}
           <View style={styles.main}>
             <Button
-              label={saveError ? 'Try again' : 'Save and continue'}
+              label={saveError ? 'Try again' : step === 'review' ? 'Post listing' : 'Save and continue'}
               onPress={() => next(step)}
               isLoading={isSaving}
               // Until the pincode is checked there is no city yet, and Next would wrongly say it is unknown.

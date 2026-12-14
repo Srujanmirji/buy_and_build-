@@ -27,7 +27,8 @@ export interface MyListingRowProps {
  * asked, how complete it is, and the reviewer's note when there is one.
  *
  * A live, sold or rented listing opens its page; a paused one would 404, so
- * it doesn't open, and says it is hidden from buyers.
+ * it doesn't open, and says it is hidden from buyers. A draft opens in the
+ * posting wizard, to carry on where it was left.
  */
 export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListingRowProps) {
   const c = useColors();
@@ -100,12 +101,13 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
   return (
     <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface }]}>
       <View style={styles.top}>
-        {canOpen ? (
+        {canOpen || isDraft ? (
           <Pressable
-            onPress={() => router.push(`/properties/${listing.listingCode}`)}
+            // A draft opens in the wizard where it was left; a live one opens as buyers see it.
+            onPress={() => router.push(isDraft ? `/sell/property?draft=${listing.id}` : `/properties/${listing.listingCode}`)}
             accessibilityRole="button"
             accessibilityLabel={summary}
-            accessibilityHint="Opens the page buyers see"
+            accessibilityHint={isDraft ? 'Carries on with this draft' : 'Opens the page buyers see'}
             style={styles.main}
           >
             {body}

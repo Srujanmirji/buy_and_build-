@@ -12,14 +12,23 @@ import { minTouch, textStyles } from '@/lib/theme';
 import { Field, FieldError, type FieldsProps } from '../fields';
 import { PHOTO_LOAD_HOLD, type QueuedPhoto } from '../photoQueue';
 import type { DraftPhotos } from '../useDraftPhotos';
+import type { PickedVideo } from '../publishFlow';
 import { MediaSection } from './photos/MediaSection';
+import { VideoPicker } from './photos/VideoPicker';
+
+interface PhotosStepProps extends FieldsProps {
+  photos: DraftPhotos;
+  video: PickedVideo | null;
+  onVideo: (video: PickedVideo | null) => void;
+}
 
 /**
- * Photos, floor plans, a YouTube link and a title, as on the website. A video
- * file and a voice-over are sent only when the listing is posted, so they come
- * with the review (M5).
+ * Photos, floor plans, a video, a YouTube link and a title, as on the website.
+ * The video is sent only once the listing is posted, as the website does; a
+ * voice-over is added on the website.
  */
-export function PhotosStep({ draft, errors, update, photos }: FieldsProps & { photos: DraftPhotos }) {
+
+export function PhotosStep({ draft, errors, update, photos, video, onVideo }: PhotosStepProps) {
   const c = useColors();
   const [tagging, setTagging] = useState<{ photo: QueuedPhoto; name: string } | null>(null);
   const kind = propertyKind(draft.propertyType);
@@ -77,6 +86,7 @@ export function PhotosStep({ draft, errors, update, photos }: FieldsProps & { ph
         </Pressable>
       ) : null}
 
+      <VideoPicker video={video} onVideo={onVideo} />
       <Field
         label="YouTube link"
         isOptional

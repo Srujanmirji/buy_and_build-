@@ -1,5 +1,5 @@
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
-import { listingStrength, previewListing } from '../../post-preview';
+import { listingStrength, previewListing } from '@buybuild/utils/listing-form/post-preview';
 import { PropertyCard } from '../PropertyCard';
 
 interface PostPreviewProps {

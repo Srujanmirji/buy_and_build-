@@ -70,8 +70,6 @@ export default function Sell() {
     >
       <View style={styles.post}>
         <Button label="Post a property" onPress={() => router.push('/sell/property')} />
-        {/* The server-draft wizard, in development builds only until it has every step (M5). */}
-        {__DEV__ ? <Button label="Post a property (draft wizard, dev)" variant="secondary" onPress={() => router.push('/sell/property-draft')} /> : null}
         <Text style={[textStyles.footnote, { color: c.muted }]}>
           For sale or rent. It goes live straight away, and is reviewed after.
         </Text>

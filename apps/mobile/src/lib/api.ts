@@ -110,7 +110,7 @@ export function parsedWith<T>(schema: { safeParse: (value: unknown) => { success
 /**
  * Sends a file as the raw request body, as the API's image uploads expect
  * (no multipart). Same session token and error handling as apiRequest.
- * `parse` reads what the server stored.
+ * `parse` reads what the server stored. A video's pieces go by PUT.
  */
 export async function apiUpload<T>(
   path: string,
@@ -118,12 +118,13 @@ export async function apiUpload<T>(
   contentType: string,
   fallbackError: string,
   parse: (json: unknown) => T,
+  method: 'POST' | 'PUT' = 'POST',
 ): Promise<T> {
   const token = await readSessionToken();
   const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': contentType };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(`${API_BASE_URL}${path}`, { method: 'POST', headers, body });
+  const response = await fetch(`${API_BASE_URL}${path}`, { method, headers, body });
   const json: unknown = await response.json().catch(() => null);
   if (response.ok) return parse(json);
 

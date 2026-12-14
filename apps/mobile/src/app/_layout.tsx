@@ -115,7 +115,6 @@ export default function RootLayout() {
                   <Stack.Screen name="auth" options={{ ...modal, title: '' }} />
                   <Stack.Screen name="checkout" options={modal} />
                   <Stack.Screen name="sell/property" options={modal} />
-                  <Stack.Screen name="sell/property-draft" options={modal} />
                   <Stack.Screen name="sell/service" options={modal} />
                   <Stack.Screen name="sell/posted" options={{ ...modal, headerLeft: () => null }} />
                   {/* The photo viewer draws its own black chrome, Close included. */}

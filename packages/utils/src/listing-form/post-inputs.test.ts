@@ -8,6 +8,7 @@ import {
   areaUnitPatch,
   brokerageText,
   dateText,
+  phoneText,
   decimal,
   floorText,
   isCalendarDate,
@@ -84,4 +85,9 @@ test('car spaces are asked only once a car space is chosen, unlike car parking i
   assert.equal(asksCarSpaces({ ...HOME, parking: 'two_wheeler' }), false);
   assert.equal(asksCarSpaces({ ...HOME, parking: 'four_wheeler' }), true);
   assert.equal(asksCarSpaces({ ...HOME, parking: 'both' }), true);
+});
+
+test('a phone number keeps digits and spaces, up to twelve characters', () => {
+  assert.equal(phoneText('+91 98450-12345 ext'), '91 984501234');
+  assert.equal(phoneText('98450 12345'), '98450 12345');
 });

@@ -28,6 +28,9 @@ export const dateText = (text: string) => text.replace(/[^\d-]/g, '').slice(0, 1
 /** A time as typed where there is no time picker: HH:MM, which the amenities step checks. */
 export const timeText = (text: string) => text.replace(/[^\d:]/g, '').slice(0, 5);
 
+/** A phone number as typed after +91: digits and spaces, as long as a spaced-out ten digits. */
+export const phoneText = (text: string) => text.replace(/[^\d\s]/g, '').slice(0, 12);
+
 /** A brokerage percent as typed; post-terms' `brokerageBp` checks it. */
 export const brokerageText = (text: string) => text.replace(/[^\d.]/g, '').slice(0, 5);
 

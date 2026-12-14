@@ -1,10 +1,10 @@
 import { useEffect, useId, useState } from 'react';
 import {
-  LISTING_VIDEO_MAX_BYTES,
   LISTING_VIDEO_TYPES,
-  LISTING_VOICE_OVER_MAX_BYTES,
   LISTING_VOICE_OVER_TYPES,
-} from '../../../../shared/lib/listing-video';
+  videoProblem,
+  voiceOverProblem,
+} from '@buybuild/utils/listing-form/post-video';
 import { TextField } from './PostFields';
 
 /** A local preview of a picked file, released when it changes or the page closes. */
@@ -18,8 +18,6 @@ function usePreview(file: File | null): string | null {
   }, [file]);
   return url;
 }
-
-const megabytes = (bytes: number) => Math.round(bytes / 1024 / 1024);
 
 interface PostMediaProps {
   video: File | null;
@@ -55,31 +53,17 @@ export function PostMedia({
   const pickVideo = (file: File | undefined) => {
     setProblem(null);
     if (!file) return;
-    if (!(LISTING_VIDEO_TYPES as readonly string[]).includes(file.type)) {
-      setProblem({ at: 'video', text: 'Choose an MP4 or WebM video.' });
-    } else if (file.size > LISTING_VIDEO_MAX_BYTES) {
-      setProblem({
-        at: 'video',
-        text: `That video is ${megabytes(file.size)}MB. The limit is 50MB; a shorter clip will fit.`,
-      });
-    } else {
-      onVideo(file);
-    }
+    const text = videoProblem(file);
+    if (text) setProblem({ at: 'video', text });
+    else onVideo(file);
   };
 
   const pickVoiceOver = (file: File | undefined) => {
     setProblem(null);
     if (!file) return;
-    if (!(LISTING_VOICE_OVER_TYPES as readonly string[]).includes(file.type)) {
-      setProblem({ at: 'voice', text: 'Choose an MP3, M4A or WebM recording.' });
-    } else if (file.size > LISTING_VOICE_OVER_MAX_BYTES) {
-      setProblem({
-        at: 'voice',
-        text: `That recording is ${megabytes(file.size)}MB. The limit is 10MB; a shorter one will fit.`,
-      });
-    } else {
-      onVoiceOver(file);
-    }
+    const text = voiceOverProblem(file);
+    if (text) setProblem({ at: 'voice', text });
+    else onVoiceOver(file);
   };
 
   const problemFor = (at: 'video' | 'voice', id: string) =>

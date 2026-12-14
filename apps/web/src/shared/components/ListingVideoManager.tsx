@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import type { ListingVideo } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { fetchListingVideo, removeListingVideo, uploadListingVideo } from '../api/listings.api';
-import { LISTING_VIDEO_MAX_BYTES, LISTING_VIDEO_TYPES } from '../lib/listing-video';
+import { LISTING_VIDEO_TYPES, videoProblem } from '@buybuild/utils/listing-form/post-video';
 
 type Status = { state: 'idle' } | { state: 'uploading'; fraction: number } | { state: 'removing' };
 
@@ -26,12 +26,9 @@ export function ListingVideoManager({ listingId }: { listingId: string }) {
 
   const upload = async (file: File) => {
     setError('');
-    if (!(LISTING_VIDEO_TYPES as readonly string[]).includes(file.type)) {
-      setError('Choose an MP4 or WebM video.');
-      return;
-    }
-    if (file.size > LISTING_VIDEO_MAX_BYTES) {
-      setError(`That video is ${Math.round(file.size / 1024 / 1024)}MB. The limit is 50MB; a shorter clip will fit.`);
+    const problem = videoProblem(file);
+    if (problem) {
+      setError(problem);
       return;
     }
     setStatus({ state: 'uploading', fraction: 0 });

@@ -92,17 +92,19 @@ describe('step errors gate Next', () => {
     assert.deepEqual(pincodePatch('58 00-21x9'), { pincode: '580021', city: '', state: '' });
   });
 
-  test('a home goes basics, location, details, pricing, photos, amenities, then done', () => {
+  test('a home goes basics, location, details, pricing, photos, amenities, then the review, which posts', () => {
     assert.equal(nextStep('basics'), 'location');
     assert.equal(nextStep('location'), 'details');
     assert.equal(nextStep('details'), 'pricing');
     assert.equal(nextStep('pricing'), 'photos');
     assert.equal(nextStep('photos'), 'amenities');
-    assert.equal(nextStep('amenities'), 'done');
+    assert.equal(nextStep('amenities'), 'review');
+    assert.equal(nextStep('review'), null);
+    assert.equal(previousStep('review'), 'amenities');
     assert.equal(previousStep('amenities'), 'photos');
     assert.equal(previousStep('photos'), 'pricing');
     assert.equal(previousStep('basics'), null);
-    assert.equal(LAST_STEP, 'amenities');
+    assert.equal(LAST_STEP, 'review');
   });
 
   test('photos needs a title the server takes; amenities needs the ownership tick', () => {
@@ -197,6 +199,18 @@ describe('resuming', () => {
     ];
     assert.equal(pickDraft(listings), 'new');
     assert.equal(pickDraft(listings.filter((l) => l.status !== 'draft')), null);
+  });
+
+  test('a draft opened from My listings is the one carried on, while it is still a draft', () => {
+    const listings = [
+      { id: 'live', status: 'published', createdAt: '2026-12-12T00:00:00Z' },
+      { id: 'old', status: 'draft', createdAt: '2026-12-01T00:00:00Z' },
+      { id: 'new', status: 'draft', createdAt: '2026-12-10T00:00:00Z' },
+    ];
+    assert.equal(pickDraft(listings, 'old'), 'old');
+    // Posted since, or not this account's: the newest draft instead.
+    assert.equal(pickDraft(listings, 'live'), 'new');
+    assert.equal(pickDraft(listings, 'someone-else'), 'new');
   });
 
   test('a server draft comes back as the form, keyed so the next save only patches it', () => {
@@ -303,19 +317,19 @@ describe('the pricing step (M2)', () => {
 /** The photos and amenities steps answered. */
 const FINISHED: Partial<OwnerListingDraft> = { title: 'Sunny flat in Vidyanagar', isOwner: true };
 
-describe('resuming across the six steps', () => {
+describe('resuming across the seven steps', () => {
   test('a home opens at its first unfinished step', () => {
     assert.equal(resumeStep(LOCATED), 'details');
     assert.equal(resumeStep({ ...PROFILED, price: '' }), 'pricing');
     assert.equal(resumeStep(PROFILED), 'photos');
     assert.equal(resumeStep({ ...PROFILED, title: FINISHED.title! }), 'amenities');
-    assert.equal(resumeStep({ ...PROFILED, ...FINISHED }), 'done');
+    assert.equal(resumeStep({ ...PROFILED, ...FINISHED }), 'review');
   });
 
   test('a home for sale opens at its price when only the price is missing', () => {
     const sale = { ...PROFILED, ...FINISHED, purpose: 'sale' as const, price: '' };
     assert.equal(resumeStep(sale), 'pricing');
-    assert.equal(resumeStep({ ...sale, price: '45,00,000' }), 'done');
+    assert.equal(resumeStep({ ...sale, price: '45,00,000' }), 'review');
   });
 
   test('a saved draft read back asks for the ownership tick again, as the website does', () => {
@@ -345,7 +359,7 @@ const FLATMATES: OwnerListingDraft = { ...PROFILED, occupancy: 'flatmates', flat
 
 describe('every kind reaches its profile and price (M3)', () => {
   test('every property kind of every category, flatmates too, goes on from the location to details', () => {
-    assert.deepEqual(DRAFT_STEPS, ['basics', 'location', 'details', 'pricing', 'photos', 'amenities']);
+    assert.deepEqual(DRAFT_STEPS, ['basics', 'location', 'details', 'pricing', 'photos', 'amenities', 'review']);
     assert.equal(nextStep('location'), 'details');
     for (const category of CATEGORIES) {
       for (const type of category.types) {
@@ -470,7 +484,7 @@ describe('resuming every kind across the four steps (M3)', () => {
       assert.equal(resumeStep({ ...done, ...noDetails }), 'details');
       assert.equal(resumeStep({ ...done, ...noPricing }), 'pricing');
       assert.equal(resumeStep(priced), 'photos');
-      assert.equal(resumeStep(done), 'done');
+      assert.equal(resumeStep(done), 'review');
     });
   }
 
@@ -479,5 +493,33 @@ describe('resuming every kind across the four steps (M3)', () => {
     assert.equal(resumed.pgRooms.length, 2);
     assert.notEqual(resumed.pgRooms[0]?.id, resumed.pgRooms[1]?.id);
     assert.equal(resumeStep(resumed), 'amenities');
+  });
+});
+
+describe('the review step (M5)', () => {
+  const READY = { ...PROFILED, ...FINISHED };
+
+  test('a draft with bad visit times or second number resumes at the review, which says why', () => {
+    const badTimes = { ...READY, visitDays: 'weekdays' as const, visitAllDay: false, visitFrom: '18:00', visitTo: '10:00' };
+    assert.equal(resumeStep(badTimes), 'review');
+    assert.ok(errorsFor('review', badTimes).visitTo);
+    assert.equal(canLeave('review', { ...badTimes, visitFrom: '10:00', visitTo: '18:00' }), true);
+  });
+
+  test('the second number may not be the one the account signs in with', () => {
+    const second = { ...READY, secondaryPhone: '98450 12345' };
+    assert.equal(canLeave('review', second), true);
+    assert.ok(errorsFor('review', second, '+919845012345').secondaryPhone);
+  });
+
+  test("leaving the review sends its answers: visits, who shows it, the second number, agents", () => {
+    const patch = draftPatch(
+      { ...READY, visitDays: 'weekends', visitAllDay: true, shownBy: 'tenant', secondaryPhone: '9845012345', noBrokerResponses: true },
+      'review',
+    );
+    assert.deepEqual(patch.visitAvailability, { days: 'weekends', allDay: true });
+    assert.equal(patch.shownBy, 'tenant');
+    assert.ok(String(patch.secondaryPhone).endsWith('9845012345'));
+    assert.equal(patch.shareWithAgents, false);
   });
 });

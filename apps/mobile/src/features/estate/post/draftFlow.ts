@@ -10,26 +10,27 @@ import { stepErrors, type OwnerListingDraft, type PostStep } from '@buybuild/uti
  * from @buybuild/utils/listing-form, the same as the website's post page.
  */
 
-/** The steps the app asks so far; the review comes in a later milestone. */
-export const DRAFT_STEPS = ['basics', 'location', 'details', 'pricing', 'photos', 'amenities'] as const satisfies readonly PostStep[];
+/** Every step the website asks, the review last. */
+export const DRAFT_STEPS = ['basics', 'location', 'details', 'pricing', 'photos', 'amenities', 'review'] as const satisfies readonly PostStep[];
 export type DraftStep = (typeof DRAFT_STEPS)[number];
-/** Where the wizard is: one of its steps, or past the last with the draft saved. */
+/** Where the wizard is: one of its steps, or 'done' once the listing is posted. */
 export type WizardStep = DraftStep | 'done';
 
 export type StepErrors = Partial<Record<keyof OwnerListingDraft, string>>;
 
-export function errorsFor(step: DraftStep, draft: OwnerListingDraft): StepErrors {
-  return stepErrors(step, draft);
+/** `accountPhone` is the signed-in number: the review's second number may not be the same one. */
+export function errorsFor(step: DraftStep, draft: OwnerListingDraft, accountPhone?: string): StepErrors {
+  return stepErrors(step, draft, accountPhone);
 }
 
 /** Next is allowed only once the shared rules find nothing to say about this step. */
-export function canLeave(step: DraftStep, draft: OwnerListingDraft): boolean {
-  return Object.keys(errorsFor(step, draft)).length === 0;
+export function canLeave(step: DraftStep, draft: OwnerListingDraft, accountPhone?: string): boolean {
+  return Object.keys(errorsFor(step, draft, accountPhone)).length === 0;
 }
 
-/** Every kind goes through every step; each step asks what fits the kind. */
-export function nextStep(step: DraftStep): WizardStep {
-  return DRAFT_STEPS[DRAFT_STEPS.indexOf(step) + 1] ?? 'done';
+/** Every kind goes through every step; each step asks what fits the kind. The review has none after it: it posts. */
+export function nextStep(step: DraftStep): DraftStep | null {
+  return DRAFT_STEPS[DRAFT_STEPS.indexOf(step) + 1] ?? null;
 }
 
 /** The step Back goes to, or null on the first. */
@@ -37,21 +38,26 @@ export function previousStep(step: DraftStep): DraftStep | null {
   return DRAFT_STEPS[DRAFT_STEPS.indexOf(step) - 1] ?? null;
 }
 
-/** The last step the app asks, where "Change my answers" on the end screen goes back to. */
-export const LAST_STEP: DraftStep = 'amenities';
+/** The last step, where "Post listing" is. */
+export const LAST_STEP: DraftStep = 'review';
 
-/** A resumed draft opens at its first unfinished step, or at the end when every step is done. */
-export function resumeStep(draft: OwnerListingDraft): WizardStep {
-  return DRAFT_STEPS.find((step) => !canLeave(step, draft)) ?? 'done';
+/**
+ * A resumed draft opens at its first unfinished step, or at the review when
+ * every step is answered: a draft is never posted without being asked.
+ */
+export function resumeStep(draft: OwnerListingDraft, accountPhone?: string): DraftStep {
+  return DRAFT_STEPS.find((step) => !canLeave(step, draft, accountPhone)) ?? LAST_STEP;
 }
 
 /**
- * The draft to carry on with, from the account's listings: the newest one
- * still a draft. The server copy is the truth on every device, so nothing is
- * kept on the phone.
+ * The draft to carry on with, from the account's listings: the one asked for
+ * (a draft opened from My listings) while it is still a draft, otherwise the
+ * newest one still a draft. The server copy is the truth on every device, so
+ * nothing is kept on the phone.
  */
-export function pickDraft(listings: readonly Pick<Listing, 'id' | 'status' | 'createdAt'>[]): string | null {
+export function pickDraft(listings: readonly Pick<Listing, 'id' | 'status' | 'createdAt'>[], wantedId?: string): string | null {
   const drafts = listings.filter((listing) => listing.status === 'draft');
+  if (wantedId && drafts.some((listing) => listing.id === wantedId)) return wantedId;
   const newest = drafts.reduce<(typeof drafts)[number] | null>(
     (best, listing) => (best === null || listing.createdAt > best.createdAt ? listing : best),
     null,

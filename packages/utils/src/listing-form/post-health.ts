@@ -1,3 +1,4 @@
+import type { Listing } from '@buybuild/contracts/types';
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { healthOf, type ListingHealth } from './listing-health.ts';
 import { LAND_TYPES } from './listing-strength.ts';
@@ -28,4 +29,39 @@ export function postedHealth(draft: OwnerListingDraft, photoCount: number): List
     hasPossession: draft.possession !== '',
     descriptionLength: draft.description.trim().length,
   });
+}
+
+/**
+ * At most three things to do next, each fixed from the owner's listings: the
+ * strength tips (photos, then details), then the Verified badge until it is
+ * earned. The badge proves ownership, so an agent's or builder's listing
+ * (the ones that wait for review) is not offered it.
+ */
+export function nextActions(
+  health: ListingHealth,
+  listing: Pick<Listing, 'isVerified' | 'status'>,
+): Array<{ text: string; label: string }> {
+  const tips = health.tips.map((tip) => ({ text: tip.text, label: tip.fix === 'photos' ? 'Add photos' : 'Add details' }));
+  const verify =
+    listing.isVerified || listing.status === 'pending_review'
+      ? []
+      : [{ text: 'Upload a document showing you own it, such as a sale deed or tax receipt. Only our team sees it.', label: 'Get verified' }];
+  return [...tips, ...verify].slice(0, 3);
+}
+
+/** "One photo did not upload." / "2 photos, one floor plan and the video did not upload." Empty when nothing failed. */
+export function notUploaded(failed: {
+  photos: number;
+  floorPlans: number;
+  media: readonly ('video' | 'voice-over')[];
+}): string {
+  const { photos, floorPlans: plans, media } = failed;
+  const parts = [
+    photos === 0 ? '' : photos === 1 ? 'One photo' : `${photos} photos`,
+    plans === 0 ? '' : plans === 1 ? 'one floor plan' : `${plans} floor plans`,
+    ...media.map((item) => (item === 'video' ? 'the video' : 'the voice-over')),
+  ].filter(Boolean);
+  if (parts.length === 0) return '';
+  const named = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : (parts[0] ?? '');
+  return `${named.charAt(0).toUpperCase()}${named.slice(1)} did not upload.`;
 }
