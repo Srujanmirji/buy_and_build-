@@ -139,13 +139,15 @@ test('a seller card shows three in-stock products as ranges, never the exact pri
   assert.deepEqual(
     first?.products.map((product) => [product.skuCode, product.priceRange]),
     [
-      ['SKU-1', { lowPaise: 34000, highPaise: 39000 }],
-      ['SKU-2', { lowPaise: 7400, highPaise: 8200 }],
-      ['SKU-3', { lowPaise: 5200, highPaise: 5800 }],
+      // With 18% GST: ₹365 is ₹430.70, shown as ₹400 – ₹460.
+      ['SKU-1', { lowPaise: 40000, highPaise: 46000 }],
+      ['SKU-2', { lowPaise: 8700, highPaise: 9700 }],
+      ['SKU-3', { lowPaise: 6100, highPaise: 6900 }],
     ],
   );
   const body = JSON.stringify(first);
   assert.equal(body.includes('36500'), false, 'the exact price is not sent');
+  assert.equal(body.includes('43070'), false, 'nor the exact price with GST');
   assert.equal(body.includes(GSTIN), false);
   assert.equal(body.includes('98000000'), false);
 });
@@ -198,7 +200,8 @@ test('the catalogue carries one price range per product across its sellers', asy
 
   assert.ok(items.length >= 2, 'one row per seller');
   for (const row of items) {
-    assert.deepEqual(row.priceRange, { lowPaise: 36000, highPaise: 41000 });
+    // ₹365 and ₹405, each with 18% GST: ₹430.70 and ₹477.90.
+    assert.deepEqual(row.priceRange, { lowPaise: 43000, highPaise: 48000 });
   }
 });
 

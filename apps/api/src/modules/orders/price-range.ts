@@ -16,11 +16,18 @@ import type { PriceRange } from '@buybuild/contracts/types';
  * ₹10 under ₹1,000, ₹100 under ₹10,000 — so "₹360 – ₹400" and "₹2,300 –
  * ₹2,600" read as ranges, not as suspiciously exact figures.
  *
- * Everything is integer paise, in and out.
+ * Everything is integer paise, in and out. Callers pass prices with GST
+ * (`withGst`): every materials price a buyer sees includes it, so a range
+ * without it would read lower than what the seller will quote.
  */
 const SPREAD_BP = 500;
 const BASIS_POINTS = 10_000;
 const RUPEE = 100;
+
+/** A price with its GST, rounded to the paisa as an order line bills it. */
+export function withGst(paise: number, gstRateBp: number): number {
+  return paise + Math.round((paise * gstRateBp) / BASIS_POINTS);
+}
 
 /** The rounding step for a price: one significant step below its size, never under ₹1. */
 function stepFor(paise: number): number {

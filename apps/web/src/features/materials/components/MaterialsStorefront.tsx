@@ -495,9 +495,9 @@ const REASONS: { icon: MarketplaceIconName; title: string; body: string }[] = [
     body: 'Price ranges come from sellers who serve your pincode, not from a national list.',
   },
   {
-    icon: 'message',
-    title: 'One enquiry, several sellers',
-    body: 'Ask up to five sellers at once instead of calling round shop by shop.',
+    icon: 'file',
+    title: 'Prices include GST',
+    body: 'Every price range includes the item’s GST, so a seller’s quote is compared like for like.',
   },
   {
     icon: 'headset',

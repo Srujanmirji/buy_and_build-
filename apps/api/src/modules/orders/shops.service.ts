@@ -7,7 +7,7 @@ import type {
 
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
 import type { OrdersRepository } from './orders.repository.js';
-import { priceRange } from './price-range.js';
+import { priceRange, withGst } from './price-range.js';
 
 type Repository = Pick<
   OrdersRepository,
@@ -54,8 +54,9 @@ function toShopProduct(row: {
   imageUrl: string | null;
   inStock: boolean;
   pricePaise: number | bigint;
+  gstRateBp: number;
 }): ShopProduct | null {
-  const range = priceRange([Number(row.pricePaise)]);
+  const range = priceRange([withGst(Number(row.pricePaise), row.gstRateBp)]);
   if (range === null) return null;
   return {
     skuCode: row.skuCode,

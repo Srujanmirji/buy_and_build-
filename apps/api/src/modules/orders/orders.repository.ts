@@ -250,6 +250,7 @@ const SHOP_PRODUCT = {
   imageUrl: skus.imageUrl,
   inStock: offers.inStock,
   pricePaise: offers.pricePaise,
+  gstRateBp: skus.gstRateBp,
 };
 
 /** An enquiry as its seller sees it, with the buyer's name and number from their account. */

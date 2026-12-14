@@ -110,8 +110,9 @@ describe('cart drawer', () => {
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={['/materials?view=all']}><MaterialsPage /></MemoryRouter>);
 
-    // The shelf shows each price with its 28% GST: ₹380 is ₹486.40.
-    expect((await screen.findAllByText('₹486.40')).length).toBeGreaterThan(0);
+    // The shelf shows ranges, never an exact price.
+    expect((await screen.findAllByTestId('product-row')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('₹486.40')).toBeNull();
     // The cart's total is before GST, and says so: 2 × ₹380 + ₹900.
     // Both places it shows: the cart button and the floating bar.
     expect(screen.getAllByText(/₹1,660 \+ GST/)).toHaveLength(2);
@@ -133,21 +134,20 @@ describe('shelf prices', () => {
     vi.clearAllMocks();
   });
 
-  it('strikes out the MRP and shows the saving only against the price with GST', async () => {
+  it('shows the range with GST, and no exact price, MRP or discount', async () => {
     const { fetchCatalogue } = await import('../../../shared/api/orders.api');
     vi.mocked(fetchCatalogue).mockResolvedValue([
-      // ₹300 + 18% is ₹354 against ₹400: 11.5%, shown as 11.
-      { ...CEMENT, pricePaise: 30000, gstRateBp: 1800, mrpPaise: 40000 },
-      // ₹900 + 28% is ₹1,152, above its ₹1,000 MRP: no discount.
-      { ...PAINT, mrpPaise: 100000 },
+      // ₹300 + 18% is ₹354; the server's range round it. An MRP-based
+      // discount would quote one seller's exact price, so none is shown.
+      { ...CEMENT, pricePaise: 30000, gstRateBp: 1800, mrpPaise: 40000, priceRange: { lowPaise: 33000, highPaise: 38000 } },
     ] as never);
     render(<MemoryRouter initialEntries={['/materials?view=all']}><MaterialsPage /></MemoryRouter>);
 
-    expect((await screen.findAllByText('₹354')).length).toBeGreaterThan(0);
-    expect(screen.getByText('MRP ₹400')).toBeInTheDocument();
-    expect(screen.getByText('11% OFF')).toBeInTheDocument();
-    expect(screen.queryByText('MRP ₹1,000')).toBeNull();
-    expect(screen.getAllByText(/% OFF/)).toHaveLength(1);
+    expect(await screen.findByText('₹330 – ₹380')).toBeInTheDocument();
+    expect(screen.getByText(/incl\. GST/)).toBeInTheDocument();
+    expect(screen.queryByText('₹354')).toBeNull();
+    expect(screen.queryByText('MRP ₹400')).toBeNull();
+    expect(screen.queryByText(/% OFF/)).toBeNull();
   });
 });
 

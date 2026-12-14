@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { priceRange } from './price-range.js';
+import { priceRange, withGst } from './price-range.js';
 
 const rupees = (value: number) => value * 100;
 
@@ -37,4 +37,10 @@ test('a tiny price still has a range that is not zero', () => {
 test('nothing to go on is no range', () => {
   assert.equal(priceRange([]), null);
   assert.equal(priceRange([0]), null);
+});
+
+test('GST is added the way an order line bills it, rounded to the paisa', () => {
+  assert.equal(withGst(36500, 1800), 43070);
+  assert.equal(withGst(38000, 2800), 48640);
+  assert.equal(withGst(333, 1800), 393);
 });
