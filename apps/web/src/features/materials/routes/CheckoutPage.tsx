@@ -9,7 +9,7 @@ import { formatINR } from '@buybuild/utils/formatters';
 import { removeFromCart, setQuantity, useCart } from '../../../shared/stores/cart.store';
 import { useIsHydrated } from '../../../shared/hooks/use-is-hydrated';
 import { ApiError, UnreadableResponseError } from '../../../shared/api/problem';
-import { getSession } from '../../../shared/stores/session.store';
+import { useSession } from '../../../shared/stores/session.store';
 import {
   clearCheckoutAttempt,
   loadCheckoutAttempt,
@@ -247,13 +247,22 @@ export function CheckoutPage() {
   // What this tab has sent, kept in session storage so a reload can't turn a
   // retry into a second order: one key per seller, saved before the request
   // goes. Keys, items and order codes only; never the delivery details.
-  const userId = getSession()?.user.id ?? '';
+  const userId = useSession()?.user.id ?? '';
   const attempt = useRef<CheckoutAttempt | null>(null);
   if (attempt.current === null) attempt.current = loadCheckoutAttempt(userId);
   const [placedSoFar, setPlacedSoFar] = useState<PlacedOrder[]>(() => attempt.current?.placed ?? []);
   // Sellers whose order was sent and not answered: they hold the page.
   const [heldSellers, setHeldSellers] = useState<string[]>(() => Object.keys(attempt.current?.pending ?? {}));
   const [isStartingOver, setIsStartingOver] = useState(false);
+  // Someone else signed in while the page was open: their own attempt, not
+  // the last person's, so one buyer's keys never travel to another.
+  useEffect(() => {
+    const owner = attempt.current?.userId ?? '';
+    if (owner === '' || owner === userId) return;
+    attempt.current = loadCheckoutAttempt(userId);
+    setPlacedSoFar(attempt.current.placed);
+    setHeldSellers(Object.keys(attempt.current.pending));
+  }, [userId]);
   // Each step of Start over takes focus, and Keep it gives it back, so a
   // keyboard or screen reader user isn't left on a button that went away.
   const startOverRef = useRef<HTMLDivElement>(null);
@@ -293,7 +302,9 @@ export function CheckoutPage() {
     const previous = attempt.current;
     const isFresh =
       !previous || (Object.keys(previous.pending).length === 0 && previous.placed.length === 0);
-    attempt.current = { ...next, savedAt: isFresh ? Date.now() : previous.savedAt };
+    // Saved under whoever is signed in now: a page opened signed out and
+    // signed into since keeps its keys for that buyer.
+    attempt.current = { ...next, userId, savedAt: isFresh ? Date.now() : previous.savedAt };
     saveCheckoutAttempt(attempt.current);
   };
   const [isPaying, setIsPaying] = useState(false);
@@ -421,6 +432,8 @@ export function CheckoutPage() {
     // Orders a retry got back already paid: not offered for payment again.
     const alreadyPaid = new Set<string>();
     let failedAt = -1;
+    // What this press sends, in order, so a failure names the right sellers.
+    let sendOrder: { sellerKey: string; sellerName: string }[] = [];
     // The seller whose key this press created, if any: only its key may be
     // released by a refusal. A held key is kept whatever the retry hears
     // (a rate limit, an expired session), since that says nothing about
@@ -445,32 +458,54 @@ export function CheckoutPage() {
         deliveryAddress: address.trim(),
         deliverySlot: slot,
       };
-      const missing = Object.entries(attempt.current?.pending ?? {}).filter(
-        ([sellerKey]) => !totals.groups.some((group) => group.sellerKey === sellerKey),
-      );
-      const [gone] = missing;
-      if (gone) {
-        const [, held] = gone;
-        throw new HeldCartChangedError(
-          `We didn’t hear back about your order from ${held.sellerName}, and its items are no longer in your cart. Put them back (${held.label}) and press Place order to check it, or Start over.`,
-        );
+      // A held seller is checked against the cart itself, not the orderable
+      // lines: an item that has since become unavailable is still in the cart
+      // and still in the first try, and its key must still be sent.
+      const heldInCart = (
+        held: { items: readonly { offerId: string }[] },
+        lines: readonly { offerId: string }[],
+      ) => {
+        const offers = new Set([...held.items, ...lines].map((item) => item.offerId));
+        return cart
+          .filter((item) => offers.has(item.sku.offerId))
+          .map((item) => ({ offerId: item.sku.offerId, quantity: item.quantity }));
+      };
+      const sends = [
+        ...totals.groups.map((group) => ({
+          sellerKey: group.sellerKey,
+          sellerName: group.sellerName,
+          lines: group.lines.map((line) => ({ offerId: line.offerId, quantity: line.quantity })),
+          label: listOf(group.lines.map((line) => `${line.name} × ${line.quantity}`)),
+        })),
+        ...Object.entries(attempt.current?.pending ?? {})
+          .filter(([sellerKey]) => !totals.groups.some((group) => group.sellerKey === sellerKey))
+          .map(([sellerKey, held]) => ({ sellerKey, sellerName: held.sellerName, lines: [], label: held.label })),
+      ];
+      sendOrder = sends;
+      // Every held seller is checked before anything is sent: nothing goes
+      // out while a held one can't be checked as it was first sent.
+      for (const group of sends) {
+        const held = attempt.current?.pending[group.sellerKey];
+        if (!held) continue;
+        const inCart = heldInCart(held, group.lines);
+        if (inCart.length === 0) {
+          throw new HeldCartChangedError(
+            `We didn’t hear back about your order from ${held.sellerName}, and its items are no longer in your cart. Put them back (${held.label}) and press Place order to check it, or Start over.`,
+          );
+        }
+        if (!sameItems(held.items, inCart)) {
+          throw new HeldCartChangedError(
+            `Your cart for ${group.sellerName} changed after a try we didn’t hear back about. To check that try safely, put it back as it was (${held.label}) and press Place order, or Start over.`,
+          );
+        }
       }
-      for (const [index, group] of totals.groups.entries()) {
+      for (const [index, group] of sends.entries()) {
         failedAt = index;
         const current = attempt.current ?? loadCheckoutAttempt(userId);
         // A seller sent before keeps its key and items, so a retry, even after
         // a reload, gets the order back if the first try reached the server.
         const held = current.pending[group.sellerKey];
-        const items =
-          held?.items ?? group.lines.map((line) => ({ offerId: line.offerId, quantity: line.quantity }));
-        if (held) {
-          const inCart = group.lines.map((line) => ({ offerId: line.offerId, quantity: line.quantity }));
-          if (!sameItems(held.items, inCart)) {
-            throw new HeldCartChangedError(
-              `Your cart for ${group.sellerName} changed after a try we didn’t hear back about. To check that try safely, put it back as it was (${held.label}) and press Place order, or Start over.`,
-            );
-          }
-        }
+        const items = held?.items ?? group.lines;
         const key = held?.key ?? crypto.randomUUID();
         if (!held) {
           mintedFor = group.sellerKey;
@@ -482,7 +517,7 @@ export function CheckoutPage() {
               [group.sellerKey]: {
                 key,
                 sellerName: group.sellerName,
-                label: listOf(group.lines.map((line) => `${line.name} × ${line.quantity}`)),
+                label: group.label,
                 items,
               },
             },
@@ -512,7 +547,7 @@ export function CheckoutPage() {
         // first would lose the basket on a failed request and leave nothing to
         // retry with, and a later seller failing must not lose this one's items
         // from the order history or double-order them on a retry.
-        for (const line of group.lines) removeFromCart(line);
+        for (const item of [...items, ...group.lines]) removeFromCart(item);
       }
 
       clearCheckoutAttempt();
@@ -528,7 +563,7 @@ export function CheckoutPage() {
        */
       await payOrders(placed.filter((order) => !alreadyPaid.has(order.orderCode)));
     } catch (error) {
-      const failedKey = totals.groups[failedAt]?.sellerKey;
+      const failedKey = sendOrder[failedAt]?.sellerKey;
       if (failedKey && failedKey === mintedFor && !isUnanswered(error) && !(error instanceof ReplayedCancelledError)) {
         // A plain refusal: nothing was placed, so its key holds nothing back.
         if (attempt.current) saveAttempt({ ...attempt.current, pending: without(attempt.current.pending, failedKey) });
@@ -556,8 +591,8 @@ export function CheckoutPage() {
       } else {
         // Some orders went through: they are listed above, as placed. Say who
         // failed, and who was never tried, so nobody orders anything twice.
-        const failed = totals.groups[failedAt]?.sellerName ?? 'one seller';
-        const untried = totals.groups.slice(failedAt + 1).map((group) => group.sellerName);
+        const failed = sendOrder[failedAt]?.sellerName ?? 'one seller';
+        const untried = sendOrder.slice(failedAt + 1).map((group) => group.sellerName);
         const done = listOf(placed.map((order) => `${order.orderCode} (${order.sellerName})`));
         setPlaceError(
           `${done} ${placed.length === 1 ? 'is' : 'are'} placed. ` +
@@ -1383,7 +1418,13 @@ export function CheckoutPage() {
               type="submit"
               variant="primary"
               size="lg"
-              disabled={isPlacing || catalogue === null || totals.lines.length === 0 || isRefused}
+              disabled={
+                isPlacing ||
+                catalogue === null ||
+                // A held seller can be checked by its key even if nothing is orderable now.
+                (totals.lines.length === 0 && heldSellers.length === 0) ||
+                isRefused
+              }
               isLoading={isPlacing}
               className="w-full mt-5"
             >

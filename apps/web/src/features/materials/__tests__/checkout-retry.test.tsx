@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { CheckoutPage } from '../routes/CheckoutPage';
 import { ApiError, UnreadableResponseError } from '../../../shared/api/problem';
-import { clearSession, signOut } from '../../../shared/stores/session.store';
+import { clearSession, setSession, signOut } from '../../../shared/stores/session.store';
 import { CHECKOUT_ATTEMPT_KEY } from '../../../shared/stores/checkout-attempt.store';
 
 /**
@@ -257,6 +257,51 @@ describe('a retry after a dropped connection', () => {
     await screen.findByText(/We didn’t hear back about this order/);
 
     expect(screen.queryByText(/Used for the orders already placed/)).not.toBeInTheDocument();
+  });
+
+  it('signing in after checkout opened signed out saves the attempt under the buyer who placed it', async () => {
+    const user = userEvent.setup();
+    seed([CEMENT]);
+    vi.mocked(placeOrder).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    renderPage();
+    await fill(user);
+
+    // Signed in (here, or in another tab) while the page was open.
+    act(() =>
+      setSession({ id: 'buyer-1', name: 'Rajesh', phone: '9845012345', isOnboarded: true }),
+    );
+    await place(user);
+    await screen.findByText(/We didn’t hear back about this order/);
+
+    const stored = JSON.parse(sessionStorage.getItem(CHECKOUT_ATTEMPT_KEY) ?? '{}') as {
+      userId?: string;
+    };
+    expect(stored.userId).toBe('buyer-1');
+    act(() => clearSession());
+  });
+
+  it('a held seller whose item became unavailable is still checked by its key, not called changed', async () => {
+    const user = userEvent.setup();
+    seed([CEMENT]);
+    vi.mocked(placeOrder).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const first = renderPage();
+    await fill(user);
+    await place(user);
+    await screen.findByText(/We didn’t hear back about this order/);
+    first.unmount();
+
+    // After a reload, the cement is no longer offered, though the cart still holds it.
+    vi.mocked(fetchCatalogue).mockResolvedValue([PAINT] as never);
+    vi.mocked(placeOrder).mockResolvedValueOnce(ORDER as never);
+    renderPage();
+    await fill(user);
+    await place(user);
+
+    await waitFor(() => expect(vi.mocked(placeOrder)).toHaveBeenCalledTimes(2));
+    expect(keyOfCall(1)).toBe(keyOfCall(0));
+    expect(vi.mocked(placeOrder).mock.calls[1]?.[0].items).toEqual([
+      { offerId: 'offer-cement', quantity: 5 },
+    ]);
   });
 
   it('once everything is placed, the attempt is forgotten', async () => {
