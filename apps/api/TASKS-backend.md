@@ -145,7 +145,7 @@ being the client's headline feature — recording it so it stops being invisible
 
 ## 10. Hardening
 
-- [ ] 10.1 **Serializer audit: no locked contact number appears in any response payload** — gating is tested per feature; the sweep itself has not been done
+- [x] 10.1 **Serializer audit: no locked contact number appears in any response payload** — every GET route is called anonymously and as a stranger (`src/modules/reveals/contact-serializer-audit.integration.test.ts`); no GET leak found. A new GET route fails the test until listed. Review also found, and fixed, that a lister a buyer had blocked could still get the number by answering their requirement
 - [ ] 10.2 IDOR sweep — every `/:id` endpoint scoped by owner or capability
 - [ ] 10.3 Query-count assertion in tests; fail any endpoint over threshold (N+1 guard)
 - [ ] 10.4 `EXPLAIN ANALYZE` on the ten hottest queries; confirm index usage

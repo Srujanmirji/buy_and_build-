@@ -21,6 +21,8 @@ import { fileURLToPath } from 'node:url';
  * so this list can only shrink.
  */
 const ALLOWED = new Set([
+  // Requirements a buyer blocked this lister from must drop out in SQL, or paging and totals lie.
+  'estate/requirements/requirements.repository.ts -> blocks/blocks.schema.js',
   // admin reads everything for the console; it wants read models of its own.
   'admin/admin.repository.ts -> estate/estate.schema.js',
   'admin/admin.repository.ts -> identity/identity.schema.js',
