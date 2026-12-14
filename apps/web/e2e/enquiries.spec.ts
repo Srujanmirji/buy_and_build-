@@ -33,10 +33,13 @@ test('a buyer enquires with a seller near them, and the seller sees it and calls
   ).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
 
-  // Asking again does not send the seller a second copy.
+  // Asking the same seller again is refused: they already have the buyer's
+  // number, and nothing is sent twice.
   await page.getByRole('button', { name: 'Enquire now' }).click();
   await page.getByRole('button', { name: 'Send to 1 seller' }).click();
-  await expect(page.getByText(/You had already asked Dharwad Steel Depot/)).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText(
+    'You have already asked these sellers about this.',
+  );
 
   // The seller, in a browser of their own, finds it and marks it called.
   const sellerContext = await browser.newContext();
