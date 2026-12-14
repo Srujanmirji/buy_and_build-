@@ -15,6 +15,10 @@ import { useCart } from '@/features/cart/cartStore';
 import { groupByProduct, type GroupedProduct } from '@/features/catalogue/grouping';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
 import { useLocation } from '@/features/location/locationStore';
+import { EnquireSheet, type EnquireTarget } from '@/features/marketplace/EnquireSheet';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { SellersNearYou } from '@/features/marketplace/SellersNearYou';
+import { ShopProductRow } from '@/features/marketplace/ShopProductRow';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { formatINR } from '@buybuild/utils/formatters';
@@ -103,7 +107,7 @@ function DeliverTo() {
   return (
     <View style={styles.deliverTo}>
       <View style={styles.deliverRow}>
-        <Text style={styles.label}>Delivering to</Text>
+        <Text style={styles.label}>{MATERIALS_ORDERING ? 'Delivering to' : 'Your pincode'}</Text>
         <TextInput
           style={styles.pincodeInput}
           value={draft}
@@ -125,9 +129,13 @@ function DeliverTo() {
 
       <Text style={styles.muted}>
         {pincode === null
-          ? 'Without a pincode you only see what we stock ourselves.'
+          ? MATERIALS_ORDERING
+            ? 'Without a pincode you only see what we stock ourselves.'
+            : 'Enter your site’s pincode to see the sellers who deliver there.'
           : isFromAccount
-            ? 'From your account. Change it here to order somewhere else.'
+            ? MATERIALS_ORDERING
+              ? 'From your account. Change it here to order somewhere else.'
+              : 'From your account. Change it here for a site somewhere else.'
             : `Sellers who deliver to ${pincode}.`}
       </Text>
     </View>
@@ -144,7 +152,9 @@ function DeliverTo() {
  */
 export default function Materials() {
   const { count } = useCart();
+  const { pincode } = useLocation();
   const { data, error, isPending, refetch, isRefetching } = useCatalogue();
+  const [enquiry, setEnquiry] = useState<EnquireTarget | null>(null);
 
   const sections = useMemo(() => {
     if (!data) return [];
@@ -167,6 +177,7 @@ export default function Materials() {
   }, [data]);
 
   return (
+    <>
     <SectionList
       sections={sections}
       // Unique now: one row per product, however many sellers it has.
@@ -180,8 +191,9 @@ export default function Materials() {
           <Stack.Screen options={{ headerShown: true, title: 'Materials' }} />
           <SectionSwitch current="materials" />
           <View style={styles.titleRow}>
-            {/* Nothing in the cart, nothing to say about it. */}
-            {count > 0 && (
+            {/* Nothing in the cart, nothing to say about it; and no cart while
+                materials take enquiries instead of orders. */}
+            {MATERIALS_ORDERING && count > 0 && (
               <Pressable
                 style={styles.cartButton}
                 onPress={() => router.push('/cart')}
@@ -194,6 +206,9 @@ export default function Materials() {
             )}
           </View>
           <DeliverTo />
+          {MATERIALS_ORDERING ? null : (
+            <SellersNearYou pincode={pincode} onEnquire={(seller) => setEnquiry({ seller })} />
+          )}
 
           {isPending && <ActivityIndicator style={styles.spinner} />}
 
@@ -216,8 +231,38 @@ export default function Materials() {
         ) : null
       }
       renderSectionHeader={({ section }) => <Text style={styles.section}>{section.title}</Text>}
-      renderItem={({ item }) => <ProductRow group={item} />}
+      renderItem={({ item }) =>
+        MATERIALS_ORDERING ? (
+          <ProductRow group={item} />
+        ) : (
+          // Ranges and Enquire now instead of a price and Add to cart: one
+          // seller's exact price is theirs to quote on the phone.
+          <ShopProductRow
+            name={item.product.name}
+            brandName={item.product.brandName}
+            unit={item.product.unit}
+            imageUrl={item.product.imageUrl}
+            priceRange={item.product.priceRange}
+            note={
+              item.sellerCount === 0
+                ? 'No seller near you yet'
+                : item.isUnavailable
+                  ? 'Out of stock near you'
+                  : `${item.sellerCount} ${item.sellerCount === 1 ? 'seller' : 'sellers'} near you`
+            }
+            isDimmed={item.isUnavailable}
+            onOpen={() => router.push(`/material/${item.product.id}`)}
+            onEnquire={() =>
+              setEnquiry({
+                product: { skuCode: item.product.skuCode, name: item.product.name, unit: item.product.unit },
+              })
+            }
+          />
+        )
+      }
     />
+    <EnquireSheet target={enquiry} onClose={() => setEnquiry(null)} />
+    </>
   );
 }
 

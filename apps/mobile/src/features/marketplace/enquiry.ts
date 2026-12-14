@@ -1,0 +1,115 @@
+import type {
+  MaterialEnquiryRequest,
+  MaterialEnquiryResult,
+  PriceRange,
+} from '@buybuild/contracts/types';
+import { formatINRRange } from '@buybuild/utils/formatters';
+
+/**
+ * The rules of the enquiry form, apart from the screen so they can be tested
+ * without a device. The same rules as the website's Enquire dialog, and the
+ * limits are the API's own (MaterialEnquiryRequest in openapi.yaml).
+ */
+export const MAX_SELLERS = 5;
+const MAX_QUANTITY = 1_000_000;
+export const MAX_MESSAGE = 500;
+
+/** "₹430 – ₹480 / bag incl. GST": every range has GST in it, and says so. */
+export function rangeLabel(range: PriceRange, unit: string): string {
+  return `${formatINRRange(range)} / ${unit} incl. GST`;
+}
+
+/**
+ * Who starts ticked: the sellers with it in stock, up to the limit. An
+ * out-of-stock seller can still be asked, but nobody is asked by default
+ * about something they can't supply.
+ */
+export function initialPick(sellers: readonly { id: string; inStock: boolean }[]): string[] {
+  return sellers
+    .filter((seller) => seller.inStock)
+    .slice(0, MAX_SELLERS)
+    .map((seller) => seller.id);
+}
+
+/** Ticks or unticks one seller; a sixth stays unticked. */
+export function togglePick(picked: readonly string[], id: string): string[] {
+  if (picked.includes(id)) return picked.filter((each) => each !== id);
+  return picked.length >= MAX_SELLERS ? [...picked] : [...picked, id];
+}
+
+export type QuantityResult =
+  { ok: true; quantity: number | undefined } | { ok: false; error: string };
+
+/** Optional; when given, a whole number the API accepts. */
+export function parseQuantity(text: string): QuantityResult {
+  const trimmed = text.trim();
+  if (trimmed === '') return { ok: true, quantity: undefined };
+  if (!/^\d+$/.test(trimmed)) return { ok: false, error: 'Enter the quantity as a whole number.' };
+
+  const quantity = Number(trimmed);
+  if (quantity < 1 || quantity > MAX_QUANTITY) {
+    return { ok: false, error: 'Enter a quantity between 1 and 10,00,000.' };
+  }
+  return { ok: true, quantity };
+}
+
+export interface EnquiryDraft {
+  pincode: string | null;
+  sellerIds: readonly string[];
+  skuCode?: string;
+  quantityText: string;
+  message: string;
+}
+
+export type BuiltEnquiry =
+  { ok: true; request: MaterialEnquiryRequest } | { ok: false; error: string };
+
+/** The request to send, or the one sentence that says what to fix first. */
+export function buildEnquiry(draft: EnquiryDraft): BuiltEnquiry {
+  if (draft.pincode === null || !/^[1-9][0-9]{5}$/.test(draft.pincode)) {
+    return {
+      ok: false,
+      error: 'Set your pincode on the Materials home first, so we know who delivers there.',
+    };
+  }
+  if (draft.sellerIds.length === 0) return { ok: false, error: 'Pick at least one seller.' };
+
+  const quantity = parseQuantity(draft.quantityText);
+  if (!quantity.ok) return quantity;
+
+  const message = draft.message.trim();
+  if (message.length > MAX_MESSAGE) {
+    return { ok: false, error: `Keep the note under ${MAX_MESSAGE} characters.` };
+  }
+
+  return {
+    ok: true,
+    request: {
+      pincode: draft.pincode,
+      sellerIds: [...draft.sellerIds],
+      ...(draft.skuCode ? { skuCode: draft.skuCode } : {}),
+      ...(quantity.quantity !== undefined ? { quantity: quantity.quantity } : {}),
+      ...(message ? { message } : {}),
+    },
+  };
+}
+
+function names(sellers: readonly { businessName: string }[]): string {
+  const all = sellers.map((seller) => seller.businessName);
+  if (all.length <= 1) return all.join('');
+  return `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`;
+}
+
+/** What the buyer is told after sending: who will call, and who already had it. */
+export function enquiryOutcome(result: MaterialEnquiryResult): string {
+  const parts: string[] = [];
+  if (result.sentTo.length > 0) {
+    parts.push(`Sent to ${names(result.sentTo)}. They’ll call you on your account’s number.`);
+  }
+  if (result.alreadySent.length > 0) {
+    parts.push(
+      `You’d already asked ${names(result.alreadySent)} about this, so it wasn’t sent again.`,
+    );
+  }
+  return parts.join(' ');
+}

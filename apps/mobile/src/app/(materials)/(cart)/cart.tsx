@@ -1,8 +1,9 @@
-import { Stack, router } from 'expo-router';
+import { Redirect, Stack, router } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { priceCart, type PricedLine } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cartStore';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { formatINR } from '@buybuild/utils/formatters';
 import { colors, fonts, minTouch, radius } from '@/lib/theme';
 
@@ -17,7 +18,7 @@ import { colors, fonts, minTouch, radius } from '@/lib/theme';
  * app's arithmetic. Checkout shows the server's number, and that one is the
  * one that gets charged. Delivery is not here at all: it needs a pincode.
  */
-export default function Cart() {
+function Cart() {
   const { lines, setLineQuantity, remove, heldSellers, attempts } = useCart();
   const { data, error, isPending } = useCatalogue();
 
@@ -265,3 +266,12 @@ const styles = StyleSheet.create({
   error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14 },
   errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
 });
+
+/**
+ * While materials take enquiries instead of orders (MATERIALS_ORDERING), the
+ * cart isn't reachable from anywhere in the app, and a deep link to it lands
+ * on the Materials home rather than on a cart that can't be finished.
+ */
+export default function CartRoute() {
+  return MATERIALS_ORDERING ? <Cart /> : <Redirect href="/materials" />;
+}

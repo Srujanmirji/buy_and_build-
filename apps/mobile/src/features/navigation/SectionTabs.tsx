@@ -1,5 +1,6 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { useCart } from '@/features/cart/cartStore';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { useColors } from '@/lib/useColors';
 import { fonts } from '@/lib/theme';
 import type { SectionId } from './sections';
@@ -58,7 +59,12 @@ export function SectionTabs({ section }: { section: SectionId }) {
       badgeBackgroundColor={c.action}
       badgeTextColor={c.onAction}
     >
-      {TABS[section].map((tab) => (
+      {/* No Cart tab while materials take enquiries; fixed per build, so it
+          never comes and goes under somebody's thumb. Orders stays, for
+          orders placed before. */}
+      {TABS[section]
+        .filter((tab) => MATERIALS_ORDERING || tab.name !== '(cart)')
+        .map((tab) => (
         <NativeTabs.Trigger key={tab.name} name={tab.name}>
           <NativeTabs.Trigger.Icon sf={{ default: tab.sf, selected: tab.sfOn }} md={tab.md} />
           <NativeTabs.Trigger.Label>{tab.label}</NativeTabs.Trigger.Label>
@@ -67,7 +73,7 @@ export function SectionTabs({ section }: { section: SectionId }) {
             <NativeTabs.Trigger.Badge>{String(count)}</NativeTabs.Trigger.Badge>
           ) : null}
         </NativeTabs.Trigger>
-      ))}
+        ))}
     </NativeTabs>
   );
 }
