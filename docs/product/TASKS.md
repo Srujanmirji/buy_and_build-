@@ -13,8 +13,13 @@ In order. Each line says why it is where it is, because the order is the useful
 part — a list without one just becomes a pile.
 
 1. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
-   admin can mark a request paid, but no money moves. Needs Razorpay payouts,
-   so it is gated on the client's KYC below.
+   admin can mark a request paid, but no money moves. Needs Cashfree Payouts,
+   so it is gated on the client's Cashfree account below (Razorpay was dropped
+   on 2026-12-09, #172).
+   Sellers are in the same position: since 2026-12-10 staff record each bank
+   transfer against the orders it pays (#203, #205), and a seller sees what
+   they are owed and what has been paid (#206), with refunds already netted
+   out (#174). The transfer itself is still made by hand.
 
 2. **[x] Seller document uploads.** _Done 2026-09-10, recorded 2026-11-19._
    The wizard's uploads reach the server (`seller-documents.test.ts`), and the
@@ -30,12 +35,12 @@ part — a list without one just becomes a pile.
 4. **[ ] Premium actually being sold.** The price and the on/off switch are
    admin-controlled, the offer renders from the database, and contact reveal —
    the thing membership is meant to sell — now works on a free allowance of 5 a
-   month. What is missing is the selling: no subscription table, no Razorpay
+   month. What is missing is the selling: no subscription table, no Cashfree
    subscription flow, and nothing that raises a member's allowance above the
-   free one. Gated on the client's Razorpay KYC below.
-   The same gap now covers services: the Plans page offers Free vs **BnB
-   Assured** at the premium price, but buying it is "round 2" — nothing takes
-   the payment yet (2026-11-07).
+   free one. Gated on the client's Cashfree account below.
+   The same gap covers services: **BnB Assured** is no longer offered at all
+   since 2026-12-10 (#189), because nothing could take the payment. It comes
+   back when the subscription flow does.
 
 5. **[~] Abuse queue and Ads manager.** Abuse is real for property listings:
    buyers report a listing (`POST /:listingCode/reports`) and the admin's Abuse
@@ -62,8 +67,9 @@ part — a list without one just becomes a pile.
 6. **[~] Agent workspace.** _Unparked 2026-10-20 — the client wants agents,
    who are paid, kept apart from customers, who are not._ Done: a separate agent /
    promoter login (`/agent/login`); the KYC wizard cut from nine fake steps to four
-   real ones that save to `identity.agent_applications` with real Aadhaar and PAN
-   scans; an admin review in the KYC tab whose approval creates the paid
+   real ones that save to `identity.agent_applications` with a real PAN scan
+   (Aadhaar card images stopped being collected on 2026-12-10, #182; the number
+   is still asked for); an admin review in the KYC tab whose approval creates the paid
    `referral.agents` row and its referral code. Aadhaar is stored as its last four
    digits only. Still missing (checked 2026-11-19): the agent property form
    still passes a hard-coded `DEMO_AGENT_CODE` as the agent's own code
@@ -135,17 +141,19 @@ What is needed from the client before any of it shows a buyer anything:
 These have long lead times and block work that cannot start without them. They
 are first on this page for that reason.
 
-- [ ] **Razorpay merchant KYC** — the client estimates 10 days. Needs business
-      PAN, GST certificate, bank proof. The integration is built and tested
-      against test keys, so this blocks _taking real money_, not the work.
+- [ ] **Cashfree merchant KYC and live keys** — needs business PAN, GST
+      certificate, bank proof. Cashfree replaced Razorpay on 2026-12-09 (#172):
+      payments, refunds (#173) and the signed webhook are built and tested
+      against sandbox, so this blocks _taking real money_, not the work. Going
+      live also needs the webhook URL registered in Cashfree's dashboard.
 - [ ] **DLT sender registration** — days to weeks. Blocks live OTP SMS.
 - [ ] **Registered business address** — legally required, currently a
       placeholder visible on the live site.
-- [ ] **Grievance officer name** — same, and Razorpay's review reads these pages.
-- [ ] **A working support phone number.** The site shows `+91 1800 123 4567`
-      in the footer of every page. It is invented, and unlike the address
-      placeholder it *reads* as a real number, so nobody reviewing the site
-      catches it — customers ring it and get nothing.
+- [ ] **Grievance officer name** — same, and Cashfree's review reads these pages.
+- [ ] **A working support phone number.** The invented `1800 123 4567` is no
+      longer shown: `SUPPORT_PHONE` is null and every place that would show a
+      phone line hides it (2026-12-09). So the site has no number at all until
+      the client gives one somebody answers.
 - [ ] **Which domain is real.** Every support address on the site is
       `@buybuild.in`, while the app is `in.buynbuild.app` and the brand is
       written "Buy N Build". If the domain is wrong then support@, grievance@
@@ -156,10 +164,87 @@ are first on this page for that reason.
       Confirm "Buy N Build" and fix the last five.
 - [ ] **Subscription pricing** — needed to check the referral economics stand up
       at ₹400 per approved listing.
+- [ ] **Who delivers** — the platform's own drivers, or sellers' trucks. Blocks
+      the driver screens, driver areas and photo proof; until then a delivery
+      the customer is absent for is refused (#161).
+- [ ] **Cash on delivery: build it or drop it.** Checkout says "pay online" and
+      unpaid orders expire (#208); the final wording waits on this.
+- [ ] **A lawyer's answer on RERA.** Which listings need a RERA number (resale
+      in a registered project, plots, commercial), whether agent RERA is
+      mandatory, and whether showing an agent's number is allowed. The number
+      is already collected on under-construction sale listings (#237) and from
+      agents, with staff verifying it (#241, #244).
 
 ---
 
 ## Done
+
+### Shipped 2026-12-05 to 2026-12-14
+
+Recorded 2026-12-14 from the merged pull requests (#134 to #264). Grouped by
+area; the numbers are the pull requests.
+
+- [x] **Payments move to Cashfree** (#172). Admin refunds through Cashfree
+      (#173), full or partial; a refund takes the seller's share back pro rata
+      and cancels an undelivered order refunded in full (#174). A closed
+      payment popup says unpaid only when Cashfree says so (#197). Money paid
+      against an order that can no longer take it is held, and staff refund it
+      from the admin console (#256).
+- [x] **Orders.** Buyers can cancel an unpaid order and stale ones expire daily,
+      on the API, website and app (#208, #211, #212). Checkout shows the
+      server's own delivery charge from a quote endpoint, never a guess
+      (#202, #223, #239). A basket from several sellers becomes one order per
+      seller on the website and in the app (#176, #255), and the website keeps
+      the orders already placed when one seller fails (#259). A dropped
+      connection can no longer turn a checkout into two orders, on either
+      (#184, #262, #263). Buyers see partial refunds (#261). Buyers and sellers
+      are told when an order is cancelled or refunded (#254).
+- [x] **Sellers' money.** Sellers see the orders placed with them (#180).
+      Payouts are recorded against the orders they pay, and a seller sees a
+      statement of what is owed and paid (#203, #205, #206, #209). A seller an
+      admin disables stops selling (#178).
+- [x] **Delivery.** An admin Deliveries page for paid orders not yet delivered
+      (#233). The buyer sees their delivery code on the web and in the app
+      (#183); a code locks after five wrong tries and a refunded order is never
+      delivered (#199). Drivers see a buyer's name, phone and address only after
+      taking the job (#198).
+- [x] **Posting a property, rebuilt.** The new onboarding form on the API and
+      website: property types and terms, residential, commercial, plot, PG and
+      flatmate details, buyer requirements, server drafts that resume on any
+      device, amenities, photo tags, floor plans, a YouTube link, a review step
+      and a second contact number (#204, #207, #210, #213, #227 to #230, #232,
+      #234, #238, #242, #243, #245 to #247). The app's posting wizard runs on
+      the same drafts (#248, #249, #251, #257, #258). Agent listings wait for
+      approval (#213).
+- [x] **Listings.** Listings nobody confirms expire after a reminder, and owners
+      renew them on the web and in the app (#231, #235, #236). The RERA number
+      on under-construction sale listings (#237), and agents give theirs for
+      staff to verify (#241, #244). Moderators see a listing's content before
+      keeping it, can find any listing by code, owner phone or text, and take
+      any live listing down with a reason (#192 to #195). New photos or video
+      put a reviewed listing back in review (#179).
+- [x] **Services.** Owners edit, pause, resume and unlist a business and edit
+      packages in place, on the web and in the app (#217, #218, #220 to #222,
+      #224). The Verified badge comes only from checks our team approves against
+      evidence the owner sends (#225, #226). Packages refuse phone numbers
+      (#181). The 31 construction contractors are listed (#185). BnB Assured is
+      no longer offered until it can be bought (#189).
+- [x] **Notifications.** An inbox (#137), sent to phones as Expo pushes, with
+      device tokens registered and removed (#240, #250, #253).
+- [x] **Accounts and privacy.** Deleting an account closes open service work and
+      tells the other side, erases what the person wrote and their files, and
+      removes their name and phone from their orders (#214 to #216, #219); only
+      orders that can still arrive block deletion (#196). Aadhaar card images
+      are no longer collected from agents or sellers (#182).
+- [x] **Ads** run from the admin console in four property placements (#134), and
+      a material or a service business can be reported (#136).
+- [x] **Launch safety.** Payments, sign-in limits, dev data and security fixes
+      (#140, #151); a database health check, migrations before each deploy,
+      timeouts and runbooks (#144); the web app served from Railway (#138);
+      request ids in the logs (#166); keyboard focus and axe checks on the
+      public pages (#158, #160, #164); end-to-end tests for sign-in, contact
+      reveal and checkout (#171); flaky tests fixed at their races (#200, #252,
+      #264).
 
 ### Shipped 2026-10-21 to 2026-11-10
 
@@ -399,7 +484,9 @@ All completed against fixtures and localStorage. Real data came later.
       swapping `rzp_test_` keys for `rzp_live_` ones, not a project. With no
       keys set, checkout falls back to collecting on delivery and says so.
       _Not done: refunds, and a webhook so a payment still lands if the customer
-      closes the tab mid-redirect._
+      closes the tab mid-redirect._ _Superseded 2026-12-09: Cashfree replaced
+      Razorpay (#172) with its signed webhook and a reconciler, and refunds
+      followed (#173)._
 - [x] **Agents sign in like everybody else.** The agent login authenticated
       nobody — it took a phone or an email, ignored both, and walked into the
       workspace; the comment in it said "Integrated mock auth entry". The guard
@@ -461,9 +548,12 @@ Not scheduled, but real, and easier to fix now than after launch.
 - [ ] **TDS on referral commission.** Once an agent passes roughly ₹15,000 in a
       year, s.194H requires tax deducted at source. A compliance obligation, not
       a feature.
-- [ ] **GST rates need confirming.** Cement is seeded at 28% and everything
+- [ ] **GST rates need confirming.** Cement was seeded at 28% and everything
       else at 18%. Those are my reading of the slabs, not the client's — and
-      they decide what every customer is charged. The competitor research in
+      they decide what every customer is charged. Since 2026-12-10 (#188) no
+      copy or script states a rate: GST is set per product in the admin
+      console, imported products arrive at 18% and inactive, listed as
+      "Unconfirmed 18% GST". Existing cement rows still need re-rating there. The competitor research in
       `docs/research/` carries no GST or HSN data, so it does not help here.
 
 - [ ] **Competitor pricing exists, and must not be used to price anything.**
