@@ -85,7 +85,16 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener) {
     change((list) => list.map((item) => (item.id === id ? { ...item, ...fields } : item)));
   const find = (id: string) => items.find((item) => item.id === id);
 
-  const keepCover = async (draftId: string) => {
+  /** Cover requests go one at a time, so the server ends on the one asked for last. */
+  let coverTurn: Promise<unknown> = Promise.resolve();
+  /** Neither task below rejects: each says its own problem. */
+  const inCoverOrder = <T>(task: () => Promise<T>): Promise<T> => {
+    const run = coverTurn.then(task);
+    coverTurn = run;
+    return run;
+  };
+
+  const keepCover = (draftId: string) => inCoverOrder(async () => {
     const first = items.find((item) => item.kind === 'photo');
     if (!first?.serverId || first.status !== 'uploaded' || first.serverId === cover) return;
     try {
@@ -94,7 +103,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener) {
     } catch (cause) {
       listener.onProblem(reason(cause, 'Could not make that the cover photo.'));
     }
-  };
+  });
 
   /** Saves a tag already shown; puts the old one back, and says so, if the server refuses. */
   const sendTag = async (draftId: string, photo: QueuedPhoto, serverId: string, previous: ListingPhotoTag | null) => {
@@ -224,26 +233,31 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener) {
     async makeCover(id: string): Promise<boolean> {
       const photo = find(id);
       if (!photo || photo.kind !== 'photo') return false;
+      const moveFirst = () =>
+        change((list) => {
+          const moved = list.find((item) => item.id === id);
+          return moved ? [moved, ...list.filter((item) => item.id !== id)] : list;
+        });
       const serverId = photo.status === 'uploaded' ? photo.serverId : null;
       const draftId = listingId;
-      const isCover =
-        !serverId ||
-        (await whileBusy(id, async () => {
+      if (!serverId) {
+        moveFirst();
+        return true;
+      }
+      // Moved inside the turn, so a queued keepCover reads the new first photo.
+      return whileBusy(id, () =>
+        inCoverOrder(async () => {
           try {
             await api.update(draftId, serverId, { isCover: true });
             cover = serverId;
+            moveFirst();
             return true;
           } catch (cause) {
             listener.onProblem(reason(cause, 'Could not make that the cover photo.'));
             return false;
           }
-        }));
-      if (!isCover) return false;
-      change((list) => {
-        const moved = list.find((item) => item.id === id);
-        return moved ? [moved, ...list.filter((item) => item.id !== id)] : list;
-      });
-      return true;
+        }),
+      );
     },
 
     /** Shown at once; saved now if it is on the server, else sent with the upload. Floor plans carry no tag. */

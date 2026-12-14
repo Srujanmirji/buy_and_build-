@@ -5,13 +5,11 @@ import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import type { StreamedMedia } from '../../../../shared/api/listings.api';
 import type { ListingHealth } from '@buybuild/utils/listing-form/listing-health';
 import { nextActions, notUploaded } from '@buybuild/utils/listing-form/post-health';
-import type { PickedPhoto } from './PhotosStep';
 
 interface PostDoneProps {
   listing: Listing;
   /** How strong it is now, with the next things worth adding (photos counted as they went up). */
   health: ListingHealth;
-  failed: PickedPhoto[];
   /** A video or voice-over that did not go up. */
   failedMedia: readonly StreamedMedia[];
   isRetrying: boolean;
@@ -23,7 +21,7 @@ interface PostDoneProps {
  * before, so the owner is told both — how to share it, and how to earn the
  * Verified badge.
  */
-export function PostDone({ listing, health, failed, failedMedia, isRetrying, onRetry }: PostDoneProps) {
+export function PostDone({ listing, health, failedMedia, isRetrying, onRetry }: PostDoneProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const path = `/properties/${listing.listingCode}`;
@@ -65,12 +63,12 @@ export function PostDone({ listing, health, failed, failedMedia, isRetrying, onR
         </p>
       )}
 
-      {failed.length > 0 || failedMedia.length > 0 ? (
+      {failedMedia.length > 0 ? (
         <div className="property-post-warning" role="alert">
           <p>
             {notUploaded({
-              photos: failed.filter((item) => item.kind === 'photo').length,
-              floorPlans: failed.filter((item) => item.kind !== 'photo').length,
+              photos: 0,
+              floorPlans: 0,
               media: failedMedia,
             })}
           </p>

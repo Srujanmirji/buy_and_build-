@@ -47,6 +47,8 @@ export function useDraftPhotos(listingId: string, onProblem: (message: string) =
   const idRef = useRef(listingId);
   /** The server's cover as far as this page knows; null when unknown. */
   const coverRef = useRef<string | null>(null);
+  /** Cover requests go one at a time, so the server ends on the one asked for last. */
+  const coverQueueRef = useRef<Promise<unknown>>(Promise.resolve());
   /** Bumped when the draft is replaced or reloaded: uploads started before then are stale. */
   const generationRef = useRef(0);
   const runningRef = useRef<Promise<void>>(Promise.resolve());
@@ -64,7 +66,14 @@ export function useDraftPhotos(listingId: string, onProblem: (message: string) =
     [change],
   );
 
-  const keepCover = useCallback(async (draftId: string) => {
+  /** Neither task below rejects: each says its own problem. */
+  const inCoverOrder = useCallback(<T>(task: () => Promise<T>): Promise<T> => {
+    const run = coverQueueRef.current.then(task);
+    coverQueueRef.current = run;
+    return run;
+  }, []);
+
+  const keepCover = useCallback((draftId: string) => inCoverOrder(async () => {
     const first = itemsRef.current.find((item) => item.kind === 'photo');
     if (!first?.serverId || first.status !== 'uploaded' || first.serverId === coverRef.current) return;
     try {
@@ -73,7 +82,7 @@ export function useDraftPhotos(listingId: string, onProblem: (message: string) =
     } catch (cause) {
       problemRef.current(reason(cause, 'Could not make that the cover photo.'));
     }
-  }, []);
+  }), [inCoverOrder]);
 
   /** Saves a tag already shown; puts the old one back, and says so, if the server refuses. */
   const sendTag = useCallback(
@@ -208,25 +217,30 @@ export function useDraftPhotos(listingId: string, onProblem: (message: string) =
   const makeCover = async (id: string): Promise<boolean> => {
     const photo = itemsRef.current.find((item) => item.id === id);
     if (!photo) return false;
+    const moveFirst = () =>
+      change((list) => {
+        const moved = list.find((item) => item.id === id);
+        return moved ? [moved, ...list.filter((item) => item.id !== id)] : list;
+      });
     const serverId = photo.status === 'uploaded' ? photo.serverId : null;
-    const isCover =
-      !serverId ||
-      (await whileBusy(id, async () => {
+    if (!serverId) {
+      moveFirst();
+      return true;
+    }
+    // Moved inside the turn, so a queued keepCover reads the new first photo.
+    return whileBusy(id, () =>
+      inCoverOrder(async () => {
         try {
           await setListingCover(idRef.current, serverId);
           coverRef.current = serverId;
+          moveFirst();
           return true;
         } catch (cause) {
           problemRef.current(reason(cause, 'Could not make that the cover photo.'));
           return false;
         }
-      }));
-    if (!isCover) return false;
-    change((list) => {
-      const moved = list.find((item) => item.id === id);
-      return moved ? [moved, ...list.filter((item) => item.id !== id)] : list;
-    });
-    return true;
+      }),
+    );
   };
 
   /** Shown at once; saved now if it is on the server, else sent with the upload. */

@@ -60,6 +60,31 @@ const uploads = (calls: readonly Call[]) => calls.filter(([name]) => name === 'u
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('photo queue', () => {
+  test('a cover picked while the first photo is being made cover is sent after it', async () => {
+    const server = fakeServer(['a', 'b', 'c'].map((id) => ({ id, url: id, kind: 'photo' as const, tag: null, isCover: false })));
+    const sent: string[] = [];
+    let arrive = () => undefined as void;
+    server.api.update = async (_listingId, photoId) => {
+      sent.push(photoId);
+      if (sent.length === 1) await new Promise<void>((resolve) => (arrive = () => resolve()));
+    };
+    const { queue, state } = setUp(server);
+    await queue.load('draft-1');
+
+    // Removing a photo makes the first one the cover; "Make cover" on another follows before that lands.
+    const removed = queue.remove('c');
+    await flush();
+    const made = queue.makeCover('b');
+    await flush();
+    assert.deepEqual(sent, ['a']);
+
+    arrive();
+    assert.equal(await removed, true);
+    assert.equal(await made, true);
+    assert.deepEqual(sent, ['a', 'b']);
+    assert.equal(state().items[0]?.id, 'b');
+  });
+
   test('picks upload in the order picked, one at a time, to the draft', async () => {
     const { queue, server, state } = setUp();
     await queue.load('draft-1');

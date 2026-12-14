@@ -400,9 +400,6 @@ export function PostPropertyPage() {
         <PostDone
           listing={submission.listing}
           health={postedHealth(draft, draftPhotos.photos.filter((photo) => photo.status === 'uploaded').length)}
-          // Photos cannot fail here any more: the review step waits until every one is on the draft.
-          // shortcut: PostDone's `failed` prop is now dead; drop it and its test fixture in a follow-up.
-          failed={[]}
           failedMedia={submission.failedMedia.map((item) => item.media)}
           isRetrying={submission.isRetrying}
           onRetry={() => void retryPhotos()}
