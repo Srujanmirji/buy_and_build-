@@ -16,6 +16,7 @@ describe('identity protection copy', () => {
     expect(policy).toContain('Your PAN is stored encrypted');
     expect(policy).toContain('recorded in an audit log');
     expect(policy).not.toContain('restricted to the verification team');
+    expect(policy).toContain('Uploaded documents show the numbers printed on them');
     expect(policy).not.toContain(
       'Full identity numbers and uploaded document scans are stored encrypted',
     );
@@ -25,7 +26,14 @@ describe('identity protection copy', () => {
   test('the seller and agent sign-up screens make no claims we cannot back', () => {
     const seller = read('../../seller/components/steps/IdentityStep.tsx');
     const agent = read('../../agent/routes/AgentIntroPage.tsx');
-    for (const claim of ['256-bit', 'ISO 27001', 'Never shared with 3rd parties', 'Bank-Grade']) {
+    // Reviewers do see the PAN printed on the card they open.
+    for (const claim of [
+      '256-bit',
+      'ISO 27001',
+      'Never shared with 3rd parties',
+      'Bank-Grade',
+      'never see your full PAN',
+    ]) {
       expect(seller).not.toContain(claim);
     }
     expect(agent).not.toContain('Sensitive numbers are encrypted');

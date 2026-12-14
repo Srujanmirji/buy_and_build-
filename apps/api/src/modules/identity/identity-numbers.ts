@@ -14,11 +14,15 @@ import { readSealKey, seal, unseal } from '../../platform/crypto/seal.js';
 
 type Env = Record<string, string | undefined>;
 
-/** Where a sealed PAN belongs. Part of the seal: a PAN moved elsewhere does not open. */
+/**
+ * Where a sealed PAN belongs. Part of the seal: a PAN moved elsewhere does not
+ * open. Ids are lower-cased, as Postgres returns them, so the same row opens
+ * whichever way its id was spelled in the request that sealed it.
+ */
 export const panContext = {
-  agentApplication: (userId: string) => `agent_application:${userId}`,
-  sellerApplication: (userId: string) => `seller_application:${userId}`,
-  providerCheck: (providerId: string) => `provider_check:${providerId}`,
+  agentApplication: (userId: string) => `agent_application:${userId.toLowerCase()}`,
+  sellerApplication: (userId: string) => `seller_application:${userId.toLowerCase()}`,
+  providerCheck: (providerId: string) => `provider_check:${providerId.toLowerCase()}`,
 };
 
 function key(env: Env): Buffer {

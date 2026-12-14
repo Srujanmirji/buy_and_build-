@@ -428,3 +428,19 @@ test('a plain PAN beside an older sealed one is the newer, for the list and the 
   assert.equal(mine.checks[0]?.reference, '••••••876Z');
   assert.equal(await t.checks.revealReference(t.admin, t.providerId), 'PQRST9876Z');
 });
+
+test('a PAN sealed through an upper-case id in the address still opens by the id as stored', async () => {
+  const t = await setup();
+  await t.checks.upload(
+    t.owner,
+    t.providerId.toUpperCase(),
+    'identity',
+    'abcde1234f',
+    PDF,
+    'application/pdf',
+    'pan.pdf',
+  );
+
+  assert.equal(await t.checks.revealReference(t.admin, t.providerId), 'ABCDE1234F');
+  assert.equal(await t.checks.revealReference(t.admin, t.providerId.toUpperCase()), 'ABCDE1234F');
+});

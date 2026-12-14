@@ -170,7 +170,7 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
             <ul className="space-y-1.5 text-xs text-emerald-800 font-semibold">
               <li className="flex items-center gap-1.5">
                 <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0" />
-                Our reviewers never see your full PAN
+                Only our reviewers open your PAN card
               </li>
               <li className="flex items-center gap-1.5">
                 <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0" />
