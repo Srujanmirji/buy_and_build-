@@ -8,6 +8,7 @@ import { EmptyState } from '@buybuild/ui/EmptyState';
 import { formatINR } from '@buybuild/utils/formatters';
 import { removeFromCart, setQuantity, useCart } from '../../../shared/stores/cart.store';
 import { useIsHydrated } from '../../../shared/hooks/use-is-hydrated';
+import { ApiError } from '../../../shared/api/problem';
 import {
   fetchCataloguePage,
   placeOrder,
@@ -30,6 +31,13 @@ export const meta: MetaFunction = () => [
 
 /** A fetch that never reached the server, as opposed to one the server refused. */
 const isConnectionLost = (error: unknown) => error instanceof TypeError;
+
+/** The server cancels an order left unpaid this long (orders.service.ts UNPAID_ORDER_DAYS). */
+const UNPAID_ORDER_DAYS = 3;
+
+/** "A", "A and B", "A, B and C". */
+const listOf = (names: readonly string[]) =>
+  names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
 const DELIVERY_SLOTS = [
   'Today, 2 PM – 6 PM',
@@ -162,6 +170,18 @@ export function CheckoutPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [isPlacing, setIsPlacing] = useState(false);
   const [placedOrders, setPlacedOrders] = useState<PlacedOrder[]>([]);
+  // Orders placed before a seller failed, kept across retries until every
+  // seller is placed: they are confirmed and paid with the rest, or from the
+  // buyer's orders. Starting each attempt empty lost them from the page.
+  const [placedSoFar, setPlacedSoFar] = useState<PlacedOrder[]>([]);
+  // Once anything is placed, every order from this checkout goes to the same
+  // address: the confirmation shows one, and a placed order can't be changed here.
+  const isDeliveryLocked = placedSoFar.length > 0;
+  // Also while placing: each seller's request is sent in turn, and an edit
+  // mid-way would send the rest somewhere else.
+  const isDeliveryFrozen = isDeliveryLocked || isPlacing;
+  const lockNoteId = 'delivery-locked-note';
+  const placedOnlyRef = useRef<HTMLHeadingElement>(null);
   // By order code. 'checking': Cashfree said the payment went through but we
   // could not confirm it yet. The webhook records it regardless, so the buyer
   // is never told that nothing was taken.
@@ -186,6 +206,13 @@ export function CheckoutPage() {
   useEffect(() => {
     document.title = 'Checkout — Buy N Build';
   }, []);
+
+  // The buyer removed what failed and the form went away under them: move
+  // focus to what is left to say, so it is read out and they are not lost.
+  const isPlacedOnly = isHydrated && cart.length === 0 && placedSoFar.length > 0;
+  useEffect(() => {
+    if (isPlacedOnly) placedOnlyRef.current?.focus();
+  }, [isPlacedOnly]);
 
   // Only the offers in the basket are priced: the whole catalogue used to come
   // down to price three lines. A key, not the array, so a quantity change does
@@ -234,8 +261,8 @@ export function CheckoutPage() {
     setIsPlacing(true);
     setLoadError('');
     setPlaceError('');
-    const placed: PlacedOrder[] = [];
-    let failedSeller = '';
+    const placed: PlacedOrder[] = [...placedSoFar];
+    let failedAt = -1;
     try {
       /**
        * One order per seller, from the one basket.
@@ -247,15 +274,19 @@ export function CheckoutPage() {
        * Ids and quantities only. Every amount is the server's to decide, and it
        * will refuse anything it cannot price from its own catalogue.
        */
-      for (const group of totals.groups) {
-        failedSeller = group.sellerName;
+      // What was on screen when Place order was pressed, the same for every seller.
+      const delivery = {
+        deliveryName: fullName.trim(),
+        deliveryPhone: phone.trim().replace(/[-\s]/g, '').replace(/^\+91/, ''),
+        deliveryPincode: pincode.trim(),
+        deliveryAddress: address.trim(),
+        deliverySlot: slot,
+      };
+      for (const [index, group] of totals.groups.entries()) {
+        failedAt = index;
         const request = {
           items: group.lines.map((line) => ({ offerId: line.offerId, quantity: line.quantity })),
-          deliveryName: fullName.trim(),
-          deliveryPhone: phone.trim().replace(/[-\s]/g, '').replace(/^\+91/, ''),
-          deliveryPincode: pincode.trim(),
-          deliveryAddress: address.trim(),
-          deliverySlot: slot,
+          ...delivery,
         };
         const payload = JSON.stringify(request);
         let key = attemptKeys.current.get(payload);
@@ -264,6 +295,10 @@ export function CheckoutPage() {
           attemptKeys.current.set(payload, key);
         }
         const order = await placeOrder(request, key);
+        // Placed: its key is done with. Kept, the same items ordered again
+        // in this visit would send it, and get this order back, not a new one.
+        // A failed seller's key stays, so retrying it can't place it twice.
+        attemptKeys.current.delete(payload);
 
         placed.push({ orderCode: order.orderCode, sellerName: group.sellerName });
         // Removed only once the server confirms this seller's order. Clearing
@@ -288,15 +323,24 @@ export function CheckoutPage() {
         : error instanceof Error
           ? error.message
           : 'Could not place your order.';
+      setPlacedSoFar(placed);
       if (placed.length === 0) {
         setPlaceError(reason);
       } else {
-        // Some sellers' orders went through. Say which, so nobody orders twice.
+        // Some orders went through: they are listed above, as placed. Say who
+        // failed, and who was never tried, so nobody orders anything twice.
+        const failed = totals.groups[failedAt]?.sellerName ?? 'one seller';
+        const untried = totals.groups.slice(failedAt + 1).map((group) => group.sellerName);
+        const done = listOf(placed.map((order) => `${order.orderCode} (${order.sellerName})`));
         setPlaceError(
-          `${placed.length} of ${totals.groups.length} orders were placed (${placed
-            .map((order) => order.orderCode)
-            .join(', ')}). The order from ${failedSeller} could not be placed: ${reason} ` +
-            'Those items are still in your cart.',
+          `${done} ${placed.length === 1 ? 'is' : 'are'} placed. ` +
+            (isConnectionLost(error)
+              ? `We didn’t hear back about the order from ${failed}: ${reason} `
+              : `The order from ${failed} couldn’t be placed: ${reason} `) +
+            (untried.length > 0
+              ? `${listOf(untried)} ${untried.length === 1 ? 'wasn’t' : 'weren’t'} tried yet. `
+              : '') +
+            'Those items are still in your cart — Place order again won’t place the others twice.',
         );
       }
     } finally {
@@ -323,7 +367,17 @@ export function CheckoutPage() {
         try {
           const intent = await startOrderPayment(order.orderCode);
           outcome = await payWithCashfree(intent);
-        } catch {
+        } catch (error) {
+          // An earlier order of this visit may have been paid or cancelled
+          // from the buyer's orders meanwhile, as the page invited.
+          if (error instanceof ApiError && error.code === 'ALREADY_PAID') {
+            setPayments((current) => ({ ...current, [order.orderCode]: 'paid' }));
+            continue;
+          }
+          if (error instanceof ApiError && error.code === 'ORDER_CANCELLED') {
+            setPlacedOrders((current) => current.filter((placed) => placed.orderCode !== order.orderCode));
+            continue;
+          }
           // This happened before Cashfree took money — payments switched off,
           // a dropped connection opening it — so this order stands unpaid and
           // is collected on delivery. The next may still go through.
@@ -354,7 +408,7 @@ export function CheckoutPage() {
     placedOrders.length > 1 ? 'the order marked “Payment not confirmed yet”' : 'this order';
 
   const inputClass =
-    'w-full px-4 py-2.5 rounded-xl border border-outline-variant text-sm bg-surface-container-lowest font-medium focus:outline-none focus:ring-2 focus:ring-primary-container';
+    'w-full px-4 py-2.5 rounded-xl border border-outline-variant text-sm bg-surface-container-lowest font-medium focus:outline-none focus:ring-2 focus:ring-primary-container read-only:bg-surface-container-low read-only:text-on-surface-variant disabled:bg-surface-container-low disabled:text-on-surface-variant';
 
   // Confirmation replaces the whole page — the cart is gone by this point, so
   // showing the form again would be misleading.
@@ -548,6 +602,31 @@ export function CheckoutPage() {
     );
   }
 
+  if (cart.length === 0 && placedSoFar.length > 0) {
+    // The buyer took out what failed: the orders that went through still need paying.
+    return (
+      <div className="bg-surface min-h-screen px-4 sm:px-6 lg:px-8 py-14">
+        <h1 className="sr-only">Checkout</h1>
+        <div className="max-w-xl mx-auto space-y-4 text-center" data-testid="checkout-placed-only">
+          <h2 ref={placedOnlyRef} tabIndex={-1} className="text-sm font-bold text-on-surface focus:outline-none">
+            Placed: {placedSoFar.map((order) => order.orderCode).join(', ')}. Nothing else is left to
+            check out.
+          </h2>
+          <p className="text-xs text-on-surface-variant leading-relaxed">
+            They&rsquo;re waiting for payment, and are cancelled if not paid within{' '}
+            {UNPAID_ORDER_DAYS} days.
+          </p>
+          <Link
+            to="/account/orders"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-6 text-sm font-bold text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            Pay for your orders
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   if (cart.length === 0) {
     return (
       <div className="bg-surface min-h-screen px-4 sm:px-6 lg:px-8 py-14">
@@ -588,6 +667,15 @@ export function CheckoutPage() {
         <div className="lg:col-span-2 space-y-8">
           <section aria-labelledby="delivery-heading">
             <StepHeading id="delivery-heading" step={1} title="Delivery details" />
+            {isDeliveryLocked && (
+              <p id={lockNoteId} className="mt-2 text-xs text-on-surface-variant leading-relaxed">
+                Used for the orders already placed. To deliver somewhere else, cancel them from{' '}
+                <Link to="/account/orders" className="font-bold text-primary underline underline-offset-2">
+                  your orders
+                </Link>{' '}
+                and start again.
+              </p>
+            )}
 
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
@@ -598,6 +686,8 @@ export function CheckoutPage() {
                   id="fullName"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
+                  readOnly={isDeliveryFrozen}
+                  aria-describedby={isDeliveryLocked ? lockNoteId : undefined}
                   className={inputClass}
                 />
                 {errors.fullName && (
@@ -617,6 +707,8 @@ export function CheckoutPage() {
                   placeholder="98450 12345"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
+                  readOnly={isDeliveryFrozen}
+                  aria-describedby={isDeliveryLocked ? lockNoteId : undefined}
                   className={inputClass}
                 />
                 {errors.phone && (
@@ -636,6 +728,8 @@ export function CheckoutPage() {
                   placeholder="580021"
                   value={pincode}
                   onChange={(e) => setPincode(e.target.value)}
+                  readOnly={isDeliveryFrozen}
+                  aria-describedby={isDeliveryLocked ? lockNoteId : undefined}
                   className={inputClass}
                 />
                 {errors.pincode && (
@@ -653,6 +747,8 @@ export function CheckoutPage() {
                   id="slot"
                   value={slot}
                   onChange={(e) => setSlot(e.target.value)}
+                  disabled={isDeliveryFrozen}
+                  aria-describedby={isDeliveryLocked ? lockNoteId : undefined}
                   className={inputClass}
                 >
                   {DELIVERY_SLOTS.map((s) => (
@@ -672,6 +768,8 @@ export function CheckoutPage() {
                   rows={3}
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
+                  readOnly={isDeliveryFrozen}
+                  aria-describedby={isDeliveryLocked ? lockNoteId : undefined}
                   className={inputClass}
                 />
                 {errors.address && (
@@ -884,6 +982,31 @@ export function CheckoutPage() {
                   <li key={warning}>{warning}</li>
                 ))}
               </ul>
+            )}
+
+            {placedSoFar.length > 0 && (
+              <div
+                data-testid="placed-so-far"
+                className="mt-4 text-xs text-on-surface bg-surface-container-low border border-outline-variant rounded-xl p-3 space-y-2"
+              >
+                <h3 className="font-bold">Placed so far</h3>
+                <ul className="space-y-1">
+                  {placedSoFar.map((order) => (
+                    <li key={order.orderCode}>
+                      <span className="font-mono font-bold">{order.orderCode}</span> ·{' '}
+                      {order.sellerName}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-on-surface-variant leading-relaxed">
+                  These are placed and waiting for payment. You&rsquo;ll pay for them with the rest,
+                  or from{' '}
+                  <Link to="/account/orders" className="font-bold text-primary underline underline-offset-2">
+                    your orders
+                  </Link>{' '}
+                  (they&rsquo;re cancelled if not paid within {UNPAID_ORDER_DAYS} days).
+                </p>
+              </div>
             )}
 
             {(loadError || placeError) && (

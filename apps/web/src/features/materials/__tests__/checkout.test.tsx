@@ -294,11 +294,181 @@ describe('Checkout', () => {
       render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
       await fillAndSubmit(user);
 
-      const error = await screen.findByTestId('checkout-error');
-      expect(error).toHaveTextContent(/BNB-A/);
-      expect(error).toHaveTextContent(/Asian Depot/);
+      // The order that went through is listed as placed; the error says who failed.
+      expect(await screen.findByTestId('placed-so-far')).toHaveTextContent(/BNB-A/);
+      expect(screen.getByTestId('checkout-error')).toHaveTextContent(/Asian Depot/);
       const left = JSON.parse(localStorage.getItem('buybuild_cart_v1') ?? '[]') as { sku: { offerId: string } }[];
       expect(left.map((line) => line.sku.offerId)).toEqual(['offer-paint']);
+    });
+
+    describe('when one seller fails partway', () => {
+      const TILES = {
+        ...PAINT, id: 'uuid-tiles', offerId: 'offer-tiles', skuCode: 'mat-303', sellerId: 'seller-c',
+        sellerName: 'Dharwad Tiles', name: 'Kajaria Floor Tiles', brand: 'Kajaria',
+      };
+
+      function seedThreeSellers() {
+        seedTwoSellers();
+        const cart = JSON.parse(localStorage.getItem('buybuild_cart_v1') ?? '[]') as unknown[];
+        cart.push({
+          sku: { id: 'mat-303', offerId: 'offer-tiles', sellerId: 'seller-c', sellerName: 'Dharwad Tiles',
+                 name: 'Kajaria Floor Tiles', brand: 'Kajaria', pricePaise: 90000, unit: 'can', minOrderQty: 1 },
+          quantity: 1,
+        });
+        localStorage.setItem('buybuild_cart_v1', JSON.stringify(cart));
+      }
+
+      async function failOnSecond(user: ReturnType<typeof userEvent.setup>) {
+        const { fetchCatalogue, placeOrder } = await import('../../../shared/api/orders.api');
+        vi.mocked(fetchCatalogue).mockResolvedValue([STEEL, PAINT, TILES] as never);
+        vi.mocked(placeOrder)
+          .mockResolvedValueOnce({ orderCode: 'BNB-A' } as never)
+          .mockRejectedValueOnce(new Error('Asian Depot is out of stock'));
+        seedThreeSellers();
+        render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+        await fillAndSubmit(user);
+        return { placeOrder };
+      }
+
+      it('keeps what was placed on screen, links to paying it, and names who failed and who was not tried', async () => {
+        const user = userEvent.setup();
+        await failOnSecond(user);
+
+        const placed = await screen.findByTestId('placed-so-far');
+        expect(placed).toHaveTextContent(/BNB-A.*Hubballi Traders/s);
+        expect(placed.querySelector('a[href="/account/orders"]')).not.toBeNull();
+        const error = screen.getByTestId('checkout-error');
+        expect(error).toHaveTextContent(/The order from Asian Depot couldn.t be placed: Asian Depot is out of stock/);
+        expect(error).toHaveTextContent(/Dharwad Tiles wasn.t tried yet/);
+        expect(screen.queryByTestId('order-confirmation')).not.toBeInTheDocument();
+      });
+
+      it('locks the delivery details once an order is placed', async () => {
+        const user = userEvent.setup();
+        await failOnSecond(user);
+
+        await screen.findByTestId('placed-so-far');
+        expect(screen.getByLabelText(/Name on site/i)).toHaveAttribute('readonly');
+        expect(screen.getByLabelText(/Site address/i)).toHaveAttribute('readonly');
+        expect(screen.getByLabelText(/Delivery slot/i)).toBeDisabled();
+        expect(screen.getByText(/Used for the orders already placed/)).toBeInTheDocument();
+      });
+
+      it('a retry that succeeds confirms every order from the visit, not just the retried ones', async () => {
+        const user = userEvent.setup();
+        const { placeOrder } = await failOnSecond(user);
+        await screen.findByTestId('placed-so-far');
+        vi.mocked(placeOrder)
+          .mockResolvedValueOnce({ orderCode: 'BNB-B' } as never)
+          .mockResolvedValueOnce({ orderCode: 'BNB-C' } as never);
+
+        await user.click(screen.getByRole('button', { name: /^Place order$/i }));
+
+        expect(await screen.findByTestId('placed-orders')).toHaveTextContent(/BNB-A.*BNB-B.*BNB-C/s);
+      });
+
+      it('a retry that fails again still shows the orders placed before', async () => {
+        const user = userEvent.setup();
+        const { placeOrder } = await failOnSecond(user);
+        await screen.findByTestId('placed-so-far');
+        vi.mocked(placeOrder).mockRejectedValueOnce(new Error('Still out of stock'));
+
+        await user.click(screen.getByRole('button', { name: /^Place order$/i }));
+
+        await waitFor(() => expect(screen.getByTestId('checkout-error')).toHaveTextContent(/Still out of stock/));
+        expect(screen.getByTestId('placed-so-far')).toHaveTextContent(/BNB-A/);
+      });
+
+      it('the failed seller retried unchanged reuses its key, so it can never be placed twice', async () => {
+        const user = userEvent.setup();
+        const { placeOrder } = await failOnSecond(user);
+        await screen.findByTestId('placed-so-far');
+        vi.mocked(placeOrder).mockRejectedValueOnce(new Error('Still out of stock'));
+
+        await user.click(screen.getByRole('button', { name: /^Place order$/i }));
+        await waitFor(() => expect(vi.mocked(placeOrder)).toHaveBeenCalledTimes(3));
+
+        expect(vi.mocked(placeOrder).mock.calls[2]?.[1]).toBe(vi.mocked(placeOrder).mock.calls[1]?.[1]);
+      });
+
+      it('ordering a placed seller’s items again in the same visit is a new order, not the old one', async () => {
+        const user = userEvent.setup();
+        const { placeOrder } = await failOnSecond(user);
+        await screen.findByTestId('placed-so-far');
+        const { addToCart } = await import('../../../shared/stores/cart.store');
+        act(() => {
+          addToCart({ ...STEEL, id: 'mat-101' } as never, 5);
+        });
+        vi.mocked(placeOrder).mockResolvedValue({ orderCode: 'BNB-NEXT' } as never);
+
+        await user.click(await screen.findByRole('button', { name: /^Place order$/i }));
+        await waitFor(() => expect(vi.mocked(placeOrder).mock.calls.length).toBeGreaterThanOrEqual(3));
+
+        const cementCalls = vi.mocked(placeOrder).mock.calls.filter(
+          ([request]) => request.items[0]?.offerId === 'offer-cement',
+        );
+        expect(cementCalls).toHaveLength(2);
+        expect(cementCalls[1]?.[1]).not.toBe(cementCalls[0]?.[1]);
+      });
+
+      it('the announced error names the orders that went through', async () => {
+        const user = userEvent.setup();
+        await failOnSecond(user);
+
+        expect(await screen.findByTestId('checkout-error')).toHaveTextContent(/BNB-A \(Hubballi Traders\) is placed\./);
+        expect(screen.getByRole('heading', { name: 'Placed so far' })).toBeInTheDocument();
+      });
+
+      it('locked fields point at the note that says why', async () => {
+        const user = userEvent.setup();
+        await failOnSecond(user);
+        await screen.findByTestId('placed-so-far');
+
+        const note = screen.getByText(/Used for the orders already placed/);
+        expect(note.id).not.toBe('');
+        for (const label of [/Name on site/i, /Mobile number/i, /Pincode/i, /Delivery slot/i, /Site address/i]) {
+          expect(screen.getByLabelText(label).getAttribute('aria-describedby') ?? '').toContain(note.id);
+        }
+      });
+
+      it('the delivery details can’t be changed while orders are being placed', async () => {
+        const user = userEvent.setup();
+        const { fetchCatalogue, placeOrder } = await import('../../../shared/api/orders.api');
+        vi.mocked(fetchCatalogue).mockResolvedValue([STEEL, PAINT] as never);
+        vi.mocked(placeOrder).mockReturnValue(new Promise(() => {}));
+        seedTwoSellers();
+        render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+
+        await fillAndSubmit(user);
+
+        await waitFor(() => expect(screen.getByLabelText(/Site address/i)).toHaveAttribute('readonly'));
+        expect(screen.getByLabelText(/Delivery slot/i)).toBeDisabled();
+      });
+
+      it('an emptied cart takes focus, so the change is read out', async () => {
+        const user = userEvent.setup();
+        await failOnSecond(user);
+        await screen.findByTestId('placed-so-far');
+
+        await user.click(screen.getByRole('button', { name: 'Remove Asian Paints Primer' }));
+        await user.click(screen.getByRole('button', { name: 'Remove Kajaria Floor Tiles' }));
+
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: /Placed: BNB-A/ })));
+      });
+
+      it('an emptied cart still shows what was placed, and where to pay for it', async () => {
+        const user = userEvent.setup();
+        await failOnSecond(user);
+        await screen.findByTestId('placed-so-far');
+
+        await user.click(screen.getByRole('button', { name: 'Remove Asian Paints Primer' }));
+        await user.click(screen.getByRole('button', { name: 'Remove Kajaria Floor Tiles' }));
+
+        const empty = await screen.findByTestId('checkout-placed-only');
+        expect(empty).toHaveTextContent(/Placed: BNB-A\. Nothing else is left to check out\./);
+        expect(screen.getByRole('link', { name: 'Pay for your orders' })).toHaveAttribute('href', '/account/orders');
+        expect(screen.queryByText('Your cart is empty')).not.toBeInTheDocument();
+      });
     });
 
     it('says each seller delivers separately, without guessing either fee', async () => {

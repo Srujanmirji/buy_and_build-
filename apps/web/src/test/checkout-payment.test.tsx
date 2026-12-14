@@ -316,4 +316,56 @@ describe('checkout after Cashfree takes the money', () => {
     expect(first?.[1]).toMatch(/^[0-9a-f-]{36}$/);
     expect(retry?.[1]).toBe(first?.[1]);
   });
+
+  describe('earlier orders paid or cancelled from your orders before the retry', () => {
+    const PAINT: Sku = {
+      ...CEMENT,
+      id: '33333333-3333-4333-8333-333333333333',
+      offerId: 'offer-paint',
+      name: 'Primer',
+      minOrderQty: 1,
+      sellerId: 'seller-b',
+      sellerName: 'Asian Depot',
+    } as Sku;
+    const STEEL: Sku = { ...CEMENT, sellerId: 'seller-a', sellerName: 'Hubballi Traders' } as Sku;
+
+    async function placeAThenRetryB(earlier: ApiError) {
+      clearCart();
+      addToCart(STEEL as never, 5);
+      addToCart(PAINT as never, 1);
+      vi.mocked(fetchCatalogue).mockResolvedValue([STEEL, PAINT]);
+      vi.mocked(placeOrder)
+        .mockResolvedValueOnce({ ...ORDER, orderCode: 'BNB-A' })
+        .mockRejectedValueOnce(new Error('Asian Depot is out of stock'))
+        .mockResolvedValueOnce({ ...ORDER, orderCode: 'BNB-B' });
+      vi.mocked(startOrderPayment).mockImplementation(async (code: string) => {
+        if (code === 'BNB-A') throw earlier;
+        return {} as never;
+      });
+      vi.mocked(payWithCashfree).mockResolvedValue('closed');
+      vi.mocked(confirmOrderPayment).mockRejectedValue(new ApiError(402, 'No payment'));
+
+      await placeTheOrder();
+      await screen.findByTestId('placed-so-far');
+      fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+      return screen.findByTestId('placed-orders');
+    }
+
+    it('one already paid shows as paid, not “no payment has been taken”', async () => {
+      const list = await placeAThenRetryB(new ApiError(409, 'This order has already been paid for', 'ALREADY_PAID'));
+
+      await vi.waitFor(() => expect(list).toHaveTextContent(/BNB-A.*Paid/s));
+      expect(screen.queryByTestId('order-unpaid')).toBeNull();
+    });
+
+    it('one cancelled is no longer listed as placed', async () => {
+      await placeAThenRetryB(new ApiError(409, 'This order was cancelled', 'ORDER_CANCELLED'));
+
+      // Only B is left, so it is confirmed as the one order, by its reference.
+      await vi.waitFor(() =>
+        expect(screen.getByTestId('order-confirmation')).not.toHaveTextContent(/BNB-A/),
+      );
+      expect(screen.getByTestId('order-confirmation')).toHaveTextContent(/BNB-B/);
+    });
+  });
 });
