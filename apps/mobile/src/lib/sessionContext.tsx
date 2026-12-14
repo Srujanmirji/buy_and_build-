@@ -36,6 +36,12 @@ interface SessionValue {
    */
   setUser: (user: SessionUser) => void;
   signOut: () => Promise<void>;
+  /**
+   * Counts explicit sign-outs (account deletion signs out too), so what is
+   * kept in memory elsewhere, like the cart, can forget the person. A 401
+   * alone doesn't count: signing back in as the same person keeps it.
+   */
+  signOutCount: number;
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -43,6 +49,7 @@ const SessionContext = createContext<SessionValue | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [isRestoring, setIsRestoring] = useState(true);
+  const [signOutCount, setSignOutCount] = useState(0);
   const queryClient = useQueryClient();
 
   /**
@@ -131,11 +138,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       clear: clearSessionToken,
     });
     endSession();
+    setSignOutCount((count) => count + 1);
   }, [endSession]);
 
   const value = useMemo(
-    () => ({ user, isRestoring, signIn, setUser, signOut }),
-    [user, isRestoring, signIn, signOut],
+    () => ({ user, isRestoring, signIn, setUser, signOut, signOutCount }),
+    [user, isRestoring, signIn, signOut, signOutCount],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

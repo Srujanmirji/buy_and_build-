@@ -187,6 +187,27 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-14 — Checkout holds after a dropped connection (screens 16, 15).** The app's half
+of the website's fix (#262). Each seller's order keeps one idempotency key for the whole
+checkout, in memory, until it is placed. After an unanswered request (a dropped connection, a
+5xx, an unreadable reply) checkout holds: delivery details and the slot lock, and so do that
+seller's quantity and Remove controls on checkout and the cart screen, and Add for that seller on
+the product page, each with a note saying why. **Start over** asks first in a standard alert ("Start a new order?", Cancel / destructive
+Start over). Sign-out and account deletion now empty the cart and the last request, which held
+the previous buyer's name, phone and address. Checked 2026-12-14:
+
+| Guidance | Kind | How it's applied |
+|---|---|---|
+| [App Review 2.1](https://developer.apple.com/app-store/review/guidelines/) app completeness | Must | The hold never dead-ends: Place order stays pressable to check, and Start over always works. |
+| [HIG: Alerts](https://developer.apple.com/design/human-interface-guidelines/alerts) | Should | A specific title, one short message naming the risk, Cancel titled "Cancel" with the cancel role, no default button, destructive style on Start over because the unintended effect is a second order. The HIG prefers an action sheet for a choice the person started; with two choices and a real risk the alert is kept, deliberately. |
+| [HIG: Feedback](https://developer.apple.com/design/human-interface-guidelines/feedback) | Should | Locked controls are explained where they are: the hold note on checkout and its own note on the cart screen. |
+| [HIG: VoiceOver](https://developer.apple.com/design/human-interface-guidelines/voiceover) | Should | The hold message is announced when it appears; locked controls report disabled. |
+| [Android: Dialogs](https://developer.android.com/develop/ui/compose/components/dialog) | Should | Cancel is the dismiss action and the alert is cancelable, so back or an outside tap never starts over. Android has no red destructive style, so the message carries the warning. |
+| [Android: Semantics / live regions](https://developer.android.com/develop/ui/compose/accessibility/semantics) | Should | The hold note is a polite live region for TalkBack. |
+| [Android: Accessibility](https://developer.android.com/guide/topics/ui/accessibility/apps) | Should | Touch targets stay at `minTouch` (48 dp on Android) while disabled; disabled is shown by dimming plus the note, not colour alone. |
+
+Unverified: Material 3's dialog guidelines page didn't load.
+
 **2026-12-14 — Partial refunds on orders (screen 19).** A partial refund leaves an
 order paid, so the orders list's status line now says it ("Delivered · ₹1,200
 refunded"), the order screen's header reads "Paid · ₹1,200 refunded", and its

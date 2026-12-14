@@ -18,7 +18,7 @@ import { colors, fonts, minTouch, radius } from '@/lib/theme';
  * one that gets charged. Delivery is not here at all: it needs a pincode.
  */
 export default function Cart() {
-  const { lines, setLineQuantity, remove } = useCart();
+  const { lines, setLineQuantity, remove, heldSellers, attempts } = useCart();
   const { data, error, isPending } = useCatalogue();
 
   const totals = priceCart(lines, data ?? []);
@@ -57,13 +57,44 @@ export default function Cart() {
           <Text style={styles.groupTitle} accessibilityRole="header">
             Sold by {group.sellerName}
           </Text>
+          {/* Changing these before we hear back could turn a retry into a second order. */}
+          {heldSellers.includes(group.sellerKey) && (
+            <Text style={styles.muted}>
+              We didn’t hear back about this order at checkout, so these are locked. Go to checkout
+              and press Place order to check it.
+            </Text>
+          )}
           {group.lines.map((line) => (
-            <CartLineCard key={line.sku.offerId} line={line} setLineQuantity={setLineQuantity} remove={remove} />
+            <CartLineCard
+              key={line.sku.offerId}
+              line={line}
+              setLineQuantity={setLineQuantity}
+              remove={remove}
+              isLocked={heldSellers.includes(group.sellerKey)}
+            />
           ))}
         </View>
       ))}
 
-      {totals.lines.length > 0 && (
+      {/* Held but no longer priced (an item became unavailable): still to check at checkout. */}
+      {Object.entries(attempts())
+        .filter(
+          ([sellerKey]) =>
+            heldSellers.includes(sellerKey) && !totals.groups.some((group) => group.sellerKey === sellerKey),
+        )
+        .map(([sellerKey, held]) => (
+          <View key={sellerKey} style={styles.group}>
+            <Text style={styles.groupTitle} accessibilityRole="header">
+              Sold by {held.sellerName}
+            </Text>
+            <Text style={styles.muted}>
+              {held.label}: we didn’t hear back about this order at checkout. Go to checkout and press
+              Place order to check it.
+            </Text>
+          </View>
+        ))}
+
+      {(totals.lines.length > 0 || heldSellers.length > 0) && (
         <View style={styles.summary}>
           <Line label="Subtotal" value={formatINR(totals.subtotalPaise)} />
           <Line label="GST" value={formatINR(totals.gstPaise)} />
@@ -90,10 +121,12 @@ function CartLineCard({
   line: { sku, quantity, subtotalPaise },
   setLineQuantity,
   remove,
+  isLocked,
 }: {
   line: PricedLine;
   setLineQuantity: (offerId: string, quantity: number, minOrderQty: number) => void;
   remove: (offerId: string) => void;
+  isLocked: boolean;
 }) {
   return (
 <View style={styles.row}>
@@ -110,9 +143,11 @@ function CartLineCard({
 
       <View style={styles.quantityRow}>
         <Pressable
-          style={styles.step}
+          style={[styles.step, isLocked && styles.locked]}
           onPress={() => setLineQuantity(sku.offerId, quantity - 1, sku.minOrderQty ?? 1)}
+          disabled={isLocked}
           accessibilityRole="button"
+          accessibilityState={{ disabled: isLocked }}
           accessibilityLabel={`Reduce ${sku.name}`}
         >
           <Text style={styles.stepText}>−</Text>
@@ -123,18 +158,22 @@ function CartLineCard({
         </Text>
 
         <Pressable
-          style={styles.step}
+          style={[styles.step, isLocked && styles.locked]}
           onPress={() => setLineQuantity(sku.offerId, quantity + 1, sku.minOrderQty ?? 1)}
+          disabled={isLocked}
           accessibilityRole="button"
+          accessibilityState={{ disabled: isLocked }}
           accessibilityLabel={`Add another ${sku.name}`}
         >
           <Text style={styles.stepText}>+</Text>
         </Pressable>
 
         <Pressable
-          style={styles.removeButton}
+          style={[styles.removeButton, isLocked && styles.locked]}
           onPress={() => remove(sku.offerId)}
+          disabled={isLocked}
           accessibilityRole="button"
+          accessibilityState={{ disabled: isLocked }}
           accessibilityLabel={`Remove ${sku.name}`}
         >
           <Text style={styles.remove}>Remove</Text>
@@ -198,6 +237,8 @@ const styles = StyleSheet.create({
   },
   stepText: { fontSize: 18, fontFamily: fonts.bold, color: colors.ink },
   quantity: { fontSize: 14, fontFamily: fonts.bold, color: colors.ink, minWidth: 80, textAlign: 'center' },
+  // Dimmed, beside the note saying why: not colour alone.
+  locked: { opacity: 0.4 },
   removeButton: { marginLeft: 'auto', minHeight: minTouch, justifyContent: 'center' },
   remove: { fontSize: 12, fontFamily: fonts.bold, color: colors.error },
   summary: {

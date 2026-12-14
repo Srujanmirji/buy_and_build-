@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import type { Sku } from '@buybuild/contracts/types';
-import { sellerLabel } from '@/features/cart/cart';
+import { PLATFORM_SELLER_KEY, sellerLabel } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cartStore';
 import { groupByProduct } from '@/features/catalogue/grouping';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
@@ -119,8 +119,12 @@ export default function MaterialDetail() {
 
 /** One seller's terms — their price, stock, minimum — and the button that picks them. */
 function SellerOffer({ offer, isCheapest }: { offer: Sku; isCheapest: boolean }) {
-  const { add } = useCart();
+  const { add, heldSellers } = useCart();
   const seller = sellerLabel(offer.sellerName);
+  // A seller held after an unanswered checkout: adding now would change what
+  // the retry must send unchanged, and the cart couldn't undo it.
+  const isHeld = heldSellers.includes(offer.sellerId ?? PLATFORM_SELLER_KEY);
+  const canAdd = offer.inStock && !isHeld;
   const price = offer.pricePaise ?? 0;
   // The same fallback the cart uses: no minimum set means one.
   const minQty = Math.max(1, offer.minOrderQty ?? 1);
@@ -150,23 +154,32 @@ function SellerOffer({ offer, isCheapest }: { offer: Sku; isCheapest: boolean })
         refuses anything below it.
       */}
       <Pressable
-        style={[styles.button, !offer.inStock && styles.buttonDisabled]}
+        style={[styles.button, !canAdd && styles.buttonDisabled]}
         onPress={() => {
           add(offer);
           router.push('/cart');
         }}
-        disabled={!offer.inStock}
+        disabled={!canAdd}
         accessibilityRole="button"
+        accessibilityState={{ disabled: !canAdd }}
         accessibilityLabel={
-          offer.inStock
-            ? `Add ${minQty} ${offer.unit} from ${seller} at ${formatINR(price)} each`
-            : `${seller} is out of stock`
+          isHeld
+            ? `Adding from ${seller} is locked until checkout hears back about your order`
+            : offer.inStock
+              ? `Add ${minQty} ${offer.unit} from ${seller} at ${formatINR(price)} each`
+              : `${seller} is out of stock`
         }
       >
         <Text style={styles.buttonText}>
-          {offer.inStock ? `Add ${minQty} ${offer.unit} to cart` : 'Out of stock'}
+          {isHeld ? 'Locked for now' : offer.inStock ? `Add ${minQty} ${offer.unit} to cart` : 'Out of stock'}
         </Text>
       </Pressable>
+      {isHeld ? (
+        <Text style={styles.unit}>
+          We didn’t hear back about your order from {seller}. Go to checkout and press Place order
+          to check it.
+        </Text>
+      ) : null}
     </View>
   );
 }
