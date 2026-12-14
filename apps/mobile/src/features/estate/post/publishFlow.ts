@@ -1,0 +1,87 @@
+import type { Listing } from '@buybuild/contracts/types';
+import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import { saveDraft, type DraftApi } from './draftFlow.ts';
+
+/**
+ * Posting the draft (mobile posting M5), as the website does: the review's
+ * answers are saved, the draft is published, and only then does a picked
+ * video go up. Pure apart from the injected API, so it is tested without a phone.
+ */
+
+/** A video picked on the phone, waiting to go up once the listing is live. */
+export interface PickedVideo {
+  uri: string;
+  type: string;
+  size: number;
+}
+
+export interface PublishApi extends DraftApi {
+  publish: (id: string) => Promise<Listing>;
+  /** The account's listings: says whether a post whose reply was lost went through. */
+  listMine: () => Promise<Listing[]>;
+  uploadVideo: (listingId: string, video: PickedVideo) => Promise<unknown>;
+}
+
+export type PublishResult =
+  | { kind: 'posted'; listing: Listing; saved: OwnerListingDraft; failedVideo: PickedVideo | null }
+  /** Nothing went live: the draft is kept as it was saved, to post again. */
+  | { kind: 'failed'; message: string; saved: OwnerListingDraft };
+
+const messageOf = (cause: unknown, fallback: string) => (cause instanceof Error && cause.message ? cause.message : fallback);
+
+/**
+ * Saves the review, posts the draft, then sends the video. A refused save or
+ * post keeps the draft; a video that does not go up is handed back to retry
+ * on the after-post screen, since the listing is live by then and must not be
+ * posted a second time.
+ */
+export async function publishDraft(
+  draft: OwnerListingDraft,
+  video: PickedVideo | null,
+  api: PublishApi,
+  onStarted?: (started: OwnerListingDraft) => void,
+): Promise<PublishResult> {
+  let saved = draft;
+  let listing: Listing;
+  try {
+    saved = await saveDraft(draft, api, (started) => {
+      saved = started;
+      onStarted?.(started);
+    }, 'review');
+  } catch (cause) {
+    return { kind: 'failed', message: messageOf(cause, 'Could not post your listing. Try again.'), saved };
+  }
+  try {
+    listing = await api.publish(saved.serverId);
+  } catch (cause) {
+    const live = await postedAnyway(saved.serverId, api);
+    if (!live) return { kind: 'failed', message: messageOf(cause, 'Could not post your listing. Try again.'), saved };
+    listing = live;
+  }
+  const failedVideo = video ? await sendVideo(listing.id, video, api) : null;
+  return { kind: 'posted', listing, saved, failedVideo };
+}
+
+/** The listing when a post that seemed to fail went through (its reply was lost), else null. */
+async function postedAnyway(id: string, api: Pick<PublishApi, 'listMine'>): Promise<Listing | null> {
+  try {
+    const listing = (await api.listMine()).find((each) => each.id === id);
+    return listing && listing.status !== 'draft' ? listing : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Sends only the video; returns it again when it still did not go up. */
+export async function sendVideo(
+  listingId: string,
+  video: PickedVideo,
+  api: Pick<PublishApi, 'uploadVideo'>,
+): Promise<PickedVideo | null> {
+  try {
+    await api.uploadVideo(listingId, video);
+    return null;
+  } catch {
+    return video;
+  }
+}

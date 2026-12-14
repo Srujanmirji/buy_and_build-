@@ -4,18 +4,21 @@ import {
   zGetSimilarListingsResponse,
   zListing,
   zListingPhoto,
+  zListingVideo,
   zListListingPhotosResponse,
   zListingSearchResult,
   zListPlacesResponse,
   zOwnedListing,
   zPincodePlace,
   zPublicListing,
+  zVideoUpload,
 } from '@buybuild/contracts/schemas';
 import type {
   Listing,
   ListingPhoto,
   ListingPhotoTag,
   ListingSearchResult,
+  ListingVideo,
   OwnListingPhoto,
   OwnedListing,
   PincodePlace,
@@ -26,27 +29,10 @@ import type {
   UpdateListingPhotoRequest,
   PublicListing,
   StartListingDraftRequest,
-  SubmitListingRequest,
   UpdateListingRequest,
 } from '@buybuild/contracts/types';
 import { apiRequest, apiUpload, parsedWith } from '@/lib/api';
 import { searchQuery, type SearchFilters } from './searchFilters';
-
-/**
- * Posts a property listing.
- *
- * It goes live the moment the server accepts it — sellers do not wait on a
- * queue — and an admin queue lists everything live-but-unreviewed so a bad
- * listing can be taken down. That is the website's behaviour too; the app is
- * not a softer door into the same table.
- */
-export function submitListing(request: SubmitListingRequest): Promise<Listing> {
-  return apiRequest('/v1/listings', parsedWith(zListing), {
-    method: 'POST',
-    body: request,
-    fallbackError: 'Could not post your listing.',
-  });
-}
 
 /** Starts a server draft from the first step's answers; nobody but the poster sees it. */
 export function startListingDraft(request: StartListingDraftRequest): Promise<Listing> {
@@ -208,6 +194,40 @@ export async function uploadListingPhoto(
     'A photo did not upload.',
     parsedWith(zListingPhoto),
   );
+}
+
+/**
+ * The listing's one video, sent as the website sends it: started, then in
+ * pieces the server sizes (each under any proxy's body limit), then finished.
+ * Finishing replaces any video it had.
+ */
+export async function uploadListingVideo(
+  listingId: string,
+  video: { uri: string; type: string },
+): Promise<ListingVideo> {
+  const base = `/v1/listings/${encodeURIComponent(listingId)}/video/uploads`;
+  // A local file: or content: URI read into a Blob; its size is the one the server checks against.
+  const blob = await (await fetch(video.uri)).blob();
+  const { uploadId, pieceBytes } = await apiRequest(base, parsedWith(zVideoUpload), {
+    method: 'POST',
+    body: { contentType: video.type, sizeBytes: blob.size },
+    fallbackError: 'Could not start the upload.',
+  });
+  const pieces = Math.ceil(blob.size / pieceBytes);
+  for (let index = 0; index < pieces; index += 1) {
+    await apiUpload(
+      `${base}/${encodeURIComponent(uploadId)}/pieces/${index}`,
+      blob.slice(index * pieceBytes, (index + 1) * pieceBytes),
+      'application/octet-stream',
+      'The upload stopped. Try again.',
+      () => undefined,
+      'PUT',
+    );
+  }
+  return apiRequest(`${base}/${encodeURIComponent(uploadId)}/complete`, parsedWith(zListingVideo), {
+    method: 'POST',
+    fallbackError: 'Could not finish the upload.',
+  });
 }
 
 /** Photos (cover first) and floor plans on one of the account's own listings; ones an admin removed are left out. */

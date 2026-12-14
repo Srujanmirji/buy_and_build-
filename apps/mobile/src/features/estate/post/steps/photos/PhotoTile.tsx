@@ -23,7 +23,7 @@ interface PhotoTileProps {
 }
 
 /** A picked photo shows from the phone; a server copy needs the session, as a draft is private. */
-function sourceOf(photo: QueuedPhoto, token: string | null) {
+export function sourceOf(photo: QueuedPhoto, token: string | null) {
   if (photo.uri) return { uri: photo.uri };
   const uri = imageUri(photo.url, API_BASE_URL) ?? '';
   // The session goes only to the API itself, never to another host a URL might name.

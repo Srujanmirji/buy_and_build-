@@ -24,7 +24,9 @@
     "./listing-form/furnishing-items": "./src/listing-form/furnishing-items.ts",
     "./listing-form/listing-strength": "./src/listing-form/listing-strength.ts",
     "./listing-form/photo-tags": "./src/listing-form/photo-tags.ts",
-    "./listing-form/post-photos": "./src/listing-form/post-photos.ts"
+    "./listing-form/post-photos": "./src/listing-form/post-photos.ts",
+    "./listing-form/post-preview": "./src/listing-form/post-preview.ts",
+    "./listing-form/post-video": "./src/listing-form/post-video.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -9,6 +9,7 @@ import {
   asksReraApproval,
   asksShowing,
 } from '@buybuild/utils/listing-form/post-review';
+import { phoneText } from '@buybuild/utils/listing-form/post-inputs';
 import type { StepProps } from './BasicsStep';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 
@@ -106,7 +107,7 @@ export function ReviewStep({ draft, errors, update, earlier, onEdit, isSending }
             autoComplete="off"
             prefix="+91"
             value={draft.secondaryPhone}
-            onChange={(text) => update({ secondaryPhone: text.replace(/[^\d\s]/g, '').slice(0, 12) })}
+            onChange={(text) => update({ secondaryPhone: phoneText(text) })}
             hint="Buyers get it only when they unlock your contact, with your main number. It is never shown on the listing."
             error={errors.secondaryPhone}
             optional
