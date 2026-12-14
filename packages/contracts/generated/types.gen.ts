@@ -3222,7 +3222,7 @@ export type AdminOverview = {
     userCount: number;
     publishedListings: number;
     /**
-     * Live but not yet checked — the queue an admin works through.
+     * Every listing awaiting review, live or hidden until approved.
      */
     awaitingReview: number;
     providerCount: number;
@@ -6176,7 +6176,7 @@ export type GetModerationQueueError = GetModerationQueueErrors[keyof GetModerati
 
 export type GetModerationQueueResponses = {
     /**
-     * Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.
+     * At most 100. First the listings hidden until approved (pending_review: agents' and builders'), then live ones nobody has checked yet, each oldest first.
      */
     200: Array<ModerationQueueItem>;
 };

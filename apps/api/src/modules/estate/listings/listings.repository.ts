@@ -4,6 +4,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
 import {
+  AWAITING_REVIEW,
   LISTING_PHOTO_TAGS,
   listingDocuments,
   listingMedia,
@@ -1837,7 +1838,9 @@ export class EstateRepository {
       })
       .from(listings)
       .where(AWAITING_REVIEW)
-      .orderBy(asc(listings.createdAt))
+      // Hidden ones first: nobody sees them until an admin acts, so they must
+      // never wait behind a page of listings that are already live.
+      .orderBy(desc(sql`${listings.status} = 'pending_review'`), asc(listings.createdAt))
       .limit(limit);
   }
 
@@ -1956,12 +1959,6 @@ export class EstateRepository {
     });
   }
 }
-
-/** Live and not yet checked, or an agent's listing waiting to be let through. */
-const AWAITING_REVIEW = or(
-  and(eq(listings.status, 'published'), isNull(listings.reviewedAt)),
-  eq(listings.status, 'pending_review'),
-);
 
 /** Every state an admin can take a listing down from. */
 const TAKE_DOWN_FROM: ListingStatus[] = ['published', 'paused', 'unavailable', 'under_review', 'expired'];

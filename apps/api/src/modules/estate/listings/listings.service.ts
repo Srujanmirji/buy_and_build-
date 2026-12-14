@@ -1035,8 +1035,8 @@ export class EstateService {
   }
 
   /**
-   * Live listings nobody has checked yet, with what the moderator is about to
-   * approve: the text, the photos and the video. Nothing here is hidden from users.
+   * Listings awaiting review, hidden ones first, with what the moderator is about
+   * to approve: the text, the photos and the video.
    */
   async moderationQueue(): Promise<ModerationQueueItem[]> {
     const rows = await this.repository.listAwaitingReview();
