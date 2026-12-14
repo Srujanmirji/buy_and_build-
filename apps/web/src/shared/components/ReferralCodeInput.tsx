@@ -6,8 +6,6 @@ import { MarketplaceIcon } from './MarketplaceIcon';
 interface ReferralCodeInputProps {
   value: string;
   onChange: (code: string) => void;
-  /** The poster's own code, when they are an agent — used to block self-referral. */
-  ownAgentCode?: string;
 }
 
 type CheckState =
@@ -21,6 +19,7 @@ const REFUSAL: Record<string, string> = {
   unknown_code: 'We do not recognise that referral code.',
   removed: 'We do not recognise that referral code.',
   not_approved: 'That agent is not yet approved to refer.',
+  own_code: 'You cannot use your own referral code.',
 };
 
 /**
@@ -33,25 +32,20 @@ const REFUSAL: Record<string, string> = {
  * Validating on entry saves the poster from a silent typo that would quietly
  * cost their referrer ₹400.
  */
-export function ReferralCodeInput({ value, onChange, ownAgentCode }: ReferralCodeInputProps) {
+export function ReferralCodeInput({ value, onChange }: ReferralCodeInputProps) {
   const [check, setCheck] = useState<CheckState>({ kind: 'idle' });
 
   /**
    * Asks the server. This used to check a localStorage list of agents, so a
    * real agent's code was rejected as invalid the moment a seller typed it.
    *
-   * Self-referral is still checked here first — the answer is known without a
-   * round trip, and the database refuses it again when the award is attempted.
+   * The server also says when the code is the poster's own, since it knows who
+   * is asking; the database refuses that again when the award is attempted.
    */
   const validate = async (raw: string) => {
     const code = normaliseCode(raw);
     if (!code) {
       setCheck({ kind: 'idle' });
-      return;
-    }
-
-    if (ownAgentCode && normaliseCode(ownAgentCode) === code) {
-      setCheck({ kind: 'invalid', message: 'You cannot use your own referral code.' });
       return;
     }
 

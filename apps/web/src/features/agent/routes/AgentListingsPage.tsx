@@ -75,7 +75,7 @@ export function AgentListingsPage() {
           >
             <span>
               {isWaiting
-                ? `${publishedCode} is waiting for approval. Buyers will see it once our team approves it, and any referral code you entered is paid then.`
+                ? `${publishedCode} is waiting for approval. Buyers will see it once our team approves it, and any referral code you entered is paid then. If you are listing for an owner, add their authorisation letter now with Edit details on the listing below, so our team has it.`
                 : `${publishedCode} is live. Buyers can see it now — our team reviews listings afterwards, and any referral code you entered is paid once it passes.`}
             </span>
             <button
@@ -92,8 +92,8 @@ export function AgentListingsPage() {
           <div>
             <h2 className="font-heading font-black text-lg text-slate-900">Your listings</h2>
             <p className="text-xs text-slate-500 font-semibold mt-0.5">
-              {listings === null ? 'Loading…' : `${listings.length} total`} · listings publish
-              immediately
+              {listings === null ? 'Loading…' : `${listings.length} total`} · our team approves
+              each new listing before buyers see it
             </p>
           </div>
           <Link to="/agent/listings/new">
@@ -130,7 +130,7 @@ export function AgentListingsPage() {
           <div className="py-14 text-center">
             <p className="text-sm font-bold text-slate-700">You have not posted anything yet.</p>
             <p className="text-xs text-slate-500 mt-1">
-              A property you post goes live straight away.
+              A property you post goes live once our team approves it.
             </p>
           </div>
         )}

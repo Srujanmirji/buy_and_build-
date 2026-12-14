@@ -9,9 +9,7 @@ import { submitListing } from '../../../shared/api/listings.api';
 import { needsRera, toSubmitRequest } from '../listing-submission';
 import type { AgentPropertyListing, PropertyTypeOption } from '../types';
 import { PrivacyBadge } from '../components/common/PrivacyBadge';
-import { DocumentUploadCard } from '../components/common/DocumentUploadCard';
 import { ReferralCodeInput } from '../../../shared/components/ReferralCodeInput';
-import { DEMO_AGENT_CODE } from '../referral.fixtures';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { LocationPin } from '../../../shared/components/LocationPin';
 import { FurnishingItemsPicker } from '../../../shared/components/FurnishingItemsPicker';
@@ -886,31 +884,19 @@ export function AgentPropertyFormPage() {
               <h3 className="font-heading font-black text-lg text-slate-900">
                 8. Property Authorization
               </h3>
-              <PrivacyBadge type="private" label="Private Legal Docs" />
             </div>
 
-            <DocumentUploadCard
-              label="Listing Authorization Letter / Agreement (PDF/JPG)"
-              description="Upload owner authorization letter confirming your representation"
-              documentMeta={listing.authorization.agentAuthDoc}
-              onUploadSuccess={(meta) =>
-                handleAutoSave({
-                  ...listing,
-                  authorization: { ...listing.authorization, agentAuthDoc: meta },
-                })
-              }
-              onRemove={() =>
-                handleAutoSave({
-                  ...listing,
-                  authorization: { ...listing.authorization, agentAuthDoc: undefined },
-                })
-              }
-            />
+            {/* The letter needs the listing to exist, so it is uploaded from
+                Your listings once this is published; nothing here sends it. */}
+            <p className="text-sm text-slate-700">
+              Add the owner&rsquo;s authorisation letter after you publish: open this listing in
+              Your listings and choose <strong>Edit details</strong>. Our team sees it before
+              approving the listing.
+            </p>
 
             <div className="pt-4 border-t border-slate-100">
               <ReferralCodeInput
                 value={listing.referralCode ?? ''}
-                ownAgentCode={DEMO_AGENT_CODE}
                 onChange={(code) => handleAutoSave({ ...listing, referralCode: code })}
               />
             </div>

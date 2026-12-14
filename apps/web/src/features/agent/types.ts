@@ -18,24 +18,6 @@ export type ApplicationStatus =
   | 'temporarily_suspended'
   | 'reverification_required';
 
-export type DocumentState =
-  | 'empty'
-  | 'drag_over'
-  | 'uploading'
-  | 'uploaded'
-  | 'upload_failed'
-  | 'invalid_format'
-  | 'file_too_large';
-
-export interface DocumentUploadMeta {
-  fileId?: string;
-  fileName?: string;
-  fileSize?: string;
-  uploadedAt?: string;
-  status: DocumentState;
-  errorMessage?: string;
-}
-
 export interface AgentContactPreferencesData {
   allowPhoneReveal: boolean;
   allowEmailEnquiries: boolean;
@@ -170,8 +152,6 @@ export interface AgentPropertyListing {
 
   authorization: {
     relationship: 'owner' | 'authorized_agent' | 'exclusive_agent' | 'developer_rep';
-    ownershipProofDoc?: DocumentUploadMeta; // Strictly private!
-    agentAuthDoc?: DocumentUploadMeta; // Strictly private!
     confirmAuthorization: boolean;
   };
 

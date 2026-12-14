@@ -8280,7 +8280,10 @@ components:
         reason:
           type: string
           nullable: true
-          enum: [unknown_code, not_approved, removed, null]
+          enum: [unknown_code, not_approved, removed, own_code, null]
+          description: >-
+            Why the code can't be used. own_code means it is the asking
+            account's own agent code: nobody can refer themselves.
 
     ReferralAdminOverview:
       type: object

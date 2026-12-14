@@ -59,9 +59,9 @@ export function createReferralRouter(referral: Referral, identity: Identity): Ro
   router.get('/codes/:agentCode', async (request, response) => {
     // Session-gated: the endpoint answers "does this code exist", which is
     // exactly the question someone walking the code space would ask.
-    await identity.requireUser(readSessionToken(request));
+    const user = await identity.requireUser(readSessionToken(request));
 
-    response.status(200).json(await referral.checkCode(request.params.agentCode));
+    response.status(200).json(await referral.checkCode(request.params.agentCode, user.id));
   });
 
   router.get('/admin/overview', async (request, response) => {

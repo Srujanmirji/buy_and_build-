@@ -498,7 +498,10 @@ export type ReferralCodeCheck = {
      * Present only when the code is usable, so a rejected guess reveals nothing.
      */
     agentName?: string | null;
-    reason?: 'unknown_code' | 'not_approved' | 'removed' | null;
+    /**
+     * Why the code can't be used. own_code means it is the asking account's own agent code: nobody can refer themselves.
+     */
+    reason?: 'unknown_code' | 'not_approved' | 'removed' | 'own_code' | null;
 };
 
 export type ReferralAdminOverview = {
