@@ -105,6 +105,7 @@ import { createAgentApplicationsRouter } from './modules/referral/agent-applicat
 import { AgentApplicationsService } from './modules/referral/agent-applications.service.js';
 import { ReferralRepository } from './modules/referral/referral.repository.js';
 import { createReferralRouter } from './modules/referral/referral.routes.js';
+import { lockActiveAccount } from './modules/identity/account-lock.js';
 import { readPayoutAccountKey } from './modules/referral/payout-account.js';
 import { ReferralService } from './modules/referral/referral.service.js';
 import { createApp } from './app.js';
@@ -236,6 +237,7 @@ if (!payoutAccountKey) {
 const referralService = new ReferralService(new ReferralRepository(database), auditRepository, {
   key: payoutAccountKey,
   identity: identityService,
+  lockActiveAccount,
   notifications: notificationsService,
 });
 const referralRouter = createReferralRouter(referralService, identityService);

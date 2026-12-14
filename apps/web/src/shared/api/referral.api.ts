@@ -16,6 +16,7 @@ import type {
   MyPayoutAccount,
   PayoutAccount,
   RevealedPayoutAccount,
+  SetPayoutAccountRequest,
   ReferralAdminAgent,
   ReferralAdminOverview,
   ReferralCodeCheck,
@@ -205,12 +206,9 @@ export async function fetchMyPayoutAccount(): Promise<MyPayoutAccount> {
  * Sets or changes the payout account. `accessToken` is a fresh OTP for the
  * account's own number: the server refuses the change without one.
  */
-export async function setMyPayoutAccount(details: {
-  accountName: string;
-  accountNumber: string;
-  ifsc: string;
-  accessToken: string;
-}): Promise<PayoutAccount> {
+export async function setMyPayoutAccount(
+  details: SetPayoutAccountRequest & Required<Pick<SetPayoutAccountRequest, 'accessToken'>>,
+): Promise<PayoutAccount> {
   const response = await fetch('/v1/referral/me/payout-account', {
     body: JSON.stringify(details),
     credentials: 'include',
