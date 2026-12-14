@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  clearSession,
   DEV_DEMO_USER_ID,
   getSession,
   setSession,
@@ -60,6 +61,30 @@ describe('Session verification', () => {
     await verifyStoredSession();
 
     expect(getSession()?.role).toBe('buyer');
+  });
+
+  it.each([
+    ['signed out', () => clearSession(), null],
+    ['signed in as someone else', () => setSession({ id: 'next' } as never, 'buyer'), 'next'],
+  ])('ignores a late answer after the user %s', async (_, meanwhile, expected) => {
+    for (const response of [
+      Response.json({ id: 'real', role: 'verifier' }),
+      new Response(null, { status: 401 }),
+    ]) {
+      setSession({ id: 'real', name: 'Srujan' } as never, 'buyer');
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => {
+          meanwhile();
+          return response;
+        }),
+      );
+
+      await verifyStoredSession();
+
+      expect(getSession()?.user.id ?? null).toBe(expected);
+      expect(getSession()?.role ?? 'buyer').toBe('buyer');
+    }
   });
 
   it('keeps the session when the server cannot be reached', async () => {

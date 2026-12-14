@@ -9,7 +9,10 @@ vi.mock('../features/services/services.api', async (original) => ({
 }));
 vi.mock('../features/services/components/ProviderEvidencePanel', () => ({
   ProviderEvidencePanel: ({ businessName }: { businessName: string }) => (
-    <p>evidence of {businessName}</p>
+    <div>
+      <p>evidence of {businessName}</p>
+      <input aria-label={`Note to ${businessName}`} />
+    </div>
   ),
 }));
 
@@ -35,12 +38,27 @@ describe('The verification team’s page', () => {
     expect(fetchApprovedAgents).not.toHaveBeenCalled();
   });
 
-  it('lists each services business with its evidence', async () => {
+  it('loads a business’s evidence only when the reviewer opens it', async () => {
+    const user = userEvent.setup();
     vi.mocked(serviceCall).mockResolvedValue([PROVIDER]);
     render(<VerifyPage />);
 
-    expect(await screen.findByText('evidence of Local repairs')).toBeInTheDocument();
+    // Up to 200 businesses are listed, and each panel makes its own request.
+    const open = await screen.findByRole('button', { name: 'Show evidence from Local repairs' });
     expect(screen.getByRole('heading', { name: 'Local repairs' })).toBeInTheDocument();
+    expect(screen.queryByText('evidence of Local repairs')).not.toBeInTheDocument();
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(open);
+    expect(screen.getByText('evidence of Local repairs')).toBeInTheDocument();
+
+    // Hiding keeps what was typed, and any answer still on its way.
+    await user.type(screen.getByRole('textbox'), 'Photo is blurred');
+    await user.click(screen.getByRole('button', { name: 'Hide evidence from Local repairs' }));
+    expect(screen.getByText('evidence of Local repairs')).not.toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Show evidence from Local repairs' }));
+    expect(screen.getByRole('textbox')).toHaveValue('Photo is blurred');
   });
 
   it('says when there are no businesses to check', async () => {
@@ -58,6 +76,6 @@ describe('The verification team’s page', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load businesses.');
     await user.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('evidence of Local repairs')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Local repairs' })).toBeInTheDocument();
   });
 });
