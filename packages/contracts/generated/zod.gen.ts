@@ -4532,6 +4532,9 @@ export const zOrder = z.object({
         'failed',
         'refunded'
     ]),
+    refundedPaise: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Refunds Cashfree has completed on this order, in paise. A partial refund leaves paymentStatus paid, so this is how it shows; it equals totalPaise once paymentStatus is refunded. Absent from older servers: read a missing value as 0.'
+    }).optional(),
     paidAt: z.iso.datetime().nullish(),
     placedAt: z.iso.datetime()
 });

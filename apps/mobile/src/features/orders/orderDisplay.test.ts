@@ -6,6 +6,7 @@ import {
   newestFirst,
   orderItemsLine,
   orderStatusLine,
+  paymentLine,
   spokenDigits,
 } from './orderDisplay.ts';
 
@@ -23,6 +24,32 @@ test('money that needs attention is said', () => {
     orderStatusLine({ status: 'confirmed', paymentStatus: 'failed' }),
     'Confirmed · Payment failed',
   );
+});
+
+test('a partial refund is said on a paid order, with the amount', () => {
+  assert.equal(
+    orderStatusLine({ status: 'confirmed', paymentStatus: 'paid', refundedPaise: 120_000 }),
+    'Confirmed · ₹1,200 refunded',
+  );
+  assert.equal(
+    orderStatusLine({ status: 'delivered', paymentStatus: 'paid', refundedPaise: 50_050 }),
+    'Delivered · ₹500.50 refunded',
+  );
+});
+
+test('a full refund still reads Refunded, and a missing amount is no refund', () => {
+  assert.equal(
+    orderStatusLine({ status: 'cancelled', paymentStatus: 'refunded', refundedPaise: 268_200 }),
+    'Cancelled · Refunded',
+  );
+  assert.equal(orderStatusLine({ status: 'confirmed', paymentStatus: 'paid' }), 'Confirmed');
+});
+
+test('the order screen says paid and what went back', () => {
+  assert.equal(paymentLine({ paymentStatus: 'paid', refundedPaise: 120_000 }), 'Paid · ₹1,200 refunded');
+  assert.equal(paymentLine({ paymentStatus: 'paid', refundedPaise: 0 }), 'Paid');
+  assert.equal(paymentLine({ paymentStatus: 'paid' }), 'Paid');
+  assert.equal(paymentLine({ paymentStatus: 'refunded', refundedPaise: 268_200 }), 'Refunded');
 });
 
 test('an order is recognisable by its first item', () => {

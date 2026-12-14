@@ -9,7 +9,7 @@ import type { Executor } from '../notifications/notifications.repository.js';
 import type { OrderAudience } from '../notifications/order-messages.js';
 import { withFreshCode } from '../../platform/database/unique-code.js';
 import { ConflictError } from '../../platform/http/app-error.js';
-import { orderItems, orders, orderStatus } from './orders.schema.js';
+import { orderItems, orders, orderStatus, refunds } from './orders.schema.js';
 
 /**
  * A seller who may sell: not suspended, and his account not disabled by an
@@ -922,23 +922,28 @@ export class OrdersRepository {
     return withItems ?? null;
   }
 
-  /** One query for every line, rather than one per order. */
+  /**
+   * One query for every line, and one for every refund, rather than one per
+   * order. Only refunds Cashfree completed count: a pending one can still be
+   * refused, and the buyer is told about a refund only once it succeeds.
+   */
   private async withItems<T extends { id: string }>(rows: T[]) {
     if (rows.length === 0) return [];
+    const ids = rows.map((row) => row.id);
 
-    const items = await this.database
-      .select(SELECT_ITEM)
-      .from(orderItems)
-      .where(
-        inArray(
-          orderItems.orderId,
-          rows.map((row) => row.id),
-        ),
-      );
+    const [items, refunded] = await Promise.all([
+      this.database.select(SELECT_ITEM).from(orderItems).where(inArray(orderItems.orderId, ids)),
+      this.database
+        .select({ orderId: refunds.orderId, paise: sql<string>`sum(${refunds.amountPaise})` })
+        .from(refunds)
+        .where(and(inArray(refunds.orderId, ids), eq(refunds.status, 'succeeded')))
+        .groupBy(refunds.orderId),
+    ]);
 
     return rows.map((row) => ({
       ...row,
       items: items.filter((item) => item.orderId === row.id),
+      refundedPaise: Number(refunded.find((sum) => sum.orderId === row.id)?.paise ?? 0),
     }));
   }
 }

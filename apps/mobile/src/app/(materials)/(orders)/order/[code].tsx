@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import {
   ORDER_STATUS,
-  PAYMENT_STATUS,
+  paymentLine,
   canCancel,
   deliveryCodeToShow,
   spokenDigits,
@@ -137,7 +137,7 @@ export default function OrderDetail() {
 
       <Text style={styles.title}>{ORDER_STATUS[order.status]}</Text>
       <Text style={styles.muted}>
-        {order.orderCode} · {PAYMENT_STATUS[order.paymentStatus]}
+        {order.orderCode} · {paymentLine(order)}
       </Text>
 
       {/*
@@ -181,6 +181,10 @@ export default function OrderDetail() {
           value={order.deliveryPaise === 0 ? 'Free' : formatINR(order.deliveryPaise)}
         />
         <Row label="Total" value={formatINR(order.totalPaise)} strong />
+        {/* What was charged stays the total; what went back is said, not subtracted. */}
+        {(order.refundedPaise ?? 0) > 0 && (
+          <Row label="Refunded" value={formatINR(order.refundedPaise ?? 0)} />
+        )}
       </View>
 
       <View style={styles.card}>
