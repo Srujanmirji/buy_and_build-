@@ -3461,13 +3461,17 @@ export type SellerOrder = {
     deliveryPaise: number;
     totalPaise: number;
     /**
-     * The platform's cut, summed from the rate snapshotted on each line.
+     * The platform's cut, summed from the rate snapshotted on each line, after refunds: what it keeps of the money not refunded, which is the total less refunds less the seller's share.
      */
     commissionPaise: number;
     /**
-     * The total less the commission: the same figure the payout ledger records when the order is paid.
+     * The total less the commission, after the seller's part of any refunds: the same figure the payout ledger holds for the order.
      */
     sellerSharePaise: number;
+    /**
+     * What went back to the buyer, completed refunds only. Zero when nothing did. Always sent; optional so a client can run against an API from before it existed, reading absent as zero.
+     */
+    refundedPaise?: number;
 };
 
 export type SellerOrderItem = {

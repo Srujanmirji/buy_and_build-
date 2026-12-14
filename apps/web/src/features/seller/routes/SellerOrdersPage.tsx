@@ -246,6 +246,9 @@ function StatusTabs({
 }
 
 function OrderCard({ order }: { order: SellerOrder }) {
+  // Only completed refunds count; the share and commission are already after them.
+  const refundedPaise = order.refundedPaise ?? 0;
+  const isRefunded = refundedPaise > 0;
   return (
     <Card>
       <article className="space-y-4" aria-label={`Order ${order.orderCode}`}>
@@ -297,11 +300,23 @@ function OrderCard({ order }: { order: SellerOrder }) {
           </tbody>
         </table>
 
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm border-t border-outline-variant pt-3">
+        <dl
+          className={
+            isRefunded
+              ? 'grid grid-cols-2 sm:grid-cols-5 gap-3 text-sm border-t border-outline-variant pt-3'
+              : 'grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm border-t border-outline-variant pt-3'
+          }
+        >
           <div>
             <dt className="text-xs text-on-surface-variant">Buyer paid</dt>
             <dd className="font-bold tabular-nums">{formatINR(order.totalPaise)}</dd>
           </div>
+          {isRefunded && (
+            <div>
+              <dt className="text-xs text-on-surface-variant">Refunded to buyer</dt>
+              <dd className="font-bold tabular-nums">{formatINR(refundedPaise)}</dd>
+            </div>
+          )}
           <div>
             <dt className="text-xs text-on-surface-variant">Our commission</dt>
             <dd className="font-bold tabular-nums">{formatINR(order.commissionPaise)}</dd>
@@ -311,6 +326,11 @@ function OrderCard({ order }: { order: SellerOrder }) {
             <dd className="font-extrabold text-emerald-800 tabular-nums" data-testid="seller-share">
               {formatINR(order.sellerSharePaise)}
             </dd>
+            {isRefunded && (
+              <dd className="text-xs text-on-surface-variant">
+                {refundedPaise >= order.totalPaise ? 'Refunded in full' : 'After the refund'}
+              </dd>
+            )}
           </div>
           <div>
             <dt className="text-xs text-on-surface-variant">

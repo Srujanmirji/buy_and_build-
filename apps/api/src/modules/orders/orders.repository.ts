@@ -828,8 +828,8 @@ export class OrdersRepository {
    * seller needs what to pack and when; a column left out here cannot leak
    * through any serializer above it.
    *
-   * The page's lines come back in one query, commission included, rather than
-   * one query per order.
+   * The page's lines come back in one query, commission included, and its
+   * completed refunds in another, rather than one query per order.
    */
   async listForSeller(sellerId: string, filter: SellerOrderFilter) {
     const mine = eq(orders.sellerId, sellerId);
@@ -854,23 +854,23 @@ export class OrdersRepository {
         .groupBy(orders.status),
     ]);
 
-    const items =
+    const ids = rows.map((row) => row.id);
+    const [items, refunded] =
       rows.length === 0
-        ? []
-        : await this.database
-            .select(SELLER_ORDER_ITEM)
-            .from(orderItems)
-            .where(
-              inArray(
-                orderItems.orderId,
-                rows.map((row) => row.id),
-              ),
-            );
+        ? [[], new Map<string, number>()]
+        : await Promise.all([
+            this.database
+              .select(SELLER_ORDER_ITEM)
+              .from(orderItems)
+              .where(inArray(orderItems.orderId, ids)),
+            this.refundedPaise(ids),
+          ]);
 
     return {
       rows: rows.map((row) => ({
         ...row,
         items: items.filter((item) => item.orderId === row.id),
+        refundedPaise: refunded.get(row.id) ?? 0,
       })),
       total: totals[0]?.total ?? 0,
       counts,
@@ -933,18 +933,24 @@ export class OrdersRepository {
 
     const [items, refunded] = await Promise.all([
       this.database.select(SELECT_ITEM).from(orderItems).where(inArray(orderItems.orderId, ids)),
-      this.database
-        .select({ orderId: refunds.orderId, paise: sql<string>`sum(${refunds.amountPaise})` })
-        .from(refunds)
-        .where(and(inArray(refunds.orderId, ids), eq(refunds.status, 'succeeded')))
-        .groupBy(refunds.orderId),
+      this.refundedPaise(ids),
     ]);
 
     return rows.map((row) => ({
       ...row,
       items: items.filter((item) => item.orderId === row.id),
-      refundedPaise: Number(refunded.find((sum) => sum.orderId === row.id)?.paise ?? 0),
+      refundedPaise: refunded.get(row.id) ?? 0,
     }));
+  }
+
+  /** What went back to the buyer on each of these orders, in one query. */
+  private async refundedPaise(orderIds: string[]): Promise<Map<string, number>> {
+    const sums = await this.database
+      .select({ orderId: refunds.orderId, paise: sql<string>`sum(${refunds.amountPaise})` })
+      .from(refunds)
+      .where(and(inArray(refunds.orderId, orderIds), eq(refunds.status, 'succeeded')))
+      .groupBy(refunds.orderId);
+    return new Map(sums.map((sum) => [sum.orderId, Number(sum.paise)]));
   }
 }
 
