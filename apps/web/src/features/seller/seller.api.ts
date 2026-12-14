@@ -1,6 +1,8 @@
 import { problemFrom } from '../../shared/api/problem';
 import {
   zApplicationDocument,
+  zSellerEnquiry,
+  zSellerEnquiryPage,
   zSellerOrderPage,
   zSellerStatement,
   zSellerProductPage,
@@ -9,6 +11,8 @@ import {
 } from '@buybuild/contracts/schemas';
 import type {
   ApplicationDocument,
+  SellerEnquiry,
+  SellerEnquiryPage,
   SellerOrder,
   SellerOrderPage,
   SellerStatement,
@@ -274,6 +278,51 @@ export async function fetchSellerStatement(
   if (!response.ok) throw await problemFrom(response, 'Could not load your earnings.');
 
   const parsed = zSellerStatement.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export type SellerEnquiryStatus = SellerEnquiry['status'];
+
+export interface SellerEnquiryQuery {
+  status?: SellerEnquiryStatus;
+  page?: number;
+  limit?: number;
+}
+
+/**
+ * One page of the enquiries buyers sent this seller, newest first, with the
+ * buyer's name and number — they asked to be called.
+ */
+export async function fetchSellerEnquiries(query: SellerEnquiryQuery = {}): Promise<SellerEnquiryPage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined) params.set(key, String(value));
+  }
+  const suffix = params.toString() === '' ? '' : `?${params}`;
+
+  const response = await fetch(`/v1/seller/enquiries${suffix}`, { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load your enquiries.');
+
+  const parsed = zSellerEnquiryPage.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Marks one enquiry called, closed or new again. */
+export async function setSellerEnquiryStatus(
+  enquiryId: string,
+  status: SellerEnquiryStatus,
+): Promise<SellerEnquiry> {
+  const response = await fetch(`/v1/seller/enquiries/${encodeURIComponent(enquiryId)}/status`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not update this enquiry.');
+
+  const parsed = zSellerEnquiry.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
 }

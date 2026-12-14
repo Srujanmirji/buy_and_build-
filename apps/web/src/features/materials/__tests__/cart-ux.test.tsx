@@ -5,6 +5,11 @@ import { MemoryRouter } from 'react-router';
 import { MaterialsPage } from '../routes/MaterialsPage';
 import { CheckoutPage } from '../routes/CheckoutPage';
 
+// These tests cover the cart and checkout, which are switched off while
+// materials take enquiries (shared/lib/materials-ordering.ts). They run with
+// ordering on, as it will be when delivery comes back.
+vi.mock('../../../shared/lib/materials-ordering', () => ({ MATERIALS_ORDERING: true }));
+
 vi.mock('../../../shared/api/orders.api', async () => {
   const { pagedFrom } = await import('../../../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();

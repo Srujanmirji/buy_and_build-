@@ -1,7 +1,8 @@
 import type { MetaFunction } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
+import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { EmptyState } from '@buybuild/ui/EmptyState';
@@ -1467,5 +1468,13 @@ function GroupDelivery({ quote }: { quote: DeliveryQuote | undefined }) {
   );
 }
 
+/**
+ * While ordering is off, /checkout goes back to the materials: a basket saved
+ * before the switch must not be able to place an order nobody will deliver.
+ */
+function CheckoutRoute() {
+  return MATERIALS_ORDERING ? <CheckoutPage /> : <Navigate to="/materials" replace />;
+}
+
 // Route module: the framework renders the default export for this path.
-export default CheckoutPage;
+export default CheckoutRoute;

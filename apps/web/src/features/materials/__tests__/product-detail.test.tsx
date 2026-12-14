@@ -9,6 +9,11 @@ import { MaterialProductDetailPage } from '../routes/MaterialProductDetailPage';
  * kept a hard-coded copy, so a repriced product showed one number on the shelf
  * and another on its own page — with checkout billing a third.
  */
+// These tests cover the cart and checkout, which are switched off while
+// materials take enquiries (shared/lib/materials-ordering.ts). They run with
+// ordering on, as it will be when delivery comes back.
+vi.mock('../../../shared/lib/materials-ordering', () => ({ MATERIALS_ORDERING: true }));
+
 vi.mock('../../../shared/api/orders.api', async () => {
   const { pagedFrom } = await import('../../../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();

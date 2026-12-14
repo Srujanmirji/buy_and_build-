@@ -39,6 +39,12 @@ export interface MaterialSKU {
    */
   pricePaise: number | null;
   /**
+   * What buyers are shown instead of a price: lowest to highest across the
+   * sellers who reach them, or a band round a lone seller's price. Worked out
+   * on the server. Null when nobody sells it here.
+   */
+  priceRange?: { lowPaise: number; highPaise: number } | null;
+  /**
    * Printed on the pack, so GST is already in it. Set only when it is above the
    * price with GST: below that there is no discount, and nothing to strike out.
    */

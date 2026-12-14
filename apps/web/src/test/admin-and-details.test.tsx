@@ -15,6 +15,11 @@ import {
 
 // The moderation queue reads from the API now, so this route needs the client
 // stubbed — in jsdom there is no server to answer it.
+// These tests cover the cart and checkout, which are switched off while
+// materials take enquiries (shared/lib/materials-ordering.ts). They run with
+// ordering on, as it will be when delivery comes back.
+vi.mock('../shared/lib/materials-ordering', () => ({ MATERIALS_ORDERING: true }));
+
 vi.mock('../shared/api/orders.api', async () => {
   const { pagedFrom } = await import('./catalogue-page-mock');
   const fetchCatalogue = vi.fn();
