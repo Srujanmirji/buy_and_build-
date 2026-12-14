@@ -21,6 +21,17 @@ const SELECT_DOCUMENT = {
 export class ListingDocumentsRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
+  /** The code staff and the audit log know a listing by. Null if there is no such listing. */
+  async findListingCode(listingId: string): Promise<string | null> {
+    const [row] = await this.database
+      .select({ listingCode: listings.listingCode })
+      .from(listings)
+      .where(eq(listings.id, listingId))
+      .limit(1);
+
+    return row?.listingCode ?? null;
+  }
+
   async listForListing(listingId: string) {
     return this.database
       .select(SELECT_DOCUMENT)
@@ -88,7 +99,9 @@ export class ListingDocumentsRepository {
       .select({
         storageKey: listingDocuments.storageKey,
         fileName: listingDocuments.fileName,
+        kind: listingDocuments.kind,
         postedByUserId: listings.postedByUserId,
+        listingCode: listings.listingCode,
       })
       .from(listingDocuments)
       .innerJoin(listings, eq(listings.id, listingDocuments.listingId))

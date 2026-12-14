@@ -33,7 +33,7 @@ const PNG = Buffer.from(
 
 const track = closeAfterEach();
 
-async function setup() {
+async function setup({ auditFails = false } = {}) {
   const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
@@ -58,11 +58,36 @@ async function setup() {
   const estateRepository = new EstateRepository(db as never);
   const estate = new EstateService(estateRepository);
   const audit: { action: string; subjectId?: string }[] = [];
+  // What happened, in order: a look at a document is logged before it is read.
+  const events: string[] = [];
+  const logged: Record<string, unknown>[] = [];
+  const watchedStorage = {
+    save: storage.save.bind(storage),
+    remove: storage.remove.bind(storage),
+    read: async (key: string) => {
+      events.push('read');
+      return storage.read(key);
+    },
+  };
+  const repository = new ListingDocumentsRepository(db as never);
+  const watchedDocuments = Object.assign(Object.create(Object.getPrototypeOf(repository)), repository, {
+    listForListing: async (listingId: string) => {
+      events.push('list');
+      return repository.listForListing(listingId);
+    },
+  }) as ListingDocumentsRepository;
   const documents = new ListingDocumentsService(
-    new ListingDocumentsRepository(db as never),
+    watchedDocuments,
     estateRepository,
-    storage,
-    { record: async (entry) => void audit.push({ action: entry.action, subjectId: entry.subjectId }) },
+    watchedStorage,
+    {
+      record: async (entry) => void audit.push({ action: entry.action, subjectId: entry.subjectId }),
+      recordBefore: async (entry) => {
+        if (auditFails) throw new Error('audit table unavailable');
+        events.push(`log ${entry.action}`);
+        logged.push({ ...entry });
+      },
+    },
   );
 
   const listing = await estate.submit(
@@ -82,7 +107,7 @@ async function setup() {
   const badge = async () =>
     (await estate.findPublic(listing.listingCode)).isVerified;
 
-  return { pg, user, poster, admin, estate, documents, listing, audit, badge, root };
+  return { pg, user, poster, admin, estate, documents, listing, audit, badge, root, events, logged };
 }
 
 test('an ownership document is stored against the listing', async () => {
@@ -220,5 +245,105 @@ test('a kind nobody asked for is refused', async () => {
     /ownership proof or an agent authorisation/i,
   );
 
+  await rm(root, { recursive: true, force: true });
+});
+
+test('an admin opening a document is logged, before the file is read', async () => {
+  const { poster, admin, documents, listing, root, events, logged } = await setup();
+  await documents.save(listing.id, poster, 'ownership_proof', PNG, 'image/png', 'deed.png');
+  const [document] = await documents.listMine(listing.id, poster);
+
+  events.length = 0;
+  const file = await documents.file(document!.id, { id: admin, role: 'admin' });
+  file.stream.destroy();
+
+  assert.deepEqual(events, ['log listing.document_viewed', 'read']);
+  assert.deepEqual(logged, [
+    {
+      action: 'listing.document_viewed',
+      actorUserId: admin,
+      subjectType: 'listing_document',
+      subjectId: document!.id,
+      detail: { listingCode: listing.listingCode, kind: 'ownership_proof' },
+    },
+  ]);
+
+  await rm(root, { recursive: true, force: true });
+});
+
+test('the poster opening their own document is not logged', async () => {
+  const { poster, documents, listing, root, events } = await setup();
+  await documents.save(listing.id, poster, 'ownership_proof', PNG, 'image/png', 'deed.png');
+  const [document] = await documents.listMine(listing.id, poster);
+
+  events.length = 0;
+  (await documents.file(document!.id, { id: poster, role: 'buyer' })).stream.destroy();
+
+  assert.deepEqual(events, ['read']);
+  await rm(root, { recursive: true, force: true });
+});
+
+test('a stranger gets the same 404 and nothing is logged', async () => {
+  const { user, poster, documents, listing, root, events } = await setup();
+  await documents.save(listing.id, poster, 'ownership_proof', PNG, 'image/png', 'deed.png');
+  const [document] = await documents.listMine(listing.id, poster);
+
+  const stranger = await user();
+  events.length = 0;
+  await assert.rejects(
+    () => documents.file(document!.id, { id: stranger, role: 'buyer' }),
+    /No such document/,
+  );
+  assert.deepEqual(events, []);
+  await rm(root, { recursive: true, force: true });
+});
+
+test('with no log there is no look: neither the file nor the list is shown', async () => {
+  const { poster, admin, documents, listing, root, events } = await setup({ auditFails: true });
+  await documents.save(listing.id, poster, 'ownership_proof', PNG, 'image/png', 'deed.png');
+  const [document] = await documents.listMine(listing.id, poster);
+  events.length = 0;
+
+  await assert.rejects(() => documents.file(document!.id, { id: admin, role: 'admin' }), {
+    code: 'AUDIT_UNAVAILABLE',
+  });
+  await assert.rejects(() => documents.listForReview(listing.id, admin), {
+    code: 'AUDIT_UNAVAILABLE',
+  });
+  assert.deepEqual(events, [], 'neither the file nor the list is read');
+  await rm(root, { recursive: true, force: true });
+});
+
+test('an admin listing a listing’s documents is logged first, under its listing code', async () => {
+  const { poster, admin, documents, listing, root, logged, events } = await setup();
+  await documents.save(listing.id, poster, 'ownership_proof', PNG, 'image/png', 'deed.png');
+  events.length = 0;
+
+  const listed = await documents.listForReview(listing.id, admin);
+
+  assert.deepEqual(events, ['log listing.documents_listed', 'list']);
+  assert.deepEqual(
+    listed.map((d) => d.kind),
+    ['ownership_proof'],
+  );
+  assert.deepEqual(logged, [
+    {
+      action: 'listing.documents_listed',
+      actorUserId: admin,
+      subjectType: 'listing',
+      subjectId: listing.listingCode,
+    },
+  ]);
+  await rm(root, { recursive: true, force: true });
+});
+
+test('documents of a listing that does not exist: not found, and nothing logged', async () => {
+  const { admin, documents, root, logged } = await setup();
+
+  await assert.rejects(
+    () => documents.listForReview('00000000-0000-4000-8000-000000000000', admin),
+    { code: 'LISTING_NOT_FOUND' },
+  );
+  assert.deepEqual(logged, []);
   await rm(root, { recursive: true, force: true });
 });

@@ -3,6 +3,7 @@ import type { Readable } from 'node:stream';
 import type { ListingDocument, ListingVerificationResult } from '@buybuild/contracts/types';
 
 import type { AuditRepository } from '../../admin/audit.repository.js';
+import { logIdentityAccessFirst } from '../../admin/identity-access-log.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
 import type { EstateRepository } from '../listings/listings.repository.js';
@@ -14,7 +15,7 @@ import {
 
 type Documents = Pick<
   ListingDocumentsRepository,
-  'countForListing' | 'findFile' | 'listForListing' | 'put' | 'setVerified'
+  'countForListing' | 'findFile' | 'findListingCode' | 'listForListing' | 'put' | 'setVerified'
 >;
 type Listings = Pick<EstateRepository, 'findListingOwner'>;
 type Storage = Pick<StorageService, 'read' | 'remove' | 'save'>;
@@ -36,7 +37,8 @@ export class ListingDocumentsService {
     private readonly documents: Documents,
     private readonly listings: Listings,
     private readonly storage: Storage,
-    private readonly audit?: Pick<AuditRepository, 'record'>,
+    private readonly audit?: Pick<AuditRepository, 'record'> &
+      Partial<Pick<AuditRepository, 'recordBefore'>>,
   ) {}
 
   async listMine(listingId: string, userId: string): Promise<ListingDocument[]> {
@@ -44,8 +46,22 @@ export class ListingDocumentsService {
     return this.toContract(await this.documents.listForListing(listingId));
   }
 
-  /** For a reviewer, who is deciding whether the badge is deserved. */
-  async listForReview(listingId: string): Promise<ListingDocument[]> {
+  /**
+   * For a reviewer, who is deciding whether the badge is deserved. Logged
+   * first, like the identity documents: no record, no list.
+   */
+  async listForReview(listingId: string, adminUserId: string): Promise<ListingDocument[]> {
+    // Under the code, as every other entry about a listing is, so one search
+    // finds them all and the entry still names the listing once it is deleted.
+    const listingCode = await this.documents.findListingCode(listingId);
+    if (listingCode === null) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing.');
+
+    await logIdentityAccessFirst(this.audit ?? {}, {
+      action: 'listing.documents_listed',
+      actorUserId: adminUserId,
+      subjectType: 'listing',
+      subjectId: listingCode,
+    });
     return this.toContract(await this.documents.listForListing(listingId));
   }
 
@@ -102,6 +118,18 @@ export class ListingDocumentsService {
 
     if (!document || (viewer.role !== 'admin' && document.postedByUserId !== viewer.id)) {
       throw new NotFoundError('DOCUMENT_NOT_FOUND', 'No such document.');
+    }
+
+    // Staff opening someone's deed is logged, and logged first: no record, no
+    // file. The poster opening their own is not.
+    if (document.postedByUserId !== viewer.id) {
+      await logIdentityAccessFirst(this.audit ?? {}, {
+        action: 'listing.document_viewed',
+        actorUserId: viewer.id,
+        subjectType: 'listing_document',
+        subjectId: documentId,
+        detail: { listingCode: document.listingCode, kind: document.kind },
+      });
     }
 
     const file = await this.storage.read(document.storageKey);
