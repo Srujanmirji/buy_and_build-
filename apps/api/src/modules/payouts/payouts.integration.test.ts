@@ -247,6 +247,51 @@ test('a refunded order cannot be paid, with or without a refund row', async () =
   assert.equal(await ledgerRows(), before);
 });
 
+test('a completed refund the ledger never heard of still shows on the due list', async () => {
+  const { pg, service, order, adminId } = await setup();
+  // Two cases: a refund too small to write a row, and one from before refunds were recorded.
+  const small = await order('BB-0001', 50_000);
+  const large = await order('BB-0002', 30_000);
+  for (const [orderId, refundId, amount] of [
+    [small, 'rfnorow001', 1],
+    [large, 'rfnorow002', 10_000],
+  ]) {
+    await pg.query(
+      `insert into orders.refunds (order_id, refund_id, amount_paise, reason, status, requested_by, settled_at)
+       values ($1, $2, $3, 'Damaged', 'succeeded', $4, now())`,
+      [orderId, refundId, amount, adminId],
+    );
+  }
+
+  const { items } = await service.due({});
+
+  assert.deepEqual(
+    items.map((row) => [row.orderCode, row.amountPaise, row.refundedPaise, row.commissionPaise]),
+    [
+      ['BB-0001', 50_000, 1, 55_556 - 1 - 50_000],
+      // Nothing was taken from the seller, so the platform is out of pocket.
+      ['BB-0002', 30_000, 10_000, 33_333 - 10_000 - 30_000],
+    ],
+  );
+});
+
+test('a correction by hand changes what is left to send, not the commission', async () => {
+  const { pg, service, order, sellerA } = await setup();
+  const orderId = await order('BB-0001', 50_000);
+  await pg.query(
+    `insert into payouts.ledger_entries (seller_id, entry_type, amount_paise, order_id, note)
+     values ($1, 'adjustment', -500, $2, 'Short delivery, agreed by phone')`,
+    [sellerA, orderId],
+  );
+
+  const [row] = (await service.due({})).items;
+
+  assert.deepEqual(
+    [row?.amountPaise, row?.refundedPaise, row?.commissionPaise],
+    [49_500, 0, 5_556],
+  );
+});
+
 test('an order with a refund still in progress is refused', async () => {
   const { record, order, refund } = await setup();
   const orderId = await order('BB-0001', 50_000);
