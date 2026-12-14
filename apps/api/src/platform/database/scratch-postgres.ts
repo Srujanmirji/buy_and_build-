@@ -36,9 +36,15 @@ export async function scratchPostgres(t: TestContext) {
   const databaseUrl = new URL(serverUrl);
   databaseUrl.pathname = `/${name}`;
   const pool = new Pool({ connectionString: databaseUrl.href, max: 20 });
+  const closed: Promise<unknown>[] = [];
+  // Not events.once: it would also reject, with nobody listening, on a connection error.
+  pool.on('connect', (client) => closed.push(new Promise((done) => client.once('end', done))));
 
   t.after(async () => {
     await pool.end();
+    // end() resolves before the connections have closed, and the forced drop
+    // would cut off any still closing, failing the test that just passed.
+    await Promise.all(closed);
     await onServer(serverUrl, `drop database ${name} with (force)`);
   });
 
