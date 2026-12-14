@@ -21,22 +21,36 @@ function serve(body: unknown, ok = true) {
   return fetchMock;
 }
 
-/** Lets a test say when the ad scrolls into view. */
+/**
+ * Lets a test say when the ad scrolls into view. The ad starts being watched
+ * in an effect that can run after it is on the page, so wait for isWatching
+ * before scrolling; a scroll before that would otherwise go nowhere.
+ */
 function observeViewport() {
-  let callback: IntersectionObserverCallback = () => undefined;
+  let callback: IntersectionObserverCallback | null = null;
+  let isConnected = false;
   class Observer {
     constructor(cb: IntersectionObserverCallback) {
       callback = cb;
     }
-    observe() {}
-    disconnect() {}
+    observe() {
+      isConnected = true;
+    }
+    // A browser reports nothing more once an observer is disconnected.
+    disconnect() {
+      isConnected = false;
+    }
   }
   vi.stubGlobal('IntersectionObserver', Observer);
-  return (intersectionRatio: number) =>
+  const scrollIntoView = (intersectionRatio: number) => {
+    if (callback === null) throw new Error('The ad is not being watched yet.');
+    if (!isConnected) return;
     callback(
       [{ isIntersecting: intersectionRatio > 0, intersectionRatio } as IntersectionObserverEntry],
       {} as IntersectionObserver,
     );
+  };
+  return { scrollIntoView, isWatching: () => isConnected };
 }
 
 afterEach(() => {
@@ -82,10 +96,11 @@ describe('AdSlot', () => {
   });
 
   it('counts an impression once, and only after the ad is on screen', async () => {
-    const scrollIntoView = observeViewport();
+    const { scrollIntoView, isWatching } = observeViewport();
     const fetchMock = serve({ ad: AD });
     render(<AdSlot placement="property_detail_sidebar" city={null} variant="card" />);
     await screen.findByRole('link', { name: /Homes near Vidyanagar/ });
+    await waitFor(() => expect(isWatching()).toBe(true));
 
     const impressions = () =>
       fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/impressions'));
@@ -98,5 +113,8 @@ describe('AdSlot', () => {
     scrollIntoView(0.6);
     expect(impressions()).toHaveLength(1);
     expect(impressions()[0]?.[1]).toMatchObject({ method: 'POST', keepalive: true });
+    // Scrolling away and back is the same visit, not another view.
+    scrollIntoView(1);
+    expect(impressions()).toHaveLength(1);
   });
 });
