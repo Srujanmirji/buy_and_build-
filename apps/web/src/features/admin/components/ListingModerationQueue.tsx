@@ -8,13 +8,17 @@ import { ApiError } from '../../../shared/api/problem';
 import { PAISE_PER_POINT } from '../../../shared/types/referral';
 import { formatINR } from '@buybuild/utils/formatters';
 
+/** Agents' and builders' listings wait for approval; owners' are already live. */
+const isHidden = (item: ModerationQueueItem) => item.status === 'pending_review';
+
 /**
- * Post-publish review.
+ * Listing review.
  *
- * Nothing in this list is waiting for permission to be seen — every listing here
- * is already live. The queue exists so bad listings can be taken down, and so
- * the ₹400 referral award has a checkpoint that an agent cannot farm simply by
- * having listings posted under their code.
+ * Two kinds of listing wait here: owners', already live and checked after the
+ * fact, and agents' and builders', hidden until approved. The queue exists so
+ * bad listings can be stopped or taken down, and so the ₹400 referral award has
+ * a checkpoint that an agent cannot farm simply by having listings posted under
+ * their code.
  */
 export function ListingModerationQueue() {
   const [items, setItems] = useState<ModerationQueueItem[]>([]);
@@ -47,22 +51,29 @@ export function ListingModerationQueue() {
    * award never removes the listing — it stays up, and the admin is told plainly
    * that nobody was paid.
    */
-  const moderate = async (id: string, decision: 'approve' | 'reject', reviewerFeedback?: string) => {
+  const moderate = async (
+    item: ModerationQueueItem,
+    decision: 'approve' | 'reject',
+    reviewerFeedback?: string,
+  ) => {
+    const { id } = item;
+    const approved = isHidden(item) ? 'Approved and now live.' : 'Reviewed and kept.';
     setBusyId(id);
     setNotice(null);
     try {
       const { award } = await moderateListing(id, { decision, reviewerFeedback });
 
       if (decision === 'reject') {
-        setNotice('Listing taken down. The reason has been recorded for the poster.');
+        const outcome = isHidden(item) ? 'rejected' : 'taken down';
+        setNotice(`Listing ${outcome}. The reason has been recorded for the poster.`);
       } else if (award.paid && award.points && award.agentCode) {
         setNotice(
-          `Reviewed and kept. ${formatINR(award.points * PAISE_PER_POINT)} credited to ${award.agentCode}.`,
+          `${approved} ${formatINR(award.points * PAISE_PER_POINT)} credited to ${award.agentCode}.`,
         );
       } else if (award.reason && award.reason !== 'no_referral_code') {
-        setNotice(`Reviewed and kept. No referral payout — ${award.reason.replace(/_/g, ' ')}.`);
+        setNotice(`${approved} No referral payout — ${award.reason.replace(/_/g, ' ')}.`);
       } else {
-        setNotice('Reviewed and kept.');
+        setNotice(approved);
       }
 
       setItems((prev) => prev.filter((entry) => entry.id !== id));
@@ -78,20 +89,20 @@ export function ListingModerationQueue() {
     }
   };
 
-  const handleReject = (id: string) => {
+  const handleReject = (item: ModerationQueueItem) => {
     // The API refuses a rejection without a reason: whoever posted this is
     // owed an explanation they can act on.
     const reason = window.prompt(
-      'Why is this listing being taken down? The poster will see this.',
+      `Why is this listing being ${isHidden(item) ? 'rejected' : 'taken down'}? The poster will see this.`,
     );
     if (!reason?.trim()) return;
-    void moderate(id, 'reject', reason.trim());
+    void moderate(item, 'reject', reason.trim());
   };
 
   if (isLoading) {
     return (
       <div role="status" className="py-16 text-center text-sm font-bold text-slate-500">
-        Loading live listings…
+        Loading listings…
       </div>
     );
   }
@@ -108,16 +119,19 @@ export function ListingModerationQueue() {
     );
   }
 
+  const hiddenCount = items.filter(isHidden).length;
+
   return (
     <div className="space-y-5" data-testid="listing-moderation-queue">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-heading font-black text-lg text-slate-900">
-            Live listings awaiting review
+            Listings awaiting review
           </h2>
           <p className="text-xs text-slate-500 font-semibold mt-0.5">
-            {items.length} live and unreviewed · keeping one that quoted a referral code pays that
-            agent
+            {items.length} to review
+            {hiddenCount > 0 && ` · ${hiddenCount} hidden until you approve`} · keeping one that
+            quoted a referral code pays that agent
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void load()} className="text-xs">
@@ -136,9 +150,9 @@ export function ListingModerationQueue() {
 
       {items.length === 0 ? (
         <div className="py-14 text-center">
-          <p className="text-sm font-bold text-slate-700">Everything live has been reviewed.</p>
+          <p className="text-sm font-bold text-slate-700">Everything has been reviewed.</p>
           <p className="text-xs text-slate-500 mt-1">
-            New listings publish immediately and appear here for checking.
+            Owners’ listings go live at once. Agents’ and builders’ wait here until you approve them.
           </p>
         </div>
       ) : (
@@ -161,9 +175,15 @@ export function ListingModerationQueue() {
                     <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">
                       {item.purpose === 'sale' ? 'For sale' : 'For rent'}
                     </span>
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                      Live
-                    </span>
+                    {isHidden(item) ? (
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-violet-100 text-violet-900">
+                        Hidden until approved
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                        Live
+                      </span>
+                    )}
                     {item.hasContactDetails && (
                       <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-900">
                         Possible contact details in the text
@@ -198,6 +218,7 @@ export function ListingModerationQueue() {
                     video={item.video}
                     voiceOver={item.voiceOver}
                     videoUrl={item.videoUrl}
+                    hasPublicPage={!isHidden(item)}
                   />
 
                   <ListingVerification listingId={item.id} isVerified={item.isVerified} />
@@ -208,19 +229,19 @@ export function ListingModerationQueue() {
                     variant="outline"
                     size="sm"
                     disabled={busyId === item.id}
-                    onClick={() => handleReject(item.id)}
+                    onClick={() => handleReject(item)}
                     className="text-xs font-bold"
                   >
-                    Take down
+                    {isHidden(item) ? 'Reject' : 'Take down'}
                   </Button>
                   <Button
                     variant="primary"
                     size="sm"
                     isLoading={busyId === item.id}
-                    onClick={() => void moderate(item.id, 'approve')}
+                    onClick={() => void moderate(item, 'approve')}
                     className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink border-none"
                   >
-                    Keep &amp; pay
+                    {isHidden(item) ? 'Approve & pay' : 'Keep & pay'}
                   </Button>
                 </div>
               </li>
