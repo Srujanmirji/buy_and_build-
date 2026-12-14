@@ -7,6 +7,13 @@ import { MaterialsPage } from '../routes/MaterialsPage';
  * A bare /materials is the storefront; asking for anything turns it into the
  * listing. Both are in the URL, so a filtered link opens the listing directly.
  */
+vi.mock('../../../shared/api/marketplace.api', () => ({
+  fetchSellersNearby: vi.fn().mockResolvedValue({ items: [] }),
+  fetchSellerShop: vi.fn(),
+  fetchSellersStocking: vi.fn(),
+  sendMaterialEnquiry: vi.fn(),
+}));
+
 vi.mock('../../../shared/api/orders.api', async () => {
   const { pagedFrom } = await import('../../../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();
@@ -18,6 +25,8 @@ const CEMENT = {
   name: 'UltraTech Cement', category: 'cement', categoryName: 'Cement', brand: 'ultratech', brandName: 'UltraTech',
   specification: '50kg', pricePaise: 38000, mrpPaise: 42000, unit: 'bag', gstRateBp: 2800,
   inStock: true, minOrderQty: 1, isQrVerified: false, ratingCount: 0,
+  // From the server, with GST: ₹380 + 28% is ₹486.40.
+  priceRange: { lowPaise: 46000, highPaise: 51000 },
 };
 
 async function renderAt(url: string) {
@@ -53,12 +62,13 @@ describe('Materials storefront', () => {
     expect(card).toHaveAttribute('href', '/materials/mat-101');
   });
 
-  it('prices the featured products with GST, as checkout will bill them', async () => {
+  it('shows the featured products as ranges with GST, never an exact price', async () => {
     await renderAt('/materials');
     const featured = await screen.findByTestId('featured-products');
-    // ₹380 + 28%.
-    expect((await within(featured).findAllByText('₹486.40')).length).toBeGreaterThan(0);
+    expect((await within(featured).findAllByText('₹460 – ₹510')).length).toBeGreaterThan(0);
+    expect(within(featured).getByText(/incl\. GST/)).toBeInTheDocument();
     expect(within(featured).queryByText('₹380')).toBeNull();
+    expect(within(featured).queryByText('₹486.40')).toBeNull();
     // The old promise, "GST shown per item", was not true of any card.
     expect(screen.queryByText('GST shown per item')).toBeNull();
     expect(screen.getByText('Prices include GST')).toBeInTheDocument();

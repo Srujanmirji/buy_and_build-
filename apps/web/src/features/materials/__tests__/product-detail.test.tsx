@@ -9,6 +9,11 @@ import { MaterialProductDetailPage } from '../routes/MaterialProductDetailPage';
  * kept a hard-coded copy, so a repriced product showed one number on the shelf
  * and another on its own page — with checkout billing a third.
  */
+// These tests cover the cart and checkout, which are switched off while
+// materials take enquiries (shared/lib/materials-ordering.ts). They run with
+// ordering on, as it will be when delivery comes back.
+vi.mock('../../../shared/lib/materials-ordering', () => ({ MATERIALS_ORDERING: true }));
+
 vi.mock('../../../shared/api/orders.api', async () => {
   const { pagedFrom } = await import('../../../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();
@@ -93,18 +98,19 @@ describe('Product detail page', () => {
     expect(await screen.findByText('₹640.06')).toBeInTheDocument();
   });
 
-  it('prices related products with GST too', async () => {
+  it('prices related products as their range with GST, never an exact price', async () => {
     const { fetchCatalogue } = await import('../../../shared/api/orders.api');
     vi.mocked(fetchCatalogue).mockResolvedValue([
       sku('mat-101', 'UltraTech Cement', 47500),
-      sku('mat-102', 'ACC Cement', 40000),
+      // ₹400 + 28% is ₹512; the server's range round it.
+      { ...sku('mat-102', 'ACC Cement', 40000), priceRange: { lowPaise: 48000, highPaise: 54000 } },
     ] as never);
 
     renderAt('mat-101');
 
     const related = (await screen.findByRole('heading', { name: /you may also need/i })).closest('section');
-    // ₹400 + 28%.
-    expect(await within(related as HTMLElement).findByText('₹512')).toBeInTheDocument();
+    expect(await within(related as HTMLElement).findByText('₹480 – ₹540')).toBeInTheDocument();
+    expect(within(related as HTMLElement).queryByText('₹512')).toBeNull();
     expect(within(related as HTMLElement).queryByText('₹400')).toBeNull();
   });
 

@@ -212,6 +212,7 @@ the method names are the anchor.
 | `listing_expiring` | `EstateService.expireStaleListings`, daily, on day 53 of a live listing's 60 days | `posted_by_user_id` | Is *title* still available? | It leaves search in 7 days unless you keep it live… | `/sell/listed` | `listing-expiring:PROP-…:CONFIRMED_AT` (one per period, so a renewed listing is reminded again) |
 | `listing_expired` | `EstateService.expireStaleListings`, daily, on day 60 or later, only after this period's reminder is 7 days old | `posted_by_user_id` | Your listing has expired | *Title* is out of search… Renew it from My listings | `/sell/listed` | `listing-expired:PROP-…:CONFIRMED_AT` |
 | `listing_photo_removed` | `estate.repository` `removePhotoByAdmin`, an admin removing one photo or floor plan with a reason (`POST /v1/listings/admin/{id}/photos/{photoId}/remove`) | `posted_by_user_id` | A photo was removed | We removed a photo from *PROP-…*: "*reason*" — the admin's reason, phones scrubbed by `prepare` | `/sell/listed` | — |
+| `material_enquiry_received` | `orders.repository` `sendMaterialEnquiries`, once per seller asked, only for sellers not already asked about the same product | the seller's `user_id` | New enquiry | A buyer near *pincode* asked about *product name* (or "your products"). **Never the buyer's name or number** — on `/seller/enquiries`, behind sign-in | `/seller/enquiries` | `material-enquiry:ENQUIRY_ID` |
 
 Notes that matter:
 

@@ -47,3 +47,25 @@ export function enquiryReceived(enquiry: {
     dedupeKey: `enquiry:${enquiry.subjectType}:${enquiry.subjectCode}:${enquiry.buyerUserId}`,
   };
 }
+
+/**
+ * What a materials seller is told when a buyer asks them to call back. Not
+ * the buyer's name or number — the notice can show on a lock screen — only
+ * what it is about; the details are on the seller's enquiries page.
+ */
+export function materialEnquiryReceived(enquiry: {
+  enquiryId: string;
+  sellerUserId: string;
+  productName: string | null;
+  pincode: string;
+}): NotificationInput {
+  const about = enquiry.productName ?? 'your products';
+  return {
+    userId: enquiry.sellerUserId,
+    kind: 'material_enquiry_received',
+    title: 'New enquiry',
+    body: `A buyer near ${enquiry.pincode} asked about ${about}. Call them back from your enquiries page.`,
+    link: '/seller/enquiries',
+    dedupeKey: `material-enquiry:${enquiry.enquiryId}`,
+  };
+}

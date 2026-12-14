@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   formatArea,
   formatINR,
+  formatINRRange,
   formatPhone,
   formatPropertyPrice,
   normaliseCode,
@@ -12,6 +13,12 @@ import {
 test('paise become rupees', () => {
   assert.equal(formatINR(38000), '₹380');
   assert.equal(formatINR(0), '₹0');
+});
+
+test('a price range prints both ends, or one when they are equal', () => {
+  assert.equal(formatINRRange({ lowPaise: 36000, highPaise: 40000 }), '₹360 – ₹400');
+  assert.equal(formatINRRange({ lowPaise: 230000, highPaise: 260000 }), '₹2,300 – ₹2,600');
+  assert.equal(formatINRRange({ lowPaise: 40000, highPaise: 40000 }), '₹400');
 });
 
 test('grouping is Indian, not western', () => {

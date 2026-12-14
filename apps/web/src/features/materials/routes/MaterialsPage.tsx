@@ -6,11 +6,11 @@ import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { fetchCataloguePage, type CatalogueQuery, type CatalogueSort } from '../../../shared/api/orders.api';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
-import { CATEGORY_LABEL, toMaterialSKU, withGstPaise } from '../../../shared/lib/catalogue';
+import { CATEGORY_LABEL, toMaterialSKU } from '../../../shared/lib/catalogue';
 import { MATERIAL_CATEGORIES, categoryPath } from '../categories';
 import { groupByProduct } from '../grouping';
 import { groupCartBySeller } from '../pricing';
-import { isBuyable, type BuyableSKU, type MaterialSKU } from '../../../shared/types/materials';
+import type { BuyableSKU, MaterialSKU } from '../../../shared/types/materials';
 import { formatINR } from '@buybuild/utils/formatters';
 import {
   addToCart as storeAddToCart,
@@ -19,6 +19,11 @@ import {
   useCart,
 } from '../../../shared/stores/cart.store';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { MaterialArt, ProductPicture } from '../components/MaterialArt';
+import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
+import { ProductRow } from '../components/ProductRow';
+import { SellersNearYou } from '../components/SellersNearYou';
+import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 import {
   AppBand,
   BrandGrid,
@@ -35,7 +40,7 @@ import {
 
 export const meta: MetaFunction = () => [
   { title: 'Construction Materials — Buy N Build' },
-  { name: 'description', content: 'Cement, steel, plywood, paint, electrical and plumbing supplies from local sellers, priced for your pincode.' },
+  { name: 'description', content: 'Cement, steel, plywood, paint, electrical and plumbing supplies from local sellers who serve your pincode.' },
 ];
 
 /**
@@ -215,30 +220,16 @@ export function MaterialsPage() {
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
   // Where the catalogue is priced for: the place the buyer chose in the header.
   const deliveryPincode = place.pincode;
-  const [wishlist, setWishlist] = useState<string[]>([]);
+  // "Enquire now": which product or seller the dialog is open for.
+  const [enquiry, setEnquiry] = useState<EnquiryTarget | null>(null);
 
 
   useEffect(() => {
     document.title = 'Construction Materials — Buy N Build';
   }, []);
 
-  const toggleWishlist = (id: string) => {
-    setWishlist((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
-  };
-
   // Delta-based so the existing +/- steppers keep working unchanged; the store
   // itself only knows absolute quantities.
-  /**
-   * Nobody sells this here, so the only honest action is to ask.
-   *
-   * Routed to the support desk that already exists rather than a phone number:
-   * the one in the footer is invented, and an enquiry nobody receives is worse
-   * than no button at all.
-   */
-  const setEnquiryFor = (sku: MaterialSKU) => {
-    navigate(`/support?about=${encodeURIComponent(`${sku.brand} ${sku.name}`.trim())}`);
-  };
-
   const addToCart = (sku: BuyableSKU, delta = 1) => {
     // By offer: the cart holds one line per seller's offer, and the store's
     // quantity setter is keyed the same way. Matching on the product's id never
@@ -249,12 +240,6 @@ export function MaterialsPage() {
       return;
     }
     if (delta > 0) storeAddToCart(sku, Math.max(sku.minOrderQty || 1, delta));
-  };
-
-  const getCartQuantity = (offerId: string | null) => {
-    if (offerId === null) return 0;
-    const found = cart.find((i) => i.sku.offerId === offerId);
-    return found ? found.quantity : 0;
   };
 
   const cartTotalPaise = cart.reduce((sum, item) => sum + item.sku.pricePaise * item.quantity, 0);
@@ -303,6 +288,8 @@ export function MaterialsPage() {
       groupByProduct(catalogue).map((group) => ({
         ...(group.offers[0] as MaterialSKU),
         pricePaise: group.fromPricePaise,
+        // The same range is on every row of a product; any one will do.
+        priceRange: group.offers.find((offer) => offer.priceRange)?.priceRange ?? null,
         sellerCount: group.sellerCount,
       })),
     [catalogue],
@@ -342,7 +329,7 @@ export function MaterialsPage() {
 
             <div className="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-full border border-slate-200 text-xs">
               <MarketplaceIcon name="pin" className="h-3.5 w-3.5 text-emerald-600" />
-              <span className="font-bold text-slate-700">Prices for</span>
+              <span className="font-bold text-slate-700">Sellers near</span>
               {/* Read-only: the place is chosen in the header, and the catalogue follows it. */}
               <span className="font-black text-slate-900">{deliveryPincode}</span>
             </div>
@@ -371,6 +358,7 @@ export function MaterialsPage() {
             </div>
           </div>
 
+          {MATERIALS_ORDERING && (
           <div className="hidden md:flex items-center gap-3">
             <button
               type="button"
@@ -391,6 +379,7 @@ export function MaterialsPage() {
               )}
             </button>
           </div>
+          )}
         </div>
       </header>
 
@@ -424,7 +413,7 @@ export function MaterialsPage() {
       <section className="bg-white border-b border-slate-200 py-6 px-4 md:px-8">
         <div className="max-w-7xl mx-auto space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-heading font-black text-base text-slate-900 uppercase tracking-wide">
+            <h3 className="font-heading font-black text-lg md:text-xl text-slate-900">
               Explore Building Categories
             </h3>
             {selectedCategory !== 'All' && (
@@ -449,26 +438,21 @@ export function MaterialsPage() {
                   key={cat.slug}
                   to={categoryPath(cat.slug)}
                   aria-current={isSelected ? 'true' : undefined}
-                  className={`group flex flex-col overflow-hidden rounded-2xl border bg-white text-left no-underline shadow-sm transition cursor-pointer hover:shadow-md ${
+                  className={`group flex items-center gap-3 rounded-2xl border bg-white p-3 text-left no-underline shadow-sm transition cursor-pointer hover:-translate-y-0.5 hover:border-[var(--color-accent)] hover:shadow-md ${
                     isSelected ? 'border-[var(--color-accent)] ring-2 ring-[var(--color-accent)]' : 'border-slate-200'
                   }`}
                 >
-                  <div className="flex flex-1 flex-col gap-2 bg-gradient-to-b from-slate-50 to-slate-200 p-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800">
-                      <MarketplaceIcon name={cat.icon} className="h-6 w-6" />
-                    </div>
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-50 to-slate-100 transition-colors group-hover:from-primary-fixed group-hover:to-white">
+                    <MaterialArt category={cat.slug} className="h-12 w-12 transition-transform duration-300 group-hover:scale-110" />
+                  </span>
+                  <span className="min-w-0 flex-1">
                     <span className="block font-black text-sm leading-tight text-slate-900">{cat.label}</span>
-                    <span className="block text-xs font-semibold leading-snug text-slate-500">{cat.subtitle}</span>
-                  </div>
-                  <div className="flex items-center justify-between bg-[var(--color-accent)] px-4 py-2.5 text-xs font-black text-white">
-                    {isSelected ? 'Showing' : 'Shop Now'}
-                    <span
-                      aria-hidden="true"
-                      className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[var(--color-accent)] transition-transform group-hover:translate-x-0.5"
-                    >
-                      →
+                    <span className="block truncate text-[11px] font-semibold leading-snug text-slate-500">{cat.subtitle}</span>
+                    <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-black text-[var(--color-accent)]">
+                      {isSelected ? 'Showing' : 'Shop now'}
+                      <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
                     </span>
-                  </div>
+                  </span>
                 </Link>
               );
             })}
@@ -491,6 +475,7 @@ export function MaterialsPage() {
       {!isBrowsing ? (
         <>
           <BulkStrip />
+          <SellersNearYou pincode={place.pincode} onEnquire={setEnquiry} />
           <FeaturedProducts
             items={shelf.slice(0, 8)}
             isLoading={isCatalogueLoading}
@@ -627,7 +612,7 @@ export function MaterialsPage() {
                 Materials
               </h3>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">
-                Showing {shelf.length} of {total} products priced for {deliveryPincode}
+                Showing {shelf.length} of {total} products for {deliveryPincode}
               </p>
             </div>
 
@@ -682,10 +667,10 @@ export function MaterialsPage() {
           )}
 
           {isCatalogueLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-              <Skeleton variant="rectangular" className="h-80 rounded-3xl" />
-              <Skeleton variant="rectangular" className="h-80 rounded-3xl" />
-              <Skeleton variant="rectangular" className="h-80 rounded-3xl" />
+            <div role="status" aria-label="Loading products" className="space-y-3">
+              {Array.from({ length: 5 }, (_, index) => (
+                <Skeleton key={index} variant="rectangular" className="h-28 rounded-2xl" />
+              ))}
             </div>
           ) : catalogueError ? (
             <div
@@ -719,179 +704,29 @@ export function MaterialsPage() {
             />
           ) : (
             <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-              {shelf.map((prod) => {
-                const qtyInCart = getCartQuantity(prod.offerId);
-                const isWishlisted = wishlist.includes(prod.id);
-                return (
-                  <div
-                    key={prod.id}
-                    className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow group"
-                  >
-                    <div className="relative bg-surface h-52 w-full flex items-center justify-center p-4">
-                      <button
-                        type="button"
-                        onClick={() => toggleWishlist(prod.id)}
-                        className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm shadow-sm flex items-center justify-center text-xs hover:bg-white cursor-pointer"
-                        aria-label="Wishlist"
-                        aria-pressed={isWishlisted}
-                      >
-                        <MarketplaceIcon
-                          name="heart"
-                          className={`h-4 w-4 ${isWishlisted ? 'fill-rose-500 text-rose-500' : 'text-slate-500'}`}
-                        />
-                      </button>
-
-                      {prod.imageUrl ? (
-                        <Link
-                          to={`/materials/${prod.id}`}
-                          aria-label={`View details for ${prod.name}`}
-                          className="flex h-full w-full items-center justify-center"
-                        >
-                          <img
-                            src={prod.imageUrl}
-                            alt={prod.name}
-                            loading="lazy"
-                            decoding="async"
-                            className="max-h-44 object-contain drop-shadow-sm group-hover:scale-105 transition-transform duration-300"
-                          />
-                        </Link>
-                      ) : (
-                        <Link
-                          to={`/materials/${prod.id}`}
-                          aria-label={`View details for ${prod.name}`}
-                          className="flex h-full w-full items-center justify-center"
-                        >
-                          {/* No photograph yet. A monogram reads as a product
-                              awaiting its picture; six hundred identical parcel
-                              emoji read as a broken page. */}
-                          <span
-                            aria-hidden
-                            className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-200/70 font-heading text-2xl font-black text-slate-400"
-                          >
-                            {prod.name.trim().charAt(0).toUpperCase()}
-                          </span>
-                        </Link>
-                      )}
-
-                    </div>
-
-                    <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                            {prod.brand === 'Unbranded' ? prod.category : prod.brand}
-                          </span>
-                        </div>
-
-                        <h3 className="font-heading font-black text-sm text-slate-900 leading-snug line-clamp-2">
-                          <Link
-                            to={`/materials/${prod.id}`}
-                            className="transition-colors hover:text-primary"
-                          >
-                            {prod.name}
-                          </Link>
-                        </h3>
-                        <p className="text-xs text-slate-500 font-medium line-clamp-1">
-                          {prod.specification}
-                        </p>
-                      </div>
-
-                      <div className="space-y-3 pt-2 border-t border-slate-100">
-                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                          <div className="flex flex-wrap items-baseline gap-x-2">
-                            <span className="text-xl font-black font-heading text-slate-900">
-                              {prod.pricePaise === null ? (
-                                'Price on request'
-                              ) : (
-                                <>
-                                  {/* "from" only when there is something to be
-                                      cheaper than. On a single-seller product
-                                      it would imply a choice that is not there. */}
-                                  {prod.sellerCount > 1 && (
-                                    <span className="mr-1 text-xs font-bold text-slate-500">
-                                      from
-                                    </span>
-                                  )}
-                                  {formatINR(withGstPaise(prod.pricePaise, prod.gstRateBp))}
-                                  <span className="ml-1 whitespace-nowrap text-xs font-bold text-slate-500">
-                                    incl. GST
-                                  </span>
-                                </>
-                              )}
-                            </span>
-                            {prod.pricePaise !== null && prod.mrpPaise !== null && (
-                              <span className="text-xs text-slate-400 line-through font-semibold">
-                                MRP {formatINR(prod.mrpPaise)}
-                              </span>
-                            )}
-                          </div>
-                          {prod.discountPercent && (
-                            <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                              {prod.discountPercent}% OFF
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="text-[11px] font-extrabold text-emerald-700 flex items-center gap-1">
-                          {prod.isEnquiryOnly ? (
-                            <span className="text-slate-500">No seller in your area yet</span>
-                          ) : prod.sellerCount > 1 ? (
-                            // The reason to open the page: somebody else may be
-                            // cheaper, and the card cannot show three prices.
-                            <span className="text-slate-600">
-                              {prod.sellerCount} sellers · compare prices
-                            </span>
-                          ) : (
-                            <span className="text-slate-600">Delivered by the seller</span>
-                          )}
-                        </div>
-
-                        {/* No seller, so no basket. Asking is the only honest action. */}
-                        {prod.isEnquiryOnly || !isBuyable(prod) ? (
-                          <button
-                            type="button"
-                            onClick={() => setEnquiryFor(prod)}
-                            className="w-full bg-white hover:bg-slate-50 text-brand-ink border border-slate-300 font-black text-xs py-3 rounded-2xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                          >
-                            <span>Get a quote</span>
-                          </button>
-                        ) : qtyInCart > 0 ? (
-                          <div className="flex items-center justify-between bg-slate-100 p-1.5 rounded-2xl">
-                            <button
-                              type="button"
-                              onClick={() => addToCart(prod, -1)}
-                              className="w-9 h-9 rounded-xl bg-white font-black text-slate-800 shadow-sm hover:bg-slate-50 cursor-pointer text-sm"
-                            >
-                              -
-                            </button>
-                            <span className="font-heading font-black text-sm text-slate-900 px-3">
-                              {qtyInCart}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => addToCart(prod, 1)}
-                              className="w-9 h-9 rounded-xl bg-white font-black text-slate-800 shadow-sm hover:bg-slate-50 cursor-pointer text-sm"
-                            >
-                              +
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => addToCart(prod, prod.minOrderQty || 1)}
-                            className="w-full bg-brand-ink hover:bg-slate-950 text-white font-black text-xs py-3 rounded-2xl transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer border-none"
-                          >
-                            <MarketplaceIcon name="cart" className="h-4 w-4" />
-                            <span>Add to Order</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <ul className="space-y-3" aria-label="Products">
+              {shelf.map((prod, index) => (
+                <ProductRow
+                  key={prod.id}
+                  priority={index < 3}
+                  item={{
+                    skuCode: prod.id,
+                    name: prod.name,
+                    brand: prod.brand,
+                    category: prod.category,
+                    specification: prod.specification,
+                    unit: prod.unit,
+                    imageUrl: prod.imageUrl,
+                    priceRange: prod.priceRange,
+                    sellerCount: prod.sellerCount,
+                    inStock: prod.inStock,
+                  }}
+                  onEnquire={() =>
+                    setEnquiry({ kind: 'product', product: { skuCode: prod.id, name: prod.name, unit: prod.unit } })
+                  }
+                />
+              ))}
+            </ul>
             {shelf.length < total && (
               <div className="flex flex-col items-center gap-2 pt-2">
                 {moreError && (
@@ -918,7 +753,7 @@ export function MaterialsPage() {
       </div>
       )}
 
-      {cartItemCount > 0 && (
+      {MATERIALS_ORDERING && cartItemCount > 0 && (
         <div className="fixed bottom-4 left-4 right-4 md:hidden z-40">
           <button
             type="button"
@@ -936,7 +771,7 @@ export function MaterialsPage() {
         </div>
       )}
 
-      {isCartDrawerOpen && (
+      {MATERIALS_ORDERING && isCartDrawerOpen && (
         <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/60 backdrop-blur-sm flex justify-end">
           <div className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col justify-between transform transition-transform animate-in slide-in-from-right duration-200">
             <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -991,21 +826,15 @@ export function MaterialsPage() {
                         <div className="divide-y divide-slate-100">
                           {group.items.map((item) => (
                             <div key={item.sku.offerId} className="py-4 flex gap-3 items-center">
-                              {item.sku.imageUrl ? (
-                                <img
+                              <span className="flex w-14 h-14 items-center justify-center bg-slate-50 p-1 rounded-xl border border-slate-200 shrink-0">
+                                <ProductPicture
                                   src={item.sku.imageUrl}
+                                  category={item.sku.category}
                                   alt={item.sku.name}
-                                  loading="lazy"
-                                  className="w-14 h-14 object-contain bg-slate-50 p-1 rounded-xl border border-slate-200 shrink-0"
+                                  className="h-full w-full object-contain"
+                                  artClassName="h-full w-full"
                                 />
-                              ) : (
-                                <div
-                                  aria-hidden
-                                  className="w-14 h-14 bg-slate-100 rounded-xl flex items-center justify-center font-heading text-lg font-black text-slate-500 shrink-0"
-                                >
-                                  {item.sku.name.trim().charAt(0).toUpperCase()}
-                                </div>
-                              )}
+                              </span>
                               <div className="flex-1 space-y-1">
                                 <h4 className="font-bold text-xs text-slate-900 leading-snug line-clamp-1">
                                   {item.sku.name}
@@ -1087,6 +916,8 @@ export function MaterialsPage() {
           </div>
         </div>
       )}
+
+      <EnquireDialog target={enquiry} pincode={place.pincode} onClose={() => setEnquiry(null)} />
     </div>
   );
 }

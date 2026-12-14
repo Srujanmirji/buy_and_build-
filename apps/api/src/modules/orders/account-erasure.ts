@@ -1,7 +1,7 @@
 import { and, eq, inArray, or, sql } from 'drizzle-orm';
 
 import type { Executor } from '../notifications/notifications.repository.js';
-import { orderItems, orders } from './orders.schema.js';
+import { materialEnquiries, orderItems, orders } from './orders.schema.js';
 
 /**
  * Paid for and not yet delivered. An order becomes `confirmed` only when its
@@ -61,11 +61,15 @@ export async function countOpenOrders(
  * pincode and, until a lawyer says otherwise, the address, decision C12) and
  * lose the buyer's name and phone. Orders they only sold are left alone: the
  * person on those is the buyer. countOpenOrders has already refused anything
- * still moving, so no driver is left calling an empty number. Safe to run twice.
+ * still moving, so no driver is left calling an empty number. The enquiries
+ * they sent sellers are deleted: a seller's list reads the buyer's name and
+ * number from the account, and a lead with no one behind it is of no use.
+ * Safe to run twice.
  */
 export async function eraseOrdersAccount(tx: Executor, userId: string): Promise<void> {
   await tx
     .update(orders)
     .set({ deliveryName: 'Deleted account', deliveryPhone: '' })
     .where(eq(orders.userId, userId));
+  await tx.delete(materialEnquiries).where(eq(materialEnquiries.userId, userId));
 }

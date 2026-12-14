@@ -9,6 +9,7 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -421,6 +422,60 @@ export const unappliedPayments = ordersSchema.table(
     check(
       'unapplied_payments_settled_when_final',
       sql`(${table.status} in ('refunded', 'resolved')) = (${table.settledAt} is not null)`,
+    ),
+  ],
+);
+
+/** Where a seller has got to with an enquiry. Theirs to set; the buyer never sees it. */
+export const enquiryStatus = ordersSchema.enum('enquiry_status', ['new', 'called', 'closed']);
+
+/**
+ * A buyer asking a seller to call back about materials, while ordering is
+ * switched off. One row per seller asked: a buyer who picks three sellers
+ * makes three rows, so each seller's list and status are their own.
+ *
+ * The buyer's name and phone are not copied here. The seller's list reads
+ * them from the account when it is opened, so deleting the account (which
+ * deletes these rows) leaves nothing behind.
+ *
+ * One per buyer, seller and product: asking again is the same lead, and the
+ * seller already has the number. `sku_code` is null for a general enquiry
+ * from a seller's card, and nulls count as equal so that is once too.
+ */
+export const materialEnquiries = ordersSchema.table(
+  'material_enquiries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    sellerId: uuid('seller_id')
+      .notNull()
+      .references(() => sellers.id),
+    /** Null for a general enquiry. A code, not a key: the product may be renamed or withdrawn. */
+    skuCode: text('sku_code'),
+    /** As it was named when asked, for the same reason as on an order line. */
+    productName: text('product_name'),
+    unit: text('unit'),
+    quantity: integer('quantity'),
+    pincode: text('pincode').notNull(),
+    message: text('message'),
+    status: enquiryStatus('status').notNull().default('new'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique('material_enquiries_once')
+      .on(table.userId, table.sellerId, table.skuCode)
+      .nullsNotDistinct(),
+    // A seller's list, newest first.
+    index('material_enquiries_by_seller_idx').on(table.sellerId, table.createdAt.desc()),
+    // The daily cap counts one buyer's recent enquiries.
+    index('material_enquiries_by_user_idx').on(table.userId, table.createdAt.desc()),
+    check('material_enquiries_quantity_positive', sql`${table.quantity} is null or ${table.quantity} > 0`),
+    check('material_enquiries_pincode_format', sql`${table.pincode} ~ '^[1-9][0-9]{5}$'`),
+    check(
+      'material_enquiries_message_length',
+      sql`${table.message} is null or char_length(${table.message}) <= 500`,
     ),
   ],
 );

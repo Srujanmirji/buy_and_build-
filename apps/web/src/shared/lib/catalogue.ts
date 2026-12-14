@@ -80,6 +80,7 @@ export function toMaterialSKU(sku: Sku): MaterialSKU {
     brand: sku.brandName,
     specification: sku.specification,
     pricePaise: sku.pricePaise,
+    priceRange: sku.priceRange ?? null,
     mrpPaise: isDiscounted ? (sku.mrpPaise ?? null) : null,
     gstRateBp: sku.gstRateBp,
     unit: sku.unit,
