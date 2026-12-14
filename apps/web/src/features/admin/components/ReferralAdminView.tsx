@@ -8,6 +8,7 @@ import {
   updateReferralSettings,
 } from '../../../shared/api/referral.api';
 import { PAISE_PER_POINT } from '../../../shared/types/referral';
+import { PendingPayoutRow } from './PendingPayoutRow';
 import { formatINR } from '@buybuild/utils/formatters';
 
 /**
@@ -179,45 +180,21 @@ export function ReferralAdminView() {
         ) : (
           <ul className="mt-3 divide-y divide-slate-100">
             {pendingWithdrawals.map((w) => (
-              <li key={w.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold text-slate-800">
-                    {w.agentCode} — {formatINR(w.points * PAISE_PER_POINT)}
-                  </p>
-                  <p className="text-[11px] text-slate-500 font-medium">
-                    Requested {new Date(w.requestedAt).toLocaleDateString('en-IN')}
-                  </p>
-                </div>
-                <div className="flex gap-2 shrink-0">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    isLoading={busy === `paid-${w.id}`}
-                    onClick={() =>
-                      void run(`paid-${w.id}`, () => settleWithdrawal(w.id, { status: 'paid' }))
-                    }
-                    className="bg-emerald-600 text-white text-xs font-black rounded-xl border-none"
-                  >
-                    Mark paid
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    isLoading={busy === `rejected-${w.id}`}
-                    onClick={() =>
-                      void run(`rejected-${w.id}`, () =>
-                        settleWithdrawal(w.id, {
-                          status: 'rejected',
-                          note: 'Rejected by admin',
-                        }),
-                      )
-                    }
-                    className="text-xs font-black rounded-xl text-rose-700 border-rose-300"
-                  >
-                    Reject
-                  </Button>
-                </div>
-              </li>
+              <PendingPayoutRow
+                key={w.id}
+                withdrawal={w}
+                busy={busy}
+                onPaid={(transferReference) =>
+                  void run(`paid-${w.id}`, () =>
+                    settleWithdrawal(w.id, { status: 'paid', transferReference }),
+                  )
+                }
+                onReject={() =>
+                  void run(`rejected-${w.id}`, () =>
+                    settleWithdrawal(w.id, { status: 'rejected', note: 'Rejected by admin' }),
+                  )
+                }
+              />
             ))}
           </ul>
         )}

@@ -105,6 +105,7 @@ import { createAgentApplicationsRouter } from './modules/referral/agent-applicat
 import { AgentApplicationsService } from './modules/referral/agent-applications.service.js';
 import { ReferralRepository } from './modules/referral/referral.repository.js';
 import { createReferralRouter } from './modules/referral/referral.routes.js';
+import { readPayoutAccountKey } from './modules/referral/payout-account.js';
 import { ReferralService } from './modules/referral/referral.service.js';
 import { createApp } from './app.js';
 import { database, databasePool, pingDatabase } from './platform/database/database.js';
@@ -226,7 +227,17 @@ const identityRouter = createIdentityRouter(identityService, accountDeletion);
 // One recorder, shared: every admin action lands in the same log.
 const auditRepository = new AuditRepository(database, logger);
 
-const referralService = new ReferralService(new ReferralRepository(database), auditRepository);
+// Agents' payout account numbers are sealed with this key. Without it the API
+// still runs: saving or revealing an account says it is unavailable.
+const payoutAccountKey = readPayoutAccountKey();
+if (!payoutAccountKey) {
+  logger.warn('PAYOUT_ACCOUNT_KEY is not set — agents cannot save a payout bank account.');
+}
+const referralService = new ReferralService(new ReferralRepository(database), auditRepository, {
+  key: payoutAccountKey,
+  identity: identityService,
+  notifications: notificationsService,
+});
 const referralRouter = createReferralRouter(referralService, identityService);
 
 const estateRepository = new EstateRepository(database);

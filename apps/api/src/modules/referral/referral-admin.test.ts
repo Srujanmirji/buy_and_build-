@@ -107,7 +107,11 @@ test('an unauthenticated caller is refused before the role is even considered', 
 test('paying a withdrawal does not return the points', async () => {
   const { calls, service } = buildAdminService();
 
-  const settled = await service.settleWithdrawal(PENDING.id, { status: 'paid' }, 'admin-1');
+  const settled = await service.settleWithdrawal(
+    PENDING.id,
+    { status: 'paid', transferReference: 'UTR123456789' },
+    'admin-1',
+  );
 
   assert.equal(settled.status, 'paid');
   assert.equal(calls.refund, null);
@@ -134,7 +138,12 @@ test('an already-settled withdrawal cannot be settled twice', async () => {
   const { service } = buildAdminService(null);
 
   await assert.rejects(
-    () => service.settleWithdrawal(PENDING.id, { status: 'paid' }, 'admin-1'),
+    () =>
+      service.settleWithdrawal(
+        PENDING.id,
+        { status: 'paid', transferReference: 'UTR123456789' },
+        'admin-1',
+      ),
     /may already be settled/,
   );
 });

@@ -30,3 +30,29 @@ export async function unpaidAgentRupees(db: Executor, userId: string): Promise<n
 
   return Number(balance?.points ?? 0) + Number(pending?.points ?? 0);
 }
+
+/**
+ * Erases the agent's payout bank account. Settled withdrawals keep the payment
+ * record (last four, IFSC, the bank's reference) for tax, but not the name.
+ * Pending ones cannot exist here: unpaid money blocks deleting the account.
+ */
+export async function eraseReferralAccount(db: Executor, userId: string): Promise<void> {
+  const [agent] = await db
+    .update(agents)
+    .set({
+      payoutAccountName: null,
+      payoutAccountEnc: null,
+      payoutAccountLast4: null,
+      payoutIfsc: null,
+      payoutAccountNumber: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(agents.userId, userId))
+    .returning({ code: agents.code });
+  if (!agent) return;
+
+  await db
+    .update(withdrawals)
+    .set({ payoutName: null, payoutAccountEnc: null })
+    .where(eq(withdrawals.agentCode, agent.code));
+}

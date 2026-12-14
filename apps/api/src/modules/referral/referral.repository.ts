@@ -1,10 +1,13 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import type { Executor } from '../notifications/notifications.repository.js';
 import { agentBalances, agents, ledgerEntries, settings, withdrawals } from './referral.schema.js';
 
 export interface AgentBalance {
   agentName: string;
+  /** Whether a payout bank account is on file. Withdrawals need one. */
+  hasPayoutAccount: boolean;
   approvedListings: number;
   balancePoints: number;
   code: string;
@@ -131,7 +134,7 @@ export class ReferralRepository {
 
   async findBalanceByUserId(userId: string): Promise<AgentBalance | null> {
     const [agent] = await this.database
-      .select({ code: agents.code })
+      .select({ code: agents.code, hasPayoutAccount: sql<boolean>`${agents.payoutAccountEnc} is not null` })
       .from(agents)
       .where(eq(agents.userId, userId))
       .limit(1);
@@ -148,6 +151,7 @@ export class ReferralRepository {
 
     return {
       agentName: row.agentName,
+      hasPayoutAccount: agent.hasPayoutAccount,
       // The view returns bigint for the sums; these are rupee counts, nowhere
       // near a range where Number loses precision.
       approvedListings: Number(row.approvedListings),
@@ -198,6 +202,7 @@ export class ReferralRepository {
         note: withdrawals.note,
         requestedAt: withdrawals.requestedAt,
         settledAt: withdrawals.settledAt,
+        transferReference: withdrawals.transferReference,
       })
       .from(withdrawals)
       .where(eq(withdrawals.agentCode, agentCode))
@@ -217,9 +222,32 @@ export class ReferralRepository {
    */
   async createWithdrawal(agentCode: string, points: number) {
     return this.database.transaction(async (tx) => {
+      // The account is copied onto the request in the same transaction, so a
+      // change made afterwards cannot redirect this payout. No account, no
+      // request: null, and nothing is debited.
+      const [payee] = await tx
+        .select({
+          name: agents.payoutAccountName,
+          last4: agents.payoutAccountLast4,
+          ifsc: agents.payoutIfsc,
+          sealed: agents.payoutAccountEnc,
+        })
+        .from(agents)
+        .where(and(eq(agents.code, agentCode), isNotNull(agents.payoutAccountEnc)))
+        .limit(1);
+
+      if (!payee) return null;
+
       const [request] = await tx
         .insert(withdrawals)
-        .values({ agentCode, points })
+        .values({
+          agentCode,
+          points,
+          payoutName: payee.name,
+          payoutLast4: payee.last4,
+          payoutIfsc: payee.ifsc,
+          payoutAccountEnc: payee.sealed,
+        })
         .returning({
           id: withdrawals.id,
           points: withdrawals.points,
@@ -227,6 +255,7 @@ export class ReferralRepository {
           note: withdrawals.note,
           requestedAt: withdrawals.requestedAt,
           settledAt: withdrawals.settledAt,
+          transferReference: withdrawals.transferReference,
         });
 
       if (!request) throw new Error('Withdrawal insert returned no row');
@@ -270,6 +299,10 @@ export class ReferralRepository {
         note: withdrawals.note,
         requestedAt: withdrawals.requestedAt,
         settledAt: withdrawals.settledAt,
+        transferReference: withdrawals.transferReference,
+        payoutName: withdrawals.payoutName,
+        payoutLast4: withdrawals.payoutLast4,
+        payoutIfsc: withdrawals.payoutIfsc,
       })
       .from(withdrawals)
       .where(eq(withdrawals.status, 'requested'))
@@ -339,6 +372,70 @@ export class ReferralRepository {
     };
   }
 
+  /** The agent this account is, and its payout account masked, if any. */
+  async findPayoutAccount(userId: string) {
+    const [row] = await this.database
+      .select({
+        code: agents.code,
+        accountName: agents.payoutAccountName,
+        accountLast4: agents.payoutAccountLast4,
+        ifsc: agents.payoutIfsc,
+        updatedAt: agents.payoutDetailsUpdatedAt,
+      })
+      .from(agents)
+      .where(eq(agents.userId, userId))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  /**
+   * Saves the account, already sealed, and runs `afterWrite` in the same
+   * transaction: telling the agent can never be lost while the change sticks.
+   */
+  async setPayoutAccount(
+    agentCode: string,
+    account: { accountName: string; accountLast4: string; ifsc: string; sealed: string },
+    afterWrite?: (tx: Executor) => Promise<void>,
+  ) {
+    return this.database.transaction(async (tx) => {
+      const [row] = await tx
+        .update(agents)
+        .set({
+          payoutAccountName: account.accountName,
+          payoutAccountLast4: account.accountLast4,
+          payoutIfsc: account.ifsc,
+          payoutAccountEnc: account.sealed,
+          payoutDetailsUpdatedAt: sql`now()`,
+          updatedAt: new Date(),
+        })
+        .where(eq(agents.code, agentCode))
+        .returning({ updatedAt: agents.payoutDetailsUpdatedAt });
+
+      if (!row?.updatedAt) throw new Error(`No agent ${agentCode} to save a payout account on`);
+      await afterWrite?.(tx);
+      return row.updatedAt;
+    });
+  }
+
+  /** The account a still-pending withdrawal is to be paid to, sealed. */
+  async findWithdrawalPayout(id: string) {
+    const [row] = await this.database
+      .select({
+        agentCode: withdrawals.agentCode,
+        accountName: withdrawals.payoutName,
+        ifsc: withdrawals.payoutIfsc,
+        sealed: withdrawals.payoutAccountEnc,
+      })
+      .from(withdrawals)
+      .where(
+        and(eq(withdrawals.id, id), eq(withdrawals.status, 'requested'), isNotNull(withdrawals.payoutAccountEnc)),
+      )
+      .limit(1);
+
+    return row ?? null;
+  }
+
   async findPendingWithdrawal(id: string) {
     const [row] = await this.database
       .select({
@@ -367,11 +464,14 @@ export class ReferralRepository {
     settledBy: string,
     note: string | undefined,
     refund: { agentCode: string; points: number } | null,
+    transferReference: string | null = null,
   ) {
     return this.database.transaction(async (tx) => {
       const [row] = await tx
         .update(withdrawals)
-        .set({ note, settledAt: new Date(), settledBy, status })
+        // A settled withdrawal no longer needs the full number: what stays is
+        // the payment record (name, last four, IFSC, the bank's reference).
+        .set({ note, settledAt: new Date(), settledBy, status, transferReference, payoutAccountEnc: null })
         .where(and(eq(withdrawals.id, id), eq(withdrawals.status, 'requested')))
         .returning({
           id: withdrawals.id,
@@ -380,6 +480,7 @@ export class ReferralRepository {
           note: withdrawals.note,
           requestedAt: withdrawals.requestedAt,
           settledAt: withdrawals.settledAt,
+          transferReference: withdrawals.transferReference,
         });
 
       if (!row) return null;

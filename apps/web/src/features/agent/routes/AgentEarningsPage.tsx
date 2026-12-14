@@ -6,6 +6,7 @@ import { fetchReferralSummary, requestWithdrawal } from '../../../shared/api/ref
 import { PAISE_PER_POINT, POINTS_PER_APPROVED_LISTING } from '../../../shared/types/referral';
 import { formatINR } from '@buybuild/utils/formatters';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { PayoutAccountCard } from '../components/PayoutAccountCard';
 
 /**
  * Everything on this page is read from the server.
@@ -23,6 +24,7 @@ const BLOCKED_COPY: Record<BlockedReason, string> = {
   redemption_blocked:
     'Withdrawals are paused on your account by Buy N Build. You are still earning points. Contact support for details.',
   redemption_paused: 'Withdrawals are temporarily paused across the platform. Please try later.',
+  no_payout_account: 'Add the bank account you want to be paid to, below, before withdrawing.',
   below_threshold: '',
 };
 
@@ -227,6 +229,7 @@ export function AgentEarningsPage() {
           >
             Request withdrawal
           </Button>
+          <PayoutAccountCard onSaved={() => void load()} />
         </section>
 
         <section className="bg-white rounded-2xl border border-slate-200 p-6">
@@ -273,6 +276,12 @@ export function AgentEarningsPage() {
                       {new Date(w.requestedAt).toLocaleDateString('en-IN')}
                       {w.note ? ` — ${w.note}` : ''}
                     </p>
+                    {w.transferReference && (
+                      <p className="text-[11px] text-slate-600 font-medium">
+                        Bank reference (UTR):{' '}
+                        <span className="font-bold">{w.transferReference}</span>
+                      </p>
+                    )}
                   </div>
                   <span
                     className={`text-[10px] font-black uppercase px-2 py-1 rounded-full shrink-0 ${

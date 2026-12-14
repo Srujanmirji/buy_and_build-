@@ -342,6 +342,61 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/referral/me/payout-account:
+    get:
+      tags:
+        - Referral
+      operationId: getMyPayoutAccount
+      summary: The bank account the signed-in agent is paid to, masked
+      description: >-
+        Never the full account number: it is kept encrypted, and only an admin
+        paying a withdrawal can reveal it.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The masked account, or none on file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPayoutAccount'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Referral
+      operationId: setMyPayoutAccount
+      summary: Set or change the bank account the agent is paid to
+      description: >-
+        Needs a fresh OTP for the account's own number, every time: a borrowed,
+        unlocked phone must not be able to send an agent's money elsewhere.
+        The change is audited, and the agent is told in their inbox.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPayoutAccountRequest'
+      responses:
+        '200':
+          description: The saved account, masked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutAccount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/referral/withdrawals:
     post:
       tags:
@@ -503,6 +558,38 @@ paths:
                 $ref: '#/components/schemas/ReferralAdminAgent'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/referral/admin/withdrawals/{withdrawalId}/payout-account:
+    get:
+      tags:
+        - Referral
+      operationId: revealWithdrawalPayoutAccount
+      summary: The full account a pending withdrawal is to be paid to
+      description: >-
+        For the admin making the bank transfer. Each reveal is audited. Only
+        while the withdrawal is pending: settling it clears the full number.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: withdrawalId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The account in full.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevealedPayoutAccount'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -8096,6 +8183,7 @@ components:
             - agent_removed
             - redemption_blocked
             - redemption_paused
+            - no_payout_account
             - below_threshold
         ledger:
           type: array
@@ -8165,6 +8253,64 @@ components:
           type: string
           format: date-time
           nullable: true
+        transferReference:
+          type: string
+          nullable: true
+          description: The bank's reference (UTR) for the transfer, once paid.
+
+    PayoutAccount:
+      type: object
+      additionalProperties: false
+      required: [accountName, accountLast4, ifsc, updatedAt]
+      properties:
+        accountName: { type: string }
+        accountLast4: { type: string, pattern: '^[0-9]{4}$' }
+        ifsc: { type: string }
+        updatedAt: { type: string, format: date-time }
+
+    MyPayoutAccount:
+      type: object
+      additionalProperties: false
+      required: [account]
+      properties:
+        account:
+          allOf:
+            - $ref: '#/components/schemas/PayoutAccount'
+          nullable: true
+
+    SetPayoutAccountRequest:
+      type: object
+      additionalProperties: false
+      required: [accountName, accountNumber, ifsc]
+      description: >-
+        The account, and a fresh OTP for the account's own number: the
+        website's widget `accessToken`, or `phone` and the texted `code`.
+      properties:
+        accountName: { type: string, minLength: 2, maxLength: 100 }
+        accountNumber: { type: string, minLength: 9, maxLength: 30 }
+        ifsc: { type: string, minLength: 11, maxLength: 11 }
+        accessToken: { type: string, minLength: 1, maxLength: 8192 }
+        phone: { type: string }
+        code: { type: string, minLength: 4, maxLength: 8 }
+
+    WithdrawalPayee:
+      type: object
+      additionalProperties: false
+      description: Who a withdrawal is paid to, masked.
+      required: [accountName, accountLast4, ifsc]
+      properties:
+        accountName: { type: string }
+        accountLast4: { type: string }
+        ifsc: { type: string }
+
+    RevealedPayoutAccount:
+      type: object
+      additionalProperties: false
+      required: [accountName, accountNumber, ifsc]
+      properties:
+        accountName: { type: string }
+        accountNumber: { type: string }
+        ifsc: { type: string }
 
     ReferralSettings:
       type: object
@@ -8219,6 +8365,11 @@ components:
         note:
           type: string
           maxLength: 500
+        transferReference:
+          type: string
+          minLength: 4
+          maxLength: 64
+          description: The bank's reference (UTR). Required to mark a withdrawal paid.
 
     ReferralAdminAgent:
       type: object
@@ -8313,6 +8464,13 @@ components:
           properties:
             agentCode:
               type: string
+            payee:
+              allOf:
+                - $ref: '#/components/schemas/WithdrawalPayee'
+              nullable: true
+              description: >-
+                Optional so a website newer than the API still reads the list.
+                Null for a request from before payout accounts existed.
 
     BuyerRequirementRequest:
       type: object

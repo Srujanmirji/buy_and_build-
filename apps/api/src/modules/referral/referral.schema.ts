@@ -49,14 +49,28 @@ export const agents = referralSchema.table(
     isRemoved: boolean('is_removed').notNull().default(false),
     isRedemptionBlocked: boolean('is_redemption_blocked').notNull().default(false),
     payoutAccountName: text('payout_account_name'),
+    // Never written: from before payouts were real. The number now lives only
+    // sealed, in payout_account_enc (payout-account.ts). Dropped once production
+    // is confirmed empty.
     payoutAccountNumber: text('payout_account_number'),
     payoutIfsc: text('payout_ifsc'),
+    payoutAccountEnc: text('payout_account_enc'),
+    payoutAccountLast4: text('payout_account_last4'),
+    payoutDetailsUpdatedAt: timestamp('payout_details_updated_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     check('agents_code_check', sql`${table.code} ~ '^[A-Z0-9]{4,16}$'`),
     check('agents_payout_ifsc_check', sql`${table.payoutIfsc} ~ '^[A-Z]{4}0[A-Z0-9]{6}$'`),
+    check('agents_payout_account_last4_check', sql`${table.payoutAccountLast4} ~ '^[0-9]{4}$'`),
+    // All of an account, or none of it: a payout can never go to half a record.
+    check(
+      'agents_payout_details_whole_check',
+      sql`(${table.payoutAccountEnc} is null) = (${table.payoutAccountLast4} is null)
+        and (${table.payoutAccountEnc} is null) = (${table.payoutAccountName} is null)
+        and (${table.payoutAccountEnc} is null) = (${table.payoutIfsc} is null)`,
+    ),
   ],
 );
 
@@ -93,9 +107,26 @@ export const withdrawals = referralSchema.table(
     settledBy: uuid('settled_by').references(() => users.id),
     requestedAt: timestamp('requested_at', { withTimezone: true }).notNull().defaultNow(),
     settledAt: timestamp('settled_at', { withTimezone: true }),
+    // The account this withdrawal is paid to, copied when it is requested so a
+    // later change cannot redirect it. The sealed number is cleared once it is
+    // settled; the rest, with the bank's reference, is the payment record.
+    payoutName: text('payout_name'),
+    payoutLast4: text('payout_last4'),
+    payoutIfsc: text('payout_ifsc'),
+    payoutAccountEnc: text('payout_account_enc'),
+    transferReference: text('transfer_reference'),
   },
   (table) => [
     check('withdrawals_points_check', sql`${table.points} > 0`),
+    check(
+      'withdrawals_payout_account_cleared_check',
+      sql`${table.status} = 'requested' or ${table.payoutAccountEnc} is null`,
+    ),
+    check('withdrawals_payout_last4_check', sql`${table.payoutLast4} ~ '^[0-9]{4}$'`),
+    check(
+      'withdrawals_transfer_reference_check',
+      sql`char_length(${table.transferReference}) between 4 and 64`,
+    ),
     index('withdrawals_agent_idx').on(table.agentCode, table.requestedAt.desc().nullsFirst()),
     index('withdrawals_queue_idx')
       .on(table.requestedAt)
