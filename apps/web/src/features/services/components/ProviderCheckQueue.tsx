@@ -13,6 +13,10 @@ export function ProviderCheckQueue() {
   const [providers, setProviders] = useState<ServiceProviderReviewItem[] | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  // Evidence is a request per business, so it loads when one is first opened,
+  // and then stays mounted so hiding it loses no typed note or late error.
+  // true: shown; false: hidden; absent: never opened.
+  const [shown, setShown] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let isCurrent = true;
@@ -20,7 +24,8 @@ export function ProviderCheckQueue() {
     serviceCall('/admin/providers', zServiceProviderReviewItem.array())
       .then((found) => isCurrent && setProviders(found))
       .catch((cause: unknown) => {
-        if (isCurrent) setError(cause instanceof Error ? cause.message : 'Could not load businesses.');
+        if (isCurrent)
+          setError(cause instanceof Error ? cause.message : 'Could not load businesses.');
       });
     return () => {
       isCurrent = false;
@@ -29,12 +34,18 @@ export function ProviderCheckQueue() {
 
   return (
     <section aria-labelledby="provider-checks-heading" className="space-y-4">
-      <h2 id="provider-checks-heading" className="font-heading font-extrabold text-3xl text-slate-900">
+      <h2
+        id="provider-checks-heading"
+        className="font-heading font-extrabold text-3xl text-slate-900"
+      >
         Services businesses
       </h2>
 
       {error ? (
-        <div role="alert" className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold">
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+        >
           {error}{' '}
           <Button variant="ghost" onClick={() => setAttempt((count) => count + 1)}>
             Try again
@@ -45,7 +56,9 @@ export function ProviderCheckQueue() {
           Loading businesses…
         </p>
       ) : providers.length === 0 ? (
-        <p className="py-6 text-sm font-semibold text-slate-500">No services businesses to check.</p>
+        <p className="py-6 text-sm font-semibold text-slate-500">
+          No services businesses to check.
+        </p>
       ) : (
         <ul className="space-y-4">
           {providers.map((provider) => (
@@ -54,7 +67,22 @@ export function ProviderCheckQueue() {
               <p className="text-xs font-semibold text-slate-500">
                 {provider.city} · {provider.listingCode}
               </p>
-              <ProviderEvidencePanel providerId={provider.id} businessName={provider.businessName} />
+              <Button
+                variant="ghost"
+                aria-expanded={shown[provider.id] === true}
+                aria-label={`${shown[provider.id] ? 'Hide' : 'Show'} evidence from ${provider.businessName}`}
+                onClick={() => setShown((now) => ({ ...now, [provider.id]: !now[provider.id] }))}
+              >
+                {shown[provider.id] ? 'Hide' : 'Show'} evidence
+              </Button>
+              {provider.id in shown && (
+                <div hidden={!shown[provider.id]}>
+                  <ProviderEvidencePanel
+                    providerId={provider.id}
+                    businessName={provider.businessName}
+                  />
+                </div>
+              )}
             </li>
           ))}
         </ul>

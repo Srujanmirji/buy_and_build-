@@ -157,8 +157,12 @@ export async function verifyStoredSession(): Promise<void> {
 
   try {
     const response = await fetch('/v1/auth/me', { credentials: 'include' });
+    const body: unknown = response.ok ? await response.json() : null;
+    // Signed out or switched accounts while waiting: the answer is about a
+    // session that is gone, and must neither restore it nor end the new one.
+    if (JSON.stringify(getSession()) !== JSON.stringify(session)) return;
     if (response.status === 401) clearSession();
-    if (response.ok) adoptServerRole(session, await response.json());
+    if (response.ok) adoptServerRole(session, body);
   } catch {
     // Offline. Keep what we have; the next privileged request will fail
     // honestly on its own.
