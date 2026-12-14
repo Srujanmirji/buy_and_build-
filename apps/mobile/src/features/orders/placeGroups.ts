@@ -8,6 +8,8 @@ import type { PlaceOrderRequest } from '@buybuild/contracts/types';
 
 /** One seller's order, ready to send: only that seller's items, with the shared delivery details. */
 export interface SellerRequest {
+  /** Which seller: its idempotency key is kept per seller for the whole checkout. */
+  sellerKey: string;
   sellerName: string;
   request: PlaceOrderRequest;
 }
@@ -27,13 +29,13 @@ export interface PlacedOrder {
  */
 export async function placeEachSeller(
   sellers: readonly SellerRequest[],
-  place: (request: PlaceOrderRequest) => Promise<{ orderCode: string }>,
+  place: (seller: SellerRequest) => Promise<{ orderCode: string }>,
   onPlaced: (seller: SellerRequest, order: PlacedOrder) => void,
 ): Promise<{ placed: PlacedOrder[]; failed: { seller: SellerRequest; error: unknown } | null }> {
   const placed: PlacedOrder[] = [];
   for (const seller of sellers) {
     try {
-      const order = await place(seller.request);
+      const order = await place(seller);
       const done = { orderCode: order.orderCode, sellerName: seller.sellerName };
       placed.push(done);
       onPlaced(seller, done);

@@ -12,10 +12,12 @@ const DELIVERY = {
   deliverySlot: 'Tomorrow, 8 AM – 12 PM',
 };
 const asian: SellerRequest = {
+  sellerKey: 'seller-a',
   sellerName: 'Asian Depot',
   request: { ...DELIVERY, items: [{ offerId: 'offer-steel', quantity: 2 }] },
 };
 const hubballi: SellerRequest = {
+  sellerKey: 'seller-b',
   sellerName: 'Hubballi Traders',
   request: { ...DELIVERY, items: [{ offerId: 'offer-paint', quantity: 1 }] },
 };
@@ -26,7 +28,7 @@ test('one order per seller, each with only its own items, in order', async () =>
 
   const result = await placeEachSeller(
     [asian, hubballi],
-    async (request) => {
+    async ({ request }) => {
       sent.push(request);
       return { orderCode: `BNB-${sent.length}` };
     },
@@ -50,6 +52,7 @@ test('one order per seller, each with only its own items, in order', async () =>
 test('a failure stops at that seller: earlier orders stand, later ones are not tried', async () => {
   const refusal = new Error('Hubballi Traders doesn’t deliver to 580020.');
   const third: SellerRequest = {
+    sellerKey: 'seller-c',
     sellerName: 'Third',
     request: { ...DELIVERY, items: [{ offerId: 'offer-x', quantity: 1 }] },
   };

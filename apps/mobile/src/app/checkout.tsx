@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { Stack, router } from 'expo-router';
 import {
   AccessibilityInfo,
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,7 +14,14 @@ import {
 } from 'react-native';
 import { priceCart } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cartStore';
-import { checkoutDefaults } from '@/features/orders/idempotency';
+import {
+  checkHeld,
+  HeldCartChangedError,
+  isUnanswered,
+  pendingAfterFailure,
+  ReplayedCancelledError,
+} from '@/features/orders/checkoutAttempt';
+import { checkoutDefaults, newIdempotencyKey } from '@/features/orders/idempotency';
 import { PINCODE_NOT_SERVICEABLE, placeOrder, quoteOrder } from '@/features/orders/orders.client';
 import { placeEachSeller, placeFailureMessage, type PlacedOrder, type SellerRequest } from '@/features/orders/placeGroups';
 import { basketSummary, checkoutSummary, deliveryLine, quoteStateOf } from '@/features/orders/quote';
@@ -41,6 +49,10 @@ const PINCODE = /^[1-9][0-9]{5}$/;
  */
 const QUOTE_WAIT_MS = 15_000;
 
+/** Said while a seller's order went unanswered, on screen and to screen readers. */
+const HOLD_NOTE =
+  'We didn’t hear back about this order, so it may already be placed. Press Place order to check — you won’t get two. Changes are locked until we hear back.';
+
 /**
  * Where the order is placed.
  *
@@ -54,7 +66,18 @@ const QUOTE_WAIT_MS = 15_000;
  */
 export default function Checkout() {
   const { user } = useSession();
-  const { lines, clear, removeLines, checkoutKey, lastAttempt, forgetAttempt } = useCart();
+  const {
+    lines,
+    clear,
+    removeLines,
+    lastAttempt,
+    rememberRequest,
+    attempts,
+    setAttempts,
+    heldSellers,
+    setHeldSellers,
+    startOver,
+  } = useCart();
   const queryClient = useQueryClient();
   const { offer: offerPush } = usePush();
   const { data, isPending: isCatalogueLoading, error: catalogueError } = useCatalogue();
@@ -77,11 +100,25 @@ export default function Checkout() {
   // failure partway, so the buyer is told about every one of them.
   const [placedSoFar, setPlacedSoFar] = useState<PlacedOrder[]>([]);
   const page = useRef<ScrollView>(null);
+  // A second tap lands before the screen redraws with isPlacing: this guard
+  // takes effect at once, so one press is one set of requests.
+  const isSending = useRef(false);
+  // Once an order is placed, or one went unanswered, every order from this
+  // checkout goes to the same address and slot: changing them now could
+  // split it, or turn a retry into a second order.
+  const isDeliveryLocked = placedSoFar.length > 0 || heldSellers.length > 0;
 
   const groups = totals.groups;
   const groupItems = groups.map((group) =>
     group.lines.map((line) => ({ offerId: line.sku.offerId, quantity: line.quantity })),
   );
+  // Held sellers no longer orderable (an item became unavailable): still sent
+  // by their key, so they're shown and counted, not left invisible.
+  const heldElsewhere = Object.entries(attempts()).filter(
+    ([sellerKey]) =>
+      heldSellers.includes(sellerKey) && !groups.some((group) => group.sellerKey === sellerKey),
+  );
+  const orderCount = groups.length + heldElsewhere.length;
   const isPincodeValid = PINCODE.test(pincode);
   const canQuote = isPincodeValid && user != null;
   // One quote per seller, keyed on the pincode and that seller's items, so an
@@ -125,8 +162,20 @@ export default function Checkout() {
     if (!PINCODE.test(pincode)) return setError('Enter a 6-digit pincode.');
     if (address.trim().length < 10) return setError('Please enter the full delivery address.');
 
+    // Signed out (an expired session): the held keys stay for when they sign
+    // back in, untouched. Sending now would only be refused and lose them.
+    if (!user) return setError('Sign in again to place your order. Nothing has been lost.');
+    if (isSending.current) return;
+    isSending.current = true;
     setIsPlacing(true);
     setError('');
+    const fail = (message: string) => {
+      setError(message);
+      // The message is at the top and the button at the bottom: bring it into
+      // view, and say it, since VoiceOver has no live regions.
+      page.current?.scrollTo({ y: 0, animated: true });
+      AccessibilityInfo.announceForAccessibility(message);
+    };
 
     try {
       const delivery = {
@@ -136,22 +185,75 @@ export default function Checkout() {
         deliveryAddress: address.trim(),
         deliverySlot: slot,
       };
-      // Ids and quantities only. Every amount is the server's to decide.
-      const sellers: SellerRequest[] = groups.map((group, index) => ({
-        sellerName: group.sellerName,
-        request: { items: groupItems[index] ?? [], ...delivery },
-      }));
+      const userId = user.id;
+      // Another account's keys mean nothing to the server for this one.
+      setAttempts(
+        Object.fromEntries(
+          Object.entries(attempts()).filter(([, held]) => held.userId === '' || held.userId === userId),
+        ),
+      );
+      const cartItems = lines.map((line) => ({ offerId: line.offerId, quantity: line.quantity }));
+      // Ids and quantities only. Every amount is the server's to decide. A held
+      // seller whose items are no longer orderable is still sent, by its key.
+      const sellers: (SellerRequest & { label: string; orderable: string[] })[] = [
+        ...groups.map((group, index) => ({
+          sellerKey: group.sellerKey,
+          sellerName: group.sellerName,
+          label: group.lines.map((line) => `${line.sku.name} × ${line.quantity}`).join(', '),
+          orderable: group.lines.map((line) => line.sku.offerId),
+          request: { items: groupItems[index] ?? [], ...delivery },
+        })),
+        ...Object.entries(attempts())
+          .filter(([sellerKey]) => !groups.some((group) => group.sellerKey === sellerKey))
+          .map(([sellerKey, held]) => ({
+            sellerKey,
+            sellerName: held.sellerName,
+            label: held.label,
+            orderable: [],
+            request: { items: held.items, ...delivery },
+          })),
+      ];
+      // Every held seller is checked before anything is sent.
+      for (const seller of sellers) {
+        const held = attempts()[seller.sellerKey];
+        if (held) checkHeld(held, seller.orderable, cartItems);
+      }
+      rememberRequest({ items: [], ...delivery });
 
-      // The same request retried after a dropped connection reuses its key and
-      // gets the order already placed back, instead of placing a second one.
-      // Each seller's items leave the cart only once the server has that order,
-      // and its key goes with them, so the same items ordered later are new.
+      // The seller whose key this press made, if any: only that key may be
+      // released by a refusal.
+      let mintedFor: string | null = null;
       const result = await placeEachSeller(
         sellers,
-        (request) => placeOrder(request, checkoutKey(request)),
+        async (seller) => {
+          const held = attempts()[seller.sellerKey];
+          const items = held?.items ?? seller.request.items;
+          const key = held?.key ?? newIdempotencyKey();
+          mintedFor = held ? null : seller.sellerKey;
+          if (!held) {
+            const label = sellers.find((one) => one.sellerKey === seller.sellerKey)?.label ?? '';
+            setAttempts({
+              ...attempts(),
+              [seller.sellerKey]: { key, userId, sellerName: seller.sellerName, label, items },
+            });
+          }
+          const order = await placeOrder({ ...seller.request, items }, key);
+          if (order.status === 'cancelled') {
+            // A retry got back the first try's order, cancelled since.
+            throw new ReplayedCancelledError(
+              `${order.orderCode}, from your first try, has been cancelled. Press Place order again to order these items afresh.`,
+            );
+          }
+          return order;
+        },
         (seller) => {
-          removeLines(seller.request.items.map((item) => item.offerId));
-          forgetAttempt(seller.request);
+          // Its items leave the cart, and its key goes: the same items
+          // ordered later are a new order.
+          const held = attempts()[seller.sellerKey];
+          removeLines([...(held?.items ?? []), ...seller.request.items].map((item) => item.offerId));
+          setAttempts(
+            Object.fromEntries(Object.entries(attempts()).filter(([key]) => key !== seller.sellerKey)),
+          );
         },
       );
       const placed = [...placedSoFar, ...result.placed];
@@ -161,25 +263,28 @@ export default function Checkout() {
       if (result.failed) {
         setPlacedSoFar(placed);
         const cause = result.failed.error;
+        const next = pendingAfterFailure(attempts(), result.failed.seller.sellerKey, mintedFor, cause);
+        setAttempts(next);
+        setHeldSellers(Object.keys(next));
         // A pincode nobody delivers to is not a fault, it is an answer — and it
         // is about one field, so it should not read like the order failed.
-        const reason =
-          cause instanceof ApiError && cause.code === PINCODE_NOT_SERVICEABLE
-            ? `${cause.message} Try a different pincode.`
+        const reason = isUnanswered(cause)
+          ? 'We didn’t hear back. Press Place order again — you won’t get a second order.'
+          : cause instanceof ApiError && cause.code === PINCODE_NOT_SERVICEABLE
+            ? isDeliveryLocked
+              ? `${cause.message} To deliver somewhere else, cancel the placed orders from your orders, or Start over.`
+              : `${cause.message} Try a different pincode.`
             : cause instanceof Error
               ? cause.message
               : 'Could not place your order.';
-        const message = placeFailureMessage({
-          placed,
-          totalOrders: placedSoFar.length + sellers.length,
-          failedSeller: result.failed.seller.sellerName,
-          reason,
-        });
-        setError(message);
-        // The message is at the top and the button at the bottom: bring it into
-        // view, and say it, since VoiceOver has no live regions.
-        page.current?.scrollTo({ y: 0, animated: true });
-        AccessibilityInfo.announceForAccessibility(message);
+        fail(
+          placeFailureMessage({
+            placed,
+            totalOrders: placedSoFar.length + sellers.length,
+            failedSeller: result.failed.seller.sellerName,
+            reason,
+          }),
+        );
         return;
       }
       // Nothing placed is never a success: the cart stays as it is.
@@ -191,12 +296,48 @@ export default function Checkout() {
       router.dismissTo(placed.length === 1 && only ? `/order/${only.orderCode}` : '/orders');
       // A first order is the moment to ask about push (N4); not again after.
       offerPush();
+    } catch (cause) {
+      // A held seller's cart no longer matches what was sent: nothing went out.
+      if (cause instanceof HeldCartChangedError) fail(cause.message);
+      else throw cause;
     } finally {
+      isSending.current = false;
       setIsPlacing(false);
     }
   };
 
-  if (lines.length === 0) {
+  // Opening checkout while held says so, for screen readers as for eyes.
+  // Only when checkout opens: a hold that starts here is announced with its message.
+  const [wasHeldOnOpen] = useState(() => heldSellers.length > 0);
+  useEffect(() => {
+    if (wasHeldOnOpen) AccessibilityInfo.announceForAccessibility(HOLD_NOTE);
+  }, [wasHeldOnOpen]);
+
+  // A held seller can always be checked by its key, whatever pricing says now.
+  // Not while prices are loading or failed: a held seller sent alone would
+  // end the checkout and lose the other sellers' items unordered.
+  const canPlace =
+    summary.canPlace || (heldSellers.length > 0 && !isCatalogueLoading && !catalogueError && user != null);
+
+  const confirmStartOver = () =>
+    Alert.alert(
+      'Start a new order?',
+      'This order may already be placed. Starting over could place a second one, so check your orders first.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Start over',
+          style: 'destructive',
+          onPress: () => {
+            startOver();
+            setError('');
+          },
+        },
+      ],
+      { cancelable: true },
+    );
+
+  if (lines.length === 0 && heldSellers.length === 0) {
     return (
       <View style={styles.centre}>
         <Stack.Screen options={{ headerShown: true, title: 'Checkout' }} />
@@ -233,57 +374,82 @@ export default function Checkout() {
         </View>
       )}
 
+      {heldSellers.length > 0 && !isPlacing && (
+        <View style={styles.hold} accessibilityLiveRegion="polite">
+          <Text style={styles.holdText}>{HOLD_NOTE}</Text>
+          <Pressable
+            style={styles.removeGroup}
+            onPress={confirmStartOver}
+            accessibilityRole="button"
+            accessibilityHint="Asks before dropping the order we didn’t hear back about"
+          >
+            <Text style={styles.link}>Start over</Text>
+          </Pressable>
+        </View>
+      )}
+      {isDeliveryLocked && heldSellers.length === 0 && (
+        <Text style={styles.muted}>
+          Used for the orders already placed. To deliver somewhere else, cancel them from your orders
+          and start again.
+        </Text>
+      )}
+
       <Text style={styles.label}>Name for delivery</Text>
       <TextInput
-        style={styles.input}
+        style={[styles.input, isDeliveryLocked && styles.locked]}
         value={fullName}
         onChangeText={setFullName}
         placeholder="Full name"
         autoComplete="name"
-        editable={!isPlacing}
+        editable={!isPlacing && !isDeliveryLocked}
+        accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
       />
 
       <Text style={styles.label}>Mobile number</Text>
       <TextInput
-        style={styles.input}
+        style={[styles.input, isDeliveryLocked && styles.locked]}
         value={phone}
         onChangeText={(text) => setPhone(text.replace(/\D/g, '').slice(0, 10))}
         placeholder="98450 12345"
         keyboardType="number-pad"
         maxLength={10}
-        editable={!isPlacing}
+        editable={!isPlacing && !isDeliveryLocked}
+        accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
       />
 
       <Text style={styles.label}>Pincode</Text>
       <TextInput
-        style={styles.input}
+        style={[styles.input, isDeliveryLocked && styles.locked]}
         value={pincode}
         onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
         placeholder="580020"
         keyboardType="number-pad"
         maxLength={6}
-        editable={!isPlacing}
+        editable={!isPlacing && !isDeliveryLocked}
+        accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
       />
 
       <Text style={styles.label}>Delivery address</Text>
       <TextInput
-        style={[styles.input, styles.multiline]}
+        style={[styles.input, styles.multiline, isDeliveryLocked && styles.locked]}
         value={address}
         onChangeText={setAddress}
         placeholder="House or plot, street, area, landmark"
         multiline
         numberOfLines={3}
-        editable={!isPlacing}
+        editable={!isPlacing && !isDeliveryLocked}
+        accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
       />
 
       <Text style={styles.label}>Delivery slot</Text>
       {DELIVERY_SLOTS.map((option) => (
         <Pressable
           key={option}
-          style={[styles.slot, option === slot && styles.slotChosen]}
+          style={[styles.slot, option === slot && styles.slotChosen, isDeliveryLocked && styles.locked]}
           onPress={() => setSlot(option)}
+          disabled={isPlacing || isDeliveryLocked}
           accessibilityRole="radio"
-          accessibilityState={{ selected: option === slot }}
+          accessibilityState={{ selected: option === slot, disabled: isPlacing || isDeliveryLocked }}
         >
           <Text style={styles.slotText}>{option}</Text>
         </Pressable>
@@ -313,8 +479,9 @@ export default function Checkout() {
               <Pressable
                 style={styles.removeGroup}
                 onPress={() => removeLines(group.lines.map((line) => line.sku.offerId))}
-                disabled={isPlacing}
+                disabled={isPlacing || heldSellers.includes(group.sellerKey)}
                 accessibilityRole="button"
+                accessibilityState={{ disabled: isPlacing || heldSellers.includes(group.sellerKey) }}
                 accessibilityLabel={`Remove the items sold by ${group.sellerName}`}
               >
                 <Text style={styles.removeGroupText}>Remove these items</Text>
@@ -323,6 +490,19 @@ export default function Checkout() {
           </View>
         );
       })}
+
+      {heldElsewhere.map(([sellerKey, held]) => (
+        <View key={sellerKey} style={styles.group}>
+          <Text style={styles.groupTitle} accessibilityRole="header">
+            Sold by {held.sellerName}
+          </Text>
+          <Text style={styles.groupLine}>{held.label}</Text>
+          <Text style={styles.muted}>
+            No longer available to order, but this is the order we didn’t hear back about: Place
+            order checks it.
+          </Text>
+        </View>
+      ))}
 
       <View style={styles.summary} accessibilityLiveRegion="polite">
         {summary.rows.map((row) => (
@@ -334,17 +514,17 @@ export default function Checkout() {
       </View>
 
       <Pressable
-        style={[styles.button, (isPlacing || !summary.canPlace) && styles.buttonBusy]}
+        style={[styles.button, (isPlacing || !canPlace) && styles.buttonBusy]}
         onPress={() => void submit()}
-        disabled={isPlacing || !summary.canPlace}
+        disabled={isPlacing || !canPlace}
         accessibilityRole="button"
-        accessibilityState={{ disabled: isPlacing || !summary.canPlace, busy: isPlacing }}
+        accessibilityState={{ disabled: isPlacing || !canPlace, busy: isPlacing }}
       >
         {isPlacing ? (
           <ActivityIndicator color={colors.onAction} />
         ) : (
           <Text style={styles.buttonText}>
-            {groups.length > 1 ? `Place ${groups.length} orders` : 'Place order'}
+            {orderCount > 1 ? `Place ${orderCount} orders` : 'Place order'}
           </Text>
         )}
       </Pressable>
@@ -424,6 +604,18 @@ const styles = StyleSheet.create({
   removeGroup: { minHeight: minTouch, justifyContent: 'center', alignSelf: 'flex-start' },
   removeGroupText: { fontSize: 13, fontFamily: fonts.bold, color: colors.error },
   link: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
+  // Dimmed beside a note saying why: not colour alone.
+  locked: { opacity: 0.5 },
+  hold: {
+    backgroundColor: colors.surface,
+    borderColor: colors.control,
+    borderWidth: 1,
+    borderRadius: radius.card,
+    padding: 14,
+    gap: 6,
+    marginTop: 12,
+  },
+  holdText: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
   button: {
     backgroundColor: colors.action,
     borderRadius: radius.control,
