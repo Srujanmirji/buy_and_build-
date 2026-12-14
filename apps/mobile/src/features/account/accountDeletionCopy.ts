@@ -13,6 +13,7 @@ export const DELETION_GROUPS = [
       'Identity documents you uploaded for seller or agent checks',
       'Your name and number in other people’s leads, and any number of yours that buyers were given',
       'What you wrote in service requests and reviews: briefs, addresses, messages, review text and attached files. Your star ratings stay.',
+      'The bank account you gave for referral payouts',
     ],
   },
   {
@@ -26,6 +27,7 @@ export const DELETION_GROUPS = [
     heading: 'Kept for tax records',
     items: [
       'Orders, invoices and payment records. Your name and phone number are removed from them; the delivery address, pincode, totals, GST and payment reference stay, because Indian tax and GST law requires us to keep them.',
+      'Referral payouts made to you: the amount, the date, the last four digits and IFSC of the account paid, and the bank’s reference.',
     ],
   },
 ] as const;

@@ -1,15 +1,21 @@
 import { problemError } from './problem';
 import {
   zAdminWithdrawalRequest,
+  zMyPayoutAccount,
+  zPayoutAccount,
   zReferralAdminAgent,
   zReferralAdminOverview,
   zReferralCodeCheck,
   zReferralSettings,
   zReferralSummary,
+  zRevealedPayoutAccount,
   zWithdrawalRequest,
 } from '@buybuild/contracts/schemas';
 import type {
   AdminWithdrawalRequest,
+  MyPayoutAccount,
+  PayoutAccount,
+  RevealedPayoutAccount,
   ReferralAdminAgent,
   ReferralAdminOverview,
   ReferralCodeCheck,
@@ -138,6 +144,19 @@ export function updateReferralAgent(
   );
 }
 
+/**
+ * The full account a pending withdrawal goes to. The server logs every reveal,
+ * so this is fetched only when the admin asks for it, never with the list.
+ */
+export function revealWithdrawalPayoutAccount(withdrawalId: string): Promise<RevealedPayoutAccount> {
+  return adminRequest(
+    `/v1/referral/admin/withdrawals/${encodeURIComponent(withdrawalId)}/payout-account`,
+    {},
+    zRevealedPayoutAccount,
+    'Could not show this account.',
+  );
+}
+
 /** Marking a payout paid is a money decision; the server records who made it. */
 export function settleWithdrawal(
   withdrawalId: string,
@@ -170,4 +189,37 @@ export function checkReferralCode(agentCode: string): Promise<ReferralCodeCheck>
     zReferralCodeCheck,
     'Could not check that referral code.',
   );
+}
+
+/** The bank account the signed-in agent is paid to, masked: never the full number. */
+export async function fetchMyPayoutAccount(): Promise<MyPayoutAccount> {
+  const response = await fetch('/v1/referral/me/payout-account', { credentials: 'include' });
+  if (!response.ok) await readProblem(response, 'Could not load your payout account.');
+
+  const parsed = zMyPayoutAccount.safeParse(await response.json().catch(() => null));
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/**
+ * Sets or changes the payout account. `accessToken` is a fresh OTP for the
+ * account's own number: the server refuses the change without one.
+ */
+export async function setMyPayoutAccount(details: {
+  accountName: string;
+  accountNumber: string;
+  ifsc: string;
+  accessToken: string;
+}): Promise<PayoutAccount> {
+  const response = await fetch('/v1/referral/me/payout-account', {
+    body: JSON.stringify(details),
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    method: 'PUT',
+  });
+  if (!response.ok) await readProblem(response, 'Could not save your payout account.');
+
+  const parsed = zPayoutAccount.safeParse(await response.json().catch(() => null));
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
 }

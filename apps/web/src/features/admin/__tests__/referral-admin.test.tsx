@@ -16,6 +16,7 @@ vi.mock('../../../shared/api/referral.api', () => ({
   updateReferralSettings: vi.fn(),
   updateReferralAgent: vi.fn(),
   settleWithdrawal: vi.fn(),
+  revealWithdrawalPayoutAccount: vi.fn(),
   checkReferralCode: vi.fn(),
 }));
 
@@ -27,7 +28,8 @@ const OVERVIEW = {
   ],
   pendingWithdrawals: [
     { id: 'w-1', agentCode: 'BNBLIVE1', points: 800, status: 'requested',
-      requestedAt: '2026-08-18T10:00:00.000Z' },
+      requestedAt: '2026-08-18T10:00:00.000Z',
+      payee: { accountName: 'R Kumar', accountLast4: '7890', ifsc: 'HDFC0001234' } },
   ],
 };
 
@@ -76,11 +78,53 @@ describe('Referral admin console', () => {
     vi.mocked(settleWithdrawal).mockResolvedValue({} as never);
 
     render(<ReferralAdminView />);
-    await user.click(await screen.findByRole('button', { name: /Mark paid/i }));
+    await user.type(await screen.findByLabelText(/Bank reference \(UTR\)/i), 'UTR123456789');
+    await user.click(screen.getByRole('button', { name: /Mark paid/i }));
 
     await waitFor(() =>
-      expect(vi.mocked(settleWithdrawal)).toHaveBeenCalledWith('w-1', { status: 'paid' }),
+      expect(vi.mocked(settleWithdrawal)).toHaveBeenCalledWith('w-1', {
+        status: 'paid',
+        transferReference: 'UTR123456789',
+      }),
     );
+  });
+
+  it('will not mark a withdrawal paid without the bank reference', async () => {
+    const user = userEvent.setup();
+    const { fetchReferralAdminOverview, settleWithdrawal } = await import(
+      '../../../shared/api/referral.api'
+    );
+    vi.mocked(fetchReferralAdminOverview).mockResolvedValue(OVERVIEW as never);
+
+    render(<ReferralAdminView />);
+    await user.click(await screen.findByRole('button', { name: /Mark paid/i }));
+
+    expect(await screen.findByText(/Enter the bank’s reference/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Bank reference \(UTR\)/i)).toHaveFocus();
+    expect(vi.mocked(settleWithdrawal)).not.toHaveBeenCalled();
+  });
+
+  it('shows who to pay masked, and the full number only when asked', async () => {
+    const user = userEvent.setup();
+    const { fetchReferralAdminOverview, revealWithdrawalPayoutAccount } = await import(
+      '../../../shared/api/referral.api'
+    );
+    vi.mocked(fetchReferralAdminOverview).mockResolvedValue(OVERVIEW as never);
+    vi.mocked(revealWithdrawalPayoutAccount).mockResolvedValue({
+      accountName: 'Rajesh Kumar',
+      accountNumber: '001234567890',
+      ifsc: 'HDFC0001234',
+    });
+
+    render(<ReferralAdminView />);
+    expect(await screen.findByText('ending 7890')).toBeInTheDocument();
+    expect(screen.queryByText('001234567890')).not.toBeInTheDocument();
+    expect(vi.mocked(revealWithdrawalPayoutAccount)).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /Show full number/i }));
+
+    expect(await screen.findByText('001234567890')).toBeInTheDocument();
+    expect(vi.mocked(revealWithdrawalPayoutAccount)).toHaveBeenCalledWith('w-1');
   });
 
   it('says so when the programme cannot be loaded, instead of showing an empty one', async () => {

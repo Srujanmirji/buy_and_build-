@@ -38,6 +38,8 @@ export const NOTIFICATION_KINDS = [
   'order_cancelled',
   'order_refunded',
   'order_refunded_seller',
+  // To an agent, when their payout bank account is set or changed.
+  'payout_account_changed',
   'payment_unapplied',
 ] as const;
 

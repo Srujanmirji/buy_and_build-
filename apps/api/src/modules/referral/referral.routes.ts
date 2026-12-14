@@ -5,7 +5,7 @@ import {
 } from '@buybuild/contracts/schemas';
 import { Router } from 'express';
 
-import { BadRequestError } from '../../platform/http/app-error.js';
+import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
 
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
@@ -16,8 +16,11 @@ type Referral = Pick<
   | 'checkCode'
   | 'getAgentStanding'
   | 'getAdminOverview'
+  | 'getPayoutAccount'
   | 'getSummaryForUser'
   | 'requestWithdrawal'
+  | 'revealWithdrawalPayoutAccount'
+  | 'setPayoutAccount'
   | 'settleWithdrawal'
   | 'updateAgent'
   | 'updateSettings'
@@ -38,6 +41,24 @@ export function createReferralRouter(referral: Referral, identity: Identity): Ro
     const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json(await referral.getSummaryForUser(user.id));
+  });
+
+  router.get('/me/payout-account', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.set('Cache-Control', 'private, no-store');
+    response.status(200).json(await referral.getPayoutAccount(user.id));
+  });
+
+  router.put('/me/payout-account', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const body: unknown = request.body;
+
+    if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'Send the account name, number and IFSC.');
+    }
+
+    response.status(200).json(await referral.setPayoutAccount(user, body as Record<string, unknown>));
   });
 
   router.post('/withdrawals', async (request, response) => {
@@ -93,6 +114,19 @@ export function createReferralRouter(referral: Referral, identity: Identity): Ro
     response.status(200).json(await referral.updateAgent(request.params.agentCode, parsed.data, admin.id));
   });
 
+  router.get('/admin/withdrawals/:withdrawalId/payout-account', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    if (!UUID.test(request.params.withdrawalId)) {
+      throw new NotFoundError('WITHDRAWAL_PAYOUT_NOT_FOUND', 'No such withdrawal.');
+    }
+
+    // A full account number: never kept in the browser's cache.
+    response.set('Cache-Control', 'private, no-store');
+    response
+      .status(200)
+      .json(await referral.revealWithdrawalPayoutAccount(request.params.withdrawalId, admin.id));
+  });
+
   router.patch('/admin/withdrawals/:withdrawalId', async (request, response) => {
     const admin = await identity.requireAdmin(readSessionToken(request));
     const parsed = zSettleWithdrawalRequest.safeParse(request.body);
@@ -108,3 +142,5 @@ export function createReferralRouter(referral: Referral, identity: Identity): Ro
 
   return router;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -51,6 +51,21 @@ export class AuditRepository {
     }
   }
 
+  /**
+   * Records an access that must be logged before it happens, such as showing
+   * a full bank account number. Throws instead of swallowing: here a missing
+   * record means the thing should not happen at all, and nothing is done yet.
+   */
+  async recordBefore(entry: NewAuditEntry): Promise<void> {
+    await this.database.insert(auditEntries).values({
+      action: entry.action,
+      actorUserId: entry.actorUserId,
+      detail: entry.detail ?? {},
+      subjectId: entry.subjectId,
+      subjectType: entry.subjectType,
+    });
+  }
+
   async list(limit = 100) {
     return this.database
       .select({

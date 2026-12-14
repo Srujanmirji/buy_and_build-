@@ -504,7 +504,8 @@ export const zWithdrawalRequest = z.object({
     ]),
     note: z.string().nullish(),
     requestedAt: z.iso.datetime(),
-    settledAt: z.iso.datetime().nullish()
+    settledAt: z.iso.datetime().nullish(),
+    transferReference: z.string().nullish()
 });
 
 export const zReferralSummary = z.object({
@@ -521,10 +522,53 @@ export const zReferralSummary = z.object({
         'agent_removed',
         'redemption_blocked',
         'redemption_paused',
+        'no_payout_account',
         'below_threshold'
     ]).optional(),
     ledger: z.array(zReferralLedgerEntry),
     withdrawals: z.array(zWithdrawalRequest)
+});
+
+export const zPayoutAccount = z.object({
+    accountName: z.string(),
+    accountLast4: z.string().regex(/^[0-9]{4}$/),
+    ifsc: z.string(),
+    updatedAt: z.iso.datetime()
+});
+
+export const zMyPayoutAccount = z.object({
+    account: zPayoutAccount.nullable()
+});
+
+/**
+ * The account, and a fresh OTP for the account's own number: the website's widget `accessToken`, or `phone` and the texted `code`.
+ */
+export const zSetPayoutAccountRequest = z.object({
+    accountName: z.string().min(2).max(100),
+    accountNumber: z.string().min(9).max(30),
+    ifsc: z.string().length(11),
+    accessToken: z.string().min(1).max(8192).optional(),
+    phone: z.string().optional(),
+    code: z.string().min(4).max(8).optional()
+}).register(z.globalRegistry, {
+    description: 'The account, and a fresh OTP for the account\'s own number: the website\'s widget `accessToken`, or `phone` and the texted `code`.'
+});
+
+/**
+ * Who a withdrawal is paid to, masked.
+ */
+export const zWithdrawalPayee = z.object({
+    accountName: z.string(),
+    accountLast4: z.string(),
+    ifsc: z.string()
+}).register(z.globalRegistry, {
+    description: 'Who a withdrawal is paid to, masked.'
+});
+
+export const zRevealedPayoutAccount = z.object({
+    accountName: z.string(),
+    accountNumber: z.string(),
+    ifsc: z.string()
 });
 
 export const zReferralSettings = z.object({
@@ -545,7 +589,10 @@ export const zUpdateReferralAgentRequest = z.object({
 
 export const zSettleWithdrawalRequest = z.object({
     status: z.enum(['paid', 'rejected']),
-    note: z.string().max(500).optional()
+    note: z.string().max(500).optional(),
+    transferReference: z.string().min(4).max(64).register(z.globalRegistry, {
+        description: 'The bank\'s reference (UTR). Required to mark a withdrawal paid.'
+    }).optional()
 });
 
 export const zReferralAdminAgent = z.object({
@@ -583,7 +630,8 @@ export const zReferralCodeCheck = z.object({
 });
 
 export const zAdminWithdrawalRequest = zWithdrawalRequest.and(z.object({
-    agentCode: z.string()
+    agentCode: z.string(),
+    payee: zWithdrawalPayee.nullish()
 }));
 
 export const zReferralAdminOverview = z.object({
@@ -5183,6 +5231,18 @@ export const zLogoutCurrentSessionResponse = z.void().register(z.globalRegistry,
 export const zGetMyReferralSummaryResponse = zReferralSummary;
 
 /**
+ * The masked account, or none on file.
+ */
+export const zGetMyPayoutAccountResponse = zMyPayoutAccount;
+
+export const zSetMyPayoutAccountBody = zSetPayoutAccountRequest;
+
+/**
+ * The saved account, masked.
+ */
+export const zSetMyPayoutAccountResponse = zPayoutAccount;
+
+/**
  * The withdrawal request was recorded.
  */
 export const zRequestWithdrawalResponse = zWithdrawalRequest;
@@ -5223,6 +5283,15 @@ export const zUpdateReferralAgentPath = z.object({
  * The updated agent.
  */
 export const zUpdateReferralAgentResponse = zReferralAdminAgent;
+
+export const zRevealWithdrawalPayoutAccountPath = z.object({
+    withdrawalId: z.uuid()
+});
+
+/**
+ * The account in full.
+ */
+export const zRevealWithdrawalPayoutAccountResponse = zRevealedPayoutAccount;
 
 export const zSettleWithdrawalBody = zSettleWithdrawalRequest;
 

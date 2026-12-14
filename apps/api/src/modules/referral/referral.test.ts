@@ -6,6 +6,7 @@ import { ReferralService, withdrawalBlockedReason } from './referral.service.js'
 
 const AGENT: AgentBalance = {
   agentName: 'Asha Agent',
+  hasPayoutAccount: true,
   approvedListings: 6,
   balancePoints: 2400,
   code: 'BNBASHA1',
@@ -102,23 +103,28 @@ test('a non-agent account gets a 404 rather than an empty balance', async () => 
 test('blocked reasons are reported most-specific first', () => {
   // A removed agent who is also below the threshold should hear that they are
   // removed — the threshold is not the thing they can act on.
-  const removedAndShort = { balancePoints: 0, isRedemptionBlocked: true, isRemoved: true };
+  const removedAndShort = { balancePoints: 0, isRedemptionBlocked: true, isRemoved: true, hasPayoutAccount: false };
   assert.equal(withdrawalBlockedReason(removedAndShort, 2000, true), 'agent_removed');
 
   assert.equal(
-    withdrawalBlockedReason({ balancePoints: 0, isRedemptionBlocked: true, isRemoved: false }, 2000, true),
+    withdrawalBlockedReason({ balancePoints: 0, isRedemptionBlocked: true, isRemoved: false, hasPayoutAccount: false }, 2000, true),
     'redemption_blocked',
   );
   assert.equal(
-    withdrawalBlockedReason({ balancePoints: 0, isRedemptionBlocked: false, isRemoved: false }, 2000, true),
+    withdrawalBlockedReason({ balancePoints: 0, isRedemptionBlocked: false, isRemoved: false, hasPayoutAccount: false }, 2000, true),
     'redemption_paused',
   );
+  // Before the threshold: an agent still earning learns to add an account now.
   assert.equal(
-    withdrawalBlockedReason({ balancePoints: 0, isRedemptionBlocked: false, isRemoved: false }, 2000, false),
+    withdrawalBlockedReason({ balancePoints: 0, isRedemptionBlocked: false, isRemoved: false, hasPayoutAccount: false }, 2000, false),
+    'no_payout_account',
+  );
+  assert.equal(
+    withdrawalBlockedReason({ balancePoints: 0, isRedemptionBlocked: false, isRemoved: false, hasPayoutAccount: true }, 2000, false),
     'below_threshold',
   );
   assert.equal(
-    withdrawalBlockedReason({ balancePoints: 2000, isRedemptionBlocked: false, isRemoved: false }, 2000, false),
+    withdrawalBlockedReason({ balancePoints: 2000, isRedemptionBlocked: false, isRemoved: false, hasPayoutAccount: true }, 2000, false),
     null,
   );
 });

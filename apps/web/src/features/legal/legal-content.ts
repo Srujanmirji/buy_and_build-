@@ -96,7 +96,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       paragraphs: ['We do not sell personal data. We share it only in these situations:'],
       bullets: [
         'With the seller, agent, or service provider whose contact you deliberately revealed or whom you enquired with.',
-        'With payment processors to complete a transaction. Card and banking credentials are handled by the processor and never stored by us.',
+        'With payment processors to complete a transaction. Card and banking credentials you pay with are handled by the processor and never stored by us. The one exception is the bank account an agent gives us for referral payouts: its number is stored encrypted, shown to you only as its last four digits, and each time our team views it in full to make a payment is recorded.',
         'With logistics partners, limited to the delivery address and contact needed to complete a material delivery.',
         'With professional advisers, auditors, and infrastructure providers bound by confidentiality obligations.',
         'With law enforcement or regulators where we are legally required to respond to a valid, lawful request.',

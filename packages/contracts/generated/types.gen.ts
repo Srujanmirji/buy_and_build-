@@ -424,7 +424,7 @@ export type ReferralSummary = {
     approvedListings: number;
     withdrawalThresholdPoints: number;
     canWithdraw: boolean;
-    withdrawalBlockedReason?: 'agent_removed' | 'redemption_blocked' | 'redemption_paused' | 'below_threshold';
+    withdrawalBlockedReason?: 'agent_removed' | 'redemption_blocked' | 'redemption_paused' | 'no_payout_account' | 'below_threshold';
     ledger: Array<ReferralLedgerEntry>;
     withdrawals: Array<WithdrawalRequest>;
 };
@@ -447,6 +447,48 @@ export type WithdrawalRequest = {
     note?: string | null;
     requestedAt: string;
     settledAt?: string | null;
+    /**
+     * The bank's reference (UTR) for the transfer, once paid.
+     */
+    transferReference?: string | null;
+};
+
+export type PayoutAccount = {
+    accountName: string;
+    accountLast4: string;
+    ifsc: string;
+    updatedAt: string;
+};
+
+export type MyPayoutAccount = {
+    account: PayoutAccount | null;
+};
+
+/**
+ * The account, and a fresh OTP for the account's own number: the website's widget `accessToken`, or `phone` and the texted `code`.
+ */
+export type SetPayoutAccountRequest = {
+    accountName: string;
+    accountNumber: string;
+    ifsc: string;
+    accessToken?: string;
+    phone?: string;
+    code?: string;
+};
+
+/**
+ * Who a withdrawal is paid to, masked.
+ */
+export type WithdrawalPayee = {
+    accountName: string;
+    accountLast4: string;
+    ifsc: string;
+};
+
+export type RevealedPayoutAccount = {
+    accountName: string;
+    accountNumber: string;
+    ifsc: string;
 };
 
 export type ReferralSettings = {
@@ -468,6 +510,10 @@ export type UpdateReferralAgentRequest = {
 export type SettleWithdrawalRequest = {
     status: 'paid' | 'rejected';
     note?: string;
+    /**
+     * The bank's reference (UTR). Required to mark a withdrawal paid.
+     */
+    transferReference?: string;
 };
 
 export type ReferralAdminAgent = {
@@ -512,6 +558,10 @@ export type ReferralAdminOverview = {
 
 export type AdminWithdrawalRequest = WithdrawalRequest & {
     agentCode: string;
+    /**
+     * Optional so a website newer than the API still reads the list. Null for a request from before payout accounts existed.
+     */
+    payee?: WithdrawalPayee | null;
 };
 
 export type BuyerRequirementRequest = {
@@ -4748,6 +4798,72 @@ export type GetMyReferralSummaryResponses = {
 
 export type GetMyReferralSummaryResponse = GetMyReferralSummaryResponses[keyof GetMyReferralSummaryResponses];
 
+export type GetMyPayoutAccountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/referral/me/payout-account';
+};
+
+export type GetMyPayoutAccountErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetMyPayoutAccountError = GetMyPayoutAccountErrors[keyof GetMyPayoutAccountErrors];
+
+export type GetMyPayoutAccountResponses = {
+    /**
+     * The masked account, or none on file.
+     */
+    200: MyPayoutAccount;
+};
+
+export type GetMyPayoutAccountResponse = GetMyPayoutAccountResponses[keyof GetMyPayoutAccountResponses];
+
+export type SetMyPayoutAccountData = {
+    body: SetPayoutAccountRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/referral/me/payout-account';
+};
+
+export type SetMyPayoutAccountErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type SetMyPayoutAccountError = SetMyPayoutAccountErrors[keyof SetMyPayoutAccountErrors];
+
+export type SetMyPayoutAccountResponses = {
+    /**
+     * The saved account, masked.
+     */
+    200: PayoutAccount;
+};
+
+export type SetMyPayoutAccountResponse = SetMyPayoutAccountResponses[keyof SetMyPayoutAccountResponses];
+
 export type RequestWithdrawalData = {
     body?: never;
     path?: never;
@@ -4933,6 +5049,41 @@ export type UpdateReferralAgentResponses = {
 };
 
 export type UpdateReferralAgentResponse = UpdateReferralAgentResponses[keyof UpdateReferralAgentResponses];
+
+export type RevealWithdrawalPayoutAccountData = {
+    body?: never;
+    path: {
+        withdrawalId: string;
+    };
+    query?: never;
+    url: '/v1/referral/admin/withdrawals/{withdrawalId}/payout-account';
+};
+
+export type RevealWithdrawalPayoutAccountErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type RevealWithdrawalPayoutAccountError = RevealWithdrawalPayoutAccountErrors[keyof RevealWithdrawalPayoutAccountErrors];
+
+export type RevealWithdrawalPayoutAccountResponses = {
+    /**
+     * The account in full.
+     */
+    200: RevealedPayoutAccount;
+};
+
+export type RevealWithdrawalPayoutAccountResponse = RevealWithdrawalPayoutAccountResponses[keyof RevealWithdrawalPayoutAccountResponses];
 
 export type SettleWithdrawalData = {
     body: SettleWithdrawalRequest;

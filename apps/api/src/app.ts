@@ -188,6 +188,16 @@ export function createApp(
     ['/v1/auth/otp', '/v1/auth/msg91', '/v1/auth/me/delete'],
     ipLimit(15 * MINUTE_MS, shareOf(SIGN_INS_PER_15_MINUTES), 'SIGN_IN_RATE_LIMITED'),
   );
+  // Saving a payout account spends a code too. Reading it is not limited here.
+  app.use(
+    '/v1/referral/me/payout-account',
+    ipLimit(
+      15 * MINUTE_MS,
+      shareOf(SIGN_INS_PER_15_MINUTES),
+      'SIGN_IN_RATE_LIMITED',
+      (request) => request.method !== 'PUT',
+    ),
+  );
 
   if (identityRouter) {
     app.use('/v1/auth', identityRouter);
