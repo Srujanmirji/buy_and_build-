@@ -44,7 +44,7 @@ test('a buyer enquires with a seller near them, and the seller sees it and calls
   // The seller, in a browser of their own, finds it and marks it called.
   const sellerContext = await browser.newContext();
   const seller = await sellerContext.newPage();
-  await signIn(seller, '9800000301', 'Depot Owner');
+  await signIn(seller, '9800000601', 'Depot Owner');
   await seller.goto('/seller/enquiries');
 
   const enquiry = seller.getByRole('article', { name: 'Enquiry from Ravi Builder' });
