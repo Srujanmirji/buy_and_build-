@@ -734,3 +734,13 @@ named ServiceWorkspacePage so its admin mode survives production route transform
 **Rejected:** The seller paying the whole refund while the platform keeps its full commission. Writing each refund's share without looking at earlier ones (partial refunds would drift by a paisa from the total). Excluding refunded orders from the due list without a ledger entry (the seller's balance and the deletion check would still be wrong).
 
 **Revisit if:** the platform's own stock needs refund accounting, stock should go back on sale when an order is cancelled, or Cashfree Payouts starts sending money automatically.
+
+## 2026-12-14 — Materials take enquiries, not orders, and show price ranges
+
+**Decision:** Ordering materials is switched off for now; buyers send an enquiry instead. A signed-in buyer picks up to five sellers near their pincode who sell the product (or enquires from one seller's card or page), and each seller gets the buyer's name and phone with the product, quantity and message, in `orders.material_enquiries`, one row per seller. The buyer's details are read from the account, never copied, and the row goes when the account is deleted. Once per buyer, seller and product; 20 seller enquiries a day per buyer. Buyers see a price range, never an exact price: lowest to highest across the sellers who reach them, or 5% either side of a lone seller's price, rounded outwards (`orders/price-range.ts`), worked out on the server so web and app agree. A "Sellers near you" list and a page per seller show what each sells, as ranges. Sellers still only price products from the platform's catalogue. The checkout code stays, hidden, so delivery can come back.
+
+**Why:** Chosen by the owner on 14 Dec: start with enquiries while delivery is not ready, and do not quote one seller's exact figure as a promise. Sign-in first so sellers only receive verified numbers.
+
+**Rejected:** Enquiries going to the platform team first (slower, and the seller is the one who can answer). Showing the seller's phone to the buyer (needs the locked/unlocked contact rules and makes the seller's number public). Removing exact prices from the public catalogue API now: the current app reads them for checkout, so they stay until the app no longer needs them — the website and app show only ranges.
+
+**Revisit if:** delivery is switched back on, the exact prices should leave the public API (once no app build reads them), or sellers complain of enquiry spam.

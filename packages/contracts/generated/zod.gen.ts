@@ -3929,6 +3929,153 @@ export const zPlaceSuggestion = zPlace.and(z.object({
 }));
 
 /**
+ * A rounded band around what sellers charge, per unit before GST — what a buyer is shown instead of any one seller's exact price. With several sellers it spans the lowest to the highest; with one it is a band around that price, so no exact figure is ever on the screen.
+ */
+export const zPriceRange = z.object({
+    lowPaise: z.int(),
+    highPaise: z.int()
+}).register(z.globalRegistry, {
+    description: 'A rounded band around what sellers charge, per unit before GST — what a buyer is shown instead of any one seller\'s exact price. With several sellers it spans the lowest to the highest; with one it is a band around that price, so no exact figure is ever on the screen.'
+});
+
+export const zSellerCategory = z.object({
+    slug: z.string(),
+    name: z.string(),
+    productCount: z.int().register(z.globalRegistry, {
+        description: 'On a seller\'s page only, for the filter chips.'
+    }).optional()
+});
+
+/**
+ * One product as a seller's card or page shows it.
+ */
+export const zShopProduct = z.object({
+    skuCode: z.string(),
+    name: z.string(),
+    brandName: z.string(),
+    category: z.string(),
+    categoryName: z.string(),
+    unit: z.string(),
+    imageUrl: z.string().nullable(),
+    inStock: z.boolean(),
+    priceRange: zPriceRange
+}).register(z.globalRegistry, {
+    description: 'One product as a seller\'s card or page shows it.'
+});
+
+/**
+ * A seller who delivers to the buyer's pincode, as a card shows them.
+ */
+export const zNearbySeller = z.object({
+    id: z.uuid(),
+    businessName: z.string(),
+    productCount: z.int().register(z.globalRegistry, {
+        description: 'Live products this seller prices, in stock or not.'
+    }),
+    categories: z.array(zSellerCategory).max(3).register(z.globalRegistry, {
+        description: 'The categories this seller has most products in, most first.'
+    }),
+    products: z.array(zShopProduct).max(3).register(z.globalRegistry, {
+        description: 'Three of this seller\'s in-stock products, most rated first.'
+    })
+}).register(z.globalRegistry, {
+    description: 'A seller who delivers to the buyer\'s pincode, as a card shows them.'
+});
+
+export const zNearbySellerList = z.object({
+    items: z.array(zNearbySeller).max(24)
+});
+
+export const zSellerStorePage = z.object({
+    seller: z.object({
+        id: z.uuid(),
+        businessName: z.string(),
+        productCount: z.int(),
+        categories: z.array(zSellerCategory).register(z.globalRegistry, {
+            description: 'Every category this seller has products in, most first.'
+        })
+    }),
+    items: z.array(zShopProduct),
+    total: z.int().register(z.globalRegistry, {
+        description: 'Products matching the category filter, across every page.'
+    }),
+    page: z.int(),
+    limit: z.int()
+});
+
+export const zStockingSellerList = z.object({
+    items: z.array(z.object({
+        id: z.uuid(),
+        businessName: z.string(),
+        inStock: z.boolean()
+    })).max(20)
+});
+
+export const zMaterialEnquiryRequest = z.object({
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {
+        description: 'Where the materials are wanted.'
+    }),
+    sellerIds: z.array(z.uuid()).min(1).max(5),
+    skuCode: z.string().register(z.globalRegistry, {
+        description: 'The product asked about. Omit for a general enquiry to one seller.'
+    }).optional(),
+    quantity: z.int().gte(1).lte(1000000).register(z.globalRegistry, {
+        description: 'How many units, in the product\'s unit.'
+    }).optional(),
+    message: z.string().max(500).optional()
+});
+
+export const zEnquirySeller = z.object({
+    sellerId: z.uuid(),
+    businessName: z.string()
+});
+
+export const zMaterialEnquiryResult = z.object({
+    sentTo: z.array(zEnquirySeller),
+    alreadySent: z.array(zEnquirySeller).register(z.globalRegistry, {
+        description: 'Sellers this buyer had already asked about the same thing; not sent again.'
+    })
+});
+
+export const zSellerEnquiry = z.object({
+    id: z.uuid(),
+    createdAt: z.iso.datetime(),
+    status: z.enum([
+        'new',
+        'called',
+        'closed'
+    ]),
+    skuCode: z.string().nullable(),
+    productName: z.string().nullable(),
+    unit: z.string().nullable(),
+    quantity: z.int().nullable(),
+    pincode: z.string(),
+    message: z.string().nullable(),
+    buyerName: z.string().nullable(),
+    buyerPhone: z.string()
+});
+
+export const zSellerEnquiryPage = z.object({
+    items: z.array(zSellerEnquiry),
+    total: z.int().register(z.globalRegistry, {
+        description: 'Enquiries matching the status filter, across every page.'
+    }),
+    page: z.int(),
+    limit: z.int(),
+    newCount: z.int().register(z.globalRegistry, {
+        description: 'Enquiries not yet marked called or closed, whatever the filter.'
+    })
+});
+
+export const zSellerEnquiryStatusRequest = z.object({
+    status: z.enum([
+        'new',
+        'called',
+        'closed'
+    ])
+});
+
+/**
  * A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.
  */
 export const zSku = z.object({
@@ -3966,7 +4113,8 @@ export const zSku = z.object({
     deliveryTime: z.string().nullish(),
     isQrVerified: z.boolean(),
     ratingCount: z.int(),
-    averageRating: z.number().nullish()
+    averageRating: z.number().nullish(),
+    priceRange: zPriceRange.nullish()
 }).register(z.globalRegistry, {
     description: 'A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.'
 });
@@ -6726,6 +6874,34 @@ export const zGetSellerStatementQuery = z.object({
  */
 export const zGetSellerStatementResponse = zSellerStatement;
 
+export const zListSellerEnquiriesQuery = z.object({
+    status: z.enum([
+        'new',
+        'called',
+        'closed'
+    ]).register(z.globalRegistry, {
+        description: 'Only enquiries in this state. Omit for all of them.'
+    }).optional(),
+    page: z.int().gte(1).optional().default(1),
+    limit: z.int().gte(1).lte(100).optional().default(20)
+});
+
+/**
+ * One page of this seller's enquiries.
+ */
+export const zListSellerEnquiriesResponse = zSellerEnquiryPage;
+
+export const zSetSellerEnquiryStatusBody = zSellerEnquiryStatusRequest;
+
+export const zSetSellerEnquiryStatusPath = z.object({
+    enquiryId: z.uuid()
+});
+
+/**
+ * The enquiry as it now stands.
+ */
+export const zSetSellerEnquiryStatusResponse = zSellerEnquiry;
+
 /**
  * Active categories, in the order the admin chose.
  */
@@ -7205,6 +7381,55 @@ export const zResolveMaterialReportsBody = zResolveSubjectReportsRequest;
  * The reports are closed.
  */
 export const zResolveMaterialReportsResponse = zResolvePageReportsResult;
+
+export const zListSellersNearbyQuery = z.object({
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {
+        description: 'The buyer\'s pincode.'
+    })
+});
+
+/**
+ * The sellers near this pincode. Empty when nobody delivers here.
+ */
+export const zListSellersNearbyResponse = zNearbySellerList;
+
+export const zGetSellerStorePath = z.object({
+    sellerId: z.uuid()
+});
+
+export const zGetSellerStoreQuery = z.object({
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/),
+    category: z.string().register(z.globalRegistry, {
+        description: 'Only products in this category, by slug.'
+    }).optional(),
+    page: z.int().gte(1).optional().default(1),
+    limit: z.int().gte(1).lte(60).optional().default(24)
+});
+
+/**
+ * The seller and one page of their products.
+ */
+export const zGetSellerStoreResponse = zSellerStorePage;
+
+export const zListSellersStockingSkuPath = z.object({
+    skuCode: z.string()
+});
+
+export const zListSellersStockingSkuQuery = z.object({
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/)
+});
+
+/**
+ * The sellers, in stock first. Empty when nobody here sells it.
+ */
+export const zListSellersStockingSkuResponse = zStockingSellerList;
+
+export const zSendMaterialEnquiryBody = zMaterialEnquiryRequest;
+
+/**
+ * Sent. Lists who got it and who already had it.
+ */
+export const zSendMaterialEnquiryResponse = zMaterialEnquiryResult;
 
 export const zListSkusQuery = z.object({
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {

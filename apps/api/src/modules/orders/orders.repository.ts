@@ -1,4 +1,22 @@
-import { and, asc, desc, eq, exists, gt, ilike, inArray, isNotNull, isNull, lt, min, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  gt,
+  gte,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  min,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
@@ -9,7 +27,14 @@ import type { Executor } from '../notifications/notifications.repository.js';
 import type { OrderAudience } from '../notifications/order-messages.js';
 import { withFreshCode } from '../../platform/database/unique-code.js';
 import { ConflictError } from '../../platform/http/app-error.js';
-import { orderItems, orders, orderStatus, refunds } from './orders.schema.js';
+import {
+  enquiryStatus,
+  materialEnquiries,
+  orderItems,
+  orders,
+  orderStatus,
+  refunds,
+} from './orders.schema.js';
 
 /**
  * A seller who may sell: not suspended, and his account not disabled by an
@@ -192,6 +217,55 @@ const SELLER_ORDER_ITEM = {
 };
 
 export type OrderStatus = (typeof orderStatus.enumValues)[number];
+
+export type EnquiryStatus = (typeof enquiryStatus.enumValues)[number];
+
+export interface SellerEnquiryFilter {
+  /** Null for every state. */
+  status: EnquiryStatus | null;
+  page: number;
+  limit: number;
+}
+
+export interface SellerShopFilter {
+  /** A category slug, or null for everything. */
+  category: string | null;
+  page: number;
+  limit: number;
+}
+
+export type EnquiryOutcome =
+  | { ok: true; sent: { id: string; sellerId: string }[]; alreadySent: string[] }
+  | { ok: false; reason: 'already_sent'; alreadySent: string[] }
+  | { ok: false; reason: 'daily_limit' };
+
+/** One product as a seller's card or page shows it: their price, before it becomes a range. */
+const SHOP_PRODUCT = {
+  skuCode: skus.skuCode,
+  name: skus.name,
+  brandName: brands.name,
+  category: skus.category,
+  categoryName: categories.name,
+  unit: skus.unit,
+  imageUrl: skus.imageUrl,
+  inStock: offers.inStock,
+  pricePaise: offers.pricePaise,
+};
+
+/** An enquiry as its seller sees it, with the buyer's name and number from their account. */
+const SELLER_ENQUIRY = {
+  id: materialEnquiries.id,
+  createdAt: materialEnquiries.createdAt,
+  status: materialEnquiries.status,
+  skuCode: materialEnquiries.skuCode,
+  productName: materialEnquiries.productName,
+  unit: materialEnquiries.unit,
+  quantity: materialEnquiries.quantity,
+  pincode: materialEnquiries.pincode,
+  message: materialEnquiries.message,
+  buyerName: users.fullName,
+  buyerPhone: users.phone,
+};
 
 export interface SellerOrderFilter {
   /** Null for every state. */
@@ -875,6 +949,313 @@ export class OrdersRepository {
       total: totals[0]?.total ?? 0,
       counts,
     };
+  }
+
+  /**
+   * A seller who could sell to this pincode right now: active, account not
+   * disabled, a commission rate set, and this pincode registered. The same
+   * rule the shelf prices by, so a seller shown here is one an enquiry can
+   * reach. Needs `users` joined, for the disabled check.
+   */
+  private sellerOpenHere(pincode: string) {
+    return and(
+      SELLER_OPEN,
+      isNotNull(sellers.commissionBp),
+      exists(
+        this.database
+          .select({ one: sql`1` })
+          .from(sellerPincodes)
+          .where(and(eq(sellerPincodes.sellerId, sellers.id), eq(sellerPincodes.pincode, pincode))),
+      ),
+    );
+  }
+
+  /** A seller's live products: an active offer on an active product. */
+  private liveOffersOf(sellerIds: string[]) {
+    return and(inArray(offers.sellerId, sellerIds), eq(offers.isActive, true), eq(skus.isActive, true));
+  }
+
+  /**
+   * The sellers who deliver to this pincode, most products first, with their
+   * busiest categories and three in-stock products each.
+   *
+   * Three queries whatever the number of sellers — the sellers with their
+   * counts, their categories, then their top three products ranked inside
+   * Postgres — never one per seller.
+   */
+  async listSellersNearby(pincode: string, limit = 12) {
+    const productCount = count(offers.id);
+    const found = await this.database
+      .select({ id: sellers.id, businessName: sellers.businessName, productCount })
+      .from(sellers)
+      .innerJoin(users, eq(users.id, sellers.userId))
+      .innerJoin(offers, and(eq(offers.sellerId, sellers.id), eq(offers.isActive, true)))
+      .innerJoin(skus, and(eq(skus.id, offers.skuId), eq(skus.isActive, true)))
+      .where(this.sellerOpenHere(pincode))
+      .groupBy(sellers.id, sellers.businessName)
+      .orderBy(desc(productCount), asc(sellers.businessName))
+      .limit(limit);
+
+    if (found.length === 0) return [];
+    const sellerIds = found.map((seller) => seller.id);
+
+    // Inside a subquery every column needs its own name: product, brand and
+    // category are all called `name`.
+    const ranked = this.database
+      .select({
+        ...SHOP_PRODUCT,
+        brandName: sql<string>`${brands.name}`.as('brand_name'),
+        categoryName: sql<string>`${categories.name}`.as('category_name'),
+        sellerId: offers.sellerId,
+        rank: sql<number>`row_number() over (partition by ${offers.sellerId} order by ${skus.ratingCount} desc, ${offers.pricePaise} asc, ${skus.skuCode} asc)`.as(
+          'rank',
+        ),
+      })
+      .from(offers)
+      .innerJoin(skus, eq(skus.id, offers.skuId))
+      .innerJoin(brands, eq(brands.slug, skus.brand))
+      .innerJoin(categories, eq(categories.slug, skus.category))
+      .where(and(this.liveOffersOf(sellerIds), eq(offers.inStock, true)))
+      .as('ranked');
+
+    const [categoryRows, productRows] = await Promise.all([
+      this.sellerCategories(sellerIds),
+      this.database.select().from(ranked).where(lte(ranked.rank, 3)).orderBy(asc(ranked.rank)),
+    ]);
+
+    return found.map((seller) => ({
+      ...seller,
+      productCount: Number(seller.productCount),
+      categories: categoryRows.filter((row) => row.sellerId === seller.id).slice(0, 3),
+      products: productRows.filter((row) => row.sellerId === seller.id),
+    }));
+  }
+
+  /** Each seller's categories with a live-product count each, most first. */
+  private async sellerCategories(sellerIds: string[]) {
+    const products = count(offers.id);
+    const rows = await this.database
+      .select({ sellerId: offers.sellerId, slug: categories.slug, name: categories.name, products })
+      .from(offers)
+      .innerJoin(skus, eq(skus.id, offers.skuId))
+      .innerJoin(categories, eq(categories.slug, skus.category))
+      .where(this.liveOffersOf(sellerIds))
+      .groupBy(offers.sellerId, categories.slug, categories.name, categories.sortOrder)
+      .orderBy(desc(products), asc(categories.sortOrder), asc(categories.name));
+
+    return rows.map((row) => ({
+      sellerId: row.sellerId,
+      slug: row.slug,
+      name: row.name,
+      productCount: Number(row.products),
+    }));
+  }
+
+  /** The seller, when they can sell to this pincode right now; null otherwise. */
+  async findSellerHere(sellerId: string, pincode: string) {
+    const [row] = await this.database
+      .select({ id: sellers.id, businessName: sellers.businessName, userId: sellers.userId })
+      .from(sellers)
+      .innerJoin(users, eq(users.id, sellers.userId))
+      .where(and(eq(sellers.id, sellerId), this.sellerOpenHere(pincode)))
+      .limit(1);
+    return row ?? null;
+  }
+
+  /**
+   * One page of everything a seller sells, in stock first, then in the
+   * catalogue's category order. With the seller's categories for the filters.
+   */
+  async listSellerShop(sellerId: string, filter: SellerShopFilter) {
+    const live = this.liveOffersOf([sellerId]);
+    const matching = filter.category === null ? live : and(live, eq(skus.category, filter.category));
+
+    const [items, [counted], sellerCategories] = await Promise.all([
+      this.database
+        .select(SHOP_PRODUCT)
+        .from(offers)
+        .innerJoin(skus, eq(skus.id, offers.skuId))
+        .innerJoin(brands, eq(brands.slug, skus.brand))
+        .innerJoin(categories, eq(categories.slug, skus.category))
+        .where(matching)
+        .orderBy(desc(offers.inStock), asc(categories.sortOrder), asc(skus.name), asc(skus.skuCode))
+        .limit(filter.limit)
+        .offset((filter.page - 1) * filter.limit),
+      this.database
+        .select({ total: count(offers.id) })
+        .from(offers)
+        .innerJoin(skus, eq(skus.id, offers.skuId))
+        .where(matching),
+      this.sellerCategories([sellerId]),
+    ]);
+
+    return { items, total: Number(counted?.total ?? 0), categories: sellerCategories };
+  }
+
+  /** The sellers near this pincode who sell this product, in stock first. Names only. */
+  async listSellersStocking(skuCode: string, pincode: string, limit = 20) {
+    return this.database
+      .select({ id: sellers.id, businessName: sellers.businessName, inStock: offers.inStock })
+      .from(offers)
+      .innerJoin(skus, and(eq(skus.id, offers.skuId), eq(skus.skuCode, skuCode), eq(skus.isActive, true)))
+      .innerJoin(sellers, eq(sellers.id, offers.sellerId))
+      .innerJoin(users, eq(users.id, sellers.userId))
+      .where(and(eq(offers.isActive, true), this.sellerOpenHere(pincode)))
+      .orderBy(desc(offers.inStock), asc(sellers.businessName))
+      .limit(limit);
+  }
+
+  /** A live product by code, as an enquiry names it. */
+  async findLiveSku(skuCode: string) {
+    const [row] = await this.database
+      .select({ skuCode: skus.skuCode, name: skus.name, unit: skus.unit })
+      .from(skus)
+      .where(and(eq(skus.skuCode, skuCode), eq(skus.isActive, true)))
+      .limit(1);
+    return row ?? null;
+  }
+
+  /**
+   * Which of these sellers an enquiry can go to: each must sell to this
+   * pincode right now and, when a product is named, have a live offer on it.
+   * The caller refuses the enquiry if any is missing.
+   */
+  async findEnquiryTargets(sellerIds: string[], pincode: string, skuCode: string | null) {
+    if (sellerIds.length === 0) return [];
+    const sellsIt =
+      skuCode === null
+        ? undefined
+        : exists(
+            this.database
+              .select({ one: sql`1` })
+              .from(offers)
+              .innerJoin(skus, eq(skus.id, offers.skuId))
+              .where(
+                and(
+                  eq(offers.sellerId, sellers.id),
+                  eq(offers.isActive, true),
+                  eq(skus.isActive, true),
+                  eq(skus.skuCode, skuCode),
+                ),
+              ),
+          );
+
+    return this.database
+      .select({ id: sellers.id, businessName: sellers.businessName, userId: sellers.userId })
+      .from(sellers)
+      .innerJoin(users, eq(users.id, sellers.userId))
+      .where(and(inArray(sellers.id, sellerIds), this.sellerOpenHere(pincode), sellsIt));
+  }
+
+  /**
+   * Records an enquiry to each seller not already asked about the same thing.
+   *
+   * In one transaction with the buyer's row locked, so two taps at once cannot
+   * both pass the daily cap. A seller already asked is skipped, not an error,
+   * unless every one was. `onSent` runs inside the transaction for the
+   * sellers' notifications, so a rolled-back enquiry takes them with it.
+   */
+  async sendMaterialEnquiries(input: {
+    userId: string;
+    sellerIds: string[];
+    skuCode: string | null;
+    productName: string | null;
+    unit: string | null;
+    quantity: number | null;
+    pincode: string;
+    message: string | null;
+    dailyCap: number;
+    since: Date;
+    onSent?: (tx: Executor, sent: { id: string; sellerId: string }[]) => Promise<unknown>;
+  }): Promise<EnquiryOutcome> {
+    return this.database.transaction(async (tx) => {
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, input.userId)).for('update').limit(1);
+
+      const sameThing =
+        input.skuCode === null ? isNull(materialEnquiries.skuCode) : eq(materialEnquiries.skuCode, input.skuCode);
+      const existing = await tx
+        .select({ sellerId: materialEnquiries.sellerId })
+        .from(materialEnquiries)
+        .where(
+          and(
+            eq(materialEnquiries.userId, input.userId),
+            inArray(materialEnquiries.sellerId, input.sellerIds),
+            sameThing,
+          ),
+        );
+      const alreadySent = existing.map((row) => row.sellerId);
+      const fresh = input.sellerIds.filter((id) => !alreadySent.includes(id));
+      if (fresh.length === 0) return { ok: false as const, reason: 'already_sent' as const, alreadySent };
+
+      const [counted] = await tx
+        .select({ sent: count(materialEnquiries.id) })
+        .from(materialEnquiries)
+        .where(and(eq(materialEnquiries.userId, input.userId), gte(materialEnquiries.createdAt, input.since)));
+      if (Number(counted?.sent ?? 0) + fresh.length > input.dailyCap) {
+        return { ok: false as const, reason: 'daily_limit' as const };
+      }
+
+      const sent = await tx
+        .insert(materialEnquiries)
+        .values(
+          fresh.map((sellerId) => ({
+            userId: input.userId,
+            sellerId,
+            skuCode: input.skuCode,
+            productName: input.productName,
+            unit: input.unit,
+            quantity: input.quantity,
+            pincode: input.pincode,
+            message: input.message,
+          })),
+        )
+        .returning({ id: materialEnquiries.id, sellerId: materialEnquiries.sellerId });
+
+      await input.onSent?.(tx, sent);
+      return { ok: true as const, sent, alreadySent };
+    });
+  }
+
+  /** One page of a seller's enquiries, newest first, with how many are still new. */
+  async listSellerEnquiries(sellerId: string, filter: SellerEnquiryFilter) {
+    const mine = eq(materialEnquiries.sellerId, sellerId);
+    const matching = filter.status === null ? mine : and(mine, eq(materialEnquiries.status, filter.status));
+
+    const [items, [counted], [fresh]] = await Promise.all([
+      this.database
+        .select(SELLER_ENQUIRY)
+        .from(materialEnquiries)
+        .innerJoin(users, eq(users.id, materialEnquiries.userId))
+        .where(matching)
+        .orderBy(desc(materialEnquiries.createdAt), desc(materialEnquiries.id))
+        .limit(filter.limit)
+        .offset((filter.page - 1) * filter.limit),
+      this.database.select({ total: count(materialEnquiries.id) }).from(materialEnquiries).where(matching),
+      this.database
+        .select({ total: count(materialEnquiries.id) })
+        .from(materialEnquiries)
+        .where(and(mine, eq(materialEnquiries.status, 'new'))),
+    ]);
+
+    return { items, total: Number(counted?.total ?? 0), newCount: Number(fresh?.total ?? 0) };
+  }
+
+  /** Sets an enquiry's status, only if it is this seller's. Null when it is not. */
+  async setEnquiryStatus(sellerId: string, enquiryId: string, status: EnquiryStatus) {
+    const [updated] = await this.database
+      .update(materialEnquiries)
+      .set({ status })
+      .where(and(eq(materialEnquiries.id, enquiryId), eq(materialEnquiries.sellerId, sellerId)))
+      .returning({ id: materialEnquiries.id });
+    if (!updated) return null;
+
+    const [row] = await this.database
+      .select(SELLER_ENQUIRY)
+      .from(materialEnquiries)
+      .innerJoin(users, eq(users.id, materialEnquiries.userId))
+      .where(eq(materialEnquiries.id, updated.id))
+      .limit(1);
+    return row ?? null;
   }
 
   async listForUser(userId: string, limit = 50) {

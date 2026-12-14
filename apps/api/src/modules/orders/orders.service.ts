@@ -43,6 +43,7 @@ import type {
   SkuSort,
 } from './orders.repository.js';
 import { sellerPartOfRefund } from './refund-split.js';
+import { priceRange } from './price-range.js';
 
 /** Left this long, a payment's webhook should have arrived; ask Cashfree instead. */
 const RECONCILE_AFTER_MS = 15 * 60 * 1000;
@@ -385,7 +386,23 @@ export class OrdersService {
       this.repository.countActiveSkus(pincode, matching),
     ]);
 
-    return { items: rows.map(toSku), total };
+    // One range per product, from every offer on it that reaches here: the
+    // page holds all of a product's offers, so no second query is needed.
+    const pricesByProduct = new Map<string, number[]>();
+    for (const row of rows) {
+      if (row.offerId === null || row.pricePaise === null) continue;
+      const prices = pricesByProduct.get(row.id) ?? [];
+      prices.push(Number(row.pricePaise));
+      pricesByProduct.set(row.id, prices);
+    }
+
+    return {
+      items: rows.map((row) => ({
+        ...toSku(row),
+        priceRange: priceRange(pricesByProduct.get(row.id) ?? []),
+      })),
+      total,
+    };
   }
 
   /**

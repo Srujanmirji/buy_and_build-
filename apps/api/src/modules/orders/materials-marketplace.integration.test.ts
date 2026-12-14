@@ -1,0 +1,334 @@
+import assert from 'node:assert/strict';
+import { dirname, join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+
+import { closeAfterEach } from '../../platform/database/test-databases.js';
+import { NotificationsRepository } from '../notifications/notifications.repository.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { eraseOrdersAccount } from './account-erasure.js';
+import { MaterialEnquiriesService } from './material-enquiries.service.js';
+import { OrdersRepository } from './orders.repository.js';
+import { OrdersService } from './orders.service.js';
+import { ShopsService } from './shops.service.js';
+
+/**
+ * The materials marketplace while ordering is off, against real Postgres:
+ * who counts as a seller near the buyer, what their cards and pages show
+ * (ranges, never exact prices or contact details), and enquiries — who gets
+ * them, once, and who can read them.
+ */
+const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
+const track = closeAfterEach();
+const HERE = '580020';
+const GSTIN = '29ABCDE1234F1Z5';
+
+async function setup() {
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
+  const db = drizzle(pg);
+  await migrate(db, { migrationsFolder });
+
+  const one = async (sql: string, params: unknown[] = []) =>
+    (await pg.query<{ id: string }>(sql, params)).rows[0]!.id;
+
+  await pg.exec(`insert into geo.pincodes (pincode, district, state) values
+    ('580020', 'DHARWAD', 'KARNATAKA'), ('580001', 'DHARWAD', 'KARNATAKA')`);
+  await pg.exec(`insert into catalogue.brands (slug, name) values ('acme', 'Acme') on conflict do nothing`);
+
+  let phone = 9800000010;
+  const user = async (fullName: string | null = null) => {
+    phone += 1;
+    return one(`insert into identity.users (phone, full_name) values ($1, $2) returning id`, [`+91${phone}`, fullName]);
+  };
+
+  const seller = async (
+    name: string,
+    { commissionBp = 250 as number | null, status = 'active', pincode = HERE } = {},
+  ) => {
+    const userId = await user();
+    const application = await one(
+      `insert into identity.seller_applications (user_id, reference_number) values ($1, $2) returning id`,
+      [userId, `BNB-SELLER-${phone}`],
+    );
+    const id = await one(
+      `insert into identity.sellers (user_id, application_id, business_name, gstin, commission_bp, status)
+       values ($1, $2, $3, $4, $5, $6) returning id`,
+      [userId, application, name, GSTIN, commissionBp, status],
+    );
+    await pg.query(`insert into identity.seller_pincodes (seller_id, pincode) values ($1, $2)`, [id, pincode]);
+    return { id, userId };
+  };
+
+  let skuNumber = 0;
+  const product = async ({ category = 'cement', rating = 0 } = {}) => {
+    skuNumber += 1;
+    const skuCode = `SKU-${skuNumber}`;
+    const id = await one(
+      `insert into catalogue.skus (sku_code, name, brand, category, unit, rating_count, rating_sum)
+       values ($1, $2, 'acme', $3, 'bag', $4, $4) returning id`,
+      [skuCode, `Product ${skuNumber}`, category, rating],
+    );
+    return { id, skuCode };
+  };
+  const offer = async (sellerId: string, skuId: string, { price = 40000, inStock = true } = {}) => {
+    await pg.query(
+      `insert into catalogue.offers (sku_id, seller_id, price_paise, in_stock) values ($1, $2, $3, $4)`,
+      [skuId, sellerId, price, inStock],
+    );
+  };
+
+  const cement = await product({ rating: 9 });
+  const steel = await product({ category: 'steel', rating: 5 });
+  const tiles = await product({ category: 'tiles', rating: 1 });
+  const sand = await product({ category: 'aggregates', rating: 99 });
+
+  const basaveshwar = await seller('Sri Basaveshwar Traders');
+  await offer(basaveshwar.id, cement.id, { price: 36500 });
+  await offer(basaveshwar.id, steel.id, { price: 7800 });
+  await offer(basaveshwar.id, tiles.id, { price: 5500 });
+  await offer(basaveshwar.id, sand.id, { price: 90000, inStock: false });
+
+  const hubli = await seller('Hubli Building Mart');
+  await offer(hubli.id, cement.id, { price: 40500 });
+
+  const unready = await seller('No Rate Yet', { commissionBp: null });
+  await offer(unready.id, cement.id);
+  const suspended = await seller('Suspended Supplies', { status: 'suspended' });
+  await offer(suspended.id, cement.id);
+  const elsewhere = await seller('Elsewhere Traders', { pincode: '580001' });
+  await offer(elsewhere.id, cement.id);
+
+  const repository = new OrdersRepository(db as never);
+  const notifications = new NotificationsService(new NotificationsRepository());
+  return {
+    pg,
+    db,
+    user,
+    sellers: { basaveshwar, hubli, unready, suspended, elsewhere },
+    products: { cement, steel, tiles, sand },
+    shops: new ShopsService(repository),
+    orders: new OrdersService(repository),
+    enquiries: new MaterialEnquiriesService(repository, notifications),
+  };
+}
+
+test('sellers near a pincode: only those who can sell here, most products first', async () => {
+  const { shops } = await setup();
+
+  const { items } = await shops.sellersNearby({ pincode: HERE });
+
+  assert.deepEqual(
+    items.map((seller) => [seller.businessName, seller.productCount]),
+    [
+      ['Sri Basaveshwar Traders', 4],
+      ['Hubli Building Mart', 1],
+    ],
+  );
+});
+
+test('a seller card shows three in-stock products as ranges, never the exact price', async () => {
+  const { shops } = await setup();
+
+  const [first] = (await shops.sellersNearby({ pincode: HERE })).items;
+
+  assert.deepEqual(
+    first?.products.map((product) => [product.skuCode, product.priceRange]),
+    [
+      ['SKU-1', { lowPaise: 34000, highPaise: 39000 }],
+      ['SKU-2', { lowPaise: 7400, highPaise: 8200 }],
+      ['SKU-3', { lowPaise: 5200, highPaise: 5800 }],
+    ],
+  );
+  const body = JSON.stringify(first);
+  assert.equal(body.includes('36500'), false, 'the exact price is not sent');
+  assert.equal(body.includes(GSTIN), false);
+  assert.equal(body.includes('98000000'), false);
+});
+
+test("a seller's page lists everything they sell here, filterable by category", async () => {
+  const { shops, sellers } = await setup();
+
+  const page = await shops.sellerShop(sellers.basaveshwar.id, { pincode: HERE });
+  assert.equal(page.seller.businessName, 'Sri Basaveshwar Traders');
+  assert.equal(page.seller.productCount, 4);
+  assert.equal(page.total, 4);
+  assert.equal(page.items.length, 4);
+  assert.equal(page.items.at(-1)?.inStock, false, 'out of stock comes last');
+
+  const steelOnly = await shops.sellerShop(sellers.basaveshwar.id, { pincode: HERE, category: 'steel' });
+  assert.deepEqual(
+    steelOnly.items.map((item) => item.skuCode),
+    ['SKU-2'],
+  );
+  assert.equal(steelOnly.total, 1);
+  assert.equal(steelOnly.seller.categories.length, 4, 'the filters still list every category');
+});
+
+test("a seller's page is not found from a pincode they do not serve, or once they cannot sell", async () => {
+  const { shops, sellers } = await setup();
+
+  await assert.rejects(shops.sellerShop(sellers.basaveshwar.id, { pincode: '580001' }), { code: 'SELLER_NOT_HERE' });
+  await assert.rejects(shops.sellerShop(sellers.suspended.id, { pincode: HERE }), { code: 'SELLER_NOT_HERE' });
+  await assert.rejects(shops.sellerShop(sellers.unready.id, { pincode: HERE }), { code: 'SELLER_NOT_HERE' });
+  await assert.rejects(shops.sellerShop('not-a-uuid', { pincode: HERE }), { code: 'SELLER_NOT_HERE' });
+  await assert.rejects(shops.sellerShop(sellers.basaveshwar.id, {}), { code: 'INVALID_PINCODE' });
+});
+
+test('the enquiry form lists the sellers here who sell a product, by name only', async () => {
+  const { shops, products } = await setup();
+
+  const { items } = await shops.sellersStocking(products.cement.skuCode, { pincode: HERE });
+
+  assert.deepEqual(
+    items.map((seller) => seller.businessName),
+    ['Hubli Building Mart', 'Sri Basaveshwar Traders'],
+  );
+  assert.deepEqual(Object.keys(items[0]!).sort(), ['businessName', 'id', 'inStock']);
+});
+
+test('the catalogue carries one price range per product across its sellers', async () => {
+  const { orders } = await setup();
+
+  const { items } = await orders.catalogue({ pincode: HERE, code: 'SKU-1' });
+
+  assert.ok(items.length >= 2, 'one row per seller');
+  for (const row of items) {
+    assert.deepEqual(row.priceRange, { lowPaise: 36000, highPaise: 41000 });
+  }
+});
+
+test('an enquiry reaches exactly the sellers picked, with a notification each', async () => {
+  const { pg, user, sellers, products, enquiries } = await setup();
+  const buyer = await user('Asha Patil');
+
+  const result = await enquiries.send(buyer, {
+    pincode: HERE,
+    sellerIds: [sellers.basaveshwar.id, sellers.hubli.id],
+    skuCode: products.cement.skuCode,
+    quantity: 50,
+    message: 'Need it this week',
+  });
+
+  assert.deepEqual(result.sentTo.map((seller) => seller.businessName).sort(), [
+    'Hubli Building Mart',
+    'Sri Basaveshwar Traders',
+  ]);
+  assert.deepEqual(result.alreadySent, []);
+
+  const notices = await pg.query<{ user_id: string; body: string }>(
+    `select user_id, body from notifications.notifications where kind = 'material_enquiry_received'`,
+  );
+  assert.deepEqual(
+    notices.rows.map((row) => row.user_id).sort(),
+    [sellers.basaveshwar.userId, sellers.hubli.userId].sort(),
+  );
+  for (const row of notices.rows) {
+    assert.equal(row.body.includes('Asha'), false, 'no buyer name on a lock screen');
+    assert.equal(row.body.includes('+91'), false, 'no buyer phone on a lock screen');
+  }
+});
+
+test('each seller sees only their own enquiries, with the buyer to call back', async () => {
+  const { user, sellers, products, enquiries } = await setup();
+  const buyer = await user('Asha Patil');
+  await enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.basaveshwar.id], skuCode: products.cement.skuCode, quantity: 50 });
+
+  const mine = await enquiries.listForSeller(sellers.basaveshwar.id, {});
+  assert.equal(mine.total, 1);
+  assert.equal(mine.newCount, 1);
+  assert.equal(mine.items[0]?.buyerName, 'Asha Patil');
+  assert.match(mine.items[0]?.buyerPhone ?? '', /^\+91\d{10}$/);
+  assert.equal(mine.items[0]?.productName, 'Product 1');
+  assert.equal(mine.items[0]?.quantity, 50);
+
+  const theirs = await enquiries.listForSeller(sellers.hubli.id, {});
+  assert.equal(theirs.total, 0);
+});
+
+test('asking the same seller about the same product again is skipped, then refused', async () => {
+  const { user, sellers, products, enquiries } = await setup();
+  const buyer = await user();
+  const ask = (sellerIds: string[]) =>
+    enquiries.send(buyer, { pincode: HERE, sellerIds, skuCode: products.cement.skuCode });
+
+  await ask([sellers.basaveshwar.id]);
+  const second = await ask([sellers.basaveshwar.id, sellers.hubli.id]);
+  assert.deepEqual(second.sentTo.map((seller) => seller.businessName), ['Hubli Building Mart']);
+  assert.deepEqual(second.alreadySent.map((seller) => seller.businessName), ['Sri Basaveshwar Traders']);
+
+  await assert.rejects(ask([sellers.basaveshwar.id, sellers.hubli.id]), { code: 'ENQUIRY_ALREADY_SENT' });
+});
+
+test('an enquiry cannot go to a seller who does not sell it here', async () => {
+  const { user, sellers, products, enquiries } = await setup();
+  const buyer = await user();
+  const ask = (sellerIds: string[], skuCode?: string) => enquiries.send(buyer, { pincode: HERE, sellerIds, skuCode });
+
+  await assert.rejects(ask([sellers.hubli.id], products.steel.skuCode), { code: 'SELLER_NOT_HERE' });
+  await assert.rejects(ask([sellers.elsewhere.id], products.cement.skuCode), { code: 'SELLER_NOT_HERE' });
+  await assert.rejects(ask([sellers.suspended.id], products.cement.skuCode), { code: 'SELLER_NOT_HERE' });
+  await assert.rejects(ask([sellers.hubli.id], 'NO-SUCH-SKU'), { code: 'PRODUCT_NOT_FOUND' });
+  await assert.rejects(
+    enquiries.send(sellers.hubli.userId, { pincode: HERE, sellerIds: [sellers.hubli.id] }),
+    { code: 'OWN_SHOP' },
+  );
+});
+
+test('a general enquiry from a seller card is once per seller too', async () => {
+  const { user, sellers, enquiries } = await setup();
+  const buyer = await user();
+
+  const first = await enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] });
+  assert.equal(first.sentTo.length, 1);
+  await assert.rejects(enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] }), {
+    code: 'ENQUIRY_ALREADY_SENT',
+  });
+});
+
+test('a buyer can send at most 20 seller enquiries a day', async () => {
+  const { pg, user, sellers, enquiries } = await setup();
+  const buyer = await user();
+  for (let index = 0; index < 20; index += 1) {
+    await pg.query(
+      `insert into orders.material_enquiries (user_id, seller_id, sku_code, pincode) values ($1, $2, $3, $4)`,
+      [buyer, sellers.basaveshwar.id, `EARLIER-${index}`, HERE],
+    );
+  }
+
+  await assert.rejects(enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] }), {
+    code: 'ENQUIRY_DAILY_LIMIT',
+  });
+});
+
+test('a seller marks an enquiry, and cannot touch another seller’s', async () => {
+  const { user, sellers, enquiries } = await setup();
+  const buyer = await user();
+  await enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.basaveshwar.id] });
+  const [enquiry] = (await enquiries.listForSeller(sellers.basaveshwar.id, {})).items;
+  assert.ok(enquiry);
+
+  await assert.rejects(enquiries.setStatus(sellers.hubli.id, enquiry.id, { status: 'called' }), {
+    code: 'ENQUIRY_NOT_FOUND',
+  });
+  const called = await enquiries.setStatus(sellers.basaveshwar.id, enquiry.id, { status: 'called' });
+  assert.equal(called.status, 'called');
+  assert.equal((await enquiries.listForSeller(sellers.basaveshwar.id, { status: 'new' })).total, 0);
+  await assert.rejects(enquiries.setStatus(sellers.basaveshwar.id, enquiry.id, { status: 'lost' }), {
+    code: 'INVALID_STATUS',
+  });
+});
+
+test("deleting a buyer's account deletes the enquiries they sent", async () => {
+  const { db, user, sellers, enquiries } = await setup();
+  const buyer = await user();
+  await enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] });
+
+  await eraseOrdersAccount(db as never, buyer);
+
+  assert.equal((await enquiries.listForSeller(sellers.hubli.id, {})).total, 0);
+});

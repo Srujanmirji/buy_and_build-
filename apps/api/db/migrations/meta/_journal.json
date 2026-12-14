@@ -631,6 +631,13 @@
       "when": 1797229555865,
       "tag": "0089_agent_payout_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797235718957,
+      "tag": "0090_material_enquiries",
+      "breakpoints": true
     }
   ]
 }

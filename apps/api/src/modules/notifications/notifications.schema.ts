@@ -29,6 +29,7 @@ export const NOTIFICATION_KINDS = [
   'listing_restored',
   'contact_revealed',
   'enquiry_received',
+  'material_enquiry_received',
   'saved_search_match',
   'project_reviewed',
   'requirement_response',
