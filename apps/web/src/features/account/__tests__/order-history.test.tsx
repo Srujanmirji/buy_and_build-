@@ -93,6 +93,35 @@ describe('Order history', () => {
     },
   );
 
+  it('a part-refunded order says how much went back, beside Paid, and in the breakdown', async () => {
+    const user = userEvent.setup();
+    const { fetchMyOrders } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchMyOrders).mockResolvedValue([
+      { ...ORDER, status: 'confirmed', paymentStatus: 'paid', refundedPaise: 120000 },
+    ] as never);
+    render(<OrderHistory />);
+
+    expect(await screen.findByText('Paid · ₹1,200 refunded')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /View details/i }));
+    // The total is what was charged; what went back is its own row, in words.
+    expect(screen.getAllByText('₹2,682').length).toBeGreaterThan(0);
+    const row = screen.getByText('Refunded').closest('div');
+    expect(row).toHaveTextContent('Refunded₹1,200');
+  });
+
+  it('a full refund still reads Refunded, and an order from an older server shows no refund', async () => {
+    const { fetchMyOrders } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchMyOrders).mockResolvedValue([
+      { ...ORDER, orderCode: 'BNB-FULL', status: 'cancelled', paymentStatus: 'refunded', refundedPaise: 268200 },
+      { ...ORDER, orderCode: 'BNB-OLD', status: 'confirmed', paymentStatus: 'paid' },
+    ] as never);
+    render(<OrderHistory />);
+
+    expect(await screen.findAllByText('Refunded')).not.toHaveLength(0);
+    expect(screen.getByText('Paid')).toBeInTheDocument();
+    expect(screen.queryByText(/refunded$/)).not.toBeInTheDocument();
+  });
+
   it('says there are none rather than showing an empty list', async () => {
     const { fetchMyOrders } = await import('../../../shared/api/orders.api');
     vi.mocked(fetchMyOrders).mockResolvedValue([] as never);

@@ -47,6 +47,16 @@ const PAYMENT_STYLE: Record<Order['paymentStatus'], string> = {
   refunded: 'bg-slate-200 text-slate-700',
 };
 
+/**
+ * A partial refund leaves the order paid, so the label says so and how much
+ * went back. Older servers send no refundedPaise: read as none.
+ */
+function paymentLabel(order: Order): string {
+  const refunded = order.refundedPaise ?? 0;
+  if (order.paymentStatus === 'paid' && refunded > 0) return `Paid · ${formatINR(refunded)} refunded`;
+  return PAYMENT_LABEL[order.paymentStatus];
+}
+
 export function OrderHistory() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -181,7 +191,7 @@ export function OrderHistory() {
                           <span
                             className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${PAYMENT_STYLE[order.paymentStatus]}`}
                           >
-                            {PAYMENT_LABEL[order.paymentStatus]}
+                            {paymentLabel(order)}
                           </span>
                         )}
                       </div>
@@ -281,6 +291,10 @@ export function OrderHistory() {
                             {formatINR(order.totalPaise)}
                           </dd>
                         </div>
+                        {/* What was charged stays the total; what went back is said, not subtracted. */}
+                        {(order.refundedPaise ?? 0) > 0 && (
+                          <Row label="Refunded" value={formatINR(order.refundedPaise ?? 0)} />
+                        )}
                       </dl>
 
                       <div className="mt-4 pt-3 border-t border-outline-variant">

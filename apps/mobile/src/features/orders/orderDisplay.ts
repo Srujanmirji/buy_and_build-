@@ -1,4 +1,5 @@
 import type { Order } from '@buybuild/contracts/types';
+import { formatINR } from '@buybuild/utils/formatters';
 
 /**
  * What each order status means to the person who placed it.
@@ -26,9 +27,25 @@ export const PAYMENT_STATUS: Record<Order['paymentStatus'], string> = {
  * One line for a list row: where the order is, and the money only when it
  * needs attention. "On the way · Paid" says nothing "On the way" does not.
  */
-export function orderStatusLine(order: Pick<Order, 'status' | 'paymentStatus'>): string {
+export function orderStatusLine(
+  order: Pick<Order, 'status' | 'paymentStatus' | 'refundedPaise'>,
+): string {
   const status = ORDER_STATUS[order.status];
-  return order.paymentStatus === 'paid' ? status : `${status} · ${PAYMENT_STATUS[order.paymentStatus]}`;
+  if (order.paymentStatus !== 'paid') return `${status} · ${PAYMENT_STATUS[order.paymentStatus]}`;
+  // A partial refund leaves it paid: money came back, which is worth a line.
+  const refunded = order.refundedPaise ?? 0;
+  return refunded > 0 ? `${status} · ${formatINR(refunded)} refunded` : status;
+}
+
+/**
+ * The payment on the order screen, with what went back when a refund left it
+ * paid. Servers before refunds were shown send no amount: read as none.
+ */
+export function paymentLine(order: Pick<Order, 'paymentStatus' | 'refundedPaise'>): string {
+  const refunded = order.refundedPaise ?? 0;
+  return order.paymentStatus === 'paid' && refunded > 0
+    ? `Paid · ${formatINR(refunded)} refunded`
+    : PAYMENT_STATUS[order.paymentStatus];
 }
 
 /** "UltraTech Cement 50kg + 2 more" — enough to recognise an order by. */

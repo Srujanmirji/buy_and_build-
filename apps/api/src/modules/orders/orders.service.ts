@@ -201,7 +201,9 @@ function toSku(row: SkuRow): Sku {
  * A write path knows the seller from what it just priced and passes the name
  * in; a read path joins for it. Neither has to remember which it is.
  */
-function toOrder(row: OrderRow & { sellerName?: string | null }): Order {
+function toOrder(
+  row: Omit<OrderRow, 'refundedPaise'> & { sellerName?: string | null; refundedPaise?: number },
+): Order {
   return {
     id: row.id,
     orderCode: row.orderCode,
@@ -237,6 +239,9 @@ function toOrder(row: OrderRow & { sellerName?: string | null }): Order {
     // Both null and absent mean the same thing here — not paid — so this reads
     // falsy rather than comparing against null and tripping over undefined.
     paymentStatus: row.paymentStatus ?? 'unpaid',
+    // Absent only on an order built by hand just now (placed, or just paid),
+    // which can't have been refunded yet.
+    refundedPaise: row.refundedPaise ?? 0,
     paidAt: row.paidAt ? row.paidAt.toISOString() : null,
     placedAt: row.placedAt.toISOString(),
   };
