@@ -645,6 +645,13 @@
       "when": 1797239269109,
       "tag": "0091_sealed_identity_numbers",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797266276225,
+      "tag": "0092_verifier_role",
+      "breakpoints": true
     }
   ]
 }

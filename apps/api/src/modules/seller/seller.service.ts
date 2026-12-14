@@ -16,6 +16,7 @@ import type {
   SellerRepository,
 } from './seller.repository.js';
 import { panContext, sealPan } from '../identity/identity-numbers.js';
+import { refuseOwnReview } from '../identity/refuse-own-review.js';
 
 type Repository = Pick<
   SellerRepository,
@@ -410,6 +411,7 @@ export class SellerService {
     decision: unknown;
     feedback: unknown;
     adminUserId: string;
+    reviewerRole?: string;
   }) {
     const decision = String(input.decision);
     if (!['approved', 'rejected', 'more_info_required'].includes(decision)) {
@@ -431,6 +433,7 @@ export class SellerService {
     if (existing === null) {
       throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');
     }
+    refuseOwnReview(existing.userId, input.adminUserId, input.reviewerRole);
 
     // A draft is something the applicant has not sent yet.
     if (existing.status === 'draft') {

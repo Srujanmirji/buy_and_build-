@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AdminUser } from '@buybuild/contracts/types';
-import { fetchAdminUsers, setUserDisabled } from '../admin.api';
+import { fetchAdminUsers, setUserDisabled, setUserVerifier } from '../admin.api';
 
 /**
  * Who is on the platform.
@@ -26,6 +26,7 @@ const ROLE_LABEL: Record<string, string> = {
   agent: 'Referral agent',
   admin: 'Admin',
   driver: 'Driver',
+  verifier: 'Verification team',
 };
 
 const ROLE_FILTERS = [
@@ -33,6 +34,7 @@ const ROLE_FILTERS = [
   { id: 'buyer', label: 'Buyers' },
   { id: 'agent', label: 'Referral agents' },
   { id: 'driver', label: 'Drivers' },
+  { id: 'verifier', label: 'Verification team' },
   { id: 'admin', label: 'Admins' },
 ];
 
@@ -64,11 +66,24 @@ export function UsersManager() {
     };
   }, [query, role]);
 
-  const toggleDisabled = async (user: AdminUser) => {
+  const toggleDisabled = (user: AdminUser) =>
+    change(user, () => setUserDisabled(user.id, user.disabledAt === null));
+
+  const toggleVerifier = (user: AdminUser) => {
+    const grant = user.role !== 'verifier';
+    const who = `${user.fullName ?? 'Unnamed'} (${user.phone})`;
+    const question = grant
+      ? `Make ${who} a verifier? They will be able to open applicants’ identity documents.`
+      : `Remove ${who} from the verification team?`;
+    if (!window.confirm(question)) return;
+    void change(user, () => setUserVerifier(user.id, grant));
+  };
+
+  const change = async (user: AdminUser, request: () => Promise<void>) => {
     setBusyId(user.id);
     setError('');
     try {
-      await setUserDisabled(user.id, user.disabledAt === null);
+      await request();
       setUsers(await fetchAdminUsers({ q: query, role }));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not change this account.');
@@ -175,7 +190,17 @@ export function UsersManager() {
                   <td className="px-5 py-3">
                     <StatusBadge user={user} />
                   </td>
-                  <td className="px-5 py-3 text-right">
+                  <td className="px-5 py-3 text-right space-x-3">
+                    {(user.role === 'buyer' || user.role === 'verifier') && (
+                      <button
+                        type="button"
+                        onClick={() => toggleVerifier(user)}
+                        disabled={busyId === user.id}
+                        className="text-[11px] font-bold cursor-pointer bg-transparent border-none text-slate-500 hover:text-brand-ink disabled:opacity-50"
+                      >
+                        {user.role === 'verifier' ? 'Remove verifier' : 'Make verifier'}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => void toggleDisabled(user)}

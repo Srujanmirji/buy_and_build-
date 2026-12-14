@@ -20,7 +20,12 @@ import { SellerApplicationCard } from './SellerApplicationCard';
  * creates the seller, and approving an agent creates the referral agent that
  * is paid per approved listing.
  */
-export function SellerKycQueue() {
+export function SellerKycQueue({
+  showDesignations = true,
+}: {
+  /** Designations are an admin's to grant, so the verification page leaves them out. */
+  showDesignations?: boolean;
+} = {}) {
   const [agents, setAgents] = useState<AgentApplicationReview[] | null>(null);
   const [sellers, setSellers] = useState<SellerApplicationReview[] | null>(null);
   const [error, setError] = useState('');
@@ -140,7 +145,7 @@ export function SellerKycQueue() {
         </ul>
       </section>
 
-      <VerifiedAgentDesignations />
+      {showDesignations && <VerifiedAgentDesignations />}
     </div>
   );
 }

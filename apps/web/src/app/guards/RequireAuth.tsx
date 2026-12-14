@@ -6,7 +6,7 @@ import { MarketplaceIcon } from '../../shared/components/MarketplaceIcon';
 interface RequireAuthProps {
   children: ReactNode;
   /** Omit to require any signed-in user. */
-  role?: SessionRole;
+  role?: SessionRole | SessionRole[];
 }
 
 /**
@@ -26,7 +26,7 @@ export function RequireAuth({ children, role }: RequireAuthProps) {
     return <Navigate to={`/auth?redirect=${redirect}`} replace />;
   }
 
-  if (role && session.role !== role) {
+  if (role && ![role].flat().includes(session.role)) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center p-4">
         <div

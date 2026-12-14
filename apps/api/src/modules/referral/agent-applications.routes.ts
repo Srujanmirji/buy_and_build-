@@ -8,7 +8,7 @@ import { BadRequestError } from '../../platform/http/app-error.js';
 import type { AgentApplicationsService } from './agent-applications.service.js';
 import { logIdentityAccessFirst } from '../admin/identity-access-log.js';
 
-type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser' | 'requireVerifier'>;
 type Audit = Pick<AuditRepository, 'record'> & Partial<Pick<AuditRepository, 'recordBefore'>>;
 
 /**
@@ -91,7 +91,7 @@ export function createAgentApplicationsRouter(
   // ---- admin --------------------------------------------------------------
 
   router.get('/admin', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await identity.requireVerifier(readSessionToken(request));
     response.status(200).json(await service.listForReview());
   });
 
@@ -123,7 +123,7 @@ export function createAgentApplicationsRouter(
   });
 
   router.post('/admin/:id/rera-verified', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await identity.requireVerifier(readSessionToken(request));
     const body = (request.body ?? {}) as Record<string, unknown>;
 
     const { referenceNumber, rera } = await service.setReraVerified({
@@ -132,6 +132,7 @@ export function createAgentApplicationsRouter(
       reraNumber: body.reraNumber,
       reraState: body.reraState,
       adminUserId: admin.id,
+      reviewerRole: admin.role,
     });
 
     await audit.record({
@@ -146,7 +147,7 @@ export function createAgentApplicationsRouter(
   });
 
   router.get('/admin/:id/documents', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await identity.requireVerifier(readSessionToken(request));
     await logIdentityAccessFirst(audit, {
       action: 'kyc.documents_listed',
       actorUserId: admin.id,
@@ -158,7 +159,7 @@ export function createAgentApplicationsRouter(
 
   /** The bytes of one Aadhaar or PAN card. Headers as for seller documents. */
   router.get('/admin/documents/:documentId/file', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await identity.requireVerifier(readSessionToken(request));
     await logIdentityAccessFirst(audit, {
       action: 'kyc.document_viewed',
       actorUserId: admin.id,
@@ -178,7 +179,7 @@ export function createAgentApplicationsRouter(
   });
 
   router.post('/admin/:id/review', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await identity.requireVerifier(readSessionToken(request));
     const body = (request.body ?? {}) as Record<string, unknown>;
 
     const reviewed = await service.review({
@@ -186,6 +187,7 @@ export function createAgentApplicationsRouter(
       decision: body.decision,
       feedback: body.feedback,
       adminUserId: admin.id,
+      reviewerRole: admin.role,
     });
 
     await audit.record({

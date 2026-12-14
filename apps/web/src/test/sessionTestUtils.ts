@@ -29,3 +29,10 @@ export function signInAsAdmin(overrides: Partial<UserProfile> = {}): UserProfile
   setSession(user, 'admin');
   return user;
 }
+
+/** Seed a signed-in member of the verification team. */
+export function signInAsVerifier(): UserProfile {
+  const user = { ...BASE_USER, id: 'user-verifier-1', name: 'Checker' };
+  setSession(user, 'verifier');
+  return user;
+}

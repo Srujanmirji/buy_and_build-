@@ -35,9 +35,9 @@ const SESSION_CHANGED_EVENT = 'buybuild:session-changed';
  * because `getSession` treats anything else as corrupt storage, one of them
  * signing in got no session at all and no explanation.
  */
-export type SessionRole = 'buyer' | 'agent' | 'admin' | 'driver';
+export type SessionRole = 'buyer' | 'agent' | 'admin' | 'driver' | 'verifier';
 
-const ROLES: readonly SessionRole[] = ['buyer', 'agent', 'admin', 'driver'];
+const ROLES: readonly SessionRole[] = ['buyer', 'agent', 'admin', 'driver', 'verifier'];
 
 function isRole(value: unknown): value is SessionRole {
   return typeof value === 'string' && (ROLES as readonly string[]).includes(value);
@@ -158,10 +158,27 @@ export async function verifyStoredSession(): Promise<void> {
   try {
     const response = await fetch('/v1/auth/me', { credentials: 'include' });
     if (response.status === 401) clearSession();
+    if (response.ok) adoptServerRole(session, await response.json());
   } catch {
     // Offline. Keep what we have; the next privileged request will fail
     // honestly on its own.
   }
+}
+
+/**
+ * The role is stored at sign-in, but an admin can change it afterwards (making
+ * someone a verifier, or taking that back). The server's answer wins; a role
+ * this build does not know, or another account's, changes nothing.
+ */
+function adoptServerRole(session: Session, body: unknown): void {
+  const { id, role } = (body ?? {}) as { id?: unknown; role?: unknown };
+  if (id !== session.user.id || !isRole(role) || role === session.role) return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...session, role }));
+  } catch {
+    return;
+  }
+  window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
 }
 
 export function clearSession(): void {

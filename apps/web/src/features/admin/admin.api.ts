@@ -333,6 +333,17 @@ export async function setUserDisabled(userId: string, isDisabled: boolean): Prom
   if (!response.ok) throw await problemFrom(response, 'Could not change this account.');
 }
 
+export async function setUserVerifier(userId: string, verifier: boolean): Promise<void> {
+  const response = await fetch(`/v1/admin/users/${userId}/role`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ verifier }),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not change this account.');
+}
+
 export async function fetchSellerApplications(): Promise<SellerApplicationReview[]> {
   const response = await fetch('/v1/admin/seller-applications', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load seller applications.');

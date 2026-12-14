@@ -22,7 +22,7 @@ vi.mock('../components/LoginForm', () => ({
     onLoginSuccess: (user: UserProfile, isNew: boolean, role: SessionRole) => void;
   }) => (
     <div>
-      {(['buyer', 'admin', 'driver'] as const).map((role) => (
+      {(['buyer', 'admin', 'driver', 'verifier'] as const).map((role) => (
         <button key={role} type="button" onClick={() => onLoginSuccess(USER, false, role)}>
           sign in as {role}
         </button>
@@ -40,6 +40,7 @@ function renderAuth() {
       { path: '/auth', element: <AuthPage /> },
       { path: '/admin', element: <p>console</p> },
       { path: '/account', element: <p>account</p> },
+      { path: '/verify', element: <p>verification</p> },
     ],
     { initialEntries: ['/auth'] },
   );
@@ -78,6 +79,15 @@ describe('what signing in actually stores', () => {
     screen.getByRole('button', { name: /sign in as admin/i }).click();
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin'));
+  });
+
+  test('a verifier stays signed in as one and lands on the verification queue', async () => {
+    const router = renderAuth();
+
+    screen.getByRole('button', { name: /sign in as verifier/i }).click();
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/verify'));
+    expect(getSession()?.role).toBe('verifier');
   });
 
   test('a buyer still lands on their account', async () => {

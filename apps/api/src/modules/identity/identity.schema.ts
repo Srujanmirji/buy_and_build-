@@ -33,6 +33,7 @@ export const userRole = identitySchema.enum('user_role', [
   'agent',
   'admin',
   'driver',
+  'verifier',
 ]);
 
 export const buyerRole = identitySchema.enum('buyer_role', [

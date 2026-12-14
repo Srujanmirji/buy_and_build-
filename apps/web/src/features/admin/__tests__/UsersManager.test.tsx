@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../admin.api');
 
-import { fetchAdminUsers, setUserDisabled } from '../admin.api';
+import { fetchAdminUsers, setUserDisabled, setUserVerifier } from '../admin.api';
 import { UsersManager } from '../components/UsersManager';
 
 const USER = {
@@ -75,5 +75,50 @@ describe('UsersManager', () => {
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('cannot disable your own account'),
     );
+  });
+});
+
+describe('The verification role', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(setUserVerifier).mockResolvedValue(undefined);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ['buyer', 'Make verifier', true],
+    ['verifier', 'Remove verifier', false],
+  ] as const)('for a %s offers "%s", after a confirmation', async (role, label, verifier) => {
+    vi.mocked(fetchAdminUsers).mockResolvedValue([{ ...USER, role }]);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<UsersManager />);
+
+    const button = await screen.findByRole('button', { name: label });
+    button.click();
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Rajesh Kumar'));
+    expect(setUserVerifier).not.toHaveBeenCalled();
+
+    confirm.mockReturnValue(true);
+    button.click();
+    await waitFor(() => expect(setUserVerifier).toHaveBeenCalledWith(USER.id, verifier));
+  });
+
+  it.each(['admin', 'driver', 'agent'] as const)('is not offered for a %s', async (role) => {
+    vi.mocked(fetchAdminUsers).mockResolvedValue([{ ...USER, role }]);
+    render(<UsersManager />);
+
+    await screen.findByText('Rajesh Kumar');
+    expect(screen.queryByRole('button', { name: /verifier/i })).not.toBeInTheDocument();
+  });
+
+  it('names the team in the list and the filter', async () => {
+    vi.mocked(fetchAdminUsers).mockResolvedValue([{ ...USER, role: 'verifier' }]);
+    render(<UsersManager />);
+
+    await screen.findByText('Rajesh Kumar');
+    expect(screen.getByRole('cell', { name: 'Verification team' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Verification team' })).toBeInTheDocument();
   });
 });

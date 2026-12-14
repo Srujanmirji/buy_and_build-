@@ -444,3 +444,21 @@ test('a PAN sealed through an upper-case id in the address still opens by the id
   assert.equal(await t.checks.revealReference(t.admin, t.providerId), 'ABCDE1234F');
   assert.equal(await t.checks.revealReference(t.admin, t.providerId.toUpperCase()), 'ABCDE1234F');
 });
+
+test('a verifier opens evidence, logged, and decides it; never their own', async () => {
+  const t = await setup();
+  await t.send('identity', 'ABCDE1234F');
+  const uploadedAt = await t.seen('identity');
+  const decide = (reviewer: string, role: string) =>
+    t.checks.decide(reviewer, t.providerId, 'identity', { status: 'approved', uploadedAt }, role);
+
+  await t.checks.file({ id: t.stranger, role: 'verifier' }, t.providerId, 'identity');
+  assert.equal(t.audits.at(-1)?.action, 'provider.check_file_viewed');
+
+  await assert.rejects(decide(t.owner, 'verifier'), { code: 'CANNOT_REVIEW_OWN' });
+  assert.equal((await t.checks.forReview(t.providerId)).checks[0]?.status, 'pending');
+
+  await decide(t.stranger, 'verifier');
+  assert.equal((await t.checks.forReview(t.providerId)).checks[0]?.status, 'approved');
+});
+

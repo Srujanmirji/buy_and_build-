@@ -394,7 +394,8 @@ export const zUserProfile = z.object({
         'buyer',
         'agent',
         'admin',
-        'driver'
+        'driver',
+        'verifier'
     ]).register(z.globalRegistry, {
         description: 'The account role. `agent` is a referral agent, not a delivery one — delivery staff are `driver`.'
     }),
@@ -457,7 +458,8 @@ export const zSessionUser = z.object({
         'buyer',
         'agent',
         'admin',
-        'driver'
+        'driver',
+        'verifier'
     ]).register(z.globalRegistry, {
         description: '`agent` is a referral agent, not a delivery one — that word was already spent when delivery staff arrived, so they are `driver`.'
     }),
@@ -3407,7 +3409,8 @@ export const zAdminDelivery = z.object({
             'buyer',
             'agent',
             'admin',
-            'driver'
+            'driver',
+            'verifier'
         ])
     }).nullable()
 }).register(z.globalRegistry, {
@@ -3465,7 +3468,8 @@ export const zAdminUser = z.object({
         'buyer',
         'agent',
         'admin',
-        'driver'
+        'driver',
+        'verifier'
     ]),
     city: z.string().nullable(),
     isOnboarded: z.boolean(),
@@ -7194,7 +7198,9 @@ export const zListAdminUsersQuery = z.object({
     role: z.enum([
         'buyer',
         'agent',
-        'admin'
+        'admin',
+        'driver',
+        'verifier'
     ]).optional()
 });
 
@@ -7203,6 +7209,24 @@ export const zListAdminUsersQuery = z.object({
  */
 export const zListAdminUsersResponse = z.array(zAdminUser).register(z.globalRegistry, {
     description: 'Accounts, newest first'
+});
+
+export const zSetUserVerifierBody = z.object({
+    verifier: z.boolean()
+});
+
+export const zSetUserVerifierPath = z.object({
+    userId: z.uuid()
+});
+
+/**
+ * The account's role now
+ */
+export const zSetUserVerifierResponse = z.object({
+    id: z.uuid(),
+    role: z.enum(['buyer', 'verifier'])
+}).register(z.globalRegistry, {
+    description: 'The account\'s role now'
 });
 
 export const zSetUserDisabledBody = z.object({

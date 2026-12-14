@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { appRoutes } from './appRouter';
 import { clearSession } from '../shared/stores/session.store';
-import { signInAsAdmin, signInAsBuyer } from './sessionTestUtils';
+import { signInAsAdmin, signInAsBuyer, signInAsVerifier } from './sessionTestUtils';
 
 /**
  * These drive the real route config from routes.ts rather than a
@@ -50,6 +50,30 @@ describe('Route guards', () => {
     expect(screen.queryByTestId('admin-page')).not.toBeInTheDocument();
     // A signed-in user gets told no, rather than being bounced to sign-in again.
     expect(memoryRouter.state.location.pathname).toBe('/admin');
+  });
+
+  it('admits a verifier to the verification page and not the admin console', async () => {
+    signInAsVerifier();
+    renderRoute('/verify');
+    expect(await screen.findByTestId('verify-page')).toBeInTheDocument();
+    cleanup();
+
+    renderRoute('/admin');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not authorised');
+    expect(screen.queryByTestId('admin-page')).not.toBeInTheDocument();
+  });
+
+  it('admits an admin to the verification page and refuses a buyer', async () => {
+    signInAsAdmin();
+    renderRoute('/verify');
+    expect(await screen.findByTestId('verify-page')).toBeInTheDocument();
+    cleanup();
+
+    clearSession();
+    signInAsBuyer();
+    renderRoute('/verify');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not authorised');
+    expect(screen.queryByTestId('verify-page')).not.toBeInTheDocument();
   });
 
   it('admits an operations user to the admin console', async () => {

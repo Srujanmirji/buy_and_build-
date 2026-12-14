@@ -57,6 +57,11 @@ async function setup(t: TestContext) {
     async requireAdmin() {
       throw new UnauthorizedError('SESSION_REQUIRED', 'Sign in to continue');
     },
+    // Signed in at all is an admin here, for the one test of the review route.
+    async requireVerifier(token: string | undefined) {
+      if (!token) throw new UnauthorizedError('SESSION_REQUIRED', 'Sign in to continue');
+      return { id: token, role: 'admin' };
+    },
   };
   const store = new ServicesRepository(db as never);
   const storage = new StorageService(await mkdtemp(join(tmpdir(), 'checks-http-')));
@@ -72,7 +77,8 @@ async function setup(t: TestContext) {
   t.after(() => new Promise<void>((done) => server.close(() => done())));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1/services/providers/${providerId}/checks`;
 
-  return { owner, stranger, base };
+  const admin = base.replace('/providers/', '/admin/providers/');
+  return { owner, stranger, base, admin };
 }
 
 test('the owner sends a PAN with its number in a header, and reads the file back privately', async (t) => {
@@ -182,4 +188,27 @@ test('control and direction characters smuggled in by escaping are dropped from 
   });
   assert.equal(sent.status, 200);
   assert.equal(((await sent.json()) as { fileName: string }).fileName, 'panfdp.pdf');
+});
+
+test('an admin may still decide a check on a business of their own', async (t) => {
+  // The route passes the reviewer's role on; without it, only a verifier's
+  // rules would apply and this admin would be refused.
+  const { owner, base, admin } = await setup(t);
+  const auth = { authorization: `Bearer ${owner}` };
+  await fetch(`${base}/identity`, {
+    method: 'PUT',
+    headers: { ...auth, 'content-type': 'application/pdf', 'x-reference': 'abcde1234f' },
+    body: '%PDF-1.4 pan',
+  });
+  const listed = (await (await fetch(admin, { headers: auth })).json()) as {
+    checks: { kind: string; uploadedAt: string }[];
+  };
+  const uploadedAt = listed.checks.find((check) => check.kind === 'identity')?.uploadedAt;
+
+  const decided = await fetch(`${admin}/identity`, {
+    method: 'PUT',
+    headers: { ...auth, 'content-type': 'application/json' },
+    body: JSON.stringify({ status: 'approved', uploadedAt }),
+  });
+  assert.equal(decided.status, 200, await decided.clone().text());
 });

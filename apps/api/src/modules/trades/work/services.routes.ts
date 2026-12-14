@@ -57,7 +57,7 @@ function parse<T>(
 }
 export function createServicesRouter(
   service: ServicesService,
-  identity: Pick<IdentityService, 'requireUser' | 'requireAdmin'>,
+  identity: Pick<IdentityService, 'requireUser' | 'requireAdmin' | 'requireVerifier'>,
   store: ServicesRepository,
   storage: StorageService,
   audit?: Pick<AuditRepository, 'record'>,
@@ -71,7 +71,7 @@ export function createServicesRouter(
     s.json(await service.createDefinition(u.id, parse(zSaveServiceDefinition, r.body)));
   });
   router.get('/admin/providers', async (r, s) => {
-    await identity.requireAdmin(readSessionToken(r));
+    await identity.requireVerifier(readSessionToken(r));
     s.json(await service.providerReviewList());
   });
   router.put('/admin/providers/:id', async (r, s) => {

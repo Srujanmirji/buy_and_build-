@@ -14,6 +14,7 @@ import {
   type NewAgentApplication,
 } from './agent-applications.repository.js';
 import { panContext, sealPan } from '../identity/identity-numbers.js';
+import { refuseOwnReview } from '../identity/refuse-own-review.js';
 
 type Repository = Pick<
   AgentApplicationsRepository,
@@ -347,6 +348,7 @@ export class AgentApplicationsService {
     reraNumber: unknown;
     reraState?: unknown;
     adminUserId: string;
+    reviewerRole?: string;
   }) {
     if (typeof input.isVerified !== 'boolean') {
       throw new BadRequestError('INVALID_REQUEST_BODY', 'isVerified must be true or false.');
@@ -359,6 +361,7 @@ export class AgentApplicationsService {
     }
     const existing = UUID.test(input.id) ? await this.repository.findById(input.id) : null;
     if (existing === null) throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');
+    refuseOwnReview(existing.userId, input.adminUserId, input.reviewerRole);
 
     const row = await this.repository.setReraVerified({
       id: input.id,
@@ -497,7 +500,13 @@ export class AgentApplicationsService {
    * a status alone gives the applicant nothing to act on. Approval creates the
    * agent, with a referral code, in the same transaction.
    */
-  async review(input: { id: string; decision: unknown; feedback: unknown; adminUserId: string }) {
+  async review(input: {
+    id: string;
+    decision: unknown;
+    feedback: unknown;
+    adminUserId: string;
+    reviewerRole?: string;
+  }) {
     const decision = String(input.decision);
     if (!['approved', 'rejected', 'more_info_required'].includes(decision)) {
       throw new BadRequestError('INVALID_DECISION', 'Approve, reject, or ask for more information.');
@@ -512,6 +521,7 @@ export class AgentApplicationsService {
     if (existing === null) {
       throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');
     }
+    refuseOwnReview(existing.userId, input.adminUserId, input.reviewerRole);
     if (existing.status === 'draft') {
       throw new ConflictError('NOT_SUBMITTED', 'That application has not been submitted yet.');
     }
