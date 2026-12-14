@@ -61,6 +61,9 @@ export default defineConfig({
         VITE_MSG91_WIDGET_ID: 'e2e',
         VITE_MSG91_TOKEN_AUTH: 'e2e',
         VITE_GOOGLE_MAPS_API_KEY: '',
+        // Materials take enquiries for now and the cart is hidden, but its code
+        // is kept for when delivery starts; e2e/checkout.spec.ts keeps it working.
+        VITE_MATERIALS_ORDERING: 'true',
       },
     },
   ],
