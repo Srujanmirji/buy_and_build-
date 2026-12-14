@@ -3951,6 +3951,10 @@ export type Order = {
      */
     totalPaise: number;
     paymentStatus: 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded';
+    /**
+     * Refunds Cashfree has completed on this order, in paise. A partial refund leaves paymentStatus paid, so this is how it shows; it equals totalPaise once paymentStatus is refunded. Absent from older servers: read a missing value as 0.
+     */
+    refundedPaise?: number;
     paidAt?: string | null;
     placedAt: string;
 };
