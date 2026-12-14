@@ -17,6 +17,7 @@ vi.mock('../../../shared/api/orders.api', async () => {
     fetchCataloguePage: pagedFrom(fetchCatalogue),
     placeOrder: vi.fn(),
     quoteOrder: vi.fn(() => new Promise(() => {})),
+    fetchMyOrders: vi.fn(() => Promise.resolve([])),
   };
 });
 
@@ -47,6 +48,7 @@ async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>) {
 describe('Checkout', () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     vi.clearAllMocks();
   });
 
@@ -379,7 +381,26 @@ describe('Checkout', () => {
         expect(screen.getByTestId('placed-so-far')).toHaveTextContent(/BNB-A/);
       });
 
-      it('the failed seller retried unchanged reuses its key, so it can never be placed twice', async () => {
+      it('a seller whose request went unanswered is retried with the same key, so it can never be placed twice', async () => {
+        const user = userEvent.setup();
+        const { fetchCatalogue, placeOrder } = await import('../../../shared/api/orders.api');
+        vi.mocked(fetchCatalogue).mockResolvedValue([STEEL, PAINT, TILES] as never);
+        vi.mocked(placeOrder)
+          .mockResolvedValueOnce({ orderCode: 'BNB-A' } as never)
+          .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+          .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+        seedThreeSellers();
+        render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+        await fillAndSubmit(user);
+        await screen.findByTestId('placed-so-far');
+
+        await user.click(screen.getByRole('button', { name: /^Place order$/i }));
+        await waitFor(() => expect(vi.mocked(placeOrder)).toHaveBeenCalledTimes(3));
+
+        expect(vi.mocked(placeOrder).mock.calls[2]?.[1]).toBe(vi.mocked(placeOrder).mock.calls[1]?.[1]);
+      });
+
+      it('a seller the server refused is sent with a fresh key next time: nothing was placed', async () => {
         const user = userEvent.setup();
         const { placeOrder } = await failOnSecond(user);
         await screen.findByTestId('placed-so-far');
@@ -388,7 +409,7 @@ describe('Checkout', () => {
         await user.click(screen.getByRole('button', { name: /^Place order$/i }));
         await waitFor(() => expect(vi.mocked(placeOrder)).toHaveBeenCalledTimes(3));
 
-        expect(vi.mocked(placeOrder).mock.calls[2]?.[1]).toBe(vi.mocked(placeOrder).mock.calls[1]?.[1]);
+        expect(vi.mocked(placeOrder).mock.calls[2]?.[1]).not.toBe(vi.mocked(placeOrder).mock.calls[1]?.[1]);
       });
 
       it('ordering a placed seller’s items again in the same visit is a new order, not the old one', async () => {

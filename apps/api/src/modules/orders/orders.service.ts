@@ -201,6 +201,21 @@ function toSku(row: SkuRow): Sku {
  * A write path knows the seller from what it just priced and passes the name
  * in; a read path joins for it. Neither has to remember which it is.
  */
+/** The unique index that keeps one order per checkout attempt (orders.schema.ts). */
+const ONE_ORDER_PER_ATTEMPT = 'orders_one_order_per_attempt_idx';
+
+/**
+ * Whether an insert lost a race to another request with the same idempotency
+ * key. Drizzle wraps the driver's error; the Postgres code is on the cause.
+ */
+function isSameKeyRace(error: unknown): boolean {
+  for (let cause: unknown = error; cause instanceof Error; cause = cause.cause) {
+    const { code, constraint } = cause as { code?: string; constraint?: string };
+    if (code === '23505' && constraint === ONE_ORDER_PER_ATTEMPT) return true;
+  }
+  return false;
+}
+
 function toOrder(
   row: Omit<OrderRow, 'refundedPaise'> & { sellerName?: string | null; refundedPaise?: number },
 ): Order {
@@ -387,8 +402,8 @@ export class OrdersService {
    */
   async place(input: PlaceOrderRequest, userId: string, idempotencyKey?: string): Promise<Order> {
     // A retry of a checkout that already went through gets that order back.
-    // ponytail: two retries racing within milliseconds — the unique index
-    // refuses the second (a 500), and the client's next retry lands here.
+    // Two sent at the same moment both miss this lookup; the unique index
+    // refuses the second insert, which is answered with the first order below.
     if (idempotencyKey) {
       const existing = await this.repository.findByIdempotencyKey(userId, idempotencyKey);
       if (existing) return toOrder(existing);
@@ -396,6 +411,22 @@ export class OrdersService {
 
     const priced = await this.price(input.items, input.deliveryPincode);
 
+    try {
+      return await this.create(input, userId, idempotencyKey, priced);
+    } catch (error) {
+      if (!idempotencyKey || !isSameKeyRace(error)) throw error;
+      const existing = await this.repository.findByIdempotencyKey(userId, idempotencyKey);
+      if (!existing) throw error;
+      return toOrder(existing);
+    }
+  }
+
+  private async create(
+    input: PlaceOrderRequest,
+    userId: string,
+    idempotencyKey: string | undefined,
+    priced: Awaited<ReturnType<OrdersService['price']>>,
+  ): Promise<Order> {
     return toOrder({
       // The name comes from the offers just priced rather than a second query:
       // an insert cannot join, and this code already knows whose goods these

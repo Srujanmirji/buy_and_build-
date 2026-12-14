@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { UserProfile } from '../types/auth';
 import { clearCart } from './cart.store';
+import { clearCheckoutAttempt } from './checkout-attempt.store';
 
 /**
  * Single source of truth for "who is signed in".
@@ -115,6 +116,10 @@ export async function signOut(): Promise<void> {
     // Offline or the API is down. The server session outlives this, which is
     // why it is also given a finite expiry.
   } finally {
+    // A held checkout attempt belongs to the person signing out. Not on an
+    // expired session (clearSession alone): signing back in must find the
+    // same key, or a retry could place a second order.
+    clearCheckoutAttempt();
     clearSession();
   }
 }

@@ -8,6 +8,7 @@ import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { OtpInput } from '../../../shared/components/OtpInput';
 import { usePhoneOtp } from '../../../shared/hooks/use-phone-otp';
 import { clearSession, useSession } from '../../../shared/stores/session.store';
+import { clearCheckoutAttempt } from '../../../shared/stores/checkout-attempt.store';
 import { deleteAccount, fetchDeletionCheck } from '../account-deletion.api';
 import { DeletionConsequences } from './DeletionConsequences';
 
@@ -95,6 +96,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
       return true;
     });
     if (!done) return;
+    clearCheckoutAttempt();
     clearSession();
     navigate('/delete-account?deleted=1', { replace: true });
   };
