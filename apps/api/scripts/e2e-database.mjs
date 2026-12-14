@@ -32,11 +32,12 @@ const SEED = `
   -- A seller who serves 580020, for e2e/enquiries.spec.ts. It sells a product
   -- of its own, so the platform's cement in e2e/checkout.spec.ts stays the
   -- only offer on that one. Not onboarded, so the test signs it in like a new
-  -- person (session.ts).
+  -- person (session.ts). Its number is its own: each spec signs in a number no
+  -- other spec uses, since a number another spec has onboarded skips onboarding.
   insert into catalogue.categories (slug, name) values ('steel', 'Steel') on conflict do nothing;
   insert into catalogue.brands (slug, name) values ('e2e_steel', 'E2E Steel') on conflict do nothing;
   with seller_user as (
-    insert into identity.users (phone) values ('+919800000301') returning id
+    insert into identity.users (phone) values ('+919800000601') returning id
   ), application as (
     insert into identity.seller_applications (user_id, reference_number, status, submitted_at, reviewed_at)
       select id, 'BNB-SELLER-E2E', 'approved', now(), now() from seller_user
