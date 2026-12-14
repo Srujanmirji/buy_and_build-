@@ -62,7 +62,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: '2. How We Handle Aadhaar, PAN, and KYC Documents',
       paragraphs: [
         'Identity documents are collected solely to verify that sellers, service providers, and agents on the platform are real, traceable businesses or individuals. They are never used for advertising, profiling, or sold to anyone.',
-        'Aadhaar and PAN numbers are always masked in the interface — you and our reviewers see only the last few digits. Full identity numbers and uploaded document scans are stored encrypted, access is restricted to the verification team, and every access is recorded in an audit log.',
+        'Aadhaar numbers and PANs are masked wherever they are shown back to you or to our team; you see your own in full only while you are entering it. We keep only the last four digits of an Aadhaar number, never the whole number. Your PAN is stored encrypted. When a service business sends its PAN card for verification, our team can view that PAN in full to compare it with the card, and each such view is recorded. Uploaded documents are kept in private storage that only authorised staff can open, and each time staff open them it is recorded in an audit log.',
         'We do not store your full Aadhaar number, PAN, or bank account number in your browser. Onboarding drafts saved on your device contain only masked values and non-sensitive form progress.',
         'You may ask us to delete verification documents once verification is complete, subject to the retention periods described in section 7.',
       ],
@@ -122,7 +122,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       id: 'security',
       heading: '8. Security',
       paragraphs: [
-        'We use encryption in transit and at rest, role-based access controls, audit logging on every identity-document access, and rate limiting on authentication endpoints.',
+        'We use encryption in transit, and we encrypt PANs and payout account numbers ourselves before storing them. Identity documents are open only to authorised staff, every access to them is recorded in an audit log, and sign-in is rate limited.',
         'No system is perfectly secure. If a breach affects your personal data, we will notify you and the Data Protection Board of India as required by law. Please report any suspected vulnerability or account compromise to us immediately.',
       ],
     },

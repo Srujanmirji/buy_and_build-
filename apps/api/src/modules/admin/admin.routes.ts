@@ -16,6 +16,7 @@ import type { SellerService } from '../seller/seller.service.js';
 import type { SupportService } from '../support/support.service.js';
 import type { AdminRepository } from './admin.repository.js';
 import type { AuditRepository } from './audit.repository.js';
+import { logIdentityAccessFirst } from './identity-access-log.js';
 
 type Catalogue = Pick<
   CatalogueService,
@@ -72,7 +73,7 @@ type Identity = Pick<IdentityService, 'requireAdmin'>;
 export function createAdminRouter(
   repository: AdminRepository,
   identity: Identity,
-  audit: Pick<AuditRepository, 'list' | 'record'>,
+  audit: Pick<AuditRepository, 'list' | 'record'> & Partial<Pick<AuditRepository, 'recordBefore'>>,
   geo: Geo,
   premium: Pick<PremiumService, 'getForAdmin' | 'save'>,
   seller: Pick<
@@ -217,7 +218,13 @@ export function createAdminRouter(
   });
 
   router.get('/seller-applications/:id/documents', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    await logIdentityAccessFirst(audit, {
+      action: 'kyc.documents_listed',
+      actorUserId: admin.id,
+      subjectType: 'seller_application',
+      subjectId: request.params.id,
+    });
 
     response.status(200).json(await seller.documentsForReview(request.params.id));
   });
@@ -225,9 +232,11 @@ export function createAdminRouter(
   /**
    * The bytes of one document, for a reviewer.
    *
-   * The only route in the codebase that returns an Aadhaar card, and behind the
-   * admin guard because of it. The applicant cannot reach it either — they know
-   * what they uploaded, and a second way in is a second thing to get right.
+   * Identity documents (a PAN card; older applications may hold an Aadhaar
+   * card), so behind the admin guard, and logged before anything is read: the
+   * privacy policy promises every access is recorded. The agent documents
+   * route (agent-applications.routes.ts) does the same. The applicant cannot
+   * reach either: they know what they uploaded.
    *
    * `nosniff` matters more here than anywhere: without it a browser may work
    * out its own type from the bytes and ignore the storage allowlist entirely.
@@ -235,7 +244,13 @@ export function createAdminRouter(
    * nobody decided to keep.
    */
   router.get('/seller-applications/documents/:documentId/file', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    await logIdentityAccessFirst(audit, {
+      action: 'kyc.document_viewed',
+      actorUserId: admin.id,
+      subjectType: 'seller_application_document',
+      subjectId: request.params.documentId,
+    });
 
     const file = await seller.readDocumentForReview(request.params.documentId);
 

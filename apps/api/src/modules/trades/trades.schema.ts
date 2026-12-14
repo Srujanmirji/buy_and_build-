@@ -182,7 +182,15 @@ export const providerVerificationChecks = tradesSchema.table(
       .notNull()
       .references(() => providers.id, { onDelete: 'cascade' }),
     kind: text('kind').notNull(),
-    reference: text('reference').notNull(),
+    /**
+     * The number as sent, for every kind but identity. An identity check's PAN
+     * is sealed instead (identity-numbers.ts), with its last four for showing;
+     * `reference` holds a PAN only on rows from before sealing, until
+     * scripts/seal-identity-numbers.ts has run.
+     */
+    reference: text('reference'),
+    referenceEnc: text('reference_enc'),
+    referenceLast4: text('reference_last4'),
     storageKey: text('storage_key').notNull(),
     fileName: text('file_name').notNull(),
     status: text('status').notNull().default('pending'),
@@ -201,6 +209,18 @@ export const providerVerificationChecks = tradesSchema.table(
       sql`${table.status} in ('pending', 'approved', 'rejected')`,
     ),
     check('provider_verification_checks_reference_check', sql`length(${table.reference}) between 3 and 40`),
+    check(
+      'provider_verification_checks_has_reference_check',
+      sql`${table.reference} is not null or ${table.referenceEnc} is not null`,
+    ),
+    check(
+      'provider_verification_checks_reference_last4_check',
+      sql`${table.referenceLast4} ~ '^[0-9]{3}[A-Z]$'`,
+    ),
+    check(
+      'provider_verification_checks_sealed_whole_check',
+      sql`(${table.referenceEnc} is null) = (${table.referenceLast4} is null)`,
+    ),
     // A rejection always tells the owner why.
     check(
       'provider_verification_checks_rejected_note_check',

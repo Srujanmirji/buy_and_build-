@@ -28,7 +28,10 @@ export interface NewSellerApplication {
   gstin: string | null;
   primaryCity: string | null;
   aadhaarLast4: string | null;
-  panNumber: string | null;
+  /** Never written: PANs are sealed (identity-numbers.ts). */
+  panNumber: null;
+  panEnc: string | null;
+  panLast4: string | null;
   bankAccountLast4: string | null;
   ifscCode: string | null;
   accountHolderName: string | null;
@@ -70,6 +73,8 @@ export class SellerRepository {
           primaryCity: input.primaryCity,
           aadhaarLast4: input.aadhaarLast4,
           panNumber: input.panNumber,
+          panEnc: input.panEnc,
+          panLast4: input.panLast4,
           bankAccountLast4: input.bankAccountLast4,
           ifscCode: input.ifscCode,
           accountHolderName: input.accountHolderName,

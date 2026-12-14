@@ -180,6 +180,8 @@ function CheckRow({
       .trim()
       .replace(DASHES, '-');
     setDone('');
+    if (kind === 'identity' && !/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/.test(reference))
+      return setFailure('Type your 10-character PAN in full, like ABCDE1234F.');
     if (!PLAIN_REFERENCE.test(reference))
       return setFailure('Use English letters and numbers, with spaces, / . or - between them.');
     if (!file) return setFailure('Choose a file to send.');
@@ -232,7 +234,9 @@ function CheckRow({
             <input
               ref={referenceRef}
               name="reference"
-              defaultValue={check?.reference ?? ''}
+              // A PAN comes back masked, so it is typed afresh; the others as sent.
+              defaultValue={kind === 'identity' ? '' : (check?.reference ?? '')}
+              aria-describedby={kind === 'identity' && check ? `${id}-pan-hint` : undefined}
               required
               minLength={3}
               maxLength={40}
@@ -241,6 +245,11 @@ function CheckRow({
               spellCheck={false}
             />
           </label>
+          {kind === 'identity' && check ? (
+            <p id={`${id}-pan-hint`} className="biz-status-hint">
+              We don’t show your PAN again once it is sent, so type it in full.
+            </p>
+          ) : null}
           <label className="biz-field">
             {text.name} file
             <input

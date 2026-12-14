@@ -10,6 +10,7 @@ import {
   checkFileHref,
   checksForReview,
   decideCheck,
+  revealIdentityReference,
 } from '../../../shared/api/provider-checks.api';
 import { fieldClass } from '../services.api';
 
@@ -109,6 +110,23 @@ function EvidenceRow({
   const [failure, setFailure] = useState('');
   const [done, setDone] = useState('');
   const doneRef = useRef<HTMLParagraphElement>(null);
+  // The full PAN, only once asked for (the server logs it), and only in this row's memory.
+  const [fullPan, setFullPan] = useState<string | null>(null);
+  const [isRevealing, setIsRevealing] = useState(false);
+  // A new file means a new PAN: a number revealed for the old one must not linger.
+  useEffect(() => setFullPan(null), [check?.uploadedAt]);
+
+  const togglePan = () => {
+    if (fullPan) return setFullPan(null);
+    setIsRevealing(true);
+    setFailure('');
+    revealIdentityReference(providerId)
+      .then(setFullPan)
+      .catch((cause: unknown) =>
+        setFailure(cause instanceof Error ? cause.message : 'Could not show the PAN.'),
+      )
+      .finally(() => setIsRevealing(false));
+  };
 
   // The pressed button goes once the status changes: focus lands on what happened instead.
   useEffect(() => {
@@ -157,7 +175,22 @@ function EvidenceRow({
       {check ? (
         <>
           <p>
-            <span className="font-mono">{check.reference}</span> ·{' '}
+            {/* Announced when the whole PAN arrives or goes. */}
+            <span className="font-mono" aria-live="polite">
+              {fullPan ?? check.reference}
+            </span>{' '}
+            {kind === 'identity' ? (
+              <button
+                type="button"
+                // aria-disabled, not disabled, so focus stays on the button while it loads.
+                onClick={() => (isRevealing ? undefined : togglePan())}
+                aria-disabled={isRevealing || undefined}
+                className="min-h-[44px] font-bold text-primary underline aria-disabled:opacity-60"
+              >
+                {fullPan ? 'Hide PAN' : isRevealing ? 'Showing…' : 'Show full PAN'}
+              </button>
+            ) : null}{' '}
+            ·{' '}
             <a
               className="font-bold text-primary underline"
               href={checkFileHref(providerId, kind, 'admin')}

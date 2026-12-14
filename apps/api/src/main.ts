@@ -107,6 +107,7 @@ import { ReferralRepository } from './modules/referral/referral.repository.js';
 import { createReferralRouter } from './modules/referral/referral.routes.js';
 import { lockActiveAccount } from './modules/identity/account-lock.js';
 import { readPayoutAccountKey } from './modules/referral/payout-account.js';
+import { readSealKey } from './platform/crypto/seal.js';
 import { ReferralService } from './modules/referral/referral.service.js';
 import { createApp } from './app.js';
 import { database, databasePool, pingDatabase } from './platform/database/database.js';
@@ -231,6 +232,12 @@ const auditRepository = new AuditRepository(database, logger);
 // Agents' payout account numbers are sealed with this key. Without it the API
 // still runs: saving or revealing an account says it is unavailable.
 const payoutAccountKey = readPayoutAccountKey();
+// PANs are sealed with this one (identity-numbers.ts). Read here so a malformed
+// key stops the boot; when it is missing the API still runs, and taking a PAN
+// says it is unavailable.
+if (!readSealKey(process.env, 'IDENTITY_NUMBER_KEY')) {
+  logger.warn('IDENTITY_NUMBER_KEY is not set — sellers, agents and providers cannot send a PAN.');
+}
 if (!payoutAccountKey) {
   logger.warn('PAYOUT_ACCOUNT_KEY is not set — agents cannot save a payout bank account.');
 }

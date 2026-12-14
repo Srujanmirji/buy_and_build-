@@ -2,6 +2,8 @@ import type { Readable } from 'node:stream';
 
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
+import { logIdentityAccessFirst } from '../../admin/identity-access-log.js';
+import { maskPan, openPan, panContext, sealPan } from '../../identity/identity-numbers.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
 import type { ServicesRepository } from '../work/services.repository.js';
 import { OWNER_MANAGEABLE } from '../work/services.service.js';
@@ -29,11 +31,18 @@ function kindOf(value: string): CheckKind {
   return value;
 }
 
-/** A check as its owner and our team see it. Never on a public page. */
+/**
+ * A check as its owner and our team see it. Never on a public page. An
+ * identity check's PAN is shown by its last four only, also on rows from
+ * before sealing; an admin who needs it whole asks, and that is logged.
+ */
 function shown(row: CheckRow) {
+  // A plain PAN is always the newer: the current code never writes one, so it
+  // came from before sealing, or from the previous release during a deploy.
+  const last4 = row.reference ? row.reference.slice(-4) : row.referenceLast4;
   return {
     kind: row.kind as CheckKind,
-    reference: row.reference,
+    reference: row.kind === 'identity' ? maskPan(last4 ?? '') : (row.reference ?? ''),
     fileName: row.fileName,
     status: row.status as 'pending' | 'approved' | 'rejected',
     reviewerNote: row.reviewerNote,
@@ -47,7 +56,8 @@ export class VerificationService {
   constructor(
     private readonly store: ServicesRepository,
     private readonly storage: Storage,
-    private readonly audit?: Pick<AuditRepository, 'record'>,
+    private readonly audit?: Pick<AuditRepository, 'record'> &
+      Partial<Pick<AuditRepository, 'recordBefore'>>,
   ) {}
 
   async mine(userId: string, providerId: string) {
@@ -80,6 +90,16 @@ export class VerificationService {
       );
     await this.owned(userId, providerId);
 
+    // A PAN is sealed before anything is stored; the plain column is never written.
+    const sealed =
+      kind === 'identity'
+        ? (({ panEnc, panLast4 }) => ({
+            reference: null,
+            referenceEnc: panEnc,
+            referenceLast4: panLast4,
+          }))(sealPan(reference, panContext.providerCheck(providerId)))
+        : { reference, referenceEnc: null, referenceLast4: null };
+
     const stored = await this.storage.save('kyc', bytes, contentType);
     let saved: Awaited<ReturnType<VerificationRepository['put']>>;
     try {
@@ -91,7 +111,7 @@ export class VerificationService {
         const result = await checks.put({
           providerId,
           kind,
-          reference,
+          ...sealed,
           storageKey: stored.key,
           fileName: fileName.replace(/[/\\]/g, '').trim().slice(0, 120) || 'document',
         });
@@ -121,7 +141,39 @@ export class VerificationService {
     const row =
       (await new VerificationRepository(this.store.executor).find(providerId, kindName)) ??
       noCheck();
+    // Our team opening someone's evidence is logged, and logged first: no
+    // record, no file. The owner looking at their own is not.
+    if (provider.postedByUserId !== viewer.id) {
+      await logIdentityAccessFirst(this.audit ?? {}, {
+        action: 'provider.check_file_viewed',
+        actorUserId: viewer.id,
+        subjectType: 'provider',
+        subjectId: providerId,
+        detail: { kind: kindName },
+      });
+    }
     return { ...(await this.storage.read(row.storageKey)), fileName: row.fileName };
+  }
+
+  /**
+   * The full PAN on a business's identity check, for an admin checking it
+   * against the card. Logged before it is opened: no record, no number.
+   */
+  async revealReference(adminId: string, providerId: string): Promise<string> {
+    const row =
+      (await new VerificationRepository(this.store.executor).find(providerId, 'identity')) ??
+      noCheck();
+    await logIdentityAccessFirst(this.audit ?? {}, {
+      action: 'provider.check_reference_viewed',
+      actorUserId: adminId,
+      subjectType: 'provider',
+      subjectId: providerId,
+      detail: { kind: 'identity' },
+    });
+    // A plain PAN is the newer (see shown()), until the backfill seals it.
+    if (row.reference) return row.reference;
+    if (row.referenceEnc) return openPan(row.referenceEnc, panContext.providerCheck(providerId));
+    return noCheck();
   }
 
   /** Approving needs a file to have been sent; rejecting needs a note the owner can act on. */

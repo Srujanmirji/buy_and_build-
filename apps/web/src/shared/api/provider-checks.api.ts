@@ -1,5 +1,6 @@
 import type { ProviderCheckDecision, ProviderCheckKind } from '@buybuild/contracts/types';
 import {
+  zProviderCheckReference,
   zProviderVerificationCheck,
   zProviderVerificationChecks,
 } from '@buybuild/contracts/schemas';
@@ -39,6 +40,18 @@ async function call<T>(
   if (!response.ok) throw problemError(response, json, fallback);
   return schema.parse(json);
 }
+
+/**
+ * The full PAN on a business's identity check, for our team. Shown everywhere
+ * else by its last four; the server logs every reveal, so this is fetched only
+ * when an admin asks for it.
+ */
+export const revealIdentityReference = (providerId: string) =>
+  call(
+    `${adminPath(providerId)}/identity/reference`,
+    zProviderCheckReference,
+    'Could not show the PAN.',
+  ).then((body) => body.reference);
 
 export const myChecks = (providerId: string) =>
   call(ownerPath(providerId), zProviderVerificationChecks, 'Could not load your checks.');

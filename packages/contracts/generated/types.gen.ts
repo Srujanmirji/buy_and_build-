@@ -4411,7 +4411,7 @@ export type ProviderCheckKind = 'identity' | 'gstin' | 'trade_licence' | 'coa';
 export type ProviderVerificationCheck = {
     kind: ProviderCheckKind;
     /**
-     * The PAN, GSTIN, licence or Council of Architecture number, in capitals.
+     * The GSTIN, licence or Council of Architecture number, in capitals. For identity (a PAN) only its last four, masked (••••••234F): the PAN is kept sealed, and our team reveals it whole on purpose.
      */
     reference: string;
     fileName: string;
@@ -4422,6 +4422,10 @@ export type ProviderVerificationCheck = {
     reviewerNote: string | null;
     uploadedAt: string;
     reviewedAt: string | null;
+};
+
+export type ProviderCheckReference = {
+    reference: string;
 };
 
 export type ProviderVerificationChecks = {
@@ -12127,6 +12131,41 @@ export type GetProviderCheckFileForReviewResponses = {
 };
 
 export type GetProviderCheckFileForReviewResponse = GetProviderCheckFileForReviewResponses[keyof GetProviderCheckFileForReviewResponses];
+
+export type RevealProviderIdentityReferenceData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/admin/providers/{id}/checks/identity/reference';
+};
+
+export type RevealProviderIdentityReferenceErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type RevealProviderIdentityReferenceError = RevealProviderIdentityReferenceErrors[keyof RevealProviderIdentityReferenceErrors];
+
+export type RevealProviderIdentityReferenceResponses = {
+    /**
+     * The PAN in full.
+     */
+    200: ProviderCheckReference;
+};
+
+export type RevealProviderIdentityReferenceResponse = RevealProviderIdentityReferenceResponses[keyof RevealProviderIdentityReferenceResponses];
 
 export type ReviewServiceProviderData = {
     body: ServiceProviderReview;

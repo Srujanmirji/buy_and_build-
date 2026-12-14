@@ -14,12 +14,17 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import express from 'express';
 import { pino } from 'pino';
 
+import { randomBytes } from 'node:crypto';
+
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
 import { createErrorHandler } from '../../../platform/http/error.middleware.js';
 import { UnauthorizedError } from '../../../platform/http/app-error.js';
 import { StorageService } from '../../../platform/storage/storage.service.js';
 import { ServicesRepository } from '../work/services.repository.js';
 import { createServicesRouter } from '../work/services.routes.js';
+
+// PANs are sealed under this; a real deployment sets its own.
+process.env.IDENTITY_NUMBER_KEY = randomBytes(32).toString('base64');
 import { ServicesService } from '../work/services.service.js';
 
 /** S5 over HTTP: the reference travels in a header, and the file is private. */
@@ -84,7 +89,10 @@ test('the owner sends a PAN with its number in a header, and reads the file back
     body: '%PDF-1.4 pan',
   });
   assert.equal(sent.status, 200);
-  assert.equal(((await sent.json()) as { reference: string }).reference, 'ABCDE1234F');
+  // Kept sealed; even its owner gets it back masked.
+  const body = await sent.text();
+  assert.equal((JSON.parse(body) as { reference: string }).reference, '••••••234F');
+  assert.ok(!body.includes('ABCDE1234F'));
 
   const file = await fetch(`${base}/identity/file`, {
     headers: { authorization: `Bearer ${owner}` },

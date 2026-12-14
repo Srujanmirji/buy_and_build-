@@ -16,7 +16,10 @@ export interface NewAgentApplication {
   referenceNumber: string;
   agentType: AgentType;
   aadhaarLast4: string | null;
-  panNumber: string | null;
+  /** Never written: PANs are sealed (identity-numbers.ts). */
+  panNumber: null;
+  panEnc: string | null;
+  panLast4: string | null;
   primaryCity: string | null;
   wizardData: Record<string, unknown>;
   submittedAt: Date;
@@ -156,6 +159,8 @@ export class AgentApplicationsRepository {
           agentType: input.agentType,
           aadhaarLast4: input.aadhaarLast4,
           panNumber: input.panNumber,
+          panEnc: input.panEnc,
+          panLast4: input.panLast4,
           primaryCity: input.primaryCity,
           wizardData: input.wizardData,
           status: 'submitted',
@@ -356,7 +361,11 @@ export class AgentApplicationsRepository {
         status: agentApplications.status,
         primaryCity: agentApplications.primaryCity,
         aadhaarLast4: agentApplications.aadhaarLast4,
-        panLast4: sql<string | null>`right(${agentApplications.panNumber}, 4)`,
+        // Sealed rows keep their last four; rows from before sealing, until the
+        // backfill reaches them, are read from the plain column.
+        panLast4: sql<
+          string | null
+        >`coalesce(${agentApplications.panLast4}, right(${agentApplications.panNumber}, 4))`,
         displayName: sql<
           string | null
         >`${agentApplications.wizardData} -> 'professional' ->> 'publicDisplayName'`,

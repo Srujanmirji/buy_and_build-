@@ -57,7 +57,8 @@ const check = (
   extra: Partial<ProviderVerificationCheck> = {},
 ): ProviderVerificationCheck => ({
   kind,
-  reference: kind === 'identity' ? 'ABCDE1234F' : '29ABCDE1234F1Z5',
+  // The server sends a PAN masked.
+  reference: kind === 'identity' ? '••••••234F' : '29ABCDE1234F1Z5',
   fileName: `${kind}.pdf`,
   status,
   reviewerNote: null,
@@ -170,6 +171,30 @@ describe('getting a business verified', () => {
     expect(sendCheck).not.toHaveBeenCalled();
   });
 
+  test('a PAN is typed in full: a short or masked one is caught before sending', async () => {
+    const user = userEvent.setup();
+    vi.mocked(myChecks).mockResolvedValue(
+      summary([check('identity', 'rejected', { reviewerNote: 'Card is blurred, send again.' })]),
+    );
+    await renderPage();
+
+    const pan = await row('PAN card');
+    // A rejected check opens with its form showing.
+    const input = within(pan).getByLabelText('PAN number');
+    expect(input).toHaveValue('');
+    expect(input).toHaveAccessibleDescription(
+      'We don’t show your PAN again once it is sent, so type it in full.',
+    );
+
+    await user.type(input, '••••••234F');
+    await user.upload(within(pan).getByLabelText('PAN card file'), pdf());
+    await user.click(within(pan).getByRole('button', { name: 'Send' }));
+    expect(within(pan).getByRole('alert')).toHaveTextContent(
+      'Type your 10-character PAN in full, like ABCDE1234F.',
+    );
+    expect(sendCheck).not.toHaveBeenCalled();
+  });
+
   test('a number the server refuses says why, and the check stays as it was', async () => {
     const user = userEvent.setup();
     vi.mocked(myChecks).mockResolvedValue(summary([]));
@@ -178,15 +203,15 @@ describe('getting a business verified', () => {
     );
     await renderPage();
 
-    const pan = await row('PAN card');
-    await user.type(within(pan).getByLabelText('PAN number'), 'ABCDE');
-    await user.upload(within(pan).getByLabelText('PAN card file'), pdf());
-    await user.click(within(pan).getByRole('button', { name: 'Send' }));
+    const gstin = await row('GSTIN');
+    await user.type(within(gstin).getByLabelText('GSTIN'), '29ABCDE');
+    await user.upload(within(gstin).getByLabelText('GSTIN file'), pdf());
+    await user.click(within(gstin).getByRole('button', { name: 'Send' }));
 
-    expect(await within(pan).findByRole('alert')).toHaveTextContent(
+    expect(await within(gstin).findByRole('alert')).toHaveTextContent(
       'That number doesn’t look right. Check it and send it again.',
     );
-    expect(pan).toHaveTextContent('Not sent');
+    expect(gstin).toHaveTextContent('Not sent');
   });
 
   test('replacing an approved file warns first, and the badge follows the checks', async () => {
@@ -203,6 +228,9 @@ describe('getting a business verified', () => {
     expect(within(pan).queryByLabelText('PAN card file')).toBeNull();
     await user.click(within(pan).getByRole('button', { name: 'Send a new file' }));
     expect(pan).toHaveTextContent('Sending a new file puts this check back with our team.');
+    // A PAN comes back masked, so it is typed again rather than resent masked.
+    expect(within(pan).getByLabelText('PAN number')).toHaveValue('');
+    await user.type(within(pan).getByLabelText('PAN number'), 'ABCDE1234F');
     await user.upload(within(pan).getByLabelText('PAN card file'), pdf());
     await user.click(within(pan).getByRole('button', { name: 'Send' }));
 
@@ -251,6 +279,7 @@ describe('getting a business verified', () => {
     expect(within(pan).getByRole('button', { name: 'Send a new file' })).toHaveFocus();
 
     await user.click(within(pan).getByRole('button', { name: 'Send a new file' }));
+    await user.type(within(pan).getByLabelText('PAN number'), 'ABCDE1234F');
     await user.upload(within(pan).getByLabelText('PAN card file'), pdf());
     await user.click(within(pan).getByRole('button', { name: 'Send' }));
     expect(await within(pan).findByRole('status')).toHaveFocus();

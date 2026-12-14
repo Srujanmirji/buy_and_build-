@@ -78,6 +78,13 @@ export function addVerificationRoutes(
       ),
     );
   });
+  // The full PAN, for checking against the card: logged first, never cached.
+  router.get('/admin/providers/:id/checks/identity/reference', async (r, s) => {
+    const admin = await identity.requireAdmin(readSessionToken(r));
+    const reference = await checks.revealReference(admin.id, providerId(String(r.params.id)));
+    s.set('Cache-Control', 'private, no-store');
+    s.json({ reference });
+  });
   router.get('/admin/providers/:id/checks/:kind/file', async (r, s) => {
     const admin = await identity.requireAdmin(readSessionToken(r));
     sendFile(s, await checks.file(admin, providerId(String(r.params.id)), String(r.params.kind)));

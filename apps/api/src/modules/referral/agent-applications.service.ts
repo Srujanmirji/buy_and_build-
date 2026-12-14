@@ -13,6 +13,7 @@ import {
   type AgentRera,
   type NewAgentApplication,
 } from './agent-applications.repository.js';
+import { panContext, sealPan } from '../identity/identity-numbers.js';
 
 type Repository = Pick<
   AgentApplicationsRepository,
@@ -296,7 +297,9 @@ export class AgentApplicationsService {
       referenceNumber: existing.referenceNumber,
       agentType: toAgentType(source.agentType ?? existing.agentType),
       aadhaarLast4: aadhaarLast4(identity.aadhaarNumber),
-      panNumber: panNumber(identity.panNumber),
+      // Sealed: the plain column is never written (identity-numbers.ts).
+      panNumber: null,
+      ...sealPan(panNumber(identity.panNumber), panContext.agentApplication(userId)),
       primaryCity,
       // Named fields only. Spreading the body is how a full Aadhaar number
       // would end up in a jsonb column after all the care taken above.

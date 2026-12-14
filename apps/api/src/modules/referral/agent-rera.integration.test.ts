@@ -12,6 +12,8 @@ import pino from 'pino';
 
 import { createApp } from '../../app.js';
 import { ForbiddenError, UnauthorizedError } from '../../platform/http/app-error.js';
+import { randomBytes } from 'node:crypto';
+
 import { closeAfterEach } from '../../platform/database/test-databases.js';
 import { IdentityRepository } from '../identity/identity.repository.js';
 import { SESSION_COOKIE } from '../identity/session-cookie.js';
@@ -30,6 +32,9 @@ const PDF = Buffer.from('%PDF-1.4');
 const RERA = 'PRM/KA/RERA/1251/310/AG/241205/004';
 
 const track = closeAfterEach();
+
+// PANs are sealed under this; a real deployment sets its own.
+process.env.IDENTITY_NUMBER_KEY = randomBytes(32).toString('base64');
 
 async function serve() {
   const pg = track(new PGlite({ extensions: { pg_trgm } }));

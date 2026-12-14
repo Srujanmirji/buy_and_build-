@@ -14,6 +14,7 @@ import type {
   SellerProductFilter,
   SellerRepository,
 } from './seller.repository.js';
+import { panContext, sealPan } from '../identity/identity-numbers.js';
 
 type Repository = Pick<
   SellerRepository,
@@ -370,7 +371,11 @@ export class SellerService {
       primaryCity: trimmedOrNull(business.primaryCity) ?? trimmedOrNull(source.primaryCity),
       // Only ever the last four. The full number is not stored anywhere.
       aadhaarLast4: lastFourDigits(identity.aadhaarNumber),
-      panNumber: storablePan,
+      // Sealed: the plain column is never written (identity-numbers.ts).
+      panNumber: null,
+      ...(storablePan === null
+        ? { panEnc: null, panLast4: null }
+        : sealPan(storablePan, panContext.sellerApplication(userId))),
       bankAccountLast4: lastFourDigits(bank.accountNumber),
       ifscCode,
       accountHolderName: trimmedOrNull(bank.accountHolderName),

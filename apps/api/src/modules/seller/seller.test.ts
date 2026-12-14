@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { randomBytes } from 'node:crypto';
+
+import { openPan } from '../identity/identity-numbers.js';
 import { SellerService } from './seller.service.js';
+
+// PANs are sealed under this; a real deployment sets its own.
+process.env.IDENTITY_NUMBER_KEY = randomBytes(32).toString('base64');
 import type { NewSellerApplication } from './seller.repository.js';
 
 const FULL_APPLICATION = {
@@ -223,6 +229,17 @@ test('refuses a malformed IFSC rather than storing it', async () => {
   );
 });
 
+test('stores the PAN sealed, with only its last four in the clear', async () => {
+  const { service, stored } = buildService();
+
+  await service.submit(FULL_APPLICATION, 'user-1', 'BNB-SELLER-1');
+
+  assert.equal(stored()?.panNumber, null);
+  assert.equal(stored()?.panLast4, '234F');
+  assert.equal(JSON.stringify(stored()).includes('ABCDE1234F'), false);
+  assert.equal(openPan(stored()!.panEnc!, 'seller_application:user-1'), 'ABCDE1234F');
+});
+
 test('drops a masked PAN instead of storing the mask', async () => {
   // "XXXXX1234X" is what the browser shows once a PAN has been entered. There
   // is nothing in it worth keeping.
@@ -235,6 +252,7 @@ test('drops a masked PAN instead of storing the mask', async () => {
   );
 
   assert.equal(stored()?.panNumber, null);
+  assert.equal(stored()?.panEnc ?? null, null);
 });
 
 test('approving records the decision against the reviewing admin', async () => {

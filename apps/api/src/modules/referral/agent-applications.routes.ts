@@ -6,9 +6,10 @@ import { readSessionToken } from '../identity/session-cookie.js';
 import { inlineDisposition } from '../../platform/http/content-disposition.js';
 import { BadRequestError } from '../../platform/http/app-error.js';
 import type { AgentApplicationsService } from './agent-applications.service.js';
+import { logIdentityAccessFirst } from '../admin/identity-access-log.js';
 
 type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
-type Audit = Pick<AuditRepository, 'record'>;
+type Audit = Pick<AuditRepository, 'record'> & Partial<Pick<AuditRepository, 'recordBefore'>>;
 
 /**
  * Applying to be an agent, and deciding on it.
@@ -145,13 +146,25 @@ export function createAgentApplicationsRouter(
   });
 
   router.get('/admin/:id/documents', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    await logIdentityAccessFirst(audit, {
+      action: 'kyc.documents_listed',
+      actorUserId: admin.id,
+      subjectType: 'agent_application',
+      subjectId: request.params.id,
+    });
     response.status(200).json(await service.documentsForReview(request.params.id));
   });
 
   /** The bytes of one Aadhaar or PAN card. Headers as for seller documents. */
   router.get('/admin/documents/:documentId/file', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    await logIdentityAccessFirst(audit, {
+      action: 'kyc.document_viewed',
+      actorUserId: admin.id,
+      subjectType: 'agent_application_document',
+      subjectId: request.params.documentId,
+    });
 
     const file = await service.readDocumentForReview(request.params.documentId);
 
