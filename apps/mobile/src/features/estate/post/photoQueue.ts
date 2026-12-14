@@ -1,0 +1,319 @@
+import type { ListingPhoto, ListingPhotoTag, OwnListingPhoto } from '@buybuild/contracts/types';
+import { photoHold, type PhotoStatus } from '@buybuild/utils/listing-form/post-photos';
+
+/**
+ * Photos and floor plans sent to the server draft as soon as they are picked,
+ * one at a time in the order picked, so another device (or the website) sees
+ * them. The owner's first photo is the cover: whenever it is on the server and
+ * is not the server's cover yet, it is made so. A floor plan is never the
+ * cover. The app's copy of the website's use-draft-photos, kept free of React
+ * so it is tested without a phone.
+ */
+
+export type PhotoKind = ListingPhoto['kind'];
+
+export interface QueuedPhoto {
+  /** The app's own key; stable across the upload. */
+  id: string;
+  /** The picked file, or null for one loaded from the server: there is nothing to send again. */
+  uri: string | null;
+  /** The server's address for one loaded from it, else the picked file. */
+  url: string;
+  mimeType: string;
+  kind: PhotoKind;
+  tag: ListingPhotoTag | null;
+  /** The server's id once it is on the draft. */
+  serverId: string | null;
+  status: PhotoStatus;
+}
+
+export interface PickedFile {
+  uri: string;
+  mimeType: string;
+}
+
+/** The photo endpoints, injected so tests need no server. */
+export interface PhotoApi {
+  upload: (
+    listingId: string,
+    photo: PickedFile,
+    options: { kind: PhotoKind; tag: ListingPhotoTag | null },
+  ) => Promise<Pick<ListingPhoto, 'id' | 'isCover' | 'tag'>>;
+  list: (listingId: string) => Promise<readonly Pick<OwnListingPhoto, 'id' | 'url' | 'kind' | 'tag' | 'isCover'>[]>;
+  update: (listingId: string, photoId: string, patch: { isCover?: true; tag?: ListingPhotoTag | null }) => Promise<unknown>;
+  remove: (listingId: string, photoId: string) => Promise<unknown>;
+}
+
+export interface PhotoQueueState {
+  items: readonly QueuedPhoto[];
+  /** Photos with a remove or cover request on its way; their buttons wait. */
+  busy: ReadonlySet<string>;
+}
+
+export interface PhotoQueueListener {
+  onChange: (state: PhotoQueueState) => void;
+  onProblem: (message: string) => void;
+}
+
+/** Hold the step until a saved draft's photos have been read. */
+export const PHOTO_LOADING_HOLD = 'The photos already on this listing are still loading.';
+export const PHOTO_LOAD_HOLD = 'The photos already on this listing did not load. Load them again to go on.';
+
+const reason = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback);
+
+export type PhotoQueue = ReturnType<typeof createPhotoQueue>;
+
+export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener) {
+  let items: readonly QueuedPhoto[] = [];
+  let busy: ReadonlySet<string> = new Set();
+  let listingId = '';
+  /** Whether the draft's own photos have been read; a new or replaced draft has none to read. */
+  let loadState: 'loading' | 'failed' | 'done' = 'done';
+  /** The server's cover as far as the app knows; null when unknown. */
+  let cover: string | null = null;
+  /** Bumped when the draft is replaced: uploads started before then are stale. */
+  let generation = 0;
+  let running: Promise<void> = Promise.resolve();
+  let lastKey = 0;
+
+  const emit = () => listener.onChange({ items, busy });
+  const change = (next: (list: readonly QueuedPhoto[]) => readonly QueuedPhoto[]) => {
+    items = next(items);
+    emit();
+  };
+  const patch = (id: string, fields: Partial<QueuedPhoto>) =>
+    change((list) => list.map((item) => (item.id === id ? { ...item, ...fields } : item)));
+  const find = (id: string) => items.find((item) => item.id === id);
+
+  const keepCover = async (draftId: string) => {
+    const first = items.find((item) => item.kind === 'photo');
+    if (!first?.serverId || first.status !== 'uploaded' || first.serverId === cover) return;
+    try {
+      await api.update(draftId, first.serverId, { isCover: true });
+      cover = first.serverId;
+    } catch (cause) {
+      listener.onProblem(reason(cause, 'Could not make that the cover photo.'));
+    }
+  };
+
+  /** Saves a tag already shown; puts the old one back, and says so, if the server refuses. */
+  const sendTag = async (draftId: string, photo: QueuedPhoto, serverId: string, previous: ListingPhotoTag | null) => {
+    try {
+      await api.update(draftId, serverId, { tag: photo.tag });
+    } catch (cause) {
+      change((list) => list.map((item) => (item.id === photo.id && item.tag === photo.tag ? { ...item, tag: previous } : item)));
+      listener.onProblem(reason(cause, 'Could not save what this photo shows.'));
+    }
+  };
+
+  const uploadWaiting = async (draftId: string) => {
+    const started = generation;
+    for (;;) {
+      if (started !== generation) return;
+      const item = items.find((photo) => photo.status === 'waiting');
+      if (!item?.uri) return;
+      patch(item.id, { status: 'uploading' });
+      let uploaded: Pick<ListingPhoto, 'id' | 'isCover' | 'tag'>;
+      try {
+        uploaded = await api.upload(draftId, { uri: item.uri, mimeType: item.mimeType }, { kind: item.kind, tag: item.tag });
+      } catch {
+        if (started === generation) patch(item.id, { status: 'failed' });
+        continue;
+      }
+      // The draft was replaced meanwhile: this copy went with the old one, and the photo waits again.
+      if (started !== generation) return;
+      const now = find(item.id);
+      if (!now) {
+        // Removed while it was on its way.
+        await api.remove(draftId, uploaded.id).catch(() => undefined);
+        continue;
+      }
+      // A draft list read while it was on its way may show it already: keep only this copy.
+      change((list) =>
+        list
+          .filter((photo) => photo.id === item.id || photo.serverId !== uploaded.id)
+          .map((photo) => (photo.id === item.id ? { ...photo, status: 'uploaded' as const, serverId: uploaded.id } : photo)),
+      );
+      if (uploaded.isCover) cover = uploaded.id;
+      // Tagged again while it was on its way.
+      if (now.tag !== uploaded.tag) await sendTag(draftId, now, uploaded.id, uploaded.tag);
+      await keepCover(draftId);
+    }
+  };
+
+  /** Sends whatever is waiting; resolves when nothing is left on its way. */
+  const drain = (): Promise<void> => {
+    if (!listingId) return running;
+    const draftId = listingId;
+    running = running.then(() => uploadWaiting(draftId));
+    return running;
+  };
+
+  const whileBusy = async (id: string, work: () => Promise<boolean>) => {
+    busy = new Set(busy).add(id);
+    emit();
+    try {
+      return await work();
+    } finally {
+      const next = new Set(busy);
+      next.delete(id);
+      busy = next;
+      emit();
+    }
+  };
+
+  const queue = {
+    state: (): PhotoQueueState => ({ items, busy }),
+    listing: () => listingId,
+    /** False until a saved draft's photos are read; reload() tries again. */
+    loaded: () => loadState === 'done',
+
+    /** Picked files, checked already, go to the end of the line. */
+    add(files: readonly PickedFile[], kind: PhotoKind) {
+      change((list) => [
+        ...list,
+        ...files.map((file) => {
+          lastKey += 1;
+          return {
+            id: `picked-${lastKey}`,
+            uri: file.uri,
+            url: file.uri,
+            mimeType: file.mimeType,
+            kind,
+            tag: null,
+            serverId: null,
+            status: 'waiting' as const,
+          };
+        }),
+      ]);
+      return drain();
+    },
+
+    /** Only this photo goes again; the rest are where they were. */
+    retry(id: string) {
+      if (find(id)?.status !== 'failed') return running;
+      patch(id, { status: 'waiting' });
+      return drain();
+    },
+
+    /** Takes it off the draft (or just off the list if it never arrived). False, with the reason said, if that failed. */
+    async remove(id: string): Promise<boolean> {
+      const photo = find(id);
+      if (!photo) return false;
+      const serverId = photo.status === 'uploaded' ? photo.serverId : null;
+      const draftId = listingId;
+      const isRemoved =
+        !serverId ||
+        (await whileBusy(id, async () => {
+          try {
+            await api.remove(draftId, serverId);
+            if (cover === serverId) cover = null;
+            return true;
+          } catch (cause) {
+            listener.onProblem(reason(cause, 'Could not remove that photo.'));
+            return false;
+          }
+        }));
+      if (!isRemoved) return false;
+      change((list) => list.filter((item) => item.id !== id));
+      await keepCover(draftId);
+      return true;
+    },
+
+    /** Moves a photo first; once it is on the server, the server's cover too. A floor plan never is. */
+    async makeCover(id: string): Promise<boolean> {
+      const photo = find(id);
+      if (!photo || photo.kind !== 'photo') return false;
+      const serverId = photo.status === 'uploaded' ? photo.serverId : null;
+      const draftId = listingId;
+      const isCover =
+        !serverId ||
+        (await whileBusy(id, async () => {
+          try {
+            await api.update(draftId, serverId, { isCover: true });
+            cover = serverId;
+            return true;
+          } catch (cause) {
+            listener.onProblem(reason(cause, 'Could not make that the cover photo.'));
+            return false;
+          }
+        }));
+      if (!isCover) return false;
+      change((list) => {
+        const moved = list.find((item) => item.id === id);
+        return moved ? [moved, ...list.filter((item) => item.id !== id)] : list;
+      });
+      return true;
+    },
+
+    /** Shown at once; saved now if it is on the server, else sent with the upload. Floor plans carry no tag. */
+    setTag(id: string, tag: ListingPhotoTag | null): Promise<void> {
+      const photo = find(id);
+      if (!photo || photo.kind !== 'photo') return Promise.resolve();
+      patch(id, { tag });
+      if (photo.status !== 'uploaded' || !photo.serverId) return Promise.resolve();
+      return sendTag(listingId, { ...photo, tag }, photo.serverId, photo.tag);
+    },
+
+    /** What a saved draft already holds, kept ahead of anything picked here that is not on it. */
+    async load(draftId: string): Promise<void> {
+      listingId = draftId;
+      loadState = 'loading';
+      emit();
+      const started = generation;
+      try {
+        const media = await api.list(draftId);
+        if (started !== generation) return;
+        const onServer = new Set(media.map((item) => item.id));
+        cover = media.find((item) => item.isCover)?.id ?? null;
+        change((list) => [
+          ...media.map((item) => ({
+            id: item.id,
+            uri: null,
+            url: item.url,
+            mimeType: '',
+            kind: item.kind,
+            tag: item.tag,
+            serverId: item.id,
+            status: 'uploaded' as const,
+          })),
+          // Picked here and still to send, or sent after the list above was read.
+          ...list.filter((item) => item.uri && (item.serverId === null || !onServer.has(item.serverId))),
+        ]);
+        loadState = 'done';
+        emit();
+      } catch (cause) {
+        if (started !== generation) return;
+        loadState = 'failed';
+        emit();
+        listener.onProblem(reason(cause, 'Could not load the photos already on this listing.'));
+      }
+      await drain();
+    },
+
+    /** Reads the draft's photos again after that failed. */
+    reload: (): Promise<void> => queue.load(listingId),
+
+    /**
+     * The draft was replaced by a new one: photos picked here go up again;
+     * ones only on the old draft are gone with it. Returns how many were lost.
+     */
+    restart(draftId: string): number {
+      generation += 1;
+      cover = null;
+      loadState = 'done';
+      listingId = draftId;
+      const lost = items.filter((item) => !item.uri).length;
+      change((list) =>
+        list.filter((item) => item.uri).map((item) => ({ ...item, serverId: null, status: 'waiting' as const })),
+      );
+      void drain();
+      return lost;
+    },
+
+    drain,
+    /** Why the step cannot be left yet, or '' once every photo and plan is on the draft. */
+    hold: (): string => (loadState === 'done' ? photoHold(items) : loadState === 'loading' ? PHOTO_LOADING_HOLD : PHOTO_LOAD_HOLD),
+  };
+  return queue;
+}

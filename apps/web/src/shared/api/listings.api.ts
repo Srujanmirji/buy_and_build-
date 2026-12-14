@@ -380,12 +380,13 @@ async function requestList(path: string, fallback: string): Promise<ListingDocum
   return parsed.map((row) => row.data as ListingDocument);
 }
 
-/** The photo types the server takes, and how big one may be. */
-export const LISTING_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-export const LISTING_PHOTO_MAX_BYTES = 8 * 1024 * 1024;
-/** How many live photos and floor plans a listing holds; media an admin removed does not count. */
-export const MAX_PHOTOS = 30;
-export const MAX_FLOOR_PLANS = 10;
+/** The photo types, size and counts the server takes: shared with the app's posting wizard. */
+export {
+  LISTING_PHOTO_MAX_BYTES,
+  LISTING_PHOTO_TYPES,
+  MAX_FLOOR_PLANS,
+  MAX_PHOTOS,
+} from '@buybuild/utils/listing-form/post-photos';
 
 /**
  * One photo or floor plan, sent as the request body. The first photo a listing

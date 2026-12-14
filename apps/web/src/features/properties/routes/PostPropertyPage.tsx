@@ -13,6 +13,7 @@ import {
   type StreamedMedia,
 } from '../../../shared/api/listings.api';
 import { listingTextProblem } from '@buybuild/contracts/contact-details';
+import { PHOTO_HOLDS, photoHold } from '@buybuild/utils/listing-form/post-photos';
 import { ApiError } from '../../../shared/api/problem';
 import { draftKey, fromOwnedListing, startRequest, toDraftPatch } from '@buybuild/utils/listing-form/post-draft';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
@@ -71,10 +72,6 @@ const STEP_TITLES: Record<PostStep, string> = {
   amenities: 'Amenities and rules',
   review: 'Review and post',
 };
-
-const PHOTO_FAILED_HOLD = 'A photo did not upload. Retry it, or remove it, to go on.';
-const PHOTO_UPLOADING_HOLD = 'Your photos are still uploading. Continue once they are up.';
-const PHOTO_HOLDS: readonly string[] = [PHOTO_FAILED_HOLD, PHOTO_UPLOADING_HOLD];
 
 type Submission =
   | { state: 'editing' }
@@ -310,13 +307,6 @@ export function PostPropertyPage() {
     }
   };
 
-  /** Why the photos step cannot be left yet, or '' when every photo is on the draft. */
-  const photoHold = (photos: readonly { status: string }[]) =>
-    photos.some((photo) => photo.status === 'failed')
-      ? PHOTO_FAILED_HOLD
-      : photos.some((photo) => photo.status !== 'uploaded')
-        ? PHOTO_UPLOADING_HOLD
-        : '';
 
   // A hold message goes once its photos are up (after a Retry or a Remove), so it never contradicts them.
   const isHeld = photoHold([...draftPhotos.photos, ...draftPhotos.floorPlans]) !== '';

@@ -278,6 +278,23 @@ export interface AmenityGroup {
   options: Option[];
 }
 
+const inGroup = (group: AmenityGroup, key: string) => group.options.some((option) => option.value === key);
+
+/** The ticks this group shows. */
+export function groupTicks(group: AmenityGroup, amenities: readonly string[]): string[] {
+  return amenities.filter((key) => inGroup(group, key));
+}
+
+/** The amenities with this group's ticks replaced: the others, an old plain "Power backup" and any tick from another kind stay. */
+export function groupPatch(group: AmenityGroup, amenities: readonly string[], values: readonly string[]): string[] {
+  return [...amenities.filter((key) => !inGroup(group, key)), ...values];
+}
+
+/** The level shown: "None" stores no amenity key, so the draft remembers it; Partial and Full come from the amenities. */
+export function powerBackupValue(amenities: readonly string[], noPowerBackup: boolean): PowerBackup {
+  return powerBackupOf(amenities) || (noPowerBackup ? 'none' : '');
+}
+
 const asOptions = (keys: readonly string[]): Option[] => keys.map((value) => ({ value, label: AMENITIES[value]!.label }));
 
 /** The ticks offered for this kind of property, in their fieldsets. */
@@ -473,4 +490,43 @@ export function amenityQuestions(
     otherRooms: is('home', 'house', 'farmhouse'),
     overlooking: is('home', 'house'),
   };
+}
+
+type WaterSupply = OwnerListingDraft['waterSupply'];
+const WATER_OPTIONS: ReadonlyArray<{ value: Exclude<WaterSupply, ''>; label: string }> = [
+  { value: 'corporation', label: 'Corporation' },
+  { value: 'borewell', label: 'Borewell' },
+  { value: 'both', label: 'Both' },
+];
+
+/** The water supply answers; land may have none at all. */
+export function waterOptions(type: PropertyType | ''): ReadonlyArray<{ value: Exclude<WaterSupply, ''>; label: string }> {
+  const kind = propertyKind(type);
+  return kind === 'plot' || kind === 'agricultural' ? [...WATER_OPTIONS, { value: 'none', label: 'None' }] : WATER_OPTIONS;
+}
+
+/** A rule's two answers in its own words: "Allowed" and "Not allowed", or "Yes" and "No". */
+export function ruleChoices(yes: string, no: string): ReadonlyArray<{ value: 'yes' | 'no'; label: string }> {
+  return [
+    { value: 'yes', label: yes },
+    { value: 'no', label: no },
+  ];
+}
+
+const RULES_HEADING: Partial<Record<PropertyKind, string>> = {
+  home: 'House rules',
+  house: 'House rules',
+  farmhouse: 'House rules',
+  pg: 'PG rules',
+};
+
+/** What a rental's rules are called, by kind: a shop has no "house" rules. */
+export function rulesHeading(type: PropertyType | ''): string {
+  const kind = propertyKind(type);
+  return (kind === null ? undefined : RULES_HEADING[kind]) ?? 'Lease rules';
+}
+
+/** A commercial lease runs longer: up to 120 months of lock-in, so three digits. */
+export function lockInDigits(category: OwnerListingDraft['category']): number {
+  return category === 'commercial' ? 3 : 2;
 }

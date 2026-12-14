@@ -1,5 +1,6 @@
 import type { Listing, StartListingDraftRequest, UpdateListingRequest } from '@buybuild/contracts/types';
 import { draftKey, startRequest, toDraftPatch } from '@buybuild/utils/listing-form/post-draft';
+import { listingTextProblem } from '@buybuild/contracts/contact-details';
 import { stepErrors, type OwnerListingDraft, type PostStep } from '@buybuild/utils/listing-form/post-property';
 
 /**
@@ -9,8 +10,8 @@ import { stepErrors, type OwnerListingDraft, type PostStep } from '@buybuild/uti
  * from @buybuild/utils/listing-form, the same as the website's post page.
  */
 
-/** The steps the app asks so far; photos, amenities and review come in later milestones. */
-export const DRAFT_STEPS = ['basics', 'location', 'details', 'pricing'] as const satisfies readonly PostStep[];
+/** The steps the app asks so far; the review comes in a later milestone. */
+export const DRAFT_STEPS = ['basics', 'location', 'details', 'pricing', 'photos', 'amenities'] as const satisfies readonly PostStep[];
 export type DraftStep = (typeof DRAFT_STEPS)[number];
 /** Where the wizard is: one of its steps, or past the last with the draft saved. */
 export type WizardStep = DraftStep | 'done';
@@ -37,7 +38,7 @@ export function previousStep(step: DraftStep): DraftStep | null {
 }
 
 /** The last step the app asks, where "Change my answers" on the end screen goes back to. */
-export const LAST_STEP: DraftStep = 'pricing';
+export const LAST_STEP: DraftStep = 'amenities';
 
 /** A resumed draft opens at its first unfinished step, or at the end when every step is done. */
 export function resumeStep(draft: OwnerListingDraft): WizardStep {
@@ -70,15 +71,26 @@ export function savePlan(draft: OwnerListingDraft): SavePlan {
   return { kind: 'patch', id: draft.serverId };
 }
 
+/** Whether the title and description have been asked by the time this step is left. */
+const asksText = (from: DraftStep) => DRAFT_STEPS.indexOf(from) >= DRAFT_STEPS.indexOf('photos');
+
 /**
- * The edit sent on leaving a step. Title and description are not asked on
- * these steps, so they are left as the server has them: a resumed draft whose
- * old text the server would now refuse must not block every save.
+ * The edit sent on leaving a step. Title and description are asked on the
+ * photos step, so before it they are left as the server has them: a resumed
+ * draft whose old text the server would now refuse must not block every save.
+ * From the photos step on they are sent, as the website does, unless the
+ * server would refuse them (the step says why before it can be left).
  */
-export function draftPatch(draft: OwnerListingDraft): UpdateListingRequest {
+export function draftPatch(draft: OwnerListingDraft, from: DraftStep = 'basics'): UpdateListingRequest {
   const patch: UpdateListingRequest = { ...toDraftPatch(draft) };
   delete patch.title;
   delete patch.description;
+  if (!asksText(from)) return patch;
+  const title = draft.title.trim();
+  if (title.length >= 3 && title.length <= 200 && !listingTextProblem('title', title)) patch.title = title;
+  // Emptied is sent as empty, so an old description can be cleared.
+  const description = draft.description.trim();
+  if (!listingTextProblem('description', description)) patch.description = description;
   return patch;
 }
 
@@ -97,6 +109,7 @@ export async function saveDraft(
   draft: OwnerListingDraft,
   api: DraftApi,
   onStarted: (started: OwnerListingDraft) => void = () => undefined,
+  from: DraftStep = 'basics',
 ): Promise<OwnerListingDraft> {
   const plan = savePlan(draft);
   let saved = draft;
@@ -107,7 +120,7 @@ export async function saveDraft(
     saved = { ...draft, serverId: id, serverKey: draftKey(draft) };
     onStarted(saved);
   }
-  await api.update(saved.serverId, draftPatch(saved));
+  await api.update(saved.serverId, draftPatch(saved, from));
   return saved;
 }
 

@@ -1,0 +1,258 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import type { ListingPhotoTag } from '@buybuild/contracts/types';
+import { PHOTO_FAILED_HOLD, PHOTO_UPLOADING_HOLD } from '@buybuild/utils/listing-form/post-photos';
+import { PHOTO_LOAD_HOLD, createPhotoQueue, type PhotoApi, type PhotoKind, type PhotoQueueState } from './photoQueue.ts';
+
+type Call = [string, ...unknown[]];
+
+/** A server that keeps what it is sent, with uploads that wait until the test lets them go. */
+function fakeServer(listed: Awaited<ReturnType<PhotoApi['list']>> = []) {
+  const calls: Call[] = [];
+  const failing = new Set<string>();
+  let held: (() => void)[] | null = null;
+  let next = 0;
+  const api: PhotoApi = {
+    upload: async (listingId, photo, options) => {
+      calls.push(['upload', listingId, photo.uri, options.kind, options.tag]);
+      if (held) await new Promise<void>((resolve) => held?.push(resolve));
+      if (failing.has(photo.uri)) throw new Error('A photo did not upload.');
+      next += 1;
+      // The server makes its first photo the cover, never a floor plan.
+      const isCover = options.kind === 'photo' && !calls.some(([name, , , kind], at) => name === 'upload' && kind === 'photo' && at < calls.length - 1);
+      return { id: `server-${next}`, isCover, tag: options.tag };
+    },
+    list: async (listingId) => {
+      calls.push(['list', listingId]);
+      return listed;
+    },
+    update: async (listingId, photoId, patch) => {
+      calls.push(['update', listingId, photoId, patch]);
+    },
+    remove: async (listingId, photoId) => {
+      calls.push(['remove', listingId, photoId]);
+    },
+  };
+  return {
+    api,
+    calls,
+    failing,
+    hold: () => {
+      held = [];
+    },
+    release: () => {
+      const waiting = held ?? [];
+      held = null;
+      waiting.forEach((resolve) => resolve());
+    },
+  };
+}
+
+function setUp(server = fakeServer()) {
+  const problems: string[] = [];
+  let state: PhotoQueueState = { items: [], busy: new Set() };
+  const queue = createPhotoQueue(server.api, { onChange: (next) => (state = next), onProblem: (message) => problems.push(message) });
+  return { queue, server, problems, state: () => state };
+}
+
+const picked = (...names: string[]) => names.map((name) => ({ uri: `file:///${name}.jpg`, mimeType: 'image/jpeg' }));
+const uploads = (calls: readonly Call[]) => calls.filter(([name]) => name === 'upload').map(([, , uri]) => uri);
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+describe('photo queue', () => {
+  test('picks upload in the order picked, one at a time, to the draft', async () => {
+    const { queue, server, state } = setUp();
+    await queue.load('draft-1');
+    await queue.add(picked('a', 'b', 'c'), 'photo');
+    assert.deepEqual(uploads(server.calls), ['file:///a.jpg', 'file:///b.jpg', 'file:///c.jpg']);
+    assert.deepEqual(state().items.map((item) => [item.status, item.serverId]), [
+      ['uploaded', 'server-1'],
+      ['uploaded', 'server-2'],
+      ['uploaded', 'server-3'],
+    ]);
+    // The first was the server's cover already: nothing more to send.
+    assert.equal(server.calls.filter(([name]) => name === 'update').length, 0);
+    assert.equal(queue.hold(), '');
+  });
+
+  test('a failure becomes failed and holds the step; Retry sends only it again', async () => {
+    const server = fakeServer();
+    server.failing.add('file:///b.jpg');
+    const { queue, state } = setUp(server);
+    await queue.load('draft-1');
+    await queue.add(picked('a', 'b', 'c'), 'photo');
+    assert.deepEqual(state().items.map((item) => item.status), ['uploaded', 'failed', 'uploaded']);
+    assert.equal(queue.hold(), PHOTO_FAILED_HOLD);
+
+    server.failing.clear();
+    server.calls.length = 0;
+    const failed = state().items[1]!;
+    await queue.retry(failed.id);
+    assert.deepEqual(uploads(server.calls), ['file:///b.jpg']);
+    assert.equal(state().items[1]!.status, 'uploaded');
+    assert.equal(queue.hold(), '');
+  });
+
+  test('Continue is held while a photo is on its way', async () => {
+    const { queue, server, state } = setUp();
+    await queue.load('draft-1');
+    server.hold();
+    const going = queue.add(picked('a'), 'photo');
+    await flush();
+    assert.equal(state().items[0]!.status, 'uploading');
+    assert.equal(queue.hold(), PHOTO_UPLOADING_HOLD);
+    server.release();
+    await going;
+    assert.equal(queue.hold(), '');
+  });
+
+  test('Remove of an uploaded photo deletes it on the server, and the next photo becomes the cover', async () => {
+    const { queue, server, state } = setUp();
+    await queue.load('draft-1');
+    await queue.add(picked('a', 'b'), 'photo');
+    server.calls.length = 0;
+    assert.equal(await queue.remove(state().items[0]!.id), true);
+    assert.deepEqual(server.calls, [
+      ['remove', 'draft-1', 'server-1'],
+      ['update', 'draft-1', 'server-2', { isCover: true }],
+    ]);
+    assert.deepEqual(state().items.map((item) => item.serverId), ['server-2']);
+  });
+
+  test('a photo removed while on its way is deleted once it lands', async () => {
+    const { queue, server, state } = setUp();
+    await queue.load('draft-1');
+    server.hold();
+    const going = queue.add(picked('a'), 'photo');
+    await flush();
+    assert.equal(await queue.remove(state().items[0]!.id), true);
+    server.release();
+    await going;
+    assert.deepEqual(server.calls.at(-1), ['remove', 'draft-1', 'server-1']);
+    assert.equal(state().items.length, 0);
+  });
+
+  test('Make cover moves the photo first and tells the server; a floor plan never becomes the cover', async () => {
+    const { queue, server, state } = setUp();
+    await queue.load('draft-1');
+    await queue.add(picked('a', 'b'), 'photo');
+    await queue.add(picked('plan'), 'floor_plan');
+    server.calls.length = 0;
+    const second = state().items[1]!;
+    assert.equal(await queue.makeCover(second.id), true);
+    assert.deepEqual(server.calls, [['update', 'draft-1', 'server-2', { isCover: true }]]);
+    assert.equal(state().items[0]!.id, second.id);
+
+    const plan = state().items.find((item) => item.kind === 'floor_plan')!;
+    assert.equal(await queue.makeCover(plan.id), false);
+    assert.equal(server.calls.length, 1);
+  });
+
+  test('a floor plan uploads as one, with no tag, and is never made the cover after a remove', async () => {
+    const { queue, server, state } = setUp();
+    await queue.load('draft-1');
+    await queue.add(picked('plan'), 'floor_plan');
+    await queue.add(picked('a'), 'photo');
+    assert.deepEqual(server.calls.filter(([name]) => name === 'upload')[0], ['upload', 'draft-1', 'file:///plan.jpg', 'floor_plan', null]);
+    await queue.setTag(state().items[0]!.id, 'bedroom');
+    assert.equal(state().items[0]!.tag, null);
+    server.calls.length = 0;
+    await queue.remove(state().items[1]!.id);
+    assert.deepEqual(server.calls, [['remove', 'draft-1', 'server-2']]);
+  });
+
+  test('a tag is sent with the upload, or saved at once once the photo is up; a refused tag goes back', async () => {
+    const { queue, server, state, problems } = setUp();
+    await queue.load('draft-1');
+    server.hold();
+    const going = queue.add(picked('a'), 'photo');
+    await flush();
+    await queue.setTag(state().items[0]!.id, 'kitchen');
+    server.release();
+    await going;
+    // Tagged while on its way: the server stored none, so the tag follows.
+    assert.deepEqual(server.calls.at(-1), ['update', 'draft-1', 'server-1', { tag: 'kitchen' }]);
+
+    server.api.update = async () => {
+      throw new Error('Could not save what this photo shows.');
+    };
+    await queue.setTag(state().items[0]!.id, 'bedroom' satisfies ListingPhotoTag);
+    assert.equal(state().items[0]!.tag, 'kitchen');
+    assert.deepEqual(problems, ['Could not save what this photo shows.']);
+  });
+
+  test('a resumed draft shows its server photos, cover first, then plans', async () => {
+    const server = fakeServer([
+      { id: 'p1', url: '/v1/listings/photos/p1', kind: 'photo', tag: 'bedroom', isCover: true },
+      { id: 'p2', url: '/v1/listings/photos/p2', kind: 'photo', tag: null, isCover: false },
+      { id: 'f1', url: '/v1/listings/photos/f1', kind: 'floor_plan', tag: null, isCover: false },
+    ]);
+    const { queue, state } = setUp(server);
+    await queue.load('draft-1');
+    const items = state().items;
+    assert.deepEqual(items.map((item) => [item.id, item.kind, item.status, item.serverId, item.uri]), [
+      ['p1', 'photo', 'uploaded', 'p1', null],
+      ['p2', 'photo', 'uploaded', 'p2', null],
+      ['f1', 'floor_plan', 'uploaded', 'f1', null],
+    ]);
+    assert.equal(items[0]!.url, '/v1/listings/photos/p1');
+    assert.equal(items[0]!.tag, 'bedroom');
+    assert.deepEqual(server.calls, [['list', 'draft-1']]);
+  });
+
+  test('a replaced draft sends the photos picked here again and says how many from the server were lost', async () => {
+    const server = fakeServer([{ id: 'p1', url: '/p1', kind: 'photo', tag: null, isCover: true }]);
+    const { queue, state } = setUp(server);
+    await queue.load('draft-1');
+    await queue.add(picked('a'), 'photo' satisfies PhotoKind);
+    server.calls.length = 0;
+    assert.equal(queue.restart('draft-2'), 1);
+    await queue.drain();
+    assert.deepEqual(uploads(server.calls), ['file:///a.jpg']);
+    assert.equal(server.calls.find(([name]) => name === 'upload')?.[1], 'draft-2');
+    assert.deepEqual(state().items.map((item) => item.status), ['uploaded']);
+  });
+
+  test('a draft list that fails to load holds the step until reload reads it', async () => {
+    const server = fakeServer([{ id: 'server-9', url: '/photos/9', kind: 'photo', tag: null, isCover: true }]);
+    const list = server.api.list;
+    let isDown = true;
+    server.api.list = async (listingId) => {
+      if (isDown) throw new Error('No connection.');
+      return list(listingId);
+    };
+    const { queue, problems, state } = setUp(server);
+    await queue.load('draft-1');
+    assert.equal(queue.loaded(), false);
+    assert.equal(queue.hold(), PHOTO_LOAD_HOLD);
+    assert.deepEqual(problems, ['No connection.']);
+    isDown = false;
+    await queue.reload();
+    assert.equal(queue.loaded(), true);
+    assert.equal(queue.hold(), '');
+    assert.deepEqual(state().items.map((item) => item.serverId), ['server-9']);
+  });
+
+  test('a photo the draft list already shows is kept once when its upload lands', async () => {
+    const server = fakeServer();
+    const { queue, state } = setUp(server);
+    const list = server.api.list;
+    let isRead: () => void = () => undefined;
+    // The list is read after the upload reached the server, and answers before the upload does.
+    server.api.list = async (listingId) => {
+      await new Promise<void>((resolve) => (isRead = resolve));
+      await list(listingId);
+      return [{ id: 'server-1', url: '/photos/1', kind: 'photo', tag: null, isCover: true }];
+    };
+    server.hold();
+    const loading = queue.load('draft-1');
+    const adding = queue.add(picked('a'), 'photo');
+    await flush();
+    isRead();
+    await flush();
+    assert.equal(state().items.length, 2);
+    server.release();
+    await Promise.all([loading, adding]);
+    assert.deepEqual(state().items.map((item) => [item.id, item.serverId]), [['picked-1', 'server-1']]);
+  });
+});

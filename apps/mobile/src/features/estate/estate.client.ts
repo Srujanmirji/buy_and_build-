@@ -3,6 +3,8 @@ import {
   zGetShortlistResponse,
   zGetSimilarListingsResponse,
   zListing,
+  zListingPhoto,
+  zListListingPhotosResponse,
   zListingSearchResult,
   zListPlacesResponse,
   zOwnedListing,
@@ -11,13 +13,17 @@ import {
 } from '@buybuild/contracts/schemas';
 import type {
   Listing,
+  ListingPhoto,
+  ListingPhotoTag,
   ListingSearchResult,
+  OwnListingPhoto,
   OwnedListing,
   PincodePlace,
   PlaceSummary,
   Shortlist,
   SimilarListings,
   PlaceSummaryLink,
+  UpdateListingPhotoRequest,
   PublicListing,
   StartListingDraftRequest,
   SubmitListingRequest,
@@ -179,18 +185,62 @@ export function deleteListing(listingId: string): Promise<void> {
 }
 
 /**
- * One photo onto the account's own listing. The server strips location data
- * and makes the first photo the cover, as it does for the website.
+ * One photo or floor plan onto the account's own listing. The server strips
+ * location data and makes the first photo the cover (never a floor plan), as
+ * it does for the website. Returns what it stored.
  */
-export async function uploadListingPhoto(listingId: string, photo: { uri: string; mimeType: string }): Promise<void> {
+export async function uploadListingPhoto(
+  listingId: string,
+  photo: { uri: string; mimeType: string },
+  options: { kind?: ListingPhoto['kind']; tag?: ListingPhotoTag | null } = {},
+): Promise<ListingPhoto> {
+  const query = new URLSearchParams();
+  if (options.kind === 'floor_plan') query.set('kind', 'floor_plan');
+  // The server refuses a tag on a floor plan.
+  else if (options.tag) query.set('tag', options.tag);
+  const search = query.toString() ? `?${query.toString()}` : '';
   // A local file: or content: URI read into a Blob, which fetch sends as the body.
   const blob = await (await fetch(photo.uri)).blob();
-  await apiUpload(
-    `/v1/listings/${encodeURIComponent(listingId)}/photos`,
+  return apiUpload(
+    `/v1/listings/${encodeURIComponent(listingId)}/photos${search}`,
     blob,
     photo.mimeType,
     'A photo did not upload.',
+    parsedWith(zListingPhoto),
   );
+}
+
+/** Photos (cover first) and floor plans on one of the account's own listings; ones an admin removed are left out. */
+export async function listListingPhotos(listingId: string): Promise<OwnListingPhoto[]> {
+  const media = await apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/photos`, parsedWith(zListListingPhotosResponse), {
+    fallbackError: 'Could not load the photos.',
+  });
+  return media.filter((item) => item.removedReason === null);
+}
+
+/** Makes a photo the cover (only ever true), or sets or clears what it shows. */
+export function updateListingPhoto(
+  listingId: string,
+  photoId: string,
+  patch: UpdateListingPhotoRequest,
+): Promise<OwnListingPhoto[]> {
+  return apiRequest(
+    `/v1/listings/${encodeURIComponent(listingId)}/photos/${encodeURIComponent(photoId)}`,
+    parsedWith(zListListingPhotosResponse),
+    {
+      method: 'PATCH',
+      body: patch,
+      fallbackError: patch.isCover ? 'Could not make that the cover photo.' : 'Could not save what this photo shows.',
+    },
+  );
+}
+
+/** Removes a photo or floor plan; if it was the cover, the next photo takes its place. */
+export function deleteListingPhoto(listingId: string, photoId: string): Promise<void> {
+  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/photos/${encodeURIComponent(photoId)}`, noContent, {
+    method: 'DELETE',
+    fallbackError: 'Could not remove that photo.',
+  });
 }
 
 /**

@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import {
-  LISTING_PHOTO_MAX_BYTES,
   LISTING_PHOTO_TYPES,
   MAX_FLOOR_PLANS,
   MAX_PHOTOS,
-} from '../../../../shared/api/listings.api';
+  PHOTO_STATUS_TEXT,
+  pickPhotos,
+  uploadProgress,
+} from '@buybuild/utils/listing-form/post-photos';
 import { propertyKind } from '@buybuild/utils/listing-form/amenities';
 import { takesFloorPlans } from '../../../../shared/lib/photo-tags';
 import { suggestedTitle, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
@@ -31,39 +33,8 @@ interface PhotosStepProps {
   onVoiceOver: (file: File | null) => void;
 }
 
-/** The picked files that may be sent, up to the room left, and why any were not kept. */
-function pick(files: FileList, have: number, max: number, noun: string): { kept: File[]; problem: string } {
-  const picked = [...files];
-  const accepted = picked.filter(
-    (file) =>
-      (LISTING_PHOTO_TYPES as readonly string[]).includes(file.type) && file.size <= LISTING_PHOTO_MAX_BYTES,
-  );
-  const kept = accepted.slice(0, Math.max(0, max - have));
-  const problem = [
-    accepted.length < picked.length ? `Some files were skipped: ${noun} must be JPEG, PNG or WebP, under 8 MB.` : '',
-    accepted.length > kept.length ? `Up to ${max} ${noun} — the rest were left out.` : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-  return { kept, problem };
-}
-
-const STATUS_TEXT: Record<PickedPhoto['status'], string> = {
-  waiting: 'Waiting to upload',
-  uploading: 'Uploading…',
-  uploaded: 'Uploaded',
-  failed: 'Did not upload',
-};
-
-/** One line for the whole set, said as each one lands rather than as bytes move. */
-function progress(items: readonly PickedPhoto[]): string {
-  const done = items.filter((item) => item.status === 'uploaded').length;
-  const going = items.filter((item) => item.status === 'uploading' || item.status === 'waiting').length;
-  const failed = items.length - done - going;
-  if (going > 0) return `Uploading: ${done} of ${done + going + failed} uploaded.`;
-  if (failed > 0) return `${failed} did not upload. Retry, or remove ${failed === 1 ? 'it' : 'them'} to go on.`;
-  return done > 0 ? `All ${done} uploaded.` : '';
-}
+/** The picked files that may be sent (the shared rule), up to the room left, and why any were not kept. */
+const pick = (files: FileList, have: number, max: number, noun: string) => pickPhotos([...files], have, max, noun);
 
 /**
  * Photos, floor plans and a title — then a preview of the
@@ -143,7 +114,7 @@ export function PhotosStep({
 
   const state =(photo: PickedPhoto, name: string) => (
     <p className="property-post-photo-state" data-status={photo.status}>
-      {STATUS_TEXT[photo.status]}
+      {PHOTO_STATUS_TEXT[photo.status]}
       {photo.status === 'failed' ? (
         <button type="button" onClick={() => retry(photo.id)}>
           Retry<span className="sr-only"> {name}</span>
@@ -242,7 +213,7 @@ export function PhotosStep({
           ) : null}
           {/* Polite, and only when a photo lands or fails: not once per byte. */}
           <p className="property-post-hint" role="status">
-            {progress(photos)}
+            {uploadProgress(photos)}
           </p>
         </div>
 
@@ -295,7 +266,7 @@ export function PhotosStep({
               </ul>
             ) : null}
             <p className="property-post-hint" role="status">
-              {progress(floorPlans)}
+              {uploadProgress(floorPlans)}
             </p>
           </div>
         ) : null}

@@ -25,6 +25,9 @@ export const floorText = (text: string) => text.replace(/[^\dgG]/g, '').slice(0,
 /** A date as typed where there is no date picker: YYYY-MM-DD; `isCalendarDate` checks it is a real day. */
 export const dateText = (text: string) => text.replace(/[^\d-]/g, '').slice(0, 10);
 
+/** A time as typed where there is no time picker: HH:MM, which the amenities step checks. */
+export const timeText = (text: string) => text.replace(/[^\d:]/g, '').slice(0, 5);
+
 /** A brokerage percent as typed; post-terms' `brokerageBp` checks it. */
 export const brokerageText = (text: string) => text.replace(/[^\d.]/g, '').slice(0, 5);
 

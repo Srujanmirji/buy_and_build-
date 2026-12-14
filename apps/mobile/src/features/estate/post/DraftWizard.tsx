@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccessibilityInfo, Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View, findNodeHandle } from 'react-native';
@@ -8,7 +7,6 @@ import { EMPTY_DRAFT, postSteps, type OwnerListingDraft } from '@buybuild/utils/
 import { Button } from '@/features/ui/Button';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
-import { StatusPill } from '@/features/ui/StatusPill';
 import { ApiError } from '@/lib/api';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
@@ -27,9 +25,13 @@ import {
   type DraftStep,
   type WizardStep,
 } from './draftFlow';
+import { DraftDone } from './DraftDone';
+import { useDraftPhotos } from './useDraftPhotos';
+import { AmenitiesStep } from './steps/AmenitiesStep';
 import { BasicsFields } from './steps/BasicsStep';
 import { LocationFields } from './steps/LocationStep';
 import { DetailsStep } from './steps/DetailsStep';
+import { PhotosStep } from './steps/PhotosStep';
 import { PricingStep } from './steps/PricingStep';
 
 const API: DraftApi = { start: startListingDraft, update: updateListing, remove: deleteListing };
@@ -40,6 +42,8 @@ const STEP_COPY: Record<DraftStep, { title: string; lead: string }> = {
   location: { title: 'Where is it?', lead: 'Buyers search by area. Your exact address is never shown.' },
   details: { title: 'Property profile', lead: 'The details buyers compare first.' },
   pricing: { title: 'Price and terms', lead: 'What it costs, and the terms that come with it.' },
+  photos: { title: 'Photos and a title', lead: 'Clear photos and a plain title get far more enquiries.' },
+  amenities: { title: 'Amenities and rules', lead: 'What comes with it, and your rules.' },
 };
 
 type Load = { state: 'loading' } | { state: 'failed'; message: string } | { state: 'ready'; isResumed: boolean };
@@ -64,8 +68,8 @@ async function loadSavedDraft(): Promise<OwnerListingDraft | null> {
 }
 
 /**
- * Post a property on a server draft (mobile posting M1 to M3): the shared
- * form's first four steps for every kind, saved to the account as they are left, and carried on from
+ * Post a property on a server draft (mobile posting M1 to M4): the shared
+ * form's steps up to amenities for every kind, saved to the account as they are left, and carried on from
  * the account's newest draft on any device. Not yet the live route: M5 swaps
  * it in for PostWizard once every step is here.
  */
@@ -81,6 +85,9 @@ export function DraftWizard() {
   const [saveError, setSaveError] = useState('');
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [lookupAttempt, setLookupAttempt] = useState(0);
+  // Photos go to the draft as they are picked; Next waits for them, with the reason shown until they are up.
+  const photos = useDraftPhotos(draft.serverId);
+  const [isHoldShown, setHoldShown] = useState(false);
   // Set before the first await, so a second tap before the re-render cannot start a second draft.
   const inFlight = useRef(false);
   const heading = useRef<Text>(null);
@@ -164,7 +171,19 @@ export function DraftWizard() {
   const keepIds = (saved: OwnerListingDraft) =>
     setDraft((current) => ({ ...current, serverId: saved.serverId, serverKey: saved.serverKey }));
 
-  const save = async (to: WizardStep) => {
+  // A replaced draft took its photos with it: the ones picked here go up again to the new one.
+  const keepStarted = (isRestart: boolean) => (started: OwnerListingDraft) => {
+    keepIds(started);
+    if (!isRestart) return;
+    const lost = photos.queue.restart(started.serverId);
+    if (lost > 0) {
+      photos.setProblem(
+        `${lost === 1 ? 'One photo' : `${lost} photos`} from your saved listing could not be kept when it changed. Add ${lost === 1 ? 'it' : 'them'} again.`,
+      );
+    }
+  };
+
+  const save = async (to: WizardStep, from: DraftStep) => {
     if (inFlight.current) return;
     inFlight.current = true;
     // The step is locked while it saves, so nothing typed now is left out of the save.
@@ -173,9 +192,11 @@ export function DraftWizard() {
     setSaveError('');
     try {
       // The id is kept as soon as the draft starts, so a failed save retried does not start another.
-      keepIds(await saveDraft(draft, API, keepIds));
+      const onStarted = keepStarted(savePlan(draft).kind === 'restart');
+      keepIds(await saveDraft(draft, API, onStarted, from));
       void queryClient.invalidateQueries({ queryKey: ['my-listings'] });
       setShowErrors(false);
+      setHoldShown(false);
       setStep(to);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'Could not save your answers. Try again.';
@@ -195,15 +216,20 @@ export function DraftWizard() {
       AccessibilityInfo.announceForAccessibility(errors[0] ?? '');
       return;
     }
+    if (from === 'photos' && photos.hold) {
+      setHoldShown(true);
+      AccessibilityInfo.announceForAccessibility(photos.hold);
+      return;
+    }
     const to = nextStep(from);
-    if (savePlan(draft).kind !== 'restart') return void save(to);
+    if (savePlan(draft).kind !== 'restart') return void save(to, from);
     // Purpose and who is posting are fixed on a draft: changing them replaces it, photos and all.
     Alert.alert(
       'Start a new draft?',
       'Changing rent or sale, or who is posting, replaces your saved draft. Anything saved on it, photos included, is deleted.',
       [
         { text: 'Keep it as it was', style: 'cancel' },
-        { text: 'Start a new draft', style: 'destructive', onPress: () => void save(to) },
+        { text: 'Start a new draft', style: 'destructive', onPress: () => void save(to, from) },
       ],
     );
   };
@@ -212,29 +238,12 @@ export function DraftWizard() {
   const goBack = (from: DraftStep, to: DraftStep) => {
     if (inFlight.current) return;
     const canSave = Object.keys(errorsFor(from, draft)).length === 0 && savePlan(draft).kind === 'patch';
-    if (canSave) return void save(to);
+    if (canSave) return void save(to, from);
+    setHoldShown(false);
     setStep(to);
   };
 
-  if (step === 'done') {
-    return (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.page }} contentContainerStyle={styles.page}>
-        <StatusPill label="Draft saved" tone="success" />
-        <Text ref={heading} style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
-          Your draft is saved
-        </Text>
-        <Text style={[textStyles.body, { color: c.ink }]}>
-          What you are listing, where it is, its details and its price are saved to your account. Photos, amenities and
-          the review are coming to the app soon. Until then you can finish it on the website, where it is waiting.
-        </Text>
-        <Text style={[textStyles.footnote, { color: c.muted }]}>It shows as a draft in My listings. Nobody else can see it.</Text>
-        <View style={styles.actions}>
-          <Button label="Done" onPress={() => router.back()} />
-          <Button label="Change my answers" variant="secondary" onPress={() => setStep(LAST_STEP)} />
-        </View>
-      </ScrollView>
-    );
-  }
+  if (step === 'done') return <DraftDone headingRef={heading} onChange={() => setStep(LAST_STEP)} />;
 
   const errors = showErrors ? errorsFor(step, draft) : {};
   // An answer for this pincode, or none yet while it is being looked up.
@@ -244,7 +253,8 @@ export function DraftWizard() {
   const stepNumber = steps.indexOf(step) + 1;
   const copy = STEP_COPY[step];
   const back = previousStep(step);
-  const firstError = Object.values(errors)[0];
+  // Said until every photo is up; it goes by itself after a Retry or a Remove.
+  const firstError = Object.values(errors)[0] ?? (isHoldShown && step === 'photos' ? photos.hold : '');
 
   return (
     <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { backgroundColor: c.page }]}>
@@ -277,6 +287,8 @@ export function DraftWizard() {
           {step === 'basics' ? <BasicsFields draft={draft} errors={errors} update={update} /> : null}
           {step === 'details' ? <DetailsStep draft={draft} errors={errors} update={update} /> : null}
           {step === 'pricing' ? <PricingStep draft={draft} errors={errors} update={update} /> : null}
+          {step === 'photos' ? <PhotosStep draft={draft} errors={errors} update={update} photos={photos} /> : null}
+          {step === 'amenities' ? <AmenitiesStep draft={draft} errors={errors} update={update} /> : null}
           {step === 'location' ? <LocationFields draft={draft} errors={errors} update={update} isLooking={isLooking} localities={answer?.localities ?? NO_LOCALITIES} failure={answer?.failure ?? ''} onRetry={answer?.canRetry ? () => setLookupAttempt((count) => count + 1) : undefined} /> : null}
         </View>
       </ScrollView>
@@ -321,7 +333,6 @@ const styles = StyleSheet.create({
   heading: { gap: 4 },
   body: { gap: 20 },
   locked: { pointerEvents: 'none' },
-  actions: { gap: 12 },
   grow: { flex: 1 },
   main: { flex: 2 },
   footer: { paddingHorizontal: 16, paddingTop: 12, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
