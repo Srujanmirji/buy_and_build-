@@ -208,6 +208,17 @@ the previous buyer's name, phone and address. Checked 2026-12-14:
 
 Unverified: Material 3's dialog guidelines page didn't load.
 
+**2026-12-14 — Partial refunds on orders (screen 19).** A partial refund leaves an
+order paid, so the orders list's status line now says it ("Delivered · ₹1,200
+refunded"), the order screen's header reads "Paid · ₹1,200 refunded", and its
+summary keeps Total as what was charged with a separate Refunded row: words, not
+a minus sign, so VoiceOver and TalkBack read the amount plainly. Text only, no
+new control. A full refund still reads Refunded. Only refunds Cashfree completed
+count, matching the "Refund issued" push. Guidance relied on: HIG Accessibility
+(convey meaning in text, not symbols alone) and Android's accessibility
+principles (meaningful text for screen readers); neither page was re-read for
+this text-only change.
+
 **2026-12-13 — Cart and checkout split by seller.** Replaces D6's block on
 items from two sellers (below): the app now does what screen 16 drew and what
 the website does. Checked 2026-12-13: App Review 3.1.3(e) and Google Play's

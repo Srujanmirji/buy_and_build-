@@ -89,10 +89,11 @@ function OrderRow({ order }: { order: Order }) {
       <Text style={styles.seller} numberOfLines={1}>
         Sold by {seller}
       </Text>
-      <View style={styles.topRow}>
+      <View style={styles.statusRow}>
+        {/* Two lines, not one: a refund amount cut short reads as a different number. */}
         <Text
           style={[styles.status, order.status === 'cancelled' && styles.statusMuted]}
-          numberOfLines={1}
+          numberOfLines={2}
         >
           {status}
         </Text>
@@ -113,6 +114,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  // The status may wrap to a second line; the date stays level with its first.
+  statusRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   code: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
   total: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink },
   items: { fontSize: 14, fontFamily: fonts.regular, color: colors.body },
