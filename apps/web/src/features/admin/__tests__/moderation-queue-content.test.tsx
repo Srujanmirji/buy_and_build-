@@ -233,3 +233,77 @@ describe('What a moderator sees before keeping a listing', () => {
     expect(within(card).queryByRole('button', { name: 'Remove floor plan 1' })).not.toBeInTheDocument();
   });
 });
+
+describe('A listing that is hidden until it is approved', () => {
+  const HIDDEN: ModerationQueueItem = { ...ITEM, status: 'pending_review' };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('is not called live, has no public page to open, and is approved or rejected', async () => {
+    const card = await renderQueue(HIDDEN);
+
+    expect(within(card).getByText('Hidden until approved')).toBeInTheDocument();
+    expect(within(card).queryByText('Live')).not.toBeInTheDocument();
+    expect(within(card).queryByRole('link', { name: /Open public page/i })).not.toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Approve & pay' })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Reject' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Listings awaiting review' })).toBeInTheDocument();
+    expect(screen.getByText(/1 to review · 1 hidden until you approve/)).toBeInTheDocument();
+  });
+
+  it('leaves a live listing as it was', async () => {
+    const card = await renderQueue();
+
+    expect(within(card).getByText('Live')).toBeInTheDocument();
+    expect(within(card).queryByText('Hidden until approved')).not.toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Keep & pay' })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Take down' })).toBeInTheDocument();
+    expect(screen.queryByText(/hidden until you approve/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [{ paid: false, reason: 'no_referral_code' }, 'Approved and now live.'],
+    [{ paid: true, points: 400, agentCode: 'AGT-1' }, /Approved and now live\. .*400.* credited to AGT-1\./],
+    [{ paid: false, reason: 'agent_not_active' }, 'Approved and now live. No referral payout — agent not active.'],
+  ])('says it is now live once approved (%o)', async (award, notice) => {
+    const user = userEvent.setup();
+    const { moderateListing } = await import('../../../shared/api/listings.api');
+    vi.mocked(moderateListing).mockResolvedValue({ award } as never);
+    await renderQueue(HIDDEN);
+
+    await user.click(screen.getByRole('button', { name: 'Approve & pay' }));
+
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+  });
+
+  it('asks why it is being rejected, and says rejected', async () => {
+    const user = userEvent.setup();
+    const { moderateListing } = await import('../../../shared/api/listings.api');
+    vi.mocked(moderateListing).mockResolvedValue({ award: { paid: false } } as never);
+    const prompt = vi.spyOn(window, 'prompt').mockReturnValue('Photos are of another house');
+    await renderQueue(HIDDEN);
+
+    await user.click(screen.getByRole('button', { name: 'Reject' }));
+
+    expect(prompt).toHaveBeenCalledWith('Why is this listing being rejected? The poster will see this.');
+    expect(
+      await screen.findByText('Listing rejected. The reason has been recorded for the poster.'),
+    ).toBeInTheDocument();
+    prompt.mockRestore();
+  });
+
+  it('says both rules when there is nothing to review', async () => {
+    const { fetchModerationQueue } = await import('../../../shared/api/listings.api');
+    vi.mocked(fetchModerationQueue).mockResolvedValue([]);
+    render(<ListingModerationQueue />);
+
+    expect(await screen.findByText('Everything has been reviewed.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Owners’ listings go live at once. Agents’ and builders’ wait here until you approve them.',
+      ),
+    ).toBeInTheDocument();
+  });
+});

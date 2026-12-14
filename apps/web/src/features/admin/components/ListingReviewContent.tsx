@@ -15,10 +15,14 @@ const REASON_MAX = 300;
 type Props = Pick<
   ModerationQueueItem,
   'title' | 'listingCode' | 'description' | 'photos' | 'video' | 'voiceOver' | 'videoUrl'
-> & { listingId: string };
+> & {
+  listingId: string;
+  /** False for a listing hidden until approval: it has no page to open yet. */
+  hasPublicPage: boolean;
+};
 
 /**
- * What the public sees, shown to the moderator before "Keep & pay". The
+ * What the public sees, or will see, shown to the moderator before deciding. The
  * description is rendered as text: whatever a poster typed stays text here.
  */
 export function ListingReviewContent({
@@ -30,6 +34,7 @@ export function ListingReviewContent({
   video,
   voiceOver,
   videoUrl,
+  hasPublicPage,
 }: Props) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
@@ -139,15 +144,17 @@ export function ListingReviewContent({
         </a>
       )}
 
-      <a
-        href={`/properties/${listingCode}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex min-h-11 items-center text-xs font-bold text-sky-800 underline underline-offset-2 hover:text-sky-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
-      >
-        Open public page
-        <span className="sr-only"> (opens in a new tab)</span>
-      </a>
+      {hasPublicPage && (
+        <a
+          href={`/properties/${listingCode}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center text-xs font-bold text-sky-800 underline underline-offset-2 hover:text-sky-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+        >
+          Open public page
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      )}
     </div>
   );
 }
