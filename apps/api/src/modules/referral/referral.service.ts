@@ -81,11 +81,15 @@ export class ReferralService {
    * is asking a question, not failing. The agent's name comes back only when
    * the code is usable, so guessing at codes reveals nothing about the ones
    * that miss.
+   *
+   * An agent's own code is refused here, by who is asking, so no form has to
+   * know the agent's code to warn them. The database refuses the award again.
    */
-  async checkCode(agentCode: string): Promise<ReferralCodeCheck> {
+  async checkCode(agentCode: string, askingUserId: string): Promise<ReferralCodeCheck> {
     const agent = await this.repository.findAgentByCode(agentCode.trim().toUpperCase());
 
     if (!agent) return { isUsable: false, agentName: null, reason: 'unknown_code' };
+    if (agent.userId === askingUserId) return { isUsable: false, agentName: null, reason: 'own_code' };
     if (agent.isRemoved) return { isUsable: false, agentName: null, reason: 'removed' };
     if (!agent.isApproved) return { isUsable: false, agentName: null, reason: 'not_approved' };
 

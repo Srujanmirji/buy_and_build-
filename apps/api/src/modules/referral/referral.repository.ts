@@ -117,6 +117,7 @@ export class ReferralRepository {
     const [row] = await this.database
       .select({
         code: agents.code,
+        userId: agents.userId,
         agentName: agents.agentName,
         isApproved: agents.isApproved,
         isRemoved: agents.isRemoved,

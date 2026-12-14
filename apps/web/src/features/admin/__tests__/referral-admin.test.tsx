@@ -6,9 +6,9 @@ import { useState } from 'react';
 import { ReferralCodeInput } from '../../../shared/components/ReferralCodeInput';
 
 /** Controlled component: without a real owner for `value`, typing does nothing. */
-function CodeInputHarness({ ownAgentCode }: { ownAgentCode?: string }) {
+function CodeInputHarness() {
   const [code, setCode] = useState('');
-  return <ReferralCodeInput value={code} onChange={setCode} ownAgentCode={ownAgentCode} />;
+  return <ReferralCodeInput value={code} onChange={setCode} />;
 }
 
 vi.mock('../../../shared/api/referral.api', () => ({
@@ -115,16 +115,22 @@ describe('Referral code entry', () => {
     expect(vi.mocked(checkReferralCode)).toHaveBeenCalledWith('BNBLIVE1');
   });
 
-  it('refuses your own code without asking the server', async () => {
+  it('says so when the server answers that the code is your own', async () => {
+    // The server knows who is asking; the form no longer guesses the code.
     const user = userEvent.setup();
     const { checkReferralCode } = await import('../../../shared/api/referral.api');
+    vi.mocked(checkReferralCode).mockResolvedValue({
+      isUsable: false,
+      agentName: null,
+      reason: 'own_code',
+    } as never);
 
-    render(<CodeInputHarness ownAgentCode="BNBLIVE1" />);
+    render(<CodeInputHarness />);
     await user.type(screen.getByLabelText(/Referral code/i), 'bnblive1');
     await user.tab();
 
     expect(await screen.findByText(/cannot use your own referral code/i)).toBeInTheDocument();
-    expect(vi.mocked(checkReferralCode)).not.toHaveBeenCalled();
+    expect(vi.mocked(checkReferralCode)).toHaveBeenCalledWith('BNBLIVE1');
   });
 
   it('does not call a failed check a bad code', async () => {

@@ -575,8 +575,11 @@ export const zReferralCodeCheck = z.object({
     reason: z.enum([
         'unknown_code',
         'not_approved',
-        'removed'
-    ]).nullish()
+        'removed',
+        'own_code'
+    ]).register(z.globalRegistry, {
+        description: 'Why the code can\'t be used. own_code means it is the asking account\'s own agent code: nobody can refer themselves.'
+    }).nullish()
 });
 
 export const zAdminWithdrawalRequest = zWithdrawalRequest.and(z.object({

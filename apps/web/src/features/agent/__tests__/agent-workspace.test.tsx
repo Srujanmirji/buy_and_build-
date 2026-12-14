@@ -388,6 +388,59 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     // Verify absence of private documents
     expect(screen.queryByText(/Exclusive_Agent_Authorization_Letter.pdf/i)).not.toBeInTheDocument();
   });
+  it('does not pretend to upload the authorisation letter, and says where it goes', async () => {
+    const draft = createDraft('sale');
+    saveDraft({ ...draft, basicDetails: { ...draft.basicDetails, title: '3 BHK' } });
+
+    const { container } = render(
+      <MemoryRouter initialEntries={[`/agent/listings/${draft.id}/edit`]}>
+        <Routes>
+          <Route
+            path="/agent/listings/:listingId/edit"
+            element={
+              <AgentWorkspaceGuard>
+                <AgentPropertyFormPage />
+              </AgentWorkspaceGuard>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByText(/1. Listing Purpose & Property Type/i);
+    for (let step = 1; step < 8; step += 1) fireEvent.click(screen.getByRole('button', { name: /Next Step →/i }));
+
+    expect(screen.getByText(/8. Property Authorization/i)).toBeInTheDocument();
+    expect(screen.getByText(/authorisation letter after you publish/i)).toBeInTheDocument();
+    expect(container.querySelector('input[type="file"]')).toBeNull();
+  });
+
+  it('asks for the authorisation letter while a new listing waits for approval', async () => {
+    const { fetchMyListings } = await import('../../../shared/api/listings.api');
+    vi.mocked(fetchMyListings).mockResolvedValue([]);
+
+    render(
+      <MemoryRouter initialEntries={['/agent/listings?published=BB-0042&waiting=1']}>
+        <Routes>
+          <Route
+            path="/agent/listings"
+            element={
+              <AgentWorkspaceGuard>
+                <AgentListingsPage />
+              </AgentWorkspaceGuard>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const notice = await screen.findByText(/BB-0042 is waiting for approval/);
+    expect(notice).toHaveTextContent(/authorisation letter/i);
+    expect(notice).toHaveTextContent(/Edit details/);
+    // Nothing else on the page says it is already live.
+    expect(screen.queryByText(/publish immediately|goes live straight away/i)).not.toBeInTheDocument();
+  });
+
   it('asks for the RERA number of an under-construction sale, and will not submit without it', async () => {
     const { submitListing } = await import('../../../shared/api/listings.api');
     const draft = createDraft('sale');
