@@ -1,71 +1,30 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-
 import { BadRequestError } from '../../platform/http/app-error.js';
+import { readSealKey, seal, unseal } from '../../platform/crypto/seal.js';
 
 /**
  * An agent's payout bank account: the one full number this API keeps, because
  * agents are paid by bank transfer and the admin making it needs the number.
  *
- * It is encrypted with AES-256-GCM under PAYOUT_ACCOUNT_KEY before it reaches
- * the database, and bound to the agent's code, so a sealed number copied onto
+ * Sealed (platform/crypto/seal.ts) under PAYOUT_ACCOUNT_KEY before it reaches
+ * the database, bound to the agent's code, so a sealed number copied onto
  * another agent's row does not open. Only the last four digits are stored in
  * the clear, for showing. The key never leaves the server.
- *
- * Values carry a version so the key can be rotated: a new key gets "v2:", and
- * rows are re-sealed under it before "v1:" is retired.
  */
 
-const VERSION = 'v1';
-const IV_BYTES = 12;
-const TAG_BYTES = 16;
-const KEY_BYTES = 32;
-
-/**
- * The key, or null when it is not configured. Null is not an error: the rest of
- * the API keeps working, and saving or revealing an account says it is
- * unavailable. A key that is set but wrong is an error, so a typo fails loudly
- * at boot rather than at the first save.
- */
+/** PAYOUT_ACCOUNT_KEY, or null when unset; a malformed key throws. */
 export function readPayoutAccountKey(
   env: Record<string, string | undefined> = process.env,
 ): Buffer | null {
-  const raw = env.PAYOUT_ACCOUNT_KEY?.trim();
-  if (!raw) return null;
-
-  const key = Buffer.from(raw, 'base64');
-  if (key.length !== KEY_BYTES) {
-    throw new Error(
-      `PAYOUT_ACCOUNT_KEY must be ${KEY_BYTES} bytes of base64 (openssl rand -base64 32)`,
-    );
-  }
-  return key;
+  return readSealKey(env, 'PAYOUT_ACCOUNT_KEY');
 }
 
 export function sealAccountNumber(key: Buffer, agentCode: string, accountNumber: string): string {
-  const iv = randomBytes(IV_BYTES);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-  cipher.setAAD(Buffer.from(agentCode));
-  const body = Buffer.concat([cipher.update(accountNumber, 'utf8'), cipher.final()]);
-  return `${VERSION}:${Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64')}`;
+  return seal(key, agentCode, accountNumber);
 }
 
 /** Throws on anything it cannot authenticate: a changed byte, another key, another agent. */
 export function openAccountNumber(key: Buffer, agentCode: string, sealed: string): string {
-  const [version, encoded] = sealed.split(':');
-  if (version !== VERSION || !encoded) throw new Error('Unknown payout account seal version');
-
-  const raw = Buffer.from(encoded, 'base64');
-  // A short value could carry a truncated tag, which GCM would otherwise accept.
-  if (raw.length <= IV_BYTES + TAG_BYTES) throw new Error('Payout account seal is too short');
-  const decipher = createDecipheriv('aes-256-gcm', key, raw.subarray(0, IV_BYTES), {
-    authTagLength: TAG_BYTES,
-  });
-  decipher.setAAD(Buffer.from(agentCode));
-  decipher.setAuthTag(raw.subarray(IV_BYTES, IV_BYTES + TAG_BYTES));
-  return Buffer.concat([
-    decipher.update(raw.subarray(IV_BYTES + TAG_BYTES)),
-    decipher.final(),
-  ]).toString('utf8');
+  return unseal(key, agentCode, sealed);
 }
 
 export interface PayoutAccountInput {

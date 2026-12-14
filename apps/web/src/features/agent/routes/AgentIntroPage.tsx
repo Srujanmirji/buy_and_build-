@@ -171,7 +171,10 @@ export function AgentIntroPage() {
               <ol className="space-y-3 text-xs font-semibold text-slate-700 list-decimal list-inside">
                 <li>Select Agent Subtype (Independent, Agency Owner, Associate, etc.)</li>
                 <li>Verify Mobile &amp; Email Contact Information</li>
-                <li>Upload Identity KYC Documents (Sensitive numbers are encrypted)</li>
+                <li>
+                  Upload Identity KYC Documents (your PAN is encrypted; we keep only the last four
+                  Aadhaar digits)
+                </li>
                 <li>Provide Professional Details &amp; Specializations</li>
                 <li>Customize Public Profile Preview &amp; Contact Preferences</li>
                 <li>Submit for Background &amp; Compliance Review</li>

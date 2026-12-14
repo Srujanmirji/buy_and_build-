@@ -6,6 +6,7 @@ vi.mock('../../../shared/api/provider-checks.api', async (original) => ({
   ...(await original<typeof import('../../../shared/api/provider-checks.api')>()),
   checksForReview: vi.fn(),
   decideCheck: vi.fn(),
+  revealIdentityReference: vi.fn(),
 }));
 
 import type {
@@ -13,13 +14,18 @@ import type {
   ProviderVerificationChecks,
 } from '@buybuild/contracts/types';
 import { ApiError } from '../../../shared/api/problem';
-import { checksForReview, decideCheck } from '../../../shared/api/provider-checks.api';
+import {
+  checksForReview,
+  decideCheck,
+  revealIdentityReference,
+} from '../../../shared/api/provider-checks.api';
 import { ProviderEvidencePanel } from '../components/ProviderEvidencePanel';
 
 const ID = '9b2f1c4e-0000-4000-8000-0000000000e1';
 const PAN: ProviderVerificationCheck = {
   kind: 'identity',
-  reference: 'ABCDE1234F',
+  // The server sends a PAN masked; the whole one only on purpose.
+  reference: '••••••234F',
   fileName: 'pan-card.pdf',
   status: 'pending',
   reviewerNote: null,
@@ -44,12 +50,47 @@ describe('our team’s evidence panel', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(cleanup);
 
+  test('shows the whole PAN only when asked, and hides it again', async () => {
+    const user = userEvent.setup();
+    vi.mocked(checksForReview).mockResolvedValue(summary([PAN]));
+    vi.mocked(revealIdentityReference).mockResolvedValue('ABCDE1234F');
+    renderPanel();
+
+    const pan = await row('PAN card');
+    expect(revealIdentityReference).not.toHaveBeenCalled();
+    await user.click(within(pan).getByRole('button', { name: 'Show full PAN' }));
+    expect(await within(pan).findByText('ABCDE1234F')).toBeInTheDocument();
+    expect(revealIdentityReference).toHaveBeenCalledWith(ID);
+
+    await user.click(within(pan).getByRole('button', { name: 'Hide PAN' }));
+    expect(pan).not.toHaveTextContent('ABCDE1234F');
+  });
+
+  test('a revealed PAN goes when the owner sends a new file', async () => {
+    const user = userEvent.setup();
+    vi.mocked(checksForReview)
+      .mockResolvedValueOnce(summary([PAN]))
+      .mockResolvedValue(summary([{ ...PAN, uploadedAt: '2026-12-12T09:00:00.000Z' }]));
+    vi.mocked(revealIdentityReference).mockResolvedValue('ABCDE1234F');
+    vi.mocked(decideCheck).mockRejectedValue(new ApiError(409, 'The owner sent a new file.'));
+    renderPanel();
+
+    const pan = await row('PAN card');
+    await user.click(within(pan).getByRole('button', { name: 'Show full PAN' }));
+    expect(await within(pan).findByText('ABCDE1234F')).toBeInTheDocument();
+    // Deciding finds the file changed, and the panel reloads with the new one.
+    await user.click(within(pan).getByRole('button', { name: /Approve/ }));
+    expect(await within(await row('PAN card')).findByText('••••••234F')).toBeInTheDocument();
+    expect(within(await row('PAN card')).queryByText('ABCDE1234F')).toBeNull();
+  });
+
   test('shows each check with its number and the file only our team opens', async () => {
     vi.mocked(checksForReview).mockResolvedValue(summary([PAN]));
     renderPanel();
 
     const pan = await row('PAN card');
-    expect(pan).toHaveTextContent('ABCDE1234F');
+    expect(pan).toHaveTextContent('••••••234F');
+    expect(pan).not.toHaveTextContent('ABCDE1234F');
     expect(pan).toHaveTextContent('With our team');
     expect(within(pan).getByRole('link', { name: /pan-card\.pdf/ })).toHaveAttribute(
       'href',

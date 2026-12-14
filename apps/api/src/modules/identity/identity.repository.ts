@@ -485,6 +485,8 @@ export class IdentityRepository {
         .set({
           aadhaarLast4: null,
           panNumber: null,
+          panEnc: null,
+          panLast4: null,
           bankAccountLast4: null,
           ifscCode: null,
           accountHolderName: null,
@@ -496,6 +498,8 @@ export class IdentityRepository {
         .set({
           aadhaarLast4: null,
           panNumber: null,
+          panEnc: null,
+          panLast4: null,
           // An agent's RERA registration is theirs, not the agency's: it names them.
           reraNumber: null,
           reraState: null,

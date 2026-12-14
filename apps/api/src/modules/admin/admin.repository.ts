@@ -46,7 +46,10 @@ export class AdminRepository {
         agentType: agentApplications.agentType,
         status: agentApplications.status,
         primaryCity: agentApplications.primaryCity,
-        panLast4: sql<string | null>`right(${agentApplications.panNumber}, 4)`,
+        // As in AgentApplicationsRepository.listForReview: sealed, or not yet.
+        panLast4: sql<
+          string | null
+        >`coalesce(${agentApplications.panLast4}, right(${agentApplications.panNumber}, 4))`,
         submittedAt: agentApplications.submittedAt,
         applicantName: users.fullName,
         applicantPhone: users.phone,

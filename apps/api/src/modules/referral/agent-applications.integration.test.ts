@@ -8,6 +8,9 @@ import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
+import { randomBytes } from 'node:crypto';
+
+import { openPan } from '../identity/identity-numbers.js';
 import { AgentApplicationsRepository } from './agent-applications.repository.js';
 import { AgentApplicationsService } from './agent-applications.service.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
@@ -26,6 +29,9 @@ const PAN = 'ABCDE1234F';
 const PDF = Buffer.from('%PDF-1.4');
 
 const track = closeAfterEach();
+
+// PANs are sealed under this; a real deployment sets its own.
+process.env.IDENTITY_NUMBER_KEY = randomBytes(32).toString('base64');
 
 async function setup() {
   const pg = track(new PGlite({ extensions: { pg_trgm } }));
@@ -60,7 +66,7 @@ async function setup() {
     () => `BNBTEST${++codes}`,
   );
 
-  return { pg, service, user, admin: await user() };
+  return { db, pg, service, user, admin: await user() };
 }
 
 const finished = {
@@ -268,4 +274,34 @@ test('a decision made on a status that has since changed is refused, not applied
   assert.equal(second, null);
   const { rows } = await pg.query(`select 1 from referral.agents`);
   assert.equal(rows.length, 0);
+});
+
+test('the PAN is kept sealed, and reviewers see its last four only', async () => {
+  const { db, pg, service, user } = await setup();
+  const applicant = await user();
+  await readyToSubmit(service, applicant);
+
+  await service.submit(finished, applicant);
+
+  const { rows } = await pg.query<Record<string, unknown>>(`select * from identity.agent_applications`);
+  assert.equal(rows[0]!.pan_number, null);
+  assert.equal(rows[0]!.pan_last4, '234F');
+  assert.ok(!JSON.stringify(rows[0]).includes(PAN));
+  assert.equal(openPan(String(rows[0]!.pan_enc), `agent_application:${applicant}`), PAN);
+
+  const [queued] = await new AgentApplicationsRepository(db as never).listForReview();
+  assert.equal(queued?.panLast4, '234F');
+});
+
+test('an application from before sealing still shows its last four until it is sealed', async () => {
+  const { db, pg, user } = await setup();
+  const applicant = await user();
+  await pg.query(
+    `insert into identity.agent_applications (user_id, reference_number, agent_type, status, pan_number, submitted_at)
+     values ($1, 'BNB-AGENT-2026-000001', 'independent_agent', 'submitted', 'PQRST9876Z', now())`,
+    [applicant],
+  );
+
+  const [queued] = await new AgentApplicationsRepository(db as never).listForReview();
+  assert.equal(queued?.panLast4, '876Z');
 });

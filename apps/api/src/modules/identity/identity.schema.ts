@@ -212,7 +212,12 @@ export const agentApplications = identitySchema.table(
     agentType: agentType('agent_type').notNull(),
     status: applicationStatus('status').notNull().default('draft'),
     aadhaarLast4: text('aadhaar_last4'),
+    // From before PANs were sealed; never written now. Sealed by
+    // scripts/seal-identity-numbers.ts, then dropped once production is empty.
     panNumber: text('pan_number'),
+    /** The PAN, sealed (identity-numbers.ts), and its last four for showing. */
+    panEnc: text('pan_enc'),
+    panLast4: text('pan_last4'),
     primaryCity: text('primary_city'),
     wizardData: jsonb('wizard_data')
       .notNull()
@@ -246,6 +251,11 @@ export const agentApplications = identitySchema.table(
     check(
       'agent_applications_pan_number_check',
       sql`${table.panNumber} ~ '^[A-Z]{5}[0-9]{4}[A-Z]$'`,
+    ),
+    check('agent_applications_pan_last4_check', sql`${table.panLast4} ~ '^[0-9]{3}[A-Z]$'`),
+    check(
+      'agent_applications_pan_sealed_whole_check',
+      sql`(${table.panEnc} is null) = (${table.panLast4} is null)`,
     ),
     check('agent_applications_rera_number_check', sql`${table.reraNumber} ~ '^[A-Z0-9/-]{1,60}$'`),
     check('agent_applications_rera_state_check', sql`char_length(${table.reraState}) between 1 and 60`),
@@ -356,7 +366,10 @@ export const sellerApplications = identitySchema.table(
     gstin: text('gstin'),
     primaryCity: text('primary_city'),
     aadhaarLast4: text('aadhaar_last4'),
+    // From before PANs were sealed; never written now (see agent_applications).
     panNumber: text('pan_number'),
+    panEnc: text('pan_enc'),
+    panLast4: text('pan_last4'),
     bankAccountLast4: text('bank_account_last4'),
     ifscCode: text('ifsc_code'),
     accountHolderName: text('account_holder_name'),
@@ -376,6 +389,11 @@ export const sellerApplications = identitySchema.table(
     check(
       'seller_applications_pan_number_check',
       sql`${table.panNumber} ~ '^[A-Z]{5}[0-9]{4}[A-Z]$'`,
+    ),
+    check('seller_applications_pan_last4_check', sql`${table.panLast4} ~ '^[0-9]{3}[A-Z]$'`),
+    check(
+      'seller_applications_pan_sealed_whole_check',
+      sql`(${table.panEnc} is null) = (${table.panLast4} is null)`,
     ),
     check(
       'seller_applications_bank_account_last4_check',

@@ -35,7 +35,10 @@ export class VerificationRepository {
   async put(input: {
     providerId: string;
     kind: CheckKind;
-    reference: string;
+    /** Plain for every kind but identity, whose PAN comes sealed instead. */
+    reference: string | null;
+    referenceEnc: string | null;
+    referenceLast4: string | null;
     storageKey: string;
     fileName: string;
   }): Promise<{ check: CheckRow; replacedKey: string | null }> {
@@ -47,6 +50,8 @@ export class VerificationRepository {
         target: [checks.providerId, checks.kind],
         set: {
           reference: input.reference,
+          referenceEnc: input.referenceEnc,
+          referenceLast4: input.referenceLast4,
           storageKey: input.storageKey,
           fileName: input.fileName,
           status: 'pending',

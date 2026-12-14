@@ -10,6 +10,8 @@ import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
+import { randomBytes } from 'node:crypto';
+
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
 import { StorageService } from '../../../platform/storage/storage.service.js';
 import { NotificationsRepository } from '../../notifications/notifications.repository.js';
@@ -26,7 +28,10 @@ const migrationsFolder = fileURLToPath(new URL('../../../../db/migrations', impo
 const track = closeAfterEach();
 const PDF = Buffer.from('%PDF-1.4 evidence');
 
-async function setup(category = 'plumbers') {
+// PANs are sealed under this; a real deployment sets its own.
+process.env.IDENTITY_NUMBER_KEY = randomBytes(32).toString('base64');
+
+async function setup(category = 'plumbers', { auditFails = false } = {}) {
   const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
@@ -53,6 +58,10 @@ async function setup(category = 'plumbers') {
   });
   const checks = new VerificationService(store, storage, {
     record: async (e) => void audits.push(e),
+    recordBefore: async (e) => {
+      if (auditFails) throw new Error('audit table unavailable');
+      audits.push(e);
+    },
   });
   const professionals = new ProfessionalsService(store, services, storage);
 
@@ -262,13 +271,14 @@ test('the team’s review no longer sets the badge, whatever it sends', async ()
   assert.equal(await t.badge(), false);
 });
 
-test('our team sees each reference; the public profile never does', async () => {
+test('our team sees the PAN masked, whole only on purpose; the public profile never sees it', async () => {
   const t = await setup();
   await t.send('identity', 'ABCDE1234F');
   await t.approve('identity');
 
   const review = await t.checks.forReview(t.providerId);
-  assert.equal(review.checks[0]?.reference, 'ABCDE1234F');
+  assert.equal(review.checks[0]?.reference, '••••••234F');
+  assert.equal(await t.checks.revealReference(t.admin, t.providerId), 'ABCDE1234F');
   const trades = new TradesService(
     new TradesRepository(t.db as never),
     new NotificationsService(new NotificationsRepository()),
@@ -335,4 +345,102 @@ test('the team’s review is audited without the badge field it ignores', async 
   const entry = t.audits.find((a) => a.action === 'service.provider_reviewed') as
     { detail: Record<string, unknown> } | undefined;
   assert.deepEqual(entry?.detail, { status: 'published', reason: 'Looked at the photos' });
+});
+
+test('a PAN sent as identity evidence is kept sealed; the owner and the list see its last four', async () => {
+  const t = await setup();
+  await t.send('identity', 'abcde1234f');
+  await t.send('gstin', '29PQRST9876Z1Z5');
+
+  const identity = ((await t.rows()) as Record<string, unknown>[]).find(
+    (row) => row.kind === 'identity',
+  )!;
+  assert.equal(identity.reference, null);
+  assert.equal(identity.reference_last4, '234F');
+  assert.match(String(identity.reference_enc), /^v1:/);
+  assert.ok(!JSON.stringify(await t.rows()).includes('ABCDE1234F'));
+
+  const mine = await t.checks.mine(t.owner, t.providerId);
+  assert.equal(mine.checks.find((c) => c.kind === 'identity')?.reference, '••••••234F');
+  // A GSTIN is a public business number, shown as it is.
+  assert.equal(mine.checks.find((c) => c.kind === 'gstin')?.reference, '29PQRST9876Z1Z5');
+  const queued = await t.checks.forReview(t.providerId);
+  assert.ok(!JSON.stringify(queued).includes('ABCDE1234F'));
+});
+
+test('an admin sees the full PAN only on purpose, and only once that is logged', async () => {
+  const t = await setup();
+  await t.send('identity', 'abcde1234f');
+
+  assert.equal(await t.checks.revealReference(t.admin, t.providerId), 'ABCDE1234F');
+  const viewed = t.audits.find((a) => a.action === 'provider.check_reference_viewed');
+  assert.ok(viewed);
+  assert.ok(!JSON.stringify(viewed).includes('ABCDE1234F'));
+
+  const failing = await setup('plumbers', { auditFails: true });
+  await failing.send('identity', 'abcde1234f');
+  await assert.rejects(failing.checks.revealReference(failing.admin, failing.providerId), {
+    code: 'AUDIT_UNAVAILABLE',
+  });
+});
+
+test('an admin opening evidence is logged first; no log, no file', async () => {
+  const t = await setup();
+  await t.send('identity', 'abcde1234f');
+
+  await t.checks.file({ id: t.admin, role: 'admin' }, t.providerId, 'identity');
+  assert.ok(t.audits.some((a) => a.action === 'provider.check_file_viewed'));
+
+  const failing = await setup('plumbers', { auditFails: true });
+  await failing.send('identity', 'abcde1234f');
+  await assert.rejects(
+    failing.checks.file({ id: failing.admin, role: 'admin' }, failing.providerId, 'identity'),
+    {
+      code: 'AUDIT_UNAVAILABLE',
+    },
+  );
+  // The owner looking at their own file is not an access to log.
+  await failing.checks.file({ id: failing.owner, role: 'buyer' }, failing.providerId, 'identity');
+});
+
+test('evidence sent before sealing still shows masked, and can still be revealed', async () => {
+  const t = await setup();
+  await t.pg.query(
+    `insert into trades.provider_verification_checks (provider_id, kind, reference, storage_key, file_name)
+     values ($1, 'identity', 'PQRST9876Z', 'kyc/old', 'old.pdf')`,
+    [t.providerId],
+  );
+
+  const mine = await t.checks.mine(t.owner, t.providerId);
+  assert.equal(mine.checks[0]?.reference, '••••••876Z');
+  assert.equal(await t.checks.revealReference(t.admin, t.providerId), 'PQRST9876Z');
+});
+
+test('a plain PAN beside an older sealed one is the newer, for the list and the reveal', async () => {
+  const t = await setup();
+  await t.send('identity', 'abcde1234f');
+  // The previous release, during a deploy, overwrote it with a corrected PAN.
+  await t.pg.query(
+    `update trades.provider_verification_checks set reference = 'PQRST9876Z' where kind = 'identity'`,
+  );
+
+  const mine = await t.checks.mine(t.owner, t.providerId);
+  assert.equal(mine.checks[0]?.reference, '••••••876Z');
+  assert.equal(await t.checks.revealReference(t.admin, t.providerId), 'PQRST9876Z');
+});
+
+test('a PAN sealed through an upper-case id in the address still opens by the id as stored', async () => {
+  const t = await setup();
+  await t.checks.upload(
+    t.owner,
+    t.providerId.toUpperCase(),
+    'identity',
+    'abcde1234f',
+    PDF,
+    'application/pdf',
+    'pan.pdf',
+  );
+
+  assert.equal(await t.checks.revealReference(t.admin, t.providerId), 'ABCDE1234F');
+  assert.equal(await t.checks.revealReference(t.admin, t.providerId.toUpperCase()), 'ABCDE1234F');
 });

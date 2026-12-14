@@ -161,24 +161,24 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
           <div className="p-5 bg-emerald-50 rounded-2xl border border-emerald-200 text-emerald-950 space-y-3">
             <div className="flex items-center gap-2 font-heading font-black text-sm text-brand-ink">
               <MarketplaceIcon name="shield" className="h-4 w-4" />
-              <span>Bank-Grade Security</span>
+              <span>How we protect this</span>
             </div>
             <p className="text-xs text-emerald-900 leading-relaxed font-medium">
-              Your personal identity data is encrypted and handled according to strict industrial
-              compliance standards.
+              Your PAN is encrypted before we store it, and we keep only the last four digits of
+              your Aadhaar number.
             </p>
             <ul className="space-y-1.5 text-xs text-emerald-800 font-semibold">
               <li className="flex items-center gap-1.5">
                 <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0" />
-                End-to-end 256-bit encryption
+                Only our reviewers open your PAN card
               </li>
               <li className="flex items-center gap-1.5">
                 <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0" />
-                ISO 27001 Certified Storage
+                Documents kept in private storage
               </li>
               <li className="flex items-center gap-1.5">
                 <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0" />
-                Never shared with 3rd parties
+                Every time our team opens them is logged
               </li>
             </ul>
           </div>

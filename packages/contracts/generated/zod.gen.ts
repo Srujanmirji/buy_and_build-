@@ -5249,7 +5249,7 @@ export const zProviderCheckKind = z.enum([
 export const zProviderVerificationCheck = z.object({
     kind: zProviderCheckKind,
     reference: z.string().register(z.globalRegistry, {
-        description: 'The PAN, GSTIN, licence or Council of Architecture number, in capitals.'
+        description: 'The GSTIN, licence or Council of Architecture number, in capitals. For identity (a PAN) only its last four, masked (••••••234F): the PAN is kept sealed, and our team reveals it whole on purpose.'
     }),
     fileName: z.string(),
     status: z.enum([
@@ -5262,6 +5262,10 @@ export const zProviderVerificationCheck = z.object({
     reviewedAt: z.iso.datetime().nullable()
 }).register(z.globalRegistry, {
     description: 'One piece of evidence. Shown to its owner and our team, never on a public page.'
+});
+
+export const zProviderCheckReference = z.object({
+    reference: z.string()
 });
 
 export const zProviderVerificationChecks = z.object({
@@ -7933,6 +7937,15 @@ export const zGetProviderCheckFileForReviewPath = z.object({
 export const zGetProviderCheckFileForReviewResponse = z.string().register(z.globalRegistry, {
     description: 'The file.'
 });
+
+export const zRevealProviderIdentityReferencePath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * The PAN in full.
+ */
+export const zRevealProviderIdentityReferenceResponse = zProviderCheckReference;
 
 export const zReviewServiceProviderBody = zServiceProviderReview;
 

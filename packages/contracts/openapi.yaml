@@ -7172,7 +7172,8 @@ paths:
       operationId: getProviderCheckFileForReview
       summary: The file behind one check, for our team
       description: >-
-        For admins; anyone else gets 403. Sent private and no-store.
+        For admins; anyone else gets 403. Sent private and no-store. Each
+        opening is logged first; if the log cannot be written, 503 and no file.
       security:
         - sessionCookie: []
       parameters:
@@ -7192,6 +7193,36 @@ paths:
             image/png: { schema: { type: string, format: binary } }
             image/webp: { schema: { type: string, format: binary } }
             application/pdf: { schema: { type: string, format: binary } }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/services/admin/providers/{id}/checks/identity/reference:
+    get:
+      tags:
+        - Services
+      operationId: revealProviderIdentityReference
+      summary: The full PAN on a business's identity check, for our team
+      description: >-
+        Shown everywhere else by its last four only. Each reveal is logged
+        first; if the log cannot be written, 503 and no number. Never cached.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The PAN in full.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderCheckReference'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -14785,7 +14816,10 @@ components:
         kind: { $ref: '#/components/schemas/ProviderCheckKind' }
         reference:
           type: string
-          description: The PAN, GSTIN, licence or Council of Architecture number, in capitals.
+          description: >-
+            The GSTIN, licence or Council of Architecture number, in capitals.
+            For identity (a PAN) only its last four, masked (••••••234F): the
+            PAN is kept sealed, and our team reveals it whole on purpose.
         fileName: { type: string }
         status:
           type: string
@@ -14796,6 +14830,12 @@ components:
           description: Why our team rejected it, for the owner to act on.
         uploadedAt: { type: string, format: date-time }
         reviewedAt: { type: string, format: date-time, nullable: true }
+    ProviderCheckReference:
+      type: object
+      additionalProperties: false
+      required: [reference]
+      properties:
+        reference: { type: string }
     ProviderVerificationChecks:
       type: object
       additionalProperties: false

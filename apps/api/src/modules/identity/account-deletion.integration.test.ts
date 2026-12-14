@@ -51,7 +51,10 @@ async function setup(
   const identityRepository = new IdentityRepository(db as never);
   const identity = new IdentityService(identityRepository, async (token) => token);
   const signIn = async (phone: string) => {
-    const session = await identity.verifyMsg91AndCreateSession({ accessToken: phone, rememberMe: true });
+    const session = await identity.verifyMsg91AndCreateSession({
+      accessToken: phone,
+      rememberMe: true,
+    });
     return { id: session.response.user.id, token: session.sessionToken };
   };
 
@@ -116,7 +119,11 @@ test('a deleted owner’s number leaves the reveals other people hold, and the l
   const owner = await signIn(OWNER);
   const buyer = await signIn(BUYER);
   const listing = await post(owner.id);
-  await reveals.reveal({ userId: buyer.id, subjectType: 'listing', subjectCode: listing.listingCode });
+  await reveals.reveal({
+    userId: buyer.id,
+    subjectType: 'listing',
+    subjectCode: listing.listingCode,
+  });
   assert.equal((await reveals.history(buyer.id))[0]?.phone, OWNER);
 
   await deletion.deleteAccount(owner.token, { accessToken: OWNER });
@@ -138,7 +145,11 @@ test('a deleted person’s number leaves every second-number copy: their listing
   // Someone else named the owner as their listing's second contact.
   const friends = await post(friend.id, OWNER);
   await reveals.reveal({ userId: buyer.id, subjectType: 'listing', subjectCode: own.listingCode });
-  await reveals.reveal({ userId: buyer.id, subjectType: 'listing', subjectCode: friends.listingCode });
+  await reveals.reveal({
+    userId: buyer.id,
+    subjectType: 'listing',
+    subjectCode: friends.listingCode,
+  });
   const before = await pg.query<{ secondary_phone: string | null }>(
     'select secondary_phone from reveals.contact_reveals order by subject_code',
   );
@@ -150,11 +161,15 @@ test('a deleted person’s number leaves every second-number copy: their listing
     'select listing_code as code, secondary_phone from estate.listings',
   );
   assert.ok(listings.rows.every((row) => row.secondary_phone === null));
-  const left = await pg.query<{ subject_code: string; phone: string; secondary_phone: string | null }>(
-    'select subject_code, phone, secondary_phone from reveals.contact_reveals',
-  );
+  const left = await pg.query<{
+    subject_code: string;
+    phone: string;
+    secondary_phone: string | null;
+  }>('select subject_code, phone, secondary_phone from reveals.contact_reveals');
   // The owner's own listing's reveal goes; the friend's stays, without the owner's number.
-  assert.deepEqual(left.rows, [{ subject_code: friends.listingCode, phone: '+919800000104', secondary_phone: null }]);
+  assert.deepEqual(left.rows, [
+    { subject_code: friends.listingCode, phone: '+919800000104', secondary_phone: null },
+  ]);
 });
 
 test('a deleted buyer’s name and number leave the owner’s leads', async () => {
@@ -163,7 +178,11 @@ test('a deleted buyer’s name and number leave the owner’s leads', async () =
   const buyer = await signIn(BUYER);
   await identity.updateProfile(buyer.token, { fullName: 'Ravi' });
   const listing = await post(owner.id);
-  await reveals.reveal({ userId: buyer.id, subjectType: 'listing', subjectCode: listing.listingCode });
+  await reveals.reveal({
+    userId: buyer.id,
+    subjectType: 'listing',
+    subjectCode: listing.listingCode,
+  });
   assert.equal((await reveals.received(owner.id))[0]?.buyerPhone, BUYER);
 
   await deletion.deleteAccount(buyer.token, { accessToken: BUYER });
@@ -177,12 +196,10 @@ test('a deleted buyer leaves no block behind, so their name leaves the owner’s
   const { pg, signIn, deletion } = await setup();
   const owner = await signIn(OWNER);
   const buyer = await signIn(BUYER);
-  await pg.query('insert into blocks.user_blocks (blocker_user_id, blocked_user_id, label) values ($1, $2, $3), ($2, $1, $4)', [
-    owner.id,
-    buyer.id,
-    'Ravi',
-    'Someone',
-  ]);
+  await pg.query(
+    'insert into blocks.user_blocks (blocker_user_id, blocked_user_id, label) values ($1, $2, $3), ($2, $1, $4)',
+    [owner.id, buyer.id, 'Ravi', 'Someone'],
+  );
 
   await deletion.deleteAccount(buyer.token, { accessToken: BUYER });
 
@@ -200,15 +217,18 @@ test('old tokens stop working, and the number can sign up again as a new person'
   for (const token of [first.token, second.token]) {
     await assert.rejects(identity.requireUser(token), /expired|disabled/i);
   }
-  const { rows } = await pg.query<{ phone: string; full_name: string | null; disabled_at: Date | null }>(
-    'select phone, full_name, disabled_at from identity.users where id = $1',
-    [first.id],
-  );
+  const { rows } = await pg.query<{
+    phone: string;
+    full_name: string | null;
+    disabled_at: Date | null;
+  }>('select phone, full_name, disabled_at from identity.users where id = $1', [first.id]);
   assert.match(rows[0]!.phone, /^\+999\d{12}$/);
   assert.equal(rows[0]!.full_name, null);
   assert.ok(rows[0]!.disabled_at);
   // Not just revoked: the rows held the IP addresses they were used from.
-  const sessionRows = await pg.query('select 1 from identity.sessions where user_id = $1', [first.id]);
+  const sessionRows = await pg.query('select 1 from identity.sessions where user_id = $1', [
+    first.id,
+  ]);
   assert.equal(sessionRows.rows.length, 0);
 
   const again = await signIn(BUYER);
@@ -222,7 +242,10 @@ test('a second call is harmless', async () => {
   const before = await pg.query('select * from identity.users');
 
   // Retried with the same token: refused as signed out, nothing changed.
-  await assert.rejects(deletion.deleteAccount(buyer.token, { accessToken: BUYER }), /expired|sign in/i);
+  await assert.rejects(
+    deletion.deleteAccount(buyer.token, { accessToken: BUYER }),
+    /expired|sign in/i,
+  );
   // Run again underneath, as a racing request would: nothing left to erase.
   assert.equal(await identityRepository.eraseAccount(buyer.id, async () => []), null);
 
@@ -233,8 +256,14 @@ test('a code for another number deletes nothing', async () => {
   const { pg, signIn, deletion } = await setup();
   const buyer = await signIn(BUYER);
 
-  await assert.rejects(deletion.deleteAccount(buyer.token, { accessToken: OWNER }), /different number/);
-  const { rows } = await pg.query<{ phone: string }>('select phone from identity.users where id = $1', [buyer.id]);
+  await assert.rejects(
+    deletion.deleteAccount(buyer.token, { accessToken: OWNER }),
+    /different number/,
+  );
+  const { rows } = await pg.query<{ phone: string }>(
+    'select phone from identity.users where id = $1',
+    [buyer.id],
+  );
   assert.equal(rows[0]?.phone, BUYER);
 });
 
@@ -295,7 +324,9 @@ test('after a restore, re-erasing needs no code and erases the same things', asy
     [buyer.id],
   );
   assert.match(rows[0]!.phone, /^\+999\d{12}$/);
-  const sessionRows = await pg.query('select 1 from identity.sessions where user_id = $1', [buyer.id]);
+  const sessionRows = await pg.query('select 1 from identity.sessions where user_id = $1', [
+    buyer.id,
+  ]);
   assert.equal(sessionRows.rows.length, 0);
   assert.equal(await deletion.eraseRestored(buyer.id), false);
 });
@@ -456,4 +487,30 @@ test('re-erasing after a restore is never blocked by orders', async () => {
   await placeOrder(pg, buyer.id, 'placed', 'unpaid');
 
   assert.equal(await deletion.eraseRestored(buyer.id), true);
+});
+
+test('deleting an account erases a sealed PAN with the rest of the applications', async () => {
+  const { pg, signIn, deletion } = await setup();
+  const seller = await signIn(BUYER);
+  // As a submission writes them now: sealed, with only the last four in the clear.
+  await pg.query(
+    `insert into identity.seller_applications (user_id, reference_number, pan_enc, pan_last4)
+     values ($1, 'BNB-SELLER-9', 'v1:sealed', '234F')`,
+    [seller.id],
+  );
+  await pg.query(
+    `insert into identity.agent_applications (user_id, reference_number, agent_type, pan_enc, pan_last4)
+     values ($1, 'BNB-AGENT-2026-000009', 'independent_agent', 'v1:sealed', '234F')`,
+    [seller.id],
+  );
+
+  await deletion.deleteAccount(seller.token, { accessToken: BUYER });
+
+  for (const table of ['seller_applications', 'agent_applications']) {
+    const { rows } = await pg.query<{ pan_enc: string | null; pan_last4: string | null }>(
+      `select pan_enc, pan_last4 from identity.${table} where user_id = $1`,
+      [seller.id],
+    );
+    assert.deepEqual(rows[0], { pan_enc: null, pan_last4: null }, table);
+  }
 });
