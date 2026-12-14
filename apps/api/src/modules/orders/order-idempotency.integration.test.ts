@@ -66,6 +66,21 @@ test('the same key twice gets the first order back, not a second one', async () 
   assert.equal(await count(), 1);
 });
 
+test('two requests with the same key at the same moment both get the one order, not an error', async () => {
+  // A retry fired while the first request is still in flight: both miss the
+  // lookup, and the second insert meets the unique index.
+  const { service, count, request, user } = await setup();
+  const buyer = await user('+919800000001');
+
+  const [first, second] = await Promise.all([
+    service.place(request, buyer, 'race-key-0001'),
+    service.place(request, buyer, 'race-key-0001'),
+  ]);
+
+  assert.equal(second.orderCode, first.orderCode);
+  assert.equal(await count(), 1);
+});
+
 test('a key is scoped to the buyer who sent it', async () => {
   // Otherwise one account could read another's order by guessing its key.
   const { service, count, request, user } = await setup();

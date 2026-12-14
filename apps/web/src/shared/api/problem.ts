@@ -73,3 +73,15 @@ export async function loaded<T>(pending: Promise<T>): Promise<T> {
     throw error;
   }
 }
+
+/**
+ * A success the browser could not read. The server may well have done what
+ * was asked (placed an order, say), so a caller must treat this as "we don't
+ * know", not as a refusal.
+ */
+export class UnreadableResponseError extends Error {
+  constructor() {
+    super('The server returned an unexpected response.');
+    this.name = 'UnreadableResponseError';
+  }
+}

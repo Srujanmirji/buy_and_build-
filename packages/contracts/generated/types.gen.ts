@@ -10495,7 +10495,7 @@ export type PlaceOrderData = {
     body: PlaceOrderRequest;
     headers?: {
         /**
-         * Names this checkout attempt. Sent again (after a dropped connection, say), it returns the order already placed under that key instead of placing a second one, whatever the body says, so a client must make a new key whenever the request changes. Scoped to the signed-in customer. Refused with 400 INVALID_IDEMPOTENCY_KEY unless it is 8–64 letters, digits, - or _.
+         * Names this checkout attempt. Sent again (after a dropped connection, say), it returns the order already placed under that key instead of placing a second one, whatever the body says. So a client makes a new key for a changed request, except while an earlier request under the key went unanswered: then it must send the same key, since that order may exist, and show the order this returns. Two requests with the same key at once both get the one order. Scoped to the signed-in customer. Refused with 400 INVALID_IDEMPOTENCY_KEY unless it is 8–64 letters, digits, - or _.
          */
         'Idempotency-Key'?: string;
     };

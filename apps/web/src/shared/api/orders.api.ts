@@ -1,5 +1,5 @@
 import { apiUrl } from './api-origin';
-import { problemError } from './problem';
+import { problemError, UnreadableResponseError } from './problem';
 import { zOrder, zOrderQuote, zPaymentIntent, zSku } from '@buybuild/contracts/schemas';
 import type {
   ConfirmPaymentRequest,
@@ -33,7 +33,7 @@ async function request<T>(
 
   const parsed = schema.safeParse(json);
   if (!parsed.success || parsed.data === undefined) {
-    throw new Error('The server returned an unexpected response.');
+    throw new UnreadableResponseError();
   }
   return parsed.data;
 }
