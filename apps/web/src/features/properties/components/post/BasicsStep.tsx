@@ -43,18 +43,52 @@ export interface StepProps {
   update: (patch: Partial<OwnerListingDraft>) => void;
 }
 
+interface BasicsStepProps extends StepProps {
+  /** A posted listing: who posted it and rent or sale are fixed, so they are shown, not asked. */
+  isLocked?: boolean;
+}
+
+/** What a posted listing keeps for life, with the reason, in place of the questions. */
+function LockedBasics({ draft }: { draft: OwnerListingDraft }) {
+  const role = ROLE_OPTIONS.find((option) => option.value === draft.role)?.label ?? draft.role;
+  const mandate = MANDATE_OPTIONS.find((option) => option.value === draft.agentMandate)?.label;
+  return (
+    <div className="property-post-locked" role="group" aria-labelledby="post-locked-heading">
+      <h2 id="post-locked-heading">Fixed once posted</h2>
+      <dl>
+        <div>
+          <dt>I am</dt>
+          <dd>{mandate ? `${role}, ${mandate}` : role}</dd>
+        </div>
+        <div>
+          <dt>You want to</dt>
+          <dd>{draft.purpose === 'sale' ? 'Sell it' : 'Rent it out'}</dd>
+        </div>
+      </dl>
+      <p className="property-post-hint">
+        These stay as they were when you posted. To change them, post a new listing.
+      </p>
+    </div>
+  );
+}
+
 /**
  * Who is posting and what it is: the only questions asked before signing in,
  * and the ones that decide which details come next.
  */
-export function BasicsStep({ draft, errors, update }: StepProps) {
+export function BasicsStep({ draft, errors, update, isLocked = false }: BasicsStepProps) {
   const category = CATEGORIES.find((option) => option.id === draft.category) ?? CATEGORIES[0]!;
+  // A sale cannot become a PG: picking one would turn it into a rental.
+  const categories = CATEGORIES.filter((option) => !(isLocked && draft.purpose === 'sale' && option.id === 'pg'));
   // A change that reshapes the later steps waits here until the poster confirms it.
   const [pending, setPending] = useState<Partial<OwnerListingDraft> | null>(null);
   const change = (patch: Partial<OwnerListingDraft>) => (hasLaterAnswers(draft) ? setPending(patch) : update(patch));
 
   return (
     <>
+      {isLocked ? <LockedBasics draft={draft} /> : null}
+
+      {isLocked ? null : (
       <ChoiceGroup
         name="role"
         legend="I am"
@@ -65,7 +99,9 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
         error={errors.role}
       />
 
-      {draft.role === 'agent' ? (
+      )}
+
+      {!isLocked && draft.role === 'agent' ? (
         <ChoiceGroup
           name="agentMandate"
           legend="How you are listing it"
@@ -76,12 +112,13 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
         />
       ) : null}
 
-      {draft.role === 'agent' || draft.role === 'builder' ? (
+      {!isLocked && (draft.role === 'agent' || draft.role === 'builder') ? (
         <p className="property-post-note" role="note">
           Listings from agents and builders go live once our team approves them, usually within a working day.
         </p>
       ) : null}
 
+      {isLocked ? null : (
       <ChoiceGroup
         name="purpose"
         legend="You want to"
@@ -94,11 +131,12 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
         // A PG is only ever rented, so selling one starts the type again.
         onChange={(purpose) => change(purposePatch(draft, purpose))}
       />
+      )}
 
       <ChoiceGroup<Category>
         name="category"
         legend="Property type"
-        options={CATEGORIES.map((option) => ({ value: option.id, label: option.label }))}
+        options={categories.map((option) => ({ value: option.id, label: option.label }))}
         icons={{ residential: 'home', commercial: 'briefcase', plot: 'ruler', pg: 'users' }}
         value={draft.category}
         // A shop is not a kind of flat: changing the group clears the kind.

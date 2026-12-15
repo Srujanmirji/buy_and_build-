@@ -31,6 +31,8 @@ interface PhotosStepProps {
   onVideo: (file: File | null) => void;
   voiceOver: File | null;
   onVoiceOver: (file: File | null) => void;
+  /** Editing a posted listing: its video and voice-over are managed on it directly. */
+  postedListingId?: string;
 }
 
 /** The picked files that may be sent (the shared rule), up to the room left, and why any were not kept. */
@@ -51,6 +53,7 @@ export function PhotosStep({
   onVideo,
   voiceOver,
   onVoiceOver,
+  postedListingId,
 }: PhotosStepProps) {
   const inputId = useId();
   const planInputId = useId();
@@ -279,6 +282,7 @@ export function PhotosStep({
           videoUrl={draft.videoUrl}
           onVideoUrl={(videoUrl) => update({ videoUrl })}
           videoUrlError={errors.videoUrl}
+          listingId={postedListingId}
         />
 
         <TextField

@@ -26,9 +26,13 @@ export interface StrengthFacts {
 /** Where an owner fixes it: the photos, or the details they can edit. */
 export type StrengthFix = 'photos' | 'details';
 
+/** The post form's step that asks for it; the owner's edit form opens there. */
+export type StrengthStep = 'basics' | 'location' | 'details' | 'pricing' | 'photos' | 'amenities' | 'review';
+
 export interface StrengthTip {
   text: string;
   fix: StrengthFix;
+  step: StrengthStep;
 }
 
 interface Check {
@@ -36,6 +40,7 @@ interface Check {
   weight: number;
   tip: string;
   fix: StrengthFix;
+  step: StrengthStep;
 }
 
 /**
@@ -48,28 +53,29 @@ interface Check {
  */
 export function strengthOf(facts: StrengthFacts): { percent: number; tips: StrengthTip[] } {
   const checks: Check[] = [
-    { isDone: facts.photoCount >= 1, weight: 20, fix: 'photos', tip: 'Add a photo — buyers scroll past listings without one.' },
-    { isDone: facts.photoCount >= 3, weight: 10, fix: 'photos', tip: 'Add at least 3 photos so buyers can see each room.' },
-    { isDone: facts.hasType, weight: 5, fix: 'details', tip: 'Choose what kind of property it is.' },
-    { isDone: facts.hasLocation, weight: 10, fix: 'details', tip: 'Add the pincode and locality.' },
-    { isDone: facts.hasPrice, weight: 10, fix: 'details', tip: `Add the ${facts.isRent ? 'monthly rent' : 'asking price'}.` },
-    { isDone: facts.hasArea, weight: 10, fix: 'details', tip: `Add the ${facts.isPlot ? 'plot' : 'built-up'} area.` },
+    { isDone: facts.photoCount >= 1, weight: 20, fix: 'photos', step: 'photos', tip: 'Add a photo — buyers scroll past listings without one.' },
+    { isDone: facts.photoCount >= 3, weight: 10, fix: 'photos', step: 'photos', tip: 'Add at least 3 photos so buyers can see each room.' },
+    { isDone: facts.hasType, weight: 5, fix: 'details', step: 'basics', tip: 'Choose what kind of property it is.' },
+    { isDone: facts.hasLocation, weight: 10, fix: 'details', step: 'location', tip: 'Add the pincode and locality.' },
+    { isDone: facts.hasPrice, weight: 10, fix: 'details', step: 'pricing', tip: `Add the ${facts.isRent ? 'monthly rent' : 'asking price'}.` },
+    { isDone: facts.hasArea, weight: 10, fix: 'details', step: 'details', tip: `Add the ${facts.isPlot ? 'plot' : 'built-up'} area.` },
     ...(facts.asksBedrooms
-      ? [{ isDone: facts.hasBedrooms, weight: 5, fix: 'details' as const, tip: 'Say how many bedrooms it has.' }]
+      ? [{ isDone: facts.hasBedrooms, weight: 5, fix: 'details' as const, step: 'details' as const, tip: 'Say how many bedrooms it has.' }]
       : []),
     ...(facts.isPlot
       ? []
-      : [{ isDone: facts.hasFurnishing, weight: 5, fix: 'details' as const, tip: 'Say whether it is furnished.' }]),
+      : [{ isDone: facts.hasFurnishing, weight: 5, fix: 'details' as const, step: 'details' as const, tip: 'Say whether it is furnished.' }]),
     ...(facts.isRent
       ? [
-          { isDone: facts.hasDeposit, weight: 5, fix: 'details' as const, tip: 'Add the security deposit.' },
-          { isDone: facts.hasAvailableFrom, weight: 5, fix: 'details' as const, tip: 'Say when it is free to move in.' },
+          { isDone: facts.hasDeposit, weight: 5, fix: 'details' as const, step: 'pricing' as const, tip: 'Add the security deposit.' },
+          { isDone: facts.hasAvailableFrom, weight: 5, fix: 'details' as const, step: 'details' as const, tip: 'Say when it is free to move in.' },
         ]
-      : [{ isDone: facts.hasPossession, weight: 5, fix: 'details' as const, tip: 'Say whether it is ready to move in.' }]),
+      : [{ isDone: facts.hasPossession, weight: 5, fix: 'details' as const, step: 'details' as const, tip: 'Say whether it is ready to move in.' }]),
     {
       isDone: facts.descriptionLength >= MIN_DESCRIPTION,
       weight: 15,
       fix: 'details',
+      step: 'photos',
       tip: 'Describe it in a few lines: light, neighbours, what is nearby.',
     },
   ];
@@ -78,6 +84,6 @@ export function strengthOf(facts: StrengthFacts): { percent: number; tips: Stren
   const done = checks.filter((check) => check.isDone).reduce((sum, check) => sum + check.weight, 0);
   return {
     percent: Math.round((done / total) * 100),
-    tips: checks.filter((check) => !check.isDone).map(({ tip, fix }) => ({ text: tip, fix })),
+    tips: checks.filter((check) => !check.isDone).map(({ tip, fix, step }) => ({ text: tip, fix, step })),
   };
 }

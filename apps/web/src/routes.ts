@@ -28,6 +28,7 @@ export default [
     }),
     // Static, so each outranks `:propertySlug` the same way `in` does.
     route('properties/post', 'features/properties/routes/PostPropertyPage.tsx'),
+    route('properties/edit/:listingId', 'features/properties/routes/EditPropertyPage.tsx'),
     route('properties/search', 'features/properties/routes/PropertySearchPage.tsx'),
     route('properties/compare', 'features/properties/routes/ComparePage.tsx'),
     route('properties/tools', 'features/properties/routes/PropertyToolsPage.tsx'),
