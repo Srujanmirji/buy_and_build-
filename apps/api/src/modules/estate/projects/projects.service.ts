@@ -509,10 +509,9 @@ export class ProjectsService {
   }
 
   async setReraVerified(projectId: string, isVerified: boolean, adminUserId: string): Promise<OwnProject> {
-    const summary = await this.repository.findSummaryById(projectId);
-    if (!summary) throw new NotFoundError('PROJECT_NOT_FOUND', 'No such project.');
-    const { project } = summary;
-    if (isVerified && !project.reraNumber) {
+    const project = await this.repository.findSummaryById(projectId);
+    if (!project) throw new NotFoundError('PROJECT_NOT_FOUND', 'No such project.');
+    if (isVerified && !project.project.reraNumber) {
       throw new BadRequestError('NO_RERA_NUMBER', 'This project has no RERA number to verify.');
     }
     const row = await this.repository.setReraVerified(projectId, isVerified ? new Date() : null);
@@ -521,7 +520,7 @@ export class ProjectsService {
     await this.audit.record({
       action: isVerified ? 'project.rera_verified' : 'project.rera_unverified',
       actorUserId: adminUserId,
-      detail: { reraNumber: row.reraNumber, reraState: row.reraState, wasVerified: project.reraVerifiedAt !== null },
+      detail: { reraNumber: row.reraNumber, reraState: row.reraState, wasVerified: project.project.reraVerifiedAt !== null },
       subjectType: 'project',
       subjectId: row.projectCode,
     });

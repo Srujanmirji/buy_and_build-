@@ -183,9 +183,8 @@ export class ProjectsRepository {
         .set({ ...extra, status: to, updatedAt: new Date() })
         .where(eq(projects.id, projectId))
         .returning();
-      if (!row) return null;
-      if (send) await send(tx, row);
-      return { row, previousStatus: before.status };
+      if (send) await send(tx, row!);
+      return { row: row!, previousStatus: before.status };
     });
   }
 
