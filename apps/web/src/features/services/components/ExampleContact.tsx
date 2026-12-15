@@ -26,7 +26,7 @@ export function ExampleRevealCard({
         <>
           <p className="mt-2 text-sm text-on-surface-variant">
             {businessName} has not subscribed, so their number is shown only when you ask for it. In
-            the live app each reveal uses one of your 5 free reveals a month.
+            the live app each reveal uses one of your free reveals for the month.
           </p>
           <button
             type="button"

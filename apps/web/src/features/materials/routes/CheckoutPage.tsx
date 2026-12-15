@@ -2,7 +2,7 @@ import type { MetaFunction } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { Link, Navigate } from 'react-router';
-import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { EmptyState } from '@buybuild/ui/EmptyState';
@@ -1105,7 +1105,7 @@ export function CheckoutPage() {
                     className="text-xs text-on-surface-variant leading-relaxed bg-surface-container-low rounded-xl p-3"
                   >
                     These items come from {totals.groups.length} sellers. You check out once;
-                    each seller delivers their own items, so they can arrive on different days.
+                    items from each seller are sent separately, so they can arrive on different days.
                   </p>
                 )}
 
@@ -1471,9 +1471,10 @@ function GroupDelivery({ quote }: { quote: DeliveryQuote | undefined }) {
 /**
  * While ordering is off, /checkout goes back to the materials: a basket saved
  * before the switch must not be able to place an order nobody will deliver.
+ * Admins get through, to make the first real payment before launch.
  */
 function CheckoutRoute() {
-  return MATERIALS_ORDERING ? <CheckoutPage /> : <Navigate to="/materials" replace />;
+  return useMaterialsOrdering() ? <CheckoutPage /> : <Navigate to="/materials" replace />;
 }
 
 // Route module: the framework renders the default export for this path.

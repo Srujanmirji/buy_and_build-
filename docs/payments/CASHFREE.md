@@ -219,11 +219,43 @@ payment: the page then asks our API, and the API asks Cashfree.
 
 ## Going live
 
-Our own checklist, not copied from a Cashfree page:
+Our own checklist, not copied from a Cashfree page. Steps 1–5 can all happen
+before launch: until `MATERIALS_ORDERING=true`, the server lets only admins
+place or pay for orders.
 
-1. Finish merchant KYC; Cashfree then issues production keys.
-2. Set the production App ID and Secret Key on the API, and set the mode to
-   production.
-3. Register the production webhook URL in the dashboard and send its test
-   event.
-4. Make one small real payment and refund it.
+1. **The client finishes merchant KYC.** Cashfree's reviewers read the live
+   site, so it needs first: the real domain, the legal entity's name, the
+   registered address, the grievance officer, a support phone someone answers,
+   and refund/cancellation and shipping/delivery policy pages. Cashfree then
+   issues production keys.
+2. **Set on the API service (Railway):**
+   - `CASHFREE_CLIENT_ID` and `CASHFREE_CLIENT_SECRET`, the production App ID
+     and Secret Key. Keep a copy of the secret in the team password manager:
+     it also signs the webhooks.
+   - `CASHFREE_ENV=production`, spelt exactly. Anything else switches Cashfree
+     off, and sandbox keys are refused on the live server.
+   - `WEB_ORIGIN`, the website's https address, so a buyer sent to Cashfree's
+     page comes back to their orders (`/account/orders`).
+   - After the deploy, the API log says `Cashfree payments are on` with
+     `mode: production`. `Cashfree is switched OFF` names what is wrong.
+3. **In the Cashfree dashboard (production):**
+   - Payment Gateway → Developers → Webhooks: add
+     `https://<api domain>/v1/payments/cashfree/webhook` with **payment and
+     refund events** switched on, and send the test event. Without refund
+     events, refunds settle only through the 10-minute reconciler.
+   - Whitelist the website's domain for checkout. Confirm the menu on
+     Cashfree's current docs; a domain that is not whitelisted fails only in
+     production.
+4. **Alerts.** Set up the Railway log drain and an alert on error lines
+   ([logs.md](../engineering/runbooks/logs.md)), so a payment held for refund
+   or a failing reconciler reaches someone.
+5. **One real payment, by an admin.** Signed in as an admin, the live site
+   shows the cart and checkout even while ordering is off (buyers still see
+   enquiries only). Place a small order, pay it, and watch the browser console for anything Cashfree's
+   checkout loads that the CSP blocks. Check it shows as paid, then refund it
+   from the ledger and check the refund settles. While you are there, run the
+   two checks still open from sandbox: a payment on an order after it was
+   cancelled, and two successful payments on one order.
+6. **Launch.** `MATERIALS_ORDERING=true` on the API; `VITE_MATERIALS_ORDERING=true`
+   on the website and rebuild it (a `VITE_` value is compiled in);
+   `EXPO_PUBLIC_MATERIALS_ORDERING=true` in the next app build.

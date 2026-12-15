@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import type { ContactRevealSummary } from '@buybuild/contracts/types';
 import { Badge } from '@buybuild/ui/Badge';
-import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { usePremium } from '../../../shared/api/premium.api';
 import { fetchContactReveals } from '../../../shared/api/reveals.api';
@@ -43,7 +43,11 @@ export function RevealedContacts() {
                 : `${reveals.revealsRemaining} of ${reveals.monthlyQuota} reveals left this month`}
             </p>
           </div>
-          {premium?.isEnabled && <Button variant="secondary">Upgrade to Premium</Button>}
+          {premium?.isEnabled && (
+            <Link to="/premium" className="text-primary font-bold text-sm hover:underline">
+              About Premium →
+            </Link>
+          )}
         </div>
       </Card>
 

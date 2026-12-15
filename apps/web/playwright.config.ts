@@ -44,6 +44,8 @@ export default defineConfig({
         PORT: String(API_PORT),
         STORAGE_ROOT: 'e2e-storage',
         LOG_LEVEL: 'warn',
+        // The server's own ordering switch, matching the website's below.
+        MATERIALS_ORDERING: 'true',
       },
     },
     {

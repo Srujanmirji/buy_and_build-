@@ -637,7 +637,9 @@ export class OrdersRepository {
 
   /**
    * Gateway orders opened between `newerThan` and `olderThan` and still unpaid:
-   * the ones to ask the gateway about. Oldest first, so a backlog drains in order.
+   * the ones to ask the gateway about. A random handful, not the oldest: an
+   * abandoned checkout stays pending for days, and oldest-first would ask about
+   * the same abandoned ones every run while a paid one behind them waited.
    */
   async listAwaitingPayment(olderThan: Date, newerThan: Date, limit: number): Promise<string[]> {
     const rows = await this.database
@@ -651,7 +653,7 @@ export class OrdersRepository {
           gt(orders.updatedAt, newerThan),
         ),
       )
-      .orderBy(asc(orders.updatedAt))
+      .orderBy(sql`random()`)
       .limit(limit);
 
     return rows.flatMap((row) => (row.gatewayOrderId ? [row.gatewayOrderId] : []));

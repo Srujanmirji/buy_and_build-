@@ -1,0 +1,2 @@
+ALTER TABLE "premium"."settings" ADD COLUMN "free_monthly_reveals" smallint DEFAULT 5 NOT NULL;--> statement-breakpoint
+ALTER TABLE "premium"."settings" ADD CONSTRAINT "premium_settings_free_monthly_reveals_check" CHECK ("premium"."settings"."free_monthly_reveals" BETWEEN 1 AND 1000);

@@ -8,6 +8,7 @@ const BASE: PremiumSettingsRow = {
   isEnabled: true,
   pricePaise: 49_900n,
   freeTrialMonths: 3,
+  freeMonthlyReveals: 5,
   previousPricePaise: null,
   priceChangedAt: null,
   updatedAt: new Date('2026-08-01T00:00:00Z'),
@@ -167,4 +168,45 @@ test('acknowledging a notice records it against the account', async () => {
   await service.acknowledgeNotice('user-1');
 
   assert.equal(markedSeen(), true);
+});
+
+test('the contact-reveal allowance is the admin setting, and every visitor is told it', async () => {
+  // Not a price: it is what everyone gets free, so it is shown even when
+  // membership is switched off.
+  const { service } = buildService({ freeMonthlyReveals: 7, isEnabled: false });
+
+  assert.equal(await service.monthlyRevealAllowance(), 7);
+  assert.equal((await service.getPublic()).freeMonthlyReveals, 7);
+  assert.equal((await service.getForAdmin()).freeMonthlyReveals, 7);
+});
+
+test('an admin can change the reveal allowance, and leaving it out keeps it', async () => {
+  const { service, stored } = buildService();
+
+  await service.save({ isEnabled: true, pricePaise: 49_900, freeMonthlyReveals: 12 }, 'admin-1');
+  assert.equal(stored().freeMonthlyReveals, 12);
+
+  await service.save({ isEnabled: true, pricePaise: 49_900 }, 'admin-1');
+  assert.equal(stored().freeMonthlyReveals, 12, 'an older form must not reset it');
+});
+
+test('refuses a reveal allowance below 1, above 1000, or not a whole number', async () => {
+  for (const freeMonthlyReveals of [0, 1001, 2.5, '7', -1]) {
+    const { service, stored } = buildService();
+
+    await assert.rejects(
+      service.save({ isEnabled: true, pricePaise: 49_900, freeMonthlyReveals }, 'admin-1'),
+      { code: 'INVALID_REVEAL_ALLOWANCE' },
+      `must refuse ${String(freeMonthlyReveals)}`,
+    );
+    assert.equal(stored().freeMonthlyReveals, 5);
+  }
+});
+
+test('accepts the allowance at both ends of its range', async () => {
+  for (const freeMonthlyReveals of [1, 1000]) {
+    const { service, stored } = buildService();
+    await service.save({ isEnabled: true, pricePaise: 49_900, freeMonthlyReveals }, 'admin-1');
+    assert.equal(stored().freeMonthlyReveals, freeMonthlyReveals);
+  }
 });

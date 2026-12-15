@@ -155,8 +155,12 @@ export function createApp(
   // Cashfree signs the exact bytes of its webhook, so that one route reads its
   // body raw (orders.routes.ts) and the JSON parser leaves it alone.
   const parseJson = express.json({ limit: '16kb' });
+  // With or without a trailing slash: Express routes both to the webhook, and a
+  // URL registered with one must not have its body parsed out from under it.
   app.use((request, response, next) =>
-    request.path === PAYMENT_WEBHOOK_PATH ? next() : parseJson(request, response, next),
+    request.path.replace(/\/$/, '') === PAYMENT_WEBHOOK_PATH
+      ? next()
+      : parseJson(request, response, next),
   );
 
   // Reads and writes are counted apart. Indian mobile carriers put many

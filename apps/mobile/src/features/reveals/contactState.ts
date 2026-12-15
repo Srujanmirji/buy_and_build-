@@ -81,3 +81,24 @@ export function leadSubjectLine(lead: Pick<ReceivedContactReveal, 'kind' | 'subj
   const subject = lead.subjectName || lead.subjectCode;
   return lead.kind === 'enquiry' ? `Sent an enquiry about ${subject}` : `Asked about ${subject}`;
 }
+
+/** The line under the button: what tapping costs, before it is tapped. */
+export function inlineNote(state: ContactState, who: string, isRevealed: boolean): string {
+  if (isRevealed) return 'You have this number. Tap to see it again.';
+  switch (state.kind) {
+    case 'signed_out':
+      // The allowance is an admin setting only the server knows, and it says
+      // nothing to someone signed out, so this names no number.
+      return `Sign in to see ${who}'s number. It's free.`;
+    case 'can_reveal':
+      return state.isFree
+        ? 'You revealed this before, so it is free.'
+        : `Shows ${who}'s number. ${state.remaining} of your ${state.quota} free reveals left this month.`;
+    case 'quota_reached':
+      return `No free reveals left this month. They come back on ${allowanceResetsOn(new Date())}.`;
+    case 'unavailable':
+      return 'Couldn’t check your free reveals.';
+    case 'loading':
+      return '';
+  }
+}

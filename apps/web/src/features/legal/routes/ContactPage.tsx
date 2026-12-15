@@ -3,7 +3,13 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
-import { SUPPORT_EMAIL, GRIEVANCE_EMAIL, SUPPORT_PHONE } from '../legal-content';
+import {
+  SUPPORT_EMAIL,
+  GRIEVANCE_EMAIL,
+  SUPPORT_PHONE,
+  REGISTERED_ADDRESS,
+  isPlaceholder,
+} from '../legal-content';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { openSupportTicket } from '../../../shared/api/support.api';
 import { type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
@@ -84,6 +90,18 @@ const CHANNELS: ContactChannel[] = [
     detail: 'Acknowledged in 24 hours, resolved within 15 days',
     href: `mailto:${GRIEVANCE_EMAIL}`,
   },
+  // Only once the client gives the real one, as with the phone.
+  ...(isPlaceholder(REGISTERED_ADDRESS)
+    ? []
+    : [
+        {
+          id: 'address',
+          icon: 'pin' as const,
+          label: 'Registered address',
+          value: REGISTERED_ADDRESS,
+          detail: 'Where notices reach us',
+        },
+      ]),
 ];
 
 interface FormErrors {

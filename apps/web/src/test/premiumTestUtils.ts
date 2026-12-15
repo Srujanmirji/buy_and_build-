@@ -13,6 +13,7 @@ export function stubPremium(premium: Partial<Premium> = {}, routes: Record<strin
     isEnabled: true,
     pricePaise: 49_900,
     freeTrialMonths: 0,
+    freeMonthlyReveals: 5,
     priceNotice: null,
     ...premium,
   };

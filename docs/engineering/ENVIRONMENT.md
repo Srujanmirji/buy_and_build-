@@ -42,7 +42,9 @@ No custom domain is attached to any service in the pull: only Railway's generate
 | `MSG91_OTP_TEMPLATE_ID`                                             | **no**         | for app sign-in     | no     | DLT-approved OTP template. Until it is set, the mobile app cannot sign in. The website's widget does not need it.                            |
 | `CASHFREE_CLIENT_ID`                                                | **no**         | for online payment  | no     | Cashfree App ID. Without both Cashfree keys, checkout falls back to cash on delivery.                                                        |
 | `CASHFREE_CLIENT_SECRET`                                            | **no**         | for online payment  | yes    | Cashfree Secret Key. Authenticates the API and checks webhook signatures.                                                                    |
-| `CASHFREE_ENV`                                                      | **no**         | no                  | no     | `production` for live money. Anything else, or unset, is sandbox.                                                                            |
+| `CASHFREE_ENV`                                                      | **no**         | for online payment  | no     | `production` for live money; unset or `sandbox` for testing. Anything else switches Cashfree off, and sandbox is refused on the live server. |
+| `WEB_ORIGIN`                                                        | **no**         | no                  | no     | The website's https address. Cashfree sends a buyer back to their orders there if the payment leaves our page.                               |
+| `MATERIALS_ORDERING`                                                | **no**         | to sell materials   | no     | `true` lets everyone place and pay for orders. Otherwise only admins can, for testing before launch.                                         |
 | `WEB_CONCURRENCY`                                                   | yes            | no                  | no     | API processes per replica. The database pool is shared out between them.                                                                     |
 | `DB_POOL_MAX`                                                       | no             | no                  | no     | Overrides the pool size per process. Default: 20, shared across `WEB_CONCURRENCY`.                                                           |
 | `LOG_LEVEL`                                                         | no             | no                  | no     | pino level. Default `info`.                                                                                                                  |
@@ -62,6 +64,7 @@ No custom domain is attached to any service in the pull: only Railway's generate
 | `VITE_APP_TITLE`                                | yes        | no          | The site title.                                                                             |
 | `VITE_MSG91_WIDGET_ID`, `VITE_MSG91_TOKEN_AUTH` | yes        | for sign-in | MSG91 OTP widget, client side. Restrict its domains in MSG91.                               |
 | `VITE_GOOGLE_MAPS_API_KEY`                      | yes        | no          | Map picker and nearby places. Restrict it in Google Cloud to our domains and the APIs used. |
+| `VITE_MATERIALS_ORDERING`                       | **no**     | no          | `true` shows the cart and checkout. Set it with the API's `MATERIALS_ORDERING`.             |
 
 ## GitHub Actions
 

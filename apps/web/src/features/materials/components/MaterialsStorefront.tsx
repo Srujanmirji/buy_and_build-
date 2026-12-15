@@ -419,7 +419,7 @@ const ORDER_STEPS: { icon: MarketplaceIconName; title: string; body: string }[] 
   {
     icon: 'truck',
     title: 'Sent to your site',
-    body: 'Each seller prepares their own items and sends them out for delivery.',
+    body: 'Each seller prepares their own items for delivery.',
   },
   {
     icon: 'lock',

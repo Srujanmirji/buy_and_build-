@@ -48,7 +48,7 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
     expect(screen.getAllByText('Dharwad').length).toBeGreaterThanOrEqual(1);
     expect(await screen.findByRole('link', { name: 'Go Premium' })).toHaveAttribute(
       'href',
-      '/account',
+      '/premium',
     );
   });
 

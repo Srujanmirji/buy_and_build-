@@ -11,6 +11,9 @@ import { formatINR } from '@buybuild/utils/formatters';
  * and switching it off was not possible at all.
  */
 const RUPEES_PER_PAISA = 100;
+/** The range the server and the database hold the allowance to. */
+const MIN_MONTHLY_REVEALS = 1;
+const MAX_MONTHLY_REVEALS = 1000;
 
 export function PremiumSettingsView() {
   const [saved, setSaved] = useState<AdminPremium | null>(null);
@@ -21,12 +24,14 @@ export function PremiumSettingsView() {
   const [isEnabled, setIsEnabled] = useState(true);
   const [priceRupees, setPriceRupees] = useState('');
   const [freeTrialMonths, setFreeTrialMonths] = useState('');
+  const [monthlyReveals, setMonthlyReveals] = useState('');
 
   const adopt = (settings: AdminPremium) => {
     setSaved(settings);
     setIsEnabled(settings.isEnabled);
     setPriceRupees(String(settings.pricePaise / RUPEES_PER_PAISA));
     setFreeTrialMonths(String(settings.freeTrialMonths));
+    setMonthlyReveals(String(settings.freeMonthlyReveals));
   };
 
   useEffect(() => {
@@ -59,12 +64,28 @@ export function PremiumSettingsView() {
       return;
     }
 
+    const reveals = Number(monthlyReveals.trim());
+    if (
+      monthlyReveals.trim() === '' ||
+      !Number.isInteger(reveals) ||
+      reveals < MIN_MONTHLY_REVEALS ||
+      reveals > MAX_MONTHLY_REVEALS
+    ) {
+      setError('Contact reveals a month must be a whole number between 1 and 1,000.');
+      return;
+    }
+
     const pricePaise = Math.round(rupees * RUPEES_PER_PAISA);
     const willNotify = saved !== null && pricePaise !== saved.pricePaise;
 
     setIsSaving(true);
     try {
-      const next = await saveAdminPremium({ isEnabled, pricePaise, freeTrialMonths: months });
+      const next = await saveAdminPremium({
+        isEnabled,
+        pricePaise,
+        freeTrialMonths: months,
+        freeMonthlyReveals: reveals,
+      });
       adopt(next);
       setError('');
       setMessage(
@@ -86,8 +107,8 @@ export function PremiumSettingsView() {
           Premium membership
         </h2>
         <p className="text-xs text-slate-500 font-medium mt-1">
-          Switching membership off removes every mention of it from the site — the home banner,
-          the header button, the account upgrade and the footer link.
+          Switching membership off hides the home banner, the header button, the account link and
+          the footer link. The /premium page stays up and says Premium isn’t on offer.
         </p>
       </div>
 
@@ -169,6 +190,28 @@ export function PremiumSettingsView() {
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
               />
             </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="premium-monthly-reveals"
+              className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1"
+            >
+              Contact reveals per account per month
+            </label>
+            <input
+              id="premium-monthly-reveals"
+              value={monthlyReveals}
+              onChange={(event) => setMonthlyReveals(event.target.value)}
+              inputMode="numeric"
+              placeholder="5"
+              aria-describedby="premium-monthly-reveals-help"
+              className="w-full sm:w-1/2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
+            />
+            <p id="premium-monthly-reveals-help" className="text-xs text-slate-500 font-medium mt-1">
+              Owner phone numbers every account can see a month, free. Applies at once, whether or
+              not membership is on sale. Lowering it takes back nothing already revealed.
+            </p>
           </div>
 
           <p className="text-xs text-slate-500 font-medium">

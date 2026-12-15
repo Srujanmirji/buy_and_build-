@@ -49,6 +49,7 @@ export default [
 
     route('services/list-your-business', 'features/services/routes/ListYourBusinessPage.tsx'),
     route('services/plans', 'features/services/routes/PlansPage.tsx'),
+    route('premium', 'features/premium/routes/PremiumPage.tsx'),
     route('services/experts', 'features/services/routes/ExpertsPage.tsx'),
     route('services/experts/:providerCode', 'features/services/routes/ExpertProfilePage.tsx'),
     route('services/become-a-provider', 'features/services/routes/ProviderEnquiryPage.tsx'),

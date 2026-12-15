@@ -56,6 +56,7 @@ import { ListingReportsService } from './modules/estate/reports/listing-reports.
 import { ListingPhotosService } from './modules/estate/photos/listing-photos.service.js';
 import { createGeoRouter } from './modules/geo/geo.routes.js';
 import { createAdminRouter } from './modules/admin/admin.routes.js';
+import { cashfreeSetupProblem, readCashfreeConfig } from './modules/payments/cashfree.js';
 import { RefundsRepository } from './modules/orders/refunds.repository.js';
 import { RefundsService } from './modules/orders/refunds.service.js';
 import { UnappliedPaymentsRepository } from './modules/orders/unapplied-payments.repository.js';
@@ -205,6 +206,23 @@ if (!msg91AuthKey && !useDevAuthBypass) {
 
 if (useDevAuthBypass) {
   logger.warn('AUTH_DEV_BYPASS=1 — OTP verification is DISABLED. Never run this in production.');
+}
+
+// Which money is live is the first thing to check after a deploy, so it is
+// said at startup rather than discovered at the first failed checkout.
+{
+  const problem = cashfreeSetupProblem();
+  const cashfree = readCashfreeConfig();
+  if (problem) logger.error(`Cashfree is switched OFF: ${problem}.`);
+  else if (cashfree) {
+    logger.info(
+      { mode: cashfree.mode, returnsTo: cashfree.siteOrigin ?? null },
+      'Cashfree payments are on',
+    );
+  } else logger.warn('Cashfree keys are not set — online payment is unavailable until they are.');
+  if (process.env.MATERIALS_ORDERING?.trim() !== 'true') {
+    logger.info('MATERIALS_ORDERING is not "true" — only admins can place or pay for orders.');
+  }
 }
 
 /**
@@ -431,6 +449,7 @@ const revealsService: RevealsService = new RevealsService(
   notificationsService,
   blocksService,
   builderApplications,
+  premiumService,
 );
 
 const projectsRouter = createProjectsRouter(projectsService, identityService, publicReadCache);

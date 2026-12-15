@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { FREE_MONTHLY_REVEALS, RevealsService } from './reveals.service.js';
+import { RevealsService } from './reveals.service.js';
+
+/** The allowance these tests run with, as if an admin had set it. */
+const FREE_MONTHLY_REVEALS = 5;
 import { startOfMonth } from '../../platform/time/month.js';
 
 const LISTING = { code: 'prp-900', name: '3 BHK near Gokul Road', ownerUserId: 'owner-1' };
@@ -67,7 +70,7 @@ function buildService(
   return {
     service: new RevealsService(repository as never, subjects, undefined, NO_BLOCKS, {
       isRegisteredProfessional: async () => options.professional ?? false,
-    }),
+    }, { monthlyRevealAllowance: async () => FREE_MONTHLY_REVEALS }),
     spent: () => spent,
     asked,
   };

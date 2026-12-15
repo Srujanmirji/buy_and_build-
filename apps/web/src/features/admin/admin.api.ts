@@ -157,6 +157,7 @@ export async function saveAdminPremium(input: {
   isEnabled: boolean;
   pricePaise: number;
   freeTrialMonths: number;
+  freeMonthlyReveals: number;
 }): Promise<AdminPremium> {
   const response = await fetch('/v1/admin/premium', {
     method: 'PUT',

@@ -16,6 +16,7 @@ const STATIC_PATHS = [
   '/materials',
   '/services',
   '/about',
+  '/premium',
   '/contact',
   '/support',
   '/privacy',

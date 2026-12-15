@@ -16,7 +16,7 @@ import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ProductPicture } from '../components/MaterialArt';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { ProductEnquiryPanel } from '../components/ProductEnquiryPanel';
-import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 
 interface IconProps {
   className?: string;
@@ -109,6 +109,7 @@ const RELATED_COUNT = 4;
 
 export function MaterialProductDetailPage() {
   const { productId } = useParams();
+  const MATERIALS_ORDERING = useMaterialsOrdering();
 
   /**
    * The catalogue, not the fixture list.
@@ -394,7 +395,7 @@ export function MaterialProductDetailPage() {
                 </div>
                 <div>
                   <dt className="font-medium text-on-surface-variant">Delivery</dt>
-                  <dd className="mt-1 font-extrabold text-primary">By the seller</dd>
+                  <dd className="mt-1 font-extrabold text-primary">To your site</dd>
                 </div>
               </dl>
 
@@ -605,10 +606,10 @@ export function MaterialProductDetailPage() {
                 ? [
                     [
                       'Delivery',
-                      "By the seller, to your site, at the seller's rate for your pincode. It is added when you place the order.",
+                      'To your site, at the delivery rate for your pincode. It is added when you place the order.',
                     ],
-                    ['Delivery area', `Sellers who deliver to ${place.pincode}`],
-                    ['Problems', 'Damaged or wrong items: contact support from your order.'],
+                    ['Delivery area', `Sellers who serve ${place.pincode}`],
+                    ['Problems', 'Damaged or wrong items: contact support with your order number.'],
                   ]
                 : [
                     ['Price', 'The range is an estimate. The seller tells you the exact price when they call.'],

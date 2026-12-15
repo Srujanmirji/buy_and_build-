@@ -30,12 +30,14 @@ export interface LegalDocument {
 // customer; re-exported here so the legal pages' imports still work.
 import {
   GRIEVANCE_EMAIL,
+  GRIEVANCE_OFFICER,
   REGISTERED_ADDRESS,
   SUPPORT_EMAIL,
   SUPPORT_PHONE,
+  isPlaceholder,
 } from '../../shared/lib/contact-details';
 
-export { GRIEVANCE_EMAIL, REGISTERED_ADDRESS, SUPPORT_EMAIL, SUPPORT_PHONE };
+export { GRIEVANCE_EMAIL, REGISTERED_ADDRESS, SUPPORT_EMAIL, SUPPORT_PHONE, isPlaceholder };
 
 export const PRIVACY_POLICY: LegalDocument = {
   title: 'Privacy Policy',
@@ -148,7 +150,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         'In accordance with the Information Technology Act, 2000 and the rules made under it, the contact details of our Grievance Officer are:',
       ],
       bullets: [
-        'Name: [GRIEVANCE OFFICER NAME]',
+        `Name: ${GRIEVANCE_OFFICER}`,
         `Email: ${GRIEVANCE_EMAIL}`,
         ...(SUPPORT_PHONE ? [`Phone: ${SUPPORT_PHONE}`] : []),
         `Address: ${REGISTERED_ADDRESS}`,
@@ -224,10 +226,11 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     },
     {
       id: 'pricing',
-      heading: '6. Pricing, Payments, and Subscriptions',
+      heading: '6. Pricing and Payments',
       paragraphs: [
         'Prices displayed are in Indian Rupees and include applicable taxes unless stated otherwise. Delivery charges for construction materials depend on distance, quantity, and site access, and are shown before you confirm an order.',
-        'Payments are handled by our payment processor. Premium memberships and seller subscriptions renew for the stated period until cancelled; you can cancel at any time from your account and retain access until the end of the paid period. Contact-reveal credits already consumed are not refundable.',
+        'Using Buy N Build is free while we launch: browsing, comparing, contacting sellers and listing cost nothing. Where a plan shows a price, that price is not charged during the launch. If we start charging for a feature, we will show you the price and ask for your agreement before we charge you.',
+        'Payments for material orders are handled by our payment processor.',
       ],
     },
     {

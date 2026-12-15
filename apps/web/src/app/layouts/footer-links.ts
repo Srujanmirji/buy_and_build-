@@ -52,7 +52,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
       { label: 'About', to: '/about' },
       { label: 'Contact', to: '/contact' },
       { label: 'Help and support', to: '/support' },
-      { label: 'Premium', to: '/account', isPremium: true },
+      { label: 'Premium', to: '/premium', isPremium: true },
     ],
   },
 ];

@@ -34,10 +34,13 @@ part — a list without one just becomes a pile.
 
 4. **[ ] Premium actually being sold.** The price and the on/off switch are
    admin-controlled, the offer renders from the database, and contact reveal —
-   the thing membership is meant to sell — now works on a free allowance of 5 a
-   month. What is missing is the selling: no subscription table, no Cashfree
-   subscription flow, and nothing that raises a member's allowance above the
-   free one. Gated on the client's Cashfree account below.
+   the thing membership is meant to sell — now works on a free allowance the
+   admin sets (5 a month until changed). Since 2026-12-15 the launch is free by
+   the client's decision: `/premium` shows the admin's price as "free during
+   launch" (DECISIONS 2026-12-15). What is missing is the selling: no
+   subscription table, no Cashfree subscription flow, and nothing that raises a
+   member's allowance above the free one. Not needed until the client decides
+   to charge; then gated on the client's Cashfree account below.
    The same gap covers services: **BnB Assured** is no longer offered at all
    since 2026-12-10 (#189), because nothing could take the payment. It comes
    back when the subscription flow does.
@@ -150,6 +153,16 @@ are first on this page for that reason.
 - [ ] **Registered business address** — legally required, currently a
       placeholder visible on the live site.
 - [ ] **Grievance officer name** — same, and Cashfree's review reads these pages.
+      Both are one edit in `contact-details.ts`; the privacy policy and the
+      Contact page take them from there.
+- [ ] **The legal entity's name** (and GSTIN, if it is to be shown). Cashfree's
+      KYC matches the company on the PAN and GST certificate against the site,
+      and no page names it yet.
+- [ ] **Refund/cancellation and shipping/delivery policies.** Cashfree's review
+      expects both pages. Their wording waits on the hold period, who pays for
+      transit damage and how the delivery charge is worked out (Materials,
+      above). Draft wording and the questions for the client are in
+      `docs/product/POLICIES_DRAFT.md`.
 - [ ] **A working support phone number.** The invented `1800 123 4567` is no
       longer shown: `SUPPORT_PHONE` is null and every place that would show a
       phone line hides it (2026-12-09). So the site has no number at all until

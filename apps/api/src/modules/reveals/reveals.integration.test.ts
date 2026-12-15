@@ -16,7 +16,9 @@ import { TradesRepository } from '../trades/trades.repository.js';
 import { TradesService } from '../trades/trades.service.js';
 import { AgentApplicationsRepository } from '../referral/agent-applications.repository.js';
 import { RevealsRepository } from './reveals.repository.js';
-import { FREE_MONTHLY_REVEALS, RevealsService } from './reveals.service.js';
+import { RevealsService } from './reveals.service.js';
+import { PremiumRepository } from '../premium/premium.repository.js';
+import { PremiumService } from '../premium/premium.service.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
 import { BlocksRepository } from '../blocks/blocks.repository.js';
 import { BlocksService } from '../blocks/blocks.service.js';
@@ -28,6 +30,9 @@ import { BlocksService } from '../blocks/blocks.service.js';
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
 
 const track = closeAfterEach();
+
+/** What the migration gives every account until an admin changes it. */
+const FREE_MONTHLY_REVEALS = 5;
 
 async function setup() {
   const pg = track(new PGlite({ extensions: { pg_trgm } }));
@@ -77,6 +82,7 @@ async function setup() {
     new NotificationsService(new NotificationsRepository()),
     blocks,
     new AgentApplicationsRepository(db as never),
+    new PremiumService(new PremiumRepository(db as never)),
   );
   const inbox = async () =>
     (await pg.query<{ user_id: string; kind: string; title: string; body: string }>(
@@ -527,4 +533,57 @@ test('an agent may reveal a listing open to agents, and keeps it after the owner
   assert.equal(again.wasAlreadyRevealed, true);
   assert.equal(again.phone, first.phone);
   assert.equal(again.secondaryPhone, SECOND);
+});
+
+/** Sets the allowance the way the admin screen does, in the one settings row. */
+async function setAllowance(pg: PGlite, freeMonthlyReveals: number) {
+  await pg.query('update premium.settings set free_monthly_reveals = $1', [freeMonthlyReveals]);
+}
+
+test('a new database gives every account five reveals a month', async () => {
+  const { user, reveals } = await setup();
+
+  assert.deepEqual(await reveals.allowance(await user()), { monthlyQuota: 5, revealsRemaining: 5 });
+});
+
+test('the monthly allowance is the one the admin set', async () => {
+  const { pg, user, post, reveals } = await setup();
+  await setAllowance(pg, 7);
+  const buyer = await user();
+  const listings = [];
+  for (let index = 0; index < 8; index += 1) listings.push(await post(`Flat ${index}`));
+
+  for (const listing of listings.slice(0, 7)) {
+    await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+  }
+  await assert.rejects(
+    reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listings[7]!.listingCode }),
+    { code: 'REVEAL_QUOTA_REACHED', message: 'You have used all 7 contact reveals this month.' },
+  );
+  assert.deepEqual(await reveals.allowance(buyer), { monthlyQuota: 7, revealsRemaining: 0 });
+});
+
+test('lowering the allowance mid-month leaves none, takes nothing back, and re-opening stays free', async () => {
+  const { pg, user, post, reveals, revealRows } = await setup();
+  const buyer = await user();
+  const listings = [];
+  for (let index = 0; index < 5; index += 1) listings.push(await post(`Flat ${index}`));
+  for (const listing of listings.slice(0, 4)) {
+    await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+  }
+
+  await setAllowance(pg, 2);
+
+  assert.deepEqual(await reveals.allowance(buyer), { monthlyQuota: 2, revealsRemaining: 0 });
+  const again = await reveals.reveal({
+    userId: buyer,
+    subjectType: 'listing',
+    subjectCode: listings[0]!.listingCode,
+  });
+  assert.equal(again.wasAlreadyRevealed, true, 'a number already given stays given');
+  await assert.rejects(
+    reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listings[4]!.listingCode }),
+    { code: 'REVEAL_QUOTA_REACHED' },
+  );
+  assert.equal((await revealRows(listings[0]!.listingCode)).length, 1, 'nothing taken back');
 });

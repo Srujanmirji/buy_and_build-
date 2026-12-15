@@ -3,12 +3,11 @@ import { usePremium } from '../../../shared/api/premium.api';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 /**
- * What Premium is, without what it costs.
+ * Premium, free while we launch.
  *
- * The membership price is not confirmed yet, so no price is shown — not the
- * monthly figure, and not the free-months offer, which only means something
- * with a price after it. The admin settings still hold the price for the day
- * it is decided; this banner says nothing about it until then.
+ * The price itself is on the Premium page, next to "free during launch"; a
+ * banner that quoted it would read as a charge. The allowance is the admin's
+ * setting, never a number typed here.
  */
 export function PremiumBanner() {
   const premium = usePremium();
@@ -24,21 +23,21 @@ export function PremiumBanner() {
               <br />
               on your construction journey.
             </h2>
-            <p>See what membership includes in your account.</p>
-            <Link to="/account" className="marketplace-button">
-              Get Premium
+            <p>Free while we launch. See what it costs and what you get.</p>
+            <Link to="/premium" className="marketplace-button">
+              See Premium
             </Link>
           </div>
           <div className="marketplace-premium-benefits">
             <div>
               <MarketplaceIcon name="layers" />
-              <h3>More contact numbers</h3>
-              <p>Free accounts see five a month. Premium lifts that limit.</p>
+              <h3>Contact numbers</h3>
+              <p>Every account sees {premium.freeMonthlyReveals} contact numbers a month, free.</p>
             </div>
             <div>
               <MarketplaceIcon name="check" />
               <h3>Pricing</h3>
-              <p>The plan price is being finalised.</p>
+              <p>Free during launch. Nothing is charged without asking you first.</p>
             </div>
             <div>
               <MarketplaceIcon name="phone" />
