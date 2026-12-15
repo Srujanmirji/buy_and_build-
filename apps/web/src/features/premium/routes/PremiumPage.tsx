@@ -111,10 +111,8 @@ function PremiumDetails({ load }: { load: Load }) {
       <div className="border-t border-outline-variant pt-5">
         <h2 className="font-heading font-black text-lg text-on-surface">What you get now</h2>
         <p className="text-on-surface-variant text-sm leading-relaxed mt-1">
-          {premium.freeMonthlyReveals === undefined
-            ? 'Every account can see owner contact numbers each month, free.'
-            : `Every account can see ${premium.freeMonthlyReveals} contact numbers a month, free.`}{' '}
-          Opening a number you have already seen doesn’t count again.
+          Every account can see {premium.freeMonthlyReveals} contact numbers a month, free. Opening
+          a number you have already seen doesn’t count again.
         </p>
         <Link
           to="/properties"

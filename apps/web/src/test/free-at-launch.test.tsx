@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { zAdminPremium, zPremium } from '@buybuild/contracts/schemas';
 import { PremiumPage } from '../features/premium/routes/PremiumPage';
 import { PremiumBanner } from '../features/home/components/PremiumBanner';
 import { RevealedContacts } from '../features/account/components/RevealedContacts';
@@ -226,61 +227,24 @@ describe('the admin sets the monthly reveal allowance', () => {
   });
 });
 
-describe('a website that is deployed before the API it talks to', () => {
-  // Web and API deploy side by side, and the API migrates first, so for a few
-  // minutes the new website can talk to an API that does not send the
-  // allowance yet. Premium must not vanish then, and no guessed number shows.
-  const oldApi = { isEnabled: true, pricePaise: 49_900, freeTrialMonths: 3, priceNotice: null };
-
-  function stubOldApi() {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
-      Promise.resolve(new Response(JSON.stringify(oldApi), { status: 200 })),
-    );
-  }
-
-  it('the Premium page still shows the price, with no allowance number', async () => {
-    stubOldApi();
-    const { container } = inRouter(<PremiumPage />);
-
-    expect(await screen.findByText(/free during launch/i)).toBeInTheDocument();
-    expect(container).toHaveTextContent(/₹499 a month/);
-    expect(container).toHaveTextContent(/contact numbers each month, free/i);
-    expect(container).not.toHaveTextContent(/undefined|\d+ contact numbers/);
-  });
-
-  it('the header link and the home banner stay', async () => {
-    stubOldApi();
-    const { container } = inRouter(<PremiumBanner />);
-
-    expect(await screen.findByRole('link', { name: /premium/i })).toHaveAttribute(
-      'href',
-      '/premium',
-    );
-    expect(container).not.toHaveTextContent(/undefined|\d+ contact numbers/);
-  });
-
-  it('the admin form loads, and saving leaves out an allowance the API never sent', async () => {
-    const settings = {
-      isEnabled: true,
-      pricePaise: 49_900,
-      freeTrialMonths: 3,
+describe('the reveal allowance in the contract', () => {
+  // Optional for one release while the website could be ahead of the API. The
+  // API that sends it is live, so a response without it is now a broken one.
+  it('is required of both the public and the admin settings', () => {
+    const shared = { isEnabled: true, pricePaise: 49_900, freeTrialMonths: 3 };
+    const admin = {
+      ...shared,
       previousPricePaise: null,
       priceChangedAt: null,
       updatedAt: '2026-12-15T00:00:00.000Z',
     };
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation(() =>
-        Promise.resolve(new Response(JSON.stringify(settings), { status: 200 })),
-      );
-    render(<PremiumSettingsView />);
 
-    expect(await screen.findByLabelText(/contact reveals per account per month/i)).toHaveValue('');
-    fireEvent.click(screen.getByRole('button', { name: /save membership settings/i }));
-
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/saved/i));
-    const put = fetchSpy.mock.calls.find(([, init]) => init?.method === 'PUT');
-    expect(JSON.parse(String(put?.[1]?.body))).not.toHaveProperty('freeMonthlyReveals');
+    expect(zPremium.safeParse({ ...shared, priceNotice: null }).success).toBe(false);
+    expect(zAdminPremium.safeParse(admin).success).toBe(false);
+    expect(
+      zPremium.safeParse({ ...shared, priceNotice: null, freeMonthlyReveals: 5 }).success,
+    ).toBe(true);
+    expect(zAdminPremium.safeParse({ ...admin, freeMonthlyReveals: 5 }).success).toBe(true);
   });
 });
 

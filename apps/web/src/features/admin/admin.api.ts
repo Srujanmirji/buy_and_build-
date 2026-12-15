@@ -157,8 +157,7 @@ export async function saveAdminPremium(input: {
   isEnabled: boolean;
   pricePaise: number;
   freeTrialMonths: number;
-  /** Left out when the API never sent one: the server keeps what it has. */
-  freeMonthlyReveals?: number;
+  freeMonthlyReveals: number;
 }): Promise<AdminPremium> {
   const response = await fetch('/v1/admin/premium', {
     method: 'PUT',

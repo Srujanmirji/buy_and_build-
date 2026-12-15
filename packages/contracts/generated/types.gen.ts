@@ -3163,9 +3163,9 @@ export type Premium = {
     pricePaise: number | null;
     freeTrialMonths: number | null;
     /**
-     * Owner numbers every account may reveal a month, free. Sent even when membership is off. Optional for one release, so a website deployed before the API keeps working; make it required once the API that sends it is live (DECISIONS 2026-12-15).
+     * Owner numbers every account may reveal a month, free. Sent even when membership is off.
      */
-    freeMonthlyReveals?: number;
+    freeMonthlyReveals: number;
     priceNotice: PremiumPriceNotice | null;
 };
 
@@ -3174,9 +3174,9 @@ export type AdminPremium = {
     pricePaise: number;
     freeTrialMonths: number;
     /**
-     * Owner numbers every account may reveal a month, free. Optional for one release, so a website deployed before the API keeps working; make it required once the API that sends it is live (DECISIONS 2026-12-15).
+     * Owner numbers every account may reveal a month, free.
      */
-    freeMonthlyReveals?: number;
+    freeMonthlyReveals: number;
     previousPricePaise: number | null;
     priceChangedAt: string | null;
     updatedAt: string;

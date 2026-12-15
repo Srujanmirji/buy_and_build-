@@ -12044,7 +12044,7 @@ components:
           format: date-time
     Premium:
       type: object
-      required: [isEnabled, pricePaise, freeTrialMonths, priceNotice]
+      required: [isEnabled, pricePaise, freeTrialMonths, freeMonthlyReveals, priceNotice]
       properties:
         isEnabled:
           type: boolean
@@ -12060,8 +12060,6 @@ components:
           maximum: 1000
           description: >-
             Owner numbers every account may reveal a month, free. Sent even when membership is off.
-            Optional for one release, so a website deployed before the API keeps working; make it
-            required once the API that sends it is live (DECISIONS 2026-12-15).
         priceNotice:
           allOf:
             - $ref: '#/components/schemas/PremiumPriceNotice'
@@ -12073,6 +12071,7 @@ components:
           isEnabled,
           pricePaise,
           freeTrialMonths,
+          freeMonthlyReveals,
           previousPricePaise,
           priceChangedAt,
           updatedAt,
@@ -12090,8 +12089,6 @@ components:
           maximum: 1000
           description: >-
             Owner numbers every account may reveal a month, free.
-            Optional for one release, so a website deployed before the API keeps working; make it
-            required once the API that sends it is live (DECISIONS 2026-12-15).
         previousPricePaise:
           type: integer
           nullable: true
