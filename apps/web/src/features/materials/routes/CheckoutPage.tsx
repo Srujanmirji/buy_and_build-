@@ -1105,7 +1105,7 @@ export function CheckoutPage() {
                     className="text-xs text-on-surface-variant leading-relaxed bg-surface-container-low rounded-xl p-3"
                   >
                     These items come from {totals.groups.length} sellers. You check out once;
-                    each seller delivers their own items, so they can arrive on different days.
+                    items from each seller are sent separately, so they can arrive on different days.
                   </p>
                 )}
 

@@ -17,7 +17,7 @@ import { fetchProfile, updateProfile } from '../profile.api';
  */
 const DELIVERY_SPEEDS = [
   { value: 'standard', label: 'Standard' },
-  { value: 'express', label: 'Express (60 min)' },
+  { value: 'express', label: 'Express' },
   { value: 'scheduled', label: 'Scheduled slot' },
 ] as const;
 

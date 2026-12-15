@@ -796,15 +796,15 @@ export function MaterialsPage() {
                   <MarketplaceIcon name="cart" className="mx-auto h-12 w-12 text-slate-300" />
                   <p className="font-bold text-slate-700 text-sm">Your order cart is empty.</p>
                   <p className="text-xs text-slate-400">
-                    Add UltraTech cement, CenturyPly, or Polycab wires for 60-min delivery.
+                    Add UltraTech cement, CenturyPly or Polycab wires to get started.
                   </p>
                 </div>
               ) : (
                 <>
                   {cartGroups.length > 1 && (
                     <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600 leading-relaxed">
-                      Your items come from {cartGroups.length} sellers. You check out once; each
-                      seller delivers their own items.
+                      Your items come from {cartGroups.length} sellers. You check out once; items
+                      from each seller are sent separately.
                     </p>
                   )}
 
