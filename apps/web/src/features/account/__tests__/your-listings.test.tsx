@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, afterEach } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { YourListings } from '../components/YourListings';
@@ -119,7 +119,7 @@ describe('your listings', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Renew' }));
 
     const done = await screen.findByText('Renewed. Live for another 60 days.');
-    expect(done).toHaveFocus();
+    await waitFor(() => expect(done).toHaveFocus());
     expect(screen.getByRole('link', { name: LIVE.title })).toBeInTheDocument();
     expect(screen.queryByText(/None of your listings are/)).toBeNull();
   });
