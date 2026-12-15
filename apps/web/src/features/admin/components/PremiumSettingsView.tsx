@@ -31,10 +31,7 @@ export function PremiumSettingsView() {
     setIsEnabled(settings.isEnabled);
     setPriceRupees(String(settings.pricePaise / RUPEES_PER_PAISA));
     setFreeTrialMonths(String(settings.freeTrialMonths));
-    // Absent only from an API older than this form: left blank, and not sent.
-    setMonthlyReveals(
-      settings.freeMonthlyReveals === undefined ? '' : String(settings.freeMonthlyReveals),
-    );
+    setMonthlyReveals(String(settings.freeMonthlyReveals));
   };
 
   useEffect(() => {
@@ -67,14 +64,12 @@ export function PremiumSettingsView() {
       return;
     }
 
-    const isRevealsBlank = monthlyReveals.trim() === '' && saved?.freeMonthlyReveals === undefined;
     const reveals = Number(monthlyReveals.trim());
     if (
-      !isRevealsBlank &&
-      (monthlyReveals.trim() === '' ||
-        !Number.isInteger(reveals) ||
+      monthlyReveals.trim() === '' ||
+      !Number.isInteger(reveals) ||
       reveals < MIN_MONTHLY_REVEALS ||
-        reveals > MAX_MONTHLY_REVEALS)
+      reveals > MAX_MONTHLY_REVEALS
     ) {
       setError('Contact reveals a month must be a whole number between 1 and 1,000.');
       return;
@@ -89,7 +84,7 @@ export function PremiumSettingsView() {
         isEnabled,
         pricePaise,
         freeTrialMonths: months,
-        ...(isRevealsBlank ? {} : { freeMonthlyReveals: reveals }),
+        freeMonthlyReveals: reveals,
       });
       adopt(next);
       setError('');

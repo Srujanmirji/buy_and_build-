@@ -3836,8 +3836,8 @@ export const zPremium = z.object({
     pricePaise: z.int().nullable(),
     freeTrialMonths: z.int().nullable(),
     freeMonthlyReveals: z.int().gte(1).lte(1000).register(z.globalRegistry, {
-        description: 'Owner numbers every account may reveal a month, free. Sent even when membership is off. Optional for one release, so a website deployed before the API keeps working; make it required once the API that sends it is live (DECISIONS 2026-12-15).'
-    }).optional(),
+        description: 'Owner numbers every account may reveal a month, free. Sent even when membership is off.'
+    }),
     priceNotice: zPremiumPriceNotice.nullable()
 });
 
@@ -3846,8 +3846,8 @@ export const zAdminPremium = z.object({
     pricePaise: z.int(),
     freeTrialMonths: z.int(),
     freeMonthlyReveals: z.int().gte(1).lte(1000).register(z.globalRegistry, {
-        description: 'Owner numbers every account may reveal a month, free. Optional for one release, so a website deployed before the API keeps working; make it required once the API that sends it is live (DECISIONS 2026-12-15).'
-    }).optional(),
+        description: 'Owner numbers every account may reveal a month, free.'
+    }),
     previousPricePaise: z.int().nullable(),
     priceChangedAt: z.iso.datetime().nullable(),
     updatedAt: z.iso.datetime()

@@ -32,11 +32,7 @@ export function PremiumBanner() {
             <div>
               <MarketplaceIcon name="layers" />
               <h3>Contact numbers</h3>
-              <p>
-                {premium.freeMonthlyReveals === undefined
-                  ? 'Every account sees owner contact numbers each month, free.'
-                  : `Every account sees ${premium.freeMonthlyReveals} contact numbers a month, free.`}
-              </p>
+              <p>Every account sees {premium.freeMonthlyReveals} contact numbers a month, free.</p>
             </div>
             <div>
               <MarketplaceIcon name="check" />

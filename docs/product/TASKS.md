@@ -41,9 +41,6 @@ part — a list without one just becomes a pile.
    subscription table, no Cashfree subscription flow, and nothing that raises a
    member's allowance above the free one. Not needed until the client decides
    to charge; then gated on the client's Cashfree account below.
-   Follow-up: once the API sending `freeMonthlyReveals` is live, make it
-   required in `Premium` and `AdminPremium` (openapi.yaml) and drop the web's
-   "no number" fallbacks.
    The same gap covers services: **BnB Assured** is no longer offered at all
    since 2026-12-10 (#189), because nothing could take the payment. It comes
    back when the subscription flow does.
@@ -164,7 +161,8 @@ are first on this page for that reason.
 - [ ] **Refund/cancellation and shipping/delivery policies.** Cashfree's review
       expects both pages. Their wording waits on the hold period, who pays for
       transit damage and how the delivery charge is worked out (Materials,
-      above). The Terms also describe subscriptions that are not sold yet.
+      above). Draft wording and the questions for the client are in
+      `docs/product/POLICIES_DRAFT.md`.
 - [ ] **A working support phone number.** The invented `1800 123 4567` is no
       longer shown: `SUPPORT_PHONE` is null and every place that would show a
       phone line hides it (2026-12-09). So the site has no number at all until
