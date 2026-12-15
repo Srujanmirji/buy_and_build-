@@ -35,13 +35,12 @@ const FAQ_ARTICLES: FAQArticle[] = [
   },
   {
     id: '2',
-    title: 'Understanding Bulk Order Pricing & Tax Rebates',
+    title: "Payments we can't use, and refunds",
     category: 'Payments & Pricing',
-    readTime: '4 min read',
-    summary:
-      'A comprehensive guide on how our tiered discount system works when purchasing construction materials in large quantities.',
+    readTime: '1 min read',
+    summary: 'What happens if you pay twice, pay the wrong amount, or pay for an order that was cancelled.',
     content:
-      'Bulk orders of cement, TMT steel, and aggregate bricks qualify for automatic tiered discounts measured in basis points. Orders exceeding 10 Tons receive up to 8% instant rebate at checkout. Tax invoices with full GST credits are issued upon delivery.',
+      "If a payment can't be applied to your order (you paid twice, paid a different amount from the order total, or paid after the order was cancelled), we hold it and refund all of it to you. You don't need to ask. For any other question about a payment or a refund, use the form below and include your order number.",
   },
   {
     id: '3',
@@ -52,16 +51,6 @@ const FAQ_ARTICLES: FAQArticle[] = [
       'Common reasons why your KYC documents might have been rejected and how to re-submit them successfully for approval.',
     content:
       'Common rejection causes include blurry document scans, mismatched business names on PAN/GST cards, or expired licenses. Ensure all text is crisp and legible before re-uploading via your Seller Dashboard.',
-  },
-  {
-    id: '4',
-    title: 'How to track your material delivery in real-time',
-    category: 'Orders & Delivery',
-    readTime: '3 min read',
-    summary:
-      'Utilize our dashboard to monitor the exact location of your ordered materials from dispatch to arrival at your site.',
-    content:
-      'Once your material order is dispatched from the dealer warehouse, you will receive an SMS and email containing your live tracking URL. You can also view driver location and estimated arrival time in Account > Orders.',
   },
   {
     id: '5',
@@ -131,11 +120,9 @@ export function SupportPage() {
   ];
 
   const quickSearchTags = [
-    'Orders & Track',
     'KYC Verification',
     'GST Invoice',
     'Contact Reveal',
-    'Bulk Discount',
   ];
 
   const filteredArticles = FAQ_ARTICLES.filter((article) => {
@@ -318,7 +305,7 @@ export function SupportPage() {
                     </Badge>
                   </div>
                   <p className="text-slate-600 text-xs leading-relaxed">
-                    Track material shipments, truck delivery schedules, and site unloading policies.
+                    Delivery slots, delivery charges and receiving your order.
                   </p>
                 </div>
               </div>
@@ -344,7 +331,7 @@ export function SupportPage() {
                     </Badge>
                   </div>
                   <p className="text-slate-600 text-xs leading-relaxed">
-                    GST tax invoices, payment methods, bulk order rebates, and refunds.
+                    GST tax invoices, payment methods and refunds.
                   </p>
                 </div>
               </div>

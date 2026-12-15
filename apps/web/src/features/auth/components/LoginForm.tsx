@@ -47,7 +47,7 @@ const COPY: Record<
     pitch: 'Everything a site needs, in one account.',
     heading: 'Sign in to Buy N Build',
     points: [
-      { icon: 'crane', title: 'Materials in 60 minutes', copy: 'Cement, steel and fittings to your site.' },
+      { icon: 'crane', title: 'Materials to your site', copy: 'Cement, steel and fittings to your site.' },
       { icon: 'home', title: 'Verified property listings', copy: 'Owners and agents we have checked.' },
       { icon: 'tool', title: 'Trusted local trades', copy: 'Rated plumbers, electricians, contractors.' },
     ],

@@ -48,8 +48,8 @@ function Cart() {
       {/* Two sellers make two orders, delivered separately: say so before checkout (screen 16). */}
       {totals.groups.length > 1 && (
         <Text style={styles.note}>
-          From {totals.groups.length} sellers, so this becomes {totals.groups.length} orders. Each seller
-          delivers their own items.
+          From {totals.groups.length} sellers, so this becomes {totals.groups.length} orders. Items from each
+          seller are sent separately.
         </Text>
       )}
 

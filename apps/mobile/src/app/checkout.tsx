@@ -33,9 +33,8 @@ import { within } from '@/features/notifications/push';
 import { useSession } from '@/lib/sessionContext';
 import { colors, fonts, minTouch, radius } from '@/lib/theme';
 
-/** The website's four, so an order placed on either reads the same in the console. */
+/** The website's three, so an order placed on either reads the same in the console. */
 const DELIVERY_SLOTS = [
-  '60-Min Instant Express',
   'Today, 2 PM – 6 PM',
   'Tomorrow, 8 AM – 12 PM',
   'Tomorrow, 2 PM – 6 PM',
@@ -470,8 +469,8 @@ function Checkout() {
 
       {groups.length > 1 && (
         <Text style={styles.note}>
-          These items come from {groups.length} sellers, so this becomes {groups.length} orders. Each
-          seller delivers their own items, so they can arrive on different days.
+          These items come from {groups.length} sellers, so this becomes {groups.length} orders. Items
+          from each seller are sent separately, so they can arrive on different days.
         </Text>
       )}
 
