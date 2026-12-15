@@ -29,6 +29,44 @@ export interface CashfreeConfig {
   clientId: string;
   clientSecret: string;
   mode: CashfreeMode;
+  /** The website, for Cashfree to send a buyer back to. Unset, it sends them nowhere. */
+  siteOrigin?: string;
+}
+
+/** Unset means sandbox; anything else that is not one of the two is a typo. */
+function readMode(): CashfreeMode | null {
+  const value = process.env.CASHFREE_ENV?.trim().toLowerCase() || 'sandbox';
+  return value === 'production' || value === 'sandbox' ? value : null;
+}
+
+/**
+ * Why keys that are set are not being used, or null if they are (or none are
+ * set at all, which is simply "not switched on"). Said once at startup, so a
+ * deploy that switched payments off by mistake shows it in the logs.
+ */
+export function cashfreeSetupProblem(): string | null {
+  if (!process.env.CASHFREE_CLIENT_ID?.trim() || !process.env.CASHFREE_CLIENT_SECRET?.trim()) {
+    return null;
+  }
+  const mode = readMode();
+  if (!mode) return 'CASHFREE_ENV must be "sandbox" or "production"';
+  // A sandbox payment is signed and confirmed like a real one. On the live
+  // server it would mark a real order paid with test money, and the seller
+  // would deliver it.
+  if (mode === 'sandbox' && process.env.NODE_ENV === 'production') {
+    return 'sandbox keys are refused on the live server; set CASHFREE_ENV=production';
+  }
+  return null;
+}
+
+/** The site's https origin, or nothing: Cashfree needs an https return URL. */
+function readSiteOrigin(): string | undefined {
+  try {
+    const url = new URL(process.env.WEB_ORIGIN?.trim() ?? '');
+    return url.protocol === 'https:' ? url.origin : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -38,17 +76,17 @@ export interface CashfreeConfig {
  * approved yet, and the rest of the app has to keep working meanwhile.
  * Checkout falls back to paying on delivery.
  *
- * Sandbox unless CASHFREE_ENV says production, so real money never moves
- * because somebody forgot a variable.
+ * Also null when the keys are set wrongly (`cashfreeSetupProblem`): a misspelt
+ * mode, or sandbox keys on the live server. Switched off is safe; guessing
+ * which money is meant is not.
  */
 export function readCashfreeConfig(): CashfreeConfig | null {
   const clientId = process.env.CASHFREE_CLIENT_ID?.trim();
   const clientSecret = process.env.CASHFREE_CLIENT_SECRET?.trim();
-  if (!clientId || !clientSecret) return null;
+  const mode = readMode();
+  if (!clientId || !clientSecret || !mode || cashfreeSetupProblem()) return null;
 
-  const mode: CashfreeMode =
-    process.env.CASHFREE_ENV?.trim().toLowerCase() === 'production' ? 'production' : 'sandbox';
-  return { clientId, clientSecret, mode };
+  return { clientId, clientSecret, mode, siteOrigin: readSiteOrigin() };
 }
 
 /** Cashfree takes rupees with up to two decimals; we keep paise everywhere else. */
@@ -145,6 +183,8 @@ export async function createCashfreeOrder(
     expiresAt: Date;
     orderId: string;
     orderNote: string;
+    /** Where Cashfree sends a buyer whose payment left our page. */
+    returnUrl?: string;
   },
 ): Promise<CashfreeOrder> {
   return toOrder(
@@ -156,6 +196,7 @@ export async function createCashfreeOrder(
         order_expiry_time: input.expiresAt.toISOString(),
         order_id: input.orderId,
         order_note: input.orderNote,
+        ...(input.returnUrl ? { order_meta: { return_url: input.returnUrl } } : {}),
       }),
       method: 'POST',
     }),

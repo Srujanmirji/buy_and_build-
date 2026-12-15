@@ -34,3 +34,6 @@ export const SUPPORT_PHONE: string | null = null;
 /** Placeholder, and visibly so — deliberately, so it cannot ship unnoticed. */
 export const REGISTERED_ADDRESS = '[REGISTERED ADDRESS — to be completed before launch]';
 export const GRIEVANCE_OFFICER = '[GRIEVANCE OFFICER NAME — to be completed before launch]';
+
+/** Still one of the bracketed placeholders above, so not to be shown where it would pass for real. */
+export const isPlaceholder = (value: string) => value.startsWith('[');

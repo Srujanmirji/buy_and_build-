@@ -150,6 +150,15 @@ are first on this page for that reason.
 - [ ] **Registered business address** — legally required, currently a
       placeholder visible on the live site.
 - [ ] **Grievance officer name** — same, and Cashfree's review reads these pages.
+      Both are one edit in `contact-details.ts`; the privacy policy and the
+      Contact page take them from there.
+- [ ] **The legal entity's name** (and GSTIN, if it is to be shown). Cashfree's
+      KYC matches the company on the PAN and GST certificate against the site,
+      and no page names it yet.
+- [ ] **Refund/cancellation and shipping/delivery policies.** Cashfree's review
+      expects both pages. Their wording waits on the hold period, who pays for
+      transit damage and how the delivery charge is worked out (Materials,
+      above). The Terms also describe subscriptions that are not sold yet.
 - [ ] **A working support phone number.** The invented `1800 123 4567` is no
       longer shown: `SUPPORT_PHONE` is null and every place that would show a
       phone line hides it (2026-12-09). So the site has no number at all until

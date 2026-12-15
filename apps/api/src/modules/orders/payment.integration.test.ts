@@ -346,6 +346,55 @@ test('the first "Pay" opens a Cashfree order for the stored amount', async (t) =
   assert.equal(Math.round((expiresAt - before) / 60_000), 30);
 });
 
+test('Cashfree is told where to send the buyer back to, once the site address is set', async (t) => {
+  const saved = process.env.WEB_ORIGIN;
+  t.after(() => {
+    if (saved === undefined) delete process.env.WEB_ORIGIN;
+    else process.env.WEB_ORIGIN = saved;
+  });
+  const { service, userId } = await setup('unpaid');
+  const calls = stubCashfree(t, (call) => ({
+    order_id: (call.body as { order_id: string }).order_id,
+    order_status: 'ACTIVE',
+    payment_session_id: 'session_B',
+  }));
+
+  delete process.env.WEB_ORIGIN;
+  await service.startPayment('BB-0001', userId);
+  assert.equal((calls[0]!.body as { order_meta?: unknown }).order_meta, undefined);
+
+  // Another order, with the site address set.
+  calls.length = 0;
+  process.env.WEB_ORIGIN = 'https://www.example.in';
+  const { service: again, userId: buyer } = await setup('unpaid');
+  await again.startPayment('BB-0001', buyer);
+  assert.deepEqual((calls[0]!.body as { order_meta?: unknown }).order_meta, {
+    // A page the website has: the buyer's orders. It has none for one order.
+    return_url: 'https://www.example.in/account/orders',
+  });
+});
+
+test('a lost webhook is found even behind more abandoned payments than one run asks about', async (t) => {
+  const { pg, service, userId } = await setup('pending', 20);
+  // Sixty abandoned checkouts, all older than BB-0001, which is the one paid.
+  await pg.exec(`insert into orders.orders (user_id, order_code, delivery_name, delivery_phone,
+      delivery_pincode, delivery_address, delivery_slot, subtotal_paise, gst_paise, delivery_paise,
+      total_paise, payment_status, gateway_order_id, updated_at)
+    select '${userId}', 'BB-X' || n, 'Asha', '9800000001', '580020', 'Dharwad', 'morning',
+      200000, 56000, 0, 256000, 'pending', 'cf_X' || n, now() - interval '1 hour' - n * interval '1 minute'
+      from generate_series(1, 60) as n`);
+  stubCashfree(t, (call) =>
+    call.url.includes('/orders/cf_A/') ? payments({ id: 'pay_9', status: 'SUCCESS' }) : [],
+  );
+
+  let recorded = 0;
+  for (let run = 0; run < 12 && recorded === 0; run += 1) {
+    recorded = (await service.reconcilePendingPayments()).recorded;
+  }
+  // Oldest-first, every run asked about the same fifty and never reached it.
+  assert.equal(recorded, 1);
+});
+
 test('the reconciler records a successful payment nobody reported', async (t) => {
   const { service, state } = await setup('pending', 20);
   stubCashfree(t, () =>
@@ -469,6 +518,39 @@ test('the webhook route believes only a payload signed with the client secret', 
   // Cashfree retries: a repeat is acknowledged and changes nothing.
   assert.equal((await post(success, CLIENT_SECRET)).status, 200);
   assert.equal((await state()).stock_qty, 35);
+});
+
+test('a webhook registered with a trailing slash still verifies', async (t) => {
+  const { service, state } = await setup();
+  const identity = { requireUser: async () => assert.fail('the webhook has no session') };
+  const server = createApp(
+    pino({ level: 'silent' }),
+    undefined,
+    undefined,
+    undefined,
+    createOrdersRouter(service, identity as never, { categories: async () => [] } as never),
+  ).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise<void>((done) => server.close(() => done())));
+  const address = server.address();
+  assert(address && typeof address === 'object');
+
+  const body = `{"data":{"order":{"order_id":"cf_A","order_amount":2560.00},"payment":{"cf_payment_id":"pay_1","payment_status":"SUCCESS","payment_amount":2560.00}},"type":"PAYMENT_SUCCESS_WEBHOOK"}`;
+  const timestamp = '1746427759733';
+  const response = await fetch(`http://127.0.0.1:${address.port}/v1/payments/cashfree/webhook/`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-webhook-signature': createHmac('sha256', CLIENT_SECRET)
+        .update(timestamp + body)
+        .digest('base64'),
+      'x-webhook-timestamp': timestamp,
+    },
+    body,
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal((await state()).payment_status, 'paid');
 });
 
 test('placing the same checkout attempt twice returns the first order, not a second one', async () => {

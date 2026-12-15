@@ -16,7 +16,7 @@ import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ProductPicture } from '../components/MaterialArt';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { ProductEnquiryPanel } from '../components/ProductEnquiryPanel';
-import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 
 interface IconProps {
   className?: string;
@@ -109,6 +109,7 @@ const RELATED_COUNT = 4;
 
 export function MaterialProductDetailPage() {
   const { productId } = useParams();
+  const MATERIALS_ORDERING = useMaterialsOrdering();
 
   /**
    * The catalogue, not the fixture list.

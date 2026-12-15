@@ -23,7 +23,7 @@ import { MaterialArt, ProductPicture } from '../components/MaterialArt';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { ProductRow } from '../components/ProductRow';
 import { SellersNearYou } from '../components/SellersNearYou';
-import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 import {
   AppBand,
   BrandGrid,
@@ -105,6 +105,7 @@ const FILTER_BRANDS = [
 
 export function MaterialsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const MATERIALS_ORDERING = useMaterialsOrdering();
   const navigate = useNavigate();
   /**
    * The catalogue, from the server.
