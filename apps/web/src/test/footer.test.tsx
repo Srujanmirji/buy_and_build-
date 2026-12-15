@@ -29,7 +29,7 @@ describe('Footer', () => {
   });
 
   it('links only to routes the site has', () => {
-    const known = /^\/(properties|seller|materials|checkout|services|about|contact|support|account)(\/|\?|$)/;
+    const known = /^\/(properties|seller|materials|checkout|services|about|contact|support|account|premium)(\/|\?|$)/;
 
     for (const column of FOOTER_COLUMNS) {
       for (const link of column.links) {

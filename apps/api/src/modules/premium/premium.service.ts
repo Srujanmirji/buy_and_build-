@@ -9,12 +9,20 @@ type Repository = Pick<
 /** A price nobody would type by accident, and a ceiling nobody would mean. */
 const MAX_PRICE_PAISE = 10_000_000;
 const MAX_FREE_TRIAL_MONTHS = 60;
+/** The same range the database CHECK holds it to. */
+const MIN_MONTHLY_REVEALS = 1;
+const MAX_MONTHLY_REVEALS = 1000;
 
 /** What the site is allowed to know. */
 export interface PublicPremium {
   isEnabled: boolean;
   pricePaise: number | null;
   freeTrialMonths: number | null;
+  /**
+   * Owner numbers every account may reveal a month, free. Sent even when
+   * membership is off: it is what everyone gets, not a price.
+   */
+  freeMonthlyReveals: number;
   /** Set only when the price moved and this reader has not acknowledged it. */
   priceNotice: { previousPricePaise: number; pricePaise: number; changedAt: string } | null;
 }
@@ -32,6 +40,7 @@ function toAdmin(row: PremiumSettingsRow): AdminPremium {
     isEnabled: row.isEnabled,
     pricePaise: Number(row.pricePaise),
     freeTrialMonths: row.freeTrialMonths,
+    freeMonthlyReveals: row.freeMonthlyReveals,
     previousPricePaise: row.previousPricePaise === null ? null : Number(row.previousPricePaise),
     priceChangedAt: row.priceChangedAt?.toISOString() ?? null,
     updatedAt: row.updatedAt.toISOString(),
@@ -53,13 +62,20 @@ export class PremiumService {
     const row = await this.repository.getSettings();
 
     if (!row.isEnabled) {
-      return { isEnabled: false, pricePaise: null, freeTrialMonths: null, priceNotice: null };
+      return {
+        isEnabled: false,
+        pricePaise: null,
+        freeTrialMonths: null,
+        freeMonthlyReveals: row.freeMonthlyReveals,
+        priceNotice: null,
+      };
     }
 
     return {
       isEnabled: true,
       pricePaise: Number(row.pricePaise),
       freeTrialMonths: row.freeTrialMonths,
+      freeMonthlyReveals: row.freeMonthlyReveals,
       priceNotice: await this.noticeFor(row, userId),
     };
   }
@@ -82,6 +98,11 @@ export class PremiumService {
       pricePaise: Number(row.pricePaise),
       changedAt: row.priceChangedAt.toISOString(),
     };
+  }
+
+  /** How many owner numbers each account may reveal this month. */
+  async monthlyRevealAllowance(): Promise<number> {
+    return (await this.repository.getSettings()).freeMonthlyReveals;
   }
 
   async getForAdmin(): Promise<AdminPremium> {
@@ -119,11 +140,28 @@ export class PremiumService {
       );
     }
 
+    // Left out by an older form: keep what is set rather than reset it.
+    const current = await this.repository.getSettings();
+    const freeMonthlyReveals =
+      source.freeMonthlyReveals === undefined
+        ? current.freeMonthlyReveals
+        : source.freeMonthlyReveals;
+    if (
+      typeof freeMonthlyReveals !== 'number' ||
+      !Number.isInteger(freeMonthlyReveals) ||
+      freeMonthlyReveals < MIN_MONTHLY_REVEALS ||
+      freeMonthlyReveals > MAX_MONTHLY_REVEALS
+    ) {
+      throw new BadRequestError(
+        'INVALID_REVEAL_ALLOWANCE',
+        `Contact reveals a month must be a whole number between ${MIN_MONTHLY_REVEALS} and ${MAX_MONTHLY_REVEALS}.`,
+      );
+    }
+
     if (typeof source.isEnabled !== 'boolean') {
       throw new BadRequestError('INVALID_ENABLED', 'Membership must be switched on or off.');
     }
 
-    const current = await this.repository.getSettings();
     const hasPriceMoved = BigInt(pricePaise) !== current.pricePaise;
 
     return toAdmin(
@@ -131,6 +169,7 @@ export class PremiumService {
         isEnabled: source.isEnabled,
         pricePaise: BigInt(pricePaise),
         freeTrialMonths,
+        freeMonthlyReveals,
         previousPricePaise: hasPriceMoved ? current.pricePaise : current.previousPricePaise,
         priceChangedAt: hasPriceMoved ? new Date() : current.priceChangedAt,
         updatedBy: adminUserId,

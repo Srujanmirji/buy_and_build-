@@ -8,6 +8,7 @@ export interface PremiumSettingsRow {
   isEnabled: boolean;
   pricePaise: bigint;
   freeTrialMonths: number;
+  freeMonthlyReveals: number;
   previousPricePaise: bigint | null;
   priceChangedAt: Date | null;
   updatedAt: Date;
@@ -17,6 +18,7 @@ const COLUMNS = {
   isEnabled: settings.isEnabled,
   pricePaise: settings.pricePaise,
   freeTrialMonths: settings.freeTrialMonths,
+  freeMonthlyReveals: settings.freeMonthlyReveals,
   previousPricePaise: settings.previousPricePaise,
   priceChangedAt: settings.priceChangedAt,
   updatedAt: settings.updatedAt,
@@ -38,6 +40,7 @@ export class PremiumRepository {
     isEnabled: boolean;
     pricePaise: bigint;
     freeTrialMonths: number;
+    freeMonthlyReveals: number;
     previousPricePaise: bigint | null;
     priceChangedAt: Date | null;
     updatedBy: string;

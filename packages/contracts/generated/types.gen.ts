@@ -3162,6 +3162,10 @@ export type Premium = {
     isEnabled: boolean;
     pricePaise: number | null;
     freeTrialMonths: number | null;
+    /**
+     * Owner numbers every account may reveal a month, free. Sent even when membership is off. Optional for one release, so a website deployed before the API keeps working; make it required once the API that sends it is live (DECISIONS 2026-12-15).
+     */
+    freeMonthlyReveals?: number;
     priceNotice: PremiumPriceNotice | null;
 };
 
@@ -3169,6 +3173,10 @@ export type AdminPremium = {
     isEnabled: boolean;
     pricePaise: number;
     freeTrialMonths: number;
+    /**
+     * Owner numbers every account may reveal a month, free. Optional for one release, so a website deployed before the API keeps working; make it required once the API that sends it is live (DECISIONS 2026-12-15).
+     */
+    freeMonthlyReveals?: number;
     previousPricePaise: number | null;
     priceChangedAt: string | null;
     updatedAt: string;
@@ -10490,6 +10498,10 @@ export type SetAdminPremiumData = {
         isEnabled: boolean;
         pricePaise: number;
         freeTrialMonths?: number;
+        /**
+         * Owner numbers every account may reveal a month. Left out, the current value is kept.
+         */
+        freeMonthlyReveals?: number;
     };
     path?: never;
     query?: never;

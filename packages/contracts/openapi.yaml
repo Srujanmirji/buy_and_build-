@@ -5362,7 +5362,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
     put:
       operationId: setAdminPremium
-      summary: Set the membership price and whether it is on sale
+      summary: Set the membership price, whether it is on sale, and the monthly reveal allowance
       tags: [admin]
       requestBody:
         required: true
@@ -5378,6 +5378,11 @@ paths:
                   type: integer
                 freeTrialMonths:
                   type: integer
+                freeMonthlyReveals:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000
+                  description: Owner numbers every account may reveal a month. Left out, the current value is kept.
       responses:
         '200':
           description: The saved settings
@@ -12049,6 +12054,14 @@ components:
         freeTrialMonths:
           type: integer
           nullable: true
+        freeMonthlyReveals:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          description: >-
+            Owner numbers every account may reveal a month, free. Sent even when membership is off.
+            Optional for one release, so a website deployed before the API keeps working; make it
+            required once the API that sends it is live (DECISIONS 2026-12-15).
         priceNotice:
           allOf:
             - $ref: '#/components/schemas/PremiumPriceNotice'
@@ -12056,7 +12069,14 @@ components:
     AdminPremium:
       type: object
       required:
-        [isEnabled, pricePaise, freeTrialMonths, previousPricePaise, priceChangedAt, updatedAt]
+        [
+          isEnabled,
+          pricePaise,
+          freeTrialMonths,
+          previousPricePaise,
+          priceChangedAt,
+          updatedAt,
+        ]
       properties:
         isEnabled:
           type: boolean
@@ -12064,6 +12084,14 @@ components:
           type: integer
         freeTrialMonths:
           type: integer
+        freeMonthlyReveals:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          description: >-
+            Owner numbers every account may reveal a month, free.
+            Optional for one release, so a website deployed before the API keeps working; make it
+            required once the API that sends it is live (DECISIONS 2026-12-15).
         previousPricePaise:
           type: integer
           nullable: true

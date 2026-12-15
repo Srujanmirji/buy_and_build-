@@ -51,13 +51,13 @@ export interface SubjectDirectory {
 export type Subjects = Record<SubjectType, SubjectDirectory>;
 
 /**
- * How many phone numbers one account may be given per calendar month.
- *
- * Five is what the account page has been claiming all along. It is the free
- * allowance; when membership becomes something people can actually buy, this
- * is the number a member's allowance replaces.
+ * How many phone numbers one account may be given per calendar month: an admin
+ * setting that premium owns (five until changed). When membership becomes
+ * something people can buy, a member's allowance is decided there too.
  */
-export const FREE_MONTHLY_REVEALS = 5;
+export interface RevealAllowance {
+  monthlyRevealAllowance(): Promise<number>;
+}
 
 const SUBJECT_TYPES = new Set<SubjectType>(['listing', 'provider', 'project']);
 
@@ -86,6 +86,7 @@ export class RevealsService {
     private readonly notifications: Notifications | undefined,
     private readonly blocks: Blocks,
     private readonly professionals: Professionals,
+    private readonly allowanceSetting: RevealAllowance,
   ) {}
 
   /**
@@ -125,12 +126,13 @@ export class RevealsService {
   }
 
   async allowance(userId: string, now = new Date()) {
-    const used = await this.repository.countThisMonth(userId, now);
+    const [quota, used] = await Promise.all([
+      this.allowanceSetting.monthlyRevealAllowance(),
+      this.repository.countThisMonth(userId, now),
+    ]);
 
-    return {
-      monthlyQuota: FREE_MONTHLY_REVEALS,
-      revealsRemaining: Math.max(0, FREE_MONTHLY_REVEALS - used),
-    };
+    // Lowered below what someone already used: none left, nothing taken back.
+    return { monthlyQuota: quota, revealsRemaining: Math.max(0, quota - used) };
   }
 
   async history(userId: string) {
@@ -381,6 +383,9 @@ export class RevealsService {
     }
 
     const now = input.now ?? new Date();
+    // Read before the spend; the spend counts under the user-row lock, so
+    // reveals pressed at once still cannot go over it.
+    const quota = await this.allowanceSetting.monthlyRevealAllowance();
     const notifications = this.notifications;
     const spent = await this.repository.spend({
       userId: input.userId,
@@ -389,7 +394,7 @@ export class RevealsService {
       subjectName: subject.name,
       phone: subject.phone,
       secondaryPhone: subject.secondaryPhone ?? null,
-      monthlyQuota: FREE_MONTHLY_REVEALS,
+      monthlyQuota: quota,
       now,
       // In the reveal's transaction: told if and only if it was recorded.
       onSpent: notifications
@@ -410,7 +415,7 @@ export class RevealsService {
     if (!spent.ok) {
       throw new ConflictError(
         'REVEAL_QUOTA_REACHED',
-        `You have used all ${FREE_MONTHLY_REVEALS} contact reveals this month.`,
+        `You have used all ${quota} contact reveals this month.`,
       );
     }
 
@@ -420,7 +425,7 @@ export class RevealsService {
       name: subject.name,
       phone: subject.phone,
       ...(subject.secondaryPhone ? { secondaryPhone: subject.secondaryPhone } : {}),
-      revealsRemaining: Math.max(0, FREE_MONTHLY_REVEALS - spent.used),
+      revealsRemaining: Math.max(0, quota - spent.used),
       wasAlreadyRevealed: false,
     };
   }
