@@ -1,0 +1,187 @@
+/* Buyer requirements: the post form's controls, plus the lists around them. Tokens come from properties.css. */
+.property-post-field select {
+  min-height: 48px;
+  padding-inline: 14px;
+  color: var(--property-ink);
+  background: var(--property-white);
+  border: 1px solid var(--property-control-border);
+  border-radius: var(--property-card-radius);
+  font: inherit;
+}
+.property-post-field select:focus-visible {
+  border-color: var(--property-action);
+  box-shadow: 0 0 0 3px rgb(255 90 0 / 22%);
+  outline: none;
+}
+.property-post-field select[aria-invalid='true'] {
+  border-color: var(--property-error);
+}
+.requirements-page {
+  display: grid;
+  gap: 20px;
+  max-width: 880px;
+}
+.requirements-page > header h1 {
+  margin: 0;
+  font-size: var(--property-text-xl);
+  line-height: 1.2;
+}
+.requirements-page > header p {
+  margin: 8px 0 0;
+  color: var(--property-muted);
+}
+.requirements-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.requirements-tabs a,
+.requirements-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 16px;
+  color: var(--property-action);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.requirements-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.requirements-item {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: var(--property-white);
+  border: 1px solid var(--property-border);
+  border-radius: var(--property-card-radius);
+}
+.requirements-item h2,
+.requirements-item h3 {
+  margin: 0;
+  font-size: var(--property-text-base);
+}
+.requirements-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  color: var(--property-muted);
+  font-size: var(--property-text-sm);
+}
+.requirements-note {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.requirements-status {
+  display: inline-block;
+  padding: 2px 10px;
+  color: var(--property-ink);
+  background: var(--property-sage-pale);
+  border-radius: 999px;
+  font-size: var(--property-text-xs);
+  font-weight: 700;
+}
+.requirements-status[data-status='closed'] {
+  background: var(--property-mist);
+  border: 1px solid var(--property-chip-border);
+}
+.requirements-status[data-status='removed'] {
+  color: var(--property-error);
+  background: var(--property-error-pale);
+}
+.requirements-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.requirements-actions button,
+.requirements-actions a,
+.requirements-filters button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 16px;
+  color: var(--property-ink);
+  background: var(--property-white);
+  border: 1px solid var(--property-control-border);
+  border-radius: var(--property-card-radius);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.requirements-actions button[data-tone='danger'] {
+  color: var(--property-error);
+  border-color: var(--property-error);
+}
+.requirements-actions button[data-tone='primary'],
+.requirements-filters button[type='submit'] {
+  color: var(--property-white);
+  background: var(--property-action);
+  border-color: var(--property-action);
+}
+.requirements-actions button:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.requirements-responses {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--property-border);
+  list-style: none;
+}
+.requirements-response {
+  padding: 12px;
+  background: var(--property-mist);
+  border-radius: var(--property-card-radius);
+}
+.requirements-response p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.requirements-filters {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: end;
+  padding: 16px;
+  background: var(--property-white);
+  border: 1px solid var(--property-border);
+  border-radius: var(--property-card-radius);
+}
+.requirements-respond {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--property-border);
+}
+.requirements-phone {
+  font-weight: 700;
+}
+.requirements-empty {
+  padding: 24px;
+  text-align: center;
+  background: var(--property-white);
+  border: 1px dashed var(--property-chip-border);
+  border-radius: var(--property-card-radius);
+}
+
+.requirements-meta dd {
+  margin: 0;
+}
+.requirements-actions a[data-tone='primary'] {
+  color: var(--property-white);
+  background: var(--property-action);
+  border-color: var(--property-action);
+}
