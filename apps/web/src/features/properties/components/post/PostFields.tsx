@@ -155,15 +155,32 @@ interface CheckGroupProps<T extends string> {
   values: readonly T[];
   onChange: (values: T[]) => void;
   hint?: string;
+  /** A group the form cannot do without: no "(optional)", and it can carry an error. */
+  isRequired?: boolean;
+  error?: string;
 }
 
 /** Choose several: the same chips as a ChoiceGroup, as checkboxes. Always optional. */
-export function CheckGroup<T extends string>({ name, legend, options, values, onChange, hint }: CheckGroupProps<T>) {
+export function CheckGroup<T extends string>({
+  name,
+  legend,
+  options,
+  values,
+  onChange,
+  hint,
+  isRequired,
+  error,
+}: CheckGroupProps<T>) {
+  const described = [hint ? `${name}-hint` : null, error ? `${name}-error` : null].filter(Boolean).join(' ');
   return (
-    <fieldset className="property-post-choices" aria-describedby={hint ? `${name}-hint` : undefined}>
+    <fieldset
+      className="property-post-choices"
+      aria-invalid={error ? true : undefined}
+      aria-describedby={described || undefined}
+    >
       <legend>
         {legend}
-        <span className="property-post-optional"> (optional)</span>
+        {isRequired ? null : <span className="property-post-optional"> (optional)</span>}
       </legend>
       <div>
         {options.map((option) => (
@@ -188,6 +205,11 @@ export function CheckGroup<T extends string>({ name, legend, options, values, on
       {hint ? (
         <p id={`${name}-hint`} className="property-post-hint">
           {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={`${name}-error`} className="property-post-error">
+          {error}
         </p>
       ) : null}
     </fieldset>

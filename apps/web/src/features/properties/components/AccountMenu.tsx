@@ -14,6 +14,7 @@ const ACCOUNT_LINKS = [
 const ACTIVITY_LINKS = [
   { to: '/account/saved', label: 'Saved properties' },
   { to: '/account/searches', label: 'Saved searches' },
+  { to: '/properties/requirements/mine', label: 'My requirements' },
   { to: '/account/contacts', label: 'Contacted properties' },
   { to: '/account/activity', label: 'Viewed properties' },
 ] as const;

@@ -46,6 +46,7 @@ describe('the account avatar', () => {
     expect([...activity.querySelectorAll('a')].map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Saved properties', '/account/saved'],
       ['Saved searches', '/account/searches'],
+      ['My requirements', '/properties/requirements/mine'],
       ['Contacted properties', '/account/contacts'],
       ['Viewed properties', '/account/activity'],
     ]);
