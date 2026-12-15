@@ -17,6 +17,7 @@ export function loader({ request }: LoaderFunctionArgs) {
     'Disallow: /admin',
     'Disallow: /verify',
     'Disallow: /account',
+    'Disallow: /properties/requirements/',
     'Disallow: /checkout',
     'Disallow: /auth',
     'Disallow: /agent/',

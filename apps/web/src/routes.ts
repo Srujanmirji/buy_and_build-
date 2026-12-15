@@ -36,6 +36,14 @@ export default [
     route('properties/projects/:projectCode', 'features/properties/routes/ProjectDetailPage.tsx'),
     route('properties/builders', 'features/properties/routes/BuildersPage.tsx'),
     route('properties/builders/:slug', 'features/properties/routes/BuilderPage.tsx'),
+    // Buyer requirements. All static segments, so each outranks `:propertySlug`.
+    route('properties/requirements/new', 'features/properties/routes/PostRequirementPage.tsx'),
+    // Someone's own list and the sellers' board: sign-in first, then each page.
+    layout('app/guards/RequireAuthLayout.tsx', { id: 'requirements-auth' }, [
+      route('properties/requirements/mine', 'features/properties/routes/MyRequirementsPage.tsx'),
+      route('properties/requirements/browse', 'features/properties/routes/BrowseRequirementsPage.tsx'),
+      route('properties/requirements/:requirementId/edit', 'features/properties/routes/EditRequirementPage.tsx'),
+    ]),
     route('properties/:propertySlug', 'features/properties/routes/PropertyDetailPage.tsx'),
   ]),
 
