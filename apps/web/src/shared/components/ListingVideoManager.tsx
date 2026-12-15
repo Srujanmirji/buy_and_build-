@@ -1,39 +1,72 @@
 import { useEffect, useId, useState } from 'react';
-import type { ListingVideo } from '@buybuild/contracts/types';
+import type { ListingVideo, ListingVoiceOver } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
-import { fetchListingVideo, removeListingVideo, uploadListingVideo } from '../api/listings.api';
-import { LISTING_VIDEO_TYPES, videoProblem } from '@buybuild/utils/listing-form/post-video';
+import { fetchListingVideo, removeListingVideo, uploadListingVideo, type StreamedMedia } from '../api/listings.api';
+import {
+  LISTING_VIDEO_TYPES,
+  LISTING_VOICE_OVER_TYPES,
+  videoProblem,
+  voiceOverProblem,
+} from '@buybuild/utils/listing-form/post-video';
 
 type Status = { state: 'idle' } | { state: 'uploading'; fraction: number } | { state: 'removing' };
 
+/** What differs between a listing's video and its voice-over. */
+const MEDIA_LOOK = {
+  video: {
+    name: 'video',
+    heading: 'Video',
+    hint: 'A short walk-through, MP4 or WebM, up to 50MB. Buyers see it beside your photos.',
+    accept: LISTING_VIDEO_TYPES.join(','),
+    problem: videoProblem,
+    add: 'Add a video',
+    replace: 'Replace video',
+    remove: 'Remove video',
+  },
+  'voice-over': {
+    name: 'voice-over',
+    heading: 'Voice-over',
+    hint: 'Talk buyers through the place in your own voice. MP3, M4A or WebM, up to 10MB.',
+    accept: LISTING_VOICE_OVER_TYPES.join(','),
+    problem: voiceOverProblem,
+    add: 'Add a voice-over',
+    replace: 'Replace voice-over',
+    remove: 'Remove voice-over',
+  },
+} as const;
+
 /**
- * A listing's one video: add it, replace it, or remove it. Saves at once,
- * apart from the details form, since the file goes up in pieces as it is sent.
+ * A listing's one video (or voice-over): add it, replace it, or remove it.
+ * Saves at once, apart from the details form, since the file goes up in
+ * pieces as it is sent.
  */
-export function ListingVideoManager({ listingId }: { listingId: string }) {
+export function ListingVideoManager({ listingId, media = 'video' }: { listingId: string; media?: StreamedMedia }) {
+  const look = MEDIA_LOOK[media];
   const inputId = useId();
-  const [video, setVideo] = useState<ListingVideo | null>(null);
+  const [video, setVideo] = useState<ListingVideo | ListingVoiceOver | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [status, setStatus] = useState<Status>({ state: 'idle' });
   const [error, setError] = useState('');
 
   useEffect(() => {
-    fetchListingVideo(listingId)
+    fetchListingVideo<StreamedMedia>(listingId, media)
       .then(setVideo)
-      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'Could not load the video.'))
+      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : `Could not load the ${look.name}.`))
       .finally(() => setIsLoaded(true));
-  }, [listingId]);
+  }, [listingId, media, look.name]);
 
   const upload = async (file: File) => {
     setError('');
-    const problem = videoProblem(file);
+    const problem = look.problem(file);
     if (problem) {
       setError(problem);
       return;
     }
     setStatus({ state: 'uploading', fraction: 0 });
     try {
-      setVideo(await uploadListingVideo(listingId, file, (fraction) => setStatus({ state: 'uploading', fraction })));
+      setVideo(
+        await uploadListingVideo<StreamedMedia>(listingId, file, (fraction) => setStatus({ state: 'uploading', fraction }), media),
+      );
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : 'The upload stopped. Try again.');
     } finally {
@@ -45,10 +78,10 @@ export function ListingVideoManager({ listingId }: { listingId: string }) {
     setError('');
     setStatus({ state: 'removing' });
     try {
-      await removeListingVideo(listingId);
+      await removeListingVideo(listingId, media);
       setVideo(null);
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'Could not remove the video.');
+      setError(cause instanceof Error ? cause.message : `Could not remove the ${look.name}.`);
     } finally {
       setStatus({ state: 'idle' });
     }
@@ -59,16 +92,17 @@ export function ListingVideoManager({ listingId }: { listingId: string }) {
   return (
     <section aria-labelledby={`${inputId}-heading`} className="space-y-2">
       <h3 id={`${inputId}-heading`} className="text-sm font-bold text-on-surface">
-        Video <span className="font-normal text-on-surface-variant">(optional)</span>
+        {look.heading} <span className="font-normal text-on-surface-variant">(optional)</span>
       </h3>
-      <p className="text-xs text-on-surface-variant">
-        A short walk-through, MP4 or WebM, up to 50MB. Buyers see it beside your photos.
-      </p>
+      <p className="text-xs text-on-surface-variant">{look.hint}</p>
 
-      {video && (
+      {video && media === 'video' && (
         <video controls preload="metadata" src={video.url} className="w-full max-w-md rounded-xl bg-slate-900">
           <track kind="captions" />
         </video>
+      )}
+      {video && media === 'voice-over' && (
+        <audio controls preload="metadata" src={video.url} aria-label="Your voice-over" className="w-full max-w-md" />
       )}
 
       {status.state === 'uploading' && (
@@ -90,11 +124,11 @@ export function ListingVideoManager({ listingId }: { listingId: string }) {
             htmlFor={inputId}
             className="inline-flex min-h-[44px] cursor-pointer items-center rounded-xl border border-outline-variant px-4 text-xs font-bold text-on-surface has-[:disabled]:cursor-wait has-[:disabled]:opacity-60 focus-within:ring-2 focus-within:ring-primary"
           >
-            {video ? 'Replace video' : 'Add a video'}
+            {video ? look.replace : look.add}
             <input
               id={inputId}
               type="file"
-              accept={LISTING_VIDEO_TYPES.join(',')}
+              accept={look.accept}
               className="sr-only"
               disabled={isBusy}
               onChange={(event) => {
@@ -106,7 +140,7 @@ export function ListingVideoManager({ listingId }: { listingId: string }) {
           </label>
           {video && (
             <Button variant="ghost" size="md" className="text-xs" disabled={isBusy} onClick={() => void remove()}>
-              {status.state === 'removing' ? 'Removing…' : 'Remove video'}
+              {status.state === 'removing' ? 'Removing…' : look.remove}
             </Button>
           )}
         </div>

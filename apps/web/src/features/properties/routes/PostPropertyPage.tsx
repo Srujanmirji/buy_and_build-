@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { MetaFunction } from 'react-router';
-import type { Listing } from '@buybuild/contracts/types';
+import type { Listing, UpdateListingRequest } from '@buybuild/contracts/types';
 import {
   deleteListing,
   fetchMyListings,
@@ -12,10 +12,17 @@ import {
   uploadListingVideo,
   type StreamedMedia,
 } from '../../../shared/api/listings.api';
-import { listingTextProblem } from '@buybuild/contracts/contact-details';
 import { PHOTO_HOLDS, photoHold } from '@buybuild/utils/listing-form/post-photos';
 import { ApiError } from '../../../shared/api/problem';
-import { draftKey, fromOwnedListing, startRequest, toDraftPatch } from '@buybuild/utils/listing-form/post-draft';
+import {
+  changedFields,
+  draftKey,
+  fromOwnedListing,
+  savePatch,
+  startRequest,
+  type SentText,
+} from '@buybuild/utils/listing-form/post-draft';
+import { ListingDocuments } from '../../../shared/components/ListingDocuments';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { SignInDialog } from '../../../shared/components/SignInDialog';
@@ -73,6 +80,18 @@ const STEP_TITLES: Record<PostStep, string> = {
   review: 'Review and post',
 };
 
+/** Where an edit goes back to: only the owner's own lists, whatever the navigation state says. */
+const RETURN_PATHS = ['/account/listings', '/agent/listings'];
+
+/** The step names in the edit form, where they differ from posting. */
+const EDIT_TITLES: Partial<Record<PostStep, string>> = { review: 'Review and save' };
+const EDIT_LEADS: Partial<Record<PostStep, string>> = {
+  review: 'When people can visit, your papers, then one last look before saving.',
+};
+
+/** Opening a posted listing in the form: loading it, or why it cannot be opened. */
+type EditLoad = { state: 'loading' } | { state: 'ready' } | { state: 'failed'; message: string };
+
 type Submission =
   | { state: 'editing' }
   | { state: 'sending'; message: string }
@@ -113,11 +132,17 @@ const focusFirstError = () =>
       ?.focus(),
   );
 
-export function PostPropertyPage() {
+export function PostPropertyPage({ editListingId }: { editListingId?: string } = {}) {
+  const isEditing = editListingId !== undefined;
+  const navigate = useNavigate();
+  const location = useLocation();
   const session = useSession();
   const [params, setParams] = useSearchParams();
   const [draft, setDraft] = useState<OwnerListingDraft>(EMPTY_DRAFT);
   const [isRestored, setIsRestored] = useState(false);
+  const [editLoad, setEditLoad] = useState<EditLoad>(isEditing ? { state: 'loading' } : { state: 'ready' });
+  /** What the server holds for each field, as of the last load or save: an edit sends only what differs. */
+  const baseline = useRef<UpdateListingRequest>({});
   const [canSave, setCanSave] = useState(true);
   const [showErrors, setShowErrors] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
@@ -130,7 +155,7 @@ export function PostPropertyPage() {
    * Left out of a save while unchanged, so a draft saved before contact
    * details were refused does not block every step; publishing still checks.
    */
-  const sentText = useRef<{ title?: string; description?: string }>({});
+  const sentText = useRef<SentText>({});
   const [photoProblem, setPhotoProblem] = useState('');
   // Photos go to the server draft as they are picked, so a reload keeps them.
   const draftPhotos = useDraftPhotos(draft.serverId, setPhotoProblem);
@@ -163,13 +188,14 @@ export function PostPropertyPage() {
   // Restored after the page has rendered: the server has no saved draft, and
   // reading one during the first render would make the two disagree.
   useEffect(() => {
-    setDraft(loadDraft());
+    // A posted listing is the server's: nothing is restored from, or kept in, this browser.
+    if (!isEditing) setDraft(loadDraft());
     setIsRestored(true);
-  }, []);
+  }, [isEditing]);
 
   useEffect(() => {
-    if (isRestored && submission.state !== 'done') setCanSave(saveDraft(draft));
-  }, [draft, isRestored, submission.state]);
+    if (isRestored && !isEditing && submission.state !== 'done') setCanSave(saveDraft(draft));
+  }, [draft, isEditing, isRestored, submission.state]);
 
   // Signed in, the server copy is the truth: a draft named in the link, else the
   // one this browser was saving to. With neither, a draft saved elsewhere is offered.
@@ -195,7 +221,7 @@ export function PostPropertyPage() {
 
   // Once per sign-in: this browser's own draft, or an offer of one saved elsewhere.
   useEffect(() => {
-    if (!sessionId || !isRestored || requestedDraft) return;
+    if (!sessionId || !isRestored || requestedDraft || isEditing) return;
     let isCurrent = true;
     if (serverIdRef.current) resume(serverIdRef.current, () => isCurrent);
     else
@@ -209,28 +235,61 @@ export function PostPropertyPage() {
     };
     // requestedDraft is left out on purpose: it is handled below, and re-running
     // this whenever a step changes the URL would reload over unsaved typing.
-  }, [sessionId, isRestored, resume]);
+  }, [sessionId, isRestored, isEditing, resume]);
 
   // A draft opened by its link, from "Continue it" or from the account's listings.
   useEffect(() => {
-    if (!sessionId || !isRestored || !requestedDraft) return;
+    if (!sessionId || !isRestored || !requestedDraft || isEditing) return;
     let isCurrent = true;
     resume(requestedDraft, () => isCurrent);
     return () => {
       isCurrent = false;
     };
-  }, [sessionId, isRestored, requestedDraft, resume]);
+  }, [sessionId, isRestored, isEditing, requestedDraft, resume]);
+
+  // A posted listing opened for editing: the owner's own read of it fills the form.
+  useEffect(() => {
+    if (editListingId === undefined || !sessionId || !isRestored) return;
+    let isCurrent = true;
+    fetchOwnListing(editListingId)
+      .then((owned) => {
+        if (!isCurrent) return;
+        // A draft is finished in the post form, not edited.
+        if (owned.status === 'draft') {
+          navigate(`/properties/post?draft=${encodeURIComponent(owned.listing.id)}`, { replace: true });
+          return;
+        }
+        const loaded = fromOwnedListing(owned);
+        sentText.current = { title: owned.listing.title, description: owned.listing.description ?? '' };
+        baseline.current = savePatch(loaded, sentText.current);
+        // The confirmation was given when it was posted; it is not asked again to fix a price.
+        setDraft({ ...loaded, isOwner: true });
+        void loadPhotos(editListingId);
+        setEditLoad({ state: 'ready' });
+      })
+      .catch((cause: unknown) => {
+        if (isCurrent) {
+          setEditLoad({
+            state: 'failed',
+            message: cause instanceof Error ? cause.message : 'Could not open this listing.',
+          });
+        }
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [editListingId, sessionId, isRestored, loadPhotos, navigate]);
 
   // A step reached by URL with an earlier one unfinished goes back to that one.
   // Not on being signed out: right after a server render the session reads
   // as empty for a moment, and that is not a reason to throw away a step.
   useEffect(() => {
-    if (!isRestored) return;
+    if (!isRestored || editLoad.state !== 'ready') return;
     const unfinished = steps.slice(0, stepIndex).find(
       (earlier) => Object.keys(stepErrors(earlier, draft, accountPhone)).length > 0,
     );
     if (unfinished) setParams({ step: unfinished }, { replace: true });
-  }, [accountPhone, draft, isRestored, setParams, stepIndex, steps]);
+  }, [accountPhone, draft, editLoad.state, isRestored, setParams, stepIndex, steps]);
 
   const goTo = (next: PostStep) => {
     setShowErrors(false);
@@ -269,6 +328,21 @@ export function PostPropertyPage() {
     setSubmission({ state: 'sending', message: 'Saving…' });
     try {
       let id = draft.serverId;
+      if (isEditing) {
+        // Who posted it and rent or sale cannot change once posted; nothing here may start another listing.
+        if (!id || draft.serverKey !== draftKey(draft)) {
+          throw new Error('Who is posting and rent or sale cannot change on a posted listing.');
+        }
+        const changed = changedFields(baseline.current, savePatch(draft, sentText.current));
+        if (Object.keys(changed).length > 0) await updateListing(id, changed);
+        baseline.current = { ...baseline.current, ...changed };
+        sentText.current = {
+          title: changed.title ?? sentText.current.title,
+          description: changed.description ?? sentText.current.description,
+        };
+        setSubmission({ state: 'editing' });
+        return id;
+      }
       if (!id || draft.serverKey !== draftKey(draft)) {
         const isRestart = id !== '';
         if (id) await deleteListing(id).catch(() => undefined);
@@ -286,17 +360,8 @@ export function PostPropertyPage() {
         const serverKey = draftKey(draft);
         setDraft((current) => ({ ...current, serverId: id, serverKey }));
       }
-      const patch = toDraftPatch(draft);
       const sent = sentText.current;
-      if (patch.title !== undefined && patch.title === sent.title) delete patch.title;
-      // Unchanged is left out; emptied is sent as empty, so an old description can be cleared.
-      const description = draft.description.trim();
-      if (description === (sent.description ?? '')) delete patch.description;
-      else patch.description = description;
-      // Text the server would refuse waits for the photos step, which asks for it to be fixed;
-      // otherwise an old draft (or one restarted after a purpose change) is refused on basics.
-      if (patch.title && listingTextProblem('title', patch.title)) delete patch.title;
-      if (patch.description && listingTextProblem('description', patch.description)) delete patch.description;
+      const patch = savePatch(draft, sent);
       await updateListing(id, patch);
       sentText.current = { title: patch.title ?? sent.title, description: patch.description ?? sent.description };
       setSubmission({ state: 'editing' });
@@ -328,7 +393,7 @@ export function PostPropertyPage() {
         return;
       }
     }
-    if (step === 'review') await publish(id);
+    if (step === 'review') await (isEditing ? finishEditing() : publish(id));
     else goTo(steps[stepIndex + 1]!);
   };
 
@@ -359,6 +424,13 @@ export function PostPropertyPage() {
       await uploadListingVideo(listing.id, item.file, () => undefined, item.media).catch(() => failed.push(item));
     }
     return failed;
+  };
+
+  /** Everything is saved already, step by step: back to the list with the news. */
+  const finishEditing = async () => {
+    const requestedReturn = (location.state as { returnTo?: unknown } | null)?.returnTo;
+    const returnTo = RETURN_PATHS.find((path) => path === requestedReturn) ?? RETURN_PATHS[0]!;
+    await navigate(returnTo, { state: { notice: 'Your changes are saved.' } });
   };
 
   const publish = async (id: string) => {
@@ -409,11 +481,29 @@ export function PostPropertyPage() {
   }
 
   const isSending = submission.state === 'sending';
+  const titles = isEditing ? { ...STEP_TITLES, ...EDIT_TITLES } : STEP_TITLES;
+  const lead = (name: PostStep) => (isEditing ? EDIT_LEADS[name] : undefined) ?? STEP_LOOK[name].lead;
+
+  if (editLoad.state !== 'ready') {
+    return (
+      <div className="property-container property-post">
+        {editLoad.state === 'failed' ? (
+          <p className="property-post-error" role="alert">
+            {editLoad.message} <Link to={RETURN_PATHS[0]!}>Back to my listings</Link>
+          </p>
+        ) : (
+          <p role="status" className="property-post-hint">
+            Opening your listing…
+          </p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="property-container property-post">
       <header className="property-post-header">
-        <p className="property-post-eyebrow">Post your property · Free</p>
+        <p className="property-post-eyebrow">{isEditing ? 'Edit your listing' : 'Post your property · Free'}</p>
       </header>
 
       <div className="property-post-layout">
@@ -426,19 +516,19 @@ export function PostPropertyPage() {
             >
               <span aria-hidden="true">{index < stepIndex ? <MarketplaceIcon name="check" className="h-3.5 w-3.5" /> : index + 1}</span>
               <span className="property-post-step-name">
-                {STEP_TITLES[name]}
+                {titles[name]}
                 {index < stepIndex && stepSummary(name, draft) ? (
                   <span className="property-post-step-summary">{stepSummary(name, draft)}</span>
                 ) : null}
               </span>
-              {index < stepIndex ? (
+              {index < stepIndex || (isEditing && index !== stepIndex) ? (
                 <button
                   type="button"
                   className="property-post-textlink"
                   disabled={isSending}
                   onClick={() => goTo(name)}
                 >
-                  Edit<span className="sr-only"> {STEP_TITLES[name]}</span>
+                  {isEditing && index > stepIndex ? 'Go to' : 'Edit'}<span className="sr-only"> {titles[name]}</span>
                 </button>
               ) : null}
             </li>
@@ -462,9 +552,9 @@ export function PostPropertyPage() {
                 <span className="property-post-step-count">
                   Step {stepIndex + 1} of {steps.length}
                 </span>
-                {STEP_TITLES[step]}
+                {titles[step]}
               </h1>
-              <p className="property-post-lead">{STEP_LOOK[step].lead}</p>
+              <p className="property-post-lead">{lead(step)}</p>
             </div>
           </div>
 
@@ -492,7 +582,7 @@ export function PostPropertyPage() {
             </div>
           ) : null}
 
-          {step === 'basics' ? <BasicsStep draft={draft} errors={errors} update={update} /> : null}
+          {step === 'basics' ? <BasicsStep draft={draft} errors={errors} update={update} isLocked={isEditing} /> : null}
           {step === 'location' ? <LocationStep draft={draft} errors={errors} update={update} /> : null}
           {step === 'details' ? (
             <DetailsStep draft={draft} errors={errors} update={update} />
@@ -510,6 +600,7 @@ export function PostPropertyPage() {
               onVideo={setVideo}
               voiceOver={voiceOver}
               onVoiceOver={setVoiceOver}
+              postedListingId={isEditing ? draft.serverId : undefined}
             />
           ) : null}
           {step === 'amenities' ? (
@@ -524,11 +615,12 @@ export function PostPropertyPage() {
               onEdit={goTo}
               earlier={steps.slice(0, stepIndex).map((name) => ({
                 step: name,
-                title: STEP_TITLES[name],
+                title: titles[name],
                 summary: stepSummary(name, draft),
               }))}
             />
           ) : null}
+          {step === 'review' && isEditing ? <ListingDocuments listingId={draft.serverId} /> : null}
 
           {submission.state === 'failed' ? (
             <p className="property-post-error property-post-submit-error" role="alert">
@@ -548,13 +640,18 @@ export function PostPropertyPage() {
                 Back
               </button>
             ) : null}
+            {isEditing ? (
+              <Link className="property-outline-button" to={RETURN_PATHS[0]!}>
+                Back to my listings
+              </Link>
+            ) : null}
             <button
               type="submit"
               className="property-primary-button"
               disabled={isSending}
               aria-disabled={isSending}
             >
-              {isSending ? submission.message : step === 'review' ? 'Post listing' : 'Continue'}
+              {isSending ? submission.message : step === 'review' ? (isEditing ? 'Save changes' : 'Post listing') : 'Continue'}
               {isSending ? null : <MarketplaceIcon name="arrow" className="h-4 w-4" />}
             </button>
           </div>
@@ -562,7 +659,9 @@ export function PostPropertyPage() {
           <p className="property-post-hint" role="status">
             {isSending
               ? ''
-              : draft.serverId
+              : isEditing
+                ? 'Each step is saved to your listing when you continue.'
+                : draft.serverId
                 ? 'Saved to your account as you go, photos too, so you can finish on any device.'
                 : canSave
                 ? 'Saved on this device as you go.'
@@ -588,9 +687,11 @@ export function PostPropertyPage() {
         </div>
       </div>
 
-      <p className="property-post-aside">
-        Posting many listings? The <Link to="/agent">agent portal</Link> keeps them, your leads and referrals in one place.
-      </p>
+      {isEditing ? null : (
+        <p className="property-post-aside">
+          Posting many listings? The <Link to="/agent">agent portal</Link> keeps them, your leads and referrals in one place.
+        </p>
+      )}
 
       <SignInDialog
         isOpen={isSigningIn}

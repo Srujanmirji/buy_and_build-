@@ -83,7 +83,8 @@ test('an owner posts a flat to rent through every step, and the public page show
   // After posting: live, with its strength and what to do next.
   await expect(page.getByRole('heading', { name: 'Your listing is live' })).toBeVisible();
   await expect(page.getByLabel(/Listing strength/)).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Add details' })).toHaveAttribute('href', '/account/listings');
+  // A tip leads to the step of the edit form that fixes it.
+  await expect(page.getByRole('link', { name: 'Add details' })).toHaveAttribute('href', /^\/properties\/edit\/[0-9a-f-]+\?step=details$/);
 
   const listingPath = await page.getByRole('link', { name: 'See your listing' }).getAttribute('href');
   expect(listingPath).toMatch(/^\/properties\/PROP-/);

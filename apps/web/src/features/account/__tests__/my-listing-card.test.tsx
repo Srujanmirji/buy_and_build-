@@ -210,9 +210,7 @@ describe('the strength bar on a card', () => {
     hasPossession: false,
   };
 
-  test('shows how complete it is and the next steps, then opens the photos to fix the first', async () => {
-    const user = userEvent.setup();
-    vi.spyOn(listingsApi, 'fetchListingPhotos').mockResolvedValue([]);
+  test('shows how complete it is and the next steps, each opening the edit form where it is fixed', () => {
     renderCard({
       ...LIVE,
       furnishing: 'semi_furnished',
@@ -226,11 +224,15 @@ describe('the strength bar on a card', () => {
     );
     expect(screen.getByText(/Add a photo/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Add photos' }));
-
-    expect(
-      await screen.findByRole('region', { name: 'Photos of 2 BHK in Vidyanagar' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Add photos' })).toHaveAttribute(
+      'href',
+      `/properties/edit/${LIVE.id}?step=photos`,
+    );
+    // The description is written beside the title, on the photos step.
+    expect(screen.getByRole('link', { name: 'Add details' })).toHaveAttribute(
+      'href',
+      `/properties/edit/${LIVE.id}?step=photos`,
+    );
   });
 
   test('says it is complete, and offers only the badge, once everything is filled in', () => {
