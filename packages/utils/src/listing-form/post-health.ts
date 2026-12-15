@@ -1,7 +1,7 @@
 import type { Listing } from '@buybuild/contracts/types';
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { healthOf, type ListingHealth } from './listing-health.ts';
-import { LAND_TYPES } from './listing-strength.ts';
+import { LAND_TYPES, type StrengthStep } from './listing-strength.ts';
 import { areaSqft, type OwnerListingDraft } from './post-property.ts';
 
 /**
@@ -40,13 +40,23 @@ export function postedHealth(draft: OwnerListingDraft, photoCount: number): List
 export function nextActions(
   health: ListingHealth,
   listing: Pick<Listing, 'isVerified' | 'status'>,
-): Array<{ text: string; label: string }> {
-  const tips = health.tips.map((tip) => ({ text: tip.text, label: tip.fix === 'photos' ? 'Add photos' : 'Add details' }));
+): Array<{ text: string; label: string; step?: StrengthStep }> {
+  const tips = health.tips.map((tip) => ({
+    text: tip.text,
+    label: tip.fix === 'photos' ? 'Add photos' : 'Add details',
+    step: tip.step,
+  }));
   const verify =
     listing.isVerified || listing.status === 'pending_review'
       ? []
       : [{ text: 'Upload a document showing you own it, such as a sale deed or tax receipt. Only our team sees it.', label: 'Get verified' }];
   return [...tips, ...verify].slice(0, 3);
+}
+
+/** Where an owner edits a posted listing; `step` opens the form on the step that asks for it. */
+export function editListingPath(listingId: string, step?: StrengthStep): string {
+  const path = `/properties/edit/${encodeURIComponent(listingId)}`;
+  return step && step !== 'basics' ? `${path}?step=${step}` : path;
 }
 
 /** "One photo did not upload." / "2 photos, one floor plan and the video did not upload." Empty when nothing failed. */

@@ -1,3 +1,4 @@
+import { listingTextProblem } from '@buybuild/contracts/contact-details';
 import type { OwnedListing, StartListingDraftRequest, UpdateListingRequest } from '@buybuild/contracts/types';
 import { toListingRequest } from './listing-request.ts';
 import {
@@ -69,6 +70,78 @@ export function toDraftPatch(draft: OwnerListingDraft): UpdateListingRequest {
     else delete patch.pgRoomOptions;
   }
   return clearedReview(draft, patch);
+}
+
+/** The title and description the server holds, as last sent or loaded. */
+export interface SentText {
+  title?: string;
+  description?: string;
+}
+
+/**
+ * What one step's save sends: the draft's patch, less a title or description
+ * that is unchanged from what the server holds (so an old one the server would
+ * refuse today does not block every step), and less text it would refuse for
+ * holding contact details, which the photos step asks to be fixed.
+ * An emptied description is sent as empty, so an old one can be cleared.
+ */
+export function savePatch(draft: OwnerListingDraft, sent: SentText): UpdateListingRequest {
+  const patch = toDraftPatch(draft);
+  if (patch.title !== undefined && patch.title === sent.title) delete patch.title;
+  const description = draft.description.trim();
+  if (description === (sent.description ?? '')) delete patch.description;
+  else patch.description = description;
+  if (patch.title && listingTextProblem('title', patch.title)) delete patch.title;
+  if (patch.description && listingTextProblem('description', patch.description)) delete patch.description;
+  return patch;
+}
+
+/** Free-text fields the server clears when sent empty. */
+const CLEARED_BY_EMPTY_TEXT = new Set([
+  'subLocality',
+  'landmark',
+  'towerName',
+  'projectName',
+  'directions',
+  'unitNoPrivate',
+  'exactAddressPrivate',
+]);
+/** Fields the contract lets be sent as null to clear them. */
+const CLEARED_BY_NULL = new Set([
+  'videoUrl',
+  'latitude',
+  'longitude',
+  'reraNumber',
+  'visitAvailability',
+  'shownBy',
+  'secondaryPhone',
+  'legalDocs',
+  'reraApproved',
+]);
+
+/**
+ * The fields of `after` that differ from `before`: what editing a posted
+ * listing sends, so an edit never rewrites what the owner left alone. A field
+ * the owner emptied (present before, gone now) is sent as the server's way of
+ * clearing it: null, empty text or an empty list. A PG's rooms are never
+ * cleared (a live PG must keep its priced rooms), and a number or choice the
+ * contract cannot clear is left as it was.
+ */
+export function changedFields(before: UpdateListingRequest, after: UpdateListingRequest): UpdateListingRequest {
+  const was = before as Record<string, unknown>;
+  const now = after as Record<string, unknown>;
+  const changed: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(now)) {
+    if (JSON.stringify(value) !== JSON.stringify(was[key])) changed[key] = value;
+  }
+  for (const [key, old] of Object.entries(was)) {
+    if (key in now && now[key] !== undefined) continue;
+    if (old === undefined || old === null || key === 'pgRoomOptions') continue;
+    if (CLEARED_BY_NULL.has(key)) changed[key] = null;
+    else if (CLEARED_BY_EMPTY_TEXT.has(key) && old !== '') changed[key] = '';
+    else if (Array.isArray(old) && old.length > 0) changed[key] = [];
+  }
+  return changed as UpdateListingRequest;
 }
 
 const rupees = (paise: number | null | undefined) => (paise == null ? '' : String(paise / 100));
