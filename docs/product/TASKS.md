@@ -74,11 +74,10 @@ part — a list without one just becomes a pile.
    (Aadhaar card images stopped being collected on 2026-12-10, #182; the number
    is still asked for); an admin review in the KYC tab whose approval creates the paid
    `referral.agents` row and its referral code. Aadhaar is stored as its last four
-   digits only. Still missing (checked 2026-11-19): the agent property form
-   still passes a hard-coded `DEMO_AGENT_CODE` as the agent's own code
-   (`AgentPropertyFormPage.tsx`); its authorization-letter upload still goes
-   through `DocumentUploadCard`; agents' payout bank details are never
-   collected, so `referral.agents.payout_*` stays empty.
+   digits only. Since 2026-12-14 the agent form no longer checks against a
+   demo code or pretends to upload the letter (#267), and agents give a payout
+   bank account, kept encrypted (#268). Still missing: the agent form is not on
+   server drafts, so the authorisation letter can only be added after publishing.
 
 
 ---
