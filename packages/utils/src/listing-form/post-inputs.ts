@@ -66,6 +66,18 @@ export const BEDROOM_OPTIONS = [
   { value: '5', label: '5+ BHK' },
 ] as const;
 
+/**
+ * Bedrooms as search and buyer requirements count them: 0 is a 1 RK or studio
+ * and 4 is four or more. Not BEDROOM_OPTIONS, which a listing says exactly (5+).
+ */
+export const SEARCH_BEDROOM_OPTIONS = [
+  { value: '0', label: '1 RK' },
+  { value: '1', label: '1 BHK' },
+  { value: '2', label: '2 BHK' },
+  { value: '3', label: '3 BHK' },
+  { value: '4', label: '4+ BHK' },
+] as const;
+
 export const POSSESSION_OPTIONS = [
   { value: 'ready', label: 'Ready to move' },
   { value: 'under_construction', label: 'Under construction' },
