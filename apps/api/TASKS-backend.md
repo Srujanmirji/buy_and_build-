@@ -41,7 +41,7 @@ reflects the need being met, not the plan being followed._
 ## 3. Identity
 
 - [x] 3.1 `identity` module scaffold — routes, service, repository, mapper
-- [~] 3.2 OTP request — phone OTP through MSG91 (`/otp/send`, `/msg91/verify`); a per-IP rate limit covers every route. No per-phone limit found.
+- [x] 3.2 OTP request — phone OTP through MSG91 (`/otp/send`, `/msg91/verify`); a per-IP rate limit covers every route, and each phone is limited per window and per day (`OTP_MAX_REQUESTS`, `OTP_MAX_REQUESTS_PER_DAY`, `otp-guard.integration.test.ts`), with a lock-out after wrong codes
 - [x] 3.3 OTP verify → create or fetch user → issue session
 - [ ] 3.4 Access token (15min JWT) + rotating refresh token — _not built; sign-in uses a server-side session cookie. Decide whether this is still wanted._
 - [ ] 3.5 Refresh endpoint with rotation and reuse detection — _same as 3.4_
@@ -130,7 +130,7 @@ being the client's headline feature — recording it so it stops being invisible
 - [x] 8b.5 Award on listing approval, never on submission
 - [x] 8b.6 Database guards: one award per listing, no self-referral, amount pinned to settings
 - [x] 8b.7 Admin: settings, agent block/remove, withdrawal settle, refund on rejection
-- [~] 8b.8 Agent portal posts and reads real listings; the property form still sends a hard-coded `DEMO_AGENT_CODE`
+- [~] 8b.8 Agent portal posts and reads real listings. The demo code and the pretend authorisation-letter upload are gone (#267); the letter is added after publishing, because the agent form is not yet on server drafts
 - [ ] 8b.9 Payout execution — the ledger records what is owed; nothing pays it out yet
 - [ ] 8b.10 TDS on commission above the annual threshold (s.194H)
 
