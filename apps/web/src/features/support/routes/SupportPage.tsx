@@ -58,9 +58,9 @@ const FAQ_ARTICLES: FAQArticle[] = [
     category: 'Property Listings',
     readTime: '2 min read',
     summary:
-      'Understand how phone number privacy and reveal credits operate for buyers and sellers.',
+      'Understand how phone number privacy and contact reveals work for buyers and sellers.',
     content:
-      'Owner phone numbers are masked by default to prevent spam. Subscribed buyers can click "Reveal Contact Number" to instantly unlock direct phone access. Unlocking consumes 1 contact reveal credit from your active membership plan.',
+      'Owner phone numbers stay hidden until a signed-in buyer asks for them, to prevent spam. Click "Reveal Contact Number" to see the number. Every account can reveal a set number of contacts each month for free, and opening a number you have already revealed does not count again.',
   },
   {
     id: '6',

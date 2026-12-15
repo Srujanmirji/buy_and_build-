@@ -96,7 +96,7 @@ export function Header() {
             {session ? (session.user.name?.split(' ')[0] ?? 'Account') : 'Sign In'}
           </Link>
           {premium?.isEnabled && (
-            <Link to="/account" className="marketplace-button" aria-label="Go Premium">
+            <Link to="/premium" className="marketplace-button" aria-label="Go Premium">
               Get Premium
             </Link>
           )}

@@ -25,7 +25,8 @@ interface RevealContactCardProps {
  * Both detail pages already promised that "each reveal counts against your
  * monthly allowance" while offering nothing but a sign-in link, and there was
  * no allowance to count against. Now there is, and the same rules apply to
- * both: five a month, and re-opening something already revealed is free.
+ * both: the monthly allowance the admin sets, and re-opening something
+ * already revealed is free.
  */
 export function RevealContactCard({
   subjectType,

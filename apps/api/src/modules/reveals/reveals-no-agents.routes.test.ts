@@ -20,8 +20,13 @@ import { TradesRepository } from '../trades/trades.repository.js';
 import { TradesService } from '../trades/trades.service.js';
 import { RevealsRepository } from './reveals.repository.js';
 import { createRevealsRouter } from './reveals.routes.js';
-import { FREE_MONTHLY_REVEALS, RevealsService } from './reveals.service.js';
+import { RevealsService } from './reveals.service.js';
+import { PremiumRepository } from '../premium/premium.repository.js';
+import { PremiumService } from '../premium/premium.service.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
+
+/** What the migration gives every account until an admin changes it. */
+const FREE_MONTHLY_REVEALS = 5;
 
 /**
  * "Agents may contact me = off" over the wire: POST /v1/contact-reveals with
@@ -74,6 +79,7 @@ async function setup() {
     undefined,
     blocks,
     new AgentApplicationsRepository(db as never),
+    new PremiumService(new PremiumRepository(db as never)),
   );
   // The bearer token is the user id: sign-in is not what is under test.
   const identity = { requireUser: async (token: string | undefined) => ({ id: token ?? '' }) };

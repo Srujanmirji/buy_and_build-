@@ -930,7 +930,7 @@ export function AgentPropertyFormPage() {
                 className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
               />
               <span className="text-xs font-bold text-slate-800">
-                Allow Phone Reveal to Subscribed Buyers
+                Let buyers reveal my number
               </span>
             </label>
           </div>

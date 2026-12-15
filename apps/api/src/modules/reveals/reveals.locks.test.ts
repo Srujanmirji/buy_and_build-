@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { needsPostgresServer, scratchPostgres } from '../../platform/database/scratch-postgres.js';
+import { PremiumRepository } from '../premium/premium.repository.js';
+import { PremiumService } from '../premium/premium.service.js';
 import { RevealsRepository } from './reveals.repository.js';
 
 /**
@@ -23,7 +25,10 @@ test(
       `insert into identity.users (phone) values ('+919800000501') returning id`,
     );
     const reveals = new RevealsRepository(db);
-    const quota = 5;
+    // The allowance an admin set, read the way the service reads it.
+    await pool.query('update premium.settings set free_monthly_reveals = 3');
+    const quota = await new PremiumService(new PremiumRepository(db)).monthlyRevealAllowance();
+    assert.equal(quota, 3);
     const attempts = 12;
 
     const results = await Promise.all(

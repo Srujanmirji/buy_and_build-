@@ -127,15 +127,6 @@ export function PropertiesMegaMenu({
                 <li>
                   <button
                     type="button"
-                    onClick={() => handleItemClick('/properties?intent=buy&popular=premium')}
-                    className="text-slate-600 hover:text-amber-600 hover:translate-x-0.5 transition text-left w-full cursor-pointer"
-                  >
-                    Premium Homes
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
                     onClick={() => handleItemClick('/properties?intent=buy&popular=new_projects')}
                     className="text-slate-600 hover:text-amber-600 hover:translate-x-0.5 transition text-left w-full cursor-pointer"
                   >
@@ -547,32 +538,6 @@ export function PropertiesMegaMenu({
                     className="text-slate-600 hover:text-amber-600 hover:translate-x-0.5 transition text-left w-full cursor-pointer"
                   >
                     Property Valuation Calculator
-                  </button>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
-                Seller Packages
-              </h4>
-              <ul className="space-y-2 text-xs">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => handleItemClick('/account')}
-                    className="text-slate-600 hover:text-amber-600 hover:translate-x-0.5 transition text-left w-full cursor-pointer"
-                  >
-                    Verified Seller Badge
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => handleItemClick('/account')}
-                    className="text-slate-600 hover:text-amber-600 hover:translate-x-0.5 transition text-left w-full cursor-pointer"
-                  >
-                    Premium Listing Promotion
                   </button>
                 </li>
               </ul>

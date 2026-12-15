@@ -54,7 +54,7 @@ export function navigationContent(section: string, category: string, city: strin
         link('Manage Listings', '/account/listings'),
         link('View Enquiries', '/account/leads'),
       ],
-      popular: [link('Account and membership', '/account'), link('Verification help', '/support')],
+      popular: [link('Your account', '/account'), link('Verification help', '/support')],
     };
   if (section === 'For Buyers')
     return {
@@ -112,7 +112,7 @@ export function navigationContent(section: string, category: string, city: strin
         link('Builder Registration', '/agent'),
         link('Manage Properties', '/agent/listings'),
         link('Agent Dashboard', '/agent/dashboard'),
-        link('Account and Subscription', '/account'),
+        link('Your account', '/account'),
       ],
       popular: [
         link('Agent workspace', '/agent/dashboard'),

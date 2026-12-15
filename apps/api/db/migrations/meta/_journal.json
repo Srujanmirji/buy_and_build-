@@ -652,6 +652,13 @@
       "when": 1797266276225,
       "tag": "0092_verifier_role",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1797309800319,
+      "tag": "0093_free_monthly_reveals",
+      "breakpoints": true
     }
   ]
 }

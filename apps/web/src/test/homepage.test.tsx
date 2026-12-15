@@ -48,15 +48,17 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
     expect(screen.getByRole('heading', { name: 'Trusted Local Services' })).toBeInTheDocument();
   });
 
-  it('shows no membership price, because none has been confirmed', async () => {
+  it('shows no membership price: the price is on the Premium page, beside "free during launch"', async () => {
     // The banner used to print the price the server held — "₹499/month", and
-    // "first 3 months free, then ₹499/month". That figure is not decided yet,
-    // so even with a price in the settings, the homepage must not show it.
+    // "first 3 months free, then ₹499/month". Nothing is charged at launch, so
+    // a price on the homepage would read as a charge; only /premium shows it.
     stubPremium({ pricePaise: 49_900, freeTrialMonths: 3 });
     const { container } = render(<App />);
 
     expect(await screen.findByRole('heading', { name: /Unlock more value/ })).toBeInTheDocument();
-    expect(screen.getByText('The plan price is being finalised.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Free during launch. Nothing is charged without asking you first.'),
+    ).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/₹499/);
     expect(container.textContent).not.toMatch(/months free/i);
   });

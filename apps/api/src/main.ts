@@ -449,6 +449,7 @@ const revealsService: RevealsService = new RevealsService(
   notificationsService,
   blocksService,
   builderApplications,
+  premiumService,
 );
 
 const projectsRouter = createProjectsRouter(projectsService, identityService, publicReadCache);

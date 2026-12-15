@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ContactRevealSummary } from '@buybuild/contracts/types';
-import { allowanceResetsOn, contactState, formatPhone, leadSubjectLine, revealErrorMessage } from './contactState.ts';
+import {
+  allowanceResetsOn,
+  contactState,
+  formatPhone,
+  inlineNote,
+  leadSubjectLine,
+  revealErrorMessage,
+} from './contactState.ts';
 
 const summary = (over: Partial<ContactRevealSummary> = {}): ContactRevealSummary => ({
   monthlyQuota: 5,
@@ -139,4 +146,18 @@ test('an owner who asked agents not to call is said plainly; anything else in th
   );
   assert.equal(revealErrorMessage({ message: 'This listing is no longer available.', code: 'NOT_FOUND' }), 'This listing is no longer available.');
   assert.equal(revealErrorMessage(new Error('Could not show that number.')), 'Could not show that number.');
+});
+
+test('signed out, the note names no allowance: the admin sets it, and only the server knows it', () => {
+  const note = inlineNote({ kind: 'signed_out' }, 'the owner', false);
+
+  assert.doesNotMatch(note, /five|\b\d+\b/i);
+  assert.match(note, /sign in/i);
+  assert.match(note, /free/i);
+});
+
+test('signed in, the note quotes the allowance the server sent', () => {
+  const note = inlineNote({ kind: 'can_reveal', remaining: 6, quota: 7, isFree: false }, 'the owner', false);
+
+  assert.match(note, /6 of your 7 free reveals/);
 });

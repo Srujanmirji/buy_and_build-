@@ -71,6 +71,7 @@ async function setup(
     // Blocking is not under test here.
     { isBlocked: async () => false, blockedBy: async () => [] },
     { isRegisteredProfessional: async () => false },
+    { monthlyRevealAllowance: async () => 5 },
   );
 
   const removed: string[] = [];
