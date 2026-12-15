@@ -23,7 +23,9 @@ export function sellerApplicationReviewed(
       userId: application.userId,
       kind: 'seller_application_approved',
       title: 'You can start selling',
-      body: `Application ${application.referenceNumber} is approved. Set your prices and delivery areas to start.`,
+      // A materials seller is live from approval, with the products and
+      // pincodes he applied with (seller/application-listing.ts).
+      body: `Application ${application.referenceNumber} is approved. Your products are live for buyers in your delivery areas, and their enquiries will reach you here.`,
       link: '/seller',
     };
   }

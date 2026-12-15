@@ -22,6 +22,16 @@ export function createSellerRouter(service: SellerService, identity: Identity): 
     response.status(200).json(await service.mine(user.id));
   });
 
+  /**
+   * The catalogue, for an applicant choosing what to sell. Signed in only:
+   * it is the seller's working list, not the shop window.
+   */
+  router.get('/applications/products', async (request, response) => {
+    await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await service.catalogueForApplicant(request.query as Record<string, unknown>));
+  });
+
   router.post('/applications', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
 

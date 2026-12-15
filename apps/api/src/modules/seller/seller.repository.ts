@@ -10,6 +10,7 @@ import {
   sellers,
   users,
 } from '../identity/identity.schema.js';
+import { storedListing, type ApplicationListing } from './application-listing.js';
 
 export interface SellerProductFilter {
   q: string;
@@ -253,6 +254,7 @@ export class SellerRepository {
           reviewerFeedback: sellerApplications.reviewerFeedback,
           businessName: sellerApplications.businessName,
           gstin: sellerApplications.gstin,
+          wizardData: sellerApplications.wizardData,
         });
 
       if (row === undefined) return null;
@@ -272,8 +274,55 @@ export class SellerRepository {
         })
         .onConflictDoNothing({ target: sellers.userId });
 
+      await this.putListingLive(tx, row.userId, storedListing(row.wizardData));
+
       return row;
     });
+  }
+
+  /**
+   * The applicant's pincodes and prices, live as he is approved.
+   *
+   * Added, never replacing: approved a second time (after "more info"), or
+   * already selling, he keeps whatever he has changed since on the dashboard.
+   * Products taken off the catalogue since he applied are left out.
+   */
+  private async putListingLive(tx: Executor, userId: string, listing: ApplicationListing | null) {
+    if (listing === null) return;
+
+    const [seller] = await tx.select({ id: sellers.id }).from(sellers).where(eq(sellers.userId, userId));
+    if (seller === undefined) return;
+
+    if (listing.pincodes.length > 0) {
+      await tx
+        .insert(sellerPincodes)
+        .values(listing.pincodes.map((pincode) => ({ sellerId: seller.id, pincode })))
+        .onConflictDoNothing();
+    }
+
+    const skuIds = listing.offers.map((offer) => offer.skuId);
+    if (skuIds.length === 0) return;
+    const live = new Set(
+      (
+        await tx
+          .select({ id: skus.id })
+          .from(skus)
+          .where(and(inArray(skus.id, skuIds), eq(skus.isActive, true)))
+      ).map((sku) => sku.id),
+    );
+    const offerRows = listing.offers
+      .filter((offer) => live.has(offer.skuId))
+      .map((offer) => ({
+        sellerId: seller.id,
+        skuId: offer.skuId,
+        pricePaise: BigInt(offer.pricePaise),
+        inStock: true,
+        minOrderQty: 1,
+        isActive: true,
+      }));
+    if (offerRows.length > 0) {
+      await tx.insert(offers).values(offerRows).onConflictDoNothing();
+    }
   }
 
   /** The seller behind an account, if approval has granted one. */
@@ -402,7 +451,7 @@ export class SellerRepository {
    * product nobody stocks yet — which is precisely the product a new seller
    * most wants to be the first to sell.
    */
-  async listProducts(sellerId: string, filter: SellerProductFilter) {
+  async listProducts(sellerId: string | null, filter: SellerProductFilter) {
     /**
      * This seller's own offer on each product, if he has one.
      *
@@ -411,7 +460,8 @@ export class SellerRepository {
      * product alone would repeat it per rival and show him somebody else's
      * price as his own.
      */
-    const mine = and(eq(offers.skuId, skus.id), eq(offers.sellerId, sellerId));
+    // No seller yet (an applicant choosing what to sell): nothing is his.
+    const mine = sellerId === null ? sql`false` : and(eq(offers.skuId, skus.id), eq(offers.sellerId, sellerId));
 
     const conditions: SQL[] = [eq(skus.isActive, true)];
     if (filter.q !== '') {
@@ -462,10 +512,12 @@ export class SellerRepository {
         .from(skus)
         .leftJoin(offers, mine)
         .where(where),
-      this.database
-        .select({ total: count() })
-        .from(offers)
-        .where(and(eq(offers.sellerId, sellerId), eq(offers.isActive, true))),
+      sellerId === null
+        ? Promise.resolve([{ total: 0 }])
+        : this.database
+            .select({ total: count() })
+            .from(offers)
+            .where(and(eq(offers.sellerId, sellerId), eq(offers.isActive, true))),
     ]);
 
     return {
@@ -572,6 +624,7 @@ export class SellerRepository {
         aadhaarLast4: sellerApplications.aadhaarLast4,
         bankAccountLast4: sellerApplications.bankAccountLast4,
         submittedAt: sellerApplications.submittedAt,
+        wizardData: sellerApplications.wizardData,
         applicantName: users.fullName,
         applicantPhone: users.phone,
       })
