@@ -190,14 +190,27 @@ export function AdminPage() {
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white border-b border-slate-200 h-16 px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
-          <div className="flex items-center gap-4 flex-1">
-            <span className="font-heading font-extrabold text-base text-brand-ink">Ops Portal</span>
+        <header className="bg-white border-b border-slate-200 min-h-16 px-6 py-2 flex items-center justify-between gap-3 sticky top-0 z-20">
+          <span className="font-heading font-extrabold text-base text-brand-ink">Ops Portal</span>
 
-            
+          {/* The sidebar needs a wide screen; on a phone this is the way to every tab. */}
+          <div className="md:hidden flex-1 min-w-0">
+            <label htmlFor="admin-section" className="sr-only">
+              Admin section
+            </label>
+            <select
+              id="admin-section"
+              value={currentTab}
+              onChange={(event) => handleTabChange(event.target.value as AdminTab)}
+              className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold text-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-300"
+            >
+              {navMenuItems.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.badge ? `${item.label} (${item.badge})` : item.label}
+                </option>
+              ))}
+            </select>
           </div>
-
-          
         </header>
 
         <div className="p-6 md:p-8 flex-1">

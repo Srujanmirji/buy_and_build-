@@ -78,9 +78,12 @@ const SEED = `
       'Saptapur', 'Dharwad', 'Karnataka', 'apartment', 'owner', 2200000, now()
     from owner;
 
-  -- The admin e2e/launch.spec.ts signs in as. Signed in like any new number,
-  -- it still goes through onboarding; its role is what opens /admin.
-  insert into identity.users (phone, role) values ('+919800000901', 'admin');
+  -- The admins e2e/launch.spec.ts signs in as. Signed in like any new number,
+  -- each still goes through onboarding once; its role is what opens /admin.
+  -- The second is for the phone-width spec, since the first is onboarded by then.
+  insert into identity.users (phone, role) values
+    ('+919800000901', 'admin'),
+    ('+919800000903', 'admin');
 `;
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);

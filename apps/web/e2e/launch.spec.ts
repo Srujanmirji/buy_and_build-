@@ -14,6 +14,7 @@ import { declineCookies, signIn } from './session';
 test.skip(process.env.LAUNCH_CONFIG !== '1', 'runs only in the launch configuration');
 
 const ADMIN_DIGITS = '9800000901';
+const PHONE_ADMIN_DIGITS = '9800000903';
 const FIRST = { code: 'PROP-2026-000901', phone: '+919800000201', title: '2 BHK near Vidyanagar' };
 const SECOND = { code: 'PROP-2026-000902', phone: '+919800000202', title: '3 BHK in Saptapur' };
 
@@ -108,4 +109,28 @@ test('the reveal limit is the admin’s number, and re-opening a revealed number
     await page.getByRole('button', { name: 'Save membership settings' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
   }
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test('an admin reaches the Premium setting from the section menu', async ({ page }) => {
+    await signIn(page, PHONE_ADMIN_DIGITS, 'E2E Phone Admin');
+    await page.goto('/admin');
+
+    // The sidebar is for wider screens; the menu stands in for it.
+    await expect(page.getByRole('navigation', { name: 'Admin Navigation' })).toBeHidden();
+    const menu = page.getByLabel('Admin section');
+    expect((await menu.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+
+    await menu.selectOption('premium');
+    await expect(page).toHaveURL(/tab=premium/);
+    await expect(page.getByLabel('Contact reveals per account per month')).toBeVisible();
+
+    // Nothing pushes the page wider than the phone.
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
 });
