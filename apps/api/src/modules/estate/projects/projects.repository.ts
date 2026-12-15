@@ -160,22 +160,32 @@ export class ProjectsRepository {
     return row ?? null;
   }
 
-  /** Moves a project between states; `send` runs in the same transaction, so a notice is never sent for a change that rolled back. */
+  /**
+   * Moves a project between states; `send` runs in the same transaction, so a notice is never sent for a change that
+   * rolled back. Also returns the status it moved from, read under the same row lock, for the audit log.
+   */
   async setStatus(
     projectId: string,
     from: ReadonlyArray<ProjectRow['status']>,
     to: ProjectRow['status'],
     extra: ProjectChanges = {},
     send?: (tx: Executor, row: ProjectRow) => Promise<void>,
-  ): Promise<ProjectRow | null> {
+  ): Promise<{ row: ProjectRow; previousStatus: ProjectRow['status'] } | null> {
     return this.database.transaction(async (tx) => {
+      const [before] = await tx
+        .select({ status: projects.status })
+        .from(projects)
+        .where(and(eq(projects.id, projectId), inArray(projects.status, [...from])))
+        .for('update');
+      if (!before) return null;
       const [row] = await tx
         .update(projects)
         .set({ ...extra, status: to, updatedAt: new Date() })
-        .where(and(eq(projects.id, projectId), inArray(projects.status, [...from])))
+        .where(eq(projects.id, projectId))
         .returning();
-      if (row && send) await send(tx, row);
-      return row ?? null;
+      if (!row) return null;
+      if (send) await send(tx, row);
+      return { row, previousStatus: before.status };
     });
   }
 

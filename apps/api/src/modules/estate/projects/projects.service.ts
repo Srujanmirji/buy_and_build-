@@ -12,6 +12,7 @@ import type {
 } from '@buybuild/contracts/types';
 
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../../platform/http/app-error.js';
+import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { NotificationsService } from '../../notifications/notifications.service.js';
 import { projectReviewed } from '../../notifications/review-messages.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
@@ -76,6 +77,13 @@ function cleanWebsite(value: string | null | undefined): string | null {
   }
   throw new BadRequestError('INVALID_WEBSITE', 'The website must be a full http:// or https:// address.');
 }
+
+/** The audit action each moderation decision is recorded as. */
+const MODERATION_ACTIONS = {
+  approve: 'project.approved',
+  request_changes: 'project.changes_requested',
+  reject: 'project.taken_down',
+} as const satisfies Record<ModerateProjectRequest['decision'], string>;
 
 function toBuilder(row: BuilderRow): Builder {
   return {
@@ -190,7 +198,9 @@ export class ProjectsService {
     private readonly storage: Storage,
     /** True for an approved agent application of builder or developer type. */
     private readonly isApprovedBuilder: (userId: string) => Promise<boolean>,
-    private readonly notifications?: Pick<NotificationsService, 'record'>,
+    private readonly notifications: Pick<NotificationsService, 'record'> | undefined,
+    /** Staff decisions on projects and builders; written after each one, never before. */
+    private readonly audit: Pick<AuditRepository, 'record'>,
   ) {}
 
   // --- builder profile ------------------------------------------------------
@@ -455,7 +465,7 @@ export class ProjectsService {
     return this.views(await this.repository.reviewQueueIds());
   }
 
-  async moderate(projectId: string, body: ModerateProjectRequest): Promise<OwnProject> {
+  async moderate(projectId: string, body: ModerateProjectRequest, adminUserId: string): Promise<OwnProject> {
     const feedback = body.reviewerFeedback?.trim() ?? '';
     if (body.decision !== 'approve' && feedback === '') {
       throw new BadRequestError('FEEDBACK_REQUIRED', 'Tell the builder what to change or why it was taken down.');
@@ -484,22 +494,50 @@ export class ProjectsService {
             tell,
           );
     if (!outcome) throw new NotFoundError('PROJECT_NOT_PENDING', 'No project in review with that id.');
+    // Taking down a live project and turning down a submission differ only by where it came from.
+    await this.audit.record({
+      action: MODERATION_ACTIONS[body.decision],
+      actorUserId: adminUserId,
+      detail: {
+        previousStatus: outcome.previousStatus,
+        reviewerFeedback: body.decision === 'approve' ? null : feedback,
+      },
+      subjectType: 'project',
+      subjectId: outcome.row.projectCode,
+    });
     return this.ownView(projectId);
   }
 
-  async setReraVerified(projectId: string, isVerified: boolean): Promise<OwnProject> {
-    const project = await this.repository.findSummaryById(projectId);
-    if (!project) throw new NotFoundError('PROJECT_NOT_FOUND', 'No such project.');
-    if (isVerified && !project.project.reraNumber) {
+  async setReraVerified(projectId: string, isVerified: boolean, adminUserId: string): Promise<OwnProject> {
+    const summary = await this.repository.findSummaryById(projectId);
+    if (!summary) throw new NotFoundError('PROJECT_NOT_FOUND', 'No such project.');
+    const { project } = summary;
+    if (isVerified && !project.reraNumber) {
       throw new BadRequestError('NO_RERA_NUMBER', 'This project has no RERA number to verify.');
     }
-    await this.repository.setReraVerified(projectId, isVerified ? new Date() : null);
+    const row = await this.repository.setReraVerified(projectId, isVerified ? new Date() : null);
+    if (!row) throw new NotFoundError('PROJECT_NOT_FOUND', 'No such project.');
+    // The number on the row the mark was written to, not the one read before it: a builder can edit in between.
+    await this.audit.record({
+      action: isVerified ? 'project.rera_verified' : 'project.rera_unverified',
+      actorUserId: adminUserId,
+      detail: { reraNumber: row.reraNumber, reraState: row.reraState, wasVerified: project.reraVerifiedAt !== null },
+      subjectType: 'project',
+      subjectId: row.projectCode,
+    });
     return this.ownView(projectId);
   }
 
-  async setBuilderVerified(builderId: string, isVerified: boolean): Promise<Builder> {
+  async setBuilderVerified(builderId: string, isVerified: boolean, adminUserId: string): Promise<Builder> {
     const row = await this.repository.setBuilderVerified(builderId, isVerified);
     if (!row) throw new NotFoundError('BUILDER_NOT_FOUND', 'No such builder.');
+    await this.audit.record({
+      action: isVerified ? 'builder.verified' : 'builder.unverified',
+      actorUserId: adminUserId,
+      detail: { name: row.name },
+      subjectType: 'builder',
+      subjectId: row.slug,
+    });
     return toBuilder(row);
   }
 
