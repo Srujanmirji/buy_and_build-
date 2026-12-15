@@ -5,6 +5,7 @@ import {
   videoProblem,
   voiceOverProblem,
 } from '@buybuild/utils/listing-form/post-video';
+import { ListingVideoManager } from '../../../../shared/components/ListingVideoManager';
 import { TextField } from './PostFields';
 
 /** A local preview of a picked file, released when it changes or the page closes. */
@@ -27,6 +28,8 @@ interface PostMediaProps {
   videoUrl: string;
   onVideoUrl: (videoUrl: string) => void;
   videoUrlError?: string;
+  /** Editing a posted listing: its video and voice-over save at once, so they are managed in place. */
+  listingId?: string;
 }
 
 /**
@@ -42,6 +45,7 @@ export function PostMedia({
   videoUrl,
   onVideoUrl,
   videoUrlError,
+  listingId,
 }: PostMediaProps) {
   const videoId = useId();
   const voiceId = useId();
@@ -72,6 +76,30 @@ export function PostMedia({
         {problem.text}
       </p>
     ) : null;
+
+  const youTube = (
+    <TextField
+      id="post-video-url"
+      label="YouTube link"
+      optional
+      inputMode="url"
+      maxLength={2000}
+      value={videoUrl}
+      onChange={onVideoUrl}
+      hint="A walkthrough on YouTube. Paste the link from Share."
+      error={videoUrlError}
+    />
+  );
+
+  if (listingId) {
+    return (
+      <>
+        <ListingVideoManager listingId={listingId} />
+        <ListingVideoManager listingId={listingId} media="voice-over" />
+        {youTube}
+      </>
+    );
+  }
 
   return (
     <>
@@ -139,17 +167,7 @@ export function PostMedia({
         {problemFor('voice', voiceId)}
       </div>
 
-      <TextField
-        id="post-video-url"
-        label="YouTube link"
-        optional
-        inputMode="url"
-        maxLength={2000}
-        value={videoUrl}
-        onChange={onVideoUrl}
-        hint="A walkthrough on YouTube. Paste the link from Share."
-        error={videoUrlError}
-      />
+      {youTube}
     </>
   );
 }

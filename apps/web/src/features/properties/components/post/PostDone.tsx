@@ -4,7 +4,7 @@ import type { Listing } from '@buybuild/contracts/types';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import type { StreamedMedia } from '../../../../shared/api/listings.api';
 import type { ListingHealth } from '@buybuild/utils/listing-form/listing-health';
-import { nextActions, notUploaded } from '@buybuild/utils/listing-form/post-health';
+import { editListingPath, nextActions, notUploaded } from '@buybuild/utils/listing-form/post-health';
 
 interface PostDoneProps {
   listing: Listing;
@@ -128,7 +128,10 @@ export function PostDone({ listing, health, failedMedia, isRetrying, onRetry }: 
           {nextActions(health, listing).map((action) => (
             <li key={action.label}>
               {action.text}{' '}
-              <Link className="property-post-textlink" to="/account/listings">
+              <Link
+                className="property-post-textlink"
+                to={action.step ? editListingPath(listing.id, action.step) : '/account/listings'}
+              >
                 {action.label}
               </Link>
             </li>

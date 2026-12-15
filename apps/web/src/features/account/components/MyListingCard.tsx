@@ -7,6 +7,7 @@ import { ListingDocuments } from '../../../shared/components/ListingDocuments';
 import { ListingEditor } from '../../../shared/components/ListingEditor';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { placeName } from '../../../shared/lib/place-name';
+import { editListingPath } from '@buybuild/utils/listing-form/post-health';
 import { listingHealth } from '@buybuild/utils/listing-form/listing-health';
 import { LISTING_STATUS, renewalDue } from '../../../shared/lib/listing-status';
 import { ListingPhotoManager } from './ListingPhotoManager';
@@ -55,10 +56,11 @@ export function MyListingCard({
         ...health.tips.map((tip) => ({
           key: tip.text,
           text: tip.text,
-          button:
-            tip.fix === 'photos'
-              ? { label: 'Add photos', onPress: () => setPanel('photos') }
-              : undefined,
+          // The edit form opens on the step that asks for it.
+          button: {
+            label: tip.fix === 'photos' ? 'Add photos' : 'Add details',
+            to: editListingPath(listing.id, tip.step),
+          },
         })),
         ...(!listing.isVerified
           ? [

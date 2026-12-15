@@ -20,7 +20,7 @@ describe('adding a video to a listing', () => {
     const input = await screen.findByLabelText('Add a video');
     await user.upload(input, new File(['x'], 'walk.mp4', { type: 'video/mp4' }));
 
-    expect(upload).toHaveBeenCalledWith('lst-1', expect.any(File), expect.any(Function));
+    expect(upload).toHaveBeenCalledWith('lst-1', expect.any(File), expect.any(Function), 'video');
     expect(await screen.findByLabelText('Replace video')).toBeInTheDocument();
   });
 
@@ -36,5 +36,32 @@ describe('adding a video to a listing', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The limit is 50MB');
     expect(upload).not.toHaveBeenCalled();
+  });
+});
+
+describe('replacing or removing a listing\'s voice-over', () => {
+  it('shows the one on the listing, replaces it, then removes it', async () => {
+    const user = userEvent.setup();
+    const fetch = vi.spyOn(api, 'fetchListingVideo').mockResolvedValue({
+      id: 'a1',
+      url: '/v1/listings/voice-overs/a1',
+      contentType: 'audio/mpeg',
+    });
+    const upload = vi.spyOn(api, 'uploadListingVideo').mockResolvedValue({
+      id: 'a2',
+      url: '/v1/listings/voice-overs/a2',
+      contentType: 'audio/mpeg',
+    });
+    const remove = vi.spyOn(api, 'removeListingVideo').mockResolvedValue();
+    render(<ListingVideoManager listingId="lst-1" media="voice-over" />);
+
+    const input = await screen.findByLabelText('Replace voice-over');
+    expect(fetch).toHaveBeenCalledWith('lst-1', 'voice-over');
+    await user.upload(input, new File(['x'], 'tour.mp3', { type: 'audio/mpeg' }));
+    expect(upload).toHaveBeenCalledWith('lst-1', expect.any(File), expect.any(Function), 'voice-over');
+
+    await user.click(await screen.findByRole('button', { name: 'Remove voice-over' }));
+    expect(remove).toHaveBeenCalledWith('lst-1', 'voice-over');
+    expect(await screen.findByLabelText('Add a voice-over')).toBeInTheDocument();
   });
 });

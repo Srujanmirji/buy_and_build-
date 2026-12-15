@@ -4,6 +4,7 @@ import type { Listing } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { fetchMyListings } from '../../../shared/api/listings.api';
 import { fetchReceivedRevealCounts } from '../../../shared/api/reveals.api';
+import { SavedNotice } from '../../../shared/components/SavedNotice';
 import { LISTING_STATUS } from '../../../shared/lib/listing-status';
 import { MyListingCard } from './MyListingCard';
 import { StatusFilter, countByStatus } from './StatusFilter';
@@ -68,6 +69,8 @@ export function YourListings() {
           Post a property
         </Link>
       </div>
+
+      <SavedNotice />
 
       {error ? (
         <Card>

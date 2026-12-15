@@ -4,6 +4,7 @@ import type { Listing } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { fetchMyListings } from '../../../shared/api/listings.api';
+import { SavedNotice } from '../../../shared/components/SavedNotice';
 import { ListingEditor } from '../../../shared/components/ListingEditor';
 import { formatINR } from '@buybuild/utils/formatters';
 
@@ -68,6 +69,7 @@ export function AgentListingsPage() {
   return (
     <AgentWorkspaceShell title="My Listings">
       <div className="space-y-5" data-testid="agent-listings-page">
+        <SavedNotice />
         {publishedCode && (
           <div
             role="status"
@@ -75,7 +77,7 @@ export function AgentListingsPage() {
           >
             <span>
               {isWaiting
-                ? `${publishedCode} is waiting for approval. Buyers will see it once our team approves it, and any referral code you entered is paid then. If you are listing for an owner, add their authorisation letter now with Edit details on the listing below, so our team has it.`
+                ? `${publishedCode} is waiting for approval. Buyers will see it once our team approves it, and any referral code you entered is paid then. If you are listing for an owner, add their authorisation letter now with Edit details on the listing below (it is on the last step), so our team has it.`
                 : `${publishedCode} is live. Buyers can see it now — our team reviews listings afterwards, and any referral code you entered is paid once it passes.`}
             </span>
             <button

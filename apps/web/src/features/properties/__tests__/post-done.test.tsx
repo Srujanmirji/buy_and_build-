@@ -85,7 +85,12 @@ describe('after posting', () => {
     expect(screen.getByText('70%')).toBeInTheDocument();
     const actions = screen.getAllByRole('link', { name: /^(Add photos|Add details|Get verified)$/ });
     expect(actions.map((link) => link.textContent)).toEqual(['Add photos', 'Add details', 'Get verified']);
-    for (const link of actions) expect(link).toHaveAttribute('href', '/account/listings');
+    // Each tip opens the edit form on the step that asks for it; the badge is on the listings page.
+    expect(actions.map((link) => link.getAttribute('href'))).toEqual([
+      '/properties/edit/l1?step=photos',
+      expect.stringMatching(/^\/properties\/edit\/l1\?step=/),
+      '/account/listings',
+    ]);
     // The live wording stays.
     expect(screen.getByRole('heading', { name: 'Your listing is live' })).toBeInTheDocument();
   });

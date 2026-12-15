@@ -1,11 +1,12 @@
 import { useId } from 'react';
+import { Link } from 'react-router';
 import type { ListingHealth } from '@buybuild/utils/listing-form/listing-health';
 
 export interface StrengthAction {
   key: string;
   text: string;
   /** What to press to do it; omitted when the card's own buttons already are the way. */
-  button?: { label: string; onPress: () => void };
+  button?: { label: string; onPress: () => void } | { label: string; to: string };
 }
 
 /**
@@ -41,7 +42,14 @@ export function ListingStrengthBar({ health, actions }: { health: ListingHealth;
           {actions.map((action) => (
             <li key={action.key} className="flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
               <span className="min-w-0">{action.text}</span>
-              {action.button ? (
+              {action.button && 'to' in action.button ? (
+                <Link
+                  to={action.button.to}
+                  className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg border border-outline-variant bg-white px-3 text-xs font-bold text-on-surface hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  {action.button.label}
+                </Link>
+              ) : action.button ? (
                 <button
                   type="button"
                   onClick={action.button.onPress}

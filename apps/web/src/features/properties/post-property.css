@@ -1268,3 +1268,35 @@ button.property-post-upload:focus-visible {
   display: inline-flex;
   align-items: center;
 }
+
+/* A posted listing's basics that cannot change, shown with the reason. */
+.property-post-locked {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid var(--color-outline-variant, #cbd5e1);
+  border-radius: 0.75rem;
+}
+.property-post-locked h2 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+.property-post-locked dl {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+.property-post-locked dl div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+.property-post-locked dt {
+  min-width: 7rem;
+  color: var(--color-on-surface-variant, #475569);
+}
+.property-post-locked dd {
+  margin: 0;
+  font-weight: 700;
+}

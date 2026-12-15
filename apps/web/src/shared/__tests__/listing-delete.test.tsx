@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import * as listingsApi from '../api/listings.api';
 import { ListingEditor } from '../components/ListingEditor';
@@ -22,7 +23,7 @@ describe('deleting a listing', () => {
     const user = userEvent.setup();
     const remove = vi.spyOn(listingsApi, 'deleteListing').mockResolvedValue();
     const onDeleted = vi.fn();
-    render(<ListingEditor listing={LISTING} onChanged={() => {}} onDeleted={onDeleted} />);
+    render(<MemoryRouter><ListingEditor listing={LISTING} onChanged={() => {}} onDeleted={onDeleted} /></MemoryRouter>);
 
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(screen.getByRole('alertdialog')).toHaveTextContent('cannot be recovered');
@@ -39,7 +40,7 @@ describe('deleting a listing', () => {
       .spyOn(listingsApi, 'deleteListing')
       .mockRejectedValue(new Error('Could not delete this listing.'));
     const onDeleted = vi.fn();
-    render(<ListingEditor listing={LISTING} onChanged={() => {}} onDeleted={onDeleted} />);
+    render(<MemoryRouter><ListingEditor listing={LISTING} onChanged={() => {}} onDeleted={onDeleted} /></MemoryRouter>);
 
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -53,7 +54,7 @@ describe('deleting a listing', () => {
   });
 
   test('no Delete where the page does not offer it', () => {
-    render(<ListingEditor listing={LISTING} onChanged={() => {}} />);
+    render(<MemoryRouter><ListingEditor listing={LISTING} onChanged={() => {}} /></MemoryRouter>);
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
   });
 });
