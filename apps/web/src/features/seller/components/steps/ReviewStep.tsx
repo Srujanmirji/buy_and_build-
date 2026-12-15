@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
 import { Modal } from '@buybuild/ui/Modal';
+import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import type { SellerApplication } from '../../types';
+import type { WizardStep, WizardStepName } from '../../wizard-steps';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface ReviewStepProps {
   application: SellerApplication;
-  onEditStep: (stepIndex: number) => void;
+  /** The steps this application has; bank details only while ordering is on. */
+  steps: WizardStep[];
+  onEditStep: (step: WizardStepName) => void;
   onSubmitForReview: () => void;
   onBack: () => void;
 }
@@ -21,6 +25,7 @@ interface ReviewStepProps {
  */
 export function ReviewStep({
   application,
+  steps,
   onEditStep,
   onSubmitForReview,
   onBack,
@@ -40,6 +45,8 @@ export function ReviewStep({
   };
 
   const isMaterialsSelected = application.selling.selectedTypes.includes('materials');
+  const asksForBank = steps.some((step) => step.name === 'bank');
+  const listing = application.listing;
 
   return (
     <div className="space-y-6" data-testid="step-review">
@@ -66,7 +73,7 @@ export function ReviewStep({
               </div>
               <button
                 type="button"
-                onClick={() => onEditStep(1)}
+                onClick={() => onEditStep('account')}
                 className="text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
               >
                 <MarketplaceIcon name="edit" className="h-3.5 w-3.5" />
@@ -101,7 +108,7 @@ export function ReviewStep({
                 </div>
                 <button
                   type="button"
-                  onClick={() => onEditStep(4)}
+                  onClick={() => onEditStep('business')}
                   className="text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
                 >
                   <MarketplaceIcon name="edit" className="h-3.5 w-3.5" />
@@ -132,7 +139,65 @@ export function ReviewStep({
             </div>
           )}
 
-          {isMaterialsSelected && application.bank && (
+          {isMaterialsSelected && (
+            <div className="p-5 bg-white rounded-xl border border-slate-200 space-y-4" data-testid="review-listing">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2 font-heading font-bold text-sm text-slate-900">
+                  <MarketplaceIcon name="pin" className="h-4 w-4" />
+                  <span>Delivery areas</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onEditStep('areas')}
+                  className="text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
+                >
+                  <MarketplaceIcon name="edit" className="h-3.5 w-3.5" />
+                  Edit
+                </button>
+              </div>
+              <p className="text-xs font-bold text-slate-900">
+                {listing && listing.pincodes.length > 0 ? listing.pincodes.join(', ') : 'None added'}
+              </p>
+
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3 pt-2">
+                <div className="flex items-center gap-2 font-heading font-bold text-sm text-slate-900">
+                  <MarketplaceIcon name="tag" className="h-4 w-4" />
+                  <span>Products &amp; prices ({listing?.products.length ?? 0})</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onEditStep('products')}
+                  className="text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
+                >
+                  <MarketplaceIcon name="edit" className="h-3.5 w-3.5" />
+                  Edit
+                </button>
+              </div>
+              {listing && listing.products.length > 0 ? (
+                <ul className="space-y-1 text-xs">
+                  {listing.products.map((product) => {
+                    const pricePaise = parseRupeesToPaise(product.priceText);
+                    return (
+                      <li key={product.skuId} className="flex justify-between gap-3">
+                        <span className="text-slate-700">{product.name}</span>
+                        <span className="font-bold text-slate-900">
+                          {pricePaise === null ? 'No price' : `${formatINR(pricePaise)} / ${product.unit} + GST`}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="text-xs font-bold text-slate-900">None added</p>
+              )}
+              <p className="text-xs text-slate-500">
+                Once approved, buyers in these pincodes can find you and send enquiries. They see a
+                price range across sellers, never your exact price.
+              </p>
+            </div>
+          )}
+
+          {isMaterialsSelected && asksForBank && application.bank && (
             <div className="p-5 bg-white rounded-xl border border-slate-200 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2 font-heading font-bold text-sm text-slate-900">
@@ -141,7 +206,7 @@ export function ReviewStep({
                 </div>
                 <button
                   type="button"
-                  onClick={() => onEditStep(5)}
+                  onClick={() => onEditStep('bank')}
                   className="text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
                 >
                   <MarketplaceIcon name="edit" className="h-3.5 w-3.5" />

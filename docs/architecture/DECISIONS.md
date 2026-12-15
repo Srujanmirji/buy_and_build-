@@ -6,6 +6,32 @@ Write an entry when you make a choice someone (including the AI, including futur
 
 ---
 
+## 2026-12-15 — Sellers apply with their pincodes and prices, and are live on approval
+
+**Decision:** A materials seller's application now includes the pincodes they deliver to and the
+products they sell, each with their price, chosen from our catalogue only (by product id; there is
+no way to add a product of their own). The checks are unchanged: identity, PAN and documents, then
+our team approves. Approval puts the pincodes and prices live in the same transaction that creates
+the seller (`seller/application-listing.ts`, `SellerRepository.review`), so an approved seller
+appears in "Sellers near you" and can get enquiries at once. The admin review card shows the
+pincodes and exact prices before approving. Bank details are not asked for while materials take
+enquiries; the step comes back with ordering (`MATERIALS_ORDERING`).
+
+**Why:** Approval used to create a seller with nothing listed. The pincodes and prices were separate
+dashboard pages a new seller had to find, so an approved seller could be invisible to buyers with
+no sign of why. With enquiries only, no money moves to sellers, so asking for a bank account now
+only made signup longer.
+
+**Details:** The listing is checked when the application is sent (pincodes, whole-paise prices,
+every product live in the catalogue) and stored with the application's answers. On approval,
+products taken off the catalogue since are left out, and nothing replaces what a seller already
+has: approved a second time, or already selling, they keep prices changed since on the dashboard.
+Applications sent before this have no listing and are approved as before. Applicants browse the
+catalogue through `GET /v1/seller/applications/products` (any signed-in account).
+
+**Rejected:** Letting sellers suggest new products in the form (the catalogue stays ours to
+curate); per-seller allowed categories (any approved seller may sell anything we list).
+
 ## 2026-12-09 — Payments go through Cashfree, not Razorpay
 
 **Decision:** Cashfree Payment Gateway replaces Razorpay for website (and

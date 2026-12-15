@@ -16,6 +16,7 @@ import type {
   SellerRepository,
 } from './seller.repository.js';
 import { panContext, sealPan } from '../identity/identity-numbers.js';
+import { parseListing, storedListing, type ApplicationListing } from './application-listing.js';
 import { refuseOwnReview } from '../identity/refuse-own-review.js';
 
 type Repository = Pick<
@@ -94,6 +95,24 @@ function pickWizardData(source: Record<string, unknown>): Record<string, unknown
   }
 
   return picked;
+}
+
+/** A stored listing with product names, for the reviewer. Prices are theirs to check. */
+function forReview(
+  listing: ApplicationListing | null,
+  products: Map<string, { id: string; name: string; unit: string }>,
+) {
+  if (listing === null) return null;
+
+  return {
+    pincodes: listing.pincodes,
+    products: listing.offers.flatMap((offer) => {
+      const product = products.get(offer.skuId);
+      return product
+        ? [{ skuId: offer.skuId, name: product.name, unit: product.unit, pricePaise: offer.pricePaise }]
+        : [];
+    }),
+  };
 }
 
 const MAX_PAGE_SIZE = 100;
@@ -297,6 +316,13 @@ export class SellerService {
   async listForReview() {
     const rows = await this.repository.listForReview();
 
+    // Every product named across the queue, in one query, so a reviewer sees
+    // names rather than ids. A product since taken off the catalogue drops
+    // out here, as it will when the listing goes live.
+    const listings = new Map(rows.map((row) => [row.id, storedListing(row.wizardData)]));
+    const skuIds = [...new Set([...listings.values()].flatMap((listing) => listing?.offers.map((offer) => offer.skuId) ?? []))];
+    const products = new Map((await this.repository.findProducts(skuIds)).map((product) => [product.id, product]));
+
     return rows.map((row) => ({
       id: row.id,
       referenceNumber: row.referenceNumber,
@@ -311,7 +337,28 @@ export class SellerService {
       applicantName: row.applicantName,
       applicantPhone: row.applicantPhone,
       submittedAt: row.submittedAt?.toISOString() ?? null,
+      listing: forReview(listings.get(row.id) ?? null, products),
     }));
+  }
+
+  /**
+   * The catalogue, for somebody applying to sell: any signed-in account.
+   * The same list a seller prices from, with nothing of anybody's own on it.
+   */
+  async catalogueForApplicant(query: Record<string, unknown>) {
+    const filter = { ...toProductFilter(query), mineOnly: false };
+    const page = await this.repository.listProducts(null, filter);
+
+    return {
+      items: page.items.map((item) => ({
+        ...item,
+        myPricePaise: item.myPricePaise === null ? null : Number(item.myPricePaise),
+      })),
+      total: page.total,
+      page: filter.page,
+      limit: filter.limit,
+      myOfferCount: 0,
+    };
   }
 
   /**
@@ -339,6 +386,20 @@ export class SellerService {
         'NO_SELLER_TYPE',
         'Choose at least one of materials, properties or services.',
       );
+    }
+
+    // A materials seller says where he delivers and what he sells before he
+    // is approved, so approval can put him live (application-listing.ts).
+    let listing: ApplicationListing | null = null;
+    if (sellerTypes.includes('materials')) {
+      listing = parseListing(source.listing);
+      const found = await this.repository.findProducts(listing.offers.map((offer) => offer.skuId));
+      if (found.length !== listing.offers.length) {
+        throw new BadRequestError(
+          'SKU_NOT_FOUND',
+          'One of those products is no longer in the catalogue. Remove it and send again.',
+        );
+      }
     }
 
     const gstin = trimmedOrNull(business.gstin)?.toUpperCase() ?? null;
@@ -383,7 +444,8 @@ export class SellerService {
       bankAccountLast4: lastFourDigits(bank.accountNumber),
       ifscCode,
       accountHolderName: trimmedOrNull(bank.accountHolderName),
-      wizardData: pickWizardData(source),
+      // The listing as checked above, never as sent.
+      wizardData: listing === null ? pickWizardData(source) : { ...pickWizardData(source), listing },
       submittedAt: new Date(),
     };
 

@@ -1,4 +1,5 @@
 import type { SellerApplicationReview } from '@buybuild/contracts/types';
+import { formatINR } from '@buybuild/utils/formatters';
 import { fetchApplicationDocuments } from '../admin.api';
 import { ApplicationDocuments, DECIDED, DecisionPanel, type Decision } from './ApplicationReview';
 
@@ -61,6 +62,7 @@ export function SellerApplicationCard({ application, onDecide }: SellerApplicati
               ? ` · submitted ${new Date(application.submittedAt).toLocaleDateString('en-IN')}`
               : ''}
           </p>
+          {application.listing ? <ListingForReview listing={application.listing} /> : null}
           <ApplicationDocuments
             applicationId={application.id}
             load={fetchApplicationDocuments}
@@ -71,5 +73,33 @@ export function SellerApplicationCard({ application, onDecide }: SellerApplicati
 
       {isOpen && <DecisionPanel applicationId={application.id} onDecide={onDecide} />}
     </li>
+  );
+}
+
+/**
+ * What goes live the moment this application is approved: the pincodes the
+ * seller will be found in, and their exact prices. Shown so a wrong price
+ * (₹36 for a bag of cement) is caught here, not by a buyer.
+ */
+function ListingForReview({ listing }: { listing: NonNullable<SellerApplicationReview['listing']> }) {
+  return (
+    <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs" data-testid="application-listing">
+      <p className="font-bold text-slate-800">Goes live on approval</p>
+      <p className="mt-1 text-slate-600">
+        <span className="font-semibold">Delivers to {listing.pincodes.length}:</span>{' '}
+        {listing.pincodes.join(', ') || 'none'}
+      </p>
+      <p className="mt-2 font-semibold text-slate-600">Sells {listing.products.length}, prices before GST:</p>
+      <ul className="mt-1 space-y-0.5">
+        {listing.products.map((product) => (
+          <li key={product.skuId} className="flex justify-between gap-3 text-slate-700">
+            <span>{product.name}</span>
+            <span className="font-bold">
+              {formatINR(product.pricePaise)} / {product.unit}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

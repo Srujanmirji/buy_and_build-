@@ -109,6 +109,22 @@ export interface SellerBankForm {
   };
 }
 
+/** A catalogue product the applicant sells, with the price they typed. */
+export interface ListedProduct {
+  skuId: string;
+  name: string;
+  brand: string;
+  unit: string;
+  /** As typed, in rupees before GST; turned into paise when the application is sent. */
+  priceText: string;
+}
+
+/** Where a materials applicant delivers and what they sell, live once approved. */
+export interface SellerListingForm {
+  pincodes: string[];
+  products: ListedProduct[];
+}
+
 export interface SellerApplication {
   referenceId: string;
   submittedAt?: string;
@@ -120,6 +136,7 @@ export interface SellerApplication {
   identity: SellerIdentityForm;
   business?: SellerBusinessForm;
   bank?: SellerBankForm;
+  listing?: SellerListingForm;
   declarations: {
     accurateInfo: boolean;
     authorizedBusiness: boolean;

@@ -7,6 +7,8 @@ import { SellingTypeStep } from '../components/steps/SellingTypeStep';
 import { IdentityStep } from '../components/steps/IdentityStep';
 import { BusinessStep } from '../components/steps/BusinessStep';
 import { BankStep } from '../components/steps/BankStep';
+import { DeliveryAreasStep } from '../components/steps/DeliveryAreasStep';
+import { ProductsStep } from '../components/steps/ProductsStep';
 import { ReviewStep } from '../components/steps/ReviewStep';
 import { StatusStep } from '../components/steps/StatusStep';
 import { EMPTY_SELLER_APPLICATION } from '../empty-application';
@@ -20,8 +22,21 @@ import type {
   SellerIdentityForm,
   SellerBusinessForm,
   SellerBankForm,
+  SellerListingForm,
+  ListedProduct,
 } from '../types';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { stepAfter, stepBefore, stepFromUrl, wizardSteps, type WizardStepName } from '../wizard-steps';
+
+const withPincodes = (listing: SellerListingForm | undefined, pincodes: string[]): SellerListingForm => ({
+  products: listing?.products ?? [],
+  pincodes,
+});
+const withProducts = (listing: SellerListingForm | undefined, products: ListedProduct[]): SellerListingForm => ({
+  pincodes: listing?.pincodes ?? [],
+  products,
+});
 
 export function SellerPage() {
   const session = useSession();
@@ -89,34 +104,18 @@ export function SellerPage() {
   const rawStep = searchParams.get('step');
   const viewMode = searchParams.get('view'); // 'landing' or 'wizard'
 
-  // Map step string to number (1 to 7)
-  const getStepNumber = (stepStr: string | null): number => {
-    if (!stepStr) return 1;
-    if (stepStr === 'account' || stepStr === '1') return 1;
-    if (stepStr === 'selling-type' || stepStr === '2') return 2;
-    if (stepStr === 'identity' || stepStr === '3') return 3;
-    if (stepStr === 'business' || stepStr === '4') return 4;
-    if (stepStr === 'bank' || stepStr === '5') return 5;
-    if (stepStr === 'review' || stepStr === '6') return 6;
-    if (stepStr === 'status' || stepStr === '7') return 7;
-    return 1;
-  };
-
-  const activeStep = getStepNumber(rawStep);
+  const isMaterialsSelected = application.selling.selectedTypes.includes('materials');
+  // Which steps there are, in order: business, delivery areas and products
+  // for materials; bank details only while ordering is on (wizard-steps.ts).
+  const steps = wizardSteps({ isMaterials: isMaterialsSelected, isOrdering: MATERIALS_ORDERING });
+  const activeStep = stepFromUrl(steps, rawStep);
   const isWizardActive = viewMode === 'wizard' || Boolean(rawStep);
 
-  const navigateToStep = (step: number) => {
-    const stepNames: Record<number, string> = {
-      1: 'account',
-      2: 'selling-type',
-      3: 'identity',
-      4: 'business',
-      5: 'bank',
-      6: 'review',
-      7: 'status',
-    };
-    setSearchParams({ view: 'wizard', step: stepNames[step] || 'account' });
+  const navigateToStep = (step: WizardStepName) => {
+    setSearchParams({ view: 'wizard', step });
   };
+  const next = (from: WizardStepName) => navigateToStep(stepAfter(steps, from));
+  const back = (from: WizardStepName) => navigateToStep(stepBefore(steps, from));
 
   const handleStartSelling = (selectedTypes: SellingType[]) => {
     setApplication((prev) => ({
@@ -126,30 +125,16 @@ export function SellerPage() {
         selectedTypes: selectedTypes.length > 0 ? selectedTypes : ['materials'],
       },
     }));
-    navigateToStep(1);
+    navigateToStep('account');
   };
 
   const handleContinueApplication = () => {
-    navigateToStep(application.status === 'submitted' ? 7 : 1);
+    navigateToStep(application.status === 'submitted' ? 'status' : 'account');
   };
 
   const handleSaveDraft = () => {
     setIsSavedNoticeOpen(true);
     setTimeout(() => setIsSavedNoticeOpen(false), 3000);
-  };
-
-  const isMaterialsSelected = application.selling.selectedTypes.includes('materials');
-
-  // Next step calculator skipping business/bank if materials not selected
-  const getNextStep = (current: number): number => {
-    if (current === 3 && !isMaterialsSelected) return 6;
-    if (current === 4 && !isMaterialsSelected) return 6;
-    return current + 1;
-  };
-
-  const getPrevStep = (current: number): number => {
-    if (current === 6 && !isMaterialsSelected) return 3;
-    return Math.max(1, current - 1);
   };
 
   /**
@@ -209,9 +194,9 @@ export function SellerPage() {
 
   return (
     <SellerWizardLayout
+      steps={steps}
       activeStep={activeStep}
-      application={application}
-      onNavigateStep={(s) => navigateToStep(s)}
+      onNavigateStep={navigateToStep}
       onSaveAndContinueLater={handleSaveDraft}
     >
       {isSavedNoticeOpen && (
@@ -234,59 +219,95 @@ export function SellerPage() {
         </div>
       )}
 
-      {activeStep === 1 && (
+      {activeStep === 'account' && (
         <AccountStep
           onNext={(data: SellerAccountForm) => {
             setApplication((prev) => ({ ...prev, account: data }));
-            navigateToStep(2);
+            next('account');
           }}
         />
       )}
 
-      {activeStep === 2 && (
+      {activeStep === 'selling-type' && (
         <SellingTypeStep
           initialData={application.selling}
           onNext={(data: SellerSellingTypeForm) => {
             setApplication((prev) => ({ ...prev, selling: data }));
-            navigateToStep(3);
+            // Worked out from the new answer, not the old one: choosing
+            // materials here adds the steps that follow.
+            const after = wizardSteps({
+              isMaterials: data.selectedTypes.includes('materials'),
+              isOrdering: MATERIALS_ORDERING,
+            });
+            navigateToStep(stepAfter(after, 'selling-type'));
           }}
-          onBack={() => navigateToStep(1)}
+          onBack={() => back('selling-type')}
           onSaveDraft={handleSaveDraft}
         />
       )}
 
-      {activeStep === 3 && (
+      {activeStep === 'identity' && (
         <IdentityStep
           initialData={application.identity}
           onNext={(data: SellerIdentityForm) => {
             setApplication((prev) => ({ ...prev, identity: data }));
-            navigateToStep(getNextStep(3));
+            next('identity');
           }}
-          onBack={() => navigateToStep(2)}
+          onBack={() => back('identity')}
           onSaveDraft={handleSaveDraft}
         />
       )}
 
-      {activeStep === 4 && (
+      {activeStep === 'business' && (
         <BusinessStep
           initialData={application.business}
           onNext={(data: SellerBusinessForm) => {
             setApplication((prev) => ({ ...prev, business: data }));
-            navigateToStep(5);
+            next('business');
           }}
-          onBack={() => navigateToStep(3)}
+          onBack={() => back('business')}
           onSaveDraft={handleSaveDraft}
         />
       )}
 
-      {activeStep === 5 && (
+      {activeStep === 'areas' && (
+        <DeliveryAreasStep
+          initialPincodes={application.listing?.pincodes}
+          onNext={(pincodes) => {
+            setApplication((prev) => ({ ...prev, listing: withPincodes(prev.listing, pincodes) }));
+            next('areas');
+          }}
+          onBack={() => back('areas')}
+          onSaveDraft={(pincodes) => {
+            setApplication((prev) => ({ ...prev, listing: withPincodes(prev.listing, pincodes) }));
+            handleSaveDraft();
+          }}
+        />
+      )}
+
+      {activeStep === 'products' && (
+        <ProductsStep
+          initialProducts={application.listing?.products}
+          onNext={(products) => {
+            setApplication((prev) => ({ ...prev, listing: withProducts(prev.listing, products) }));
+            next('products');
+          }}
+          onBack={() => back('products')}
+          onSaveDraft={(products) => {
+            setApplication((prev) => ({ ...prev, listing: withProducts(prev.listing, products) }));
+            handleSaveDraft();
+          }}
+        />
+      )}
+
+      {activeStep === 'bank' && (
         <BankStep
           initialData={application.bank}
           onNext={(data: SellerBankForm) => {
             setApplication((prev) => ({ ...prev, bank: data }));
-            navigateToStep(6);
+            next('bank');
           }}
-          onBack={() => navigateToStep(4)}
+          onBack={() => back('bank')}
           onSaveDraft={handleSaveDraft}
         />
       )}
@@ -303,10 +324,11 @@ export function SellerPage() {
         </div>
       )}
 
-      {activeStep === 6 && (
+      {activeStep === 'review' && (
         <ReviewStep
           application={application}
-          onEditStep={(st) => navigateToStep(st)}
+          steps={steps}
+          onEditStep={navigateToStep}
           onSubmitForReview={() => {
             setSubmitError('');
             void submitSellerApplication(application)
@@ -317,7 +339,7 @@ export function SellerPage() {
                   status: saved.status as SellerApplication['status'],
                   submittedAt: saved.submittedAt ?? undefined,
                 }));
-                navigateToStep(7);
+                navigateToStep('status');
               })
               .catch((cause: unknown) => {
                 // Staying on the review step, because telling someone their
@@ -328,15 +350,15 @@ export function SellerPage() {
                 );
               });
           }}
-          onBack={() => navigateToStep(getPrevStep(6))}
+          onBack={() => back('review')}
         />
       )}
 
-      {activeStep === 7 && (
+      {activeStep === 'status' && (
         <StatusStep
           application={application}
-          onUpdateInfo={() => navigateToStep(4)}
-          onCompleteBusiness={() => navigateToStep(4)}
+          onUpdateInfo={() => navigateToStep(isMaterialsSelected ? 'business' : 'identity')}
+          onCompleteBusiness={() => navigateToStep('business')}
         />
       )}
     </SellerWizardLayout>
