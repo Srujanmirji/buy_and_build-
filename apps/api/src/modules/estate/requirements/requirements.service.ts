@@ -102,7 +102,7 @@ export class RequirementsService {
 
   async respond(viewer: Viewer, id: string, body: RespondToRequirementRequest): Promise<RequirementResponseResult> {
     await this.assertCanRespond(viewer);
-    const requirement = await this.repository.findOpen(id);
+    const requirement = await this.repository.findOpen(id, viewer.id);
     if (!requirement) throw new NotFoundError('REQUIREMENT_NOT_FOUND', 'That requirement is no longer open');
     if (requirement.userId === viewer.id) {
       throw new BadRequestError('OWN_REQUIREMENT', 'You cannot respond to your own requirement');

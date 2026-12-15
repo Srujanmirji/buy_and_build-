@@ -240,3 +240,17 @@ test('deleting an account removes its requirements and the responses it wrote', 
   assert.equal(await left(`select 1 from estate.requirement_responses where responder_user_id = $1`, agent), 0);
   assert.equal(await left(`select 1 from estate.buyer_requirements where user_id = $1`, buyer), 1);
 });
+
+test('a buyer who blocked a lister is neither shown to them nor gives them a number', async () => {
+  const { pg, buyer, agent, requirements } = await setup();
+  const posted = await requirements.create(buyer, WANT as never);
+  await pg.query(`insert into blocks.user_blocks (blocker_user_id, blocked_user_id, label) values ($1, $2, 'x')`, [
+    buyer,
+    agent,
+  ]);
+
+  assert.equal((await requirements.browse(as(agent), {})).total, 0);
+  await assert.rejects(requirements.respond(as(agent), posted.id, { message: 'I have a flat for you' }), {
+    code: 'REQUIREMENT_NOT_FOUND',
+  });
+});

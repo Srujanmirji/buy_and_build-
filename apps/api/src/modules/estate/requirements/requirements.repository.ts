@@ -1,6 +1,7 @@
 import { and, count, desc, eq, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { userBlocks } from '../../blocks/blocks.schema.js';
 import type { Executor } from '../../notifications/notifications.repository.js';
 import { buyerRequirements, listings, requirementResponses } from '../estate.schema.js';
 
@@ -19,6 +20,12 @@ export type RequirementFields = Omit<
 const canRespond = (userId: string) => sql<boolean>`(
   exists (select 1 from identity.agent_applications aa where aa.user_id = ${userId} and aa.status = 'approved')
   or exists (select 1 from estate.listings l where l.posted_by_user_id = ${userId} and l.status = 'published')
+)`;
+
+/** A buyer who blocked this lister is not shown to them: the block promises their number stays private. */
+const notBlocked = (viewerId: string) => sql`not exists (
+  select 1 from ${userBlocks} b
+  where b.blocker_user_id = estate.buyer_requirements.user_id and b.blocked_user_id = ${viewerId}
 )`;
 
 /** The responder as the buyer sees them: an approved agent's business name, else "Ramesh K.". */
@@ -84,11 +91,11 @@ export class RequirementsRepository {
     return row ?? null;
   }
 
-  async findOpen(id: string): Promise<RequirementRow | null> {
+  async findOpen(id: string, viewerId: string): Promise<RequirementRow | null> {
     const [row] = await this.database
       .select()
       .from(buyerRequirements)
-      .where(and(eq(buyerRequirements.id, id), eq(buyerRequirements.status, 'open')))
+      .where(and(eq(buyerRequirements.id, id), eq(buyerRequirements.status, 'open'), notBlocked(viewerId)))
       .limit(1);
     return row ?? null;
   }
@@ -132,7 +139,7 @@ export class RequirementsRepository {
 
   /** Open requirements, newest first, with whether this viewer already responded. */
   async browse(viewerId: string, filters: BrowseFilters) {
-    const where: SQL[] = [eq(buyerRequirements.status, 'open')];
+    const where: SQL[] = [eq(buyerRequirements.status, 'open'), notBlocked(viewerId)];
     if (filters.city) where.push(sql`lower(${buyerRequirements.city}) = lower(${filters.city})`);
     if (filters.intent) where.push(eq(buyerRequirements.intent, filters.intent));
     if (filters.propertyType) where.push(sql`${filters.propertyType} = any(${buyerRequirements.propertyTypes})`);
