@@ -7,6 +7,13 @@ allowBuilds:
   # or eslint cannot resolve imports in the app package.
   unrs-resolver: true
 
+# Refuse package versions published less than a day ago (in minutes); most
+# malicious releases are pulled within hours. pnpm 11 waits a day by default,
+# but if nothing older fits it installs the new version anyway and adds it to
+# minimumReleaseAgeExclude here. Setting the value makes it fail instead.
+# For an urgent security fix, add that one version to minimumReleaseAgeExclude.
+minimumReleaseAge: 1440
+
 # Metro, React Native's bundler, resolves modules by walking node_modules
 # directories and does not follow pnpm's isolated layout. Verified rather than
 # assumed: with the default linker, `expo export` dies on
