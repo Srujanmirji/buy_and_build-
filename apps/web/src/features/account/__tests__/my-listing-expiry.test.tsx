@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
@@ -113,7 +113,7 @@ describe('a listing near its expiry', () => {
     const done = await screen.findByText(/Live for another 60 days/);
     expect(prompt()).toBeNull();
     // The pressed button left with the question; the reader lands on what happened.
-    expect(done).toHaveFocus();
+    await waitFor(() => expect(done).toHaveFocus());
   });
 
   test('It’s sold marks it sold', async () => {
@@ -128,7 +128,7 @@ describe('a listing near its expiry', () => {
     expect(availability).toHaveBeenCalledWith(LIVE.id, { isAvailable: false });
     expect(await screen.findByText('Sold or rented')).toBeInTheDocument();
     expect(prompt()).toBeNull();
-    expect(screen.getByText(/Marked sold/)).toHaveFocus();
+    await waitFor(() => expect(screen.getByText(/Marked sold/)).toHaveFocus());
   });
 
   test('a refusal keeps the card and says why', async () => {

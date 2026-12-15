@@ -2,6 +2,9 @@ import { expect, test } from '@playwright/test';
 
 import { signIn } from './session';
 
+// The launch configuration has no cart (playwright.config.ts, LAUNCH_CONFIG).
+test.skip(process.env.LAUNCH_CONFIG === '1', 'the cart is hidden at launch');
+
 test('a product added from its page is ordered for cash on delivery', async ({ page }) => {
   await signIn(page, '9800000401', 'Asha Buyer');
 

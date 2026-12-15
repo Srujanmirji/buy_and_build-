@@ -9,6 +9,14 @@ import { defineConfig, devices } from '@playwright/test';
  * and runs with AUTH_DEV_BYPASS, which only works outside production. It is
  * started without `--env-file`, so apps/api/.env and its keys are never read.
  */
+/**
+ * LAUNCH_CONFIG=1 runs the site as it launches: materials take enquiries and
+ * nothing can be ordered, both on the website and on the server. Without it the
+ * ordering code runs, so e2e/checkout.spec.ts keeps the cart working for when
+ * delivery starts. CI runs without it.
+ */
+const IS_LAUNCH_CONFIG = process.env.LAUNCH_CONFIG === '1';
+const MATERIALS_ORDERING = IS_LAUNCH_CONFIG ? 'false' : 'true';
 const API_PORT = 4100;
 const WEB_PORT = 3100;
 const ADMIN_DATABASE_URL = process.env.E2E_DATABASE_URL ?? 'postgres://localhost:5432/postgres';
@@ -45,7 +53,7 @@ export default defineConfig({
         STORAGE_ROOT: 'e2e-storage',
         LOG_LEVEL: 'warn',
         // The server's own ordering switch, matching the website's below.
-        MATERIALS_ORDERING: 'true',
+        MATERIALS_ORDERING,
       },
     },
     {
@@ -65,7 +73,7 @@ export default defineConfig({
         VITE_GOOGLE_MAPS_API_KEY: '',
         // Materials take enquiries for now and the cart is hidden, but its code
         // is kept for when delivery starts; e2e/checkout.spec.ts keeps it working.
-        VITE_MATERIALS_ORDERING: 'true',
+        VITE_MATERIALS_ORDERING: MATERIALS_ORDERING,
       },
     },
   ],
