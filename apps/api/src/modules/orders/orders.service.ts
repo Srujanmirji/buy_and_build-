@@ -701,6 +701,9 @@ export class OrdersService {
       // Cashfree refuses an order id it has seen, so each attempt gets its own.
       orderId: `${order.orderCode}-${randomBytes(3).toString('hex')}`,
       orderNote: order.orderCode,
+      // The buyer's orders on the website; the website has no page for one order.
+      // The webhook or the reconciler records the payment whatever page they see.
+      returnUrl: config.siteOrigin ? `${config.siteOrigin}/account/orders` : undefined,
     });
     const attached = await this.repository.attachGatewayOrder(
       order.id,

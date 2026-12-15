@@ -4,6 +4,7 @@ import { test } from 'node:test';
 
 import {
   isValidWebhookSignature,
+  cashfreeSetupProblem,
   readCashfreeConfig,
   refundUpdateIn,
   successfulPaymentIn,
@@ -115,18 +116,76 @@ test('stays in sandbox unless production is asked for by name', (t) => {
   t.after(() => {
     process.env = saved;
   });
+  delete process.env.NODE_ENV;
 
   delete process.env.CASHFREE_CLIENT_ID;
   assert.equal(readCashfreeConfig(), null);
+  assert.equal(cashfreeSetupProblem(), null, 'no keys is "not set up", not a mistake');
 
   process.env.CASHFREE_CLIENT_ID = 'id';
   process.env.CASHFREE_CLIENT_SECRET = 'secret';
   delete process.env.CASHFREE_ENV;
   assert.equal(readCashfreeConfig()?.mode, 'sandbox');
-  process.env.CASHFREE_ENV = 'prod';
+  process.env.CASHFREE_ENV = 'sandbox';
   assert.equal(readCashfreeConfig()?.mode, 'sandbox');
   process.env.CASHFREE_ENV = 'production';
   assert.equal(readCashfreeConfig()?.mode, 'production');
+});
+
+test('a misspelt mode switches Cashfree off rather than guessing', (t) => {
+  const saved = { ...process.env };
+  t.after(() => {
+    process.env = saved;
+  });
+  delete process.env.NODE_ENV;
+  process.env.CASHFREE_CLIENT_ID = 'id';
+  process.env.CASHFREE_CLIENT_SECRET = 'secret';
+
+  for (const typo of ['prod', 'live', 'Production ', 'PRODUCTION']) {
+    process.env.CASHFREE_ENV = typo;
+    const expected = typo.trim().toLowerCase() === 'production' ? 'production' : null;
+    assert.equal(readCashfreeConfig()?.mode ?? null, expected, typo);
+    assert.equal(cashfreeSetupProblem() === null, expected !== null, typo);
+  }
+});
+
+test('the live server never takes test payments', (t) => {
+  const saved = { ...process.env };
+  t.after(() => {
+    process.env = saved;
+  });
+  process.env.NODE_ENV = 'production';
+  process.env.CASHFREE_CLIENT_ID = 'id';
+  process.env.CASHFREE_CLIENT_SECRET = 'secret';
+
+  delete process.env.CASHFREE_ENV;
+  assert.equal(readCashfreeConfig(), null);
+  assert.match(cashfreeSetupProblem() ?? '', /sandbox/);
+  process.env.CASHFREE_ENV = 'sandbox';
+  assert.equal(readCashfreeConfig(), null);
+
+  process.env.CASHFREE_ENV = 'production';
+  assert.equal(readCashfreeConfig()?.mode, 'production');
+  assert.equal(cashfreeSetupProblem(), null);
+});
+
+test('the site address for the way back is taken only as an https origin', (t) => {
+  const saved = { ...process.env };
+  t.after(() => {
+    process.env = saved;
+  });
+  delete process.env.NODE_ENV;
+  process.env.CASHFREE_CLIENT_ID = 'id';
+  process.env.CASHFREE_CLIENT_SECRET = 'secret';
+
+  delete process.env.WEB_ORIGIN;
+  assert.equal(readCashfreeConfig()?.siteOrigin, undefined);
+  process.env.WEB_ORIGIN = 'https://www.example.in/';
+  assert.equal(readCashfreeConfig()?.siteOrigin, 'https://www.example.in');
+  for (const bad of ['http://www.example.in', 'www.example.in', 'javascript:alert(1)']) {
+    process.env.WEB_ORIGIN = bad;
+    assert.equal(readCashfreeConfig()?.siteOrigin, undefined, bad);
+  }
 });
 
 test('a refund webhook says how the refund ended, in our words', () => {

@@ -84,6 +84,13 @@ describe('Legal, About & Contact pages', () => {
     );
   });
 
+  it('shows no address on the contact page while it is still a placeholder', async () => {
+    renderAt('/contact');
+
+    expect(await screen.findByRole('button', { name: 'Send message' })).toBeInTheDocument();
+    expect(screen.queryByText(/REGISTERED ADDRESS/)).not.toBeInTheDocument();
+  });
+
   it('validates the contact form before sending anything', async () => {
     const user = userEvent.setup();
     renderAt('/contact');

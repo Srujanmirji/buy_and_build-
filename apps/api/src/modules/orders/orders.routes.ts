@@ -37,6 +37,21 @@ type Orders = Pick<
  */
 export const PAYMENT_WEBHOOK_PATH = '/v1/payments/cashfree/webhook';
 type Identity = Pick<IdentityService, 'requireUser'>;
+
+/**
+ * Online ordering opens on the server, not only on the website.
+ *
+ * The website hides the cart until launch, but hiding a button stops nobody
+ * calling the API, and with live Cashfree keys an order placed that way takes
+ * real money for a delivery nobody is ready to make. Admins get through, to
+ * make the first small real payment before launch. Cancelling, the webhook,
+ * refunds and the reconciler are never closed: money already taken still has
+ * to be accounted for.
+ */
+function requireOrderingOpen(role: string): void {
+  if (process.env.MATERIALS_ORDERING?.trim() === 'true' || role === 'admin') return;
+  throw new ServiceUnavailableError('ORDERING_CLOSED', 'Online ordering has not opened yet.');
+}
 type Catalogue = Pick<CatalogueService, 'categories'>;
 
 export function createOrdersRouter(
@@ -70,6 +85,7 @@ export function createOrdersRouter(
 
   router.post('/orders', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
+    requireOrderingOpen(user.role);
     const parsed = zPlaceOrderRequest.safeParse(request.body);
 
     if (!parsed.success) {
@@ -118,6 +134,7 @@ export function createOrdersRouter(
 
   router.post('/orders/:orderCode/payment', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
+    requireOrderingOpen(user.role);
 
     response.status(200).json(await orders.startPayment(request.params.orderCode, user.id));
   });
