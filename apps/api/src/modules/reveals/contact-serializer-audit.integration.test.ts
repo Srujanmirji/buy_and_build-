@@ -891,6 +891,7 @@ function buildApp(db: never, storageDir: string) {
     notifications,
     blocks,
     applications,
+    { monthlyRevealAllowance: async () => 5 },
   );
   const projectsRouter = createProjectsRouter(projects, identity, cache);
   projectsRouter.use(
