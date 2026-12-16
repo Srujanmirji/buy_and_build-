@@ -5,6 +5,7 @@ import { renderToPipeableStream } from 'react-dom/server';
 import { ServerRouter } from 'react-router';
 import type { EntryContext, HandleErrorFunction } from 'react-router';
 
+import { isAdminHost } from '@/shared/lib/admin-host';
 import { logServerError, requestIdOf } from '@/shared/lib/server-log';
 
 /** A render that has not finished by now is a failure, not a slow page. */
@@ -98,6 +99,11 @@ export default function handleRequest(
 
           responseHeaders.set('Content-Type', 'text/html');
           responseHeaders.set('x-request-id', requestIdOf(request));
+          // The admin host also answers for the public pages; search engines
+          // should only ever know the main one.
+          if (isAdminHost(request.headers.get('host'))) {
+            responseHeaders.set('X-Robots-Tag', 'noindex, nofollow');
+          }
           if (import.meta.env.PROD) {
             responseHeaders.set('Content-Security-Policy', contentSecurityPolicy(nonce));
             for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
