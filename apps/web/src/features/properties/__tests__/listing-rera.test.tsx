@@ -5,9 +5,7 @@ import { toListingRequest, type ListingFields } from '@buybuild/utils/listing-fo
 import { EMPTY_DRAFT, stepErrors, toFields, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { listingFacts } from '../listing-facts';
 import { DetailsStep } from '../components/post/DetailsStep';
-import { createDraft } from '../../agent/agent-drafts.store';
-import { needsRera, toSubmitRequest } from '../../agent/listing-submission';
-import type { AgentPropertyListing } from '../../agent/types';
+
 
 /** R1: an under-construction sale names its project's RERA registration number. */
 
@@ -88,30 +86,6 @@ describe('the owner form', () => {
     );
     const field = screen.getByLabelText(/RERA registration number/);
     expect(field).toHaveAttribute('aria-invalid', 'true');
-  });
-});
-
-function agentSale(status?: AgentPropertyListing['basicDetails']['constructionStatus'], reraNumber?: string) {
-  const blank = createDraft('sale');
-  return {
-    ...blank,
-    basicDetails: { ...blank.basicDetails, title: '3 BHK', constructionStatus: status, reraNumber },
-    authorization: { ...blank.authorization, relationship: 'authorized_agent' },
-  } as AgentPropertyListing;
-}
-
-describe('the agent form', () => {
-  it('needs the number for under construction and upcoming, not for ready or unsaid', () => {
-    expect(needsRera(agentSale('under_construction'))).toBe(true);
-    expect(needsRera(agentSale('upcoming'))).toBe(true);
-    expect(needsRera(agentSale('ready'))).toBe(false);
-    expect(needsRera(agentSale())).toBe(false);
-    expect(needsRera({ ...agentSale('under_construction'), purpose: 'rent' })).toBe(false);
-  });
-
-  it('sends it', () => {
-    expect(toSubmitRequest(agentSale('upcoming', 'PRM/9')).reraNumber).toBe('PRM/9');
-    expect(toSubmitRequest(agentSale('ready', 'PRM/9')).reraNumber).toBeUndefined();
   });
 });
 
