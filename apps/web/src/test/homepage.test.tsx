@@ -90,8 +90,7 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
 
     const { container } = render(<App />);
 
-    // One real listing is not enough to fill the row, so the samples stand in.
-    expect(await screen.findByRole('heading', { name: 'Skyline Residency' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: LISTING.title })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reveal Contact Number' })).not.toBeInTheDocument();
     expect(container.textContent).not.toMatch(/\+91\s?9\d{4}\s?\d{5}/);
   });
