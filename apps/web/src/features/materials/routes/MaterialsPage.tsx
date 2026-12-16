@@ -34,7 +34,6 @@ import {
   NewArrivals,
   SellerBand,
   StorefrontHero,
-  Testimonials,
   WhyBuyHere,
 } from '../components/MaterialsStorefront';
 
@@ -394,8 +393,8 @@ export function MaterialsPage() {
               Building materials from sellers near you
             </h2>
             <p className="text-slate-300 text-xs md:text-sm font-medium leading-relaxed max-w-xl">
-              Cement, steel, plywood, wiring and fittings, priced by local sellers and delivered to
-              your site.
+              Cement, steel, plywood, wiring and fittings, priced by local sellers who serve your
+              pincode.
             </p>
             <Link
               to="/seller"
@@ -492,7 +491,6 @@ export function MaterialsPage() {
           />
           <HowItWorks />
           <WhyBuyHere />
-          <Testimonials />
           <BuyingGuides />
           <SellerBand />
           <AppBand />

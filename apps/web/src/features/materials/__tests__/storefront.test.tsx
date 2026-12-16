@@ -95,14 +95,15 @@ describe('Materials storefront', () => {
     expect(link).toHaveAttribute('href', '/materials?view=all');
   });
 
-  it('has the new-arrivals, testimonials, guides and app sections, each tagged as sample', async () => {
+  it('has the new-arrivals, guides and app sections, each tagged as sample', async () => {
     await renderAt('/materials');
 
-    for (const id of ['new-arrivals', 'testimonials', 'buying-guides', 'app-band']) {
+    for (const id of ['new-arrivals', 'buying-guides', 'app-band']) {
       const section = await screen.findByTestId(id);
       // Stand-in content must never pass for the real thing.
       expect(within(section).getByTestId('sample-badge')).toHaveTextContent(/sample/i);
     }
+    expect(screen.queryByText(/What builders say|Sample customer/)).toBeNull();
   });
 
   it('the app button goes nowhere until there is a store link', async () => {

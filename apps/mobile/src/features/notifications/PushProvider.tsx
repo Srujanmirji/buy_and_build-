@@ -13,6 +13,7 @@ import * as Notifications from 'expo-notifications';
 import { router, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { openSitePage } from '@/features/account/legalLinks';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
 import { useSession } from '@/lib/sessionContext';
@@ -258,8 +259,9 @@ function PushCard({ onAnswer }: { onAnswer: (isYes: boolean) => void }) {
     >
       <Text style={[textStyles.title, { color: c.ink }]}>Hear about it on this phone</Text>
       <Text style={[textStyles.body, { color: c.body }]}>
-        When an order is out for delivery or delivered, when new homes match a saved search, when
-        your listing is approved and when support replies.
+        {MATERIALS_ORDERING
+          ? 'When an order is out for delivery or delivered, when new homes match a saved search, when your listing is approved and when support replies.'
+          : 'When new homes match a saved search, when your listing is approved and when support replies.'}
       </Text>
       <Text style={[textStyles.footnote, { color: c.muted }]}>
         Your phone asks next. You can turn these off any time in Account.

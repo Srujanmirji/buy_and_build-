@@ -116,7 +116,7 @@ function DeliverTo() {
           placeholder="580020"
           keyboardType="number-pad"
           maxLength={6}
-          accessibilityLabel="Delivery pincode"
+          accessibilityLabel={MATERIALS_ORDERING ? 'Delivery pincode' : 'Your pincode'}
         />
         <Pressable
           onPress={() => setPincode(isReady ? draft : null)}

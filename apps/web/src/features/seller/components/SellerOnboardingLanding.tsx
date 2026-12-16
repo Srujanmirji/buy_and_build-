@@ -232,22 +232,22 @@ export function SellerOnboardingLanding({
                 </Badge>
                 <p className="text-xs text-slate-600 leading-relaxed font-medium">
                   Supply contractors and builders with cement, steel, lumber, concrete, hardware,
-                  and finishing supplies. Manage bulk pricing, inventory, and site delivery zones.
+                  and finishing supplies. Manage bulk pricing, inventory, and the pincodes you serve.
                 </p>
               </div>
 
               <ul className="space-y-1.5 text-xs text-slate-700 font-semibold border-t border-slate-100 pt-3">
                 <li className="flex items-center gap-2">
                   <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  Catalogue &amp; Bulk Ordering
+                  Catalogue &amp; Bulk Pricing
                 </li>
                 <li className="flex items-center gap-2">
                   <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  Inventory Sync &amp; Orders
+                  Inventory Sync &amp; Enquiries
                 </li>
                 <li className="flex items-center gap-2">
                   <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  Delivery Zone Controls
+                  Pincodes You Serve
                 </li>
               </ul>
             </div>
@@ -399,7 +399,7 @@ export function SellerOnboardingLanding({
               {
                 step: '4',
                 title: 'Publish Listings',
-                desc: 'Publish service profiles, or start receiving construction material orders.',
+                desc: 'Publish service profiles, or start receiving construction material enquiries.',
               },
             ].map((item) => (
               <div key={item.step} className="flex flex-col items-center text-center space-y-3">
@@ -453,8 +453,7 @@ export function SellerOnboardingLanding({
               Manage Everything in One Place
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed font-medium">
-              Track material orders, customer enquiries and business
-              availability from a single dashboard.
+              Track customer enquiries and business availability from a single dashboard.
             </p>
           </Card>
         </div>

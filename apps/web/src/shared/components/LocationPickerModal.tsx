@@ -5,6 +5,7 @@ import { getStoredPlace, setStoredPlace } from '../stores/location.store';
 import { detectMyPlace, suggestPlaces } from '../api/geo.api';
 import { Button } from '@buybuild/ui/Button';
 import { MarketplaceIcon } from './MarketplaceIcon';
+import { MATERIALS_ORDERING } from '../lib/materials-ordering';
 
 interface LocationPickerModalProps {
   isOpen: boolean;
@@ -263,7 +264,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
                           </span>
                         </div>
                       </div>
-                      {!place.isDeliverable && (
+                      {MATERIALS_ORDERING && !place.isDeliverable && (
                         <span className="text-[10px] font-black text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full">
                           No delivery yet
                         </span>
@@ -311,7 +312,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
 
           <div className="pt-2 border-t border-slate-100 text-center">
             <p className="text-[11px] text-slate-400 font-medium">
-              Location choice updates material delivery zones &amp; local service availability.
+              Location choice updates material sellers &amp; local service availability.
             </p>
           </div>
         </div>

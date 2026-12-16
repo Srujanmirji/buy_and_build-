@@ -64,6 +64,7 @@ describe('Legal, About & Contact pages', () => {
     renderAt('/about');
     expect(await screen.findByText(/TMT steel/)).toBeInTheDocument();
     expect(screen.queryByText(/verified dealers|GST invoicing/i)).toBeNull();
+    expect(screen.queryByText(/slot you choose|delivered to your site/i)).toBeNull();
   });
 
   it('renders the About page with links into all three marketplaces', async () => {
@@ -74,7 +75,7 @@ describe('Legal, About & Contact pages', () => {
       'href',
       '/properties',
     );
-    expect(screen.getByRole('link', { name: /Order materials/ })).toHaveAttribute(
+    expect(within(screen.getByRole('main')).getByRole('link', { name: /Browse materials/ })).toHaveAttribute(
       'href',
       '/materials',
     );

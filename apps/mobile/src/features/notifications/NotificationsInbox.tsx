@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, RefreshControl, SectionList, StyleSheet, 
 import type { Notification } from '@buybuild/contracts/types';
 import { openSitePage } from '@/features/account/legalLinks';
 import { isNetworkFailure } from '@/features/auth/signIn';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
@@ -122,7 +123,11 @@ export function NotificationsInbox() {
         <ScreenState
           kind="empty"
           title="No notifications yet"
-          message="Order updates, enquiries about your listings and listing reviews will appear here."
+          message={
+            MATERIALS_ORDERING
+              ? 'Order updates, enquiries about your listings and listing reviews will appear here.'
+              : 'Enquiries about your listings and listing reviews will appear here.'
+          }
           action={{ label: 'Browse homes', onPress: () => router.push('/properties') }}
         />
       }

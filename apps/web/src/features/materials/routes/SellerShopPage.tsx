@@ -98,7 +98,7 @@ export function SellerShopPage() {
         {state.status === 'not-here' && (
           <EmptyState
             title={`This seller does not serve ${place.pincode}`}
-            description="They may not deliver to the place chosen in the header, or they are not selling right now."
+            description="They may not serve the place chosen in the header, or they are not selling right now."
             action={
               <Link
                 to="/materials"
