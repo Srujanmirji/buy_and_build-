@@ -157,6 +157,57 @@ test('a new product is active unless it says otherwise', async () => {
   assert.equal(savedProduct()?.isActive, true);
 });
 
+test('clearing a photo leaves the badge, delivery time and QR mark alone', async () => {
+  // The console has no inputs for these three, so its edit never sends them.
+  // `undefined` is what Drizzle skips: the column keeps what is stored.
+  const { service, savedProduct } = buildService(['cement'], 'product-1');
+
+  await service.saveProduct({ ...PRODUCT, id: 'product-1', imageUrl: null });
+
+  assert.equal(savedProduct()?.imageUrl, null);
+  assert.equal(savedProduct()?.badge, undefined);
+  assert.equal(savedProduct()?.deliveryTime, undefined);
+  assert.equal(savedProduct()?.isQrVerified, undefined);
+});
+
+test('an edit that leaves out isActive does not bring a retired product back', async () => {
+  const { service, savedProduct } = buildService(['cement'], 'product-1');
+
+  await service.saveProduct({ ...PRODUCT, id: 'product-1' });
+
+  assert.equal(savedProduct()?.isActive, undefined);
+  assert.equal(savedProduct()?.specification, undefined);
+  assert.equal(savedProduct()?.imageUrl, undefined);
+});
+
+test('an edit can still clear a badge or delivery time on purpose', async () => {
+  const { service, savedProduct } = buildService(['cement'], 'product-1');
+
+  await service.saveProduct({
+    ...PRODUCT,
+    id: 'product-1',
+    badge: '',
+    deliveryTime: null,
+    isQrVerified: false,
+  });
+
+  assert.equal(savedProduct()?.badge, null);
+  assert.equal(savedProduct()?.deliveryTime, null);
+  assert.equal(savedProduct()?.isQrVerified, false);
+});
+
+test('a new product starts with no badge, no delivery time and no QR mark', async () => {
+  const { service, savedProduct } = buildService();
+
+  await service.saveProduct(PRODUCT);
+
+  assert.equal(savedProduct()?.badge, null);
+  assert.equal(savedProduct()?.deliveryTime, null);
+  assert.equal(savedProduct()?.isQrVerified, false);
+  assert.equal(savedProduct()?.specification, '');
+  assert.equal(savedProduct()?.imageUrl, null);
+});
+
 test('a category key is fixed, lowercase and simple', async () => {
   const { service } = buildService();
 

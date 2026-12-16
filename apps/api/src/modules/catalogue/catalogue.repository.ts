@@ -9,14 +9,15 @@ export interface SaveProduct {
   name: string;
   category: string;
   brand: string;
-  specification: string;
   unit: string;
   gstRateBp: number;
-  imageUrl: string | null;
-  badge: string | null;
-  deliveryTime: string | null;
-  isQrVerified: boolean;
-  isActive: boolean;
+  // `undefined` on an update leaves the column as it is; Drizzle skips it.
+  specification: string | undefined;
+  imageUrl: string | null | undefined;
+  badge: string | null | undefined;
+  deliveryTime: string | null | undefined;
+  isQrVerified: boolean | undefined;
+  isActive: boolean | undefined;
 }
 
 const PRODUCT_COLUMNS = {

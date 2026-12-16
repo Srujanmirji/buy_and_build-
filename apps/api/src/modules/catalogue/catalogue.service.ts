@@ -336,20 +336,25 @@ export class CatalogueService {
       );
     }
 
+    // On an edit, a field the request leaves out keeps what is stored. The
+    // console has no inputs for badge, delivery time or the QR mark, so reading
+    // "absent" as "empty" wiped all three whenever anything else was saved.
+    const keep = (key: string) => id !== null && body[key] === undefined;
+
     const saved = await this.repository.saveProduct({
       id,
       skuCode,
       name,
       category,
       brand,
-      specification: text(body.specification),
+      specification: keep('specification') ? undefined : text(body.specification),
       unit,
       gstRateBp,
-      imageUrl,
-      badge: optionalText(body.badge),
-      deliveryTime: optionalText(body.deliveryTime),
-      isQrVerified: body.isQrVerified === true,
-      isActive: body.isActive !== false,
+      imageUrl: keep('imageUrl') ? undefined : imageUrl,
+      badge: keep('badge') ? undefined : optionalText(body.badge),
+      deliveryTime: keep('deliveryTime') ? undefined : optionalText(body.deliveryTime),
+      isQrVerified: keep('isQrVerified') ? undefined : body.isQrVerified === true,
+      isActive: keep('isActive') ? undefined : body.isActive !== false,
     });
 
     if (saved === null) throw new NotFoundError('PRODUCT_NOT_FOUND', 'No such product.');
