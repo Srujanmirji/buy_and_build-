@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
 import { formatPropertyPrice } from '@buybuild/utils/formatters';
@@ -9,11 +9,10 @@ import { RECENTLY_VIEWED, readList, withFirst, writeList } from '../../../shared
 import { propertyUrl } from '../property-search';
 import { AdSlot } from './AdSlot';
 import { ListingPriceCard, ListingQuickActions, ListingSellerCard, memberSince, postedOn } from './ListingPriceCard';
-import { PropertyCard } from './PropertyCard';
 import { ListingAreaMap } from './ListingAreaMap';
 import { NearbyPlaces } from './NearbyPlaces';
 import { isMapPickerAvailable } from '../../../shared/api/google-maps.api';
-import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import {
   furnishingLabel,
   houseRuleBadges,
@@ -21,11 +20,12 @@ import {
   humanise,
   listingFacts,
   propertyTypeLabel,
-  ratePerSqft,
-  versusMedian,
   rentUnit,
 } from '../listing-facts';
 import { PgRoomsTable } from './PgRoomsTable';
+import { DetailSection, Fact, FactList } from './DetailSection';
+import { FURNISHING_ICON, GROUP_ICON, LocalityInsights, SimilarListings, SectionTabs, useIsScrolledPast } from './DetailExtras';
+import { listingGroups, localityFacts } from '../listing-details';
 import { AMENITIES } from '@buybuild/utils/listing-form/amenities';
 import { placeName } from '../../../shared/lib/place-name';
 import { FURNISHING_ITEMS } from '@buybuild/utils/listing-form/furnishing-items';
@@ -53,21 +53,6 @@ interface PublicListingDetailProps {
   locality?: PlaceSummary | null;
 }
 
-const FURNISHING_ICON: Record<string, MarketplaceIconName> = {
-  light: 'bulb',
-  ac: 'sun',
-  tv: 'monitor',
-  geyser: 'droplet',
-  water_purifier: 'droplet',
-  washing_machine: 'refresh',
-  exhaust_fan: 'refresh',
-  fan: 'refresh',
-  bed: 'home',
-  modular_kitchen: 'grid',
-  gas_stove: 'zap',
-  microwave: 'zap',
-};
-
 // The yes-or-no rules are badges; these three are terms, listed beside them.
 const BADGE_RULES = new Set(['Who can rent', 'Non-veg cooking', 'Pets']);
 
@@ -89,6 +74,8 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
   const price = pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request';
   const closedWord = isSale ? 'sold' : 'rented';
   const facts = listingFacts(listing);
+  const groups = listingGroups(listing);
+  const nearby = localityFacts(listing);
   const badges = houseRuleBadges(listing);
   const terms = houseRules(listing).filter((rule) => !BADGE_RULES.has(rule.label));
   const amenities = listing.amenities ?? [];
@@ -109,6 +96,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
 
   const sections: Array<{ id: string; label: string; isShown: boolean }> = [
     { id: 'details', label: 'Overview', isShown: true },
+    ...groups.map((group) => ({ id: group.id, label: group.title, isShown: true })),
     { id: 'floor-plans', label: 'Floor plans', isShown: Boolean(listing.floorPlans?.length) },
     { id: 'furnishing', label: 'Furnishing', isShown: furnishing !== null },
     { id: 'amenities', label: 'Amenities', isShown: amenities.length > 0 },
@@ -211,6 +199,12 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
             </div>
           </DetailSection>
 
+          {groups.map((group) => (
+            <DetailSection key={group.id} id={group.id} icon={GROUP_ICON[group.id] ?? 'file'} title={group.title}>
+              <FactList facts={group.facts} />
+            </DetailSection>
+          ))}
+
           {listing.floorPlans?.length ? (
             <DetailSection id="floor-plans" icon="grid" title="Floor plans">
               <ul className="project-plans">
@@ -288,6 +282,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
               {place}, {listing.city}
               {listing.pincode ? ` – ${listing.pincode}` : ''}
             </p>
+            {nearby.length > 0 && <FactList facts={nearby} />}
             {showsMap && listing.latitude != null && listing.longitude != null && (
               <ListingAreaMap latitude={listing.latitude} longitude={listing.longitude} place={place} />
             )}
@@ -395,184 +390,5 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
         </div>
       )}
     </div>
-  );
-}
-
-/** True once the element has scrolled up under the site header. */
-function useIsScrolledPast(element: RefObject<HTMLElement | null>): boolean {
-  const [isPast, setIsPast] = useState(false);
-
-  useEffect(() => {
-    const target = element.current;
-    if (!target || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setIsPast(!entry.isIntersecting && entry.boundingClientRect.top < 0),
-      // The site header covers the top 72px.
-      { rootMargin: '-72px 0px 0px 0px' },
-    );
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [element]);
-
-  return isPast;
-}
-
-/** Jump links to each section, marking the one being read. */
-function SectionTabs({ sections }: { sections: Array<{ id: string; label: string }> }) {
-  const [active, setActive] = useState(sections[0]?.id ?? '');
-  const ids = sections.map((section) => section.id).join(' ');
-
-  useEffect(() => {
-    // Without it the tabs still jump; they just do not follow the scroll.
-    if (typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.find((entry) => entry.isIntersecting);
-        if (visible) setActive(visible.target.id);
-      },
-      // The band just under the sticky header, bar and tabs.
-      { rootMargin: '-200px 0px -55% 0px' },
-    );
-    ids.split(' ').forEach((id) => {
-      const element = document.getElementById(id);
-      if (element) observer.observe(element);
-    });
-    return () => observer.disconnect();
-  }, [ids]);
-
-  return (
-    <nav aria-label="Sections" className="property-section-tabs">
-      <ul>
-        {sections.map((section) => (
-          <li key={section.id}>
-            <a href={`#${section.id}`} aria-current={active === section.id ? 'location' : undefined}>
-              {section.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
-function DetailSection({
-  id,
-  icon,
-  title,
-  children,
-}: {
-  id: string;
-  icon: MarketplaceIconName;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <section id={id} aria-labelledby={`${id}-title`} className="property-detail-card property-detail-section">
-      <h2 id={`${id}-title`}>
-        <span aria-hidden="true">
-          <MarketplaceIcon name={icon} className="h-4 w-4" />
-        </span>
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-/**
- * What a home here usually costs, from the listings live in the same
- * locality right now. The API sends a median only once enough listings back
- * it, and the page says plainly where the figures come from.
- */
-function LocalityInsights({ listing, place }: { listing: PublicListing; place: PlaceSummary }) {
-  const isSale = listing.purpose === 'sale';
-  const locality = place.locality ?? listing.localityPublic;
-  const median = isSale ? place.medianPricePerSqftPaise : place.medianMonthlyRentPaise;
-  const own = isSale ? ratePerSqft(listing) : listing.monthlyRentPaise;
-  // ratePerSqft is in rupees; the median is in paise.
-  const comparison = versusMedian(own, median === null ? null : isSale ? median / 100 : median);
-
-  return (
-    <DetailSection id="insights" icon="chart" title={`Locality insights: ${locality}`}>
-      <div className="property-insights">
-        {median !== null && (
-          <div>
-            <p className="property-insight-label">{isSale ? 'Median price per sq ft' : 'Median rent'}</p>
-            <p className="property-insight-value">
-              {isSale ? `₹${Math.round(median / 100).toLocaleString('en-IN')}` : formatPropertyPrice(median)}
-              {isSale ? '' : <span> / month</span>}
-            </p>
-            <p className="property-insight-note">
-              Across the {isSale ? 'sales' : `${place.rentCount} rentals`} listed in {locality} now.
-              {comparison && (
-                <>
-                  {' '}
-                  This one is <strong>{comparison}</strong>.
-                </>
-              )}
-            </p>
-          </div>
-        )}
-        <div>
-          <p className="property-insight-label">Listed in {locality}</p>
-          <p className="property-insight-value">{place.total}</p>
-          <p className="property-insight-note">
-            {place.rentCount} for rent · {place.saleCount} for sale
-          </p>
-        </div>
-      </div>
-      <p className="property-detail-muted">
-        From live listings on Buy N Build, not market data. Homes of every size and type are counted
-        together.
-      </p>
-      {place.localitySlug && (
-        <Link className="property-compare-button" to={`/properties/in/${place.citySlug}/${place.localitySlug}`}>
-          See all properties in {locality}
-        </Link>
-      )}
-    </DetailSection>
-  );
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-    </div>
-  );
-}
-
-function SimilarListings({ title, listings }: { title: string; listings: PublicListing[] }) {
-  const track = useRef<HTMLUListElement>(null);
-  const scroll = (direction: 1 | -1) =>
-    track.current?.scrollBy({
-      left: direction * track.current.clientWidth * 0.9,
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-    });
-
-  return (
-    <section id="similar" aria-labelledby="similar-title" className="property-detail-card property-similar">
-      <div className="property-similar-head">
-        <h2 id="similar-title">{title}</h2>
-        {listings.length > 1 && (
-          <div>
-            <button type="button" onClick={() => scroll(-1)} aria-label="Previous listings">
-              <MarketplaceIcon name="chevron" className="h-5 w-5 rotate-90" />
-            </button>
-            <button type="button" onClick={() => scroll(1)} aria-label="More listings">
-              <MarketplaceIcon name="chevron" className="h-5 w-5 -rotate-90" />
-            </button>
-          </div>
-        )}
-      </div>
-      <ul ref={track} className="property-similar-track">
-        {listings.map((item) => (
-          <li key={item.listingCode}>
-            <PropertyCard listing={item} />
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
