@@ -1,6 +1,8 @@
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, formatINR, listedAreaSqft } from '@buybuild/utils/formatters';
-import { LOCATED_IN_OPTIONS, SUBTYPE_OPTIONS } from '@buybuild/utils/listing-form/post-property';
+import { formatINR, listedAreaSqft } from '@buybuild/utils/formatters';
+import { LOCATED_IN_OPTIONS, SUBTYPE_OPTIONS, TRANSACTION_OPTIONS } from '@buybuild/utils/listing-form/post-property';
+import { CONDITION_OPTIONS, FLOORING_OPTIONS, KITCHEN_OPTIONS, RENT_MODE_OPTIONS } from '@buybuild/utils/listing-form/post-options';
+import { areaText } from './listing-area';
 import { LAND_TYPES } from '@buybuild/utils/listing-form/listing-strength';
 import { OTHER_ROOM_OPTIONS, OVERLOOKING_OPTIONS, amenityQuestions } from '@buybuild/utils/listing-form/amenities';
 import { HELD_DOC_OPTIONS, KHATA_OPTIONS, visitLabel } from '@buybuild/utils/listing-form/post-review';
@@ -24,7 +26,7 @@ const PARKING: Record<string, string> = {
   both: 'Car and two-wheeler',
 };
 
-const POSSESSION: Record<NonNullable<PublicListing['possessionStatus']>, string> = {
+export const POSSESSION: Record<NonNullable<PublicListing['possessionStatus']>, string> = {
   ready: 'Ready to move',
   under_construction: 'Under construction',
 };
@@ -68,14 +70,33 @@ export function floorLabel(floor: number | null | undefined, total: number | nul
   return total ? `${at} of ${total}` : at;
 }
 
-function ageLabel(years: number | null | undefined): string | null {
+export function ageLabel(years: number | null | undefined): string | null {
   if (years == null) return null;
   if (years === 0) return 'Under a year';
   return years === 1 ? '1 year' : `${years} years`;
 }
 
+/** The label the post form gives one stored choice, or null when there is none. */
+export function optionLabel(options: ReadonlyArray<{ value: string; label: string }>, value: string | null | undefined): string | null {
+  return value ? (options.find((option) => option.value === value)?.label ?? humanise(value)) : null;
+}
+
+/** "12 × 10 ft, 11 × 10 ft": each bedroom's size, in the order entered. */
+function bedroomSizesLabel(sizes: PublicListing['bedroomSizes']): string | null {
+  return sizes?.length ? sizes.map((size) => `${size.lengthFt} × ${size.breadthFt} ft`).join(', ') : null;
+}
+
+/** "2 covered, 1 open": the parking spaces counted, zero left out. */
+function parkingCount(listing: PublicListing): string | null {
+  const parts = [
+    listing.coveredParking ? `${listing.coveredParking} covered` : null,
+    listing.openParking ? `${listing.openParking} open` : null,
+  ].filter((part): part is string => part !== null);
+  return parts.length ? parts.join(', ') : null;
+}
+
 /** "Pooja room, Study room" in the form's order, or null when none are known. */
-function labelsOf(options: ReadonlyArray<{ value: string; label: string }>, values: readonly string[] | null | undefined): string | null {
+export function labelsOf(options: ReadonlyArray<{ value: string; label: string }>, values: readonly string[] | null | undefined): string | null {
   const labels = options.filter((option) => values?.includes(option.value)).map((option) => option.label);
   return labels.length ? labels.join(', ') : null;
 }
@@ -94,6 +115,9 @@ export function listingFacts(listing: PublicListing): ListingFact[] {
   const stated = `(as stated by the ${poster})`;
   const candidates: Array<[string, string | null]> = [
     ['Kind', subtypeLabel(listing.propertyType, listing.propertySubtype)],
+    ['New or resale', optionLabel(TRANSACTION_OPTIONS, listing.transactionType)],
+    ['Rent type', listing.purpose === 'rent' ? optionLabel(RENT_MODE_OPTIONS, listing.rentMode) : null],
+    ['Current condition', optionLabel(CONDITION_OPTIONS, listing.currentCondition)],
     ['PG name', listing.pgName ?? null],
     ['PG for', listing.pgFor ? PG_FOR[listing.pgFor] : null],
     ['Suitable for', listing.pgSuitableFor?.length ? listing.pgSuitableFor.map((kind) => SUITABLE[kind]).join(', ') : null],
@@ -101,20 +125,25 @@ export function listingFacts(listing: PublicListing): ListingFact[] {
     ['Gate closes', listing.gateClosesAt ? clockLabel(listing.gateClosesAt) : null],
     ['Overnight guests', listing.guestsAllowed == null ? null : listing.guestsAllowed ? 'Allowed' : 'Not allowed'],
     ['Located in', LOCATED_IN_OPTIONS.find((option) => option.value === listing.locatedIn)?.label ?? null],
-    ['Carpet area', listing.carpetAreaSqft ? formatArea(listing.carpetAreaSqft) : null],
-    ['Super built-up area', listing.superBuiltUpAreaSqft ? formatArea(listing.superBuiltUpAreaSqft) : null],
+    ['Built-up area', !isLand && listing.builtUpAreaSqft ? areaText(listing.builtUpAreaSqft, listing) : null],
+    ['Carpet area', listing.carpetAreaSqft ? areaText(listing.carpetAreaSqft, listing) : null],
+    ['Super built-up area', listing.superBuiltUpAreaSqft ? areaText(listing.superBuiltUpAreaSqft, listing) : null],
     ['Booking amount', listing.bookingAmountPaise ? formatINR(listing.bookingAmountPaise) : null],
     ['Annual dues', listing.annualDuesPaise ? formatINR(listing.annualDuesPaise) : null],
     // A plot's area is already the headline figure.
-    ['Plot area', !isLand && listing.plotAreaSqft ? formatArea(listing.plotAreaSqft) : null],
+    ['Plot area', !isLand && listing.plotAreaSqft ? areaText(listing.plotAreaSqft, listing) : null],
     ['Floor', floorLabel(listing.propertyFloor, listing.totalFloors)],
     ['Facing', listing.facing ? humanise(listing.facing) : null],
     ['Age', ageLabel(listing.propertyAgeYears)],
     ['Balconies', listing.balconies == null ? null : `${listing.balconies}`],
+    ['Bedroom sizes', bedroomSizesLabel(listing.bedroomSizes)],
+    ['Kitchen', optionLabel(KITCHEN_OPTIONS, listing.kitchenType)],
+    ['Flooring', labelsOf(FLOORING_OPTIONS, listing.flooring)],
     ['Other rooms', ask.otherRooms ? labelsOf(OTHER_ROOM_OPTIONS, listing.otherRooms) : null],
     ['Overlooks', ask.overlooking ? labelsOf(OVERLOOKING_OPTIONS, listing.overlooking) : null],
     ['Furnishing', listing.furnishing ? FURNISHING[listing.furnishing] : null],
     ['Parking', listing.parking ? (PARKING[listing.parking] ?? humanise(listing.parking)) : null],
+    ['Parking spaces', parkingCount(listing)],
     ['Possession', listing.possessionStatus ? POSSESSION[listing.possessionStatus] : null],
     ['RERA', listing.reraNumber ?? null],
     ['Ownership', listing.ownershipType ? OWNERSHIP[listing.ownershipType] : null],

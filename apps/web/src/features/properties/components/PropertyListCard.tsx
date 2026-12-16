@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import type { ReactNode } from 'react';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatPropertyPrice } from '@buybuild/utils/formatters';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
 import { placeName } from '../../../shared/lib/place-name';
 import {
@@ -14,6 +14,7 @@ import {
   propertyTypeLabel,
   sharingLabel,
 } from '../listing-facts';
+import { cardBadges, headlineArea } from '../listing-details';
 import { PropertyIcon } from './PropertyIcon';
 import { SellerVerificationBadge } from './SellerVerificationBadge';
 import { photoAt } from '../../../shared/lib/photo-size';
@@ -48,6 +49,7 @@ export function PropertyListCard({ listing }: { listing: PublicListing }) {
   const poster = POSTER[listing.listedBy ?? 'owner'];
   const place = placeName(listing.localityPublic, listing.city);
   const bhk = listing.bedrooms != null ? `${listing.bedrooms} BHK` : null;
+  const badges = cardBadges(listing);
   const baths = listing.bathrooms ? `${listing.bathrooms} Bath` : null;
 
   // A PG is beds, food and who it takes, not BHK and floor area.
@@ -61,7 +63,7 @@ export function PropertyListCard({ listing }: { listing: PublicListing }) {
     {
       icon: 'area',
       label: 'Area',
-      value: listedAreaSqft(listing) ? formatArea(listedAreaSqft(listing) ?? 0) : null,
+      value: headlineArea(listing, true),
     },
     { icon: 'home', label: 'Furnishing', value: furnishingLabel(listing.furnishing) },
     {
@@ -114,6 +116,14 @@ export function PropertyListCard({ listing }: { listing: PublicListing }) {
           {pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}
           {!isSale && pricePaise ? <small>{isPg ? ' / bed a month' : ' / month'}</small> : null}
         </strong>
+
+        {badges.length > 0 && (
+          <ul className="property-card-tags" aria-label="Key facts">
+            {badges.map((badge) => (
+              <li key={badge}>{badge}</li>
+            ))}
+          </ul>
+        )}
 
         <dl className="property-row-specs">
           {specs.map((spec) => (

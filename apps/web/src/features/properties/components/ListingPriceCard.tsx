@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, formatINR, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatINR, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
 import {
   EMI_ASSUMED_ANNUAL_RATE_PERCENT,
   EMI_ASSUMED_YEARS,
@@ -13,6 +13,7 @@ import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/compo
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
 import { SellerVerificationBadge } from './SellerVerificationBadge';
+import { areaText } from '../listing-area';
 import { furnishingLabel, humanise, parkingLabel, ratePerSqft, rentUnit } from '../listing-facts';
 import { LAND_TYPES } from '@buybuild/utils/listing-form/listing-strength';
 
@@ -61,7 +62,7 @@ function specTiles(listing: PublicListing): SpecTile[] {
         : 'Carpet area';
   const security = listing.hasGatedSecurity;
   const candidates: Array<SpecTile | null> = [
-    area ? { icon: 'ruler', value: formatArea(area), label: areaLabel } : null,
+    area ? { icon: 'ruler', value: areaText(area, listing), label: areaLabel } : null,
     listing.bedrooms != null && !isLand
       ? { icon: 'home', value: `${listing.bedrooms}`, label: listing.bedrooms === 1 ? 'Bedroom' : 'Bedrooms' }
       : null,

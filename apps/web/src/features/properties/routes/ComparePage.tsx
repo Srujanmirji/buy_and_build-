@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { MetaFunction } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatPropertyPrice } from '@buybuild/utils/formatters';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { useIsHydrated } from '../../../shared/hooks/use-is-hydrated';
 import { fetchPublicListing } from '../../../shared/api/listings-search.api';
 import { placeName } from '../../../shared/lib/place-name';
 import { COMPARE, readList, useBrowserList, writeList } from '../../../shared/lib/browser-lists';
 import { humanise, listingFacts, ratePerSqft } from '../listing-facts';
+import { headlineArea, listingGroups } from '../listing-details';
 import { PropertyIcon } from '../components/PropertyIcon';
 
 export const meta: MetaFunction = () => [
@@ -40,15 +41,20 @@ const HEADLINE_ROWS: Row[] = [
     (l) => (l.bedrooms == null ? null : l.bedrooms === 0 ? '1 RK' : `${l.bedrooms} BHK`),
   ],
   ['Bathrooms', (l) => (l.bathrooms == null ? null : `${l.bathrooms}`)],
-  ['Area', (l) => (listedAreaSqft(l) ? formatArea(listedAreaSqft(l) ?? 0) : null)],
+  ['Area', (l) => headlineArea(l)],
   ['Verified', (l) => (l.isVerified ? 'Yes' : 'No')],
 ];
 
 /** The headline rows, then every fact any of them states, in a stable order. */
 export function compareRows(listings: PublicListing[]): Array<{ label: string; values: string[] }> {
-  const factsByListing = listings.map(
-    (listing) => new Map(listingFacts(listing).map((f) => [f.label, f.value])),
-  );
+  const factsByListing = listings.map((listing) => {
+    const facts = new Map<string, string>();
+    // A label that two groups share keeps its first value.
+    for (const fact of [...listingFacts(listing), ...listingGroups(listing).flatMap((group) => group.facts)]) {
+      if (!facts.has(fact.label)) facts.set(fact.label, fact.value);
+    }
+    return facts;
+  });
   const factLabels = [...new Set(factsByListing.flatMap((facts) => [...facts.keys()]))];
   return [
     ...HEADLINE_ROWS.map(([label, value]) => ({

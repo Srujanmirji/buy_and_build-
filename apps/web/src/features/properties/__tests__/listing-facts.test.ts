@@ -59,6 +59,7 @@ describe('listingFacts', () => {
     });
 
     expect(facts.map((fact) => fact.label)).toEqual([
+      'Built-up area',
       'Carpet area',
       'Floor',
       'Facing',

@@ -936,6 +936,24 @@
   width: 14px;
   height: 14px;
 }
+/* What a buyer scans for: new or resale, possession, age, RERA. Wraps rather than crowding a phone card. */
+.property-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--property-text-xs);
+}
+.property-card-tags li {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--property-sage);
+  background: var(--property-green-pale);
+  color: var(--property-green);
+  font-weight: 600;
+}
 .property-card-verification {
   color: var(--property-green);
   font-size: var(--property-text-xs);

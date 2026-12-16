@@ -1,13 +1,15 @@
 import { Link } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { availabilityLabel, estimateEmi } from '../../../shared/lib/emi';
-import { formatArea, formatINR, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
 import { PropertyIcon } from './PropertyIcon';
 import { SellerVerificationBadge } from './SellerVerificationBadge';
 import { CompareButton } from './CompareButton';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
 import { pgSummary, ratePerSqft } from '../listing-facts';
+import { cardBadges, headlineArea } from '../listing-details';
 import { placeName } from '../../../shared/lib/place-name';
+import { LAND_TYPES } from '@buybuild/utils/listing-form/listing-strength';
 import { photoAt } from '../../../shared/lib/photo-size';
 
 /**
@@ -36,6 +38,8 @@ export function PropertyCard({ listing }: PropertyCardProps) {
   const emi = isSale ? estimateEmi(pricePaise, listing.propertyType) : null;
   const available = isSale ? null : availabilityLabel(listing.availableFrom);
   const furnishing = listing.furnishing ? FURNISHING_LABEL[listing.furnishing] : undefined;
+  const area = headlineArea(listing, true);
+  const badges = cardBadges(listing);
 
   return (
     <article className="property-card">
@@ -80,10 +84,10 @@ export function PropertyCard({ listing }: PropertyCardProps) {
         <SellerVerificationBadge listing={listing} />
         <div className="property-card-specs">
           {/* A tenant weighs rooms and furnishing; area would invite rent per square foot. */}
-          {isSale && listedAreaSqft(listing) ? (
+          {(isSale || LAND_TYPES.has(listing.propertyType)) && area ? (
             <span>
               <PropertyIcon name="area" />
-              {formatArea(listedAreaSqft(listing) ?? 0)}
+              {area}
             </span>
           ) : null}
           {listing.bedrooms != null && (
@@ -100,6 +104,13 @@ export function PropertyCard({ listing }: PropertyCardProps) {
             </span>
           )}
         </div>
+        {badges.length > 0 && (
+          <ul className="property-card-tags" aria-label="Key facts">
+            {badges.map((badge) => (
+              <li key={badge}>{badge}</li>
+            ))}
+          </ul>
+        )}
         <div className="property-card-foot">
           {listing.isVerified ? (
             <span className="property-card-verification">
