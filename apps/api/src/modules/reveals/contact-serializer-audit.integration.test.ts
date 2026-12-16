@@ -20,6 +20,7 @@ import { createObservabilityRouter } from '../../platform/observability/observab
 import { StorageService } from '../../platform/storage/storage.service.js';
 import { AdminRepository } from '../admin/admin.repository.js';
 import { createAdminRouter } from '../admin/admin.routes.js';
+import { RevenueSheetsRepository } from '../admin/revenue-sheets.repository.js';
 import { AuditRepository } from '../admin/audit.repository.js';
 import { AdsRepository } from '../ads/ads.repository.js';
 import { createAdsRouter } from '../ads/ads.routes.js';
@@ -919,6 +920,7 @@ function buildApp(db: never, storageDir: string) {
       payouts,
       refunds,
       unapplied,
+      new RevenueSheetsRepository(db),
     ),
     createPremiumRouter(premium, identity),
     createRevealsRouter(reveals, identity),
@@ -1148,6 +1150,8 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/admin/ledger', 'admin'],
     ['/v1/admin/unapplied-payments', 'admin'],
     ['/v1/admin/premium', 'admin'],
+    ['/v1/admin/revenue-sheets', 'admin'],
+    ['/v1/admin/revenue-sheets/export.csv', 'admin'],
   ];
 }
 

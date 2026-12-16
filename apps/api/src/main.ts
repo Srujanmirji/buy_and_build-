@@ -58,6 +58,7 @@ import { ListingReportsService } from './modules/estate/reports/listing-reports.
 import { ListingPhotosService } from './modules/estate/photos/listing-photos.service.js';
 import { createGeoRouter } from './modules/geo/geo.routes.js';
 import { createAdminRouter } from './modules/admin/admin.routes.js';
+import { RevenueSheetsRepository } from './modules/admin/revenue-sheets.repository.js';
 import { cashfreeSetupProblem, readCashfreeConfig } from './modules/payments/cashfree.js';
 import { RefundsRepository } from './modules/orders/refunds.repository.js';
 import { RefundsService } from './modules/orders/refunds.service.js';
@@ -507,6 +508,7 @@ const server = createApp(
     payoutsService,
     refundsService,
     unappliedPaymentsService,
+    new RevenueSheetsRepository(database),
   ),
   createPremiumRouter(premiumService, identityService),
   createRevealsRouter(revealsService, identityService),
