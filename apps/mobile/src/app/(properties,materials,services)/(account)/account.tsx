@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import type { UserProfile } from '@buybuild/contracts/types';
 import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
-import { LEGAL_PAGES, openSitePage } from '@/features/account/legalLinks';
+import { LEGAL_PAGES, OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
 import { isNetworkFailure } from '@/features/auth/signIn';
 import { draftFrom, profilePatch, validateProfile, type ProfileDraft } from '@/features/account/profileForm';
 import { useProfile, useUpdateProfile } from '@/features/account/useProfile';
@@ -93,7 +93,7 @@ export default function Account() {
         <PushSwitch />
         {/* No in-app preferences API: the phone's own settings hold them. */}
         <Row label="Notifications" detail="Opens Settings" onPress={() => void Linking.openSettings()} />
-        <Row label="Help and support" detail="Opens in Safari" onPress={() => openSitePage('/support')} />
+        <Row label="Help and support" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/support')} />
       </Group>
 
       <Legal />
@@ -264,7 +264,7 @@ function Legal() {
   return (
     <Group title="Legal">
       {LEGAL_PAGES.map((page) => (
-        <Row key={page.path} label={page.label} detail="Opens in Safari" onPress={() => openSitePage(page.path)} />
+        <Row key={page.path} label={page.label} detail={OPENS_IN_BROWSER} onPress={() => openSitePage(page.path)} />
       ))}
     </Group>
   );

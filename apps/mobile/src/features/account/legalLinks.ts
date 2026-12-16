@@ -11,8 +11,11 @@ export const LEGAL_PAGES = [
   { label: 'Terms of use', path: '/terms' },
 ] as const;
 
+/** Said on every row and link that leaves the app for the website. */
+export const OPENS_IN_BROWSER = process.env.EXPO_OS === 'ios' ? 'Opens in Safari' : 'Opens in your browser';
+
 /**
- * Opens a page of the website in Safari. `ASSET_BASE_URL` is the website's
+ * Opens a page of the website in the phone's browser. `ASSET_BASE_URL` is the website's
  * origin (lib/config.ts); a build without it says so rather than opening
  * nothing, since a dead Privacy link is a review rejection.
  */
