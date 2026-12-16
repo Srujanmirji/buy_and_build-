@@ -72,7 +72,7 @@ export function SellerOnboardingLanding({
         <div className="absolute inset-0 bg-[radial-gradient(#F9F9F9_1px,transparent_1px)] opacity-10 [background-size:16px_16px]" />
         <div className="max-w-5xl mx-auto text-center space-y-6 relative z-10">
           <span className="inline-block bg-amber-500/20 border border-amber-400/60 text-amber-300 font-extrabold text-xs uppercase tracking-widest px-4 py-1.5 rounded-full shadow-sm">
-            VERIFIED CONSTRUCTION &amp; PROPERTY PLATFORM
+            CONSTRUCTION &amp; PROPERTY MARKETPLACE
           </span>
 
           <h1 className="font-heading font-black text-3xl sm:text-5xl lg:text-6xl text-white tracking-tight leading-tight max-w-4xl mx-auto">
@@ -330,7 +330,7 @@ export function SellerOnboardingLanding({
                 </li>
                 <li className="flex items-center gap-2">
                   <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  Verified Rating &amp; Review Badges
+                  Verified badge after our check
                 </li>
                 <li className="flex items-center gap-2">
                   <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
@@ -431,7 +431,7 @@ export function SellerOnboardingLanding({
               Reach Relevant Local Buyers
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed font-medium">
-              Connect directly with verified homebuilders, developers, and project managers in
+              Connect directly with homebuilders, developers, and project managers in
               Hubballi–Dharwad and surrounding regions.
             </p>
           </Card>

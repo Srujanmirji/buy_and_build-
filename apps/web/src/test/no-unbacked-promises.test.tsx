@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { AboutPage } from '../features/legal/routes/AboutPage';
 import { SupportPage } from '../features/support/routes/SupportPage';
 import { LoginForm } from '../features/auth/components/LoginForm';
 import { ProfileForm } from '../features/account/components/ProfileForm';
@@ -71,6 +72,16 @@ describe('claims the site cannot back', () => {
       screen.queryByText(/tracking|driver location|track (your )?material|orders & track/i),
     ).toBeNull();
     expect(screen.queryByText(/rebate|bulk discount/i)).toBeNull();
+  });
+
+  it('About does not say everyone is verified before they appear', () => {
+    render(
+      <MemoryRouter>
+        <AboutPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText(/Verified before visible/i)).toBeNull();
   });
 
   it('sign-in promises no 60-minute delivery', () => {
