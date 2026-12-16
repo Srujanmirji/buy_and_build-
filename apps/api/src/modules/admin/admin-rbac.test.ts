@@ -17,6 +17,8 @@ const USER_ID = '22222222-2222-2222-2222-222222222222';
 const HEAD_ADMIN_ID = '11111111-1111-1111-1111-111111111111';
 const PROTECTED_HEAD_ADMIN_ID = '99999999-9999-9999-9999-999999999999';
 const SELLER_ID = '33333333-3333-3333-3333-333333333333';
+const REVIEWER_ID = '55555555-5555-5555-5555-555555555555';
+const REVIEWER_PHONE = '+919999900002';
 
 function makeApp(callerRoles: StaffRole[], callerId = '44444444-4444-4444-4444-444444444444') {
   const usersById = new Map<
@@ -32,6 +34,19 @@ function makeApp(callerRoles: StaffRole[], callerId = '44444444-4444-4444-4444-4
       staffRoles: StaffRole[];
     }
   >([
+    [
+      REVIEWER_ID,
+      {
+        id: REVIEWER_ID,
+        phone: REVIEWER_PHONE,
+        fullName: 'Store Reviewer',
+        role: 'buyer',
+        disabledAt: null,
+        blockedAt: null,
+        blockedReason: null,
+        staffRoles: [],
+      },
+    ],
     [
       USER_ID,
       {
@@ -95,7 +110,7 @@ function makeApp(callerRoles: StaffRole[], callerId = '44444444-4444-4444-4444-4
     identityRepo,
     async () => '+919845099999',
     undefined,
-    undefined,
+    { phone: REVIEWER_PHONE, code: '804713' },
     ['+919800099999'],
   );
 
@@ -399,4 +414,27 @@ test('head_admin can set commission and staff roles, and protected head_admin ca
     { staffRoles: ['finance'] },
   );
   assert.equal(demoteProtected.status, 409);
+});
+
+test('the reviewer number can be given neither a staff role nor the verifier role', async () => {
+  const { app, audits } = makeApp(['head_admin']);
+  const staff = await call(app, 'PUT', `/v1/admin/users/${REVIEWER_ID}/staff-roles`, {
+    staffRoles: ['support'],
+  });
+  assert.equal(staff.status, 409);
+  assert.equal((staff.json as { code?: string }).code, 'REVIEWER_ACCOUNT');
+
+  const verifier = await call(app, 'POST', `/v1/admin/users/${REVIEWER_ID}/role`, {
+    verifier: true,
+  });
+  assert.equal(verifier.status, 409);
+  assert.equal((verifier.json as { code?: string }).code, 'REVIEWER_ACCOUNT');
+  assert.deepEqual(audits, []);
+
+  // Taking roles away stays possible.
+  assert.equal(
+    (await call(app, 'PUT', `/v1/admin/users/${REVIEWER_ID}/staff-roles`, { staffRoles: [] }))
+      .status,
+    200,
+  );
 });

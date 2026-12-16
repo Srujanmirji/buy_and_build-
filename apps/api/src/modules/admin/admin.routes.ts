@@ -78,7 +78,25 @@ function readRateBody(body: unknown): {
 }
 
 type Identity = Pick<IdentityService, 'requireAdmin' | 'requireVerifier'> &
-  Partial<Pick<IdentityService, 'requireStaffRole' | 'requireAnyStaff' | 'isProtectedHeadAdminPhone'>>;
+  Partial<
+    Pick<
+      IdentityService,
+      | 'requireStaffRole'
+      | 'requireAnyStaff'
+      | 'isProtectedHeadAdminPhone'
+      | 'isReviewerPhone'
+      | 'headAdminPhones'
+    >
+  >;
+
+function refuseReviewerAccount(identity: Identity, phone: string) {
+  if (identity.isReviewerPhone?.(phone)) {
+    throw new ConflictError(
+      'REVIEWER_ACCOUNT',
+      'This number signs in with the app store review code, so it cannot hold a staff role.',
+    );
+  }
+}
 
 function requireRoles(
   identity: Identity,
@@ -618,6 +636,7 @@ export function createAdminRouter(
       query: typeof request.query.q === 'string' ? request.query.q : undefined,
       role: typeof request.query.role === 'string' ? request.query.role : undefined,
       status: typeof request.query.status === 'string' ? request.query.status : undefined,
+      headAdminPhones: identity.headAdminPhones,
     });
 
     response.status(200).json(
@@ -777,6 +796,7 @@ export function createAdminRouter(
     if (target === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
 
     const nextRoles = [...new Set(parsed.data.staffRoles)].sort();
+    if (nextRoles.length > 0) refuseReviewerAccount(identity, target.phone);
     if (target.id === admin.id && !nextRoles.includes('head_admin')) {
       throw new ConflictError(
         'CANNOT_CHANGE_OWN_ROLE',
@@ -870,6 +890,7 @@ export function createAdminRouter(
       'Only a buyer can be made a verifier, or go back to being one.',
     );
     if (target.role !== 'buyer' && target.role !== 'verifier') throw notChangeable;
+    if (verifier) refuseReviewerAccount(identity, target.phone);
 
     await logIdentityAccessFirst(audit, {
       actorUserId: admin.id,

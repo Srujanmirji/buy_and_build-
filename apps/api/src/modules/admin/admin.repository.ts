@@ -256,7 +256,14 @@ export class AdminRepository {
    * `estate.listings` binds to the listing's own id rather than the outer
    * user's, so every count came back zero instead of failing.
    */
-  async listUsers(input: { query?: string; role?: string; status?: string; limit?: number }) {
+  async listUsers(input: {
+    query?: string;
+    role?: string;
+    status?: string;
+    limit?: number;
+    /** Staff by `HEAD_ADMIN_PHONES`, which leaves no row in `staff_roles`. */
+    headAdminPhones?: readonly string[];
+  }) {
     const filters = [];
 
     if (input.query) {
@@ -268,7 +275,11 @@ export class AdminRepository {
 
     if (input.role === 'staff') {
       filters.push(
-        sql`(exists (select 1 from identity.staff_roles sr where sr.user_id = identity.users.id) or ${users.role} in ('admin', 'verifier'))`,
+        or(
+          sql`exists (select 1 from identity.staff_roles sr where sr.user_id = identity.users.id)`,
+          inArray(users.role, ['admin', 'verifier']),
+          inArray(users.phone, [...(input.headAdminPhones ?? [])]),
+        )!,
       );
     } else {
       const role = users.role.enumValues.find((value) => value === input.role);
