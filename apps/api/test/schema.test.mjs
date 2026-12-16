@@ -519,6 +519,61 @@ await mustReject('a ledger entry cannot be edited',
 await mustReject('a ledger entry cannot be deleted',
   `DELETE FROM payouts.ledger_entries WHERE seller_id = ${SELLER};`, 'append-only');
 
+// --- multi-level staff roles & marketplace account blocks ------------------
+
+await check('a staff member can hold multiple distinct console roles', async () => {
+  await db.exec(`
+    INSERT INTO identity.staff_roles (user_id, staff_role) VALUES
+      (${RAVI}, 'verifier'),
+      (${RAVI}, 'moderator');
+  `);
+  const r = await db.query(
+    `SELECT count(*)::int AS n FROM identity.staff_roles WHERE user_id = ${RAVI}`,
+  );
+  if (r.rows[0].n !== 2) throw new Error(`expected 2 staff roles, got ${r.rows[0].n}`);
+});
+
+await mustReject(
+  'unknown staff role is rejected',
+  `INSERT INTO identity.staff_roles (user_id, staff_role) VALUES (${RAVI}, 'god');`,
+  'staff_roles_role_check',
+);
+
+await mustReject(
+  'duplicate staff role for the same user is rejected',
+  `INSERT INTO identity.staff_roles (user_id, staff_role) VALUES (${RAVI}, 'verifier');`,
+  'duplicate key',
+);
+
+await mustReject(
+  'blocking an account without a reason is rejected',
+  `UPDATE identity.users SET blocked_at = now() WHERE id = ${RAVI};`,
+  'users_blocked_pair_check',
+);
+
+await mustReject(
+  'blocking an account with a too-short reason is rejected',
+  `UPDATE identity.users SET blocked_at = now(), blocked_reason = 'no' WHERE id = ${RAVI};`,
+  'users_blocked_reason_check',
+);
+
+await check('blocking an account with a valid reason succeeds and can be cleared', async () => {
+  await db.exec(`
+    UPDATE identity.users
+    SET blocked_at = now(), blocked_reason = 'Spam listings reported', blocked_by = '11111111-1111-1111-1111-111111111111'
+    WHERE id = ${RAVI};
+  `);
+  const r = await db.query(`SELECT blocked_reason FROM identity.users WHERE id = ${RAVI}`);
+  if (r.rows[0].blocked_reason !== 'Spam listings reported') {
+    throw new Error('blocked_reason did not persist');
+  }
+  await db.exec(`
+    UPDATE identity.users
+    SET blocked_at = NULL, blocked_reason = NULL, blocked_by = NULL
+    WHERE id = ${RAVI};
+  `);
+});
+
 // --- migrations that production has already had ------------------------------
 // Production got the Sheet1 categories and providers.also_categories from a branch before these
 // files reached main. The migrator still runs them once there (their timestamps are newer than
