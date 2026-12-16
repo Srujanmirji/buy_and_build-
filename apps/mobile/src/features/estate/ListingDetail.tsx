@@ -142,7 +142,7 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
         </Section>
 
         {listing.sellerName ? <Poster listing={listing} /> : null}
-        {isOwn ? null : <ReportOrBlock listingCode={listing.listingCode} />}
+        {isOwn ? null : <ReportOrBlock subject={{ kind: 'listing', code: listing.listingCode }} />}
 
         <Similar listingCode={listing.listingCode} />
       </View>

@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { providerFacts, providerPlace, tradeLabel } from '@/features/trades/providerDisplay';
 import { useProvider } from '@/features/trades/useProviders';
 import { ContactPanel } from '@/features/reveals/ContactPanel';
+import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { ApiError } from '@/lib/api';
 import { colors, fonts, radius } from '@/lib/theme';
 
@@ -71,6 +72,8 @@ export default function ServiceDetail() {
           <Text style={styles.cardBody}>{provider.about}</Text>
         </View>
       ) : null}
+
+      <ReportOrBlock subject={{ kind: 'provider', code: provider.listingCode }} />
     </ScrollView>
   );
 }
