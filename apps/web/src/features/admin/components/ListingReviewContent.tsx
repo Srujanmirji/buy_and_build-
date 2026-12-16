@@ -4,6 +4,7 @@ import { Button } from '@buybuild/ui/Button';
 import { removeListingPhotoByAdmin } from '../../../shared/api/listings.api';
 import { PHOTO_TAG_LABELS } from '../../../shared/lib/photo-tags';
 import { photoAt } from '../../../shared/lib/photo-size';
+import { reviewFactGroups } from '../listing-review-facts';
 
 /** Longer than about three lines of the card; shorter text is shown whole. */
 const CLAMP_AFTER_CHARS = 280;
@@ -19,6 +20,8 @@ type Props = Pick<
   listingId: string;
   /** False for a listing hidden until approval: it has no page to open yet. */
   hasPublicPage: boolean;
+  /** The whole queue entry, for every field the post form collects. */
+  item?: ModerationQueueItem;
 };
 
 /**
@@ -35,6 +38,7 @@ export function ListingReviewContent({
   voiceOver,
   videoUrl,
   hasPublicPage,
+  item,
 }: Props) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
@@ -144,6 +148,8 @@ export function ListingReviewContent({
         </a>
       )}
 
+      {item && <ListingFacts item={item} />}
+
       {hasPublicPage && (
         <a
           href={`/properties/${listingCode}`}
@@ -156,6 +162,39 @@ export function ListingReviewContent({
         </a>
       )}
     </div>
+  );
+}
+
+/** Every field the poster filled in, in groups, so nothing is judged unseen. */
+function ListingFacts({ item }: { item: ModerationQueueItem }) {
+  const headingId = useId();
+  const groups = reviewFactGroups(item);
+  return (
+    <section aria-labelledby={headingId} className="space-y-3 border-t border-slate-100 pt-3">
+      <h3 id={headingId} className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+        Everything the poster entered
+      </h3>
+      {groups.map((group) => (
+        <div key={group.title}>
+          <h4
+            className={`text-xs font-black ${group.title === 'Staff only' ? 'text-rose-900' : 'text-slate-800'}`}
+          >
+            {group.title}
+            {group.title === 'Staff only' && (
+              <span className="font-semibold"> (never shown to buyers)</span>
+            )}
+          </h4>
+          <dl className="mt-1 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
+            {group.rows.map((row) => (
+              <div key={row.label} className="flex flex-wrap gap-x-2">
+                <dt className="font-semibold text-slate-600">{row.label}:</dt>
+                <dd className="min-w-0 break-words font-bold text-slate-900">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+    </section>
   );
 }
 

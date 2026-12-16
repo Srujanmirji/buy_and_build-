@@ -3,6 +3,7 @@ import type { ModerationQueueItem } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { ListingReviewContent } from './ListingReviewContent';
 import { ListingVerification } from './ListingVerification';
+import { ReasonDialog } from './ReasonDialog';
 import { fetchModerationQueue, moderateListing } from '../../../shared/api/listings.api';
 import { ApiError } from '../../../shared/api/problem';
 import { PAISE_PER_POINT } from '../../../shared/types/referral';
@@ -10,6 +11,16 @@ import { formatINR } from '@buybuild/utils/formatters';
 
 /** The most the API returns at once. */
 const QUEUE_LIMIT = 100;
+
+/** What the API takes as the reason a listing was rejected or taken down. */
+const REASON_MIN = 3;
+const REASON_MAX = 1000;
+const REJECT_PRESETS = [
+  'The photos do not show this property.',
+  'The listing carries a phone number or link in the text.',
+  'This looks like a duplicate of another listing.',
+  'The price or details look wrong. Please correct and post again.',
+] as const;
 
 /** Agents' and builders' listings wait for approval; owners' are already live. */
 const isHidden = (item: ModerationQueueItem) => item.status === 'pending_review';
@@ -29,6 +40,7 @@ export function ListingModerationQueue() {
   const [loadError, setLoadError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState<ModerationQueueItem | null>(null);
   const [isFullLoad, setIsFullLoad] = useState(false);
   const hasDecided = useRef(false);
 
@@ -71,7 +83,7 @@ export function ListingModerationQueue() {
     item: ModerationQueueItem,
     decision: 'approve' | 'reject',
     reviewerFeedback?: string,
-  ) => {
+  ): Promise<string | null> => {
     const { id } = item;
     const approved = isHidden(item) ? 'Approved and now live.' : 'Reviewed and kept.';
     setBusyId(id);
@@ -94,27 +106,29 @@ export function ListingModerationQueue() {
 
       hasDecided.current = true;
       setItems((prev) => prev.filter((entry) => entry.id !== id));
+      return null;
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'Could not moderate this listing.');
+      const message = error instanceof Error ? error.message : 'Could not moderate this listing.';
+      setNotice(message);
       // 404: someone else reviewed it, reports hid it, or the owner paused or
       // sold it since the queue loaded. There is nothing left to decide.
       if (error instanceof ApiError && error.status === 404) {
         hasDecided.current = true;
         setItems((prev) => prev.filter((entry) => entry.id !== id));
+        return null;
       }
+      return message;
     } finally {
       setBusyId(null);
     }
   };
 
-  const handleReject = (item: ModerationQueueItem) => {
-    // The API refuses a rejection without a reason: whoever posted this is
-    // owed an explanation they can act on.
-    const reason = window.prompt(
-      `Why is this listing being ${isHidden(item) ? 'rejected' : 'taken down'}? The poster will see this.`,
-    );
-    if (!reason?.trim()) return;
-    void moderate(item, 'reject', reason.trim());
+  // The API refuses a rejection without a reason: whoever posted this is
+  // owed an explanation they can act on. The dialog asks for it.
+  const confirmReject = async (item: ModerationQueueItem, reason: string) => {
+    const failure = await moderate(item, 'reject', reason);
+    if (failure) throw new Error(failure);
+    setRejecting(null);
   };
 
   const hiddenCount = items.filter(isHidden).length;
@@ -234,6 +248,7 @@ export function ListingModerationQueue() {
                     voiceOver={item.voiceOver}
                     videoUrl={item.videoUrl}
                     hasPublicPage={!isHidden(item)}
+                    item={item}
                   />
 
                   <ListingVerification listingId={item.id} isVerified={item.isVerified} />
@@ -244,7 +259,7 @@ export function ListingModerationQueue() {
                     variant="outline"
                     size="sm"
                     disabled={busyId === item.id}
-                    onClick={() => handleReject(item)}
+                    onClick={() => setRejecting(item)}
                     className="text-xs font-bold"
                   >
                     {isHidden(item) ? 'Reject' : 'Take down'}
@@ -264,6 +279,18 @@ export function ListingModerationQueue() {
           })}
         </ul>
       )}
+
+      <ReasonDialog
+        isOpen={rejecting !== null}
+        title={rejecting && isHidden(rejecting) ? 'Reject this listing' : 'Take this listing down'}
+        description={`${rejecting?.listingCode ?? ''} will ${rejecting && isHidden(rejecting) ? 'not go live' : 'come off the site'}. The poster is sent your reason, so write it for them.`}
+        confirmLabel={rejecting && isHidden(rejecting) ? 'Reject listing' : 'Take down'}
+        minLength={REASON_MIN}
+        maxLength={REASON_MAX}
+        presets={REJECT_PRESETS}
+        onConfirm={(reason) => (rejecting ? confirmReject(rejecting, reason) : Promise.resolve())}
+        onClose={() => setRejecting(null)}
+      />
     </div>
   );
 }
