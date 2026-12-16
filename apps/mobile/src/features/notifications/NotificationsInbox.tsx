@@ -40,7 +40,7 @@ export function NotificationsInbox() {
     if (item.readAt === null) markRead.mutate(item.id);
     const destination = destinationFor(item.link);
     if (destination === null) return;
-    if ('app' in destination) router.push(destination.app as Href);
+    if ('app' in destination) router.push(destination.app as Href, { withAnchor: true });
     else openSitePage(destination.site);
   };
 

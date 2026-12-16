@@ -140,7 +140,7 @@ export function PushProvider({ children }: { children: ReactNode }) {
   // reports each, and the router opens each once.
   const [routeTap] = useState(() =>
     createTapRouter((destination) =>
-      'app' in destination ? router.push(destination.app as Href) : openSitePage(destination.site),
+      'app' in destination ? router.push(destination.app as Href, { withAnchor: true }) : openSitePage(destination.site),
     ),
   );
   const response = Notifications.useLastNotificationResponse();
