@@ -1,16 +1,22 @@
 {
   "expo": {
-    "name": "Buy & Build",
+    "name": "Buy N Build",
     "slug": "buy-and-build",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon/icon.png",
     "scheme": "buynbuild",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "android": {
       "package": "in.buynbuild.app",
       "versionCode": 1,
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon/android-foreground.png",
+        "monochromeImage": "./assets/icon/android-foreground.png",
+        "backgroundColor": "#FF5A00"
+      }
     },
     "ios": {
       "bundleIdentifier": "in.buynbuild.app",
