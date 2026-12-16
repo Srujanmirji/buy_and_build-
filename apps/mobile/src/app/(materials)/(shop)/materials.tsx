@@ -215,10 +215,6 @@ export default function Materials() {
           {error && (
             <View style={styles.error} accessibilityRole="alert">
               <Text style={styles.errorText}>{error.message}</Text>
-              <Text style={styles.errorHint}>
-                On a real device, localhost is the phone. Set EXPO_PUBLIC_API_BASE_URL to this
-                machine&apos;s address on the network.
-              </Text>
             </View>
           )}
         </View>
@@ -328,5 +324,4 @@ const styles = StyleSheet.create({
   muted: { fontSize: 11, fontFamily: fonts.regular, color: colors.muted },
   error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14, gap: 6 },
   errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
-  errorHint: { color: colors.error, fontSize: 11, fontFamily: fonts.regular },
 });

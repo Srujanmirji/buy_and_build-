@@ -11,6 +11,10 @@
     "android": {
       "package": "in.buynbuild.app",
       "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon/android-foreground.png",
@@ -20,6 +24,7 @@
     },
     "ios": {
       "bundleIdentifier": "in.buynbuild.app",
+      "buildNumber": "1",
       "supportsTablet": false
     },
     "plugins": [

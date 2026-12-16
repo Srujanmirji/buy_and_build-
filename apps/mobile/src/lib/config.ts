@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { releaseConfigProblem } from './configCheck';
 
 /**
  * Where the API lives.
@@ -28,3 +29,10 @@ export const ASSET_BASE_URL =
   process.env.EXPO_PUBLIC_ASSET_BASE_URL ??
   (Constants.expoConfig?.extra?.assetBaseUrl as string | undefined) ??
   '';
+
+const problem = releaseConfigProblem({
+  isDev: __DEV__,
+  apiBaseUrl: API_BASE_URL,
+  assetBaseUrl: ASSET_BASE_URL,
+});
+if (problem !== null) throw new Error(problem);
