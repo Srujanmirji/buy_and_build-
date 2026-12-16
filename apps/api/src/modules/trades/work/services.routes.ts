@@ -58,7 +58,7 @@ function parse<T>(
 export function createServicesRouter(
   service: ServicesService,
   identity: Pick<IdentityService, 'requireUser' | 'requireAdmin' | 'requireVerifier'> &
-    Partial<Pick<IdentityService, 'requireStaffRole' | 'requireNotBlocked'>>,
+    Partial<Pick<IdentityService, 'requireStaffRole'>>,
   store: ServicesRepository,
   storage: StorageService,
   audit?: Pick<AuditRepository, 'record'>,
@@ -136,7 +136,6 @@ export function createServicesRouter(
   });
   router.post('/requests', async (r, s) => {
     const u = await user(r);
-    identity.requireNotBlocked?.(u);
     s.json(await service.request(u.id, parse(zCreateServiceRequest, r.body)));
   });
   router.post('/requests/:id/quotes', async (r, s) => {

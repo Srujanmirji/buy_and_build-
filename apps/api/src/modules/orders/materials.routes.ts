@@ -15,8 +15,7 @@ import type { ShopsService } from './shops.service.js';
 export function createMaterialsRouter(
   shops: Pick<ShopsService, 'sellersNearby' | 'sellerShop' | 'sellersStocking'>,
   enquiries: Pick<MaterialEnquiriesService, 'send'>,
-  identity: Pick<IdentityService, 'requireUser'> &
-    Partial<Pick<IdentityService, 'requireNotBlocked'>>,
+  identity: Pick<IdentityService, 'requireUser'>,
   // Public, the same for every viewer, keyed by URL: safe to cache.
   publicReadCache: RequestHandler = (_request, _response, next) => next(),
 ): Router {
@@ -36,7 +35,6 @@ export function createMaterialsRouter(
 
   router.post('/materials/enquiries', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
-    identity.requireNotBlocked?.(user);
     const parsed = zMaterialEnquiryRequest.safeParse(request.body);
     if (!parsed.success) {
       throw new BadRequestError(

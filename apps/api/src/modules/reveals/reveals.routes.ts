@@ -7,8 +7,7 @@ import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
 import type { RevealsService } from './reveals.service.js';
 
-type Identity = Pick<IdentityService, 'requireUser'> &
-  Partial<Pick<IdentityService, 'requireNotBlocked'>>;
+type Identity = Pick<IdentityService, 'requireUser'>;
 
 /**
  * Contact reveal, which is the whole point of an account here.
@@ -61,7 +60,6 @@ export function createRevealsRouter(service: RevealsService, identity: Identity)
   /** A written enquiry to a project's builder. Free; the builder gets the buyer's details instead. */
   router.post('/enquiries', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
-    identity.requireNotBlocked?.(user);
     const parsed = zEnquiryRequest.safeParse(request.body);
     if (!parsed.success) {
       throw new BadRequestError(
@@ -75,7 +73,6 @@ export function createRevealsRouter(service: RevealsService, identity: Identity)
 
   router.post('/', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
-    identity.requireNotBlocked?.(user);
     const body = (request.body ?? {}) as Record<string, unknown>;
 
     response.status(200).json(

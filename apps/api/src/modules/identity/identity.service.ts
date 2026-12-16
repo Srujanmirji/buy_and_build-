@@ -331,13 +331,6 @@ export class IdentityService {
     }
   }
 
-  /** Signed-in user who is neither disabled nor marketplace-blocked. */
-  async requireActiveUser(sessionToken: string | undefined) {
-    const user = await this.requireUser(sessionToken);
-    this.requireNotBlocked(user);
-    return user;
-  }
-
   async completeOnboarding(
     sessionToken: string | undefined,
     input: OnboardingInput,

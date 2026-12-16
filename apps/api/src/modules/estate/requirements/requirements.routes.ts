@@ -18,7 +18,7 @@ type Requirements = Pick<
   'adminRemove' | 'browse' | 'create' | 'deleteOwned' | 'listMine' | 'respond' | 'responses' | 'update'
 >;
 type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'> &
-  Partial<Pick<IdentityService, 'requireNotBlocked' | 'requireStaffRole'>>;
+  Partial<Pick<IdentityService, 'requireStaffRole'>>;
 
 const PROPERTY_TYPES = new Set<string>(zBuyerRequirementRequest.shape.propertyTypes.element.options);
 
@@ -33,7 +33,6 @@ export function createRequirementsRouter(requirements: Requirements, identity: I
 
   router.post('/requirements', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
-    identity.requireNotBlocked?.(user);
     const parsed = zBuyerRequirementRequest.safeParse(request.body);
     if (!parsed.success) throw new BadRequestError('INVALID_REQUEST_BODY', 'Request body is not a valid requirement');
     response.status(201).json(await requirements.create(user.id, parsed.data));
@@ -60,7 +59,6 @@ export function createRequirementsRouter(requirements: Requirements, identity: I
 
   router.post('/requirements/:requirementId/responses', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
-    identity.requireNotBlocked?.(user);
     const id = uuidParam(request.params.requirementId);
     const parsed = zRespondToRequirementRequest.safeParse(request.body);
     if (!parsed.success) throw new BadRequestError('INVALID_REQUEST_BODY', 'Request body is not a valid response');

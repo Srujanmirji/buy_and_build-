@@ -528,6 +528,7 @@ const server = createApp(
   ),
   createInboxRouter(new InboxRepository(database), new DevicesRepository(database), identityService),
   pingDatabase,
+  identityService,
 ).listen(
   port,
   () => {
