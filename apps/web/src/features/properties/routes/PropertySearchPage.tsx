@@ -15,6 +15,7 @@ import {
   filterStateFromParams,
   listingQueryFromParams,
   tabFromParams,
+  typeChoices,
 } from '../property-filters';
 import {
   SAVED_SEARCHES,
@@ -112,6 +113,7 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
   const first = (page - 1) * PAGE_SIZE + 1;
   const last = first + results.items.length - 1;
   const heading = `${TAB_NOUN[tab]} in ${city}`;
+  const typeOptions = tab === 'buy' || tab === 'rent' ? HOME_TYPES : typeChoices(tab);
 
   const savedSearches = useBrowserList<SavedSearch>(SAVED_SEARCHES.key);
   const here = `${location.pathname}${location.search}`;
@@ -247,6 +249,8 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
                   <option value="Relevance">Newest first</option>
                   <option value="PriceLowHigh">Price: low to high</option>
                   <option value="PriceHighLow">Price: high to low</option>
+                  {tab !== 'pg' && <option value="AreaLowHigh">Area: small to large</option>}
+                  {tab !== 'pg' && <option value="AreaHighLow">Area: large to small</option>}
                 </select>
               </label>
               <div className="property-view-toggle" role="group" aria-label="Layout">
@@ -270,9 +274,9 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
             </div>
           </div>
 
-          {(tab === 'buy' || tab === 'rent') && (
+          {typeOptions.length > 0 && (
             <div className="property-type-chips" role="group" aria-label="Property type">
-              {[{ value: '', label: 'All' }, ...HOME_TYPES].map((option) => (
+              {[{ value: '', label: 'All' }, ...typeOptions].map((option) => (
                 <button
                   key={option.value}
                   type="button"

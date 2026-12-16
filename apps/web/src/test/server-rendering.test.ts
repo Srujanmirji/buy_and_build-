@@ -75,8 +75,10 @@ describe('the search read from a URL', () => {
       new Date(),
     );
 
+    // An unknown tab is the Buy tab: homes for sale, never commercial or land.
     expect(query.purpose).toBe('sale');
-    expect(query.propertyType).toBeUndefined();
+    expect(query.propertyType).toContain('apartment');
+    expect(query.propertyType).not.toContain('plot');
   });
 
   it('uses the city in the URL, and the given place when there is none', () => {

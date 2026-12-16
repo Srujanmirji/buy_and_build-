@@ -24,6 +24,10 @@ describe('home type in the URL', () => {
   test('narrows buy and rent to apartments or villas', () => {
     expect(query('type=apartment').propertyType).toBe('apartment');
     expect(query('tab=rent&type=villa').propertyType).toBe('villa');
+    // Independent house, duplex and penthouse used to be dropped here.
+    for (const type of ['independent_house', 'duplex', 'penthouse']) {
+      expect(query(`type=${type}`).propertyType).toBe(type);
+    }
   });
 
   test('cannot override the plots or commercial tab', () => {
@@ -34,7 +38,11 @@ describe('home type in the URL', () => {
   });
 
   test('ignores a type the API does not know', () => {
-    expect(query('type=castle').propertyType).toBeUndefined();
+    // It falls back to every home type, never to commercial or land.
+    const types = query('type=castle').propertyType?.split(',');
+    expect(types).toContain('apartment');
+    expect(types).not.toContain('castle');
+    expect(types).not.toContain('plot');
   });
 });
 

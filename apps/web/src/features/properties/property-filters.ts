@@ -1,4 +1,6 @@
 import { SEARCH_BEDROOM_OPTIONS } from '@buybuild/utils/listing-form/post-inputs';
+import { AMENITIES } from '@buybuild/utils/listing-form/amenities';
+import { FACING_OPTIONS } from '@buybuild/utils/listing-form/post-property';
 import { budgetsFor, findBand } from './budget-bands';
 import type { ListingFilters } from '../../shared/api/listings-search.api';
 
@@ -44,7 +46,97 @@ export interface PropertyFilterState {
   minArea: string;
   maxArea: string;
   photosOnly: boolean;
+  /** Commercial and plots only: look to rent rather than buy. */
+  rentOut: boolean;
+  /** Homes: '' | '1'..'4' — at least this many bathrooms. */
+  bathrooms: string;
+  /** "east,north_east" — any of these directions. */
+  facing: string;
+  /** Buy only: '' | 'new' | 'resale'. */
+  transaction: string;
+  /** Buy only: "freehold,leasehold" — any of these. */
+  ownership: string;
+  /** "lift,gym" — amenity keys, see AMENITY_CHOICES. */
+  amenities: string;
+  /** Whether a listing needs every chosen amenity or any one of them. */
+  amenitiesAny: boolean;
+  /** Homes: '' or one of FLOOR_STOPS. */
+  minFloor: string;
+  maxFloor: string;
+  /** Homes: '' or one of AGE_OPTIONS — built at most this many years ago. */
+  age: string;
+  /** Buy and plots: RERA approved or registered. */
+  reraOnly: boolean;
 }
+
+export const BATHROOM_OPTIONS = [
+  { value: '1', label: '1+' },
+  { value: '2', label: '2+' },
+  { value: '3', label: '3+' },
+  { value: '4', label: '4+' },
+] as const;
+
+export const TRANSACTION_OPTIONS = [
+  { value: 'new', label: 'New property' },
+  { value: 'resale', label: 'Resale' },
+] as const;
+
+export const OWNERSHIP_FILTERS = [
+  { value: 'freehold', label: 'Freehold' },
+  { value: 'leasehold', label: 'Leasehold' },
+  { value: 'cooperative_society', label: 'Co-operative society' },
+  { value: 'power_of_attorney', label: 'Power of attorney' },
+] as const;
+
+/** Floors a range can start or end on; 0 is the ground floor. */
+export const FLOOR_STOPS = ['0', '1', '2', '5', '10', '20'] as const;
+
+export const AGE_OPTIONS = [
+  { value: '0', label: 'Brand new' },
+  { value: '1', label: 'Up to 1 year' },
+  { value: '5', label: 'Up to 5 years' },
+  { value: '10', label: 'Up to 10 years' },
+] as const;
+
+/** Facing directions, in the post form's words. */
+export const FACING_FILTERS = FACING_OPTIONS;
+
+/**
+ * The amenities worth filtering on, per tab: ticks the post form really offers
+ * for that tab's property types (a test holds this to `amenityOptions`), plus
+ * the full power-backup level, which the form stores as its own key. Anything
+ * the form asks as a separate question (lifts and pantry of an office, a PG's
+ * laundry) is not stored in `amenities`, so it is not offered here.
+ */
+const HOME_AMENITIES = ['lift', 'security', 'cctv', 'gym', 'swimming_pool', 'park', 'children_play_area', 'club_house', 'gas_pipeline', 'visitor_parking', 'rain_water_harvesting', 'power_backup_full'] as const;
+const AMENITY_KEYS: Record<PropertyTab, readonly string[]> = {
+  buy: HOME_AMENITIES,
+  rent: HOME_AMENITIES,
+  pg: ['wifi', 'cctv', 'ro_water', 'tv', 'fridge', 'gym', 'power_backup_full'],
+  commercial: ['central_ac', 'conference_room', 'reception', 'fire_safety', 'wifi', 'dg_backup', 'power_backup_full', 'truck_access', 'loading_dock', 'three_phase_power', 'high_ceiling'],
+  plots: ['corner_plot', 'boundary_wall', 'gated_layout', 'approved_layout', 'wide_road', 'internal_roads', 'borewell', 'fencing', 'irrigation', 'road_access'],
+};
+
+export function amenityChoices(tab: PropertyTab): Array<{ value: string; label: string }> {
+  return AMENITY_KEYS[tab].map((value) => ({ value, label: AMENITIES[value]?.label ?? value }));
+}
+
+const isOneOf = (options: ReadonlyArray<{ value: string }>, value: string | null): value is string =>
+  value !== null && options.some((option) => option.value === value);
+
+/** Keeps only the listed values of a comma list, so an edited link cannot send junk. */
+const pickList = (raw: string | null, options: ReadonlyArray<{ value: string }>) =>
+  (raw ?? '')
+    .split(',')
+    .filter((value, index, all) => isOneOf(options, value) && all.indexOf(value) === index)
+    .join(',');
+
+/** Sale tab and rent tab filters that mean something for a home only. */
+const isHomeTab = (tab: PropertyTab) => tab === 'buy' || tab === 'rent';
+
+/** Looking to rent: the rent and PG tabs, and commercial or plots when asked. */
+export const isRentSearch = (tab: PropertyTab, rentOut: boolean) =>
+  isRentTab(tab) || ((tab === 'commercial' || tab === 'plots') && rentOut);
 
 /** The sizes offered as area bounds, in sq ft: a flat's range, then a plot's. */
 export const AREA_STOPS = ['500', '750', '1000', '1500', '2000', '3000', '5000', '10000'] as const;
@@ -139,7 +231,7 @@ export function apiFilters(
   tab: PropertyTab,
   today: Date,
 ): Partial<ListingFilters> {
-  const isHome = tab === 'buy' || tab === 'rent';
+  const isHome = isHomeTab(tab);
   const days = state.available === 'now' ? 0 : Number(state.available);
 
   return {
@@ -162,6 +254,16 @@ export function apiFilters(
     minAreaSqft: tab !== 'pg' && state.minArea ? Number(state.minArea) : undefined,
     maxAreaSqft: tab !== 'pg' && state.maxArea ? Number(state.maxArea) : undefined,
     hasPhotos: state.photosOnly ? 'true' : undefined,
+    minBathrooms: isHome && state.bathrooms ? state.bathrooms : undefined,
+    facing: tab !== 'pg' && state.facing ? state.facing : undefined,
+    transactionType: tab === 'buy' && state.transaction ? state.transaction : undefined,
+    ownership: tab === 'buy' && state.ownership ? state.ownership : undefined,
+    amenities: state.amenities || undefined,
+    amenitiesMatch: state.amenities && state.amenitiesAny ? 'any' : undefined,
+    minFloor: isHome && state.minFloor ? state.minFloor : undefined,
+    maxFloor: isHome && state.maxFloor ? state.maxFloor : undefined,
+    maxAgeYears: isHome && state.age ? state.age : undefined,
+    reraApproved: (tab === 'buy' || tab === 'plots') && state.reraOnly ? 'true' : undefined,
   };
 }
 
@@ -183,25 +285,59 @@ export const FILTER_KEYS = [
   'minarea',
   'maxarea',
   'photos',
+  'bathrooms',
+  'facing',
+  'txn',
+  'ownership',
+  'amenities',
+  'amenany',
+  'minfloor',
+  'maxfloor',
+  'age',
+  'rera',
+  'for',
 ];
 
 export const PROPERTY_TABS = ['buy', 'rent', 'pg', 'commercial', 'plots'] as const;
 
 export type PropertyTab = (typeof PROPERTY_TABS)[number];
 
-/** The property types behind the tabs that are not homes. */
-const TAB_TYPES: Partial<Record<PropertyTab, string>> = {
-  commercial: 'commercial_office,commercial_shop,warehouse,industrial,hospitality,other_commercial',
-  plots: 'plot,agricultural',
-  pg: 'pg',
+/** The home types a buyer or tenant can narrow to. Plots and commercial are tabs of their own. */
+export const HOME_TYPE_VALUES = [
+  'apartment', 'villa', 'independent_house', 'duplex', 'penthouse', 'builder_floor',
+  'serviced_apartment', 'farmhouse', 'other_residential',
+] as const;
+
+/** The single types a commercial or plots search can narrow to, under the tab's own list. */
+export const COMMERCIAL_TYPE_CHOICES = [
+  { value: 'commercial_office', label: 'Office' },
+  { value: 'commercial_shop', label: 'Shop / showroom' },
+  { value: 'warehouse', label: 'Warehouse' },
+  { value: 'industrial', label: 'Industrial' },
+  { value: 'hospitality', label: 'Hotel / hospitality' },
+  { value: 'other_commercial', label: 'Other commercial' },
+] as const;
+
+export const PLOT_TYPE_CHOICES = [
+  { value: 'plot', label: 'Plot' },
+  { value: 'agricultural', label: 'Agricultural land' },
+] as const;
+
+/** The types behind the tabs that are not homes. */
+const TAB_TYPES: Partial<Record<PropertyTab, readonly string[]>> = {
+  commercial: COMMERCIAL_TYPE_CHOICES.map((choice) => choice.value),
+  plots: PLOT_TYPE_CHOICES.map((choice) => choice.value),
+  pg: ['pg'],
+  buy: HOME_TYPE_VALUES,
+  rent: HOME_TYPE_VALUES,
 };
 
-/** Everything that can be rented except a PG, which has its own tab. */
-const RENT_TYPES = [
-  'apartment', 'villa', 'independent_house', 'duplex', 'penthouse', 'builder_floor', 'serviced_apartment',
-  'farmhouse', 'other_residential', 'commercial_office', 'commercial_shop', 'warehouse', 'industrial', 'hospitality', 'other_commercial',
-  'plot', 'agricultural',
-].join(',');
+/** `type` values the tab can narrow to, beyond "all of them". Empty where the tab has no sub-types. */
+export function typeChoices(tab: PropertyTab): ReadonlyArray<{ value: string; label: string }> {
+  if (tab === 'commercial') return COMMERCIAL_TYPE_CHOICES;
+  if (tab === 'plots') return PLOT_TYPE_CHOICES;
+  return [];
+}
 
 /** A URL is user-editable, so an unrecognised tab falls back rather than 500s. */
 export function tabFromParams(params: URLSearchParams): PropertyTab {
@@ -235,6 +371,19 @@ export function filterStateFromParams(params: URLSearchParams): PropertyFilterSt
     minArea: isAreaStop(params.get('minarea')) ? params.get('minarea')! : '',
     maxArea: isAreaStop(params.get('maxarea')) ? params.get('maxarea')! : '',
     photosOnly: params.get('photos') === '1',
+    rentOut: params.get('for') === 'rent',
+    bathrooms: isOneOf(BATHROOM_OPTIONS, params.get('bathrooms')) ? params.get('bathrooms')! : '',
+    facing: pickList(params.get('facing'), FACING_OPTIONS),
+    transaction: isOneOf(TRANSACTION_OPTIONS, params.get('txn')) ? params.get('txn')! : '',
+    ownership: pickList(params.get('ownership'), OWNERSHIP_FILTERS),
+    amenities: [...new Set((params.get('amenities') ?? '').split(',').filter((key) => key in AMENITIES))]
+      .slice(0, 8)
+      .join(','),
+    amenitiesAny: params.get('amenany') === '1',
+    minFloor: (FLOOR_STOPS as readonly string[]).includes(params.get('minfloor') ?? '') ? params.get('minfloor')! : '',
+    maxFloor: (FLOOR_STOPS as readonly string[]).includes(params.get('maxfloor') ?? '') ? params.get('maxfloor')! : '',
+    age: isOneOf(AGE_OPTIONS, params.get('age')) ? params.get('age')! : '',
+    reraOnly: params.get('rera') === '1',
   };
 }
 
@@ -255,7 +404,8 @@ export function listingQueryFromParams(
   now: Date,
 ): ListingFilters {
   const tab = tabFromParams(params);
-  const isRenting = isRentTab(tab);
+  const state = filterStateFromParams(params);
+  const isRenting = isRentSearch(tab, state.rentOut);
   const budget = findBand(budgetsFor(isRenting), params.get('budget') ?? 'all');
   const sort = params.get('sort') ?? 'Relevance';
 
@@ -268,23 +418,30 @@ export function listingQueryFromParams(
     // Commercial and plots are property types rather than purposes, and each
     // tab is several of them: a shop is as commercial as an office.
     // A PG is priced per bed, so the Rent tab leaves PGs to their own tab.
-    propertyType: TAB_TYPES[tab] ?? homeType(params) ?? (tab === 'rent' ? RENT_TYPES : undefined),
-    ...apiFilters(filterStateFromParams(params), tab, now),
+    propertyType: typeFromParams(params, tab),
+    ...apiFilters(state, tab, now),
     sort:
       sort === 'PriceLowHigh'
         ? 'price_low_high'
         : sort === 'PriceHighLow'
           ? 'price_high_low'
-          : 'recent',
+          : sort === 'AreaLowHigh'
+            ? 'area_low_high'
+            : sort === 'AreaHighLow'
+              ? 'area_high_low'
+              : 'recent',
   };
 }
 
-/** Apartment or villa, from `type`. Anything else in the URL is ignored. */
-function homeType(params: URLSearchParams): string | undefined {
+/**
+ * The property types a tab searches: its own list, or the single `type` the URL
+ * narrows it to. A `type` the tab does not offer is ignored, so a stale link
+ * still shows the whole tab. Buy never reaches commercial or land.
+ */
+function typeFromParams(params: URLSearchParams, tab: PropertyTab): string {
+  const all = TAB_TYPES[tab] ?? [];
   const type = params.get('type');
-  // The home types the search offers (HOME_TYPES in property-search.ts, which imports this file).
-  const homeTypes = ['apartment', 'villa', 'builder_floor', 'serviced_apartment', 'farmhouse'];
-  return type !== null && homeTypes.includes(type) ? type : undefined;
+  return type !== null && tab !== 'pg' && all.includes(type) ? type : all.join(',');
 }
 
 /** How many filters beyond tab, place, text and budget are on. Each BHK counts. */
@@ -301,6 +458,11 @@ export function activeFilterCount(state: PropertyFilterState): number {
     Number(Boolean(state.pgFor)) +
     Number(state.foodOnly) +
     Number(state.photosOnly) +
+    [state.bathrooms, state.transaction, state.minFloor, state.maxFloor, state.age].filter(Boolean).length +
+    Number(state.reraOnly) +
+    state.facing.split(',').filter(Boolean).length +
+    state.ownership.split(',').filter(Boolean).length +
+    state.amenities.split(',').filter(Boolean).length +
     state.sharing.split(',').filter(Boolean).length
   );
 }
