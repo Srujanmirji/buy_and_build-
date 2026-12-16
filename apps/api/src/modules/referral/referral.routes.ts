@@ -25,7 +25,8 @@ type Referral = Pick<
   | 'updateAgent'
   | 'updateSettings'
 >;
-type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'> &
+  Partial<Pick<IdentityService, 'requireNotBlocked' | 'requireStaffRole'>>;
 
 /**
  * Every route here resolves the agent from the session cookie.
@@ -63,6 +64,7 @@ export function createReferralRouter(referral: Referral, identity: Identity): Ro
 
   router.post('/withdrawals', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
+    identity.requireNotBlocked?.(user);
 
     response.status(201).json(await referral.requestWithdrawal(user.id));
   });

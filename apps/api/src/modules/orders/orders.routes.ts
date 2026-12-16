@@ -36,7 +36,8 @@ type Orders = Pick<
  * (app.ts): the signature covers the exact bytes sent, so they are read raw.
  */
 export const PAYMENT_WEBHOOK_PATH = '/v1/payments/cashfree/webhook';
-type Identity = Pick<IdentityService, 'requireUser'>;
+type Identity = Pick<IdentityService, 'requireUser'> &
+  Partial<Pick<IdentityService, 'requireNotBlocked'>>;
 
 /**
  * Online ordering opens on the server, not only on the website.
@@ -85,6 +86,7 @@ export function createOrdersRouter(
 
   router.post('/orders', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
+    identity.requireNotBlocked?.(user);
     requireOrderingOpen(user.role);
     const parsed = zPlaceOrderRequest.safeParse(request.body);
 
@@ -134,6 +136,7 @@ export function createOrdersRouter(
 
   router.post('/orders/:orderCode/payment', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
+    identity.requireNotBlocked?.(user);
     requireOrderingOpen(user.role);
 
     response.status(200).json(await orders.startPayment(request.params.orderCode, user.id));

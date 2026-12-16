@@ -19,6 +19,7 @@ import { createInboxRouter } from './modules/notifications/inbox.routes.js';
 import { IdentityRepository } from './modules/identity/identity.repository.js';
 import { createIdentityRouter } from './modules/identity/identity.routes.js';
 import { IdentityService } from './modules/identity/identity.service.js';
+import { parseHeadAdminPhones } from './modules/identity/staff-roles.js';
 import { reviewerLoginFromEnv } from './modules/identity/reviewer-login.js';
 import { AccountDeletionService } from './modules/identity/account-deletion.service.js';
 import { accountDeletionModules } from './account-deletion-modules.js';
@@ -187,6 +188,11 @@ if (reviewerLogin) {
   logger.info(`reviewer sign-in is ON for the number ending ${reviewerLogin.phone.slice(-2)}`);
 }
 
+const headAdminPhones = parseHeadAdminPhones(process.env.HEAD_ADMIN_PHONES);
+if (headAdminPhones.length > 0) {
+  logger.info({ count: headAdminPhones.length }, 'protected head admin phone(s) configured');
+}
+
 const identityRepository = new IdentityRepository(database);
 const identityService = new IdentityService(
   identityRepository,
@@ -207,7 +213,17 @@ const identityService = new IdentityService(
       }
     : undefined,
   reviewerLogin ?? undefined,
+  headAdminPhones,
 );
+
+void identityService
+  .syncHeadAdminsFromEnv()
+  .then((count) => {
+    if (count > 0) logger.info({ count }, 'head admin staff roles synchronised');
+  })
+  .catch((err: unknown) => {
+    logger.error({ err }, 'failed to synchronise head admin staff roles');
+  });
 
 if (!msg91AuthKey && !useDevAuthBypass) {
   logger.warn('MSG91_AUTH_KEY is not set — sign-in is unavailable until it is.');

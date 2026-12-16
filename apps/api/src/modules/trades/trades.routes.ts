@@ -25,7 +25,8 @@ type Trades = Pick<
   | 'showInterest'
   | 'update'
 >;
-type Identity = Pick<IdentityService, 'requireUser'>;
+type Identity = Pick<IdentityService, 'requireUser'> &
+  Partial<Pick<IdentityService, 'requireNotBlocked'>>;
 
 /** Deep enough for any real directory; past it, a filter is the better answer. */
 const MAX_OFFSET = 10_000;
@@ -68,6 +69,7 @@ export function createTradesRouter(
 
   router.post('/', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
+    identity.requireNotBlocked?.(user);
     const parsed = zListProviderRequest.safeParse(request.body);
 
     if (!parsed.success) {
