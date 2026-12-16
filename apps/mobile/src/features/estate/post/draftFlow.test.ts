@@ -344,7 +344,7 @@ const OFFICE: OwnerListingDraft = { ...RENT, category: 'commercial', propertyTyp
 const SHOP: OwnerListingDraft = { ...RENT, purpose: 'sale', category: 'commercial', propertyType: 'commercial_shop', propertySubtype: 'shop', area: '400', price: '85,00,000' };
 const PLOT_BASE: OwnerListingDraft = { ...RENT, purpose: 'sale', category: 'plot', propertyType: 'plot', state: 'Rajasthan', price: '30,00,000' };
 /** Two bigha in Rajasthan, where a bigha is usually 27,225 sq ft. */
-const PLOT: OwnerListingDraft = { ...PLOT_BASE, ...areaUnitPatch(PLOT_BASE, 'bigha'), area: '2' };
+const PLOT: OwnerListingDraft = { ...PLOT_BASE, ...areaUnitPatch(PLOT_BASE, 'bigha'), area: '2', propertySubtype: 'residential' };
 const PG_BASE: OwnerListingDraft = { ...RENT, category: 'pg', propertyType: 'pg' };
 const [ROOM_A, ROOM_B] = addPgRoom(addPgRoom([]));
 const PG: OwnerListingDraft = {

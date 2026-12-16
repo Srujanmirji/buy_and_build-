@@ -1,6 +1,6 @@
 import type { PublicListing } from '@buybuild/contracts/types';
 import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from '@buybuild/utils/listing-form/furnishing-items';
-import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatArea, formatINR, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
 import { formatShortDate, postedAgo } from '../../lib/dates.ts';
 import { imageUri } from '../../lib/images.ts';
 
@@ -69,9 +69,8 @@ export function listingFacts(listing: PublicListing): string[] {
   const facts = [propertyTypeLabel(listing.propertyType)];
 
   if (listing.bedrooms != null && listing.bedrooms > 0) facts.push(`${listing.bedrooms} BHK`);
-  if (listing.builtUpAreaSqft != null && listing.builtUpAreaSqft > 0) {
-    facts.push(formatArea(listing.builtUpAreaSqft));
-  }
+  const area = listedAreaSqft(listing);
+  if (area) facts.push(formatArea(area));
 
   return facts;
 }
@@ -215,9 +214,11 @@ export function listingSpecs(listing: PublicListing): { icon: SpecIcon; label: s
           listing.totalFloors ? ` of ${listing.totalFloors}` : ''
         }`;
 
+  const area = listedAreaSqft(listing);
+
   return [
     { icon: 'bed', label: 'Config', value: [bhk, baths].filter(Boolean).join(' + ') || null },
-    { icon: 'area', label: 'Area', value: listing.builtUpAreaSqft ? formatArea(listing.builtUpAreaSqft) : null },
+    { icon: 'area', label: 'Area', value: area ? formatArea(area) : null },
     { icon: 'home', label: 'Furnishing', value: furnishingLabel(listing) },
     { icon: 'arrow', label: 'Facing', value: listing.facing ? `${humanise(listing.facing)} facing` : null },
     { icon: 'building', label: 'Floor', value: floor },
@@ -237,9 +238,12 @@ export function priceParts(
 const PAISE_PER_RUPEE = 100;
 
 /** "₹4,026 / sq.ft" for a sale with an area, in whole rupees; null when either is missing. */
-export function pricePerSqft(listing: Pick<PublicListing, 'purpose' | 'salePricePaise' | 'builtUpAreaSqft'>): string | null {
-  const { salePricePaise: paise, builtUpAreaSqft: area } = listing;
-  if (listing.purpose !== 'sale' || paise == null || area == null || area <= 0) return null;
+export function pricePerSqft(
+  listing: Pick<PublicListing, 'purpose' | 'salePricePaise' | 'builtUpAreaSqft' | 'superBuiltUpAreaSqft' | 'carpetAreaSqft'>,
+): string | null {
+  const { salePricePaise: paise } = listing;
+  const area = listedAreaSqft(listing);
+  if (listing.purpose !== 'sale' || paise == null || area == null) return null;
   const rupees = Math.round(paise / area / PAISE_PER_RUPEE);
   return `${formatINR(rupees * PAISE_PER_RUPEE)} / sq.ft`;
 }
@@ -255,7 +259,8 @@ export function cardHeadline(listing: PublicListing): string {
   if (listing.propertyType === 'pg') return listing.pgFor ? PG_FOR[listing.pgFor] : 'PG';
   const type = propertyTypeLabel(listing.propertyType).toLowerCase();
   const what = listing.bedrooms != null && listing.bedrooms > 0 ? `${listing.bedrooms} BHK ${type}` : propertyTypeLabel(listing.propertyType);
-  const area = listing.builtUpAreaSqft != null && listing.builtUpAreaSqft > 0 ? formatArea(listing.builtUpAreaSqft) : null;
+  const listed = listedAreaSqft(listing);
+  const area = listed ? formatArea(listed) : null;
   return [what, area].filter(Boolean).join(' · ');
 }
 
@@ -296,7 +301,7 @@ export function detailFacts(listing: PublicListing): { label: string; value: str
   const facts: [string, string | null][] = [
     ['Bedrooms', listing.bedrooms != null && listing.bedrooms > 0 ? String(listing.bedrooms) : null],
     ['Bathrooms', listing.bathrooms != null && listing.bathrooms > 0 ? String(listing.bathrooms) : null],
-    ['Area', listing.builtUpAreaSqft != null && listing.builtUpAreaSqft > 0 ? formatArea(listing.builtUpAreaSqft) : null],
+    ['Area', listedAreaSqft(listing) ? formatArea(listedAreaSqft(listing) ?? 0) : null],
     ['Furnishing', furnishingLabel(listing)],
     [
       'Floor',

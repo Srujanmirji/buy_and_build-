@@ -1,5 +1,5 @@
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, formatINR } from '@buybuild/utils/formatters';
+import { formatArea, formatINR, listedAreaSqft } from '@buybuild/utils/formatters';
 import { LOCATED_IN_OPTIONS, SUBTYPE_OPTIONS } from '@buybuild/utils/listing-form/post-property';
 import { LAND_TYPES } from '@buybuild/utils/listing-form/listing-strength';
 import { OTHER_ROOM_OPTIONS, OVERLOOKING_OPTIONS, amenityQuestions } from '@buybuild/utils/listing-form/amenities';
@@ -152,7 +152,7 @@ function khataLabel(listing: PublicListing, stated: string): string | null {
 /** Sale price per square foot, in rupees: plots by plot area, buildings by built-up. */
 export function ratePerSqft(listing: PublicListing): number | null {
   if (listing.purpose !== 'sale' || !listing.salePricePaise) return null;
-  const area = LAND_TYPES.has(listing.propertyType) ? listing.plotAreaSqft : listing.builtUpAreaSqft;
+  const area = LAND_TYPES.has(listing.propertyType) ? listing.plotAreaSqft : listedAreaSqft(listing);
   return area ? Math.round(listing.salePricePaise / 100 / area) : null;
 }
 

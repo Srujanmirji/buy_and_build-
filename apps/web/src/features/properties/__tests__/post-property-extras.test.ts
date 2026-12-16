@@ -16,6 +16,8 @@ describe('post form extras', () => {
     expect(ratePerSqft(home)).toBe(4500);
     expect(ratePerSqft({ ...home, area: '' })).toBeNull();
     expect(ratePerSqft({ ...home, purpose: 'rent' })).toBeNull();
+    // Carpet-only: the one area given stands in for built-up.
+    expect(ratePerSqft({ ...home, area: '', carpetArea: '900' })).toBe(5000);
   });
 
   it('sends "price negotiable" only when said: a rental ticks it, a sale shows its price as negotiable', () => {
@@ -44,6 +46,7 @@ describe('post form extras', () => {
     expect(basic).toBeGreaterThan(0);
     expect(propertyScore({ ...home, description: 'Bright corner flat with a park view and two balconies facing east.' })).toBeGreaterThan(basic);
     expect(basic).toBeLessThanOrEqual(100);
+    expect(propertyScore({ ...home, area: '', carpetArea: '1,000' })).toBe(basic);
   });
 });
 

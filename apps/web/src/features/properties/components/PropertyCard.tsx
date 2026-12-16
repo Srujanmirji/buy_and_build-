@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { availabilityLabel, estimateEmi } from '../../../shared/lib/emi';
-import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatArea, formatINR, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
 import { PropertyIcon } from './PropertyIcon';
 import { SellerVerificationBadge } from './SellerVerificationBadge';
 import { CompareButton } from './CompareButton';
@@ -80,10 +80,10 @@ export function PropertyCard({ listing }: PropertyCardProps) {
         <SellerVerificationBadge listing={listing} />
         <div className="property-card-specs">
           {/* A tenant weighs rooms and furnishing; area would invite rent per square foot. */}
-          {isSale && listing.builtUpAreaSqft ? (
+          {isSale && listedAreaSqft(listing) ? (
             <span>
               <PropertyIcon name="area" />
-              {formatArea(listing.builtUpAreaSqft)}
+              {formatArea(listedAreaSqft(listing) ?? 0)}
             </span>
           ) : null}
           {listing.bedrooms != null && (

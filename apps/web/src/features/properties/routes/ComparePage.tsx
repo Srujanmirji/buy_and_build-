@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { MetaFunction } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatArea, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { useIsHydrated } from '../../../shared/hooks/use-is-hydrated';
 import { fetchPublicListing } from '../../../shared/api/listings-search.api';
@@ -40,7 +40,7 @@ const HEADLINE_ROWS: Row[] = [
     (l) => (l.bedrooms == null ? null : l.bedrooms === 0 ? '1 RK' : `${l.bedrooms} BHK`),
   ],
   ['Bathrooms', (l) => (l.bathrooms == null ? null : `${l.bathrooms}`)],
-  ['Built-up area', (l) => (l.builtUpAreaSqft ? formatArea(l.builtUpAreaSqft) : null)],
+  ['Area', (l) => (listedAreaSqft(l) ? formatArea(listedAreaSqft(l) ?? 0) : null)],
   ['Verified', (l) => (l.isVerified ? 'Yes' : 'No')],
 ];
 

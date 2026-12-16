@@ -164,8 +164,6 @@ export function BasicsStep({ draft, errors, update, isLocked = false }: BasicsSt
           value={draft.propertySubtype}
           onChange={(propertySubtype) => update({ propertySubtype })}
           error={errors.propertySubtype}
-          // Asked of commercial space (stepErrors); a plot's kind stays optional.
-          optional={draft.category !== 'commercial'}
         />
       ) : null}
 
