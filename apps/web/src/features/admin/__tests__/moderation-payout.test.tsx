@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ListingModerationQueue } from '../components/ListingModerationQueue';
 
@@ -43,6 +43,19 @@ const LISTING = {
   videoUrl: null,
   voiceOver: null,
   hasContactDetails: false,
+  details: {
+    id: 'listing-1',
+    listingCode: 'PROP-2026-000001',
+    title: '3 BHK near Gokul Road',
+    purpose: 'sale' as const,
+    propertyType: 'apartment' as const,
+    localityPublic: 'Gokul Road',
+    city: 'Hubballi',
+    state: 'Karnataka',
+    isAvailable: true,
+    isVerified: false,
+    publishedAt: null,
+  },
 };
 
 async function renderQueue() {
@@ -123,18 +136,20 @@ describe('Listing moderation and the referral payout', () => {
   it('will not reject without a reason for the poster', async () => {
     const user = userEvent.setup();
     const { moderateListing } = await import('../../../shared/api/listings.api');
-    vi.spyOn(window, 'prompt').mockReturnValue('   ');
 
     await renderQueue();
     await user.click(screen.getByRole('button', { name: /Take down/i }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/reason the poster will see/i), '   ');
+    await user.click(within(dialog).getByRole('button', { name: /Take down/i }));
 
-    await waitFor(() => expect(vi.mocked(moderateListing)).not.toHaveBeenCalled());
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    expect(vi.mocked(moderateListing)).not.toHaveBeenCalled();
   });
 
   it('sends the rejection reason through to the server', async () => {
     const user = userEvent.setup();
     const { moderateListing } = await import('../../../shared/api/listings.api');
-    vi.spyOn(window, 'prompt').mockReturnValue('Photos do not match the address');
     vi.mocked(moderateListing).mockResolvedValue({
       listing: { ...LISTING, status: 'rejected' },
       award: { paid: false, points: null, agentCode: null },
@@ -142,6 +157,12 @@ describe('Listing moderation and the referral payout', () => {
 
     await renderQueue();
     await user.click(screen.getByRole('button', { name: /Take down/i }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(
+      within(dialog).getByLabelText(/reason the poster will see/i),
+      'Photos do not match the address',
+    );
+    await user.click(within(dialog).getByRole('button', { name: /Take down/i }));
 
     await waitFor(() =>
       expect(vi.mocked(moderateListing)).toHaveBeenCalledWith('listing-1', {

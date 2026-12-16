@@ -103,7 +103,7 @@ describe('a reviewer deciding the badge', () => {
 
     await user.click(screen.getByRole('button', { name: 'Mark as verified' }));
 
-    await waitFor(() => expect(setListingVerification).toHaveBeenCalledWith('uuid-1', true));
+    await waitFor(() => expect(setListingVerification).toHaveBeenCalledWith('uuid-1', true, undefined));
     expect(await screen.findByRole('button', { name: 'Remove badge' })).toBeInTheDocument();
   });
 

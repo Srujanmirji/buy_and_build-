@@ -6,6 +6,8 @@ import { MarketplaceIcon } from './MarketplaceIcon';
 interface ReferralCodeInputProps {
   value: string;
   onChange: (code: string) => void;
+  /** Told whenever the server's verdict is a refusal, so a form can hold back until it is fixed. */
+  onRejectedChange?: (isRejected: boolean) => void;
 }
 
 type CheckState =
@@ -32,8 +34,12 @@ const REFUSAL: Record<string, string> = {
  * Validating on entry saves the poster from a silent typo that would quietly
  * cost their referrer ₹400.
  */
-export function ReferralCodeInput({ value, onChange }: ReferralCodeInputProps) {
-  const [check, setCheck] = useState<CheckState>({ kind: 'idle' });
+export function ReferralCodeInput({ value, onChange, onRejectedChange }: ReferralCodeInputProps) {
+  const [check, setCheckState] = useState<CheckState>({ kind: 'idle' });
+  const setCheck = (next: CheckState) => {
+    setCheckState(next);
+    onRejectedChange?.(next.kind === 'invalid');
+  };
 
   /**
    * Asks the server. This used to check a localStorage list of agents, so a
@@ -82,7 +88,7 @@ export function ReferralCodeInput({ value, onChange }: ReferralCodeInputProps) {
           setCheck({ kind: 'idle' });
         }}
         onBlur={(event) => void validate(event.target.value)}
-        placeholder="e.g. BNB-RAJ-8412"
+        placeholder="e.g. RAJ8412"
         autoComplete="off"
         aria-describedby="referral-code-help"
         className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-medium uppercase focus:outline-none focus:ring-2 focus:ring-amber-500"

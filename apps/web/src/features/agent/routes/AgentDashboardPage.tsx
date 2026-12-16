@@ -7,7 +7,6 @@ import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import type { Listing } from '@buybuild/contracts/types';
 import { fetchMyListings } from '../../../shared/api/listings.api';
 import { useSession } from '../../../shared/stores/session.store';
-import { listDrafts } from '../agent-drafts.store';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { AgentReraCard } from '../components/AgentReraCard';
 
@@ -16,10 +15,8 @@ const STALE_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 export function AgentDashboardPage() {
   const navigate = useNavigate();
   const session = useSession();
-  // The agent's own listings, from the server. Drafts are the unsent forms
-  // saved in this browser; nothing on this page is sample data.
+  // The agent's own listings, from the server, drafts included; nothing on this page is sample data.
   const [listings, setListings] = useState<Listing[]>([]);
-  const [draftCount] = useState(() => listDrafts().length);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,6 +78,7 @@ export function AgentDashboardPage() {
   }
 
   const publishedCount = listings.filter((l) => l.status === 'published').length;
+  const draftCount = listings.filter((l) => l.status === 'draft').length;
   const reviewCount = listings.filter(
     (l) => l.status === 'under_review' || l.status === 'pending_review',
   ).length;

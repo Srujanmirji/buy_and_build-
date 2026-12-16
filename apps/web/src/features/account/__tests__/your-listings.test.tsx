@@ -52,7 +52,8 @@ describe('your listings', () => {
     ]);
     renderSection();
 
-    expect(await screen.findByText('Taken down: Photos are of a different flat.')).toBeInTheDocument();
+    expect(await screen.findByText('Photos are of a different flat.')).toBeInTheDocument();
+    expect(screen.getByText('Why it was taken down')).toBeInTheDocument();
   });
 
   test('no listings yet points to posting one', async () => {

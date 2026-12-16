@@ -1,18 +1,15 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AgentWorkspaceGuard } from '../components/layout/AgentWorkspaceGuard';
 import { AgentDashboardPage } from '../routes/AgentDashboardPage';
-import { createDraft, saveDraft } from '../agent-drafts.store';
 import { AgentListingsPage } from '../routes/AgentListingsPage';
-import { AgentPropertyFormPage } from '../routes/AgentPropertyFormPage';
-import { AgentPropertyPreviewPage } from '../routes/AgentPropertyPreviewPage';
+import { AgentListingRedirect } from '../routes/AgentListingRedirect';
 import { setSession } from '../../../shared/stores/session.store';
 
 // The listings page reads from the API now; in jsdom nothing answers it.
 vi.mock('../../../shared/api/listings.api', () => ({
   fetchMyListings: vi.fn(),
-  submitListing: vi.fn(),
 }));
 
 /**
@@ -148,8 +145,6 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
   });
 
   it("counts the agent's real listings and shows no sample data", async () => {
-    // A browser that visited before still holds the old seeded sample listings.
-    localStorage.setItem('buybuild_agent_listings_v1', JSON.stringify([{ id: 'sample' }]));
     const { fetchMyListings } = await import('../../../shared/api/listings.api');
     vi.mocked(fetchMyListings).mockResolvedValue([
       { ...SERVER_LISTING, status: 'published' },
@@ -175,7 +170,6 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     expect(
       screen.queryByText(/HITEC City|Phone Reveals|last updated 7 days ago/),
     ).not.toBeInTheDocument();
-    expect(localStorage.getItem('buybuild_agent_listings_v1')).toBeNull();
   });
 
   it('asks an approved agent for their RERA number on the dashboard', async () => {
@@ -276,7 +270,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     );
 
     expect(
-      await screen.findByText(/Taken down: Photos do not match the address/i),
+      await screen.findByText(/Photos do not match the address/i),
     ).toBeInTheDocument();
   });
 
@@ -329,146 +323,104 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     expect(screen.queryByText(/You have not posted anything yet/i)).not.toBeInTheDocument();
   });
 
-  it('renders Add Property Wizard (10 Steps) and auto-saves draft', async () => {
-    render(
-      <MemoryRouter initialEntries={['/agent/listings/new']}>
-        <Routes>
-          <Route
-            path="/agent/listings/new"
-            element={
-              <AgentWorkspaceGuard>
-                <AgentPropertyFormPage />
-              </AgentWorkspaceGuard>
-            }
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText(/1. Listing Purpose & Property Type/i)).toBeInTheDocument();
-    const nextBtn = screen.getByRole('button', { name: /Next Step →/i });
-    fireEvent.click(nextBtn);
-
-    expect(screen.getByText(/2. Basic Property Details/i)).toBeInTheDocument();
-  });
-
-  it('renders Listing Preview without exposing private documents or booking actions', async () => {
-    // The preview shows an unsent draft from this browser.
-    const draft = createDraft('sale');
-    saveDraft({
-      ...draft,
-      basicDetails: { ...draft.basicDetails, title: 'Luxury 3 BHK Apartment in Banjara Hills' },
-    });
-
-    render(
-      <MemoryRouter initialEntries={[`/agent/listings/${draft.id}/preview`]}>
-        <Routes>
-          <Route
-            path="/agent/listings/:listingId/preview"
-            element={
-              <AgentWorkspaceGuard>
-                <AgentPropertyPreviewPage />
-              </AgentWorkspaceGuard>
-            }
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(
-      await screen.findByText(/PREVIEW MODE — This is a preview of your listing/i),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Luxury 3 BHK Apartment in Banjara Hills/i)).toBeInTheDocument();
-
-    // Verify absence of forbidden booking/visit scheduling controls
-    expect(screen.queryByRole('button', { name: /Book Now/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Schedule Visit/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Reserve Property/i })).not.toBeInTheDocument();
-
-    // Verify absence of private documents
-    expect(screen.queryByText(/Exclusive_Agent_Authorization_Letter.pdf/i)).not.toBeInTheDocument();
-  });
-  it('does not pretend to upload the authorisation letter, and says where it goes', async () => {
-    const draft = createDraft('sale');
-    saveDraft({ ...draft, basicDetails: { ...draft.basicDetails, title: '3 BHK' } });
-
-    const { container } = render(
-      <MemoryRouter initialEntries={[`/agent/listings/${draft.id}/edit`]}>
-        <Routes>
-          <Route
-            path="/agent/listings/:listingId/edit"
-            element={
-              <AgentWorkspaceGuard>
-                <AgentPropertyFormPage />
-              </AgentWorkspaceGuard>
-            }
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    await screen.findByText(/1. Listing Purpose & Property Type/i);
-    for (let step = 1; step < 8; step += 1) fireEvent.click(screen.getByRole('button', { name: /Next Step →/i }));
-
-    expect(screen.getByText(/8. Property Authorization/i)).toBeInTheDocument();
-    expect(screen.getByText(/authorisation letter after you publish/i)).toBeInTheDocument();
-    expect(container.querySelector('input[type="file"]')).toBeNull();
-  });
-
-  it('asks for the authorisation letter while a new listing waits for approval', async () => {
+  it('lists a draft and a waiting listing, and resumes the draft in the shared form', async () => {
     const { fetchMyListings } = await import('../../../shared/api/listings.api');
-    vi.mocked(fetchMyListings).mockResolvedValue([]);
+    vi.mocked(fetchMyListings).mockResolvedValue([
+      { ...SERVER_LISTING, id: 'draft-1', title: '', listingCode: 'PROP-DRAFT', status: 'draft' },
+      { ...SERVER_LISTING, id: 'wait-1', status: 'pending_review' },
+      SERVER_LISTING,
+    ]);
 
     render(
-      <MemoryRouter initialEntries={['/agent/listings?published=BB-0042&waiting=1']}>
+      <MemoryRouter initialEntries={['/agent/listings']}>
         <Routes>
-          <Route
-            path="/agent/listings"
-            element={
-              <AgentWorkspaceGuard>
-                <AgentListingsPage />
-              </AgentWorkspaceGuard>
-            }
-          />
+          <Route path="/agent/listings" element={<AgentListingsPage />} />
         </Routes>
       </MemoryRouter>,
     );
 
-    const notice = await screen.findByText(/BB-0042 is waiting for approval/);
-    expect(notice).toHaveTextContent(/authorisation letter/i);
-    expect(notice).toHaveTextContent(/Edit details/);
-    // Nothing else on the page says it is already live.
-    expect(screen.queryByText(/publish immediately|goes live straight away/i)).not.toBeInTheDocument();
+    expect(await screen.findByText('Untitled draft')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Continue this draft' })).toHaveAttribute(
+      'href',
+      '/properties/post?draft=draft-1',
+    );
+    expect(screen.getByText('Waiting for approval')).toBeInTheDocument();
+    expect(screen.getByText(/authorisation letter on the last step/i)).toBeInTheDocument();
+    // A posted listing is edited in the shared form, not a second one.
+    expect(screen.getAllByRole('link', { name: 'Edit details' }).map((link) => link.getAttribute('href'))).toEqual([
+      '/properties/edit/wait-1',
+      '/properties/edit/listing-1',
+    ]);
   });
 
-  it('asks for the RERA number of an under-construction sale, and will not submit without it', async () => {
-    const { submitListing } = await import('../../../shared/api/listings.api');
-    const draft = createDraft('sale');
-    saveDraft({ ...draft, basicDetails: { ...draft.basicDetails, title: '3 BHK', constructionStatus: 'under_construction' } });
-
+  it('offers a way to post as a builder', async () => {
     render(
-      <MemoryRouter initialEntries={[`/agent/listings/${draft.id}/edit`]}>
+      <MemoryRouter initialEntries={['/agent/listings']}>
         <Routes>
-          <Route
-            path="/agent/listings/:listingId/edit"
-            element={
-              <AgentWorkspaceGuard>
-                <AgentPropertyFormPage />
-              </AgentWorkspaceGuard>
-            }
-          />
+          <Route path="/agent/listings" element={<AgentListingsPage />} />
         </Routes>
       </MemoryRouter>,
     );
 
-    await screen.findByText(/1. Listing Purpose & Property Type/i);
-    for (let step = 1; step < 4; step += 1) fireEvent.click(screen.getByRole('button', { name: /Next Step →/i }));
-    expect(screen.getByLabelText('RERA registration number')).toBeRequired();
+    expect(await screen.findByRole('link', { name: /Add as a builder/i })).toHaveAttribute(
+      'href',
+      '/agent/listings/new?role=builder',
+    );
+  });
+});
 
-    for (let step = 4; step < 10; step += 1) fireEvent.click(screen.getByRole('button', { name: /Next Step →/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Submit Listing for Moderation Review/i }));
+/** Where an agent address lands: the shared form's path, query and the way back. */
+function Landing() {
+  const { pathname, search, state } = useLocation();
+  return <p data-testid="landing">{`${pathname}${search} ${JSON.stringify(state)}`}</p>;
+}
 
-    expect(await screen.findByText(/Add the RERA registration number in step 4/)).toBeInTheDocument();
-    expect(submitListing).not.toHaveBeenCalled();
+function openAgentAddress(address: string) {
+  render(
+    <MemoryRouter initialEntries={[address]}>
+      <Routes>
+        <Route path="/agent/listings/new" element={<AgentListingRedirect />} />
+        <Route path="/agent/listings/:listingId/edit" element={<AgentListingRedirect />} />
+        <Route path="/agent/listings/:listingId" element={<AgentListingRedirect />} />
+        <Route path="/properties/*" element={<Landing />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe('the agent portal addresses for the shared post form', () => {
+  beforeEach(() => {
+    setSession({ id: 'user-1', name: 'Rajesh Kumar', isOnboarded: true } as never, 'buyer');
+  });
+
+  const BACK = '{"returnTo":"/agent/listings"}';
+
+  it('opens the form with the agent role chosen, and a way back', async () => {
+    openAgentAddress('/agent/listings/new');
+    expect(await screen.findByTestId('landing')).toHaveTextContent(`/properties/post?role=agent ${BACK}`);
+  });
+
+  it('opens it as a builder when asked', async () => {
+    openAgentAddress('/agent/listings/new?role=builder');
+    expect(await screen.findByTestId('landing')).toHaveTextContent(`/properties/post?role=builder ${BACK}`);
+  });
+
+  it("opens it as a builder for a builder representative's own account", async () => {
+    const { fetchMyAgentApplication } = await import('../agent.api');
+    vi.mocked(fetchMyAgentApplication).mockResolvedValueOnce({
+      referenceNumber: 'BNB-AGENT-0002',
+      status: 'approved',
+      agentType: 'builder_representative',
+      primaryCity: 'Hubballi',
+      submittedAt: null,
+      reviewerFeedback: null,
+    });
+    openAgentAddress('/agent/listings/new');
+    expect(await screen.findByTestId('landing')).toHaveTextContent(`/properties/post?role=builder ${BACK}`);
+  });
+
+  it.each(['/agent/listings/abc-1', '/agent/listings/abc-1/edit'])('sends %s to the shared edit page', async (address) => {
+    openAgentAddress(address);
+    expect(await screen.findByTestId('landing')).toHaveTextContent(`/properties/edit/abc-1 ${BACK}`);
   });
 });
