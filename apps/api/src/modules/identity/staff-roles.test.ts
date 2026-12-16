@@ -1,16 +1,26 @@
 import assert from 'node:assert/strict';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import type { StaffRole } from '@buybuild/contracts/types';
+import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+
+import { closeAfterEach } from '../../platform/database/test-databases.js';
 
 import { ForbiddenError, UnauthorizedError } from '../../platform/http/app-error.js';
-import type { IdentityRepository, IdentityUser } from './identity.repository.js';
+import { IdentityRepository, type IdentityUser } from './identity.repository.js';
 import { IdentityService } from './identity.service.js';
 import {
   effectiveStaffRoles,
   hasAnyStaffRole,
   parseHeadAdminPhones,
 } from './staff-roles.js';
+
+const track = closeAfterEach();
 
 function makeUser(overrides: Partial<IdentityUser> = {}): IdentityUser {
   return {
@@ -29,8 +39,7 @@ function makeUser(overrides: Partial<IdentityUser> = {}): IdentityUser {
   };
 }
 
-function serviceFor(user: IdentityUser, headAdminPhones: readonly string[] = []) {
-  const granted: string[] = [];
+function serviceFor(user: IdentityUser) {
   const repository = {
     async findUserBySessionToken() {
       return user;
@@ -43,11 +52,6 @@ function serviceFor(user: IdentityUser, headAdminPhones: readonly string[] = [])
     },
     async clearOtpAttempts() {},
     async createSession() {},
-    async ensureHeadAdmin(userId: string) {
-      granted.push(userId);
-      const existing = user.staffRoles ?? [];
-      return existing.includes('head_admin') ? [...existing] : [...existing, 'head_admin'];
-    },
   } as unknown as IdentityRepository;
 
   const service = new IdentityService(
@@ -55,9 +59,8 @@ function serviceFor(user: IdentityUser, headAdminPhones: readonly string[] = [])
     async () => user.phone,
     undefined,
     undefined,
-    headAdminPhones,
   );
-  return { service, granted };
+  return { service };
 }
 
 test('parseHeadAdminPhones normalises Indian mobile numbers and deduplicates', () => {
@@ -159,15 +162,27 @@ test('disabled account is refused at requireUser with 401 ACCOUNT_DISABLED', asy
   );
 });
 
-test('OTP sign-in auto-grants head_admin when phone is in HEAD_ADMIN_PHONES', async () => {
-  const owner = makeUser({ phone: '+919800099999', fullName: 'Platform Owner', staffRoles: [] });
-  const { service, granted } = serviceFor(owner, ['+919800099999']);
-
-  const session = await service.verifyMsg91AndCreateSession({
-    accessToken: 'ok',
-    rememberMe: false,
+test('HEAD_ADMIN_PHONES grants head_admin at runtime only: removing the number revokes it', async () => {
+  const phone = '+919999900001';
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
+  const db = drizzle(pg);
+  await migrate(db, {
+    migrationsFolder: join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations'),
   });
+  const serviceWith = (phones: readonly string[]) =>
+    new IdentityService(
+      new IdentityRepository(db as never),
+      async () => phone,
+      undefined,
+      undefined,
+      phones,
+    );
 
-  assert.deepEqual(granted, [owner.id]);
+  const listed = serviceWith([phone]);
+  const session = await listed.verifyMsg91AndCreateSession({ accessToken: 'ok', rememberMe: false });
   assert.deepEqual(session.response.user.staffRoles, ['head_admin']);
+  assert.deepEqual((await listed.requireUser(session.sessionToken)).staffRoles, ['head_admin']);
+  assert.equal((await pg.query('select 1 from identity.staff_roles')).rows.length, 0);
+
+  assert.deepEqual((await serviceWith([]).requireUser(session.sessionToken)).staffRoles, []);
 });

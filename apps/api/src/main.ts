@@ -217,15 +217,6 @@ const identityService = new IdentityService(
   headAdminPhones,
 );
 
-void identityService
-  .syncHeadAdminsFromEnv()
-  .then((count) => {
-    if (count > 0) logger.info({ count }, 'head admin staff roles synchronised');
-  })
-  .catch((err: unknown) => {
-    logger.error({ err }, 'failed to synchronise head admin staff roles');
-  });
-
 if (!msg91AuthKey && !useDevAuthBypass) {
   logger.warn('MSG91_AUTH_KEY is not set — sign-in is unavailable until it is.');
 }

@@ -26,14 +26,13 @@ type Repository = Pick<
   | 'clearOtpAttempts'
   | 'findOtpLock'
   | 'findProfile'
-  | 'findRoleByPhone'
+  | 'findRolesByPhone'
   | 'recordOtpRequest'
   | 'recordWrongCode'
   | 'revokeSession'
   | 'findUserBySessionToken'
   | 'updateProfile'
-> &
-  Partial<Pick<IdentityRepository, 'ensureHeadAdmin' | 'syncHeadAdminPhones'>>;
+>;
 
 interface VerifySessionInput {
   /** The website's path: a token its MSG91 widget obtained. */
@@ -149,18 +148,19 @@ export class IdentityService {
     },
     /** The app store reviewers' number and fixed code. Absent means the feature is off. */
     private readonly reviewer?: ReviewerLogin,
-    /** E.164 phone numbers that are always granted and protected as `head_admin`. */
-    private readonly headAdminPhones: readonly string[] = [],
+    /**
+     * E.164 phone numbers that are `head_admin` and protected while they are
+     * listed. Never written to `staff_roles`, so unlisting a number revokes it.
+     */
+    readonly headAdminPhones: readonly string[] = [],
   ) {}
 
   isProtectedHeadAdminPhone(phone: string): boolean {
     return this.headAdminPhones.includes(phone);
   }
 
-  /** Idempotently ensures existing accounts listed in `HEAD_ADMIN_PHONES` hold `head_admin`. */
-  async syncHeadAdminsFromEnv(): Promise<number> {
-    if (!this.repository.syncHeadAdminPhones || this.headAdminPhones.length === 0) return 0;
-    return this.repository.syncHeadAdminPhones(this.headAdminPhones);
+  isReviewerPhone(phone: string): boolean {
+    return this.reviewer?.phone === normalisePhone(phone);
   }
 
   /**
@@ -169,16 +169,20 @@ export class IdentityService {
    * lock, the wrong-code count — is the ordinary path.
    *
    * Null for every other number, and for this one while its account is anything
-   * but an ordinary buyer's: a fixed code must never open a staff account.
+   * but an ordinary buyer's with no staff roles: a fixed code must never open a
+   * staff account.
    * Posting a listing or selling does not change the role.
    */
   private async reviewerSenderFor(phone: string) {
     const reviewer = this.reviewer;
     if (!reviewer || normalisePhone(phone) !== reviewer.phone) return null;
-    if (this.headAdminPhones.includes(reviewer.phone)) return null;
-
-    const role = await this.repository.findRoleByPhone(reviewer.phone);
-    if (role !== null && role !== 'buyer') return null;
+    const account = (await this.repository.findRolesByPhone(reviewer.phone)) ?? {
+      role: 'buyer' as const,
+    };
+    if (account.role !== 'buyer') return null;
+    if (effectiveStaffRoles({ ...account, phone: reviewer.phone }, this.headAdminPhones).length > 0) {
+      return null;
+    }
 
     const digest = (code: string) => createHash('sha256').update(code).digest();
     return {
@@ -246,12 +250,6 @@ export class IdentityService {
       throw new UnauthorizedError('ACCOUNT_DISABLED', 'This account is disabled');
     }
 
-    let resolvedRoles = effectiveStaffRoles(user, this.headAdminPhones);
-    if (this.headAdminPhones.includes(user.phone) && this.repository.ensureHeadAdmin) {
-      const persisted = await this.repository.ensureHeadAdmin(user.id);
-      resolvedRoles = effectiveStaffRoles({ ...user, staffRoles: persisted }, this.headAdminPhones);
-    }
-
     // Signing in successfully is proof the number belongs to whoever asked, so
     // the counter starts clean rather than carrying yesterday's attempts.
     await this.repository.clearOtpAttempts(normalisePhone(phone));
@@ -282,7 +280,7 @@ export class IdentityService {
           ...(user.buyerRole ? { buyerRole: user.buyerRole } : {}),
           pincode: user.pincode,
           isOnboarded: user.isOnboarded,
-          staffRoles: resolvedRoles,
+          staffRoles: effectiveStaffRoles(user, this.headAdminPhones),
           blockedAt: user.blockedAt?.toISOString() ?? null,
           blockedReason: user.blockedReason ?? null,
         },

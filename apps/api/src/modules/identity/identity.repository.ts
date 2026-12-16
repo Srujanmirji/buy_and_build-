@@ -138,30 +138,6 @@ export class IdentityRepository {
     return rows.map((row) => row.staffRole as StaffRole);
   }
 
-  /** Idempotently grants `head_admin` to a protected owner account and returns its roles. */
-  async ensureHeadAdmin(userId: string): Promise<StaffRole[]> {
-    await this.database
-      .insert(staffRoles)
-      .values({ userId, staffRole: 'head_admin' })
-      .onConflictDoNothing();
-    return this.listStaffRoles(userId);
-  }
-
-  /** Grants `head_admin` to any existing accounts whose phone is listed in `HEAD_ADMIN_PHONES`. */
-  async syncHeadAdminPhones(phones: readonly string[]): Promise<number> {
-    if (phones.length === 0) return 0;
-    const matched = await this.database
-      .select({ id: users.id })
-      .from(users)
-      .where(inArray(users.phone, [...phones]));
-    if (matched.length === 0) return 0;
-    await this.database
-      .insert(staffRoles)
-      .values(matched.map((row) => ({ userId: row.id, staffRole: 'head_admin' as const })))
-      .onConflictDoNothing();
-    return matched.length;
-  }
-
   /**
    * Resolves a session cookie to its user.
    *
@@ -335,14 +311,14 @@ export class IdentityRepository {
     await this.database.delete(otpAttempts).where(eq(otpAttempts.phone, phone));
   }
 
-  /** The role on this number's account, or null when the number has no account. */
-  async findRoleByPhone(phone: string) {
+  /** The role and staff roles on this number's account, or null when the number has no account. */
+  async findRolesByPhone(phone: string) {
     const [row] = await this.database
-      .select({ role: users.role })
+      .select({ role: users.role, staffRoles: STAFF_ROLES_SQL })
       .from(users)
       .where(eq(users.phone, phone))
       .limit(1);
-    return row?.role ?? null;
+    return row ?? null;
   }
 
   /** The user's DigiLocker check, if one passed. Only the date leaves here. */
