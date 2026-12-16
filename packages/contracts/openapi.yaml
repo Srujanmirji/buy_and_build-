@@ -9288,7 +9288,7 @@ components:
         propertySubtype:
           type: string
           maxLength: 40
-          description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.'
+          description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: residential, commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing, industrial_building, industrial_shed.'
         locatedIn:
           type: string
           enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
@@ -9445,7 +9445,7 @@ components:
         ownershipType:
           type: string
           enum: [freehold, leasehold, cooperative_society, power_of_attorney]
-          description: Sale only. How the seller holds the title.
+          description: Sale, or commercial space for rent. How the owner holds the title.
         parking:
           type: string
           enum: [none, two_wheeler, four_wheeler, both]
@@ -9679,7 +9679,7 @@ components:
         propertySubtype:
           type: string
           maxLength: 40
-          description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.'
+          description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: residential, commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing, industrial_building, industrial_shed.'
         locatedIn:
           type: string
           enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
@@ -9836,7 +9836,7 @@ components:
         ownershipType:
           type: string
           enum: [freehold, leasehold, cooperative_society, power_of_attorney]
-          description: Sale only. How the seller holds the title.
+          description: Sale, or commercial space for rent. How the owner holds the title.
         parking:
           type: string
           enum: [none, two_wheeler, four_wheeler, both]
@@ -10489,7 +10489,7 @@ components:
           type: string
           maxLength: 40
           nullable: true
-          description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.'
+          description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: residential, commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing, industrial_building, industrial_shed.'
         locatedIn:
           type: string
           enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]

@@ -255,8 +255,18 @@ test('"with photos" keeps listings with a photo; a floor plan alone is not one',
   assert.equal((await titles({})).length, 3);
 });
 
-test('a sale says how the title is held; a rental cannot', async () => {
+test('a sale says how the title is held; a home rental cannot, commercial rent can', async () => {
   const { estate, post } = await setup();
+
+  const shop = await post({
+    title: 'Leasehold shop',
+    purpose: 'rent',
+    propertyType: 'commercial_shop',
+    salePricePaise: undefined,
+    monthlyRentPaise: 40_000_00,
+    ownershipType: 'leasehold',
+  });
+  assert.equal((await estate.findPublic(shop.listingCode)).ownershipType, 'leasehold');
 
   const sale = await post({ title: 'Freehold flat', ownershipType: 'freehold' });
   assert.equal((await estate.findPublic(sale.listingCode)).ownershipType, 'freehold');

@@ -185,6 +185,38 @@ test('a sale needs a price and a rental needs a rent', async () => {
   );
 });
 
+test('ownership is refused on a home rental but not on commercial rent; carpet may not exceed super built-up', async () => {
+  const { service } = buildService();
+  const rent = {
+    city: 'Hubballi',
+    localityPublic: 'Gokul Road',
+    monthlyRentPaise: 4000000,
+    ownershipType: 'leasehold' as const,
+    purpose: 'rent' as const,
+    relationship: 'owner' as const,
+    state: 'Karnataka',
+    title: 'A listing',
+  };
+
+  await assert.rejects(
+    () => service.submit({ ...rent, propertyType: 'apartment' }, 'user-1'),
+    { code: 'OWNERSHIP_FOR_SALE_ONLY' },
+  );
+  // Past the coherence checks the stub repository has no create, so any other error is fine.
+  await assert.rejects(
+    () => service.submit({ ...rent, propertyType: 'commercial_shop' }, 'user-1'),
+    (error: { code?: string }) => error.code !== 'OWNERSHIP_FOR_SALE_ONLY',
+  );
+  await assert.rejects(
+    () =>
+      service.submit(
+        { ...rent, ownershipType: undefined, propertyType: 'apartment', carpetAreaSqft: 900, superBuiltUpAreaSqft: 800 },
+        'user-1',
+      ),
+    { code: 'CARPET_LARGER_THAN_BUILT_UP' },
+  );
+});
+
 /**
  * The public browse endpoint answers strangers, so what it does NOT return
  * matters more than what it does.

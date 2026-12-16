@@ -3,7 +3,7 @@ import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { breadcrumbs } from '../../../shared/lib/breadcrumbs';
-import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatArea, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
 import { loaded } from '../../../shared/api/problem';
 import { fetchPublicListing, fetchSimilarListings } from '../../../shared/api/listings-search.api';
 import { PublicListingDetail } from '../components/PublicListingDetail';
@@ -94,7 +94,7 @@ function summarise(listing: PublicListing): string {
 
   const facts = [
     price ? formatPropertyPrice(price) : null,
-    listing.builtUpAreaSqft ? formatArea(listing.builtUpAreaSqft) : null,
+    listedAreaSqft(listing) ? formatArea(listedAreaSqft(listing) ?? 0) : null,
     listing.furnishing ? listing.furnishing.replace(/_/g, ' ') : null,
   ].filter(Boolean);
 

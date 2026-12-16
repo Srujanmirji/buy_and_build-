@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatArea, formatINR, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
 import {
   EMI_ASSUMED_ANNUAL_RATE_PERCENT,
   EMI_ASSUMED_YEARS,
@@ -50,10 +50,18 @@ interface SpecTile {
 /** The facts a renter or buyer scans first, each only when the poster gave it. */
 function specTiles(listing: PublicListing): SpecTile[] {
   const isLand = LAND_TYPES.has(listing.propertyType);
-  const area = isLand ? listing.plotAreaSqft : listing.builtUpAreaSqft;
+  const area = isLand ? listing.plotAreaSqft : listedAreaSqft(listing);
+  // Named for the area actually shown: built-up when given, else super built-up, else carpet.
+  const areaLabel = isLand
+    ? 'Plot area'
+    : listing.builtUpAreaSqft
+      ? 'Built-up area'
+      : listing.superBuiltUpAreaSqft
+        ? 'Super built-up area'
+        : 'Carpet area';
   const security = listing.hasGatedSecurity;
   const candidates: Array<SpecTile | null> = [
-    area ? { icon: 'ruler', value: formatArea(area), label: isLand ? 'Plot area' : 'Built-up area' } : null,
+    area ? { icon: 'ruler', value: formatArea(area), label: areaLabel } : null,
     listing.bedrooms != null && !isLand
       ? { icon: 'home', value: `${listing.bedrooms}`, label: listing.bedrooms === 1 ? 'Bedroom' : 'Bedrooms' }
       : null,

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AREA_UNITS, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import { AREA_UNITS, asksOwnership, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { bighaDefault } from '@buybuild/utils/listing-form/land-units';
 import { FLOORING_OPTIONS, KITCHEN_OPTIONS, OPEN_SIDES_OPTIONS } from '@buybuild/utils/listing-form/post-options';
 import { asksCarSpaces, bedroomRows, conditionOptions } from '@buybuild/utils/listing-form/post-terms';
@@ -140,7 +140,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
           placeholder={isPlot ? '2400' : '1050'}
           value={draft.area}
           onChange={(text) => update({ area: decimal(text) })}
-          hint={`In ${unit}.`}
+          hint={isPlot ? `In ${unit}.` : `In ${unit}. Give this, or the carpet or super built-up area further down.`}
           error={errors.area}
         />
         {isHome ? (
@@ -253,14 +253,6 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
             />
           ) : null}
           <ChoiceGroup
-            name="ownership"
-            legend="Ownership"
-            options={OWNERSHIP_OPTIONS}
-            value={draft.ownershipType}
-            onChange={(ownershipType) => update({ ownershipType })}
-            optional
-          />
-          <ChoiceGroup
             name="under-loan"
             legend="Is there a loan on it?"
             options={YES_NO}
@@ -269,6 +261,16 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
             optional
           />
         </>
+      ) : null}
+      {asksOwnership(draft) ? (
+        <ChoiceGroup
+          name="ownership"
+          legend="Ownership"
+          options={OWNERSHIP_OPTIONS}
+          value={draft.ownershipType}
+          onChange={(ownershipType) => update({ ownershipType })}
+          optional
+        />
       ) : null}
       {conditions.length > 0 ? (
         <ChoiceGroup

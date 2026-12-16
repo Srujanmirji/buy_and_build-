@@ -123,6 +123,7 @@ describe('placeName', () => {
 describe('ratePerSqft', () => {
   it('prices a flat by its built-up area', () => {
     expect(ratePerSqft({ ...BASE, salePricePaise: 60_00_000_00, builtUpAreaSqft: 1200 })).toBe(5000);
+    expect(ratePerSqft({ ...BASE, salePricePaise: 60_00_000_00, builtUpAreaSqft: undefined, carpetAreaSqft: 1200 })).toBe(5000);
   });
 
   it('prices a plot by its plot area', () => {
