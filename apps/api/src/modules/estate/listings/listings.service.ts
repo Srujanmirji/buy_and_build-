@@ -327,6 +327,7 @@ interface ListingShape {
   totalFloors?: number | null;
   carpetAreaSqft?: number | null;
   builtUpAreaSqft?: number | null;
+  superBuiltUpAreaSqft?: number | null;
   propertyType?: string;
   propertySubtype?: string | null;
   locatedIn?: string | null;
@@ -356,10 +357,10 @@ const said = (list: readonly string[] | null | undefined) => (list?.length ?? 0)
 export const PROPERTY_SUBTYPES: Readonly<Record<string, readonly string[]>> = {
   commercial_office: ['ready_to_move', 'bare_shell', 'co_working'],
   commercial_shop: ['shop', 'showroom'],
-  plot: ['commercial', 'agricultural', 'industrial'],
+  plot: ['residential', 'commercial', 'agricultural', 'industrial'],
   agricultural: ['agricultural'],
   warehouse: ['warehouse', 'cold_storage'],
-  industrial: ['factory', 'manufacturing'],
+  industrial: ['factory', 'manufacturing', 'industrial_building', 'industrial_shed'],
 };
 
 /** A point is a pair: half of one places the property nowhere. */
@@ -418,8 +419,14 @@ function assertCoherent(listing: ListingShape, priced = true): void {
       throw new BadRequestError('INVALID_SUBTYPE', 'That kind does not fit this property type');
     }
   }
-  if (listing.ownershipType != null && listing.purpose !== 'sale') {
-    throw new BadRequestError('OWNERSHIP_FOR_SALE_ONLY', 'Ownership type is only asked of a property for sale');
+  // The big portals also ask it of commercial space for rent (freehold, leasehold...); homes for rent stay refused.
+  const isCommercialRent =
+    listing.purpose === 'rent' && listing.propertyType !== undefined && COMMERCIAL_TYPES.has(listing.propertyType);
+  if (listing.ownershipType != null && listing.purpose !== 'sale' && !isCommercialRent) {
+    throw new BadRequestError(
+      'OWNERSHIP_FOR_SALE_ONLY',
+      'Ownership type is only asked of a property for sale, or commercial space for rent',
+    );
   }
   if (listing.locatedIn != null && listing.propertyType !== undefined && listing.propertyType !== 'commercial_shop') {
     throw new BadRequestError('INVALID_LOCATED_IN', 'Only a shop or showroom says where it is located');
@@ -475,11 +482,8 @@ function assertCoherent(listing: ListingShape, priced = true): void {
       `Floor ${listing.propertyFloor} is above the building's ${listing.totalFloors} floors`,
     );
   }
-  if (
-    listing.carpetAreaSqft != null &&
-    listing.builtUpAreaSqft != null &&
-    listing.carpetAreaSqft > listing.builtUpAreaSqft
-  ) {
+  const roofedArea = listing.builtUpAreaSqft ?? listing.superBuiltUpAreaSqft;
+  if (listing.carpetAreaSqft != null && roofedArea != null && listing.carpetAreaSqft > roofedArea) {
     throw new BadRequestError(
       'CARPET_LARGER_THAN_BUILT_UP',
       'Carpet area is the floor inside the walls, so it cannot be larger than the built-up area',
@@ -579,6 +583,7 @@ function mergedShape(current: OwnedListing, patch: UpdateListingRequest): Listin
     totalFloors: patch.totalFloors ?? current.totalFloors,
     carpetAreaSqft: patch.carpetAreaSqft ?? current.carpetAreaSqft,
     builtUpAreaSqft: patch.builtUpAreaSqft ?? current.builtUpAreaSqft,
+    superBuiltUpAreaSqft: patch.superBuiltUpAreaSqft ?? current.superBuiltUpAreaSqft,
     propertyType: current.propertyType,
     propertySubtype: patch.propertySubtype ?? current.propertySubtype,
     locatedIn: patch.locatedIn ?? current.locatedIn,

@@ -1312,7 +1312,7 @@ export const zSubmitListingRequest = z.object({
     carpetAreaSqft: z.int().gte(1).lte(10000000).optional(),
     superBuiltUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
     propertySubtype: z.string().max(40).register(z.globalRegistry, {
-        description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.'
+        description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: residential, commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing, industrial_building, industrial_shed.'
     }).optional(),
     locatedIn: z.enum([
         'mall',
@@ -1773,7 +1773,7 @@ export const zSubmitListingRequest = z.object({
         'cooperative_society',
         'power_of_attorney'
     ]).register(z.globalRegistry, {
-        description: 'Sale only. How the seller holds the title.'
+        description: 'Sale, or commercial space for rent. How the owner holds the title.'
     }).optional(),
     parking: z.enum([
         'none',
@@ -1889,7 +1889,7 @@ export const zUpdateListingRequest = z.object({
     carpetAreaSqft: z.int().gte(1).lte(10000000).optional(),
     superBuiltUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
     propertySubtype: z.string().max(40).register(z.globalRegistry, {
-        description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.'
+        description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: residential, commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing, industrial_building, industrial_shed.'
     }).optional(),
     locatedIn: z.enum([
         'mall',
@@ -2350,7 +2350,7 @@ export const zUpdateListingRequest = z.object({
         'cooperative_society',
         'power_of_attorney'
     ]).register(z.globalRegistry, {
-        description: 'Sale only. How the seller holds the title.'
+        description: 'Sale, or commercial space for rent. How the owner holds the title.'
     }).optional(),
     parking: z.enum([
         'none',
