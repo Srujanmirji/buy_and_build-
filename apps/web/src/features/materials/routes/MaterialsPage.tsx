@@ -447,7 +447,7 @@ export function MaterialsPage() {
                     <MaterialArt category={cat.slug} className="h-12 w-12 transition-transform duration-300 group-hover:scale-110" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-black text-sm leading-tight text-slate-900">{cat.label}</span>
+                    <span className="block hyphens-auto break-words font-black text-sm leading-tight text-slate-900">{cat.label}</span>
                     <span className="block truncate text-[11px] font-semibold leading-snug text-slate-500">{cat.subtitle}</span>
                     <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-black text-[var(--color-accent)]">
                       {isSelected ? 'Showing' : 'Shop now'}

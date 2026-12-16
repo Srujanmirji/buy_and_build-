@@ -133,7 +133,7 @@ export default function MaterialDetail() {
             ? 'Sold by'
             : MATERIALS_ORDERING
               ? `${sellerCount} sellers deliver here · cheapest first`
-              : `${sellerCount} sellers deliver here`}
+              : `${sellerCount} sellers serve your area`}
       </Text>
 
       {sellerCount === 0 ? (
@@ -141,7 +141,7 @@ export default function MaterialDetail() {
         // pretends there is something to add.
         <View style={styles.card}>
           <Text style={styles.price}>Price on request</Text>
-          <Text style={styles.muted}>No seller delivers this to your pincode yet.</Text>
+          <Text style={styles.muted}>No seller lists this for your pincode yet.</Text>
         </View>
       ) : MATERIALS_ORDERING ? (
         sellers.map((offer, index) => (

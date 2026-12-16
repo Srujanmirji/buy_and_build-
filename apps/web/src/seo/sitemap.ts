@@ -1,3 +1,4 @@
+import { publicUrl } from '../shared/lib/public-url';
 import { zSitemap } from '@buybuild/contracts/schemas';
 import type { LoaderFunctionArgs } from 'react-router';
 import { apiUrl } from '../shared/api/api-origin';
@@ -43,7 +44,7 @@ function entry(location: string, lastModified?: string): string {
 }
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const origin = new URL(request.url).origin;
+  const origin = publicUrl(request).origin;
 
   const response = await fetch(apiUrl('/v1/listings/sitemap'));
   const parsed = zSitemap.safeParse(await response.json().catch(() => null));

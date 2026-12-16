@@ -1,3 +1,4 @@
+import { publicUrl } from '../../../shared/lib/public-url';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { HeroSection } from '../components/HeroSection';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
@@ -12,7 +13,7 @@ import { CategoryDiscovery } from '../components/CategoryDiscovery';
  */
 /** The address search engines should index this page under, from the request. */
 export function loader({ request }: LoaderFunctionArgs) {
-  return { canonicalUrl: new URL('/', request.url).toString() };
+  return { canonicalUrl: new URL('/', publicUrl(request)).toString() };
 }
 
 const HOME_TITLE = "Buy N Build — India's 3-in-1 Marketplace";

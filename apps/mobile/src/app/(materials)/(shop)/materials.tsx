@@ -131,12 +131,12 @@ function DeliverTo() {
         {pincode === null
           ? MATERIALS_ORDERING
             ? 'Without a pincode you only see what we stock ourselves.'
-            : 'Enter your site’s pincode to see the sellers who deliver there.'
+            : 'Enter your site’s pincode to see the sellers who serve it.'
           : isFromAccount
             ? MATERIALS_ORDERING
               ? 'From your account. Change it here to order somewhere else.'
               : 'From your account. Change it here for a site somewhere else.'
-            : `Sellers who deliver to ${pincode}.`}
+            : `Sellers who serve ${pincode}.`}
       </Text>
     </View>
   );
@@ -226,7 +226,7 @@ export default function Materials() {
       ListEmptyComponent={
         !isPending && !error ? (
           <Text style={styles.muted}>
-            Nobody delivers materials to this pincode yet. Try another, or check back.
+            No sellers serve this pincode yet. Try another, or check back.
           </Text>
         ) : null
       }

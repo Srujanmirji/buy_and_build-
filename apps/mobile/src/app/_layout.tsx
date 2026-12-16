@@ -68,7 +68,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
     // `replace`, not `push`: the back button must not walk out of a gate.
     // The cast is safe because redirectFor only returns '/', '/auth…',
     // '/onboarding…' or a `next` that safeNext has checked is an in-app path.
-    if (destination) router.replace(destination as Href);
+    if (destination) router.replace(destination as Href, { withAnchor: true });
   }, [isRestoring, user, route, path, next]);
 
   return <>{children}</>;

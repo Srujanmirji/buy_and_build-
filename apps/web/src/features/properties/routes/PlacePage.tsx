@@ -1,3 +1,4 @@
+import { publicUrl } from '../../../shared/lib/public-url';
 import { Link } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import type { PlaceSummary } from '@buybuild/contracts/types';
@@ -31,7 +32,7 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<P
   // the threshold; a page it declines is a 404, never an empty page.
   if (!place) throw new Response('No page for that place yet', { status: 404 });
 
-  const url = new URL(request.url);
+  const url = publicUrl(request);
   return { place, canonicalUrl: `${url.origin}${url.pathname}` };
 }
 
