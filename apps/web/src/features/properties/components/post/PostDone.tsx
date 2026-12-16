@@ -14,6 +14,8 @@ interface PostDoneProps {
   failedMedia: readonly StreamedMedia[];
   isRetrying: boolean;
   onRetry: () => void;
+  /** Where "your listings" is for this poster: the agent workspace has its own. */
+  listingsPath?: string;
 }
 
 /**
@@ -21,7 +23,7 @@ interface PostDoneProps {
  * before, so the owner is told both — how to share it, and how to earn the
  * Verified badge.
  */
-export function PostDone({ listing, health, failedMedia, isRetrying, onRetry }: PostDoneProps) {
+export function PostDone({ listing, health, failedMedia, isRetrying, onRetry, listingsPath = '/account/listings' }: PostDoneProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const path = `/properties/${listing.listingCode}`;
@@ -80,7 +82,7 @@ export function PostDone({ listing, health, failedMedia, isRetrying, onRetry }: 
 
       <div className="property-post-actions">
         {isWaiting ? (
-          <Link className="property-primary-button" to="/account/listings">
+          <Link className="property-primary-button" to={listingsPath}>
             See your listings
           </Link>
         ) : (
@@ -88,7 +90,7 @@ export function PostDone({ listing, health, failedMedia, isRetrying, onRetry }: 
             <Link className="property-primary-button" to={path}>
               See your listing
             </Link>
-            <Link className="property-outline-button" to="/account/listings">
+            <Link className="property-outline-button" to={listingsPath}>
               Manage your listings
             </Link>
           </>
@@ -130,7 +132,7 @@ export function PostDone({ listing, health, failedMedia, isRetrying, onRetry }: 
               {action.text}{' '}
               <Link
                 className="property-post-textlink"
-                to={action.step ? editListingPath(listing.id, action.step) : '/account/listings'}
+                to={action.step ? editListingPath(listing.id, action.step) : listingsPath}
               >
                 {action.label}
               </Link>
