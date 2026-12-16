@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
-import type { ReportListingRequest } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { Sheet } from '@/features/ui/Sheet';
@@ -10,28 +9,25 @@ import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { minTouch, textStyles } from '@/lib/theme';
 import { announceBlocked, confirmBlock } from './confirmBlock';
-import { useBlock, useReportListing, useUnblock } from './useBlocks';
+import { REPORT_COPY, type ReportBody, type ReportSubject } from './reportSubjects';
+import { useBlock, useReport, useUnblock } from './useBlocks';
 
-const REASONS: { id: ReportListingRequest['reason']; label: string }[] = [
-  { id: 'listed_by_broker', label: 'Listed by a broker' },
-  { id: 'sold_or_rented', label: 'Already sold or rented' },
-  { id: 'wrong_info', label: 'Wrong details' },
-];
 const NOTE_MAX = 500;
 
 /**
- * "Report or block" on property details (screen 5, App Review 1.2). A tap opens
- * one sheet: report the listing to our team, or block the person who posted
- * it. Each works without the other; the poster is told about neither.
+ * "Report or block" on property details (screen 5) and on a business's page
+ * (App Review 1.2). A tap opens one sheet: report it to our team, or block the
+ * person behind it. Each works without the other; they are told about neither.
  */
-export function ReportOrBlock({ listingCode }: { listingCode: string }) {
+export function ReportOrBlock({ subject }: { subject: ReportSubject }) {
+  const copy = REPORT_COPY[subject.kind];
   const c = useColors();
   const { user } = useSession();
   const path = usePathname();
   const [isOpen, setOpen] = useState(false);
-  const [reason, setReason] = useState<ReportListingRequest['reason'] | null>(null);
+  const [reason, setReason] = useState<ReportBody['reason'] | null>(null);
   const [note, setNote] = useState('');
-  const report = useReportListing();
+  const report = useReport(subject);
   const block = useBlock();
   const unblock = useUnblock();
 
@@ -39,13 +35,13 @@ export function ReportOrBlock({ listingCode }: { listingCode: string }) {
 
   const send = () => {
     if (reason === null) return;
-    report.mutate({ listingCode, report: { reason, ...(note.trim() ? { note: note.trim() } : {}) } });
+    report.mutate({ reason, ...(note.trim() ? { note: note.trim() } : {}) });
   };
 
   const blockPoster = () =>
-    confirmBlock('the person who posted it', () =>
+    confirmBlock(copy.whom, () =>
       block.mutate(
-        { from: 'listing', ref: listingCode },
+        { from: subject.kind, ref: subject.code },
         {
           onSuccess: (person) => {
             setOpen(false);
@@ -75,18 +71,16 @@ export function ReportOrBlock({ listingCode }: { listingCode: string }) {
       >
         {receipt ? (
           <Text style={[textStyles.headline, { color: c.ink }]} accessibilityLiveRegion="polite">
-            {receipt === 'received'
-              ? 'Thanks — our team will check this listing.'
-              : 'You have already reported this listing. Our team will check it.'}
+            {receipt === 'received' ? copy.received : copy.alreadyReported}
           </Text>
         ) : (
           <>
             <View style={styles.block}>
               <Text style={[textStyles.headline, { color: c.ink }]} accessibilityRole="header">
-                What is wrong with this listing?
+                {copy.question}
               </Text>
               <View style={styles.chips}>
-                {REASONS.map((entry) => (
+                {copy.reasons.map((entry) => (
                   <Chip
                     key={entry.id}
                     label={entry.label}
@@ -102,7 +96,7 @@ export function ReportOrBlock({ listingCode }: { listingCode: string }) {
               onChangeText={setNote}
               multiline
               maxLength={NOTE_MAX}
-              hint="Only our team reads this. The poster never sees who reported it."
+              hint={copy.hint}
             />
           </>
         )}
@@ -114,7 +108,7 @@ export function ReportOrBlock({ listingCode }: { listingCode: string }) {
 
         <View style={[styles.block, styles.divider, { borderTopColor: c.border }]}>
           <Text style={[textStyles.headline, { color: c.ink }]} accessibilityRole="header">
-            Block the person who posted it
+            {copy.blockTitle}
           </Text>
           <Text style={[textStyles.subheadline, { color: c.muted }]}>
             They can’t reveal your number or send you enquiries. They are not told.

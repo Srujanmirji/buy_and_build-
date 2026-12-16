@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { BlockRequest, ReportListingRequest } from '@buybuild/contracts/types';
-import { blockUser, fetchBlockedPeople, reportListing, unblockUser } from './blocks.client';
+import type { BlockRequest } from '@buybuild/contracts/types';
+import { blockUser, fetchBlockedPeople, sendReport, unblockUser } from './blocks.client';
+import type { ReportBody, ReportSubject } from './reportSubjects';
 
 /** A block or an unblock changes the leads shown, their counts, and the Blocked people list. */
 function useRefreshAfterBlock() {
@@ -27,9 +28,6 @@ export function useBlockedPeople(userId: string | null) {
   return useQuery({ queryKey: ['blocked-people', userId], queryFn: fetchBlockedPeople, enabled: userId !== null });
 }
 
-export function useReportListing() {
-  return useMutation({
-    mutationFn: ({ listingCode, report }: { listingCode: string; report: ReportListingRequest }) =>
-      reportListing(listingCode, report),
-  });
+export function useReport(subject: ReportSubject) {
+  return useMutation({ mutationFn: (report: ReportBody) => sendReport(subject, report) });
 }
