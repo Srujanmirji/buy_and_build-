@@ -25,13 +25,10 @@ import { ProductRow } from '../components/ProductRow';
 import { SellersNearYou } from '../components/SellersNearYou';
 import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 import {
-  AppBand,
   BrandGrid,
   BulkStrip,
-  BuyingGuides,
   FeaturedProducts,
   HowItWorks,
-  NewArrivals,
   SellerBand,
   StorefrontHero,
   WhyBuyHere,
@@ -483,17 +480,9 @@ export function MaterialsPage() {
             allProductsHref="/materials?view=all"
           />
           <BrandGrid brands={FILTER_BRANDS} />
-          <NewArrivals
-            items={shelf.slice(8, 16)}
-            isLoading={isCatalogueLoading}
-            error={catalogueError}
-            allProductsHref="/materials?view=all"
-          />
           <HowItWorks />
           <WhyBuyHere />
-          <BuyingGuides />
           <SellerBand />
-          <AppBand />
         </>
       ) : (
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-x-8 gap-y-4">
