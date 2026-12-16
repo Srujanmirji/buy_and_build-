@@ -27,20 +27,23 @@ export function ListingMap({
   return (
     <View style={styles.card}>
       <Text style={styles.cardTitle}>Location</Text>
-      <MapView
-        style={styles.map}
-        initialRegion={{ latitude, longitude, latitudeDelta: SPAN_DEGREES, longitudeDelta: SPAN_DEGREES }}
-        scrollEnabled={false}
-        zoomEnabled={false}
-        rotateEnabled={false}
-        pitchEnabled={false}
-        toolbarEnabled={false}
-        liteMode
-        onPress={open}
-        accessibilityLabel={`Map showing where ${title} is`}
-      >
-        <Marker coordinate={{ latitude, longitude }} />
-      </MapView>
+      {/* ponytail: no map on Android until there is a Google Maps API key; MapView crashes without one. */}
+      {process.env.EXPO_OS === 'android' ? null : (
+        <MapView
+          style={styles.map}
+          initialRegion={{ latitude, longitude, latitudeDelta: SPAN_DEGREES, longitudeDelta: SPAN_DEGREES }}
+          scrollEnabled={false}
+          zoomEnabled={false}
+          rotateEnabled={false}
+          pitchEnabled={false}
+          toolbarEnabled={false}
+          liteMode
+          onPress={open}
+          accessibilityLabel={`Map showing where ${title} is`}
+        >
+          <Marker coordinate={{ latitude, longitude }} />
+        </MapView>
+      )}
       <Pressable
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
         onPress={open}

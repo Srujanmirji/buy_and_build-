@@ -48,9 +48,14 @@ export function HomeHeader({ cityName, onPickCity, onSearch, unreadCount, onOpen
   const [words, setWords] = useState('');
 
   return (
-    // The native tab screen insets its scroll view below the status bar; pulling
-    // the photo up by that inset puts it under the clock, as the design has it.
-    <ImageBackground source={HERO} resizeMode="cover" style={[styles.hero, { marginTop: -insets.top }]}>
+    // iOS insets the scroll view below the status bar; pulling the photo up by
+    // that inset puts it under the clock, as the design has it. Android insets
+    // nothing, so there the photo is already under the clock.
+    <ImageBackground
+      source={HERO}
+      resizeMode="cover"
+      style={[styles.hero, { marginTop: process.env.EXPO_OS === 'ios' ? -insets.top : 0 }]}
+    >
       <View style={[styles.scrim, { paddingTop: insets.top + 8, paddingLeft: EDGE + insets.left, paddingRight: EDGE + insets.right }]}>
         <View style={styles.brandRow}>
           <View style={[styles.logoTile, { backgroundColor: c.orange }]}>

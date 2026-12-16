@@ -34,7 +34,8 @@ export function DetailHero({ listing }: { listing: PublicListing }) {
     });
 
   return (
-    <View style={[styles.hero, { marginTop: -insets.top, minHeight: HERO_HEIGHT + insets.top }]}>
+    // Only iOS insets the scroll view below the status bar, so only there is there anything to pull up.
+    <View style={[styles.hero, { marginTop: process.env.EXPO_OS === 'ios' ? -insets.top : 0, minHeight: HERO_HEIGHT + insets.top }]}>
       <Pressable
         onPress={() => photos.length > 0 && router.push(`/properties/${listing.listingCode}/photos`)}
         disabled={photos.length === 0}

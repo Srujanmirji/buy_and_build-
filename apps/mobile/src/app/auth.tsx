@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack } from 'expo-router';
 import type { SessionResponse } from '@buybuild/contracts/types';
-import { LEGAL_PAGES, openSitePage } from '@/features/account/legalLinks';
+import { LEGAL_PAGES, OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
 import { sendOtp, signInAsDeveloper, verifyOtp } from '@/features/auth/auth.client';
 import {
   isNetworkFailure,
@@ -275,7 +275,7 @@ export default function AuthScreen() {
               key={page.path}
               onPress={() => openSitePage(page.path)}
               accessibilityRole="link"
-              accessibilityHint="Opens in Safari"
+              accessibilityHint={OPENS_IN_BROWSER}
               style={styles.link}
             >
               <Text style={[textStyles.footnote, styles.underline, { color: c.actionText }]}>{page.label}</Text>
