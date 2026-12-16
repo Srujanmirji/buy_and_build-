@@ -24,6 +24,19 @@ function renderAt(path: string) {
 }
 
 describe('Legal, About & Contact pages', () => {
+  it('makes no made-up claims on the help page and gives a support address that receives mail', async () => {
+    const user = userEvent.setup();
+    renderAt('/support');
+
+    const page = await screen.findByTestId('support-page');
+    expect(page).not.toHaveTextContent(/Average Resolution|Material Desk/);
+    for (const button of within(page).getAllByRole('button', { name: /Read Full Guide/ })) {
+      await user.click(button);
+      expect(page).not.toHaveTextContent(/Average Resolution|Material Desk/);
+    }
+    expect(page).toHaveTextContent('support@buynbuild.in');
+  });
+
   it('renders the Privacy Policy with its identity-document commitments', async () => {
     renderAt('/privacy');
 
