@@ -7,10 +7,11 @@ import { Badge } from '@buybuild/ui/Badge';
 import { openSupportTicket } from '../../../shared/api/support.api';
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../shared/lib/contact-details';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 
 export const meta: MetaFunction = () => [
   { title: 'Help & Support Center — Buy N Build' },
-  { name: 'description', content: 'Answers to common questions about properties, materials orders and services on Buy N Build.' },
+  { name: 'description', content: 'Answers to common questions about properties, materials and services on Buy N Build.' },
 ];
 
 interface FAQArticle {
@@ -65,14 +66,15 @@ const FAQ_ARTICLES: FAQArticle[] = [
   {
     id: '6',
     title: 'Requesting On-Site Material Sample Inspection',
-    category: 'Orders & Delivery',
+    category: 'Materials',
     readTime: '3 min read',
     summary:
-      'How to request test certificates or physical batch samples before placing bulk cement or steel orders.',
+      'How to request test certificates or physical batch samples before buying cement or steel in bulk.',
     content:
       'For major residential or commercial projects, buyers can request NABL-accredited lab test certificates or physical brick/sand samples. Contact our Material Desk via the support form below with your project requirements.',
   },
-];
+  // Article 2 is about paying for an order: it comes back with ordering.
+].filter((article) => MATERIALS_ORDERING || article.id !== '2');
 
 export function SupportPage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -112,8 +114,9 @@ export function SupportPage() {
 
   const categories = [
     'All',
-    'Orders & Delivery',
-    'Payments & Pricing',
+    'Materials',
+    // Its only article is about paying for an order.
+    ...(MATERIALS_ORDERING ? ['Payments & Pricing'] : []),
     'Seller Help',
     'Account & Security',
     'Property Listings',
@@ -214,7 +217,7 @@ export function SupportPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search for articles, orders, GST invoices, or listing help..."
+                placeholder="Search for articles, GST invoices, or listing help..."
                 className="w-full pl-12 pr-24 py-4 rounded-xl text-slate-900 bg-white shadow-2xl focus:outline-none focus:ring-4 focus:ring-amber-500/40 font-medium text-sm md:text-base placeholder:text-slate-400 border border-emerald-800/40"
               />
               <MarketplaceIcon name="search" className="h-5 w-5 shrink-0 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -290,7 +293,7 @@ export function SupportPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <button
               type="button"
-              onClick={() => setSelectedCategory('Orders & Delivery')}
+              onClick={() => setSelectedCategory('Materials')}
               className="text-left bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition duration-200 group cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-4">
@@ -298,14 +301,16 @@ export function SupportPage() {
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <h3 className="font-bold text-slate-900 text-base font-heading group-hover:text-emerald-700 transition-colors">
-                      Orders &amp; Logistics
+                      {MATERIALS_ORDERING ? 'Orders & Logistics' : 'Buying materials'}
                     </h3>
                     <Badge variant="neutral" className="text-[10px] bg-teal-50/50">
                       14 Articles
                     </Badge>
                   </div>
                   <p className="text-slate-600 text-xs leading-relaxed">
-                    Delivery slots, delivery charges and receiving your order.
+                    {MATERIALS_ORDERING
+                      ? 'Delivery slots, delivery charges and receiving your order.'
+                      : 'Comparing price ranges, enquiring with sellers and bulk prices.'}
                   </p>
                 </div>
               </div>
@@ -314,6 +319,7 @@ export function SupportPage() {
               </span>
             </button>
 
+            {MATERIALS_ORDERING && (
             <button
               type="button"
               onClick={() => setSelectedCategory('Payments & Pricing')}
@@ -339,6 +345,7 @@ export function SupportPage() {
                 Explore Guides →
               </span>
             </button>
+            )}
 
             <button
               type="button"
@@ -523,8 +530,8 @@ export function SupportPage() {
               Submit a Support Ticket
             </h2>
             <p className="text-slate-600 text-xs sm:text-sm">
-              Have an issue with a property listing, material shipment, or dealer payout? Fill in
-              the details below.
+              Have an issue with a property listing, a material enquiry, or a seller account? Fill
+              in the details below.
             </p>
           </div>
 
@@ -672,7 +679,7 @@ export function SupportPage() {
                     <option value="Property Listings">
                       Property Listings &amp; Contact Reveals
                     </option>
-                    <option value="Material Orders">Material Orders &amp; Delivery Freight</option>
+                    <option value="Material Orders">Materials &amp; Sellers</option>
                     <option value="Contractor Services">
                       Local Services &amp; Trade Professionals
                     </option>

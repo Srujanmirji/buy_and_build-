@@ -117,7 +117,7 @@ export function AgentIntroPage() {
               Unified Account Access
             </h2>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Use your single Buy N Build account for buying, material ordering, and managing your
+              Use your single Buy N Build account for buying, material enquiries, and managing your
               professional agent listings.
             </p>
           </Card>

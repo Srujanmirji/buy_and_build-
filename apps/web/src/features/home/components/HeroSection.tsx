@@ -161,9 +161,7 @@ export function HeroSection() {
                 </div>
               </div>
               <div className="marketplace-search-location">
-                <span id="home-location-label">
-                  {activeTab === 'materials' ? 'Delivery location' : 'Location'}
-                </span>
+                <span id="home-location-label">Location</span>
                 <button
                   type="button"
                   aria-labelledby="home-location-label home-location-value"

@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 
 export const meta: MetaFunction = () => [
   { title: 'About Us — Buy N Build' },
@@ -34,9 +35,9 @@ const PILLARS: Pillar[] = [
     icon: 'brick',
     title: 'Materials',
     description:
-      'Cement, TMT steel, bricks, aggregates, electrical, and finishing materials from sellers near you, priced for your pincode and delivered to your site in a slot you choose.',
+      'Cement, TMT steel, bricks, aggregates, electrical, and finishing materials from sellers near you, priced for your pincode.',
     to: '/materials',
-    linkLabel: 'Order materials',
+    linkLabel: 'Browse materials',
   },
   {
     id: 'services',
@@ -72,7 +73,9 @@ const PRINCIPLES: Principle[] = [
     id: 'honest-pricing',
     title: 'Honest pricing',
     description:
-      'Material prices include applicable taxes, and delivery charges are shown before you confirm an order. No charges appear at checkout that were not visible on the listing.',
+      MATERIALS_ORDERING
+        ? 'Material prices include applicable taxes, and delivery charges are shown before you confirm an order. No charges appear at checkout that were not visible on the listing.'
+        : 'Material prices include GST.',
   },
   {
     id: 'accountable',

@@ -256,7 +256,7 @@ export function FeaturedProducts({
   error,
   allProductsHref,
   title = 'Featured products',
-  subtitle = 'Popular building materials from sellers who deliver to you',
+  subtitle = 'Popular building materials from sellers who serve your pincode',
   testId = 'featured-products',
   isSample = false,
 }: FeaturedProductsProps) {
@@ -538,7 +538,7 @@ export function SellerBand() {
             Sell building materials on Buy N Build
           </h2>
           <p className="mt-1 text-sm text-slate-200 max-w-xl">
-            Reach people building near you. Apply, set the pincodes you deliver to, and add your
+            Reach people building near you. Apply, set the pincodes you serve, and add your
             prices to products already in the catalogue.
           </p>
         </div>
@@ -572,68 +572,9 @@ export function NewArrivals(
 }
 
 // ---------------------------------------------------------------------------
-// Stand-in content. Replace these three lists with real content, then set
+// Stand-in content. Replace these two lists with real content, then set
 // SHOW_SAMPLE_TAGS to false.
 // ---------------------------------------------------------------------------
-
-const SAMPLE_TESTIMONIALS = [
-  {
-    quote:
-      'Seeing three sellers’ prices for the same cement on one page saved me a phone call to each of them.',
-    name: 'Sample customer',
-    role: 'Home builder, Hubballi',
-  },
-  {
-    quote:
-      'I sent one enquiry for cement to three sellers and had two calls back the same afternoon.',
-    name: 'Sample customer',
-    role: 'Contractor, Dharwad',
-  },
-  {
-    quote:
-      'The price range told me what to expect before I called, so nobody could quote me double.',
-    name: 'Sample customer',
-    role: 'Site supervisor, Belagavi',
-  },
-] as const;
-
-export function Testimonials() {
-  return (
-    <section className={`${SECTION} py-8`} data-testid="testimonials">
-      <h2 className={HEADING}>
-        What builders say
-        <SampleBadge />
-      </h2>
-      <p className="text-xs md:text-sm text-slate-500 mt-0.5">
-        Homeowners and contractors who buy their materials here
-      </p>
-      <ul className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-        {SAMPLE_TESTIMONIALS.map((entry) => (
-          <li
-            key={entry.quote}
-            className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5"
-          >
-            <blockquote className="text-sm text-slate-700 leading-relaxed">
-              “{entry.quote}”
-            </blockquote>
-            <div className="mt-4 flex items-center gap-3">
-              <span
-                aria-hidden
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-sm font-black text-slate-500"
-              >
-                {entry.name.charAt(0)}
-              </span>
-              <span>
-                <span className="block text-xs font-black text-slate-900">{entry.name}</span>
-                <span className="block text-[11px] text-slate-500">{entry.role}</span>
-              </span>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
 
 const SAMPLE_GUIDES = [
   {
@@ -710,8 +651,9 @@ export function AppBand() {
               <SampleBadge />
             </h2>
             <p className="mt-1 text-sm text-slate-600 max-w-xl">
-              Order materials, follow your delivery and keep every order in your pocket. Android
-              first.
+              {MATERIALS_ORDERING
+                ? 'Order materials, follow your delivery and keep every order in your pocket. Android first.'
+                : 'Buy N Build on your phone. Android first.'}
             </p>
           </div>
         </div>
