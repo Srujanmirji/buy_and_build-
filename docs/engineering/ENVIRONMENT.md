@@ -52,6 +52,8 @@ No custom domain is attached to any service in the pull: only Railway's generate
 | `RAILPACK_BUILD_CMD`, `RAILPACK_START_CMD`, `RAILPACK_NODE_VERSION` | yes            | no                  | no     | Left over from before `railway.ts` set the build and start. Compare them with `railway.ts`, then remove them.                                |
 | `LOAD_TEST_KEY`                                                     | no             | never in normal use | yes    | Lifts rate limits for a load test. Set only for the test, at least 32 characters, then delete it.                                            |
 | `AUTH_DEV_BYPASS`                                                   | no             | **never**           | no     | Turns off OTP checks. The API refuses to start with it in production.                                                                        |
+| `REVIEW_LOGIN_PHONE`, `REVIEW_LOGIN_CODE`                           | no             | app review only     | yes    | Fixed OTP reviewer account. Never use a staff or Head Admin number.                                                                          |
+| `HEAD_ADMIN_PHONES`                                                 | **no**         | for owner access    | yes    | Comma-separated E.164 mobile numbers auto-granted `head_admin` on boot & sign-in, and protected from demotion or disabling.                  |
 | `ALLOW_REMOTE_DATA`                                                 | no             | never on Railway    | no     | Local development only. Lets a laptop reach one named remote database or bucket.                                                             |
 
 ## Website (`web`)
