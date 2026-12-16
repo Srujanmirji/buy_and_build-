@@ -279,6 +279,14 @@ export const zSetVerifiedRequest = z.object({
     isVerified: z.boolean()
 });
 
+export const zVerifyProjectReraRequest = z.object({
+    isVerified: z.boolean(),
+    reraNumber: z.string().max(60).register(z.globalRegistry, {
+        description: 'The number staff found on the state register. Required to verify.'
+    }).optional(),
+    reraState: z.string().max(60).nullish()
+});
+
 export const zHealthResponse = z.object({
     status: z.enum(['ok'])
 });
@@ -8351,7 +8359,7 @@ export const zModerateProjectPath = z.object({
  */
 export const zModerateProjectResponse = zOwnProject;
 
-export const zVerifyProjectReraBody = zSetVerifiedRequest;
+export const zVerifyProjectReraBody = zVerifyProjectReraRequest;
 
 export const zVerifyProjectReraPath = z.object({
     projectId: z.uuid()

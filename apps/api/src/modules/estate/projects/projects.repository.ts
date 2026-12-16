@@ -144,11 +144,20 @@ export class ProjectsRepository {
       .limit(100);
   }
 
-  /** Changes only while it is a draft or sent back: a live page is changed through review, not around it. */
-  async updateEditable(projectId: string, userId: string, changes: ProjectChanges): Promise<ProjectRow | null> {
+  /**
+   * Changes only while it is a draft or sent back: a live page is changed through review, not around it.
+   * The RERA mark belongs to the number and state staff checked, so changing either clears it. Compared in the
+   * database against the stored values, so it holds whatever was read before.
+   */
+  async updateEditable(
+    projectId: string,
+    userId: string,
+    changes: ProjectChanges & { reraNumber: string | null; reraState: string | null },
+  ): Promise<ProjectRow | null> {
+    const same = sql`(${projects.reraNumber} is not distinct from ${changes.reraNumber} and ${projects.reraState} is not distinct from ${changes.reraState})`;
     const [row] = await this.database
       .update(projects)
-      .set({ ...changes, updatedAt: new Date() })
+      .set({ ...changes, reraVerifiedAt: sql`case when ${same} then ${projects.reraVerifiedAt} end`, updatedAt: new Date() })
       .where(
         and(
           eq(projects.id, projectId),
@@ -188,11 +197,23 @@ export class ProjectsRepository {
     });
   }
 
-  async setReraVerified(projectId: string, at: Date | null): Promise<ProjectRow | null> {
+  /** `checked` is what staff saw on the register: the mark is written only while the row still says the same. */
+  async setReraVerified(
+    projectId: string,
+    at: Date | null,
+    checked: { number: string; state: string | null } | null,
+  ): Promise<ProjectRow | null> {
     const [row] = await this.database
       .update(projects)
       .set({ reraVerifiedAt: at, updatedAt: new Date() })
-      .where(eq(projects.id, projectId))
+      .where(
+        and(
+          eq(projects.id, projectId),
+          checked
+            ? and(eq(projects.reraNumber, checked.number), sql`${projects.reraState} is not distinct from ${checked.state}`)
+            : undefined,
+        ),
+      )
       .returning();
     return row ?? null;
   }

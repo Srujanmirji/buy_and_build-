@@ -31,12 +31,19 @@ function build(
     project?: Partial<typeof DRAFT> | null;
     isMoved?: boolean;
     hasBuilder?: boolean;
-    /** What a builder's edit changed between the service's read and its write. */
-    editedMeanwhile?: Partial<typeof DRAFT>;
+    /** The builder changed the registration between the service's read and its write. */
+    isEditedMeanwhile?: boolean;
   } = {},
 ) {
-  const calls: { status: unknown[]; configurations: unknown[]; notices: unknown[]; audits: unknown[] } = {
+  const calls: {
+    status: unknown[];
+    checked: unknown[];
+    configurations: unknown[];
+    notices: unknown[];
+    audits: unknown[];
+  } = {
     status: [],
+    checked: [],
     configurations: [],
     notices: [],
     audits: [],
@@ -74,8 +81,9 @@ function build(
     async findSummaryById() {
       return project ? { project, builder: BUILDER } : null;
     },
-    async setReraVerified(_id: string, at: Date | null) {
-      return project ? { ...project, ...options.editedMeanwhile, reraVerifiedAt: at } : null;
+    async setReraVerified(_id: string, at: Date | null, checked: unknown) {
+      calls.checked.push(checked);
+      return project && !options.isEditedMeanwhile ? { ...project, reraVerifiedAt: at } : null;
     },
     async setBuilderVerified(id: string, isVerified: boolean) {
       return options.hasBuilder === false ? null : { ...BUILDER, id, isVerified };
@@ -245,13 +253,14 @@ test('the builder directory shows the public builder, its live count and cities,
 // --- the admin audit log ----------------------------------------------------
 
 const RERA = { reraNumber: 'PRM/KA/RERA/1251/309/PR/221018/005324', reraState: 'Karnataka' };
+const CHECKED = { isVerified: true, ...RERA };
 
 test('marking a project RERA-verified, and taking it back, is logged with who and what they checked', async () => {
   const { service, calls } = build({ project: RERA });
-  await service.setReraVerified('p1', true, 'admin-1').catch(() => undefined);
+  await service.setReraVerified('p1', CHECKED, 'admin-1').catch(() => undefined);
 
   const verified = build({ project: { ...RERA, reraVerifiedAt: new Date('2026-12-01') } });
-  await verified.service.setReraVerified('p1', false, 'admin-2').catch(() => undefined);
+  await verified.service.setReraVerified('p1', { isVerified: false }, 'admin-2').catch(() => undefined);
 
   assert.deepEqual(calls.audits, [
     {
@@ -275,20 +284,40 @@ test('marking a project RERA-verified, and taking it back, is logged with who an
 
 test('a refused RERA mark logs nothing', async () => {
   const noNumber = build();
-  await assert.rejects(() => noNumber.service.setReraVerified('p1', true, 'admin-1'), /no RERA number/);
+  await assert.rejects(() => noNumber.service.setReraVerified('p1', CHECKED, 'admin-1'), /no RERA number/);
   const missing = build({ project: null });
-  await assert.rejects(() => missing.service.setReraVerified('p1', true, 'admin-1'), /No such project/);
-  assert.equal(noNumber.calls.audits.length + missing.calls.audits.length, 0);
+  await assert.rejects(() => missing.service.setReraVerified('p1', CHECKED, 'admin-1'), /No such project/);
+  const changed = build({ project: RERA, isEditedMeanwhile: true });
+  await assert.rejects(() => changed.service.setReraVerified('p1', CHECKED, 'admin-1'), /Reload and check again/);
+  const unnamed = build({ project: RERA });
+  for (const reraNumber of [undefined, '  ']) {
+    await assert.rejects(
+      () => unnamed.service.setReraVerified('p1', { isVerified: true, reraNumber, reraState: 'Karnataka' }, 'admin-1'),
+      /which RERA number you checked/,
+    );
+  }
+  assert.deepEqual(unnamed.calls.checked, []);
+  for (const { calls } of [noNumber, missing, changed, unnamed]) assert.deepEqual(calls.audits, []);
 });
 
-test('verifying an already verified project says so, and the number logged is the one the mark landed on', async () => {
-  const again = build({ project: { ...RERA, reraVerifiedAt: new Date('2026-12-01') } });
-  await again.service.setReraVerified('p1', true, 'admin-1').catch(() => undefined);
-  assert.equal((again.calls.audits[0] as { detail: { wasVerified: boolean } }).detail.wasVerified, true);
+test('the number staff checked is compared the way it is stored: upper case, trimmed, blank as none', async () => {
+  const { service, calls } = build({ project: RERA });
+  const typed = { isVerified: true, reraNumber: ` ${RERA.reraNumber.toLowerCase()} ` };
+  await service.setReraVerified('p1', { ...typed, reraState: ' Karnataka ' }, 'admin-1').catch(() => undefined);
+  await service.setReraVerified('p1', { ...typed, reraState: ' ' }, 'admin-1').catch(() => undefined);
+  await service.setReraVerified('p1', { isVerified: false }, 'admin-1').catch(() => undefined);
 
-  const edited = build({ project: RERA, editedMeanwhile: { reraNumber: 'PRM/KA/RERA/NEW' } });
-  await edited.service.setReraVerified('p1', true, 'admin-1').catch(() => undefined);
-  assert.equal((edited.calls.audits[0] as { detail: { reraNumber: string } }).detail.reraNumber, 'PRM/KA/RERA/NEW');
+  assert.deepEqual(calls.checked, [
+    { number: RERA.reraNumber, state: 'Karnataka' },
+    { number: RERA.reraNumber, state: null },
+    null,
+  ]);
+});
+
+test('verifying an already verified project says so', async () => {
+  const again = build({ project: { ...RERA, reraVerifiedAt: new Date('2026-12-01') } });
+  await again.service.setReraVerified('p1', CHECKED, 'admin-1').catch(() => undefined);
+  assert.equal((again.calls.audits[0] as { detail: { wasVerified: boolean } }).detail.wasVerified, true);
 });
 
 test('marking a builder verified, or not, is logged by its slug', async () => {
