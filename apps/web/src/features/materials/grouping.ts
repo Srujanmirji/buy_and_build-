@@ -21,7 +21,9 @@ export interface GroupedProduct {
   offers: MaterialSKU[];
   /** The cheapest offer's price, or null when there is no offer at all. */
   fromPricePaise: number | null;
-  /** How many sellers can actually deliver to this buyer. */
+  /** Priced offers, our own price included. */
+  offerCount: number;
+  /** How many sellers can actually deliver to this buyer. Our own price has no seller. */
   sellerCount: number;
   /** True when every offer is out of stock, or there are none. */
   isUnavailable: boolean;
@@ -63,9 +65,9 @@ export function groupByProduct(rows: MaterialSKU[]): GroupedProduct[] {
       imageUrl: first.imageUrl,
       offers: sorted,
       fromPricePaise: priced[0]?.pricePaise ?? null,
-      // Only offers that can actually be bought count as a seller. An enquiry
-      // row is the absence of one.
-      sellerCount: priced.length,
+      offerCount: priced.length,
+      // An enquiry row is nobody, and a price with no sellerId is our own.
+      sellerCount: priced.filter((offer) => offer.sellerId).length,
       isUnavailable: priced.length === 0 || priced.every((offer) => !offer.inStock),
     };
   });

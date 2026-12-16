@@ -235,9 +235,11 @@ export function FeaturedProducts({
       <div className="flex items-end justify-between gap-4">
         <div>
           <h2 className={HEADING}>Featured products</h2>
-          <p className="text-xs md:text-sm text-slate-500 mt-0.5">
-            Popular building materials from sellers who serve your pincode
-          </p>
+          {items.some((item) => item.sellerCount > 0) && (
+            <p className="text-xs md:text-sm text-slate-500 mt-0.5">
+              Popular building materials from sellers who serve your pincode
+            </p>
+          )}
         </div>
         <Link to={allProductsHref} className="text-xs font-bold text-emerald-800 hover:underline">
           View all products

@@ -287,3 +287,51 @@ describe('the product page', () => {
     expect(within(panel).getByRole('button', { name: /Enquire now/ })).toBeInTheDocument();
   });
 });
+
+describe('a product at our own price, with no seller', () => {
+  beforeEach(async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      { ...offer(SELLER_A, '', 36500), sellerId: null, sellerName: null },
+    ] as never);
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchSellersStocking).mockResolvedValue({ items: [] });
+  });
+
+  it('is listed with its range and "Estimated price", and no seller count', async () => {
+    renderAt('/materials?view=all');
+
+    const row = await screen.findByTestId('product-row');
+    expect(row).toHaveTextContent('₹360 – ₹410');
+    expect(within(row).getByText('Estimated price')).toBeInTheDocument();
+    expect(row).toHaveTextContent('/bag incl. GST');
+    expect(row).not.toHaveTextContent(/estimated range|sellers? near you/);
+  });
+
+  it('is not featured as coming from sellers who serve the pincode', async () => {
+    renderAt('/materials');
+
+    const featured = await screen.findByTestId('featured-products');
+    await within(featured).findByRole('link', { name: /UltraTech Super Cement/ });
+    expect(featured).not.toHaveTextContent(/from sellers who serve your pincode/);
+  });
+
+  it('promises no seller and no call on its own page', async () => {
+    renderAt('/materials/mat-101');
+
+    await screen.findByTestId('product-enquiry-panel');
+    expect(screen.queryByText('In stock near you')).not.toBeInTheDocument();
+    expect(screen.queryByText('How buying works')).not.toBeInTheDocument();
+    expect(screen.queryByText(/when they call|on that call|Verified shops that serve/)).not.toBeInTheDocument();
+  });
+
+  it('promises no call in the enquiry form once nobody turns out to sell it', async () => {
+    const user = userEvent.setup();
+    renderAt('/materials?view=all');
+
+    await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText(/No seller near 580020 sells this yet/)).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent(/who sell this|call you with a price/);
+  });
+});

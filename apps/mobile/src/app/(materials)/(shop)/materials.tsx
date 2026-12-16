@@ -36,7 +36,8 @@ import { colors, fonts, radius } from '@/lib/theme';
  * It comes back when a customer can actually leave one.
  */
 function ProductRow({ group }: { group: GroupedProduct }) {
-  const { product, offers, sellerCount, fromPricePaise, isUnavailable } = group;
+  // With the cart on, our own price is an offer to buy like any seller's.
+  const { product, offers, offerCount: sellerCount, fromPricePaise, isUnavailable } = group;
   const uri = imageUri(product.imageUrl, ASSET_BASE_URL);
   // With one seller the row can speak for that offer; with several it speaks
   // for the product, and the page lists the sellers.
@@ -240,12 +241,17 @@ export default function Materials() {
             imageUrl={item.product.imageUrl}
             priceRange={item.product.priceRange}
             note={
-              item.sellerCount === 0
+              item.offerCount === 0
                 ? 'No seller near you yet'
-                : item.isUnavailable
-                  ? 'Out of stock near you'
-                  : `${item.sellerCount} ${item.sellerCount === 1 ? 'seller' : 'sellers'} near you`
+                : item.sellerCount === 0
+                  ? item.isUnavailable
+                    ? 'Out of stock'
+                    : undefined
+                  : item.isUnavailable
+                    ? 'Out of stock near you'
+                    : `${item.sellerCount} ${item.sellerCount === 1 ? 'seller' : 'sellers'} near you`
             }
+            hasSeller={item.sellerCount > 0}
             isDimmed={item.isUnavailable}
             onOpen={() => router.push(`/material/${item.product.id}`)}
             onEnquire={() =>
