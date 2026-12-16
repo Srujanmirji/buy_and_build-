@@ -40,7 +40,8 @@ type Estate = Pick<
   | 'removeFromShortlist'
   | 'similar'
 >;
-type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'> &
+  Partial<Pick<IdentityService, 'requireNotBlocked' | 'requireStaffRole'>>;
 
 /**
  * Browse responses are identical for every viewer — no session is read and no
@@ -113,6 +114,7 @@ export function createEstateRouter(
 
   router.post('/', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
+    identity.requireNotBlocked?.(user);
     const parsed = zSubmitListingRequest.safeParse(request.body);
 
     if (!parsed.success) {
@@ -125,6 +127,7 @@ export function createEstateRouter(
   /** The form's first step, saved as a draft. Before '/:listingId' so neither shadows the other. */
   router.post('/drafts', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
+    identity.requireNotBlocked?.(user);
     const parsed = zStartListingDraftRequest.safeParse(request.body);
 
     if (!parsed.success) {
@@ -141,6 +144,7 @@ export function createEstateRouter(
 
   router.post('/:listingId/publish', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
+    identity.requireNotBlocked?.(user);
 
     response.status(200).json(await estate.publish(uuidParam(request.params.listingId), user.id));
   });
@@ -157,6 +161,7 @@ export function createEstateRouter(
    */
   router.patch('/:listingId', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
+    identity.requireNotBlocked?.(user);
     const parsed = zUpdateListingRequest.safeParse(request.body);
 
     if (!parsed.success) {
