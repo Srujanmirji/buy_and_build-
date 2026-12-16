@@ -1,3 +1,5 @@
+import type { StaffRole } from '@buybuild/contracts/types';
+import { hasAnyStaffRole } from '../../identity/staff-roles.js';
 import type { Readable } from 'node:stream';
 
 import type {
@@ -118,7 +120,7 @@ export class ListingDocumentsService {
   }
 
   /**
-   * The file itself, for the poster or an admin.
+   * The file itself, for the poster or a moderator.
    *
    * Never public, whatever the listing's status: an ownership deed carries a
    * name, an address and often a signature. Every refusal is the same 404, so
@@ -126,11 +128,11 @@ export class ListingDocumentsService {
    */
   async file(
     documentId: string,
-    viewer: { id: string; role: string },
+    viewer: { id: string; staffRoles: readonly StaffRole[] },
   ): Promise<{ contentType: string; fileName: string; sizeBytes: number; stream: Readable }> {
     const document = await this.documents.findFile(documentId);
 
-    if (!document || (viewer.role !== 'admin' && document.postedByUserId !== viewer.id)) {
+    if (!document || (!hasAnyStaffRole(viewer.staffRoles, ['moderator']) && document.postedByUserId !== viewer.id)) {
       throw new NotFoundError('DOCUMENT_NOT_FOUND', 'No such document.');
     }
 

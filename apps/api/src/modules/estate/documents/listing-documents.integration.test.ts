@@ -212,7 +212,7 @@ test('somebody else can neither upload to it nor read what is there', async () =
   );
   await assert.rejects(() => documents.listMine(listing.id, stranger), /No such listing/);
   await assert.rejects(
-    () => documents.file(document!.id, { id: stranger, role: 'buyer' }),
+    () => documents.file(document!.id, { id: stranger, staffRoles: [] }),
     /No such document/,
     'a deed carries a name and an address',
   );
@@ -226,11 +226,11 @@ test('the poster and an admin can both open the file', async () => {
   await documents.save(listing.id, poster, 'ownership_proof', PNG, 'image/png', 'deed.png');
   const [document] = await documents.listMine(listing.id, poster);
 
-  const asPoster = await documents.file(document!.id, { id: poster, role: 'buyer' });
+  const asPoster = await documents.file(document!.id, { id: poster, staffRoles: [] });
   assert.equal(asPoster.contentType, 'image/png');
   asPoster.stream.destroy();
 
-  const asAdmin = await documents.file(document!.id, { id: admin, role: 'admin' });
+  const asAdmin = await documents.file(document!.id, { id: admin, staffRoles: ['head_admin'] });
   assert.equal(asAdmin.fileName, 'deed.png');
   asAdmin.stream.destroy();
 
@@ -254,7 +254,7 @@ test('an admin opening a document is logged, before the file is read', async () 
   const [document] = await documents.listMine(listing.id, poster);
 
   events.length = 0;
-  const file = await documents.file(document!.id, { id: admin, role: 'admin' });
+  const file = await documents.file(document!.id, { id: admin, staffRoles: ['head_admin'] });
   file.stream.destroy();
 
   assert.deepEqual(events, ['log listing.document_viewed', 'read']);
@@ -277,7 +277,7 @@ test('the poster opening their own document is not logged', async () => {
   const [document] = await documents.listMine(listing.id, poster);
 
   events.length = 0;
-  (await documents.file(document!.id, { id: poster, role: 'buyer' })).stream.destroy();
+  (await documents.file(document!.id, { id: poster, staffRoles: [] })).stream.destroy();
 
   assert.deepEqual(events, ['read']);
   await rm(root, { recursive: true, force: true });
@@ -291,7 +291,7 @@ test('a stranger gets the same 404 and nothing is logged', async () => {
   const stranger = await user();
   events.length = 0;
   await assert.rejects(
-    () => documents.file(document!.id, { id: stranger, role: 'buyer' }),
+    () => documents.file(document!.id, { id: stranger, staffRoles: [] }),
     /No such document/,
   );
   assert.deepEqual(events, []);
@@ -304,7 +304,7 @@ test('with no log there is no look: neither the file nor the list is shown', asy
   const [document] = await documents.listMine(listing.id, poster);
   events.length = 0;
 
-  await assert.rejects(() => documents.file(document!.id, { id: admin, role: 'admin' }), {
+  await assert.rejects(() => documents.file(document!.id, { id: admin, staffRoles: ['head_admin'] }), {
     code: 'AUDIT_UNAVAILABLE',
   });
   await assert.rejects(() => documents.listForReview(listing.id, admin), {

@@ -137,7 +137,7 @@ export function createAgentApplicationsRouter(
       reraNumber: body.reraNumber,
       reraState: body.reraState,
       adminUserId: admin.id,
-      reviewerRole: admin.role,
+      reviewerStaffRoles: admin.staffRoles,
     });
 
     await audit.record({
@@ -192,7 +192,7 @@ export function createAgentApplicationsRouter(
       decision: body.decision,
       feedback: body.feedback,
       adminUserId: admin.id,
-      reviewerRole: admin.role,
+      reviewerStaffRoles: admin.staffRoles,
     });
 
     await audit.record({

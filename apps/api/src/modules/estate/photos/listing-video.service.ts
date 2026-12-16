@@ -1,3 +1,5 @@
+import type { StaffRole } from '@buybuild/contracts/types';
+import { hasAnyStaffRole } from '../../identity/staff-roles.js';
 import type { Readable } from 'node:stream';
 import type { ListingVideo, VideoUpload } from '@buybuild/contracts/types';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
@@ -57,7 +59,7 @@ export const LISTING_VOICE_OVER: StreamedMedia = {
 
 interface Viewer {
   id: string;
-  role: string;
+  staffRoles: readonly StaffRole[];
 }
 
 /**
@@ -147,7 +149,7 @@ export class ListingVideoService {
       video.storageKey !== null &&
       (video.listingStatus === 'published' ||
         video.listingStatus === 'unavailable' ||
-        viewer?.role === 'admin' ||
+        (viewer !== null && hasAnyStaffRole(viewer.staffRoles, ['moderator'])) ||
         viewer?.id === video.postedByUserId);
     if (!visible || video.storageKey === null) {
       throw new NotFoundError('VIDEO_NOT_FOUND', 'No such video.');

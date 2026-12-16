@@ -77,7 +77,7 @@ async function serve() {
     requireAdmin: async (token: string | undefined) => {
       if (!token) throw new UnauthorizedError('SESSION_REQUIRED', 'Sign in');
       if (token !== admin) throw new ForbiddenError('ADMIN_REQUIRED', 'Admins only');
-      return { id: token, role: 'admin' };
+      return { id: token, role: 'admin', staffRoles: ['head_admin'] };
     },
     requireVerifier: async (token: string | undefined) => identity.requireAdmin(token),
   };

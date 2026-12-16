@@ -52,7 +52,7 @@ async function setup(t: TestContext) {
   const identity = {
     async requireUser(token: string | undefined) {
       if (!token) throw new UnauthorizedError('SESSION_REQUIRED', 'Sign in to continue');
-      return { id: token, role: 'buyer' };
+      return { id: token, role: 'buyer', staffRoles: [] };
     },
     async requireAdmin() {
       throw new UnauthorizedError('SESSION_REQUIRED', 'Sign in to continue');
@@ -60,7 +60,7 @@ async function setup(t: TestContext) {
     // Signed in at all is an admin here, for the one test of the review route.
     async requireVerifier(token: string | undefined) {
       if (!token) throw new UnauthorizedError('SESSION_REQUIRED', 'Sign in to continue');
-      return { id: token, role: 'admin' };
+      return { id: token, role: 'admin', staffRoles: ['head_admin'] };
     },
   };
   const store = new ServicesRepository(db as never);

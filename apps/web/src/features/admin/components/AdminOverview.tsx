@@ -78,7 +78,7 @@ export function AdminOverview({
 
   const netRevenuePaise =
     overview?.netRevenuePaise ??
-    (overview ? overview.revenuePaise - (overview.refundedPaise ?? 0) : 0);
+    (overview ? (overview.revenuePaise ?? 0) - (overview.refundedPaise ?? 0) : 0);
 
   const actionItems = useMemo(() => {
     if (!overview) return [];
@@ -224,7 +224,7 @@ export function AdminOverview({
             note={
               overview
                 ? overview.refundedPaise && overview.refundedPaise > 0
-                  ? `${formatINR(overview.revenuePaise)} gross − ${formatINR(overview.refundedPaise)} refunded · ${overview.orderCount} orders`
+                  ? `${formatINR(overview.revenuePaise ?? 0)} gross − ${formatINR(overview.refundedPaise)} refunded · ${overview.orderCount} orders`
                   : `${overview.orderCount} ${overview.orderCount === 1 ? 'order' : 'orders'}`
                 : 'loading'
             }
@@ -256,7 +256,7 @@ export function AdminOverview({
             tone="violet"
             label="Owed to agents"
             value={
-              overview ? formatINR(overview.outstandingCommissionPoints * PAISE_PER_POINT) : '—'
+              overview ? formatINR((overview.outstandingCommissionPoints ?? 0) * PAISE_PER_POINT) : '—'
             }
             note={
               overview

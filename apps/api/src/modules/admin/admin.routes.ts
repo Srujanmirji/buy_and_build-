@@ -9,7 +9,7 @@ import { Router } from 'express';
 
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
-import { effectiveStaffRoles } from '../identity/staff-roles.js';
+import { effectiveStaffRoles, hasAnyStaffRole } from '../identity/staff-roles.js';
 import { inlineDisposition } from '../../platform/http/content-disposition.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import { startOfMonth } from '../../platform/time/month.js';
@@ -141,9 +141,16 @@ export function createAdminRouter(
   const router = Router();
 
   router.get('/overview', async (request, response) => {
-    await requireAnyConsoleStaff(identity, readSessionToken(request));
+    const viewer = await requireAnyConsoleStaff(identity, readSessionToken(request));
+    const overview = await repository.getOverview();
+    if (hasAnyStaffRole(viewer.staffRoles, ['finance'])) {
+      response.status(200).json(overview);
+      return;
+    }
 
-    response.status(200).json(await repository.getOverview());
+    const { revenuePaise, refundedPaise, netRevenuePaise, outstandingCommissionPoints, ...counts } =
+      overview;
+    response.status(200).json(counts);
   });
 
   router.get('/kyc-queue', async (request, response) => {
@@ -578,7 +585,7 @@ export function createAdminRouter(
       decision: body.decision,
       feedback: body.feedback,
       adminUserId: admin.id,
-      reviewerRole: admin.role,
+      reviewerStaffRoles: admin.staffRoles,
     });
 
     await audit.record({

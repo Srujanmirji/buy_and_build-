@@ -1,3 +1,4 @@
+import { hasAnyStaffRole } from '../../identity/staff-roles.js';
 import { ProfessionalsService } from '../professionals/professionals.service.js';
 import {
   zSaveProfessionalProfile,
@@ -80,8 +81,7 @@ export function createServicesRouter(
       ? identity.requireStaffRole(readSessionToken(r), ['moderator'])
       : identity.requireAdmin(readSessionToken(r));
   const isServiceSupportAdmin = (u: Awaited<ReturnType<typeof user>>) =>
-    u.role === 'admin' ||
-    Boolean(u.staffRoles?.includes('head_admin') || u.staffRoles?.includes('support'));
+    hasAnyStaffRole(u.staffRoles, ['support']);
 
   router.post('/admin/catalogue', async (r, s) => {
     const u = await requireOps(r);

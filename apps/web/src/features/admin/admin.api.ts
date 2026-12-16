@@ -31,15 +31,27 @@ import {
   zCategory,
   zPayoutHistoryPage,
   zRevenueSheetResponse,
+  zSellerStatusResult,
+  zStaffRolesResult,
+  zUserBlockResult,
+  zUserDriverResult,
 } from '@buybuild/contracts/schemas';
 import type {
   AdminListingPage,
   AdminDeliveryPage,
-  FiscalMode,
+  ExportRevenueSheetCsvData,
+  GetAuditLogData,
+  GetRevenueSheetData,
+  ListPayoutHistoryData,
   PayoutHistoryPage,
-  RevenueGranularity,
   RevenueSheetResponse,
+  SellerStatusResult,
+  SetSellerStatusRequest,
+  SetUserBlockedRequest,
   StaffRole,
+  StaffRolesResult,
+  UserBlockResult,
+  UserDriverResult,
   Refund,
   RefundRequest,
   UnappliedPayment,
@@ -92,14 +104,7 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
 }
 
 
-export interface AuditLogFilters {
-  action?: string;
-  actor?: string;
-  from?: string;
-  to?: string;
-  limit?: number;
-  offset?: number;
-}
+export type AuditLogFilters = NonNullable<GetAuditLogData['query']>;
 
 /** What admins have done. Append-only server-side; this only reads it. */
 export async function fetchAuditLog(filters: AuditLogFilters = {}): Promise<AuditEntry[]> {
@@ -781,12 +786,11 @@ export async function fetchApplicationDocuments(
   return parsed.data;
 }
 
-export async function fetchRevenueSheet(query: {
-  granularity: RevenueGranularity;
-  fiscalMode: FiscalMode;
-  from?: string;
-  to?: string;
-}): Promise<RevenueSheetResponse> {
+type RevenueSheetQuery = NonNullable<GetRevenueSheetData['query']>;
+
+export async function fetchRevenueSheet(
+  query: RevenueSheetQuery & Required<Pick<RevenueSheetQuery, 'granularity' | 'fiscalMode'>>,
+): Promise<RevenueSheetResponse> {
   const params = new URLSearchParams();
   params.set('granularity', query.granularity);
   params.set('fiscalMode', query.fiscalMode);
@@ -801,13 +805,9 @@ export async function fetchRevenueSheet(query: {
   return parsed.data;
 }
 
-export function revenueSheetCsvUrl(query: {
-  kind: 'summary' | 'orders';
-  granularity: RevenueGranularity;
-  fiscalMode: FiscalMode;
-  from: string;
-  to: string;
-}): string {
+export function revenueSheetCsvUrl(
+  query: Required<NonNullable<ExportRevenueSheetCsvData['query']>>,
+): string {
   const params = new URLSearchParams({
     kind: query.kind,
     granularity: query.granularity,
@@ -819,7 +819,7 @@ export function revenueSheetCsvUrl(query: {
 }
 
 export async function fetchPayoutHistory(
-  query: { sellerId?: string; page?: number; limit?: number } = {},
+  query: NonNullable<ListPayoutHistoryData['query']> = {},
 ): Promise<PayoutHistoryPage> {
   const params = new URLSearchParams();
   if (query.sellerId) params.set('sellerId', query.sellerId);
@@ -840,7 +840,7 @@ export async function fetchPayoutHistory(
 export async function setUserStaffRoles(
   userId: string,
   staffRoles: StaffRole[],
-): Promise<{ id: string; staffRoles: StaffRole[] }> {
+): Promise<StaffRolesResult> {
   const response = await fetch(`/v1/admin/users/${encodeURIComponent(userId)}/staff-roles`, {
     method: 'PUT',
     credentials: 'include',
@@ -848,13 +848,15 @@ export async function setUserStaffRoles(
     body: JSON.stringify({ staffRoles }),
   });
   if (!response.ok) throw await problemFrom(response, 'Could not update staff roles.');
-  return (await response.json()) as { id: string; staffRoles: StaffRole[] };
+  const parsed = zStaffRolesResult.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
 }
 
 export async function setUserBlocked(
   userId: string,
-  input: { isBlocked: boolean; reason?: string },
-): Promise<{ id: string; blockedAt: string | null; blockedReason: string | null }> {
+  input: SetUserBlockedRequest,
+): Promise<UserBlockResult> {
   const response = await fetch(`/v1/admin/users/${encodeURIComponent(userId)}/blocked`, {
     method: 'POST',
     credentials: 'include',
@@ -862,17 +864,15 @@ export async function setUserBlocked(
     body: JSON.stringify(input),
   });
   if (!response.ok) throw await problemFrom(response, 'Could not update account block status.');
-  return (await response.json()) as {
-    id: string;
-    blockedAt: string | null;
-    blockedReason: string | null;
-  };
+  const parsed = zUserBlockResult.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
 }
 
 export async function setUserDriver(
   userId: string,
   driver: boolean,
-): Promise<{ id: string; role: string }> {
+): Promise<UserDriverResult> {
   const response = await fetch(`/v1/admin/users/${encodeURIComponent(userId)}/driver`, {
     method: 'POST',
     credentials: 'include',
@@ -880,13 +880,15 @@ export async function setUserDriver(
     body: JSON.stringify({ driver }),
   });
   if (!response.ok) throw await problemFrom(response, 'Could not update driver role.');
-  return (await response.json()) as { id: string; role: string };
+  const parsed = zUserDriverResult.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
 }
 
 export async function setSellerStatus(
   sellerId: string,
-  input: { status: 'active' | 'suspended'; reason: string },
-): Promise<{ id: string; businessName: string; status: 'active' | 'suspended'; reason: string }> {
+  input: SetSellerStatusRequest,
+): Promise<SellerStatusResult> {
   const response = await fetch(`/v1/admin/sellers/${encodeURIComponent(sellerId)}/status`, {
     method: 'PATCH',
     credentials: 'include',
@@ -894,10 +896,7 @@ export async function setSellerStatus(
     body: JSON.stringify(input),
   });
   if (!response.ok) throw await problemFrom(response, 'Could not update seller status.');
-  return (await response.json()) as {
-    id: string;
-    businessName: string;
-    status: 'active' | 'suspended';
-    reason: string;
-  };
+  const parsed = zSellerStatusResult.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
 }

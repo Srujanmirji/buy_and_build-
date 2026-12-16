@@ -1,3 +1,5 @@
+import type { StaffRole } from '@buybuild/contracts/types';
+import { hasAnyStaffRole } from '../identity/staff-roles.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import { orderDelivered, orderDeliveredToSeller, orderDispatched } from '../notifications/order-messages.js';
 import { randomInt } from 'node:crypto';
@@ -30,6 +32,7 @@ interface HoldPeriod {
 interface Driver {
   id: string;
   role: string;
+  staffRoles: readonly StaffRole[];
 }
 
 /**
@@ -67,7 +70,7 @@ export class DeliveryService {
    * ambiguous — including the ones about paying them.
    */
   private requireDriver(user: Driver) {
-    if (user.role !== 'driver' && user.role !== 'admin') {
+    if (user.role !== 'driver' && !hasAnyStaffRole(user.staffRoles, [])) {
       throw new ForbiddenError('NOT_A_DRIVER', 'This is for delivery staff.');
     }
   }

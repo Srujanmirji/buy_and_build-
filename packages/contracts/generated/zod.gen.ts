@@ -3981,12 +3981,12 @@ export const zAdminOverview = z.object({
     providerCount: z.int(),
     orderCount: z.int(),
     revenuePaise: z.int().register(z.globalRegistry, {
-        description: 'Integer paise, summed from what customers were actually billed.'
-    }),
+        description: 'Integer paise, summed from what customers were actually billed. This and the other money fields are sent to finance and head admins only.'
+    }).optional(),
     agentCount: z.int(),
     outstandingCommissionPoints: z.int().register(z.globalRegistry, {
-        description: 'The ledger balance owed to agents, in points.'
-    }),
+        description: 'The ledger balance owed to agents, in points. Finance and head admins only.'
+    }).optional(),
     pendingKycCount: z.int().register(z.globalRegistry, {
         description: 'Seller and agent applications waiting on a decision.'
     }),
@@ -4103,6 +4103,29 @@ export const zSetStaffRolesRequest = z.object({
 export const zSetUserBlockedRequest = z.object({
     isBlocked: z.boolean(),
     reason: z.string().min(3).max(500).optional()
+});
+
+export const zStaffRolesResult = z.object({
+    id: z.uuid(),
+    staffRoles: z.array(zStaffRole)
+});
+
+export const zUserBlockResult = z.object({
+    id: z.uuid(),
+    blockedAt: z.iso.datetime().nullable(),
+    blockedReason: z.string().nullable()
+});
+
+export const zUserDriverResult = z.object({
+    id: z.uuid(),
+    role: z.enum(['buyer', 'driver'])
+});
+
+export const zSellerStatusResult = z.object({
+    id: z.uuid(),
+    businessName: z.string(),
+    status: z.enum(['active', 'suspended']),
+    reason: z.string()
 });
 
 export const zSetSellerStatusRequest = z.object({
@@ -6562,6 +6585,23 @@ export const zReportClientErrorResponse = z.void().register(z.globalRegistry, {
  */
 export const zGetAdminOverviewResponse = zAdminOverview;
 
+export const zGetAuditLogQuery = z.object({
+    action: z.string().register(z.globalRegistry, {
+        description: 'Only actions starting with this, ignoring case.'
+    }).optional(),
+    actor: z.string().register(z.globalRegistry, {
+        description: 'Only entries whose actor\'s name or phone contains this.'
+    }).optional(),
+    from: z.string().register(z.globalRegistry, {
+        description: 'Only entries at or after this date or date-time.'
+    }).optional(),
+    to: z.string().register(z.globalRegistry, {
+        description: 'Only entries at or before this date or date-time.'
+    }).optional(),
+    limit: z.int().gte(1).lte(200).optional().default(100),
+    offset: z.int().gte(0).lte(10000).optional().default(0)
+});
+
 /**
  * Recent entries, newest first.
  */
@@ -7483,6 +7523,98 @@ export const zListAdminUsersQuery = z.object({
  */
 export const zListAdminUsersResponse = z.array(zAdminUser).register(z.globalRegistry, {
     description: 'Accounts, newest first'
+});
+
+export const zSetUserStaffRolesBody = zSetStaffRolesRequest;
+
+export const zSetUserStaffRolesPath = z.object({
+    userId: z.uuid()
+});
+
+/**
+ * The account's staff roles now
+ */
+export const zSetUserStaffRolesResponse = zStaffRolesResult;
+
+export const zSetUserBlockedBody = zSetUserBlockedRequest;
+
+export const zSetUserBlockedPath = z.object({
+    userId: z.uuid()
+});
+
+/**
+ * The account's block now
+ */
+export const zSetUserBlockedResponse = zUserBlockResult;
+
+export const zSetUserDriverBody = z.object({
+    driver: z.boolean()
+});
+
+export const zSetUserDriverPath = z.object({
+    userId: z.uuid()
+});
+
+/**
+ * The account's role now
+ */
+export const zSetUserDriverResponse = zUserDriverResult;
+
+export const zSetSellerStatusBody = zSetSellerStatusRequest;
+
+export const zSetSellerStatusPath = z.object({
+    sellerId: z.uuid()
+});
+
+/**
+ * The seller's status now, with the reason recorded
+ */
+export const zSetSellerStatusResponse = zSellerStatusResult;
+
+export const zListPayoutHistoryQuery = z.object({
+    sellerId: z.uuid().optional(),
+    page: z.int().gte(1).optional().default(1),
+    limit: z.int().gte(1).lte(100).optional().default(25)
+});
+
+/**
+ * One page of payout batches
+ */
+export const zListPayoutHistoryResponse = zPayoutHistoryPage;
+
+export const zGetRevenueSheetQuery = z.object({
+    granularity: zRevenueGranularity.optional(),
+    fiscalMode: zFiscalMode.optional(),
+    from: z.string().register(z.globalRegistry, {
+        description: 'First day, YYYY-MM-DD in Asia/Kolkata.'
+    }).optional(),
+    to: z.string().register(z.globalRegistry, {
+        description: 'Last day, inclusive, YYYY-MM-DD in Asia/Kolkata.'
+    }).optional()
+});
+
+/**
+ * The sheet, with totals and GST slabs
+ */
+export const zGetRevenueSheetResponse = zRevenueSheetResponse;
+
+export const zExportRevenueSheetCsvQuery = z.object({
+    kind: z.enum(['summary', 'orders']).optional().default('summary'),
+    granularity: zRevenueGranularity.optional(),
+    fiscalMode: zFiscalMode.optional(),
+    from: z.string().register(z.globalRegistry, {
+        description: 'First day, YYYY-MM-DD in Asia/Kolkata.'
+    }).optional(),
+    to: z.string().register(z.globalRegistry, {
+        description: 'Last day, inclusive, YYYY-MM-DD in Asia/Kolkata.'
+    }).optional()
+});
+
+/**
+ * A CSV attachment
+ */
+export const zExportRevenueSheetCsvResponse = z.string().register(z.globalRegistry, {
+    description: 'A CSV attachment'
 });
 
 export const zSetUserVerifierBody = z.object({

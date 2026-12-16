@@ -1,3 +1,4 @@
+import type { StaffRole } from '@buybuild/contracts/types';
 import type { MaterialEnquiriesService } from '../orders/material-enquiries.service.js';
 import type { OrdersService } from '../orders/orders.service.js';
 import type { PayoutsService } from '../payouts/payouts.service.js';
@@ -474,7 +475,7 @@ export class SellerService {
     decision: unknown;
     feedback: unknown;
     adminUserId: string;
-    reviewerRole?: string;
+    reviewerStaffRoles?: readonly StaffRole[];
   }) {
     const decision = String(input.decision);
     if (!['approved', 'rejected', 'more_info_required'].includes(decision)) {
@@ -496,7 +497,7 @@ export class SellerService {
     if (existing === null) {
       throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');
     }
-    refuseOwnReview(existing.userId, input.adminUserId, input.reviewerRole);
+    refuseOwnReview(existing.userId, input.adminUserId, input.reviewerStaffRoles);
 
     // A draft is something the applicant has not sent yet.
     if (existing.status === 'draft') {
