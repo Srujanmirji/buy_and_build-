@@ -5,6 +5,8 @@ import type { HealthResponse } from '@buybuild/contracts/types';
 import express, { type Express, type Request, type Router } from 'express';
 import type { Logger } from 'pino';
 
+import { createBlockedWriteGuard } from './modules/identity/blocked-write-guard.js';
+import type { IdentityService } from './modules/identity/identity.service.js';
 import { NotFoundError, ServiceUnavailableError } from './platform/http/app-error.js';
 import { ipLimit } from './platform/http/ip-limit.js';
 import { shareOf } from './platform/runtime/workers.js';
@@ -98,6 +100,7 @@ export function createApp(
   adsRouter?: Router,
   notificationsRouter?: Router,
   checkDatabase?: () => Promise<void>,
+  identity?: Pick<IdentityService, 'requireUser' | 'requireNotBlocked'>,
 ): Express {
   const app = express();
 
@@ -202,6 +205,9 @@ export function createApp(
       (request) => request.method !== 'PUT',
     ),
   );
+
+  // Once, ahead of every router, so no write route can forget it.
+  if (identity) app.use('/v1', createBlockedWriteGuard(identity));
 
   if (identityRouter) {
     app.use('/v1/auth', identityRouter);

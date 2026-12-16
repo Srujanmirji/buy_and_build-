@@ -134,7 +134,7 @@ test('requireAnyStaff admits any staff role and refuses buyers, agents, and driv
   }
 });
 
-test('blocked account can pass requireUser (read-only/support) but fails requireActiveUser with 403 ACCOUNT_BLOCKED', async () => {
+test('blocked account can pass requireUser (read-only/support) but fails requireNotBlocked with 403 ACCOUNT_BLOCKED', async () => {
   const blocked = serviceFor(
     makeUser({
       blockedAt: new Date('2026-12-16T00:00:00Z'),
@@ -145,8 +145,8 @@ test('blocked account can pass requireUser (read-only/support) but fails require
   const authed = await blocked.requireUser('token');
   assert.equal(authed.blockedReason, 'Repeated spam listings');
 
-  await assert.rejects(
-    blocked.requireActiveUser('token'),
+  assert.throws(
+    () => blocked.requireNotBlocked(authed),
     (err: unknown) =>
       err instanceof ForbiddenError &&
       err.code === 'ACCOUNT_BLOCKED' &&
