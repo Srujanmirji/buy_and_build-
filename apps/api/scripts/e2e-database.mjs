@@ -65,6 +65,25 @@ const SEED = `
     select 'PROP-2026-000901', id, 'rent', 'published', '2 BHK near Vidyanagar',
       'Vidyanagar', 'Hubballi', 'Karnataka', 'apartment', 'owner', 1500000, now()
     from owner;
+
+  -- A second owner and listing, for e2e/launch.spec.ts: a visitor with one
+  -- reveal left can open the first number and is refused the second.
+  with owner as (
+    insert into identity.users (phone, full_name) values ('+919800000202', 'Second Owner')
+      returning id
+  )
+  insert into estate.listings (listing_code, posted_by_user_id, purpose, status, title,
+      locality_public, city, state, property_type, relationship, monthly_rent_paise, published_at)
+    select 'PROP-2026-000902', id, 'rent', 'published', '3 BHK in Saptapur',
+      'Saptapur', 'Dharwad', 'Karnataka', 'apartment', 'owner', 2200000, now()
+    from owner;
+
+  -- The admins e2e/launch.spec.ts signs in as. Signed in like any new number,
+  -- each still goes through onboarding once; its role is what opens /admin.
+  -- The second is for the phone-width spec, since the first is onboarded by then.
+  insert into identity.users (phone, role) values
+    ('+919800000901', 'admin'),
+    ('+919800000903', 'admin');
 `;
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);

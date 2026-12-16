@@ -53,6 +53,7 @@ export function navigationContent(section: string, category: string, city: strin
         link('Post Property', '/properties/post'),
         link('Manage Listings', '/account/listings'),
         link('View Enquiries', '/account/leads'),
+        link('Buyer requirements', '/properties/requirements/browse'),
       ],
       popular: [link('Your account', '/account'), link('Verification help', '/support')],
     };
@@ -64,6 +65,7 @@ export function navigationContent(section: string, category: string, city: strin
         link('How much home can I afford?', '/properties/tools#affordability'),
         link('Price per sq ft calculator', '/properties/tools#price-per-sqft'),
         link('Compare properties', '/properties/compare'),
+        link('Post what you are looking for', '/properties/requirements/new'),
       ],
       popular: [
         link('Your shortlist', '/account/saved'),
@@ -112,6 +114,7 @@ export function navigationContent(section: string, category: string, city: strin
         link('Builder Registration', '/agent'),
         link('Manage Properties', '/agent/listings'),
         link('Agent Dashboard', '/agent/dashboard'),
+        link('Buyer requirements', '/properties/requirements/browse'),
         link('Your account', '/account'),
       ],
       popular: [

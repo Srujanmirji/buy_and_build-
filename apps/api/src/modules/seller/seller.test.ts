@@ -10,6 +10,9 @@ import { SellerService } from './seller.service.js';
 process.env.IDENTITY_NUMBER_KEY = randomBytes(32).toString('base64');
 import type { NewSellerApplication } from './seller.repository.js';
 
+/** A catalogue product, by its id; the fake repository knows it. */
+const CEMENT_ID = '11111111-1111-4111-8111-111111111111';
+
 const FULL_APPLICATION = {
   selling: { selectedTypes: ['materials'], materialSubRole: 'Wholesaler' },
   identity: {
@@ -22,6 +25,7 @@ const FULL_APPLICATION = {
   business: { businessName: 'Sterling Materials LLP', gstin: '29AAAAA0000A1Z5' },
   bank: { accountNumber: '9876543210008890', ifscCode: 'HDFC0000123', accountHolderName: 'Sterling' },
   declarations: { accurateInfo: true },
+  listing: { pincodes: ['580020'], offers: [{ skuId: CEMENT_ID, pricePaise: 36500 }] },
 };
 
 function buildService(
@@ -87,9 +91,9 @@ function buildService(
       return next;
     },
     async findProducts(ids: string[]) {
-      return ids.includes('sku-cement')
-        ? [{ id: 'sku-cement', name: 'OPC 53 Cement', unit: 'bag' }]
-        : [];
+      return ids
+        .filter((id) => id === 'sku-cement' || id === CEMENT_ID)
+        .map((id) => ({ id, name: 'OPC 53 Cement', unit: 'bag' }));
     },
     async saveOffer(input: Record<string, unknown>) {
       savedOffer = input;
@@ -646,3 +650,140 @@ test('a verifier cannot decide their own seller application', async () => {
   assert.equal(reviewed()?.status, 'approved');
 });
 
+
+test('a materials application must say where the seller delivers and what they sell', async () => {
+  const { service } = buildService();
+  const { listing: _listing, ...withoutListing } = FULL_APPLICATION;
+
+  await assert.rejects(() => service.submit(withoutListing, 'user-1', 'BNB-SELLER-1'), {
+    code: 'LISTING_REQUIRED',
+  });
+  await assert.rejects(
+    () =>
+      service.submit(
+        { ...FULL_APPLICATION, listing: { pincodes: [], offers: FULL_APPLICATION.listing.offers } },
+        'user-1',
+        'BNB-SELLER-1',
+      ),
+    { code: 'NO_PINCODES' },
+  );
+  await assert.rejects(
+    () =>
+      service.submit(
+        { ...FULL_APPLICATION, listing: { pincodes: ['580020'], offers: [] } },
+        'user-1',
+        'BNB-SELLER-1',
+      ),
+    { code: 'NO_PRODUCTS' },
+  );
+});
+
+test('only catalogue products can be listed, each with a price above nil', async () => {
+  const { service } = buildService();
+  const send = (offers: unknown[]) =>
+    service.submit(
+      { ...FULL_APPLICATION, listing: { pincodes: ['580020'], offers } },
+      'user-1',
+      'BNB-SELLER-1',
+    );
+
+  await assert.rejects(() => send([{ skuId: '22222222-2222-4222-8222-222222222222', pricePaise: 100 }]), {
+    code: 'SKU_NOT_FOUND',
+  });
+  await assert.rejects(() => send([{ skuId: 'my own product', pricePaise: 100 }]), { code: 'SKU_NOT_FOUND' });
+  await assert.rejects(() => send([{ skuId: CEMENT_ID, pricePaise: 0 }]), { code: 'INVALID_PRICE' });
+  await assert.rejects(() => send([{ skuId: CEMENT_ID, pricePaise: 365.5 }]), { code: 'INVALID_PRICE' });
+});
+
+test('keeps the listing as checked: pincodes folded, a product priced twice keeps the last price', async () => {
+  const { service, stored } = buildService();
+
+  await service.submit(
+    {
+      ...FULL_APPLICATION,
+      listing: {
+        pincodes: ['580020', ' 580020', '580021'],
+        offers: [
+          { skuId: CEMENT_ID, pricePaise: 36000, note: 'ignored' },
+          { skuId: CEMENT_ID, pricePaise: 36500 },
+        ],
+        extra: 'dropped',
+      },
+    },
+    'user-1',
+    'BNB-SELLER-1',
+  );
+
+  assert.deepEqual((stored()?.wizardData as Record<string, unknown>).listing, {
+    pincodes: ['580020', '580021'],
+    offers: [{ skuId: CEMENT_ID, pricePaise: 36500 }],
+  });
+});
+
+test('a properties or services application needs no listing', async () => {
+  const { service, stored } = buildService();
+  const { listing: _listing, ...rest } = FULL_APPLICATION;
+
+  await service.submit({ ...rest, selling: { selectedTypes: ['services'] } }, 'user-1', 'BNB-SELLER-1');
+
+  assert.equal((stored()?.wizardData as Record<string, unknown>).listing, undefined);
+});
+
+test('an applicant browses the catalogue with nothing of anybody else’s on it', async () => {
+  let askedFor: unknown = 'not asked';
+  const service = new SellerService(
+    {
+      async listProducts(sellerId: string | null) {
+        askedFor = sellerId;
+        return { items: [], total: 0, myOfferCount: 7 };
+      },
+    } as never,
+    {} as never,
+  );
+
+  const page = await service.catalogueForApplicant({ mine: 'true', page: '2' });
+
+  assert.equal(askedFor, null);
+  assert.equal(page.myOfferCount, 0);
+  assert.equal(page.page, 2);
+});
+
+test('the review queue shows the listing by product name, and none for older applications', async () => {
+  const row = {
+    id: 'app-1',
+    referenceNumber: 'BNB-SELLER-1',
+    status: 'submitted',
+    sellerTypes: ['materials'],
+    businessName: 'Sterling Materials LLP',
+    businessType: null,
+    gstin: null,
+    primaryCity: null,
+    aadhaarLast4: null,
+    bankAccountLast4: null,
+    applicantName: 'Robert',
+    applicantPhone: '+919800000001',
+    submittedAt: new Date('2026-12-15T09:00:00Z'),
+  };
+  const service = new SellerService(
+    {
+      async listForReview() {
+        return [
+          { ...row, wizardData: { listing: { pincodes: ['580020'], offers: [{ skuId: CEMENT_ID, pricePaise: 36500 }] } } },
+          { ...row, id: 'app-2', wizardData: {} },
+        ];
+      },
+      async findProducts(ids: string[]) {
+        return ids.map((id) => ({ id, name: 'OPC 53 Cement', unit: 'bag' }));
+      },
+    } as never,
+    {} as never,
+  );
+
+  const [withListing, older] = await service.listForReview();
+
+  assert.deepEqual(withListing?.listing, {
+    pincodes: ['580020'],
+    products: [{ skuId: CEMENT_ID, name: 'OPC 53 Cement', unit: 'bag', pricePaise: 36500 }],
+  });
+  assert.equal(older?.listing, null);
+});

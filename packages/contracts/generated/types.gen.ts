@@ -2746,6 +2746,34 @@ export type SellerApplicationReview = {
     applicantName: string | null;
     applicantPhone: string;
     submittedAt: string | null;
+    /**
+     * What a materials applicant will sell, and where, put live on approval. Null for applications sent before the wizard asked.
+     */
+    listing?: SellerApplicationListingForReview | null;
+};
+
+/**
+ * A materials applicant's pincodes and prices. Products come from the catalogue only (skuId); a seller never adds their own.
+ */
+export type SellerApplicationListing = {
+    pincodes: Array<string>;
+    offers: Array<{
+        skuId: string;
+        /**
+         * Before GST, as every seller price is stored.
+         */
+        pricePaise: number;
+    }>;
+};
+
+export type SellerApplicationListingForReview = {
+    pincodes: Array<string>;
+    products: Array<{
+        skuId: string;
+        name: string;
+        unit: string;
+        pricePaise: number;
+    }>;
 };
 
 export type AdminDeliveryPage = {
@@ -8281,7 +8309,7 @@ export type AcknowledgePremiumNoticeResponse = AcknowledgePremiumNoticeResponses
 
 export type SubmitSellerApplicationData = {
     body: {
-        [key: string]: unknown;
+        listing?: SellerApplicationListing;
     };
     path?: never;
     query?: never;
@@ -8309,6 +8337,42 @@ export type SubmitSellerApplicationResponses = {
 };
 
 export type SubmitSellerApplicationResponse = SubmitSellerApplicationResponses[keyof SubmitSellerApplicationResponses];
+
+export type ListProductsForApplicantData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Matches name, brand or product code, case-insensitively.
+         */
+        q?: string;
+        /**
+         * A category slug. Omit for all categories.
+         */
+        category?: string;
+        page?: number;
+        limit?: number;
+    };
+    url: '/v1/seller/applications/products';
+};
+
+export type ListProductsForApplicantErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListProductsForApplicantError = ListProductsForApplicantErrors[keyof ListProductsForApplicantErrors];
+
+export type ListProductsForApplicantResponses = {
+    /**
+     * One page of products. The `my…` fields are always empty here.
+     */
+    200: SellerProductPage;
+};
+
+export type ListProductsForApplicantResponse = ListProductsForApplicantResponses[keyof ListProductsForApplicantResponses];
 
 export type GetMySellerApplicationData = {
     body?: never;

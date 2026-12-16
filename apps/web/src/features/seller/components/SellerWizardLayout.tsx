@@ -1,41 +1,24 @@
 import { Link } from 'react-router';
-import type { SellerApplication } from '../types';
+import { isStepDone, type WizardStep, type WizardStepName } from '../wizard-steps';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 interface SellerWizardLayoutProps {
-  activeStep: number; // 1 to 7
-  application: SellerApplication;
-  onNavigateStep: (step: number) => void;
+  /** The steps this application has, in order (wizard-steps.ts). */
+  steps: WizardStep[];
+  activeStep: WizardStepName;
+  onNavigateStep: (step: WizardStepName) => void;
   onSaveAndContinueLater: () => void;
   children: React.ReactNode;
 }
 
 export function SellerWizardLayout({
+  steps,
   activeStep,
-  application,
   onNavigateStep,
   onSaveAndContinueLater,
   children,
 }: SellerWizardLayoutProps) {
-  const isMaterialsSelected = application.selling.selectedTypes.includes('materials');
-
-  // Define total visible steps based on whether Materials is selected
-  const steps = [
-    { id: 1, label: 'Account', icon: 'user' as const },
-    { id: 2, label: 'Selling Type', icon: 'cart' as const },
-    { id: 3, label: 'Identity', icon: 'shield' as const },
-    ...(isMaterialsSelected
-      ? [
-          { id: 4, label: 'Business Profile', icon: 'building' as const },
-          { id: 5, label: 'Bank Details', icon: 'bank' as const },
-        ]
-      : []),
-    { id: 6, label: 'Review', icon: 'file' as const },
-    { id: 7, label: 'Status', icon: 'chart' as const },
-  ];
-
-  // Calculate percentage
-  const currentStepIndex = steps.findIndex((s) => s.id === activeStep);
+  const currentStepIndex = steps.findIndex((s) => s.name === activeStep);
   const progressPercent = Math.round(
     ((currentStepIndex >= 0 ? currentStepIndex + 1 : 1) / steps.length) * 100,
   );
@@ -66,7 +49,7 @@ export function SellerWizardLayout({
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
-          <aside className="lg:col-span-1 bg-white rounded-2xl border border-slate-200 p-5 space-y-6 shadow-sm sticky top-24">
+          <aside className="lg:col-span-1 bg-white rounded-2xl border border-slate-200 p-5 space-y-6 shadow-sm lg:sticky lg:top-24">
             <div className="text-center space-y-2 border-b border-slate-100 pb-4">
               <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-900 mx-auto flex items-center justify-center text-xl font-black">
                 <MarketplaceIcon name="file" className="h-6 w-6" />
@@ -85,14 +68,14 @@ export function SellerWizardLayout({
 
             <nav className="space-y-1">
               {steps.map((st) => {
-                const isActive = st.id === activeStep;
-                const isCompleted = activeStep > st.id || activeStep === 7;
+                const isActive = st.name === activeStep;
+                const isCompleted = isStepDone(steps, st.name, activeStep);
                 return (
                   <button
-                    key={st.id}
+                    key={st.name}
                     type="button"
                     onClick={() => {
-                      if (isCompleted || isActive) onNavigateStep(st.id);
+                      if (isCompleted || isActive) onNavigateStep(st.name);
                     }}
                     disabled={!isCompleted && !isActive}
                     className={`w-full p-2.5 rounded-xl text-xs font-bold flex items-center gap-3 transition-colors text-left ${

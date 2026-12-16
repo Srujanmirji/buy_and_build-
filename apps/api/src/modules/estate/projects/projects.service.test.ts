@@ -9,14 +9,37 @@ const DRAFT = {
   constructionStatus: 'under_construction' as const,
   reraNumber: null as string | null,
   reraState: null as string | null,
+  reraVerifiedAt: null as Date | null,
+  projectCode: 'PRJ-2026-1',
   postedByUserId: 'u1',
 };
 
-function build(options: { isBuilder?: boolean; project?: Partial<typeof DRAFT> | null; isMoved?: boolean } = {}) {
-  const calls: { status: unknown[]; configurations: unknown[]; notices: unknown[] } = {
+const BUILDER = {
+  id: 'b1',
+  slug: 'acme-homes',
+  name: 'Acme Homes',
+  description: null,
+  logoUrl: null,
+  establishedYear: null,
+  website: null,
+  isVerified: false,
+};
+
+function build(
+  options: {
+    isBuilder?: boolean;
+    project?: Partial<typeof DRAFT> | null;
+    isMoved?: boolean;
+    hasBuilder?: boolean;
+    /** What a builder's edit changed between the service's read and its write. */
+    editedMeanwhile?: Partial<typeof DRAFT>;
+  } = {},
+) {
+  const calls: { status: unknown[]; configurations: unknown[]; notices: unknown[]; audits: unknown[] } = {
     status: [],
     configurations: [],
     notices: [],
+    audits: [],
   };
   const project = options.project === null ? null : { ...DRAFT, ...options.project };
   const repository = {
@@ -34,7 +57,7 @@ function build(options: { isBuilder?: boolean; project?: Partial<typeof DRAFT> |
       if (options.isMoved === false) return null;
       const row = { ...project, id, status: to, projectCode: 'PRJ-2026-1', name: 'Sky Gardens', ...extra };
       if (send) await send('tx', row);
-      return row;
+      return { row, previousStatus: project?.status ?? 'pending_review' };
     },
     async replaceConfigurations(_id: string, rows: unknown[]) {
       calls.configurations.push(...rows);
@@ -47,6 +70,15 @@ function build(options: { isBuilder?: boolean; project?: Partial<typeof DRAFT> |
     },
     async listSummariesByIds() {
       return [];
+    },
+    async findSummaryById() {
+      return project ? { project, builder: BUILDER } : null;
+    },
+    async setReraVerified(_id: string, at: Date | null) {
+      return project ? { ...project, ...options.editedMeanwhile, reraVerifiedAt: at } : null;
+    },
+    async setBuilderVerified(id: string, isVerified: boolean) {
+      return options.hasBuilder === false ? null : { ...BUILDER, id, isVerified };
     },
     async findMediaFile() {
       return project ? { storageKey: 'projects/x.jpg', status: project.status, postedByUserId: 'u1' } : null;
@@ -63,11 +95,17 @@ function build(options: { isBuilder?: boolean; project?: Partial<typeof DRAFT> |
       return 'n1';
     },
   };
+  const audit = {
+    async record(entry: unknown) {
+      calls.audits.push(entry);
+    },
+  };
   const service = new ProjectsService(
     repository as never,
     storage as never,
     async () => options.isBuilder ?? true,
     notifications as never,
+    audit,
   );
   return { service, calls };
 }
@@ -92,14 +130,14 @@ test('only an approved builder representative may run a builder', async () => {
 
 test('sending a project back or taking it down needs a reason', async () => {
   const { service, calls } = build();
-  await assert.rejects(() => service.moderate('p1', { decision: 'request_changes' }), /what to change/);
-  await assert.rejects(() => service.moderate('p1', { decision: 'reject', reviewerFeedback: '  ' }), /what to change/);
+  await assert.rejects(() => service.moderate('p1', { decision: 'request_changes' }, 'admin-1'), /what to change/);
+  await assert.rejects(() => service.moderate('p1', { decision: 'reject', reviewerFeedback: '  ' }, 'admin-1'), /what to change/);
   assert.equal(calls.status.length, 0);
 });
 
 test('approving publishes from review only', async () => {
   const { service, calls } = build();
-  await service.moderate('p1', { decision: 'approve' }).catch(() => undefined);
+  await service.moderate('p1', { decision: 'approve' }, 'admin-1').catch(() => undefined);
   assert.deepEqual((calls.status[0] as { from: unknown; to: unknown }).from, ['pending_review']);
   assert.equal((calls.status[0] as { to: unknown }).to, 'published');
 });
@@ -135,14 +173,14 @@ test('builder slugs are lowercase words joined by hyphens', () => {
 
 test('the builder hears about the decision, in the same transaction', async () => {
   const { service, calls } = build();
-  await service.moderate('p1', { decision: 'approve' }).catch(() => undefined);
+  await service.moderate('p1', { decision: 'approve' }, 'admin-1').catch(() => undefined);
   const live = calls.notices[0] as { tx: unknown; notice: { title: string; link: string; userId: string } };
   assert.equal(live.tx, 'tx');
   assert.equal(live.notice.title, 'Your project is live');
   assert.equal(live.notice.link, '/properties/projects/PRJ-2026-1');
   assert.equal(live.notice.userId, 'u1');
 
-  await service.moderate('p1', { decision: 'request_changes', reviewerFeedback: 'Add the RERA certificate' }).catch(() => undefined);
+  await service.moderate('p1', { decision: 'request_changes', reviewerFeedback: 'Add the RERA certificate' }, 'admin-1').catch(() => undefined);
   const back = calls.notices[1] as { notice: { title: string; body: string; link: string } };
   assert.equal(back.notice.title, 'Changes needed on your project');
   assert.equal(back.notice.body, 'Add the RERA certificate');
@@ -151,7 +189,7 @@ test('the builder hears about the decision, in the same transaction', async () =
 
 test('no notice when the project was not in review', async () => {
   const { service, calls } = build({ isMoved: false });
-  await assert.rejects(() => service.moderate('p1', { decision: 'approve' }), /No project in review/);
+  await assert.rejects(() => service.moderate('p1', { decision: 'approve' }, 'admin-1'), /No project in review/);
   assert.equal(calls.notices.length, 0);
 });
 
@@ -180,7 +218,7 @@ test('the builder directory shows the public builder, its live count and cities,
       return { rows: [row], total: 1 };
     },
   };
-  const service = new ProjectsService(repository as never, {} as never, async () => true, {} as never);
+  const service = new ProjectsService(repository as never, {} as never, async () => true, {} as never, {} as never);
 
   const result = await service.listBuilders({ q: 'acme', limit: 24, offset: 0 });
 
@@ -202,4 +240,96 @@ test('the builder directory shows the public builder, its live count and cities,
     ],
     total: 1,
   });
+});
+
+// --- the admin audit log ----------------------------------------------------
+
+const RERA = { reraNumber: 'PRM/KA/RERA/1251/309/PR/221018/005324', reraState: 'Karnataka' };
+
+test('marking a project RERA-verified, and taking it back, is logged with who and what they checked', async () => {
+  const { service, calls } = build({ project: RERA });
+  await service.setReraVerified('p1', true, 'admin-1').catch(() => undefined);
+
+  const verified = build({ project: { ...RERA, reraVerifiedAt: new Date('2026-12-01') } });
+  await verified.service.setReraVerified('p1', false, 'admin-2').catch(() => undefined);
+
+  assert.deepEqual(calls.audits, [
+    {
+      action: 'project.rera_verified',
+      actorUserId: 'admin-1',
+      subjectType: 'project',
+      subjectId: 'PRJ-2026-1',
+      detail: { ...RERA, wasVerified: false },
+    },
+  ]);
+  assert.deepEqual(verified.calls.audits, [
+    {
+      action: 'project.rera_unverified',
+      actorUserId: 'admin-2',
+      subjectType: 'project',
+      subjectId: 'PRJ-2026-1',
+      detail: { ...RERA, wasVerified: true },
+    },
+  ]);
+});
+
+test('a refused RERA mark logs nothing', async () => {
+  const noNumber = build();
+  await assert.rejects(() => noNumber.service.setReraVerified('p1', true, 'admin-1'), /no RERA number/);
+  const missing = build({ project: null });
+  await assert.rejects(() => missing.service.setReraVerified('p1', true, 'admin-1'), /No such project/);
+  assert.equal(noNumber.calls.audits.length + missing.calls.audits.length, 0);
+});
+
+test('verifying an already verified project says so, and the number logged is the one the mark landed on', async () => {
+  const again = build({ project: { ...RERA, reraVerifiedAt: new Date('2026-12-01') } });
+  await again.service.setReraVerified('p1', true, 'admin-1').catch(() => undefined);
+  assert.equal((again.calls.audits[0] as { detail: { wasVerified: boolean } }).detail.wasVerified, true);
+
+  const edited = build({ project: RERA, editedMeanwhile: { reraNumber: 'PRM/KA/RERA/NEW' } });
+  await edited.service.setReraVerified('p1', true, 'admin-1').catch(() => undefined);
+  assert.equal((edited.calls.audits[0] as { detail: { reraNumber: string } }).detail.reraNumber, 'PRM/KA/RERA/NEW');
+});
+
+test('marking a builder verified, or not, is logged by its slug', async () => {
+  const { service, calls } = build();
+  await service.setBuilderVerified('b1', true, 'admin-1');
+  await service.setBuilderVerified('b1', false, 'admin-1');
+  assert.deepEqual(calls.audits, [
+    { action: 'builder.verified', actorUserId: 'admin-1', subjectType: 'builder', subjectId: 'acme-homes', detail: { name: 'Acme Homes' } },
+    { action: 'builder.unverified', actorUserId: 'admin-1', subjectType: 'builder', subjectId: 'acme-homes', detail: { name: 'Acme Homes' } },
+  ]);
+
+  const unknown = build({ hasBuilder: false });
+  await assert.rejects(() => unknown.service.setBuilderVerified('b9', true, 'admin-1'), /No such builder/);
+  assert.equal(unknown.calls.audits.length, 0);
+});
+
+test('each moderation decision is logged as its own action, with the feedback given', async () => {
+  const { service, calls } = build();
+  // An approval stores no feedback, so none is logged even if some was sent.
+  await service.moderate('p1', { decision: 'approve', reviewerFeedback: 'Looks fine' }, 'admin-1').catch(() => undefined);
+  await service.moderate('p1', { decision: 'request_changes', reviewerFeedback: ' Add the RERA certificate ' }, 'admin-1').catch(() => undefined);
+  await service.moderate('p1', { decision: 'reject', reviewerFeedback: 'Duplicate of PRJ-2026-7' }, 'admin-2').catch(() => undefined);
+
+  const entry = (action: string, actorUserId: string, reviewerFeedback: string | null) => ({
+    action,
+    actorUserId,
+    subjectType: 'project',
+    subjectId: 'PRJ-2026-1',
+    detail: { previousStatus: 'draft', reviewerFeedback },
+  });
+  assert.deepEqual(calls.audits, [
+    entry('project.approved', 'admin-1', null),
+    entry('project.changes_requested', 'admin-1', 'Add the RERA certificate'),
+    entry('project.taken_down', 'admin-2', 'Duplicate of PRJ-2026-7'),
+  ]);
+});
+
+test('a moderation that changes nothing logs nothing', async () => {
+  const notInReview = build({ isMoved: false });
+  await assert.rejects(() => notInReview.service.moderate('p1', { decision: 'approve' }, 'admin-1'), /No project in review/);
+  const noReason = build();
+  await assert.rejects(() => noReason.service.moderate('p1', { decision: 'reject' }, 'admin-1'), /what to change/);
+  assert.equal(notInReview.calls.audits.length + noReason.calls.audits.length, 0);
 });

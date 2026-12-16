@@ -1,3 +1,4 @@
+import { SEARCH_BEDROOM_OPTIONS } from '@buybuild/utils/listing-form/post-inputs';
 import { budgetsFor, findBand } from './budget-bands';
 import type { ListingFilters } from '../../shared/api/listings-search.api';
 
@@ -66,13 +67,7 @@ export const SHARING_FILTERS = [
 /** The tabs that price by the month. */
 export const isRentTab = (tab: PropertyTab) => tab === 'rent' || tab === 'pg';
 
-export const BHK_OPTIONS = [
-  { value: '0', label: '1 RK' },
-  { value: '1', label: '1 BHK' },
-  { value: '2', label: '2 BHK' },
-  { value: '3', label: '3 BHK' },
-  { value: '4', label: '4+ BHK' },
-] as const;
+export const BHK_OPTIONS = SEARCH_BEDROOM_OPTIONS;
 
 export const FURNISHING_OPTIONS = [
   { value: '', label: 'Any furnishing' },

@@ -774,7 +774,7 @@ function buildApp(db: never, storageDir: string) {
   const projects = new ProjectsService(new ProjectsRepository(db), storage, async (userId) => {
     const application = await applications.findForUser(userId);
     return application?.status === 'approved' && application.agentType === 'builder_representative';
-  });
+  }, undefined, audit);
 
   const estateRouter = createEstateRouter(estate, identity, cache);
   estateRouter.use(createPlacesRouter(new PlacesService(new PlacesRepository(db)), cache));
@@ -1072,6 +1072,8 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/delivery/orders', 'driver2', 'ORD-2026-000902'],
     ['/v1/seller/applications/mine', 'seller', 'SEL-7Q'],
     ['/v1/seller/applications/documents', 'seller', 'seller.pdf'],
+    // An applicant choosing what to sell: the catalogue, before they are a seller.
+    ['/v1/seller/applications/products', 'stranger', 'SKU-7Q'],
     ['/v1/seller/me', 'seller', 'Audit Traders'],
     ['/v1/seller/products', 'seller', 'SKU-7Q'],
     ['/v1/seller/orders', 'seller', 'ORD-2026-000901', [], 'seller2'],
@@ -1161,6 +1163,8 @@ const OPEN_TO_SIGNED_IN: Record<string, string> = {
   '/v1/services/workspace': OWN,
   '/v1/orders': OWN,
   '/v1/seller/applications/mine': OWN,
+  // The catalogue for an applicant: products only, no seller's price or number.
+  '/v1/seller/applications/products': 'the catalogue, with nothing of anybody’s own on it',
   '/v1/auth/verification': OWN,
   '/v1/auth/me': OWN,
   '/v1/auth/me/deletion': OWN,

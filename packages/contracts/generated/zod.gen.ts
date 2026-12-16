@@ -3366,6 +3366,31 @@ export const zSellerApplicationDecision = z.object({
     reviewerFeedback: z.string().nullable()
 });
 
+/**
+ * A materials applicant's pincodes and prices. Products come from the catalogue only (skuId); a seller never adds their own.
+ */
+export const zSellerApplicationListing = z.object({
+    pincodes: z.array(z.string().regex(/^[1-9][0-9]{5}$/)).min(1).max(500),
+    offers: z.array(z.object({
+        skuId: z.uuid(),
+        pricePaise: z.int().gte(1).register(z.globalRegistry, {
+            description: 'Before GST, as every seller price is stored.'
+        })
+    })).min(1).max(500)
+}).register(z.globalRegistry, {
+    description: 'A materials applicant\'s pincodes and prices. Products come from the catalogue only (skuId); a seller never adds their own.'
+});
+
+export const zSellerApplicationListingForReview = z.object({
+    pincodes: z.array(z.string()),
+    products: z.array(z.object({
+        skuId: z.uuid(),
+        name: z.string(),
+        unit: z.string(),
+        pricePaise: z.int()
+    }))
+});
+
 export const zSellerApplicationReview = z.object({
     id: z.uuid(),
     referenceNumber: z.string(),
@@ -3379,7 +3404,8 @@ export const zSellerApplicationReview = z.object({
     bankAccountLast4: z.string().nullable(),
     applicantName: z.string().nullable(),
     applicantPhone: z.string(),
-    submittedAt: z.iso.datetime().nullable()
+    submittedAt: z.iso.datetime().nullable(),
+    listing: zSellerApplicationListingForReview.nullish()
 });
 
 /**
@@ -6534,12 +6560,30 @@ export const zAcknowledgePremiumNoticeResponse = z.void().register(z.globalRegis
     description: 'Acknowledged'
 });
 
-export const zSubmitSellerApplicationBody = z.record(z.string(), z.unknown());
+export const zSubmitSellerApplicationBody = z.object({
+    listing: zSellerApplicationListing.optional()
+});
 
 /**
  * The stored application
  */
 export const zSubmitSellerApplicationResponse = zSellerApplicationStatus;
+
+export const zListProductsForApplicantQuery = z.object({
+    q: z.string().max(120).register(z.globalRegistry, {
+        description: 'Matches name, brand or product code, case-insensitively.'
+    }).optional(),
+    category: z.string().register(z.globalRegistry, {
+        description: 'A category slug. Omit for all categories.'
+    }).optional(),
+    page: z.int().gte(1).optional().default(1),
+    limit: z.int().gte(1).lte(100).optional().default(50)
+});
+
+/**
+ * One page of products. The `my…` fields are always empty here.
+ */
+export const zListProductsForApplicantResponse = zSellerProductPage;
 
 /**
  * The application, or null

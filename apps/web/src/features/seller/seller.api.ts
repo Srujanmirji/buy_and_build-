@@ -1,3 +1,4 @@
+import { parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { problemFrom } from '../../shared/api/problem';
 import {
   zApplicationDocument,
@@ -33,8 +34,21 @@ import type { SellerApplication } from './types';
 function withoutCredentials(application: SellerApplication) {
   const copy: Partial<SellerApplication> = { ...application };
   delete copy.account;
+  delete copy.listing;
 
-  return copy;
+  // The listing goes as the API takes it: product ids and prices in paise.
+  // Names and brands were only ever for showing the applicant their choices.
+  const listing = application.listing
+    ? {
+        pincodes: application.listing.pincodes,
+        offers: application.listing.products.flatMap((product) => {
+          const pricePaise = parseRupeesToPaise(product.priceText);
+          return pricePaise === null ? [] : [{ skuId: product.skuId, pricePaise }];
+        }),
+      }
+    : undefined;
+
+  return listing ? { ...copy, listing } : copy;
 }
 
 export async function submitSellerApplication(
@@ -101,6 +115,28 @@ export interface SellerProductQuery {
  * Fine for twelve; one research import made it six hundred, and a seller
  * scrolling for his three is a seller who lists nothing.
  */
+/**
+ * The catalogue for somebody applying to sell, before they are a seller:
+ * the same list and shape as `fetchSellableProducts`, with nothing their own.
+ */
+export async function fetchApplicantProducts(
+  query: { q?: string; page?: number; limit?: number } = {},
+): Promise<SellerProductPage> {
+  const params = new URLSearchParams();
+  if (query.q) params.set('q', query.q);
+  if (query.page !== undefined) params.set('page', String(query.page));
+  if (query.limit !== undefined) params.set('limit', String(query.limit));
+  const suffix = params.toString() === '' ? '' : `?${params}`;
+
+  const response = await fetch(`/v1/seller/applications/products${suffix}`, { credentials: 'include' });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not load the product list.');
+
+  const parsed = zSellerProductPage.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
 export async function fetchSellableProducts(
   query: SellerProductQuery = {},
 ): Promise<SellerProductPage> {

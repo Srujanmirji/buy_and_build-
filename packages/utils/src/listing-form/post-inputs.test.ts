@@ -4,6 +4,7 @@ import { EMPTY_DRAFT, stepErrors, type OwnerListingDraft } from './post-property
 import {
   DEPOSIT_OPTIONS,
   OWNERSHIP_OPTIONS,
+  SEARCH_BEDROOM_OPTIONS,
   allInclusivePatch,
   areaUnitPatch,
   brokerageText,
@@ -90,4 +91,9 @@ test('car spaces are asked only once a car space is chosen, unlike car parking i
 test('a phone number keeps digits and spaces, up to twelve characters', () => {
   assert.equal(phoneText('+91 98450-12345 ext'), '91 984501234');
   assert.equal(phoneText('98450 12345'), '98450 12345');
+});
+
+test('search bedrooms are exactly the contract values 0 to 4, four meaning four or more', () => {
+  assert.deepEqual(SEARCH_BEDROOM_OPTIONS.map((option) => option.value), ['0', '1', '2', '3', '4']);
+  assert.equal(SEARCH_BEDROOM_OPTIONS[4].label, '4+ BHK');
 });

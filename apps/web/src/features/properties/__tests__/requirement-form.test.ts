@@ -1,0 +1,100 @@
+import { describe, expect, test } from 'vitest';
+import type { MyBuyerRequirement } from '@buybuild/contracts/types';
+import {
+  EMPTY_REQUIREMENT_DRAFT,
+  bandsFor,
+  fromRequirement,
+  intentPatch,
+  requirementErrors,
+  toPatch,
+  toRequest,
+  type RequirementDraft,
+} from '../requirement-form';
+
+const RENT: RequirementDraft = {
+  ...EMPTY_REQUIREMENT_DRAFT,
+  intent: 'rent',
+  propertyTypes: ['apartment'],
+  city: ' Pune ',
+  localities: 'Baner, Aundh, Baner',
+  budgetBand: '10k-25k',
+  bedrooms: ['2', '3'],
+  furnishing: ['semi_furnished'],
+  note: ' Near the metro ',
+};
+
+const SAVED: MyBuyerRequirement = {
+  id: '11111111-1111-4111-8111-111111111111',
+  status: 'open',
+  intent: 'buy',
+  propertyTypes: ['apartment'],
+  city: 'Pune',
+  localities: ['Baner'],
+  budgetMinPaise: 5_000_000_00,
+  budgetMaxPaise: 10_000_000_00,
+  bedrooms: [2],
+  furnishing: [],
+  possession: 'ready',
+  contactPreference: 'in_app',
+  responseCount: 0,
+  createdAt: '2026-12-10T00:00:00.000Z',
+  updatedAt: '2026-12-10T00:00:00.000Z',
+};
+
+describe('requirement form', () => {
+  test('a rent requirement is sent in paise, trimmed, with no blanks and no possession', () => {
+    expect(requirementErrors(RENT)).toEqual({});
+    expect(toRequest({ ...RENT, possession: 'ready' })).toEqual({
+      intent: 'rent',
+      propertyTypes: ['apartment'],
+      city: 'Pune',
+      localities: ['Baner', 'Aundh'],
+      budgetMinPaise: 10_000_00,
+      budgetMaxPaise: 25_000_00,
+      bedrooms: [2, 3],
+      furnishing: ['semi_furnished'],
+      note: 'Near the metro',
+      contactPreference: 'in_app',
+    });
+  });
+
+  test('a sale band is paise too, and possession goes with buying only', () => {
+    const buy = { ...RENT, intent: 'buy' as const, budgetBand: '50l-1cr', possession: 'ready' };
+    expect(toRequest(buy)).toMatchObject({ budgetMinPaise: 5_000_000_00, budgetMaxPaise: 10_000_000_00, possession: 'ready' });
+    expect(intentPatch('rent').possession).toBe('');
+    expect(intentPatch('buy').budgetBand).toBe('all');
+  });
+
+  test('no budget leaves both budget fields out', () => {
+    const request = toRequest({ ...RENT, budgetBand: 'all' });
+    expect(request).not.toHaveProperty('budgetMinPaise');
+    expect(request).not.toHaveProperty('budgetMaxPaise');
+  });
+
+  test('says what is missing or out of range', () => {
+    const errors = requirementErrors({ ...EMPTY_REQUIREMENT_DRAFT, areaMin: '900', areaMax: '500', note: 'x'.repeat(1001) });
+    expect(Object.keys(errors).sort()).toEqual(['areaMax', 'city', 'intent', 'note', 'propertyTypes']);
+    expect(requirementErrors({ ...RENT, areaMin: 'abc' }).areaMin).toMatch(/whole number/);
+    expect(requirementErrors({ ...RENT, localities: Array.from({ length: 11 }, (_, n) => `P${n}`).join(',') }).localities).toMatch(/up to 10/);
+  });
+
+  test('editing sends only what changed and cannot clear a saved budget or area', () => {
+    const draft = fromRequirement(SAVED);
+    expect(draft.budgetBand).toBe('50l-1cr');
+    expect(toPatch(draft, SAVED)).toEqual({});
+    expect(toPatch({ ...draft, city: 'Mumbai', bedrooms: [] }, SAVED)).toEqual({ city: 'Mumbai', bedrooms: [] });
+    expect(bandsFor(draft).some((band) => band.id === 'all')).toBe(false);
+
+    const unbounded = { ...draft, budgetBand: '2.5cr-plus' };
+    expect(requirementErrors(unbounded, SAVED).budgetBand).toMatch(/cannot be removed/);
+    expect(toPatch({ ...draft, budgetBand: 'under-50l' }, SAVED)).toEqual({ budgetMinPaise: 0, budgetMaxPaise: 5_000_000_00 });
+    expect(requirementErrors({ ...draft, areaMin: '' }, { ...SAVED, areaMinSqft: 800 }).areaMin).toMatch(/cannot be cleared/);
+  });
+
+  test('a saved budget that matches no band is kept as its own choice', () => {
+    const odd = { ...SAVED, budgetMinPaise: 7_000_000_00, budgetMaxPaise: 8_000_000_00 };
+    const draft = fromRequirement(odd);
+    expect(draft.budgetBand).toBe('saved');
+    expect(toPatch(draft, odd)).toEqual({});
+  });
+});
