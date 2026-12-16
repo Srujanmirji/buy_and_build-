@@ -27,16 +27,28 @@ test('the section comes from the first route group', () => {
   assert.equal(sectionOf([]), null);
 });
 
-test('without ordering there is no Cart, and Orders is only for someone signed in', () => {
-  const off = { isOrdering: false };
-  assert.equal(isTabShown('(cart)', { ...off, isSignedIn: false }), false);
-  assert.equal(isTabShown('(cart)', { ...off, isSignedIn: true }), false);
-  assert.equal(isTabShown('(orders)', { ...off, isSignedIn: false }), false);
-  assert.equal(isTabShown('(orders)', { ...off, isSignedIn: true }), true);
-  assert.equal(isTabShown('(categories)', { ...off, isSignedIn: false }), true);
+test('the tabs that are not built yet are hidden, whatever the flag', () => {
+  for (const isOrdering of [false, true]) {
+    for (const name of ['(categories)', '(find)', '(interests)']) {
+      assert.equal(isTabShown(name, { isOrdering }), false, name);
+    }
+  }
+});
+
+test('without ordering there is no Cart and no Orders', () => {
+  assert.equal(isTabShown('(cart)', { isOrdering: false }), false);
+  assert.equal(isTabShown('(orders)', { isOrdering: false }), false);
 });
 
 test('with ordering on, Cart and Orders are both there', () => {
-  assert.equal(isTabShown('(cart)', { isOrdering: true, isSignedIn: false }), true);
-  assert.equal(isTabShown('(orders)', { isOrdering: true, isSignedIn: false }), true);
+  assert.equal(isTabShown('(cart)', { isOrdering: true }), true);
+  assert.equal(isTabShown('(orders)', { isOrdering: true }), true);
+});
+
+test('Home and Account are always there', () => {
+  for (const isOrdering of [false, true]) {
+    for (const name of ['(home)', '(shop)', '(pros)', '(account)']) {
+      assert.equal(isTabShown(name, { isOrdering }), true, name);
+    }
+  }
 });

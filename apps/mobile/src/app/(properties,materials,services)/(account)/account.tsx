@@ -24,6 +24,8 @@ import { useContactReveals } from '@/features/reveals/useReveals';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { isTabShown } from '@/features/navigation/sections';
 import { usePush } from '@/features/notifications/PushProvider';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
@@ -82,8 +84,12 @@ export default function Account() {
         <Row label="My listings" href="/sell/listings" />
         <Row label="Leads" detail="People who asked for your number" href="/sell/leads" />
         <Row label="Saved" detail="Homes and searches" href="/saved" />
-        <Row label="Orders" detail="Building materials" href="/orders" />
-        <Row label="Service interests" href="/interests" />
+        {isTabShown('(orders)', { isOrdering: MATERIALS_ORDERING }) ? (
+          <Row label="Orders" detail="Building materials" href="/orders" />
+        ) : null}
+        {isTabShown('(interests)', { isOrdering: MATERIALS_ORDERING }) ? (
+          <Row label="Service interests" href="/interests" />
+        ) : null}
       </Group>
 
       <RevealedNumbers />

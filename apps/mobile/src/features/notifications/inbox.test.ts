@@ -1,12 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { destinationFor, pushDestination, sectionsByDay, whenLabel } from './inbox.ts';
+import { destinationFor, pushDestination, reachable, sectionsByDay, whenLabel } from './inbox.ts';
 
 test('links with a screen in the app open that screen', () => {
   assert.deepEqual(destinationFor('/properties/PROP-2026-000001'), { app: '/properties/PROP-2026-000001' });
   assert.deepEqual(destinationFor('/order/BNB-2026-000123'), { app: '/order/BNB-2026-000123' });
   assert.deepEqual(destinationFor('/sell'), { app: '/sell' });
   assert.deepEqual(destinationFor('/account'), { app: '/account' });
+});
+
+test('with ordering off the Orders tab is hidden, so an order link opens the website', () => {
+  const order = { app: '/order/BNB-2026-000123' };
+  assert.deepEqual(reachable(order, false), { site: '/account/orders' });
+  assert.deepEqual(reachable(order, true), order);
+  assert.deepEqual(reachable({ app: '/sell' }, false), { app: '/sell' });
+  assert.deepEqual(reachable({ site: '/support' }, false), { site: '/support' });
 });
 
 test('website paths are translated to where the app keeps the same thing', () => {

@@ -10,7 +10,7 @@ import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { fonts, minTouch, textStyles } from '@/lib/theme';
-import { destinationFor, sectionsByDay, whenLabel } from './inbox';
+import { destinationFor, reachable, sectionsByDay, whenLabel } from './inbox';
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications } from './useNotifications';
 
 const DOT = 8;
@@ -39,8 +39,9 @@ export function NotificationsInbox() {
 
   const open = (item: Notification) => {
     if (item.readAt === null) markRead.mutate(item.id);
-    const destination = destinationFor(item.link);
-    if (destination === null) return;
+    const linked = destinationFor(item.link);
+    if (linked === null) return;
+    const destination = reachable(linked, MATERIALS_ORDERING);
     if ('app' in destination) router.push(destination.app as Href, { withAnchor: true });
     else openSitePage(destination.site);
   };
