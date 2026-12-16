@@ -1,5 +1,5 @@
 import type { Executor } from '../../notifications/notifications.repository.js';
-import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
@@ -78,13 +78,33 @@ export interface ListingSearch {
   /** Integer paise, matched against whichever price the listing carries. */
   maxPricePaise?: number;
   minPricePaise?: number;
+  /** At least this many bathrooms. A listing that did not say matches none. */
+  minBathrooms?: number;
+  facing?: Facing[];
+  /** Sale only in practice: a new property from the builder, or a resale. */
+  transactionType?: 'new' | 'resale';
+  /** How the owner holds the title; any of these. */
+  ownership?: Ownership[];
+  /** Amenity keys. `amenitiesMatch` says whether a listing needs all of them or any one. */
+  amenities?: string[];
+  amenitiesMatch?: 'any' | 'all';
+  /** Floor the unit is on; 0 is the ground floor. A listing that did not say is left out once a bound is set. */
+  minFloor?: number;
+  maxFloor?: number;
+  /** Built at most this many years ago; 0 is brand new. */
+  maxAgeYears?: number;
+  /** Marked RERA approved (land) or gave a RERA number (homes). The number is the poster's word, not checked here. */
+  reraApproved?: boolean;
   /** Any of these. A tab is several types: commercial is offices, shops and warehouses. */
   propertyType?: (typeof listings.propertyType.enumValues)[number][];
   purpose?: 'sale' | 'rent';
   /** Free text. Commas separate up to three places, any of which may match. */
   q?: string;
-  sort?: 'recent' | 'price_low_high' | 'price_high_low';
+  sort?: 'recent' | 'price_low_high' | 'price_high_low' | 'area_low_high' | 'area_high_low';
 }
+
+export type Facing = 'north' | 'south' | 'east' | 'west' | 'north_east' | 'north_west' | 'south_east' | 'south_west';
+export type Ownership = 'freehold' | 'leasehold' | 'cooperative_society' | 'power_of_attorney';
 
 export type AreaUnit = 'sqft' | 'sqyd' | 'sqm' | 'acre' | 'hectare' | 'cents' | 'marla' | 'bigha';
 
@@ -848,6 +868,16 @@ export class EstateRepository {
       filters.maxPricePaise === undefined ? undefined : sql`${price} <= ${filters.maxPricePaise}`,
       bedroomsMatch(filters.bedrooms),
       filters.furnishing?.length ? inArray(listings.furnishing, filters.furnishing) : undefined,
+      filters.minBathrooms === undefined ? undefined : gte(listings.bathrooms, filters.minBathrooms),
+      filters.facing?.length ? inArray(listings.facing, filters.facing) : undefined,
+      filters.transactionType ? eq(listings.transactionType, filters.transactionType) : undefined,
+      filters.ownership?.length ? inArray(listings.ownershipType, filters.ownership) : undefined,
+      amenitiesMatch(filters.amenities, filters.amenitiesMatch),
+      filters.minFloor === undefined ? undefined : gte(listings.propertyFloor, filters.minFloor),
+      filters.maxFloor === undefined ? undefined : lte(listings.propertyFloor, filters.maxFloor),
+      filters.maxAgeYears === undefined ? undefined : lte(listings.propertyAgeYears, filters.maxAgeYears),
+      // Plots and land are marked approved; homes give a registration number. Either counts.
+      filters.reraApproved ? or(eq(listings.reraApproved, true), isNotNull(listings.reraNumber)) : undefined,
       filters.possession ? eq(listings.possessionStatus, filters.possession) : undefined,
       filters.parking ? inArray(listings.parking, [filters.parking, 'both']) : undefined,
       filters.listedBy === 'owner' ? eq(listings.relationship, 'owner') : undefined,
@@ -882,7 +912,11 @@ export class EstateRepository {
         ? asc(price)
         : filters.sort === 'price_high_low'
           ? desc(price)
-          : desc(listings.publishedAt);
+          : filters.sort === 'area_low_high'
+            ? sql`${area} asc nulls last`
+            : filters.sort === 'area_high_low'
+              ? sql`${area} desc nulls last`
+              : desc(listings.publishedAt);
 
     const [rows, [totals]] = await Promise.all([
       this.database
@@ -1978,12 +2012,28 @@ function textMatch(q: string | undefined) {
     .slice(0, MAX_PLACES);
   if (!terms.length) return undefined;
 
+  // Public text only: tower, directions, unit number and exact address are never searched.
+  // None of these columns has a trigram index, so a text search is only as cheap as the
+  // city filter beside it; the web always sends a city.
   return or(
     ...terms.flatMap((term) => [
       ilike(listings.title, `%${term}%`),
       ilike(listings.localityPublic, `%${term}%`),
+      ilike(listings.projectName, `%${term}%`),
+      ilike(listings.subLocality, `%${term}%`),
+      ilike(listings.landmark, `%${term}%`),
+      ilike(listings.pgName, `%${term}%`),
+      // A pincode is typed whole: six digits match exactly (listings_pincode_idx), never as a substring.
+      /^\d{6}$/.test(term) ? eq(listings.pincode, term) : undefined,
     ]),
   );
+}
+
+/** `@>` needs every key, `&&` any one; amenities are public listing text, so this is safe to filter on. */
+function amenitiesMatch(keys: string[] | undefined, mode: ListingSearch['amenitiesMatch']) {
+  if (!keys?.length) return undefined;
+  const wanted = sql`array[${sql.join(keys.map((key) => sql`${key}`), sql`, `)}]::text[]`;
+  return mode === 'any' ? sql`${listings.amenities} && ${wanted}` : sql`${listings.amenities} @> ${wanted}`;
 }
 
 function bedroomsMatch(wanted: number[] | undefined) {

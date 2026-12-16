@@ -6419,11 +6419,11 @@ export type SearchListingsData = {
         city?: string;
         purpose?: 'sale' | 'rent';
         /**
-         * Comma-separated, any of which may match, e.g. `commercial_office,commercial_shop,warehouse`. Values are apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial and agricultural; unknown ones are ignored.
+         * Comma-separated, any of which may match, e.g. `commercial_office,commercial_shop,warehouse`. Values are apartment, villa, independent_house, duplex, penthouse, builder_floor, serviced_apartment, farmhouse, other_residential, plot, agricultural, commercial_office, commercial_shop, warehouse, industrial, hospitality, other_commercial and pg; unknown ones are ignored.
          */
         propertyType?: string;
         /**
-         * Free text over the title and locality. Commas separate up to three places, any of which may match; a fourth is ignored.
+         * Free text over the title, locality, sub-locality, landmark, project name and PG name (case-insensitive substring), and a six-digit pincode (exact). Tower, directions, unit number and exact address are never searched. Commas separate up to three terms, any of which may match; a fourth is ignored.
          */
         q?: string;
         /**
@@ -6465,6 +6465,46 @@ export type SearchListingsData = {
         furnishing?: string;
         possession?: 'ready' | 'under_construction';
         /**
+         * At least this many bathrooms. A listing that did not say matches none.
+         */
+        minBathrooms?: 1 | 2 | 3 | 4;
+        /**
+         * Comma-separated directions, any of which may match, e.g. `east,north_east`.
+         */
+        facing?: string;
+        /**
+         * A new property from the builder, or a resale. Sale listings only carry it.
+         */
+        transactionType?: 'new' | 'resale';
+        /**
+         * Comma-separated, any of which may match: freehold, leasehold, cooperative_society, power_of_attorney.
+         */
+        ownership?: string;
+        /**
+         * Comma-separated amenity keys (the post form's keys, e.g. `lift,gym`). Unknown or malformed keys are dropped; at most eight count. See amenitiesMatch.
+         */
+        amenities?: string;
+        /**
+         * `all` (default) needs every listed amenity, `any` needs at least one.
+         */
+        amenitiesMatch?: 'any' | 'all';
+        /**
+         * Lowest floor the unit may be on; 0 is the ground floor, basements are negative. A listing that did not say its floor is left out once a floor bound is set.
+         */
+        minFloor?: number;
+        /**
+         * Highest floor, as for minFloor.
+         */
+        maxFloor?: number;
+        /**
+         * Built at most this many years ago; 0 is brand new. A listing that did not say its age is left out.
+         */
+        maxAgeYears?: number;
+        /**
+         * When true, only listings the poster marked RERA approved or that carry a RERA registration number.
+         */
+        reraApproved?: boolean;
+        /**
          * Listings with parking for this vehicle, including those with room for both.
          */
         parking?: 'two_wheeler' | 'four_wheeler';
@@ -6493,7 +6533,10 @@ export type SearchListingsData = {
          * When true, only listings with at least one photo. Floor plans do not count.
          */
         hasPhotos?: boolean;
-        sort?: 'recent' | 'price_low_high' | 'price_high_low';
+        /**
+         * Price sorts use the sale price or the monthly rent, whichever the listing has. Area sorts use the area minAreaSqft measures (a plot or farmland by its plot area, anything else by its built-up area); listings with no area come last. Ties break on the listing id.
+         */
+        sort?: 'recent' | 'price_low_high' | 'price_high_low' | 'area_low_high' | 'area_high_low';
         limit?: number;
         /**
          * Rows to skip, for the second page onwards. Capped at 10000.

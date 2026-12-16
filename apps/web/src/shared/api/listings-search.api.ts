@@ -27,6 +27,24 @@ export interface ListingFilters {
   maxAreaSqft?: number;
   /** 'true' keeps only listings with a photo. */
   hasPhotos?: string;
+  /** '1'..'4': at least this many bathrooms. */
+  minBathrooms?: string;
+  /** Comma-separated directions, e.g. 'east,north_east'. */
+  facing?: string;
+  /** 'new' or 'resale'. */
+  transactionType?: string;
+  /** Comma-separated: freehold, leasehold, cooperative_society, power_of_attorney. */
+  ownership?: string;
+  /** Comma-separated amenity keys; `amenitiesMatch` says all (default) or any. */
+  amenities?: string;
+  amenitiesMatch?: string;
+  /** Whole floors; 0 is the ground floor. */
+  minFloor?: string;
+  maxFloor?: string;
+  /** Built at most this many years ago. */
+  maxAgeYears?: string;
+  /** 'true' keeps RERA approved or registered listings. */
+  reraApproved?: string;
   limit?: number;
   /** Rows to skip: page 2 of 24 is offset 24. */
   offset?: number;

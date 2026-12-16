@@ -1630,7 +1630,11 @@ paths:
         Public and unauthenticated — this is what the properties marketplace
         shows. Only published listings are returned, and only the fields safe to
         show a stranger: the locality, never the exact address, and never the
-        poster's identity or phone number.
+        poster's identity or phone number. Private fields (second number, unit
+        number, exact address, directions, tower, brokerage) are never
+        filterable or sortable. Unknown filter values are dropped rather than
+        refused, so a stale shared link still shows results. Filters combine
+        with AND; a value list inside one filter matches any of its values.
       parameters:
         - name: city
           in: query
@@ -1643,14 +1647,20 @@ paths:
           description: >-
             Comma-separated, any of which may match, e.g.
             `commercial_office,commercial_shop,warehouse`. Values are apartment,
-            villa, plot, commercial_office, commercial_shop, warehouse,
-            industrial and agricultural; unknown ones are ignored.
+            villa, independent_house, duplex, penthouse, builder_floor,
+            serviced_apartment, farmhouse, other_residential, plot,
+            agricultural, commercial_office, commercial_shop, warehouse,
+            industrial, hospitality, other_commercial and pg; unknown ones are
+            ignored.
           schema: { type: string, maxLength: 120 }
         - name: q
           in: query
           description: >-
-            Free text over the title and locality. Commas separate up to three
-            places, any of which may match; a fourth is ignored.
+            Free text over the title, locality, sub-locality, landmark, project
+            name and PG name (case-insensitive substring), and a six-digit
+            pincode (exact). Tower, directions, unit number and exact address
+            are never searched. Commas separate up to three terms, any of which
+            may match; a fourth is ignored.
           schema: { type: string, maxLength: 120 }
         - name: minPricePaise
           in: query
@@ -1696,6 +1706,51 @@ paths:
         - name: possession
           in: query
           schema: { type: string, enum: [ready, under_construction] }
+        - name: minBathrooms
+          in: query
+          description: At least this many bathrooms. A listing that did not say matches none.
+          schema: { type: integer, enum: [1, 2, 3, 4] }
+        - name: facing
+          in: query
+          description: Comma-separated directions, any of which may match, e.g. `east,north_east`.
+          schema: { type: string, example: 'east,north_east' }
+        - name: transactionType
+          in: query
+          description: A new property from the builder, or a resale. Sale listings only carry it.
+          schema: { type: string, enum: [new, resale] }
+        - name: ownership
+          in: query
+          description: >-
+            Comma-separated, any of which may match: freehold, leasehold,
+            cooperative_society, power_of_attorney.
+          schema: { type: string, example: 'freehold,leasehold' }
+        - name: amenities
+          in: query
+          description: >-
+            Comma-separated amenity keys (the post form's keys, e.g.
+            `lift,gym`). Unknown or malformed keys are dropped; at most eight
+            count. See amenitiesMatch.
+          schema: { type: string, maxLength: 400 }
+        - name: amenitiesMatch
+          in: query
+          description: '`all` (default) needs every listed amenity, `any` needs at least one.'
+          schema: { type: string, enum: [any, all], default: all }
+        - name: minFloor
+          in: query
+          description: Lowest floor the unit may be on; 0 is the ground floor, basements are negative. A listing that did not say its floor is left out once a floor bound is set.
+          schema: { type: integer, minimum: -5, maximum: 200 }
+        - name: maxFloor
+          in: query
+          description: Highest floor, as for minFloor.
+          schema: { type: integer, minimum: -5, maximum: 200 }
+        - name: maxAgeYears
+          in: query
+          description: Built at most this many years ago; 0 is brand new. A listing that did not say its age is left out.
+          schema: { type: integer, minimum: 0, maximum: 200 }
+        - name: reraApproved
+          in: query
+          description: When true, only listings the poster marked RERA approved or that carry a RERA registration number.
+          schema: { type: boolean }
         - name: parking
           in: query
           description: Listings with parking for this vehicle, including those with room for both.
@@ -1742,8 +1797,13 @@ paths:
           in: query
           schema:
             type: string
-            enum: [recent, price_low_high, price_high_low]
+            enum: [recent, price_low_high, price_high_low, area_low_high, area_high_low]
             default: recent
+          description: >-
+            Price sorts use the sale price or the monthly rent, whichever the
+            listing has. Area sorts use the area minAreaSqft measures (a plot or
+            farmland by its plot area, anything else by its built-up area);
+            listings with no area come last. Ties break on the listing id.
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 60, default: 24 }

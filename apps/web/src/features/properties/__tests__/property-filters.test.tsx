@@ -34,6 +34,17 @@ const NONE: PropertyFilterState = {
   minArea: '',
   maxArea: '',
   photosOnly: false,
+  rentOut: false,
+  bathrooms: '',
+  facing: '',
+  transaction: '',
+  ownership: '',
+  amenities: '',
+  amenitiesAny: false,
+  minFloor: '',
+  maxFloor: '',
+  age: '',
+  reraOnly: false,
 };
 // A Thursday, mid-month — far from any month or year boundary.
 const TODAY = new Date(2026, 9, 15);
