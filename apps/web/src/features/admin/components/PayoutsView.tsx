@@ -34,16 +34,21 @@ export function PayoutsView({
   const caps = useMemo(() => getStaffCapabilities(staffRoles), [staffRoles]);
   const [settings, setSettings] = useState<PayoutSettings | null>(null);
   const [balances, setBalances] = useState<SellerBalance[]>([]);
-  const [history, setHistory] = useState<PayoutBatchHistoryItem[]>([]);
+  /** Null while loading. */
+  const [history, setHistory] = useState<PayoutBatchHistoryItem[] | null>(null);
+  const [historyError, setHistoryError] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
-  const loadHistory = () =>
-    fetchPayoutHistory({ page: 1, limit: 25 })
+  const loadHistory = () => {
+    setHistory(null);
+    setHistoryError('');
+    return fetchPayoutHistory({ page: 1, limit: 25 })
       .then((page) => setHistory(page.items))
-      .catch(() => {
-        // Non-blocking: tests or older mocks may not stub payout history.
-      });
+      .catch((cause: unknown) =>
+        setHistoryError(cause instanceof Error ? cause.message : 'Could not load payout history.'),
+      );
+  };
 
   useEffect(() => {
     let isCurrent = true;
@@ -126,7 +131,28 @@ export function PayoutsView({
         }}
       />
 
-      {history.length > 0 && <PayoutHistoryTable items={history} />}
+      {historyError !== '' ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-sm font-bold text-rose-700">
+            {historyError}
+          </p>
+          <button
+            type="button"
+            onClick={() => void loadHistory()}
+            className="min-h-11 rounded-xl border border-outline-variant px-4 text-sm font-bold text-on-surface"
+          >
+            Retry
+          </button>
+        </div>
+      ) : history === null ? (
+        <p role="status" className="text-sm text-on-surface-variant">
+          Loading payout history…
+        </p>
+      ) : history.length === 0 ? (
+        <p className="text-sm text-on-surface-variant">No payouts have been recorded yet.</p>
+      ) : (
+        <PayoutHistoryTable items={history} />
+      )}
     </div>
   );
 }

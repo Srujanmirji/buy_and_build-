@@ -48,16 +48,20 @@ export function UsersManager({
   const [editingRolesUserId, setEditingRolesUserId] = useState<string | null>(null);
   const [draftRoles, setDraftRoles] = useState<StaffRole[]>([]);
 
-  // Server accepts base roles (`buyer`, `agent`, `driver`, `verifier`, `admin`);
-  // client filters `staff`, `blocked`, `disabled` locally on the returned list.
-  const serverRoleParam = ['buyer', 'agent', 'driver', 'verifier', 'admin'].includes(roleFilter)
-    ? roleFilter
-    : '';
+  // Filtered on the server: the list is capped, so filtering the page that came
+  // back would miss everyone older than it.
+  const listFilter = useMemo(
+    () =>
+      roleFilter === 'blocked' || roleFilter === 'disabled'
+        ? { status: roleFilter }
+        : { role: roleFilter },
+    [roleFilter],
+  );
 
   useEffect(() => {
     let isCurrent = true;
 
-    fetchAdminUsers({ q: query, role: serverRoleParam })
+    fetchAdminUsers({ q: query, ...listFilter })
       .then((found) => {
         if (!isCurrent) return;
         setUsers(found);
@@ -71,39 +75,27 @@ export function UsersManager({
     return () => {
       isCurrent = false;
     };
-  }, [query, serverRoleParam]);
-
-  const visibleUsers = useMemo(() => {
-    if (!users) return null;
-    if (roleFilter === 'staff') {
-      return users.filter(
-        (u) => (u.staffRoles && u.staffRoles.length > 0) || u.role === 'admin' || u.role === 'verifier',
-      );
-    }
-    if (roleFilter === 'blocked') {
-      return users.filter((u) => Boolean(u.blockedAt));
-    }
-    if (roleFilter === 'disabled') {
-      return users.filter((u) => u.disabledAt !== null);
-    }
-    return users;
-  }, [users, roleFilter]);
+  }, [query, listFilter]);
 
   const reload = async () => {
-    setUsers(await fetchAdminUsers({ q: query, role: serverRoleParam }));
+    setUsers(await fetchAdminUsers({ q: query, ...listFilter }));
   };
 
+  /** True once the change is saved, even if re-reading the list then fails. */
   const change = async (user: AdminUser, request: () => Promise<unknown>) => {
     setBusyId(user.id);
     setError('');
+    let isSaved = false;
     try {
       await request();
+      isSaved = true;
       await reload();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not change this account.');
     } finally {
       setBusyId('');
     }
+    return isSaved;
   };
 
   const toggleDisabled = (user: AdminUser) =>
@@ -130,7 +122,10 @@ export function UsersManager({
       setError('Please enter a reason (at least 3 characters) to block this account.');
       return;
     }
-    await change(user, () => setUserBlocked(user.id, { isBlocked: true, reason: trimmed }));
+    const isSaved = await change(user, () =>
+      setUserBlocked(user.id, { isBlocked: true, reason: trimmed }),
+    );
+    if (!isSaved) return;
     setBlockingUserId(null);
     setBlockReason('');
   };
@@ -151,8 +146,9 @@ export function UsersManager({
   };
 
   const saveStaffRoles = async (user: AdminUser) => {
-    await change(user, () => setUserStaffRoles(user.id, draftRoles));
-    setEditingRolesUserId(null);
+    if (await change(user, () => setUserStaffRoles(user.id, draftRoles))) {
+      setEditingRolesUserId(null);
+    }
   };
 
   return (
@@ -203,19 +199,19 @@ export function UsersManager({
         </div>
       </div>
 
-      {visibleUsers === null && !error && (
+      {users === null && !error && (
         <p role="status" className="py-16 text-center text-sm font-bold text-slate-500">
           Loading accounts…
         </p>
       )}
 
-      {visibleUsers?.length === 0 && (
+      {users?.length === 0 && (
         <div className="py-16 text-center" data-testid="users-empty">
           <p className="text-sm font-bold text-slate-700">No accounts match that.</p>
         </div>
       )}
 
-      {visibleUsers && visibleUsers.length > 0 && (
+      {users && users.length > 0 && (
         <div className="overflow-x-auto bg-white rounded-2xl border border-slate-200/90 shadow-sm">
           <table className="w-full text-left text-xs">
             <thead className="text-[10px] uppercase tracking-wider text-slate-400 font-bold border-b border-slate-100">
@@ -229,7 +225,7 @@ export function UsersManager({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {visibleUsers.map((user) => {
+              {users.map((user) => {
                 const userStaffRoles = user.staffRoles ?? [];
                 const isStaffAccount =
                   userStaffRoles.length > 0 || user.role === 'admin' || user.role === 'verifier';

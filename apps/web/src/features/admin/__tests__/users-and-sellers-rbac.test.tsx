@@ -76,7 +76,7 @@ describe('UsersManager & SellersView role-based controls', () => {
     expect(screen.queryByRole('button', { name: 'Disable' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Staff roles' })).not.toBeInTheDocument();
 
-    // Only one Block button (for buyer, not for Yuvaraj Koti staff)
+    // Only one Block button (for buyer, not for Asha Testuser staff)
     const blockButtons = screen.getAllByRole('button', { name: 'Block' });
     expect(blockButtons).toHaveLength(1);
 

@@ -20,7 +20,13 @@ const SELLER_ID = '33333333-3333-3333-3333-333333333333';
 const REVIEWER_ID = '55555555-5555-5555-5555-555555555555';
 const REVIEWER_PHONE = '+919999900002';
 
-function makeApp(callerRoles: StaffRole[], callerId = '44444444-4444-4444-4444-444444444444') {
+function makeApp(
+  callerRoles: StaffRole[],
+  { callerPhone = '+919845099999', auditDown = false } = {},
+) {
+  const callerId = '44444444-4444-4444-4444-444444444444';
+  /** Every write that reached a repository or service. */
+  const writes: string[] = [];
   const usersById = new Map<
     string,
     {
@@ -78,7 +84,7 @@ function makeApp(callerRoles: StaffRole[], callerId = '44444444-4444-4444-4444-4
       {
         id: PROTECTED_HEAD_ADMIN_ID,
         phone: '+919800099999',
-        fullName: 'Yuvaraj Koti',
+        fullName: 'Protected Owner',
         role: 'buyer',
         disabledAt: null,
         blockedAt: null,
@@ -92,7 +98,7 @@ function makeApp(callerRoles: StaffRole[], callerId = '44444444-4444-4444-4444-4
     async findUserBySessionToken(): Promise<IdentityUser> {
       return {
         id: callerId,
-        phone: '+919845099999',
+        phone: callerPhone,
         fullName: 'Caller',
         role: 'buyer',
         buyerRole: null,
@@ -149,12 +155,14 @@ function makeApp(callerRoles: StaffRole[], callerId = '44444444-4444-4444-4444-4
     async setUserDisabled(id: string, disabledAt: Date | null) {
       const u = usersById.get(id);
       if (!u) return null;
+      writes.push('disabled');
       u.disabledAt = disabledAt;
       return { id, disabledAt };
     },
     async setUserBlocked(id: string, blockedAt: Date | null, reason: string | null) {
       const u = usersById.get(id);
       if (!u) return null;
+      writes.push('blocked');
       u.blockedAt = blockedAt;
       u.blockedReason = reason;
       return { id, blockedAt, blockedReason: reason };
@@ -201,6 +209,7 @@ function makeApp(callerRoles: StaffRole[], callerId = '44444444-4444-4444-4444-4
       audits.push(e.action);
     },
     async recordBefore(e: { action: string }) {
+      if (auditDown) throw new Error('audit table unreachable');
       audits.push(e.action);
     },
   } as unknown as AuditRepository;
@@ -252,11 +261,12 @@ function makeApp(callerRoles: StaffRole[], callerId = '44444444-4444-4444-4444-4
         throw new Error('unused');
       },
       setCommission: async (id: string, body: unknown) => ({
-        id,
+        id: (writes.push('commission'), id),
         businessName: 'Test Seller',
         commissionBp: (body as { commissionBp: number }).commissionBp,
       }),
       setStatus: async (id: string, body: unknown) => {
+        writes.push('seller status');
         const b = body as { status: 'active' | 'suspended'; reason?: string };
         return {
           id,
@@ -293,7 +303,7 @@ function makeApp(callerRoles: StaffRole[], callerId = '44444444-4444-4444-4444-4
   app.use(express.json());
   app.use('/v1/admin', router);
   app.use(createErrorHandler(pino({ level: 'silent' })));
-  return { app, audits };
+  return { app, audits, writes };
 }
 
 async function call(app: express.Express, method: string, path: string, body?: unknown) {
@@ -406,7 +416,7 @@ test('head_admin can set commission and staff roles, and protected head_admin ca
   });
   assert.equal(disableHead.status, 409);
 
-  // Env-protected head_admin (Yuvaraj Koti) cannot have head_admin removed
+  // Env-protected head_admin (Protected Owner) cannot have head_admin removed
   const demoteProtected = await call(
     app,
     'PUT',
@@ -451,4 +461,59 @@ test('the overview sends money figures to finance and head admins only', async (
     const res = await call(makeApp([role]).app, 'GET', '/v1/admin/overview');
     assert.deepEqual(money.filter((key) => key in (res.json as object)), money, role);
   }
+});
+
+test('block, disable, seller status and commission change nothing when the audit entry cannot be written', async () => {
+  const changes = [
+    ['POST', `/v1/admin/users/${USER_ID}/blocked`, { isBlocked: true, reason: 'Abusive messages' }],
+    ['POST', `/v1/admin/users/${USER_ID}/disabled`, { isDisabled: true }],
+    ['PATCH', `/v1/admin/sellers/${SELLER_ID}/status`, { status: 'suspended', reason: 'Complaints' }],
+    ['PATCH', `/v1/admin/sellers/${SELLER_ID}/commission`, { commissionBp: 250 }],
+  ] as const;
+  for (const [method, path, body] of changes) {
+    const { app, writes } = makeApp(['head_admin'], { auditDown: true });
+    const res = await call(app, method, path, body);
+    assert.equal(res.status, 503, path);
+    assert.deepEqual(writes, [], path);
+  }
+});
+
+test('an invalid commission is refused without an audit entry', async () => {
+  const { app, audits, writes } = makeApp(['head_admin']);
+  const res = await call(app, 'PATCH', `/v1/admin/sellers/${SELLER_ID}/commission`, {
+    commissionBp: 20000,
+  });
+  assert.equal(res.status, 400);
+  assert.deepEqual(audits, []);
+  assert.deepEqual(writes, []);
+});
+
+test('only a HEAD_ADMIN_PHONES owner can take head_admin away from another account', async () => {
+  const stored = makeApp(['head_admin']);
+  const refused = await call(stored.app, 'PUT', `/v1/admin/users/${HEAD_ADMIN_ID}/staff-roles`, {
+    staffRoles: ['finance'],
+  });
+  assert.equal(refused.status, 409);
+  assert.equal((refused.json as { code?: string }).code, 'HEAD_ADMIN_PROTECTED');
+  assert.deepEqual(stored.audits, []);
+
+  // Changing their other roles while head_admin stays is not a removal.
+  assert.equal(
+    (
+      await call(stored.app, 'PUT', `/v1/admin/users/${HEAD_ADMIN_ID}/staff-roles`, {
+        staffRoles: ['head_admin', 'finance'],
+      })
+    ).status,
+    200,
+  );
+
+  const owner = makeApp(['head_admin'], { callerPhone: '+919800099999' });
+  assert.equal(
+    (
+      await call(owner.app, 'PUT', `/v1/admin/users/${HEAD_ADMIN_ID}/staff-roles`, {
+        staffRoles: ['finance'],
+      })
+    ).status,
+    200,
+  );
 });

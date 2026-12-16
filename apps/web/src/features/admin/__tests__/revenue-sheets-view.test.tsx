@@ -1,4 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render as renderBare, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RevenueSheetResponse } from '@buybuild/contracts/types';
@@ -13,6 +15,8 @@ vi.mock('../admin.api', async (importOriginal) => {
 
 import { fetchRevenueSheet } from '../admin.api';
 import { RevenueSheetsView } from '../components/RevenueSheetsView';
+
+const render = (ui: ReactElement) => renderBare(<MemoryRouter>{ui}</MemoryRouter>);
 
 const SAMPLE_SHEET: RevenueSheetResponse = {
   granularity: 'monthly',
@@ -109,20 +113,19 @@ describe('RevenueSheetsView', () => {
     vi.mocked(fetchRevenueSheet).mockResolvedValue(SAMPLE_SHEET);
   });
 
-  it('renders KPIs, GST slabs, negative refund period, unapplied notice, and CSV export links', async () => {
+  it('renders KPIs, GST slabs, negative refund period, unapplied notice, and CSV export buttons', async () => {
     render(<RevenueSheetsView />);
 
     expect(await screen.findByText('Apr 2026')).toBeInTheDocument();
     expect(screen.getByText('May 2026')).toBeInTheDocument();
-    expect(screen.getByText('-₹2,610.00')).toBeInTheDocument();
+    expect(screen.getByText('-₹2,610')).toBeInTheDocument();
     expect(screen.getByText('28% GST')).toBeInTheDocument();
     expect(screen.getByText('18% GST')).toBeInTheDocument();
     expect(screen.getByText(/Open unapplied Cashfree payments/i)).toBeInTheDocument();
-
-    const summaryLink = screen.getByRole('link', { name: /Export Period Summary CSV/i });
-    const registerLink = screen.getByRole('link', { name: /Export Order & GST Register CSV/i });
-    expect(summaryLink.getAttribute('href')).toContain('kind=summary');
-    expect(registerLink.getAttribute('href')).toContain('kind=orders');
+    expect(screen.getByRole('button', { name: /Export Period Summary CSV/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Export Order & GST Register CSV/i }),
+    ).toBeInTheDocument();
   });
 
   it('switches granularity and fiscal year mode and re-fetches from the server', async () => {

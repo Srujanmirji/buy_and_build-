@@ -5248,7 +5248,16 @@ paths:
           in: query
           schema:
             type: string
-            enum: [buyer, agent, admin, driver, verifier]
+            enum: [buyer, agent, admin, driver, verifier, staff]
+          description: >-
+            An account type, or `staff` for anyone holding a console role,
+            including HEAD_ADMIN_PHONES numbers.
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [blocked, disabled]
+          description: "`blocked` leaves out accounts that are also disabled."
       responses:
         '200':
           description: Accounts, newest first
@@ -5266,7 +5275,8 @@ paths:
       summary: Replace an account's console staff roles
       description: >-
         Head admins only. Head admin cannot be removed from your own account or
-        from a HEAD_ADMIN_PHONES number, and the app store review number cannot
+        from a HEAD_ADMIN_PHONES number, only a HEAD_ADMIN_PHONES owner can
+        remove it from another account, and the app store review number cannot
         be given a role. Recorded in the audit log before the change is made.
       tags: [admin]
       parameters:
