@@ -9,6 +9,7 @@ import {
   zListingVoiceOver,
   zVideoUpload,
   zListingVerificationResult,
+  zReviewListingDocumentsResult,
   zListingReportReceipt,
   zModerationQueueItem,
   zModerationResult,
@@ -23,6 +24,7 @@ import type {
   OwnListingPhoto,
   UpdateListingPhotoRequest,
   ListingVerificationResult,
+  ReviewListingDocumentsResult,
   SetListingAvailabilityRequest,
   SetListingPausedRequest,
   UpdateListingRequest,
@@ -349,16 +351,35 @@ export function uploadListingDocument(
 export function setListingVerification(
   listingId: string,
   isVerified: boolean,
+  reason?: string,
 ): Promise<ListingVerificationResult> {
   return request(
     `/v1/listings/admin/${encodeURIComponent(listingId)}/verification`,
     {
-      body: JSON.stringify({ isVerified }),
+      body: JSON.stringify({ isVerified, reason }),
       headers: { 'Content-Type': 'application/json' },
       method: 'PATCH',
     },
     zListingVerificationResult,
     'Could not change this listing.',
+  );
+}
+
+/** Staff tell the poster their documents were not accepted, or that more are needed. */
+export function reviewListingDocuments(
+  listingId: string,
+  outcome: ReviewListingDocumentsResult['outcome'],
+  reason: string,
+): Promise<ReviewListingDocumentsResult> {
+  return request(
+    `/v1/listings/admin/${encodeURIComponent(listingId)}/documents/review`,
+    {
+      body: JSON.stringify({ outcome, reason }),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+    },
+    zReviewListingDocumentsResult,
+    'Could not record that decision.',
   );
 }
 

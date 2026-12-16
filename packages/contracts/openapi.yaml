@@ -1339,6 +1339,46 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/listings/admin/{listingId}/documents/review:
+    post:
+      tags:
+        - Listings
+      operationId: reviewListingDocuments
+      summary: Reject the ownership documents, or ask for more
+      description: >-
+        Staff record that what the poster uploaded is not enough, with a reason
+        the poster can act on. The poster is notified and the decision is
+        written to the audit log. The listing and its badge are left as they
+        are; removing the badge is a separate step.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewListingDocumentsRequest'
+      responses:
+        '200':
+          description: The decision as recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewListingDocumentsResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/listings/sitemap:
     get:
       tags:
@@ -9901,6 +9941,34 @@ components:
       required: [isVerified]
       properties:
         isVerified: { type: boolean }
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 300
+          description: Why the badge was granted or removed. Kept in the audit log, never shown to the poster.
+
+    ReviewListingDocumentsRequest:
+      type: object
+      additionalProperties: false
+      required: [outcome, reason]
+      properties:
+        outcome:
+          type: string
+          enum: [rejected, more_needed]
+          description: '`rejected`: these documents do not prove ownership. `more_needed`: send something further.'
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 300
+          description: Written for the poster, who is sent it.
+
+    ReviewListingDocumentsResult:
+      type: object
+      additionalProperties: false
+      required: [listingCode, outcome]
+      properties:
+        listingCode: { type: string }
+        outcome: { type: string, enum: [rejected, more_needed] }
 
     ListingVerificationResult:
       type: object
@@ -10230,7 +10298,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/Listing'
         - type: object
-          required: [description, photos, video, videoUrl, voiceOver, hasContactDetails]
+          required: [description, photos, video, videoUrl, voiceOver, hasContactDetails, details]
           properties:
             description: { type: string }
             photos:
@@ -10268,6 +10336,20 @@ components:
               allOf:
                 - $ref: '#/components/schemas/SubmitListingRequest/properties/shownBy'
             secondaryPhone: { type: string, description: Admin only; private to the poster. }
+            unitNumber:
+              type: string
+              description: Admin only; the flat, house or shop number the poster gave. Never on a public read.
+            exactAddress:
+              type: string
+              description: Admin only; the written address the poster gave. Never on a public read.
+            details:
+              description: >-
+                Every field the post form collects, as the public page reads
+                them, so staff judge what buyers will see. Nested so it can
+                never be mistaken for a public response: only this admin
+                queue returns it.
+              allOf:
+                - $ref: '#/components/schemas/PublicListing'
 
     ListingVideo:
       type: object

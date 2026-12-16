@@ -1,11 +1,17 @@
 import type { Readable } from 'node:stream';
 
-import type { ListingDocument, ListingVerificationResult } from '@buybuild/contracts/types';
+import type {
+  ListingDocument,
+  ListingVerificationResult,
+  ReviewListingDocumentsResult,
+} from '@buybuild/contracts/types';
 
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import { logIdentityAccessFirst } from '../../admin/identity-access-log.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
+import type { NotificationsService } from '../../notifications/notifications.service.js';
+import { listingDocumentsReviewed } from '../../notifications/review-messages.js';
 import type { EstateRepository } from '../listings/listings.repository.js';
 import {
   isDocumentKind,
@@ -15,7 +21,14 @@ import {
 
 type Documents = Pick<
   ListingDocumentsRepository,
-  'countForListing' | 'findFile' | 'findListingCode' | 'listForListing' | 'put' | 'setVerified'
+  | 'countForListing'
+  | 'findCodeAndPoster'
+  | 'findFile'
+  | 'findListingCode'
+  | 'listForListing'
+  | 'put'
+  | 'setVerified'
+  | 'withExecutor'
 >;
 type Listings = Pick<EstateRepository, 'findListingOwner'>;
 type Storage = Pick<StorageService, 'read' | 'remove' | 'save'>;
@@ -39,6 +52,7 @@ export class ListingDocumentsService {
     private readonly storage: Storage,
     private readonly audit?: Pick<AuditRepository, 'record'> &
       Partial<Pick<AuditRepository, 'recordBefore'>>,
+    private readonly notifications?: Pick<NotificationsService, 'record'>,
   ) {}
 
   async listMine(listingId: string, userId: string): Promise<ListingDocument[]> {
@@ -147,6 +161,7 @@ export class ListingDocumentsService {
     listingId: string,
     isVerified: boolean,
     adminUserId: string,
+    reason?: string,
   ): Promise<ListingVerificationResult> {
     if (isVerified && (await this.documents.countForListing(listingId)) === 0) {
       throw new BadRequestError(
@@ -161,12 +176,48 @@ export class ListingDocumentsService {
     await this.audit?.record({
       action: isVerified ? 'listing.verified' : 'listing.verification_removed',
       actorUserId: adminUserId,
-      detail: { listingCode: updated.listingCode },
+      detail: { listingCode: updated.listingCode, reason },
       subjectType: 'listing',
       subjectId: updated.listingCode,
     });
 
     return { listingCode: updated.listingCode, isVerified: updated.isVerified };
+  }
+
+  /**
+   * Staff say the documents are not enough: rejected, or more are needed. The
+   * poster is told why, and the decision is written to the audit log. The badge
+   * is not touched; taking it away is `verify`.
+   */
+  async review(
+    listingId: string,
+    outcome: ReviewListingDocumentsResult['outcome'],
+    reason: string,
+    adminUserId: string,
+  ): Promise<ReviewListingDocumentsResult> {
+    const trimmed = reason.trim();
+    if (trimmed.length < 3 || trimmed.length > 300) {
+      throw new BadRequestError('REASON_REQUIRED', 'Say what the poster needs to know, in 3 to 300 characters.');
+    }
+    const listing = await this.documents.findCodeAndPoster(listingId);
+    if (!listing) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+
+    // Audit first: a decision nobody can trace must not reach the poster.
+    await this.audit?.record({
+      action: outcome === 'rejected' ? 'listing.documents_rejected' : 'listing.documents_more_needed',
+      actorUserId: adminUserId,
+      detail: { listingCode: listing.listingCode, reason: trimmed },
+      subjectType: 'listing',
+      subjectId: listing.listingCode,
+    });
+    const { notifications } = this;
+    if (notifications) {
+      await this.documents.withExecutor((executor) =>
+        notifications.record(executor, listingDocumentsReviewed({ ...listing, outcome, reason: trimmed })),
+      );
+    }
+
+    return { listingCode: listing.listingCode, outcome };
   }
 
   private toContract(

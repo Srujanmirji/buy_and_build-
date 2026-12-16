@@ -6,6 +6,7 @@ import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { fetchMyListings } from '../../../shared/api/listings.api';
 import { SavedNotice } from '../../../shared/components/SavedNotice';
 import { ListingEditor } from '../../../shared/components/ListingEditor';
+import { PostAgainButton } from '../../../shared/components/PostAgainButton';
 import { formatINR } from '@buybuild/utils/formatters';
 import { LISTING_STATUS } from '../../../shared/lib/listing-status';
 
@@ -150,9 +151,16 @@ export function AgentListingsPage() {
                   {/* The reviewer's note is the only thing that tells a seller
                       why their listing disappeared, so it must be shown. */}
                   {listing.status === 'rejected' && listing.reviewerFeedback && (
-                    <p className="text-xs font-bold text-rose-900 bg-rose-50 border border-rose-200 rounded-lg p-3 mt-2">
-                      Taken down: {listing.reviewerFeedback}
-                    </p>
+                    <div role="note" className="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-rose-900">
+                      <p className="text-xs font-black uppercase tracking-wider">Why it was taken down</p>
+                      <p className="mt-1 text-sm font-semibold">{listing.reviewerFeedback}</p>
+                    </div>
+                  )}
+
+                  {/* A taken-down listing cannot be edited, which is also what
+                      the API says: it can be posted again as a new one. */}
+                  {(listing.status === 'rejected' || listing.status === 'archived') && (
+                    <PostAgainButton listing={listing} />
                   )}
 
                   {listing.status === 'draft' && (

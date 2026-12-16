@@ -33,3 +33,65 @@ test('the admin document list is asked for as the signed-in admin, who is then l
   assert.equal(response.status, 200);
   assert.deepEqual(asked, [[LISTING, 'admin-7']]);
 });
+
+async function serve(t: test.TestContext, documents: object) {
+  const identity = { requireAdmin: async () => ({ id: 'admin-7', role: 'admin' }) };
+  const app = express();
+  app.use(express.json());
+  app.use(createListingDocumentsRouter(documents as never, identity as never));
+  app.use(createErrorHandler(pino({ enabled: false })));
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+}
+
+const post = (url: string, body: unknown) =>
+  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+test('rejecting documents passes the outcome and reason on as the signed-in admin', async (t) => {
+  const asked: unknown[][] = [];
+  const base = await serve(t, {
+    review: async (...args: unknown[]) => {
+      asked.push(args);
+      return { listingCode: 'PROP-1', outcome: 'rejected' };
+    },
+  });
+
+  const response = await post(`${base}/admin/${LISTING}/documents/review`, {
+    outcome: 'rejected',
+    reason: 'The deed is for another plot.',
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(asked, [[LISTING, 'rejected', 'The deed is for another plot.', 'admin-7']]);
+});
+
+test('a document review without a reason, or with an unknown outcome, is refused', async (t) => {
+  const asked: unknown[] = [];
+  const base = await serve(t, { review: async () => asked.push(1) });
+
+  for (const body of [{ outcome: 'rejected' }, { outcome: 'rejected', reason: 'no' }, { outcome: 'maybe', reason: 'because' }]) {
+    assert.equal((await post(`${base}/admin/${LISTING}/documents/review`, body)).status, 400);
+  }
+  assert.equal(asked.length, 0);
+});
+
+test('a reason sent with the verified badge reaches the service', async (t) => {
+  const asked: unknown[][] = [];
+  const base = await serve(t, {
+    verify: async (...args: unknown[]) => {
+      asked.push(args);
+      return { listingCode: 'PROP-1', isVerified: false };
+    },
+  });
+
+  const response = await fetch(`${base}/admin/${LISTING}/verification`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ isVerified: false, reason: 'Deed was forged.' }),
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(asked, [[LISTING, false, 'admin-7', 'Deed was forged.']]);
+});

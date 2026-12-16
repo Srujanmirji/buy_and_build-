@@ -92,6 +92,19 @@ const PENDING_LISTING = {
   videoUrl: null,
   voiceOver: null,
   hasContactDetails: false,
+  details: {
+    id: 'listing-1',
+    listingCode: 'PROP-2026-000001',
+    title: '3 BHK near Gokul Road',
+    purpose: 'sale' as const,
+    propertyType: 'apartment' as const,
+    localityPublic: 'Gokul Road',
+    city: 'Hubballi',
+    state: 'Karnataka',
+    isAvailable: true,
+    isVerified: false,
+    publishedAt: null,
+  },
 };
 
 vi.mock('../shared/api/listings-search.api', () => ({
