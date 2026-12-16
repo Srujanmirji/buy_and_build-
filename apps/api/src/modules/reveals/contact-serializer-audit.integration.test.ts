@@ -774,7 +774,7 @@ function buildApp(db: never, storageDir: string) {
   const projects = new ProjectsService(new ProjectsRepository(db), storage, async (userId) => {
     const application = await applications.findForUser(userId);
     return application?.status === 'approved' && application.agentType === 'builder_representative';
-  });
+  }, undefined, audit);
 
   const estateRouter = createEstateRouter(estate, identity, cache);
   estateRouter.use(createPlacesRouter(new PlacesService(new PlacesRepository(db)), cache));

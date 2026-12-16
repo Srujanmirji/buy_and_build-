@@ -132,23 +132,25 @@ export function createProjectsRouter(
   });
 
   router.patch('/admin/:projectId/moderate', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    const admin = await identity.requireAdmin(readSessionToken(request));
     const body = parsed(zModerateProjectRequest, request.body, 'decision must be approve, request_changes or reject');
-    response.status(200).json(await projects.moderate(uuidParam(request.params.projectId), body));
+    response.status(200).json(await projects.moderate(uuidParam(request.params.projectId), body, admin.id));
   });
 
   router.post('/admin/:projectId/rera-verified', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
-    const body = parsed(zSetVerifiedRequest, request.body, 'isVerified must be true or false');
-    response.status(200).json(await projects.setReraVerified(uuidParam(request.params.projectId), body.isVerified));
-  });
-
-  router.post('/admin/builders/:builderId/verified', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    const admin = await identity.requireAdmin(readSessionToken(request));
     const body = parsed(zSetVerifiedRequest, request.body, 'isVerified must be true or false');
     response
       .status(200)
-      .json(await projects.setBuilderVerified(uuidParam(request.params.builderId), body.isVerified));
+      .json(await projects.setReraVerified(uuidParam(request.params.projectId), body.isVerified, admin.id));
+  });
+
+  router.post('/admin/builders/:builderId/verified', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const body = parsed(zSetVerifiedRequest, request.body, 'isVerified must be true or false');
+    response
+      .status(200)
+      .json(await projects.setBuilderVerified(uuidParam(request.params.builderId), body.isVerified, admin.id));
   });
 
   // --- a builder representative's own -------------------------------------
