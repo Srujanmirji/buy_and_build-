@@ -3,11 +3,13 @@ import { hasAnyStaffRole } from '../../identity/staff-roles.js';
 import type { Readable } from 'node:stream';
 import type { ListingVideo, VideoUpload } from '@buybuild/contracts/types';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
+import { matchesSignature, SIGNATURE_BYTES } from '../../../platform/storage/media-signature.js';
 import { AUDIO_EXTENSION_FOR, VIDEO_EXTENSION_FOR, type StorageService } from '../../../platform/storage/storage.service.js';
 import type { EstateRepository, StreamedMediaKind } from '../listings/listings.repository.js';
 
 type Repository = Pick<
   EstateRepository,
+  | 'discardVideoUpload'
   | 'findListingOwner'
   | 'findVideo'
   | 'findVideoFile'
@@ -16,7 +18,7 @@ type Repository = Pick<
   | 'removeVideos'
   | 'startVideo'
 >;
-type Storage = Pick<StorageService, 'appendPiece' | 'promote' | 'read' | 'remove' | 'sizeOf' | 'startPieces'>;
+type Storage = Pick<StorageService, 'appendPiece' | 'headOfPieces' | 'promote' | 'read' | 'remove' | 'sizeOf' | 'startPieces'>;
 
 /** 50MB: a minute or two of phone video, compressed. */
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
@@ -123,6 +125,13 @@ export class ListingVideoService {
     const upload = await this.ownUpload(listingId, userId, uploadId);
     if ((await this.storage.sizeOf(upload.storageKey)) !== upload.sizeBytes) {
       throw new ConflictError('UPLOAD_INCOMPLETE', 'Some of the video has not arrived yet.');
+    }
+    // The declared type is the sender's word; the first bytes are the file's.
+    const head = await this.storage.headOfPieces(upload.storageKey, SIGNATURE_BYTES);
+    if (!matchesSignature(upload.contentType ?? '', head)) {
+      await this.storage.remove(upload.storageKey);
+      await this.repository.discardVideoUpload(uploadId);
+      throw new BadRequestError('FILE_TYPE_NOT_ALLOWED', this.media.typeProblem);
     }
     const storageKey = await this.storage.promote(upload.storageKey, 'listings');
     const url = this.url(uploadId);

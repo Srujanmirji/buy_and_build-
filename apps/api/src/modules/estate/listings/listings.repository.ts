@@ -1393,6 +1393,11 @@ export class EstateRepository {
     });
   }
 
+  /** Drops an upload that will never be finished. A finished one is left alone. */
+  async discardVideoUpload(uploadId: string) {
+    await this.database.delete(listingMedia).where(and(eq(listingMedia.id, uploadId), eq(listingMedia.url, '')));
+  }
+
   /** The listing's finished video, if any. */
   async findVideo(listingId: string, kind: StreamedMediaKind = 'video') {
     const [row] = await this.database

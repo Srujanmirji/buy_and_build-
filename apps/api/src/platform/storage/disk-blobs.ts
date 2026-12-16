@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs';
-import { appendFile, mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, open, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { BadRequestError, ConflictError, NotFoundError } from '../http/app-error.js';
@@ -55,6 +55,16 @@ export class DiskBlobs implements Blobs {
     const info = await stat(this.pathFor(key)).catch(() => null);
     if (info === null) throw new NotFoundError('UPLOAD_NOT_FOUND', 'That upload is not here.');
     return info.size;
+  }
+
+  async headOfPieces(key: string, length: number): Promise<Buffer> {
+    const file = await open(this.pathFor(key), 'r');
+    try {
+      const { bytesRead, buffer } = await file.read(Buffer.alloc(length), 0, length, 0);
+      return buffer.subarray(0, bytesRead);
+    } finally {
+      await file.close();
+    }
   }
 
   async finishPieces(key: string, next: string): Promise<void> {

@@ -162,6 +162,13 @@ export class R2Blobs implements Blobs {
     return (await this.listParts(key)).reduce((sum, part) => sum + part.size, 0);
   }
 
+  async headOfPieces(key: string, length: number): Promise<Buffer> {
+    const file = await this.get(partKey(key, 0), { start: 0, end: length - 1 });
+    const chunks: Buffer[] = [];
+    for await (const chunk of file?.stream ?? []) chunks.push(Buffer.from(chunk as Uint8Array));
+    return Buffer.concat(chunks).subarray(0, length);
+  }
+
   async finishPieces(key: string, next: string, contentType: string): Promise<void> {
     const parts = await this.listParts(key);
     const chunks: Buffer[] = [];

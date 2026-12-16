@@ -176,6 +176,11 @@ export class StorageService {
     return this.blobs.sizeOf(checked(key));
   }
 
+  /** The first bytes of a piecewise upload, for checking what it really is. */
+  async headOfPieces(key: string, length: number): Promise<Buffer> {
+    return this.blobs.headOfPieces(checked(key), length);
+  }
+
   /** Moves a finished upload into `folder`, under a fresh name. */
   async promote(key: string, folder: StorageFolder): Promise<string> {
     const extension = checked(key).slice(key.lastIndexOf('.') + 1);
