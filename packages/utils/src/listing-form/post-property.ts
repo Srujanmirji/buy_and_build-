@@ -380,6 +380,8 @@ export interface OwnerListingDraft extends BranchDraft, LivingDraft {
   rentMode: RentMode | '';
   /** Percent as typed, agents and builders only. */
   brokerage: string;
+  /** An agent's or builder's referral code, as typed. Fixed once the server draft starts. */
+  referralCode: string;
   /**
    * Owners only. The one "agents may contact me" answer: sent as
    * shareWithAgents = !noBrokerResponses, and as itself so the old field agrees.
@@ -503,6 +505,7 @@ export const EMPTY_DRAFT: OwnerListingDraft = {
   rentOffers: [],
   rentMode: '',
   brokerage: '',
+  referralCode: '',
   noBrokerResponses: false,
   visitDays: '',
   visitAllDay: true,
@@ -561,6 +564,9 @@ const MAX_NOTICE_MONTHS = 12;
 /** The API refuses a longer one. */
 export const RERA_MAX = 60;
 
+/** The shape the API takes for a referral code (the contract's pattern). */
+const REFERRAL_CODE_FORMAT = /^[A-Z0-9]{4,16}$/;
+
 export function stepErrors(
   step: PostStep,
   draft: OwnerListingDraft,
@@ -575,6 +581,9 @@ export function stepErrors(
     if (draft.role === '') errors.role = 'Say whether you are the owner, an agent or the builder.';
     else if (draft.role === 'agent' && draft.agentMandate === '') {
       errors.agentMandate = 'Say how the owner authorised you to list it.';
+    }
+    if (draft.role !== 'owner' && draft.referralCode.trim() !== '' && !REFERRAL_CODE_FORMAT.test(draft.referralCode.trim().toUpperCase())) {
+      errors.referralCode = 'A referral code is 4 to 16 letters and numbers, with no spaces or dashes.';
     }
     if (draft.propertyType === '') errors.propertyType = 'Choose what kind of property it is.';
     // Buyers filter by it (office, shop or showroom, warehouse, residential or farm plot...): asked wherever there are kinds to pick.
