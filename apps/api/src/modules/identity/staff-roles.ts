@@ -13,7 +13,7 @@ export function isStaffRole(value: unknown): value is StaffRole {
 
 /**
  * Parses `HEAD_ADMIN_PHONES` (comma-separated Indian mobile numbers, e.g.
- * `"90191 54735"` or `"+919019154735"`) into unique E.164 `+91XXXXXXXXXX`
+ * `"98000 99999"` or `"+919800099999"`) into unique E.164 `+91XXXXXXXXXX`
  * strings. Fails loudly on malformed numbers so a typo never silently drops
  * the owner's protected Head Admin account.
  */
