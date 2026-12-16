@@ -35,8 +35,8 @@ const BUYER = {
 const OWNER = {
   ...BUYER,
   id: 'u-owner',
-  phone: '+919019154735',
-  fullName: 'Yuvaraj Koti',
+  phone: '+919800099999',
+  fullName: 'Platform Owner',
   role: 'admin' as const,
   staffRoles: ['head_admin' as const] as ('head_admin' | 'finance' | 'moderator' | 'verifier' | 'catalogue_ops' | 'support')[],
   isProtectedHeadAdmin: true,
@@ -100,10 +100,10 @@ describe('UsersManager & SellersView role-based controls', () => {
     });
 
     render(<UsersManager staffRoles={['head_admin']} />);
-    await screen.findByText('Yuvaraj Koti');
+    await screen.findByText('Platform Owner');
 
     expect(screen.getByText('Protected Owner')).toBeInTheDocument();
-    // Only buyer has Disable; Yuvaraj (head_admin) does not
+    // Only buyer has Disable; protected head_admin does not
     expect(screen.getAllByRole('button', { name: 'Disable' })).toHaveLength(1);
 
     const staffRoleButtons = screen.getAllByRole('button', { name: 'Staff roles' });

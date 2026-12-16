@@ -62,7 +62,7 @@ function makeApp(callerRoles: StaffRole[], callerId = '44444444-4444-4444-4444-4
       PROTECTED_HEAD_ADMIN_ID,
       {
         id: PROTECTED_HEAD_ADMIN_ID,
-        phone: '+919019154735',
+        phone: '+919800099999',
         fullName: 'Yuvaraj Koti',
         role: 'buyer',
         disabledAt: null,
@@ -96,7 +96,7 @@ function makeApp(callerRoles: StaffRole[], callerId = '44444444-4444-4444-4444-4
     async () => '+919845099999',
     undefined,
     undefined,
-    ['+919019154735'],
+    ['+919800099999'],
   );
 
   const adminRepo = {

@@ -61,8 +61,8 @@ function serviceFor(user: IdentityUser, headAdminPhones: readonly string[] = [])
 }
 
 test('parseHeadAdminPhones normalises Indian mobile numbers and deduplicates', () => {
-  assert.deepEqual(parseHeadAdminPhones('90191 54735, +91 90191-54735, 9845012345'), [
-    '+919019154735',
+  assert.deepEqual(parseHeadAdminPhones('98000 99999, +91 98000-99999, 9845012345'), [
+    '+919800099999',
     '+919845012345',
   ]);
   assert.deepEqual(parseHeadAdminPhones(''), []);
@@ -160,8 +160,8 @@ test('disabled account is refused at requireUser with 401 ACCOUNT_DISABLED', asy
 });
 
 test('OTP sign-in auto-grants head_admin when phone is in HEAD_ADMIN_PHONES', async () => {
-  const owner = makeUser({ phone: '+919019154735', fullName: 'Yuvaraj Koti', staffRoles: [] });
-  const { service, granted } = serviceFor(owner, ['+919019154735']);
+  const owner = makeUser({ phone: '+919800099999', fullName: 'Platform Owner', staffRoles: [] });
+  const { service, granted } = serviceFor(owner, ['+919800099999']);
 
   const session = await service.verifyMsg91AndCreateSession({
     accessToken: 'ok',
