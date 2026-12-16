@@ -4,7 +4,7 @@ import {
   zSetStaffRolesRequest,
   zSetUserBlockedRequest,
 } from '@buybuild/contracts/schemas';
-import type { StaffRole } from '@buybuild/contracts/types';
+import type { FiscalMode, RevenueGranularity, StaffRole } from '@buybuild/contracts/types';
 import { Router } from 'express';
 
 import type { IdentityService } from '../identity/identity.service.js';
@@ -24,6 +24,8 @@ import type { SupportService } from '../support/support.service.js';
 import type { AdminRepository } from './admin.repository.js';
 import type { AuditRepository } from './audit.repository.js';
 import { logIdentityAccessFirst } from './identity-access-log.js';
+import { renderOrderGstRegisterCsv, renderSummaryCsv } from './revenue-sheets.csv.js';
+import type { RevenueSheetsRepository } from './revenue-sheets.repository.js';
 
 type Catalogue = Pick<
   CatalogueService,
@@ -115,6 +117,8 @@ export function createAdminRouter(
   refunds: Pick<RefundsService, 'refund'>,
   /** Optional so existing route tests build the router unchanged. Absent, these routes answer 404. */
   unapplied?: Pick<UnappliedPaymentsService, 'list' | 'refund' | 'resolve'>,
+  /** Optional so existing route tests build the router unchanged. Absent, revenue-sheet routes answer 404. */
+  revenueSheets?: Pick<RevenueSheetsRepository, 'getSheet' | 'getOrderGstRegister'>,
 ): Router {
   const router = Router();
 
@@ -983,7 +987,106 @@ export function createAdminRouter(
     response.status(200).json(after);
   });
 
+  if (revenueSheets) {
+    router.get('/revenue-sheets', async (request, response) => {
+      await requireRoles(identity, readSessionToken(request), ['finance']);
+      const query = readRevenueSheetQuery(request.query as Record<string, unknown>);
+      response.status(200).json(await revenueSheets.getSheet(query));
+    });
+
+    router.get('/revenue-sheets/export.csv', async (request, response) => {
+      const admin = await requireRoles(identity, readSessionToken(request), ['finance']);
+      const rawKind = request.query.kind ?? 'summary';
+      if (rawKind !== 'summary' && rawKind !== 'orders') {
+        throw new BadRequestError('INVALID_QUERY', 'kind must be summary or orders');
+      }
+      const query = readRevenueSheetQuery(request.query as Record<string, unknown>);
+
+      let csv: string;
+      let filename: string;
+      if (rawKind === 'summary') {
+        const sheet = await revenueSheets.getSheet(query);
+        csv = renderSummaryCsv(sheet);
+        filename = `buynbuild-revenue-${query.granularity}-${query.from}-to-${query.to}.csv`;
+      } else {
+        const rows = await revenueSheets.getOrderGstRegister({ from: query.from, to: query.to });
+        csv = renderOrderGstRegisterCsv(rows);
+        filename = `buynbuild-order-gst-register-${query.from}-to-${query.to}.csv`;
+      }
+
+      await audit.record({
+        actorUserId: admin.id,
+        action: 'revenue_sheet.exported',
+        subjectType: 'revenue_sheet',
+        subjectId: `${rawKind}:${query.granularity}:${query.from}:${query.to}`,
+        detail: { kind: rawKind, ...query },
+      });
+
+      response.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      response.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      response.setHeader('Cache-Control', 'private, no-store');
+      response.status(200).send(csv);
+    });
+  }
+
   return router;
+}
+
+const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function istTodayYmd(): string {
+  // Format current instant in Asia/Kolkata as YYYY-MM-DD (sv-SE locale produces ISO date)
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
+}
+
+function addDaysYmd(ymd: string, deltaDays: number): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y!, m! - 1, d! + deltaDays));
+  return dt.toISOString().slice(0, 10);
+}
+
+function readRevenueSheetQuery(query: Record<string, unknown>): {
+  granularity: RevenueGranularity;
+  fiscalMode: FiscalMode;
+  from: string;
+  to: string;
+} {
+  const rawGranularity = query.granularity ?? 'monthly';
+  if (
+    rawGranularity !== 'daily' &&
+    rawGranularity !== 'weekly' &&
+    rawGranularity !== 'monthly' &&
+    rawGranularity !== 'yearly'
+  ) {
+    throw new BadRequestError('INVALID_QUERY', 'granularity must be daily, weekly, monthly, or yearly');
+  }
+
+  const rawFiscal = query.fiscalMode ?? 'indian_fy';
+  if (rawFiscal !== 'calendar' && rawFiscal !== 'indian_fy') {
+    throw new BadRequestError('INVALID_QUERY', 'fiscalMode must be calendar or indian_fy');
+  }
+
+  const today = istTodayYmd();
+  const defaultFrom =
+    rawGranularity === 'daily'
+      ? addDaysYmd(today, -29)
+      : rawGranularity === 'weekly'
+        ? addDaysYmd(today, -83)
+        : rawGranularity === 'monthly'
+          ? `${today.slice(0, 4)}-01-01`
+          : `${Number(today.slice(0, 4)) - 3}-04-01`;
+
+  const from = typeof query.from === 'string' && query.from.trim() ? query.from.trim() : defaultFrom;
+  const to = typeof query.to === 'string' && query.to.trim() ? query.to.trim() : today;
+
+  if (!YMD_RE.test(from) || !YMD_RE.test(to)) {
+    throw new BadRequestError('INVALID_QUERY', 'from and to must be YYYY-MM-DD dates');
+  }
+  if (from > to) {
+    throw new BadRequestError('INVALID_QUERY', 'from date must not be after to date');
+  }
+
+  return { granularity: rawGranularity, fiscalMode: rawFiscal, from, to };
 }
 
 const SEARCH_TEXT_MAX = 100;
