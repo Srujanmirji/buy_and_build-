@@ -389,6 +389,20 @@ export const zOtpRequestResult = z.object({
 });
 
 /**
+ * Console staff roles granted in `identity.staff_roles`. One employee may hold several; `head_admin` grants full platform access and exclusive governance controls.
+ */
+export const zStaffRole = z.enum([
+    'head_admin',
+    'finance',
+    'moderator',
+    'verifier',
+    'catalogue_ops',
+    'support'
+]).register(z.globalRegistry, {
+    description: 'Console staff roles granted in `identity.staff_roles`. One employee may hold several; `head_admin` grants full platform access and exclusive governance controls.'
+});
+
+/**
  * The signed-in user's own record. Only ever returned to that user — it carries their phone number and contact details.
  */
 export const zUserProfile = z.object({
@@ -424,7 +438,10 @@ export const zUserProfile = z.object({
     ]),
     interestedCategories: z.array(z.string()),
     whatsappNotifications: z.boolean(),
-    isOnboarded: z.boolean()
+    isOnboarded: z.boolean(),
+    staffRoles: z.array(zStaffRole).optional(),
+    blockedAt: z.iso.datetime().nullish(),
+    blockedReason: z.string().nullish()
 }).register(z.globalRegistry, {
     description: 'The signed-in user\'s own record. Only ever returned to that user — it carries their phone number and contact details.'
 });
@@ -478,7 +495,10 @@ export const zSessionUser = z.object({
         'service_seeker'
     ]).optional(),
     pincode: z.string().nullish(),
-    isOnboarded: z.boolean()
+    isOnboarded: z.boolean(),
+    staffRoles: z.array(zStaffRole).optional(),
+    blockedAt: z.iso.datetime().nullish(),
+    blockedReason: z.string().nullish()
 });
 
 export const zSessionResponse = z.object({
@@ -3535,7 +3555,11 @@ export const zAdminUser = z.object({
     createdAt: z.iso.datetime(),
     listingCount: z.int(),
     providerCount: z.int(),
-    orderCount: z.int()
+    orderCount: z.int(),
+    staffRoles: z.array(zStaffRole).optional(),
+    isProtectedHeadAdmin: z.boolean().optional(),
+    blockedAt: z.iso.datetime().nullish(),
+    blockedReason: z.string().nullish()
 });
 
 export const zLedgerOrder = z.object({
@@ -3964,8 +3988,126 @@ export const zAdminOverview = z.object({
         description: 'The ledger balance owed to agents, in points.'
     }),
     pendingKycCount: z.int().register(z.globalRegistry, {
-        description: 'Agent applications waiting on a decision.'
-    })
+        description: 'Seller and agent applications waiting on a decision.'
+    }),
+    pendingSellerKycCount: z.int().optional(),
+    pendingAgentKycCount: z.int().optional(),
+    pendingProjectsCount: z.int().optional(),
+    openAbuseCount: z.int().optional(),
+    openSupportCount: z.int().optional(),
+    urgentSupportCount: z.int().optional(),
+    openUnappliedPaymentsCount: z.int().optional(),
+    pendingWithdrawalsCount: z.int().optional(),
+    disputedServiceJobsCount: z.int().optional(),
+    sellersMissingCommissionCount: z.int().optional(),
+    netRevenuePaise: z.int().optional(),
+    refundedPaise: z.int().optional()
+});
+
+export const zRevenueGranularity = z.enum([
+    'daily',
+    'weekly',
+    'monthly',
+    'yearly'
+]);
+
+export const zFiscalMode = z.enum(['calendar', 'indian_fy']);
+
+export const zGstSlabTotal = z.object({
+    gstRateBp: z.int(),
+    taxablePaise: z.int(),
+    gstPaise: z.int()
+});
+
+export const zRevenueSheetRow = z.object({
+    periodKey: z.string(),
+    periodLabel: z.string(),
+    startDate: z.string(),
+    endDate: z.string(),
+    paidOrders: z.int(),
+    refundCount: z.int(),
+    subtotalPaise: z.int(),
+    gstCollectedPaise: z.int(),
+    deliveryCollectedPaise: z.int(),
+    grossCollectedPaise: z.int(),
+    refundedPaise: z.int(),
+    netCollectedPaise: z.int(),
+    firstPartyGrossPaise: z.int(),
+    firstPartySubtotalPaise: z.int(),
+    sellerShareNetPaise: z.int(),
+    grossCommissionPaise: z.int(),
+    refundedCommissionPaise: z.int(),
+    netCommissionPaise: z.int(),
+    membershipRevenuePaise: z.int(),
+    netPlatformRevenuePaise: z.int(),
+    sellerPayoutsSentPaise: z.int(),
+    referralEarnedPaise: z.int(),
+    referralPaidOutPaise: z.int()
+});
+
+export const zRevenueSheetResponse = z.object({
+    granularity: zRevenueGranularity,
+    fiscalMode: zFiscalMode,
+    timezone: z.string(),
+    from: z.string(),
+    to: z.string(),
+    unappliedHeldPaise: z.int(),
+    totals: z.object({
+        paidOrders: z.int(),
+        refundCount: z.int(),
+        subtotalPaise: z.int(),
+        gstCollectedPaise: z.int(),
+        deliveryCollectedPaise: z.int(),
+        grossCollectedPaise: z.int(),
+        refundedPaise: z.int(),
+        netCollectedPaise: z.int(),
+        firstPartyGrossPaise: z.int(),
+        firstPartySubtotalPaise: z.int(),
+        sellerShareNetPaise: z.int(),
+        grossCommissionPaise: z.int(),
+        refundedCommissionPaise: z.int(),
+        netCommissionPaise: z.int(),
+        membershipRevenuePaise: z.int(),
+        netPlatformRevenuePaise: z.int(),
+        sellerPayoutsSentPaise: z.int(),
+        referralEarnedPaise: z.int(),
+        referralPaidOutPaise: z.int()
+    }),
+    gstSlabs: z.array(zGstSlabTotal),
+    rows: z.array(zRevenueSheetRow)
+});
+
+export const zPayoutBatchHistoryItem = z.object({
+    payoutId: z.uuid(),
+    sellerId: z.uuid(),
+    sellerName: z.string(),
+    amountPaise: z.int(),
+    reference: z.string().nullable(),
+    paidOrderCodes: z.array(z.string()),
+    nettedOrderCodes: z.array(z.string()),
+    recordedByName: z.string().nullable(),
+    recordedAt: z.iso.datetime()
+});
+
+export const zPayoutHistoryPage = z.object({
+    items: z.array(zPayoutBatchHistoryItem),
+    total: z.int(),
+    page: z.int(),
+    limit: z.int()
+});
+
+export const zSetStaffRolesRequest = z.object({
+    staffRoles: z.array(zStaffRole)
+});
+
+export const zSetUserBlockedRequest = z.object({
+    isBlocked: z.boolean(),
+    reason: z.string().min(3).max(500).optional()
+});
+
+export const zSetSellerStatusRequest = z.object({
+    status: z.enum(['active', 'suspended']),
+    reason: z.string().min(3).max(500)
 });
 
 export const zPlace = z.object({
