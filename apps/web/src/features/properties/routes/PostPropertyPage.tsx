@@ -48,6 +48,7 @@ import {
   propertyScore,
   stepSummary,
 } from '@buybuild/utils/listing-form/post-property';
+import { rolePatch } from '@buybuild/utils/listing-form/post-basics';
 import { clearDraft, loadDraft, saveDraft } from '../post-draft-storage';
 
 export const meta: MetaFunction = () => [
@@ -138,6 +139,8 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   const location = useLocation();
   const session = useSession();
   const [params, setParams] = useSearchParams();
+  // Read once: a step change navigates without state, and the way back must survive it.
+  const [returnPath] = useState(() => RETURN_PATHS.find((path) => path === (location.state as { returnTo?: unknown } | null)?.returnTo));
   const [draft, setDraft] = useState<OwnerListingDraft>(EMPTY_DRAFT);
   const [isRestored, setIsRestored] = useState(false);
   const [editLoad, setEditLoad] = useState<EditLoad>(isEditing ? { state: 'loading' } : { state: 'ready' });
@@ -176,7 +179,13 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
     : 'basics';
   const stepIndex = steps.indexOf(step);
   const accountPhone = session?.user.phone;
-  const errors = { ...serverErrors, ...(showErrors ? stepErrors(step, draft, accountPhone) : {}) };
+  const [isReferralRejected, setIsReferralRejected] = useState(false);
+  const referralRefusal = step === 'basics' && isReferralRejected && !draft.serverId ? 'Change or clear the referral code to continue.' : undefined;
+  const errors = {
+    ...serverErrors,
+    ...(showErrors ? stepErrors(step, draft, accountPhone) : {}),
+    ...(referralRefusal ? { referralCode: referralRefusal } : {}),
+  };
 
   const update = useCallback((patch: Partial<OwnerListingDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
@@ -187,10 +196,18 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
 
   // Restored after the page has rendered: the server has no saved draft, and
   // reading one during the first render would make the two disagree.
+  // The agent portal opens the form with ?role=agent or builder. It never changes the
+  // role of a draft the server already holds: that would start another and delete this one.
+  const roleParam = params.get('role');
+  const presetRole = roleParam === 'agent' || roleParam === 'builder' ? roleParam : undefined;
   useEffect(() => {
     // A posted listing is the server's: nothing is restored from, or kept in, this browser.
-    if (!isEditing) setDraft(loadDraft());
+    if (!isEditing) {
+      const restored = loadDraft();
+      setDraft(presetRole && !restored.serverId ? { ...restored, ...rolePatch(presetRole) } : restored);
+    }
     setIsRestored(true);
+    // presetRole is read once, on arrival: later changes to the URL must not overwrite typing.
   }, [isEditing]);
 
   useEffect(() => {
@@ -256,7 +273,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         if (!isCurrent) return;
         // A draft is finished in the post form, not edited.
         if (owned.status === 'draft') {
-          navigate(`/properties/post?draft=${encodeURIComponent(owned.listing.id)}`, { replace: true });
+          navigate(`/properties/post?draft=${encodeURIComponent(owned.listing.id)}`, { replace: true, state: location.state });
           return;
         }
         const loaded = fromOwnedListing(owned);
@@ -398,7 +415,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   };
 
   const next = () => {
-    if (Object.keys(stepErrors(step, draft, accountPhone)).length > 0) {
+    if (referralRefusal || Object.keys(stepErrors(step, draft, accountPhone)).length > 0) {
       setShowErrors(true);
       focusFirstError();
       return;
@@ -428,9 +445,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
 
   /** Everything is saved already, step by step: back to the list with the news. */
   const finishEditing = async () => {
-    const requestedReturn = (location.state as { returnTo?: unknown } | null)?.returnTo;
-    const returnTo = RETURN_PATHS.find((path) => path === requestedReturn) ?? RETURN_PATHS[0]!;
-    await navigate(returnTo, { state: { notice: 'Your changes are saved.' } });
+    await navigate(returnPath ?? RETURN_PATHS[0]!, { state: { notice: 'Your changes are saved.' } });
   };
 
   const publish = async (id: string) => {
@@ -472,6 +487,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         <PostDone
           listing={submission.listing}
           health={postedHealth(draft, draftPhotos.photos.filter((photo) => photo.status === 'uploaded').length)}
+          listingsPath={returnPath}
           failedMedia={submission.failedMedia.map((item) => item.media)}
           isRetrying={submission.isRetrying}
           onRetry={() => void retryPhotos()}
@@ -489,7 +505,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
       <div className="property-container property-post">
         {editLoad.state === 'failed' ? (
           <p className="property-post-error" role="alert">
-            {editLoad.message} <Link to={RETURN_PATHS[0]!}>Back to my listings</Link>
+            {editLoad.message} <Link to={returnPath ?? RETURN_PATHS[0]!}>Back to my listings</Link>
           </p>
         ) : (
           <p role="status" className="property-post-hint">
@@ -504,6 +520,11 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
     <div className="property-container property-post">
       <header className="property-post-header">
         <p className="property-post-eyebrow">{isEditing ? 'Edit your listing' : 'Post your property · Free'}</p>
+        {isEditing || !returnPath ? null : (
+          <Link className="property-post-textlink" to={returnPath}>
+            Back to my listings
+          </Link>
+        )}
       </header>
 
       <div className="property-post-layout">
@@ -582,7 +603,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
             </div>
           ) : null}
 
-          {step === 'basics' ? <BasicsStep draft={draft} errors={errors} update={update} isLocked={isEditing} /> : null}
+          {step === 'basics' ? <BasicsStep draft={draft} errors={errors} update={update} isLocked={isEditing} onReferralRejectedChange={setIsReferralRejected} /> : null}
           {step === 'location' ? <LocationStep draft={draft} errors={errors} update={update} /> : null}
           {step === 'details' ? (
             <DetailsStep draft={draft} errors={errors} update={update} />
@@ -620,7 +641,10 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
               }))}
             />
           ) : null}
-          {step === 'review' && isEditing ? <ListingDocuments listingId={draft.serverId} /> : null}
+          {/* An agent's draft already exists here, so the owner's letter can go up before posting. */}
+          {step === 'review' && draft.serverId && (isEditing || draft.role === 'agent' || draft.role === 'builder') ? (
+            <ListingDocuments listingId={draft.serverId} />
+          ) : null}
 
           {submission.state === 'failed' ? (
             <p className="property-post-error property-post-submit-error" role="alert">
@@ -641,7 +665,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
               </button>
             ) : null}
             {isEditing ? (
-              <Link className="property-outline-button" to={RETURN_PATHS[0]!}>
+              <Link className="property-outline-button" to={returnPath ?? RETURN_PATHS[0]!}>
                 Back to my listings
               </Link>
             ) : null}

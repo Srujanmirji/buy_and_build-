@@ -12,6 +12,7 @@ import {
   type Category,
   type OwnerListingDraft,
 } from '@buybuild/utils/listing-form/post-property';
+import { ReferralCodeInput } from '../../../../shared/components/ReferralCodeInput';
 import { ChoiceGroup } from './PostFields';
 import { categoryPatch, hasLaterAnswers, purposePatch, rolePatch, typePatch } from '@buybuild/utils/listing-form/post-basics';
 
@@ -46,6 +47,8 @@ export interface StepProps {
 interface BasicsStepProps extends StepProps {
   /** A posted listing: who posted it and rent or sale are fixed, so they are shown, not asked. */
   isLocked?: boolean;
+  /** The referral code was refused by the server; the page holds Continue until it is changed. */
+  onReferralRejectedChange?: (isRejected: boolean) => void;
 }
 
 /** What a posted listing keeps for life, with the reason, in place of the questions. */
@@ -76,7 +79,7 @@ function LockedBasics({ draft }: { draft: OwnerListingDraft }) {
  * Who is posting and what it is: the only questions asked before signing in,
  * and the ones that decide which details come next.
  */
-export function BasicsStep({ draft, errors, update, isLocked = false }: BasicsStepProps) {
+export function BasicsStep({ draft, errors, update, isLocked = false, onReferralRejectedChange }: BasicsStepProps) {
   const category = CATEGORIES.find((option) => option.id === draft.category) ?? CATEGORIES[0]!;
   // A sale cannot become a PG: picking one would turn it into a rental.
   const categories = CATEGORIES.filter((option) => !(isLocked && draft.purpose === 'sale' && option.id === 'pg'));
@@ -116,6 +119,24 @@ export function BasicsStep({ draft, errors, update, isLocked = false }: BasicsSt
         <p className="property-post-note" role="note">
           Listings from agents and builders go live once our team approves them, usually within a working day.
         </p>
+      ) : null}
+
+      {!isLocked && (draft.role === 'agent' || draft.role === 'builder') ? (
+        draft.serverId ? (
+          // The server draft keeps the code it started with, so it is shown, not asked again.
+          draft.referralCode ? (
+            <p className="property-post-hint">Referral code {draft.referralCode.toUpperCase()} is kept on this draft.</p>
+          ) : null
+        ) : (
+          <>
+            <ReferralCodeInput value={draft.referralCode} onChange={(referralCode) => update({ referralCode })} onRejectedChange={onReferralRejectedChange} />
+            {errors.referralCode ? (
+              <p className="property-post-error" role="alert">
+                {errors.referralCode}
+              </p>
+            ) : null}
+          </>
+        )
       ) : null}
 
       {isLocked ? null : (
