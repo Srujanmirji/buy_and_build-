@@ -224,7 +224,7 @@ function guarded(ids: Ids, uploads: Record<'video' | 'voice-over', string>): Gua
   const video = (single: 'video' | 'voice-over', contentType: string): Guarded[] => {
     const own = `/v1/listings/${ids.uploadListingId}/${single}/uploads`;
     const upload = uploads[single];
-    const piece = { body: Buffer.alloc(16, 1), type: 'application/octet-stream' };
+    const piece = { body: Buffer.from('ID3\x00ftypisom\x00\x00\x00\x00', 'latin1'), type: 'application/octet-stream' };
     return [
       listingRow('GET', `${listing}/${single}`),
       listingRow('POST', own, { body: { contentType, sizeBytes: 16 }, proveLate: 1 }),
