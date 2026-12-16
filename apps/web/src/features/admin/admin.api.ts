@@ -29,10 +29,17 @@ import {
   zSellerBalance,
   zAdminProductPage,
   zCategory,
+  zPayoutHistoryPage,
+  zRevenueSheetResponse,
 } from '@buybuild/contracts/schemas';
 import type {
   AdminListingPage,
   AdminDeliveryPage,
+  FiscalMode,
+  PayoutHistoryPage,
+  RevenueGranularity,
+  RevenueSheetResponse,
+  StaffRole,
   Refund,
   RefundRequest,
   UnappliedPayment,
@@ -85,9 +92,28 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
 }
 
 
+export interface AuditLogFilters {
+  action?: string;
+  actor?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  offset?: number;
+}
+
 /** What admins have done. Append-only server-side; this only reads it. */
-export async function fetchAuditLog(): Promise<AuditEntry[]> {
-  const response = await fetch('/v1/admin/audit-log', { credentials: 'include' });
+export async function fetchAuditLog(filters: AuditLogFilters = {}): Promise<AuditEntry[]> {
+  const params = new URLSearchParams();
+  if (filters.action) params.set('action', filters.action);
+  if (filters.actor) params.set('actor', filters.actor);
+  if (filters.from) params.set('from', filters.from);
+  if (filters.to) params.set('to', filters.to);
+  if (filters.limit !== undefined) params.set('limit', String(filters.limit));
+  if (filters.offset !== undefined && filters.offset > 0) params.set('offset', String(filters.offset));
+  const qs = params.toString();
+  const response = await fetch(`/v1/admin/audit-log${qs ? `?${qs}` : ''}`, {
+    credentials: 'include',
+  });
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
@@ -753,4 +779,125 @@ export async function fetchApplicationDocuments(
   const parsed = zApplicationDocument.array().safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
+}
+
+export async function fetchRevenueSheet(query: {
+  granularity: RevenueGranularity;
+  fiscalMode: FiscalMode;
+  from?: string;
+  to?: string;
+}): Promise<RevenueSheetResponse> {
+  const params = new URLSearchParams();
+  params.set('granularity', query.granularity);
+  params.set('fiscalMode', query.fiscalMode);
+  if (query.from) params.set('from', query.from);
+  if (query.to) params.set('to', query.to);
+
+  const response = await fetch(`/v1/admin/revenue-sheets?${params}`, { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load revenue sheets.');
+
+  const parsed = zRevenueSheetResponse.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export function revenueSheetCsvUrl(query: {
+  kind: 'summary' | 'orders';
+  granularity: RevenueGranularity;
+  fiscalMode: FiscalMode;
+  from: string;
+  to: string;
+}): string {
+  const params = new URLSearchParams({
+    kind: query.kind,
+    granularity: query.granularity,
+    fiscalMode: query.fiscalMode,
+    from: query.from,
+    to: query.to,
+  });
+  return `/v1/admin/revenue-sheets/export.csv?${params}`;
+}
+
+export async function fetchPayoutHistory(
+  query: { sellerId?: string; page?: number; limit?: number } = {},
+): Promise<PayoutHistoryPage> {
+  const params = new URLSearchParams();
+  if (query.sellerId) params.set('sellerId', query.sellerId);
+  if (query.page && query.page > 1) params.set('page', String(query.page));
+  if (query.limit) params.set('limit', String(query.limit));
+  const qs = params.toString();
+
+  const response = await fetch(`/v1/admin/payouts/history${qs ? `?${qs}` : ''}`, {
+    credentials: 'include',
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not load payout history.');
+
+  const parsed = zPayoutHistoryPage.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function setUserStaffRoles(
+  userId: string,
+  staffRoles: StaffRole[],
+): Promise<{ id: string; staffRoles: StaffRole[] }> {
+  const response = await fetch(`/v1/admin/users/${encodeURIComponent(userId)}/staff-roles`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ staffRoles }),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not update staff roles.');
+  return (await response.json()) as { id: string; staffRoles: StaffRole[] };
+}
+
+export async function setUserBlocked(
+  userId: string,
+  input: { isBlocked: boolean; reason?: string },
+): Promise<{ id: string; blockedAt: string | null; blockedReason: string | null }> {
+  const response = await fetch(`/v1/admin/users/${encodeURIComponent(userId)}/blocked`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not update account block status.');
+  return (await response.json()) as {
+    id: string;
+    blockedAt: string | null;
+    blockedReason: string | null;
+  };
+}
+
+export async function setUserDriver(
+  userId: string,
+  driver: boolean,
+): Promise<{ id: string; role: string }> {
+  const response = await fetch(`/v1/admin/users/${encodeURIComponent(userId)}/driver`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ driver }),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not update driver role.');
+  return (await response.json()) as { id: string; role: string };
+}
+
+export async function setSellerStatus(
+  sellerId: string,
+  input: { status: 'active' | 'suspended'; reason: string },
+): Promise<{ id: string; businessName: string; status: 'active' | 'suspended'; reason: string }> {
+  const response = await fetch(`/v1/admin/sellers/${encodeURIComponent(sellerId)}/status`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not update seller status.');
+  return (await response.json()) as {
+    id: string;
+    businessName: string;
+    status: 'active' | 'suspended';
+    reason: string;
+  };
 }

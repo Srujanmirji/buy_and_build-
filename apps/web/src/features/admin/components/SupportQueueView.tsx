@@ -19,9 +19,12 @@ const STATUS_STYLE: Record<string, string> = {
   closed: 'bg-slate-100 text-slate-600 border-slate-200',
 };
 
+type TicketFilter = 'all' | 'open' | 'urgent' | 'answered' | 'closed';
+
 export function SupportQueueView() {
   const [tickets, setTickets] = useState<SupportTicket[] | null>(null);
   const [error, setError] = useState('');
+  const [filter, setFilter] = useState<TicketFilter>('open');
 
   const load = () =>
     fetchSupportTickets()
@@ -39,18 +42,56 @@ export function SupportQueueView() {
   }, []);
 
   const waiting = tickets?.filter((ticket) => ticket.status === 'open').length ?? 0;
+  const urgentCount =
+    tickets?.filter((ticket) => ticket.status === 'open' && ticket.priority === 'urgent').length ??
+    0;
+
+  const visibleTickets = tickets?.filter((ticket) => {
+    if (filter === 'open') return ticket.status === 'open';
+    if (filter === 'urgent') return ticket.status === 'open' && ticket.priority === 'urgent';
+    if (filter === 'answered') return ticket.status === 'answered';
+    if (filter === 'closed') return ticket.status === 'closed';
+    return true;
+  });
 
   return (
     <div className="space-y-6" data-testid="support-queue-view">
-      <div className="border-b border-slate-200 pb-4">
-        <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
-          Support
-        </h2>
-        <p className="text-xs text-slate-500 font-medium mt-1">
-          {waiting === 0
-            ? 'Nobody is waiting on a reply.'
-            : `${waiting} ${waiting === 1 ? 'person is' : 'people are'} waiting on a reply. Urgent first, then oldest.`}
-        </p>
+      <div className="border-b border-slate-200 pb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
+            Support
+          </h2>
+          <p className="text-xs text-slate-500 font-medium mt-1">
+            {waiting === 0
+              ? 'Nobody is waiting on a reply.'
+              : `${waiting} ${waiting === 1 ? 'person is' : 'people are'} waiting on a reply. Urgent first, then oldest.`}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter support tickets">
+          {(
+            [
+              ['open', `Open (${waiting})`],
+              ['urgent', `Urgent (${urgentCount})`],
+              ['answered', 'Answered'],
+              ['closed', 'Closed'],
+              ['all', 'All'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setFilter(id)}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer border ${
+                filter === id
+                  ? 'bg-brand-ink text-white border-brand-ink'
+                  : 'bg-slate-100 text-slate-600 border-slate-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {error && (
@@ -68,14 +109,20 @@ export function SupportQueueView() {
         </p>
       )}
 
-      {tickets?.length === 0 && (
+      {tickets && tickets.length === 0 && (
         <div className="py-16 text-center" data-testid="support-queue-empty">
           <p className="text-sm font-bold text-slate-700">No support tickets yet.</p>
         </div>
       )}
 
+      {tickets && tickets.length > 0 && visibleTickets?.length === 0 && (
+        <div className="py-12 text-center bg-white rounded-2xl border border-slate-200">
+          <p className="text-sm font-bold text-slate-700">No tickets match this filter.</p>
+        </div>
+      )}
+
       <ul className="space-y-3">
-        {tickets?.map((ticket) => (
+        {visibleTickets?.map((ticket) => (
           <TicketCard
             key={ticket.id}
             ticket={ticket}
@@ -175,12 +222,13 @@ function TicketCard({
           >
             What you told them (required to answer)
           </label>
-          <input
+          <textarea
             id={`note-${ticket.id}`}
+            rows={3}
             value={note}
             onChange={(event) => setNote(event.target.value)}
             placeholder="Refunded the duplicate charge, called and confirmed"
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400 resize-y"
           />
 
           <div className="flex flex-wrap gap-2 pt-1">

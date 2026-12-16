@@ -4,6 +4,7 @@ import { LoginForm } from '../components/LoginForm';
 import { BasicDetailsForm } from '../components/BasicDetailsForm';
 import { safeRedirect as safeRedirectPath } from '../../../shared/lib/safe-redirect';
 import { adminHomePath } from '../../../shared/lib/admin-host';
+import type { StaffRole } from '@buybuild/contracts/types';
 import { setSession, type SessionRole } from '../../../shared/stores/session.store';
 import type { UserProfile } from '../../../shared/types/auth';
 
@@ -39,6 +40,7 @@ export function AuthPage() {
    * back to `buyer`, which is the same bug one screen later.
    */
   const [accountRole, setAccountRole] = useState<SessionRole>('buyer');
+  const [accountStaffRoles, setAccountStaffRoles] = useState<StaffRole[] | undefined>(undefined);
 
   useEffect(() => {
     document.title =
@@ -59,12 +61,14 @@ export function AuthPage() {
     signedInUser: UserProfile,
     isNewUser: boolean,
     role: SessionRole,
+    staffRoles?: StaffRole[],
   ) => {
     // The server's role, not a default. Passing nothing here meant every
     // sign-in became a buyer however the account was actually set up, so the
     // admin console was reachable only through the dev-only login page.
     setAccountRole(role);
-    setSession(signedInUser, role);
+    setAccountStaffRoles(staffRoles);
+    setSession(signedInUser, role, staffRoles);
     if (isNewUser || !signedInUser.isOnboarded) {
       // Keep the way back: it is used once onboarding is done.
       setSearchParams(
@@ -73,12 +77,15 @@ export function AuthPage() {
       );
       return;
     }
-    navigate(safeRedirect ?? landingFor(role), { replace: true });
+    const defaultLanding = staffRoles && staffRoles.length > 0 ? '/admin' : landingFor(role);
+    navigate(safeRedirect ?? defaultLanding, { replace: true });
   };
 
   const handleCompleteOnboarding = (completedUser: UserProfile) => {
-    setSession(completedUser, accountRole);
-    navigate(safeRedirect ?? landingFor(accountRole), { replace: true });
+    setSession(completedUser, accountRole, accountStaffRoles);
+    const defaultLanding =
+      accountStaffRoles && accountStaffRoles.length > 0 ? '/admin' : landingFor(accountRole);
+    navigate(safeRedirect ?? defaultLanding, { replace: true });
   };
 
   // Skipped is not finished: the account page keeps asking, gently.

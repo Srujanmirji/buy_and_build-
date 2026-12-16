@@ -1,34 +1,29 @@
 import { useEffect, useState } from 'react';
 import type { AuditEntry } from '@buybuild/contracts/types';
 import { fetchAuditLog } from '../admin.api';
-
-/**
- * What admins have actually done.
- *
- * This showed invented history — "Sarah Jenkins approved KYC for BuildRight
- * Cement Co." — against a system that recorded nothing at all. Money decisions
- * were being made through this console and the answer to "who paid this out,
- * and when" was nobody knows.
- *
- * Entries are append-only in the database, enforced by a trigger. A log the
- * people it records can edit is not a log.
- */
-const ACTION_LABEL: Record<string, string> = {
-  'withdrawal.paid': 'Paid a withdrawal',
-  'withdrawal.rejected': 'Rejected a withdrawal',
-  'listing.kept': 'Kept a listing after review',
-  'listing.taken_down': 'Took a listing down',
-  'referral.settings.changed': 'Changed referral settings',
-  'referral.agent.changed': 'Changed an agent',
-};
+import { AUDIT_ACTION_FILTERS, auditActionLabel } from '../audit-labels';
 
 export function AuditLogView() {
   const [entries, setEntries] = useState<AuditEntry[] | null>(null);
   const [error, setError] = useState('');
+  const [actionFilter, setActionFilter] = useState('');
+  const [actorFilter, setActorFilter] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
 
   useEffect(() => {
     let isCurrent = true;
-    fetchAuditLog()
+    const hasFilters = Boolean(actionFilter || actorFilter.trim() || fromDate || toDate);
+    const request = hasFilters
+      ? fetchAuditLog({
+          action: actionFilter || undefined,
+          actor: actorFilter.trim() || undefined,
+          from: fromDate ? `${fromDate}T00:00:00+05:30` : undefined,
+          to: toDate ? `${toDate}T23:59:59+05:30` : undefined,
+        })
+      : fetchAuditLog();
+
+    request
       .then((found) => {
         if (!isCurrent) return;
         setEntries(found);
@@ -42,7 +37,7 @@ export function AuditLogView() {
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [actionFilter, actorFilter, fromDate, toDate]);
 
   return (
     <div className="space-y-6" data-testid="audit-log-view">
@@ -51,9 +46,77 @@ export function AuditLogView() {
           Audit log
         </h2>
         <p className="text-xs text-slate-500 font-medium mt-1">
-          Every admin action that changes money or moderation. Entries cannot be edited or
+          Every admin action that changes money, access or moderation. Entries cannot be edited or
           deleted, including by the person who made them.
         </p>
+      </div>
+
+      {/* Filters */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-end gap-3 shadow-sm">
+        <label className="text-[11px] font-bold text-slate-600 flex flex-col gap-1">
+          Action type
+          <select
+            aria-label="Filter by action"
+            value={actionFilter}
+            onChange={(e) => setActionFilter(e.target.value)}
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
+          >
+            {AUDIT_ACTION_FILTERS.map((opt) => (
+              <option key={opt.prefix} value={opt.prefix}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="text-[11px] font-bold text-slate-600 flex flex-col gap-1 flex-1 min-w-[180px]">
+          Staff name or phone
+          <input
+            type="search"
+            aria-label="Filter by actor"
+            value={actorFilter}
+            onChange={(e) => setActorFilter(e.target.value)}
+            placeholder="e.g. Yuvaraj or +91"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
+          />
+        </label>
+
+        <label className="text-[11px] font-bold text-slate-600 flex flex-col gap-1">
+          From
+          <input
+            type="date"
+            aria-label="Audit log from date"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
+          />
+        </label>
+
+        <label className="text-[11px] font-bold text-slate-600 flex flex-col gap-1">
+          To
+          <input
+            type="date"
+            aria-label="Audit log to date"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
+          />
+        </label>
+
+        {(actionFilter || actorFilter || fromDate || toDate) && (
+          <button
+            type="button"
+            onClick={() => {
+              setActionFilter('');
+              setActorFilter('');
+              setFromDate('');
+              setToDate('');
+            }}
+            className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+          >
+            Clear
+          </button>
+        )}
       </div>
 
       {error && (
@@ -76,19 +139,18 @@ export function AuditLogView() {
         <div className="py-16 text-center" data-testid="audit-log-empty">
           <p className="text-sm font-bold text-slate-700">Nothing recorded yet.</p>
           <p className="text-xs text-slate-500 mt-1">
-            Settling a withdrawal, reviewing a listing or changing referral settings will appear
-            here.
+            Settling a withdrawal, reviewing a listing or changing settings will appear here.
           </p>
         </div>
       )}
 
       {entries && entries.length > 0 && (
-        <ul className="divide-y divide-slate-100" data-testid="audit-log-entries">
+        <ul className="divide-y divide-slate-100 bg-white rounded-2xl border border-slate-200 px-5" data-testid="audit-log-entries">
           {entries.map((entry) => (
             <li key={entry.id} className="py-4 flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-sm font-bold text-slate-900">
-                  {ACTION_LABEL[entry.action] ?? entry.action}
+                  {auditActionLabel(entry.action)}
                 </p>
                 <p className="text-xs text-slate-600 font-semibold mt-0.5">
                   {entry.subjectType} · {entry.subjectId}

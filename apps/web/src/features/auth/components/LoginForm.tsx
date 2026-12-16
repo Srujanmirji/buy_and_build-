@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
+import type { StaffRole } from '@buybuild/contracts/types';
 import type { SessionRole } from '../../../shared/stores/session.store';
 import type { UserProfile } from '../../../shared/types/auth';
 import { toUserProfile, usePhoneOtp } from '../../../shared/hooks/use-phone-otp';
@@ -15,7 +16,12 @@ interface LoginFormProps {
    * be called "role" and only the segment survived sign-in, which is why
    * signing in normally never made anybody an admin.
    */
-  onLoginSuccess: (user: UserProfile, isNewUser: boolean, accountRole: SessionRole) => void;
+  onLoginSuccess: (
+    user: UserProfile,
+    isNewUser: boolean,
+    accountRole: SessionRole,
+    staffRoles?: StaffRole[],
+  ) => void;
   /**
    * Who the page is speaking to. Agents and promoters sign in through the same
    * phone OTP as everybody else — only the words and the way back differ.
@@ -95,6 +101,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
     user: UserProfile;
     isNew: boolean;
     accountRole: SessionRole;
+    staffRoles?: StaffRole[];
   } | null>(null);
 
   // Cycles the reassurance copy while the request is in flight. Cleared on
@@ -121,6 +128,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
       user: toUserProfile(session),
       isNew: session.onboardingRequired,
       accountRole: session.user.role,
+      staffRoles: session.user.staffRoles,
     };
     setIsVerified(true);
   };
@@ -130,7 +138,8 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
     if (!isVerified) return;
     const id = window.setTimeout(() => {
       const pending = pendingSession.current;
-      if (pending) onLoginSuccess(pending.user, pending.isNew, pending.accountRole);
+      if (pending)
+        onLoginSuccess(pending.user, pending.isNew, pending.accountRole, pending.staffRoles);
     }, 900);
     return () => window.clearTimeout(id);
   }, [isVerified, onLoginSuccess]);
