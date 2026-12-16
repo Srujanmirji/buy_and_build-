@@ -8,7 +8,8 @@ import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
 import { type AdsService, isAdPlacement } from './ads.service.js';
 
-type Identity = Pick<IdentityService, 'requireAdmin'>;
+type Identity = Pick<IdentityService, 'requireAdmin'> &
+  Partial<Pick<IdentityService, 'requireStaffRole'>>;
 type Ads = Pick<
   AdsService,
   | 'create'
@@ -57,24 +58,29 @@ export function createAdsRouter(
 
   // --- staff (fixed paths first, so `admin` is never read as an ad id) --------
 
+  const requireAdsOps = (token: string | undefined) =>
+    identity.requireStaffRole
+      ? identity.requireStaffRole(token, ['catalogue_ops'])
+      : identity.requireAdmin(token);
+
   router.get('/admin', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireAdsOps(readSessionToken(request));
     response.status(200).json(await ads.list());
   });
 
   router.post('/admin', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireAdsOps(readSessionToken(request));
     response.status(201).json(await ads.create(parsed(zAdInput, request.body), admin.id));
   });
 
   router.patch('/admin/:adId', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireAdsOps(readSessionToken(request));
     const id = adId(request.params.adId);
     response.status(200).json(await ads.update(id, parsed(zAdPatch, request.body), admin.id));
   });
 
   router.delete('/admin/:adId', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireAdsOps(readSessionToken(request));
     await ads.remove(adId(request.params.adId), admin.id);
     response.status(204).end();
   });
@@ -84,7 +90,7 @@ export function createAdsRouter(
     '/admin/:adId/image',
     express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' }),
     async (request, response) => {
-      const admin = await identity.requireAdmin(readSessionToken(request));
+      const admin = await requireAdsOps(readSessionToken(request));
       const bytes = Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0);
       const contentType =
         String(request.headers['content-type'] ?? '')

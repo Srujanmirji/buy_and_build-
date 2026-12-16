@@ -10,7 +10,8 @@ import { readSessionToken } from '../../identity/session-cookie.js';
 import type { ListingReportsService } from './listing-reports.service.js';
 
 type Reports = Pick<ListingReportsService, 'openReports' | 'report' | 'resolve'>;
-type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'> &
+  Partial<Pick<IdentityService, 'requireStaffRole'>>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -20,13 +21,17 @@ export function createListingReportsRouter(reports: Reports, identity: Identity)
 
   // The admin routes first, so "admin" is never read as a listing code.
   router.get('/admin/reports', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await (identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(request), ['moderator', 'support'])
+      : identity.requireAdmin(readSessionToken(request)));
 
     response.status(200).json(await reports.openReports());
   });
 
   router.post('/admin/:listingId/reports/resolve', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await (identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(request), ['moderator'])
+      : identity.requireAdmin(readSessionToken(request)));
     if (!UUID.test(request.params.listingId)) throw new NotFoundError('NOT_FOUND', 'Not found.');
 
     const parsed = zResolveListingReportsRequest.safeParse(request.body);

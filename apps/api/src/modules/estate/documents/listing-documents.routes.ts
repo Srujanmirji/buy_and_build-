@@ -13,7 +13,8 @@ type Documents = Pick<
   ListingDocumentsService,
   'file' | 'listForReview' | 'listMine' | 'review' | 'save' | 'verify'
 >;
-type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'> &
+  Partial<Pick<IdentityService, 'requireStaffRole'>>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -53,8 +54,13 @@ export function createListingDocumentsRouter(documents: Documents, identity: Ide
     file.stream.pipe(response);
   });
 
+  const requireModerator = (token: string | undefined) =>
+    identity.requireStaffRole
+      ? identity.requireStaffRole(token, ['moderator'])
+      : identity.requireAdmin(token);
+
   router.get('/admin/:listingId/documents', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireModerator(readSessionToken(request));
 
     response
       .status(200)
@@ -62,7 +68,7 @@ export function createListingDocumentsRouter(documents: Documents, identity: Ide
   });
 
   router.patch('/admin/:listingId/verification', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireModerator(readSessionToken(request));
     const parsed = zSetListingVerificationRequest.safeParse(request.body);
 
     if (!parsed.success) {
@@ -82,7 +88,7 @@ export function createListingDocumentsRouter(documents: Documents, identity: Ide
   });
 
   router.post('/admin/:listingId/documents/review', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireModerator(readSessionToken(request));
     const parsed = zReviewListingDocumentsRequest.safeParse(request.body);
 
     if (!parsed.success) {

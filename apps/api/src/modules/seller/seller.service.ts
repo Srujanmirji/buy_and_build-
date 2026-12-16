@@ -39,6 +39,7 @@ type Repository = Pick<
   | 'saveOffer'
   | 'setCommission'
   | 'setDeliveryTerms'
+  | 'setStatus'
   | 'submit'
 >;
 
@@ -861,6 +862,27 @@ export class SellerService {
     if (saved === null) throw new NotFoundError('SELLER_NOT_FOUND', 'No such seller.');
 
     return saved;
+  }
+
+  /** Suspends or reactivates a seller from trading. Requires a clear reason. */
+  async setStatus(sellerId: string, input: unknown) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const status = body.status;
+    if (status !== 'active' && status !== 'suspended') {
+      throw new BadRequestError('INVALID_STATUS', 'Status must be active or suspended.');
+    }
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+    if (reason.length < 3 || reason.length > 500) {
+      throw new BadRequestError(
+        'REASON_REQUIRED',
+        'Explain why this seller is being suspended or reactivated (3–500 characters).',
+      );
+    }
+
+    const saved = await this.repository.setStatus(sellerId, status);
+    if (saved === null) throw new NotFoundError('SELLER_NOT_FOUND', 'No such seller.');
+
+    return { ...saved, reason };
   }
 }
 
