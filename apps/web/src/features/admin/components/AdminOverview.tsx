@@ -1,20 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   AdminOverview as AdminOverviewData,
   AuditEntry,
+  StaffRole,
 } from '@buybuild/contracts/types';
 import { fetchAdminOverview, fetchAuditLog } from '../admin.api';
+import { auditActionLabel } from '../audit-labels';
+import { getStaffCapabilities, type AdminTab } from '../staff-permissions';
 import { PAISE_PER_POINT } from '../../../shared/types/referral';
 import { formatINR } from '@buybuild/utils/formatters';
 import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 interface AdminOverviewProps {
-  onNavigateTab: (
-    tab: 'moderation' | 'kyc' | 'localities' | 'audit' | 'users' | 'ledger' | 'abuse',
-  ) => void;
+  onNavigateTab: (tab: AdminTab) => void;
+  staffRoles?: readonly StaffRole[];
 }
 
-/** One figure, with what it is counted from underneath it. */
 function Kpi({
   icon,
   tone,
@@ -37,26 +38,23 @@ function Kpi({
 
   return (
     <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-3">
-      <div
-        className={`w-10 h-10 rounded-xl flex items-center justify-center ${tones[tone]}`}
-      >
+      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${tones[tone]}`}>
         <MarketplaceIcon name={icon} className="h-5 w-5" />
       </div>
       <div>
         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">{label}</p>
-        <p className="font-heading font-black text-3xl text-slate-900 mt-1">{value}</p>
-        {/*
-          No percentage-change badges. The old cards showed "↗ +12.5%" against
-          numbers nobody was measuring; a trend we cannot compute is a claim,
-          not a metric.
-        */}
+        <p className="font-heading font-black text-3xl text-slate-900 mt-1 tabular-nums">{value}</p>
         <p className="text-[11px] font-semibold text-slate-400 mt-1">{note}</p>
       </div>
     </div>
   );
 }
 
-export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
+export function AdminOverview({
+  onNavigateTab,
+  staffRoles = ['head_admin'],
+}: AdminOverviewProps) {
+  const caps = useMemo(() => getStaffCapabilities(staffRoles), [staffRoles]);
   const [overview, setOverview] = useState<AdminOverviewData | null>(null);
   const [loadError, setLoadError] = useState('');
 
@@ -78,6 +76,109 @@ export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
     };
   }, []);
 
+  const netRevenuePaise =
+    overview?.netRevenuePaise ??
+    (overview ? overview.revenuePaise - (overview.refundedPaise ?? 0) : 0);
+
+  const actionItems = useMemo(() => {
+    if (!overview) return [];
+    const items: {
+      id: string;
+      tab: AdminTab;
+      label: string;
+      count: number;
+      detail: string;
+      urgent?: boolean;
+    }[] = [];
+
+    if (caps.canViewKyc && overview.pendingKycCount > 0) {
+      const sellerKyc = overview.pendingSellerKycCount ?? 0;
+      const agentKyc = overview.pendingAgentKycCount ?? overview.pendingKycCount - sellerKyc;
+      items.push({
+        id: 'kyc',
+        tab: 'kyc',
+        label: 'KYC verifications',
+        count: overview.pendingKycCount,
+        detail: `${sellerKyc} seller · ${agentKyc} agent`,
+      });
+    }
+    if (caps.canModerateListings && (overview.awaitingReview > 0 || (overview.pendingProjectsCount ?? 0) > 0)) {
+      const totalMod = overview.awaitingReview + (overview.pendingProjectsCount ?? 0);
+      items.push({
+        id: 'moderation',
+        tab: 'moderation',
+        label: 'Listings & projects review',
+        count: totalMod,
+        detail: `${overview.awaitingReview} listings · ${overview.pendingProjectsCount ?? 0} projects`,
+      });
+    }
+    if (caps.canModerateListings && (overview.openAbuseCount ?? 0) > 0) {
+      items.push({
+        id: 'abuse',
+        tab: 'abuse',
+        label: 'Abuse reports',
+        count: overview.openAbuseCount ?? 0,
+        detail: 'Unresolved safety reports',
+        urgent: true,
+      });
+    }
+    if (caps.canManageSupport && (overview.openSupportCount ?? 0) > 0) {
+      const urgentCount = overview.urgentSupportCount ?? 0;
+      items.push({
+        id: 'support',
+        tab: 'support',
+        label: 'Support tickets',
+        count: overview.openSupportCount ?? 0,
+        detail: urgentCount > 0 ? `${urgentCount} urgent waiting` : 'Open tickets',
+        urgent: urgentCount > 0,
+      });
+    }
+    if (caps.canViewRevenue && (overview.openUnappliedPaymentsCount ?? 0) > 0) {
+      items.push({
+        id: 'unapplied',
+        tab: 'unapplied',
+        label: 'Payments to refund',
+        count: overview.openUnappliedPaymentsCount ?? 0,
+        detail: 'Unapplied Cashfree payments',
+        urgent: true,
+      });
+    }
+    if (caps.canViewRevenue && (overview.pendingWithdrawalsCount ?? 0) > 0) {
+      items.push({
+        id: 'referrals',
+        tab: 'referrals',
+        label: 'Referral withdrawals',
+        count: overview.pendingWithdrawalsCount ?? 0,
+        detail: 'Awaiting bank payout',
+      });
+    }
+    if (caps.canEditCommission && (overview.sellersMissingCommissionCount ?? 0) > 0) {
+      items.push({
+        id: 'sellers',
+        tab: 'sellers',
+        label: 'Sellers missing commission %',
+        count: overview.sellersMissingCommissionCount ?? 0,
+        detail: 'Cannot sell until rate is set',
+      });
+    }
+    if (
+      (caps.canManageSupport || caps.canEditCatalogue || caps.canViewKyc) &&
+      (overview.disputedServiceJobsCount ?? 0) > 0
+    ) {
+      items.push({
+        id: 'services',
+        tab: 'services',
+        label: 'Disputed service jobs',
+        count: overview.disputedServiceJobsCount ?? 0,
+        detail: 'Needs resolution in Service operations',
+        urgent: true,
+      });
+    }
+    return items;
+  }, [overview, caps]);
+
+  const sellerKycCount = overview?.pendingSellerKycCount ?? 0;
+
   return (
     <div className="space-y-8" data-testid="admin-overview">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
@@ -89,6 +190,15 @@ export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
             Real-time platform metrics and pending action queue.
           </p>
         </div>
+        {caps.canViewRevenue && (
+          <button
+            type="button"
+            onClick={() => onNavigateTab('revenue')}
+            className="self-start sm:self-auto px-4 py-2 rounded-xl bg-brand-ink text-white text-xs font-bold cursor-pointer border-none hover:opacity-90"
+          >
+            Open Revenue Sheets →
+          </button>
+        )}
       </div>
 
       {loadError && (
@@ -101,26 +211,25 @@ export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
         </div>
       )}
 
-      {/*
-        Counted from the database on every load. These were fixed numbers —
-        "₹4.2M", "1,248 verified sellers" — with sr-only spans beneath them so
-        the tests would pass. An admin had no way to tell that from a reading.
-      */}
       <div
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
         data-testid="admin-kpis"
       >
-        <Kpi
-          icon="rupee"
-          tone="emerald"
-          label="Order revenue"
-          value={overview ? formatINR(overview.revenuePaise) : '—'}
-          note={
-            overview
-              ? `${overview.orderCount} ${overview.orderCount === 1 ? 'order' : 'orders'}`
-              : 'loading'
-          }
-        />
+        {caps.canViewRevenue && (
+          <Kpi
+            icon="rupee"
+            tone="emerald"
+            label="Order revenue (net)"
+            value={overview ? formatINR(netRevenuePaise) : '—'}
+            note={
+              overview
+                ? overview.refundedPaise && overview.refundedPaise > 0
+                  ? `${formatINR(overview.revenuePaise)} gross − ${formatINR(overview.refundedPaise)} refunded · ${overview.orderCount} orders`
+                  : `${overview.orderCount} ${overview.orderCount === 1 ? 'order' : 'orders'}`
+                : 'loading'
+            }
+          />
+        )}
         <Kpi
           icon="building"
           tone="sky"
@@ -141,26 +250,66 @@ export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
           value={overview ? String(overview.providerCount) : '—'}
           note={overview ? `${overview.userCount} registered users` : 'loading'}
         />
-        <Kpi
-          icon="users"
-          tone="violet"
-          label="Owed to agents"
-          value={overview ? formatINR(overview.outstandingCommissionPoints * PAISE_PER_POINT) : '—'}
-          note={
-            overview
-              ? `${overview.agentCount} ${overview.agentCount === 1 ? 'agent' : 'agents'}`
-              : 'loading'
-          }
-        />
+        {caps.canViewRevenue && (
+          <Kpi
+            icon="users"
+            tone="violet"
+            label="Owed to agents"
+            value={
+              overview ? formatINR(overview.outstandingCommissionPoints * PAISE_PER_POINT) : '—'
+            }
+            note={
+              overview
+                ? `${overview.agentCount} ${overview.agentCount === 1 ? 'agent' : 'agents'}`
+                : 'loading'
+            }
+          />
+        )}
       </div>
 
-      {/*
-        The System Health panel is gone. It reported 99.98% uptime, 42ms API
-        latency and 24% database load — none of which anything measures. Beside
-        figures that are now real, invented monitoring does more harm than it
-        did alone: it lends the real ones its own unreliability. It comes back
-        when something is actually taking those readings.
-      */}
+      {/* Live Action Hub — shows every urgent queue this staff role owns */}
+      {actionItems.length > 0 && (
+        <section
+          className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-4"
+          data-testid="needs-attention-hub"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="font-heading font-black text-base text-slate-900">Needs Attention</h3>
+            <span className="text-xs font-bold text-slate-500">
+              {actionItems.length} active {actionItems.length === 1 ? 'queue' : 'queues'}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {actionItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onNavigateTab(item.tab)}
+                className={`text-left p-4 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3 ${
+                  item.urgent
+                    ? 'bg-rose-50/70 border-rose-200 hover:bg-rose-50'
+                    : 'bg-slate-50/70 border-slate-200 hover:bg-slate-100/70'
+                }`}
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-black text-slate-900 truncate">{item.label}</p>
+                  <p className="text-[11px] font-medium text-slate-500 mt-0.5 truncate">
+                    {item.detail}
+                  </p>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-xs font-black tabular-nums shrink-0 ${
+                    item.urgent ? 'bg-rose-600 text-white' : 'bg-brand-ink text-white'
+                  }`}
+                >
+                  {item.count}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm">
         <h3 className="font-heading font-black text-base text-slate-900">
           What is on the platform
@@ -192,68 +341,83 @@ export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
           </div>
         </dl>
       </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-            <h3 className="font-heading font-extrabold text-lg text-slate-900">KYC Action Queue</h3>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('kyc')}
-              className="text-xs font-extrabold text-brand-ink hover:underline cursor-pointer"
-            >
-              View All
-            </button>
-          </div>
+        {caps.canViewKyc && (
+          <div
+            className={`${
+              caps.canViewAuditLog ? 'lg:col-span-8' : 'lg:col-span-12'
+            } bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-4`}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <h3 className="font-heading font-extrabold text-lg text-slate-900">
+                KYC Action Queue
+              </h3>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('kyc')}
+                className="text-xs font-extrabold text-brand-ink hover:underline cursor-pointer"
+              >
+                View All
+              </button>
+            </div>
 
-          {/*
-            The count is real. This was a table of three invented sellers, with
-            invented risk scores.
-          */}
-          <div data-testid="kyc-summary" className="text-sm font-semibold text-slate-500">
-            {overview === null ? (
-              loadError ? 'Could not load the queue.' : <p role="status">Loading…</p>
-            ) : overview.pendingKycCount === 0 ? (
-              'No agent applications waiting for review.'
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-slate-700">
-                  <span className="font-heading font-black text-2xl text-slate-900">
-                    {overview.pendingKycCount}
-                  </span>{' '}
-                  {overview.pendingKycCount === 1 ? 'agent application' : 'agent applications'}{' '}
-                  waiting for review
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab('kyc')}
-                  className="min-h-11 px-4 bg-brand-ink hover:bg-slate-950 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer border-none"
-                >
-                  Review
-                </button>
-              </div>
-            )}
+            <div data-testid="kyc-summary" className="text-sm font-semibold text-slate-500">
+              {overview === null ? (
+                loadError ? (
+                  'Could not load the queue.'
+                ) : (
+                  <p role="status">Loading…</p>
+                )
+              ) : overview.pendingKycCount === 0 ? (
+                'No agent applications waiting for review.'
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-slate-700">
+                    <span className="font-heading font-black text-2xl text-slate-900">
+                      {overview.pendingKycCount}
+                    </span>{' '}
+                    {sellerKycCount > 0 ? (
+                      <>
+                        KYC applications waiting ({sellerKycCount} seller ·{' '}
+                        {overview.pendingAgentKycCount ?? overview.pendingKycCount - sellerKycCount}{' '}
+                        agent)
+                      </>
+                    ) : (
+                      <>
+                        {overview.pendingKycCount === 1
+                          ? 'agent application'
+                          : 'agent applications'}{' '}
+                        waiting for review
+                      </>
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('kyc')}
+                    className="min-h-11 px-4 bg-brand-ink hover:bg-slate-950 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer border-none"
+                  >
+                    Review
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* Right Column: the real audit log, most recent first */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-4">
-          <h3 className="font-heading font-extrabold text-lg text-slate-900 border-b border-slate-100 pb-3">
-            Recent Admin Activity
-          </h3>
-          <RecentAdminActivity />
-        </div>
+        {caps.canViewAuditLog && (
+          <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-4">
+            <h3 className="font-heading font-extrabold text-lg text-slate-900 border-b border-slate-100 pb-3">
+              Recent Admin Activity
+            </h3>
+            <RecentAdminActivity />
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-/**
- * The five most recent admin actions.
- *
- * This panel used to name a "Sarah Jenkins" who does not exist, approving a
- * company that does not exist, on a platform that recorded nothing. It now
- * reads the same append-only log as the Audit Log tab.
- */
 function RecentAdminActivity() {
   const [entries, setEntries] = useState<AuditEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -291,7 +455,7 @@ function RecentAdminActivity() {
           <p className="font-bold text-slate-900">
             {entry.actorName ?? 'An admin'}{' '}
             <span className="font-medium text-slate-600">
-              {ACTIVITY_VERB[entry.action] ?? entry.action} ({entry.subjectId})
+              {auditActionLabel(entry.action)} ({entry.subjectId})
             </span>
           </p>
           <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
@@ -302,12 +466,3 @@ function RecentAdminActivity() {
     </ul>
   );
 }
-
-const ACTIVITY_VERB: Record<string, string> = {
-  'withdrawal.paid': 'paid a withdrawal',
-  'withdrawal.rejected': 'rejected a withdrawal',
-  'listing.kept': 'kept a listing after review',
-  'listing.taken_down': 'took down a listing',
-  'referral.settings.changed': 'changed referral settings',
-  'referral.agent.changed': 'changed an agent',
-};

@@ -10,7 +10,7 @@ export { headers, loader, meta } from '../features/home/routes/HomePage';
 export { shouldRevalidateOnPathOnly as shouldRevalidate } from '../features/properties/use-listing-search';
 
 // Lazy, so the console's code stays out of the marketplace home page's bundle.
-const AdminPage = lazy(() => import('../features/admin/routes/AdminPage'));
+const AdminPage = lazy(() => import('./admin/AdminConsoleRoute'));
 
 function AdminHome() {
   if (!useIsHydrated()) return <LoadingFallback />;

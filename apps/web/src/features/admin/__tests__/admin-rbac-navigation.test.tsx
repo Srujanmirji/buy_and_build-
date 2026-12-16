@@ -1,0 +1,102 @@
+import { render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router';
+import { clearSession, setSession } from '../../../shared/stores/session.store';
+import { AdminPage } from '../routes/AdminPage';
+import { fetchAdminOverview } from '../admin.api';
+
+vi.mock('../admin.api', async (importOriginal) => {
+  const real = await importOriginal<Record<string, unknown>>();
+  return Object.fromEntries(
+    Object.keys(real).map((name) => [name, vi.fn(() => new Promise(() => {}))]),
+  );
+});
+
+const FULL_OVERVIEW = {
+  userCount: 50,
+  publishedListings: 12,
+  awaitingReview: 3,
+  providerCount: 4,
+  orderCount: 10,
+  revenuePaise: 500000,
+  refundedPaise: 50000,
+  netRevenuePaise: 450000,
+  agentCount: 5,
+  outstandingCommissionPoints: 800,
+  pendingKycCount: 4,
+  pendingSellerKycCount: 2,
+  pendingAgentKycCount: 2,
+  pendingProjectsCount: 1,
+  openAbuseCount: 2,
+  openSupportCount: 5,
+  urgentSupportCount: 1,
+  openUnappliedPaymentsCount: 3,
+  pendingWithdrawalsCount: 2,
+  disputedServiceJobsCount: 1,
+  sellersMissingCommissionCount: 2,
+};
+
+function renderWithRoles(staffRoles: readonly ('head_admin' | 'finance' | 'moderator' | 'verifier' | 'catalogue_ops' | 'support')[], path = '/admin') {
+  setSession(
+    { id: 'staff-1', name: 'Staff User', phone: '+919800000001', isOnboarded: true },
+    'admin',
+    staffRoles,
+  );
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AdminPage />
+    </MemoryRouter>,
+  );
+}
+
+describe('AdminPage role-filtered grouped navigation', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    clearSession();
+    vi.mocked(fetchAdminOverview).mockResolvedValue(FULL_OVERVIEW);
+  });
+
+  it('finance sees Revenue Sheets, Ledger, Payouts, Sellers, Products — never KYC, Audit Log, or Premium', async () => {
+    renderWithRoles(['finance']);
+    const nav = within(screen.getByRole('navigation', { name: 'Admin Navigation' }));
+
+    expect(nav.getByRole('button', { name: /Dashboard/ })).toBeInTheDocument();
+    expect(nav.getByRole('button', { name: /Revenue Sheets/ })).toBeInTheDocument();
+    expect(nav.getByRole('button', { name: /Ledger/ })).toBeInTheDocument();
+    expect(nav.getByRole('button', { name: /Seller payouts/ })).toBeInTheDocument();
+    expect(nav.getByRole('button', { name: /Sellers/ })).toBeInTheDocument();
+
+    expect(nav.queryByRole('button', { name: /KYC/ })).not.toBeInTheDocument();
+    expect(nav.queryByRole('button', { name: /Audit Log/ })).not.toBeInTheDocument();
+    expect(nav.queryByRole('button', { name: /Premium/ })).not.toBeInTheDocument();
+    expect(nav.queryByRole('button', { name: /Users/ })).not.toBeInTheDocument();
+  });
+
+  it('multi-role verifier + moderator sees union of both queues and falls back if URL asks for revenue', () => {
+    renderWithRoles(['verifier', 'moderator'], '/admin?tab=revenue');
+    const nav = within(screen.getByRole('navigation', { name: 'Admin Navigation' }));
+
+    expect(nav.getByRole('button', { name: /KYC/ })).toBeInTheDocument();
+    expect(nav.getByRole('button', { name: /Listings/ })).toBeInTheDocument();
+    expect(nav.getByRole('button', { name: /Abuse Queue/ })).toBeInTheDocument();
+    expect(nav.getByRole('button', { name: /Service operations/ })).toBeInTheDocument();
+    expect(nav.queryByRole('button', { name: /Revenue Sheets/ })).not.toBeInTheDocument();
+
+    // Unauthorized ?tab=revenue falls back to Dashboard overview
+    expect(screen.getByTestId('admin-overview')).toBeInTheDocument();
+    expect(screen.queryByTestId('revenue-sheets-view')).not.toBeInTheDocument();
+  });
+
+  it('shows live queue count badges across all urgent queues for head_admin', async () => {
+    renderWithRoles(['head_admin']);
+    const nav = within(screen.getByRole('navigation', { name: 'Admin Navigation' }));
+
+    expect(await nav.findByRole('button', { name: /KYC\s*4/ })).toBeInTheDocument();
+    expect(nav.getByRole('button', { name: /Listings\s*4/ })).toBeInTheDocument(); // 3 listings + 1 project
+    expect(nav.getByRole('button', { name: /Abuse Queue\s*2/ })).toBeInTheDocument();
+    expect(nav.getByRole('button', { name: /Support\s*5/ })).toBeInTheDocument();
+    expect(nav.getByRole('button', { name: /Payments to refund\s*3/ })).toBeInTheDocument();
+    expect(nav.getByRole('button', { name: /Referrals\s*2/ })).toBeInTheDocument();
+    expect(nav.getByRole('button', { name: /Service operations\s*1/ })).toBeInTheDocument();
+  });
+});

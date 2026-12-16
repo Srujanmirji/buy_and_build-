@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { LoginForm } from '../components/LoginForm';
 import { safeRedirect } from '../../../shared/lib/safe-redirect';
+import type { StaffRole } from '@buybuild/contracts/types';
 import { setSession, useSession, type SessionRole } from '../../../shared/stores/session.store';
 import type { UserProfile } from '../../../shared/types/auth';
 
@@ -33,8 +34,13 @@ export function AgentLoginPage() {
 
   if (session) return <Navigate to={destination} replace />;
 
-  const handleLoginSuccess = (user: UserProfile, _isNewUser: boolean, role: SessionRole) => {
-    setSession(user, role);
+  const handleLoginSuccess = (
+    user: UserProfile,
+    _isNewUser: boolean,
+    role: SessionRole,
+    staffRoles?: StaffRole[],
+  ) => {
+    setSession(user, role, staffRoles);
     navigate(destination, { replace: true });
   };
 
