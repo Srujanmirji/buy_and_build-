@@ -205,109 +205,33 @@ export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider">
-                  <th className="pb-3">Seller Name</th>
-                  <th className="pb-3">Document Type</th>
-                  <th className="pb-3">Submitted</th>
-                  <th className="pb-3">Risk Score</th>
-                  <th className="pb-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-semibold">
-                <tr>
-                  <td className="py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs">
-                        SR
-                      </div>
-                      <div>
-                        <p className="font-bold text-slate-900">Shree Ram Steels</p>
-                        <p className="text-[10px] text-slate-400">ID: 884920</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-4 text-slate-700">GSTIN &amp; Trade License</td>
-                  <td className="py-4 text-slate-500">2 hrs ago</td>
-                  <td className="py-4">
-                    <span className="bg-emerald-50 text-emerald-800 text-[10px] font-black px-2 py-0.5 rounded-full border border-emerald-200">
-                      Low
-                    </span>
-                  </td>
-                  <td className="py-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => onNavigateTab('kyc')}
-                      className="px-4 py-1.5 bg-brand-ink hover:bg-slate-950 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer border-none"
-                    >
-                      Review
-                    </button>
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs">
-                        BC
-                      </div>
-                      <div>
-                        <p className="font-bold text-slate-900">BuildCorp Infra</p>
-                        <p className="text-[10px] text-slate-400">ID: 884921</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-4 text-slate-700">Director Aadhaar</td>
-                  <td className="py-4 text-slate-500">5 hrs ago</td>
-                  <td className="py-4">
-                    <span className="bg-amber-100 text-amber-900 text-[10px] font-black px-2 py-0.5 rounded-full border border-amber-200">
-                      Medium
-                    </span>
-                  </td>
-                  <td className="py-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => onNavigateTab('kyc')}
-                      className="px-4 py-1.5 bg-brand-ink hover:bg-slate-950 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer border-none"
-                    >
-                      Review
-                    </button>
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs">
-                        MC
-                      </div>
-                      <div>
-                        <p className="font-bold text-slate-900">Metro Cements</p>
-                        <p className="text-[10px] text-slate-400">ID: 884922</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-4 text-slate-700">Bank Statement</td>
-                  <td className="py-4 text-slate-500">1 day ago</td>
-                  <td className="py-4">
-                    <span className="bg-red-50 text-red-700 text-[10px] font-black px-2 py-0.5 rounded-full border border-red-200">
-                      High
-                    </span>
-                  </td>
-                  <td className="py-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => onNavigateTab('kyc')}
-                      className="px-4 py-1.5 bg-brand-ink hover:bg-slate-950 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer border-none"
-                    >
-                      Review
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+          {/*
+            The count is real. This was a table of three invented sellers, with
+            invented risk scores.
+          */}
+          <div data-testid="kyc-summary" className="text-sm font-semibold text-slate-500">
+            {overview === null ? (
+              loadError ? 'Could not load the queue.' : <p role="status">Loading…</p>
+            ) : overview.pendingKycCount === 0 ? (
+              'No agent applications waiting for review.'
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-slate-700">
+                  <span className="font-heading font-black text-2xl text-slate-900">
+                    {overview.pendingKycCount}
+                  </span>{' '}
+                  {overview.pendingKycCount === 1 ? 'agent application' : 'agent applications'}{' '}
+                  waiting for review
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('kyc')}
+                  className="min-h-11 px-4 bg-brand-ink hover:bg-slate-950 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer border-none"
+                >
+                  Review
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
