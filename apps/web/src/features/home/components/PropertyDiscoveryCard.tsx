@@ -38,8 +38,6 @@ export function PropertyDiscoveryCard({ item }: { item: FeaturedProperty }) {
           <MarketplaceImage src={photoAt(item.imageUrl, 480)} alt={item.title} />
         </Link>
         <span className="discovery-photo-badge">{item.badge}</span>
-        {/* Saving a stand-in listing would save nothing anyone can come back to. */}
-        {!item.isSample && (
         <button
           type="button"
           className="discovery-save"
@@ -64,7 +62,6 @@ export function PropertyDiscoveryCard({ item }: { item: FeaturedProperty }) {
         >
           <MarketplaceIcon name="heart" />
         </button>
-        )}
       </div>
       <div className="discovery-card-body">
         <h3>
@@ -95,9 +92,6 @@ export function PropertyDiscoveryCard({ item }: { item: FeaturedProperty }) {
             </span>
           )}
         </div>
-        {item.isSample && (
-          <p className="discovery-sample-note">Sample listing</p>
-        )}
         <p role="status" className="marketplace-sr-only">
           {saveMessage}
         </p>

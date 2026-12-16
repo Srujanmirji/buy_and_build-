@@ -5,7 +5,6 @@ import { fetchCataloguePage } from '../../../shared/api/orders.api';
 import { toMaterialSKU } from '../../../shared/lib/catalogue';
 import { searchListings } from '../../../shared/api/listings-search.api';
 import { toFeaturedProperty } from '../featured';
-import { SAMPLE_PROPERTIES, SAMPLES_RETIRE_AT } from '../sample-listings';
 import { useMarketplaceCollection } from '../use-marketplace-collection';
 import { DiscoverySection } from './DiscoverySection';
 import { PropertyDiscoveryCard } from './PropertyDiscoveryCard';
@@ -18,22 +17,14 @@ const FEATURE_CANDIDATES = 24;
 export function FeaturedDiscovery() {
   const place = useSelectedPlace();
 
-  /**
-   * Real listings with a cover photo, or the samples until there are enough.
-   *
-   * All one or all the other, never mixed: a sample sitting beside a real
-   * listing invites a click on the one that leads nowhere. A failed request
-   * still shows its error — the samples stand in for an empty catalogue, not
-   * for an outage.
-   */
+  /** Up to four approved listings, the ones with a cover photo first. */
   const properties = useMarketplaceCollection(
     useCallback(async () => {
       const { items } = await searchListings({ limit: FEATURE_CANDIDATES });
-      const featurable = items.filter((listing) => listing.coverImageUrl);
-
-      return featurable.length >= SAMPLES_RETIRE_AT
-        ? featurable.slice(0, SAMPLES_RETIRE_AT).map(toFeaturedProperty)
-        : SAMPLE_PROPERTIES;
+      return [...items]
+        .sort((a, b) => Number(!a.coverImageUrl) - Number(!b.coverImageUrl))
+        .slice(0, 4)
+        .map(toFeaturedProperty);
     }, []),
   );
   const materials = useMarketplaceCollection(
