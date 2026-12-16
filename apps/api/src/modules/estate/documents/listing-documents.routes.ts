@@ -1,4 +1,7 @@
-import { zSetListingVerificationRequest } from '@buybuild/contracts/schemas';
+import {
+  zReviewListingDocumentsRequest,
+  zSetListingVerificationRequest,
+} from '@buybuild/contracts/schemas';
 import express, { Router } from 'express';
 
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
@@ -8,7 +11,7 @@ import type { ListingDocumentsService } from './listing-documents.service.js';
 
 type Documents = Pick<
   ListingDocumentsService,
-  'file' | 'listForReview' | 'listMine' | 'save' | 'verify'
+  'file' | 'listForReview' | 'listMine' | 'review' | 'save' | 'verify'
 >;
 type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
 
@@ -72,6 +75,27 @@ export function createListingDocumentsRouter(documents: Documents, identity: Ide
         await documents.verify(
           uuidParam(request.params.listingId),
           parsed.data.isVerified,
+          admin.id,
+          parsed.data.reason,
+        ),
+      );
+  });
+
+  router.post('/admin/:listingId/documents/review', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const parsed = zReviewListingDocumentsRequest.safeParse(request.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'Give an outcome and a reason of 3 to 300 characters.');
+    }
+
+    response
+      .status(200)
+      .json(
+        await documents.review(
+          uuidParam(request.params.listingId),
+          parsed.data.outcome,
+          parsed.data.reason,
           admin.id,
         ),
       );

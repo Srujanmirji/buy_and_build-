@@ -1,6 +1,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import type { Executor } from '../../notifications/notifications.repository.js';
 import { listingDocuments, listings } from '../estate.schema.js';
 
 /** What a poster can be asked to show. Mirrors the table's check constraint. */
@@ -20,6 +21,22 @@ const SELECT_DOCUMENT = {
 
 export class ListingDocumentsRepository {
   constructor(private readonly database: NodePgDatabase) {}
+
+  /** A listing's code and who posted it, for telling them what staff decided. */
+  async findCodeAndPoster(listingId: string) {
+    const [row] = await this.database
+      .select({ listingCode: listings.listingCode, postedByUserId: listings.postedByUserId })
+      .from(listings)
+      .where(eq(listings.id, listingId))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  /** Runs `work` against the database, so a notification can be written without a transaction of ours. */
+  withExecutor<T>(work: (executor: Executor) => Promise<T>): Promise<T> {
+    return work(this.database);
+  }
 
   /** The code staff and the audit log know a listing by. Null if there is no such listing. */
   async findListingCode(listingId: string): Promise<string | null> {

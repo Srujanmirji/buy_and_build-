@@ -924,7 +924,24 @@ export const zListingDocument = z.object({
 });
 
 export const zSetListingVerificationRequest = z.object({
-    isVerified: z.boolean()
+    isVerified: z.boolean(),
+    reason: z.string().min(3).max(300).register(z.globalRegistry, {
+        description: 'Why the badge was granted or removed. Kept in the audit log, never shown to the poster.'
+    }).optional()
+});
+
+export const zReviewListingDocumentsRequest = z.object({
+    outcome: z.enum(['rejected', 'more_needed']).register(z.globalRegistry, {
+        description: '`rejected`: these documents do not prove ownership. `more_needed`: send something further.'
+    }),
+    reason: z.string().min(3).max(300).register(z.globalRegistry, {
+        description: 'Written for the poster, who is sent it.'
+    })
+});
+
+export const zReviewListingDocumentsResult = z.object({
+    listingCode: z.string(),
+    outcome: z.enum(['rejected', 'more_needed'])
 });
 
 export const zListingVerificationResult = z.object({
@@ -2473,38 +2490,6 @@ export const zListingPhoto = z.object({
 });
 
 /**
- * A listing as a moderator sees it before deciding: what the public sees, so "Keep" is decided on the content and not on the title alone.
- */
-export const zModerationQueueItem = zListing.and(z.object({
-    description: z.string(),
-    photos: z.array(zListingPhoto).register(z.globalRegistry, {
-        description: 'Live photos, cover first, then in the order they were added; then live floor plans (kind floor_plan). Media an admin removed is left out.'
-    }),
-    videoUrl: z.string().nullable(),
-    video: zListingVideo.nullable(),
-    voiceOver: zListingVoiceOver.nullable(),
-    hasContactDetails: z.boolean().register(z.globalRegistry, {
-        description: 'The title or description looks like it carries a phone number, email, link or "WhatsApp me", which would let buyers skip contact gating. A hint for the moderator: a price or date written as one long run of digits also trips it; platform codes do not.'
-    }),
-    isExclusive: z.boolean().register(z.globalRegistry, {
-        description: 'Admin only; private to the poster.'
-    }).optional(),
-    shownBy: z.enum([
-        'owner',
-        'neighbour',
-        'friend_relative',
-        'security',
-        'tenant',
-        'other'
-    ]).register(z.globalRegistry, {
-        description: 'Private. Not on a PG, flatmates or plot/land.'
-    }).optional(),
-    secondaryPhone: z.string().register(z.globalRegistry, {
-        description: 'Admin only; private to the poster.'
-    }).optional()
-}));
-
-/**
  * A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.
  */
 export const zPublicListing = z.object({
@@ -2972,6 +2957,45 @@ export const zPlaceSummary = z.object({
 }).register(z.globalRegistry, {
     description: 'A city or a locality, worked out from its live listings and nothing else. Every number is computed; none is written by hand.'
 });
+
+/**
+ * A listing as a moderator sees it before deciding: what the public sees, so "Keep" is decided on the content and not on the title alone.
+ */
+export const zModerationQueueItem = zListing.and(z.object({
+    description: z.string(),
+    photos: z.array(zListingPhoto).register(z.globalRegistry, {
+        description: 'Live photos, cover first, then in the order they were added; then live floor plans (kind floor_plan). Media an admin removed is left out.'
+    }),
+    videoUrl: z.string().nullable(),
+    video: zListingVideo.nullable(),
+    voiceOver: zListingVoiceOver.nullable(),
+    hasContactDetails: z.boolean().register(z.globalRegistry, {
+        description: 'The title or description looks like it carries a phone number, email, link or "WhatsApp me", which would let buyers skip contact gating. A hint for the moderator: a price or date written as one long run of digits also trips it; platform codes do not.'
+    }),
+    isExclusive: z.boolean().register(z.globalRegistry, {
+        description: 'Admin only; private to the poster.'
+    }).optional(),
+    shownBy: z.enum([
+        'owner',
+        'neighbour',
+        'friend_relative',
+        'security',
+        'tenant',
+        'other'
+    ]).register(z.globalRegistry, {
+        description: 'Private. Not on a PG, flatmates or plot/land.'
+    }).optional(),
+    secondaryPhone: z.string().register(z.globalRegistry, {
+        description: 'Admin only; private to the poster.'
+    }).optional(),
+    unitNumber: z.string().register(z.globalRegistry, {
+        description: 'Admin only; the flat, house or shop number the poster gave. Never on a public read.'
+    }).optional(),
+    exactAddress: z.string().register(z.globalRegistry, {
+        description: 'Admin only; the written address the poster gave. Never on a public read.'
+    }).optional(),
+    details: zPublicListing
+}));
 
 /**
  * A photo or floor plan as its poster sees it. Includes media an admin removed, with the reason; the public never sees those.
@@ -5748,6 +5772,17 @@ export const zSetListingVerificationPath = z.object({
  * The listing's standing.
  */
 export const zSetListingVerificationResponse = zListingVerificationResult;
+
+export const zReviewListingDocumentsBody = zReviewListingDocumentsRequest;
+
+export const zReviewListingDocumentsPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The decision as recorded.
+ */
+export const zReviewListingDocumentsResponse = zReviewListingDocumentsResult;
 
 /**
  * The URLs, and when each last changed.

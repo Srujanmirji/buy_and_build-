@@ -1,50 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { fetchMyListings } from '../../../shared/api/listings.api';
 import { SavedNotice } from '../../../shared/components/SavedNotice';
 import { ListingEditor } from '../../../shared/components/ListingEditor';
+import { PostAgainButton } from '../../../shared/components/PostAgainButton';
 import { formatINR } from '@buybuild/utils/formatters';
+import { LISTING_STATUS } from '../../../shared/lib/listing-status';
 
 /**
  * The agent's own listings, read from the server.
  *
- * This previously listed localStorage drafts and offered pause, resume,
- * archive and duplicate. None of those exist on the API, so they moved
- * local-only data around and had no effect on anything a buyer could see.
- * Showing the real listings and nothing else is smaller and honest; the
- * actions come back when there are endpoints behind them.
+ * Posting and editing happen in the shared post form (reached through
+ * /agent/listings/new and the Edit details link), so a draft started on any
+ * device is listed here and resumed there. Drafts kept by the old agent form
+ * in this browser's localStorage are not read: that form is gone, and what it
+ * held was never on the server.
  */
-const STATUS_STYLE: Record<string, string> = {
-  published: 'bg-emerald-100 text-emerald-800',
-  unavailable: 'bg-slate-200 text-slate-700',
-  rejected: 'bg-rose-100 text-rose-800',
-  paused: 'bg-amber-100 text-amber-900',
-  expired: 'bg-rose-100 text-rose-800',
-  archived: 'bg-slate-200 text-slate-700',
-};
-
-const STATUS_LABEL: Record<string, string> = {
-  published: 'Live',
-  unavailable: 'Sold or rented',
-  rejected: 'Taken down',
-  paused: 'Paused',
-  expired: 'Expired',
-  archived: 'Archived',
-};
-
 export function AgentListingsPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
   const [listings, setListings] = useState<Listing[] | null>(null);
   const [loadError, setLoadError] = useState('');
-
-  // Set by the form after a successful publish, so the agent gets confirmation
-  // on the page they land on rather than a toast they may miss mid-navigation.
-  const publishedCode = searchParams.get('published');
-  // An agent's or builder's listing waits for an admin before buyers see it.
-  const isWaiting = searchParams.get('waiting') === '1';
 
   const load = useCallback(async () => {
     try {
@@ -60,35 +37,10 @@ export function AgentListingsPage() {
     void load();
   }, [load]);
 
-  const dismissPublishedNotice = () => {
-    const next = new URLSearchParams(searchParams);
-    next.delete('published');
-    setSearchParams(next, { replace: true });
-  };
-
   return (
     <AgentWorkspaceShell title="My Listings">
       <div className="space-y-5" data-testid="agent-listings-page">
         <SavedNotice />
-        {publishedCode && (
-          <div
-            role="status"
-            className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-bold flex items-start justify-between gap-4"
-          >
-            <span>
-              {isWaiting
-                ? `${publishedCode} is waiting for approval. Buyers will see it once our team approves it, and any referral code you entered is paid then. If you are listing for an owner, add their authorisation letter now with Edit details on the listing below (it is on the last step), so our team has it.`
-                : `${publishedCode} is live. Buyers can see it now — our team reviews listings afterwards, and any referral code you entered is paid once it passes.`}
-            </span>
-            <button
-              type="button"
-              onClick={dismissPublishedNotice}
-              className="text-xs font-black text-emerald-700 hover:text-emerald-900 cursor-pointer bg-transparent border-none shrink-0"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -98,15 +50,22 @@ export function AgentListingsPage() {
               each new listing before buyers see it
             </p>
           </div>
-          <Link to="/agent/listings/new">
-            <Button
-              variant="primary"
-              size="sm"
-              className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink border-none"
-            >
-              Add a property
-            </Button>
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/agent/listings/new">
+              <Button
+                variant="primary"
+                size="sm"
+                className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink border-none"
+              >
+                Add a property
+              </Button>
+            </Link>
+            <Link to="/agent/listings/new?role=builder">
+              <Button variant="outline" size="sm" className="text-xs font-black">
+                Add as a builder
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {loadError && (
@@ -142,6 +101,7 @@ export function AgentListingsPage() {
             {listings.map((listing) => {
               const price =
                 listing.purpose === 'sale' ? listing.salePricePaise : listing.monthlyRentPaise;
+              const status = LISTING_STATUS[listing.status];
 
               return (
                 <li
@@ -154,10 +114,10 @@ export function AgentListingsPage() {
                     </span>
                     <span
                       className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                        STATUS_STYLE[listing.status] ?? 'bg-slate-100 text-slate-700'
+                        status?.style ?? 'bg-slate-100 text-slate-700'
                       }`}
                     >
-                      {STATUS_LABEL[listing.status] ?? listing.status.replace(/_/g, ' ')}
+                      {status?.label ?? listing.status.replace(/_/g, ' ')}
                     </span>
                     {listing.referralCode && (
                       <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
@@ -167,42 +127,74 @@ export function AgentListingsPage() {
                   </div>
 
                   <p className="font-heading font-black text-base text-slate-900">
-                    {listing.title}
+                    {/* A draft has no title until a later step of the form gives it one. */}
+                    {listing.title || 'Untitled draft'}
                   </p>
                   <p className="text-xs text-slate-600 font-semibold">
-                    {listing.propertyType.replace(/_/g, ' ')} · {listing.localityPublic},{' '}
-                    {listing.city}
+                    {listing.propertyType.replace(/_/g, ' ')}
+                    {listing.localityPublic ? ` · ${listing.localityPublic}, ${listing.city}` : ''}
                     {listing.pincode ? ` — ${listing.pincode}` : ''}
                   </p>
                   <p className="text-xs text-slate-500 font-medium">
-                    {price ? formatINR(price) : 'No price given'} · posted{' '}
+                    {price ? formatINR(price) : 'No price given'} · started{' '}
                     {new Date(listing.createdAt).toLocaleDateString('en-IN')}
                   </p>
+
+                  {listing.status === 'pending_review' && (
+                    <p className="text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3 mt-2">
+                      Waiting for approval. Buyers will see it once our team approves it, and any
+                      referral code is paid then. Listing for an owner? Add their authorisation
+                      letter on the last step of Edit details.
+                    </p>
+                  )}
 
                   {/* The reviewer's note is the only thing that tells a seller
                       why their listing disappeared, so it must be shown. */}
                   {listing.status === 'rejected' && listing.reviewerFeedback && (
-                    <p className="text-xs font-bold text-rose-900 bg-rose-50 border border-rose-200 rounded-lg p-3 mt-2">
-                      Taken down: {listing.reviewerFeedback}
-                    </p>
+                    <div role="note" className="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-rose-900">
+                      <p className="text-xs font-black uppercase tracking-wider">Why it was taken down</p>
+                      <p className="mt-1 text-sm font-semibold">{listing.reviewerFeedback}</p>
+                    </div>
+                  )}
+
+                  {/* A taken-down listing cannot be edited, which is also what
+                      the API says: it can be posted again as a new one. */}
+                  {(listing.status === 'rejected' || listing.status === 'archived') && (
+                    <PostAgainButton listing={listing} />
+                  )}
+
+                  {listing.status === 'draft' && (
+                    <div className="pt-3 mt-1 border-t border-slate-100">
+                      <Link
+                        to={`/properties/post?draft=${encodeURIComponent(listing.id)}`}
+                        state={{ returnTo: '/agent/listings' }}
+                        className="inline-flex min-h-[44px] items-center rounded-xl border border-outline-variant px-4 text-xs font-bold text-on-surface hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      >
+                        Continue this draft
+                      </Link>
+                    </div>
                   )}
 
                   {/* Nothing more can be done with a listing an admin took
                       down, which is also what the API says. */}
-                  {listing.status !== 'rejected' && listing.status !== 'archived' && (
-                    <ListingEditor
-                      listing={listing}
-                      onChanged={(saved) =>
-                        setListings(
-                          (current) =>
-                            current?.map((item) => (item.id === saved.id ? saved : item)) ?? null,
-                        )
-                      }
-                      onDeleted={() =>
-                        setListings((current) => current?.filter((item) => item.id !== listing.id) ?? null)
-                      }
-                    />
-                  )}
+                  {listing.status !== 'draft' &&
+                    listing.status !== 'rejected' &&
+                    listing.status !== 'archived' && (
+                      <ListingEditor
+                        listing={listing}
+                        onChanged={(saved) =>
+                          setListings(
+                            (current) =>
+                              current?.map((item) => (item.id === saved.id ? saved : item)) ?? null,
+                          )
+                        }
+                        onDeleted={() =>
+                          setListings(
+                            (current) => current?.filter((item) => item.id !== listing.id) ?? null,
+                          )
+                        }
+                      />
+                    )}
                 </li>
               );
             })}

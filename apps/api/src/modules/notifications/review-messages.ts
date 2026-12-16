@@ -118,6 +118,28 @@ export function listingTakenDown(listing: {
   };
 }
 
+/**
+ * Staff looked at the ownership documents and need something else: they were
+ * not accepted, or more are needed. The listing itself is untouched.
+ *
+ * Reuses `listing_rejected`: the kind list is a database check, and a new kind
+ * is a migration this notice does not justify. The title says what happened.
+ */
+export function listingDocumentsReviewed(review: {
+  postedByUserId: string;
+  listingCode: string;
+  outcome: 'rejected' | 'more_needed';
+  reason: string;
+}): NotificationInput {
+  return {
+    userId: review.postedByUserId,
+    kind: 'listing_rejected',
+    title: review.outcome === 'rejected' ? 'Ownership documents not accepted' : 'More documents needed',
+    body: `${review.listingCode}: ${review.reason}`,
+    link: '/sell/listed',
+  };
+}
+
 /** An admin took one photo off a live listing; the rest of the listing stays up. */
 export function listingPhotoRemoved(listing: {
   postedByUserId: string;
