@@ -133,7 +133,7 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
           <Text style={[textStyles.caption, { color: c.muted }]}>
             {pincode
               ? `Sellers near ${pincode} who sell this · pick up to ${MAX_SELLERS}`
-              : 'Set your pincode on the Materials home to see who delivers there.'}
+              : 'Set your pincode on the Materials home to see which sellers serve it.'}
           </Text>
           {stocking.isPending && pincode ? <ActivityIndicator /> : null}
           {stocking.error ? (

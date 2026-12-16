@@ -63,7 +63,7 @@ export default function Account() {
         <ScreenState
           kind="empty"
           title="Sign in to your account"
-          message="Browse homes, materials and services without one. Sign in to contact owners, save homes, post a property or order."
+          message="Browse homes, materials and services without one. Sign in to contact owners, save homes or post a property."
           action={{ label: 'Sign in', onPress: () => router.push('/auth?next=%2Faccount') }}
         />
         <Legal />
@@ -315,7 +315,7 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
       <Field label="City" value={draft.city} onChange={set('city')} error={showErrors ? errors.city : undefined} optional />
       <Field
         label="Pincode"
-        hint="Which sellers deliver to you depends on this."
+        hint="Which sellers serve you depends on this."
         value={draft.pincode}
         onChange={(text) => set('pincode')(text.replace(/\D/g, '').slice(0, 6))}
         error={showErrors ? errors.pincode : undefined}

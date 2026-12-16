@@ -1,9 +1,10 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { useCart } from '@/features/cart/cartStore';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { fonts } from '@/lib/theme';
-import type { SectionId } from './sections';
+import { isTabShown, type SectionId } from './sections';
 
 /**
  * Each section's tabs (DESIGN.md, Navigation). `name` is the route group the
@@ -42,6 +43,7 @@ const TABS = {
 export function SectionTabs({ section }: { section: SectionId }) {
   const c = useColors();
   const { count } = useCart();
+  const { user, isRestoring } = useSession();
 
   return (
     <NativeTabs
@@ -59,11 +61,12 @@ export function SectionTabs({ section }: { section: SectionId }) {
       badgeBackgroundColor={c.action}
       badgeTextColor={c.onAction}
     >
-      {/* No Cart tab while materials take enquiries; fixed per build, so it
-          never comes and goes under somebody's thumb. Orders stays, for
-          orders placed before. */}
+      {/* While materials take enquiries: no Cart, and Orders only when signed
+          in (for orders placed before), so a visitor isn't sent to sign-in.
+          Orders also stays while the session restores: a hidden tab is not a
+          route, and an order push tapped on a cold start would go nowhere. */}
       {TABS[section]
-        .filter((tab) => MATERIALS_ORDERING || tab.name !== '(cart)')
+        .filter((tab) => isTabShown(tab.name, { isOrdering: MATERIALS_ORDERING, isSignedIn: isRestoring || user != null }))
         .map((tab) => (
         <NativeTabs.Trigger key={tab.name} name={tab.name}>
           <NativeTabs.Trigger.Icon sf={{ default: tab.sf, selected: tab.sfOn }} md={tab.md} />

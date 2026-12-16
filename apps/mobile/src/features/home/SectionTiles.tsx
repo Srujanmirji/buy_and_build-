@@ -8,7 +8,7 @@ import { minTouch, radius, textStyles } from '@/lib/theme';
 
 const TILES: readonly { section: SectionId; title: string; detail: string; icon: IconName }[] = [
   { section: 'properties', title: 'Properties', detail: 'Buy, rent, PG', icon: 'house' },
-  { section: 'materials', title: 'Materials', detail: 'Delivered to you', icon: 'blocks' },
+  { section: 'materials', title: 'Materials', detail: 'Sellers near you', icon: 'blocks' },
   { section: 'services', title: 'Services', detail: 'Trades near you', icon: 'wrench' },
 ];
 
@@ -47,7 +47,15 @@ export function SectionTiles({ isStacked, citySlug }: { isStacked: boolean; city
               ]}
             >
               <Icon name={tile.icon} size={26} color={c.actionText} />
-              <Text style={[textStyles.headline, { color: c.ink }]}>{tile.title}</Text>
+              <Text
+                style={[textStyles.headline, { color: c.ink }]}
+                // One word per tile: shrink it on a narrow phone rather than break it mid-word.
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
+                {tile.title}
+              </Text>
               <Text style={[textStyles.caption, { color: c.muted }]}>{tile.detail}</Text>
             </Pressable>
           );

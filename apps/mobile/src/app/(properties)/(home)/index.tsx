@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openSearch } from '@/features/estate/openSearch';
 import { usePlaces } from '@/features/estate/useListings';
 import { CityPicker } from '@/features/home/CityPicker';
@@ -25,6 +26,8 @@ const STACK_TILES_AT_FONT_SCALE = 1.35;
 export default function Home() {
   const c = useColors();
   const isFocused = useIsFocused();
+  const insets = useSafeAreaInsets();
+  const [isScrolled, setScrolled] = useState(false);
   const { fontScale } = useWindowDimensions();
   const params = useLocalSearchParams<{ deal?: string; city?: string }>();
   const deal = parseDeal(params.deal);
@@ -42,14 +45,17 @@ export default function Home() {
   };
 
   return (
+    <View style={styles.screen}>
     <ScrollView
       style={{ backgroundColor: c.page }}
+      onScroll={(event) => setScrolled(event.nativeEvent.contentOffset.y > 8)}
+      scrollEventThrottle={32}
       contentContainerStyle={styles.page}
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"
     >
-      {/* White status bar text over the photo, only while Home is on screen. */}
-      {isFocused ? <StatusBar style="light" /> : null}
+      {/* White status bar text over the photo, only at the top of Home. */}
+      {isFocused ? <StatusBar style={isScrolled ? 'auto' : 'light'} /> : null}
       <HomeHeader
         cityName={city?.name ?? null}
         onPickCity={() => setPickingCity(true)}
@@ -99,10 +105,20 @@ export default function Home() {
         onClose={() => setPickingCity(false)}
       />
     </ScrollView>
+      {/* Once scrolled, the headline would run under the clock and battery. */}
+      {isScrolled ? (
+        <View
+          pointerEvents="none"
+          style={[styles.statusBar, { height: insets.top, backgroundColor: c.page }]}
+        />
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
   page: { paddingBottom: 24 },
   body: { paddingHorizontal: 16, paddingTop: 16, gap: 22 },
   chips: { gap: 8, paddingRight: 16 },

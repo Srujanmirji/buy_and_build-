@@ -49,7 +49,7 @@ export function SellersNearYou({
         Sellers near you
       </Text>
       <Text style={[textStyles.footnote, { color: c.muted }]}>
-        Shops that deliver to {pincode}. Enquire with one, or see everything they sell.
+        Shops that serve {pincode}. Enquire with one, or see everything they sell.
       </Text>
 
       {isPending ? (
