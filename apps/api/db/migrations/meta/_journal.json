@@ -659,6 +659,13 @@
       "when": 1797309800319,
       "tag": "0093_free_monthly_reveals",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1797400000000,
+      "tag": "0094_staff_roles_and_account_blocks",
+      "breakpoints": true
     }
   ]
 }
