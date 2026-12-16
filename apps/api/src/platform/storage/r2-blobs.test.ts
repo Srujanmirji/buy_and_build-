@@ -105,6 +105,8 @@ test('pieces join in order, and a piece out of order is refused', async () => {
     await storage.appendPiece(key, piece * 3, Buffer.from('abc'));
   assert.equal(await storage.sizeOf(key), 36);
 
+  assert.equal((await storage.headOfPieces(key, 2)).toString(), 'ab');
+
   const finished = await storage.promote(key, 'listings');
 
   assert.equal(await text((await storage.read(finished)).stream), 'abc'.repeat(12));
