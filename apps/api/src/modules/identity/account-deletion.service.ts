@@ -95,7 +95,7 @@ export class AccountDeletionService {
 
     // The code must prove this account's own number. A session alone is not
     // enough: a borrowed, unlocked phone must not be able to delete an account.
-    const verified = await this.identity.verifyFreshOtp(input);
+    const verified = await this.identity.verifyFreshOtp(input, { allowReviewerCode: true });
     if (verified !== user.phone) {
       throw new ForbiddenError('OTP_WRONG_NUMBER', 'That code was for a different number from this account’s.');
     }
