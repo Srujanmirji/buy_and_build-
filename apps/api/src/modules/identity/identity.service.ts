@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import type { OtpRequestResult, SessionResponse } from '@buybuild/contracts/types';
 
@@ -11,6 +11,7 @@ import {
   UnauthorizedError,
 } from '../../platform/http/app-error.js';
 import type { IdentityRepository, OnboardingInput, ProfilePatch } from './identity.repository.js';
+import type { ReviewerLogin } from './reviewer-login.js';
 
 const PERSISTENT_SESSION_MS = 30 * 24 * 60 * 60 * 1_000;
 const BROWSER_SESSION_MS = 24 * 60 * 60 * 1_000;
@@ -24,6 +25,7 @@ type Repository = Pick<
   | 'clearOtpAttempts'
   | 'findOtpLock'
   | 'findProfile'
+  | 'findRoleByPhone'
   | 'recordOtpRequest'
   | 'recordWrongCode'
   | 'revokeSession'
@@ -143,7 +145,37 @@ export class IdentityService {
       send: (phone: string) => Promise<void>;
       verify: (phone: string, code: string) => Promise<string>;
     },
+    /** The app store reviewers' number and fixed code. Absent means the feature is off. */
+    private readonly reviewer?: ReviewerLogin,
   ) {}
+
+  /**
+   * For the reviewers' number, a stand-in for MSG91 that texts nothing and
+   * accepts the one fixed code. Everything around it — the request count, the
+   * lock, the wrong-code count — is the ordinary path.
+   *
+   * Null for every other number, and for this one while its account is anything
+   * but an ordinary buyer's: a fixed code must never open a staff account.
+   * Posting a listing or selling does not change the role.
+   */
+  private async reviewerSenderFor(phone: string) {
+    const reviewer = this.reviewer;
+    if (!reviewer || normalisePhone(phone) !== reviewer.phone) return null;
+
+    const role = await this.repository.findRoleByPhone(reviewer.phone);
+    if (role !== null && role !== 'buyer') return null;
+
+    const digest = (code: string) => createHash('sha256').update(code).digest();
+    return {
+      send: async () => {},
+      verify: async (verified: string, code: string) => {
+        if (!timingSafeEqual(digest(code), digest(reviewer.code))) {
+          throw new UnauthorizedError('OTP_VERIFICATION_INVALID', 'That code is wrong or has expired.');
+        }
+        return verified;
+      },
+    };
+  }
 
   /**
    * Texts a code, if this number is allowed one.
@@ -153,7 +185,8 @@ export class IdentityService {
    * so a locked number costs nothing in SMS.
    */
   async sendOtp(phone: string): Promise<OtpRequestResult> {
-    if (!this.otpSender) {
+    const sender = (await this.reviewerSenderFor(phone)) ?? this.otpSender;
+    if (!sender) {
       throw new UpstreamServiceError(
         'OTP_SENDER_UNCONFIGURED',
         'Sending codes is not available right now.',
@@ -163,7 +196,7 @@ export class IdentityService {
     const allowance = await this.requestOtp(phone);
     if (!allowance.allowed) return allowance;
 
-    await this.otpSender.send(indianMobileOrRefuse(phone));
+    await sender.send(indianMobileOrRefuse(phone));
     return allowance;
   }
 
@@ -177,7 +210,7 @@ export class IdentityService {
      */
     const phone =
       input.code !== undefined && input.phone !== undefined
-        ? await this.verifyCodeOrRefuse(input.phone, input.code)
+        ? await this.verifyCodeOrRefuse(input.phone, input.code, true)
         : await this.verifyAccessToken(input.accessToken ?? '');
 
     /**
@@ -359,11 +392,17 @@ export class IdentityService {
    * For confirming something serious while already signed in, such as deleting
    * the account. The same two paths as signing in, and the same lock: a locked
    * number gets no further here than it would at sign-in.
+   *
+   * The reviewers' fixed code is refused unless the caller asks for it. Only
+   * account deletion does.
    */
-  async verifyFreshOtp(input: { accessToken?: string; phone?: string; code?: string }): Promise<string> {
+  async verifyFreshOtp(
+    input: { accessToken?: string; phone?: string; code?: string },
+    { allowReviewerCode = false }: { allowReviewerCode?: boolean } = {},
+  ): Promise<string> {
     const phone =
       input.code !== undefined && input.phone !== undefined
-        ? await this.verifyCodeOrRefuse(input.phone, input.code)
+        ? await this.verifyCodeOrRefuse(input.phone, input.code, allowReviewerCode)
         : await this.verifyAccessToken(input.accessToken ?? '');
     const normalised = normalisePhone(phone);
 
@@ -375,8 +414,13 @@ export class IdentityService {
     return normalised;
   }
 
-  private async verifyCodeOrRefuse(phone: string, code: string): Promise<string> {
-    if (!this.otpSender) {
+  private async verifyCodeOrRefuse(
+    phone: string,
+    code: string,
+    allowReviewerCode: boolean,
+  ): Promise<string> {
+    const sender = (allowReviewerCode ? await this.reviewerSenderFor(phone) : null) ?? this.otpSender;
+    if (!sender) {
       throw new UpstreamServiceError(
         'OTP_SENDER_UNCONFIGURED',
         'Sending codes is not available right now.',
@@ -390,7 +434,7 @@ export class IdentityService {
     if (lockedUntil && lockedUntil.getTime() > Date.now()) throw lockedError(lockedUntil);
 
     try {
-      return await this.otpSender.verify(normalised, code);
+      return await sender.verify(normalised, code);
     } catch (error) {
       // Only a wrong code is a guess. MSG91 being down is not the caller's fault.
       if (error instanceof UnauthorizedError) {

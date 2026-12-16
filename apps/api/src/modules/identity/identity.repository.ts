@@ -287,6 +287,16 @@ export class IdentityRepository {
     await this.database.delete(otpAttempts).where(eq(otpAttempts.phone, phone));
   }
 
+  /** The role on this number's account, or null when the number has no account. */
+  async findRoleByPhone(phone: string) {
+    const [row] = await this.database
+      .select({ role: users.role })
+      .from(users)
+      .where(eq(users.phone, phone))
+      .limit(1);
+    return row?.role ?? null;
+  }
+
   /** The user's DigiLocker check, if one passed. Only the date leaves here. */
   async findVerification(userId: string) {
     const [row] = await this.database

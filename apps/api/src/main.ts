@@ -19,6 +19,7 @@ import { createInboxRouter } from './modules/notifications/inbox.routes.js';
 import { IdentityRepository } from './modules/identity/identity.repository.js';
 import { createIdentityRouter } from './modules/identity/identity.routes.js';
 import { IdentityService } from './modules/identity/identity.service.js';
+import { reviewerLoginFromEnv } from './modules/identity/reviewer-login.js';
 import { AccountDeletionService } from './modules/identity/account-deletion.service.js';
 import { accountDeletionModules } from './account-deletion-modules.js';
 import { ProductReportsRepository } from './modules/catalogue/product-reports.repository.js';
@@ -179,6 +180,13 @@ logger.info(r2 ? { bucket: r2.bucket } : { storagePath }, r2 ? 'file storage rea
 // MSG91. Absent until the client's DLT registration completes.
 const msg91TemplateId = process.env.MSG91_OTP_TEMPLATE_ID?.trim();
 
+// App store reviewers cannot receive our SMS. Off unless both variables are
+// set; half-set or weak stops the boot.
+const reviewerLogin = reviewerLoginFromEnv(process.env);
+if (reviewerLogin) {
+  logger.info(`reviewer sign-in is ON for the number ending ${reviewerLogin.phone.slice(-2)}`);
+}
+
 const identityRepository = new IdentityRepository(database);
 const identityService = new IdentityService(
   identityRepository,
@@ -198,6 +206,7 @@ const identityService = new IdentityService(
         verify: (phone, code) => verifyMsg91Otp(phone, code, msg91AuthKey),
       }
     : undefined,
+  reviewerLogin ?? undefined,
 );
 
 if (!msg91AuthKey && !useDevAuthBypass) {
