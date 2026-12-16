@@ -14,6 +14,7 @@ import { router, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { openSitePage } from '@/features/account/legalLinks';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { reachable } from './inbox';
 import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
 import { useSession } from '@/lib/sessionContext';
@@ -140,9 +141,11 @@ export function PushProvider({ children }: { children: ReactNode }) {
   // Taps, both while running and the one that launched the app; the hook
   // reports each, and the router opens each once.
   const [routeTap] = useState(() =>
-    createTapRouter((destination) =>
-      'app' in destination ? router.push(destination.app as Href, { withAnchor: true }) : openSitePage(destination.site),
-    ),
+    createTapRouter((tapped) => {
+      const destination = reachable(tapped, MATERIALS_ORDERING);
+      if ('app' in destination) router.push(destination.app as Href, { withAnchor: true });
+      else openSitePage(destination.site);
+    }),
   );
   const response = Notifications.useLastNotificationResponse();
   useEffect(() => {

@@ -3,7 +3,6 @@ import { useWindowDimensions } from 'react-native';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { useCart } from '@/features/cart/cartStore';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
-import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { fonts } from '@/lib/theme';
 import { isTabShown, type SectionId } from './sections';
@@ -66,7 +65,6 @@ function useTabBarSettling(): boolean {
 export function SectionTabs({ section }: { section: SectionId }) {
   const c = useColors();
   const { count } = useCart();
-  const { user, isRestoring } = useSession();
   const isSettling = useTabBarSettling();
 
   return (
@@ -86,12 +84,9 @@ export function SectionTabs({ section }: { section: SectionId }) {
       badgeTextColor={c.onAction}
       hidden={isSettling}
     >
-      {/* While materials take enquiries: no Cart, and Orders only when signed
-          in (for orders placed before), so a visitor isn't sent to sign-in.
-          Orders also stays while the session restores: a hidden tab is not a
-          route, and an order push tapped on a cold start would go nowhere. */}
+      {/* A hidden tab is not a route: links to its screens are gated too. */}
       {TABS[section]
-        .filter((tab) => isTabShown(tab.name, { isOrdering: MATERIALS_ORDERING, isSignedIn: isRestoring || user != null }))
+        .filter((tab) => isTabShown(tab.name, { isOrdering: MATERIALS_ORDERING }))
         .map((tab) => (
         <NativeTabs.Trigger key={tab.name} name={tab.name}>
           <NativeTabs.Trigger.Icon sf={{ default: tab.sf, selected: tab.sfOn }} md={tab.md} />

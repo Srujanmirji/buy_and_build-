@@ -34,6 +34,12 @@ export function destinationFor(link: string | null): Destination | null {
   return APP_SCREENS.some((screen) => screen.test(link)) ? { app: link } : { site: link };
 }
 
+/** With ordering off the Orders tab is hidden and its screens can't open, so an order opens Your orders on the website. */
+export function reachable(destination: Destination, isOrdering: boolean): Destination {
+  if (isOrdering || !('app' in destination) || !destination.app.startsWith('/order/')) return destination;
+  return { site: '/account/orders' };
+}
+
 /** Where a push opens when it has no link the app trusts. */
 export const INBOX_PATH = '/notifications';
 

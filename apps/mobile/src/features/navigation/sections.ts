@@ -46,13 +46,17 @@ export function sectionOf(segments: readonly string[]): SectionId | null {
   return SECTIONS.find((section) => group === `(${section.id})`)?.id ?? null;
 }
 
+/** Tabs whose screens are not built yet (App Review 2.1). Build one, then take its name out. */
+const UNBUILT_TABS: ReadonlySet<string> = new Set(['(categories)', '(find)', '(interests)']);
+
 /**
  * Whether a section tab is shown. While materials take enquiries there is no
- * Cart, and Orders is only for someone signed in, who may have ordered before.
+ * Cart and no Orders. A hidden tab's routes can't be opened, so gate any link
+ * to them on this too, and keep shared routes opened from outside their section
+ * out of hidden groups: expo-router may resolve them there (why a pro's profile
+ * lives in `(pros)` alone).
  */
-export function isTabShown(name: string, state: { isOrdering: boolean; isSignedIn: boolean }): boolean {
-  if (state.isOrdering) return true;
-  if (name === '(cart)') return false;
-  if (name === '(orders)') return state.isSignedIn;
-  return true;
+export function isTabShown(name: string, state: { isOrdering: boolean }): boolean {
+  if (UNBUILT_TABS.has(name)) return false;
+  return state.isOrdering || (name !== '(cart)' && name !== '(orders)');
 }
