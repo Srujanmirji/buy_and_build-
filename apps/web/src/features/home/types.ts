@@ -23,11 +23,6 @@ export interface FeaturedProperty {
   imageUrl?: string;
   /** "For sale", "Ready to move" — the chip on the photo. */
   badge: string;
-  /** A real listing's own page; a sample's goes to the search. */
+  /** The listing's own page. */
   href: string;
-  /**
-   * True for the homepage's stand-in listings, shown until real ones with
-   * photos exist. Never true for anything that came from the server.
-   */
-  isSample?: boolean;
 }

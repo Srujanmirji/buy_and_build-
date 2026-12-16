@@ -259,6 +259,10 @@ export function MaterialProductDetailPage() {
     .filter((item) => item.category === product.category)
     .slice(0, RELATED_COUNT);
   const displayedRelated = relatedProducts.length > 0 ? relatedProducts : siblings.slice(0, RELATED_COUNT);
+  // Our own price has no seller: nothing here may say one is near, or will call.
+  const hasSeller = MATERIALS_ORDERING || (sellersOfThis?.sellerCount ?? 0) > 0;
+  // With the cart on, every priced offer is a row to buy from, ours included.
+  const comparedCount = (MATERIALS_ORDERING ? sellersOfThis?.offerCount : sellersOfThis?.sellerCount) ?? 0;
   // This product's own photo only: another product's picture would show a
   // buyer something they are not ordering.
   const galleryImages = product.imageUrl ? [product.imageUrl] : [];
@@ -326,12 +330,14 @@ export function MaterialProductDetailPage() {
               {product.name}
             </h1>
 
+            {(hasSeller || !product.inStock) && (
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-bold">
               <span className={`inline-flex items-center gap-2 ${product.inStock ? 'text-brand-green' : 'text-error'}`}>
                 <span className="h-2 w-2 rounded-full bg-current" />
                 {product.inStock ? (MATERIALS_ORDERING ? 'In Stock · Ready to ship' : 'In stock near you') : 'Out of Stock'}
               </span>
             </div>
+            )}
 
             <div className="mt-6 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 shadow-card sm:p-6">
               {/* Ordering is off for now: a range and Enquire now instead of a
@@ -455,10 +461,10 @@ export function MaterialProductDetailPage() {
                   One product priced by several people is the whole model; a
                   page showing only the first of them hides the comparison the
                   buyer came for. */}
-              {sellersOfThis !== undefined && sellersOfThis.sellerCount > 1 && (
+              {sellersOfThis !== undefined && comparedCount > 1 && (
                 <section className="mt-6 border-t border-outline-variant pt-5">
                   <h2 className="font-heading text-sm font-black text-brand-ink">
-                    {sellersOfThis.sellerCount} sellers deliver this to you
+                    {comparedCount} sellers deliver this to you
                   </h2>
                   <ul className="mt-3 divide-y divide-outline-variant">
                     {sellersOfThis.offers
@@ -531,7 +537,9 @@ export function MaterialProductDetailPage() {
             { label: 'Overview', target: 'overview' },
             { label: 'Specifications', target: 'specifications' },
             { label: 'Applications', target: 'applications' },
-            { label: MATERIALS_ORDERING ? 'Delivery & Returns' : 'How buying works', target: 'delivery-returns' },
+            ...(hasSeller
+              ? [{ label: MATERIALS_ORDERING ? 'Delivery & Returns' : 'How buying works', target: 'delivery-returns' }]
+              : []),
           ].map(({ label, target }, index) => (
             <a
               key={label}
@@ -551,7 +559,7 @@ export function MaterialProductDetailPage() {
             <p className="mt-4 text-sm font-medium leading-7 text-on-surface-variant">
               {[product.name, product.specification.trim().replace(/\.+$/, '')].filter(Boolean).join(', ')}.
               {/* Only when the list above is there to compare. */}
-              {sellersOfThis !== undefined && sellersOfThis.sellerCount > 1 &&
+              {comparedCount > 1 &&
                 ' Compare the sellers above, each at its own price for your pincode.'}
             </p>
             <ul className="mt-5 space-y-3">
@@ -597,6 +605,7 @@ export function MaterialProductDetailPage() {
           </section>
           ) : null}
 
+          {hasSeller && (
           <section id="delivery-returns" className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6">
             <h2 className="font-heading text-xl font-extrabold text-brand-ink">
               {MATERIALS_ORDERING ? 'Delivery & Returns' : 'How buying works'}
@@ -624,6 +633,7 @@ export function MaterialProductDetailPage() {
               ))}
             </dl>
           </section>
+          )}
 
         </div>
 

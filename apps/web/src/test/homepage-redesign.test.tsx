@@ -116,7 +116,7 @@ describe('Redesigned homepage behavior', () => {
     expect(screen.getByTestId('current-url')).toHaveTextContent('/services?q=plumber&city=Dharwad');
   });
 
-  it('features real listings once four of them have a photo, and keeps their images and prices', async () => {
+  it('features real listings, and keeps their images and prices', async () => {
     const items = Array.from({ length: 4 }, (_, index) => ({
       ...LISTING,
       id: `listing-${index}`,
@@ -134,42 +134,64 @@ describe('Redesigned homepage behavior', () => {
       '/listing-0.jpg',
     );
     expect(within(section).getAllByText('₹85 L')).toHaveLength(4);
-    // Real listings link to their own pages and carry no sample note.
+    // Real listings link to their own pages.
     expect(within(section).getByRole('link', { name: 'Listed property 0' })).toHaveAttribute(
       'href',
       '/properties/prp-0',
     );
-    expect(within(section).queryByText(/Sample listing/)).not.toBeInTheDocument();
   });
 
-  it('shows the samples, labelled, until enough real listings have a photo', async () => {
-    // Three photographed listings and one without: not enough to fill the row.
-    const items = [
-      ...Array.from({ length: 3 }, (_, index) => ({
-        ...LISTING,
-        id: `listing-${index}`,
-        listingCode: `prp-${index}`,
-        title: `Listed property ${index}`,
-        coverImageUrl: `/listing-${index}.jpg`,
-      })),
-      { ...LISTING, title: 'Form submit end to end', coverImageUrl: null },
-    ];
-    vi.mocked(searchListings).mockResolvedValue({ items, total: 4 });
+  it('says more properties are on the way when nothing is listed, and invents none', async () => {
     renderDiscovery();
     const section = screen.getByRole('region', { name: 'Featured Properties' });
 
-    await within(section).findByRole('heading', { name: 'Skyline Residency' });
-    expect(within(section).getAllByRole('article')).toHaveLength(4);
-    expect(within(section).getAllByText(/Sample listing/)).toHaveLength(4);
-    // All samples or all real, never mixed — and nothing from the test data.
-    expect(within(section).queryByText('Listed property 0')).not.toBeInTheDocument();
-    expect(within(section).queryByText('Form submit end to end')).not.toBeInTheDocument();
-    // A sample leads to the real search, not to a listing that does not exist.
-    expect(within(section).getByRole('link', { name: 'Skyline Residency' })).toHaveAttribute(
+    await within(section).findByRole('heading', { name: 'More properties are on the way.' });
+    expect(within(section).getByRole('link', { name: 'Browse properties' })).toHaveAttribute(
       'href',
       '/properties',
     );
-    expect(within(section).queryByRole('button', { name: /^Save / })).not.toBeInTheDocument();
+    expect(within(section).queryByRole('article')).not.toBeInTheDocument();
+    expect(within(section).queryByText(/Sample listing/)).not.toBeInTheDocument();
+  });
+
+  it('shows the first approved listing even without a photo, linked to its own page', async () => {
+    vi.mocked(searchListings).mockResolvedValue({ items: [LISTING], total: 1 });
+    renderDiscovery();
+    const section = screen.getByRole('region', { name: 'Featured Properties' });
+
+    expect(await within(section).findByRole('link', { name: LISTING.title })).toHaveAttribute(
+      'href',
+      '/properties/prp-900',
+    );
+    expect(within(section).getAllByRole('article')).toHaveLength(1);
+    expect(within(section).getByText('Photo not provided')).toBeInTheDocument();
+  });
+
+  it('shows up to four listings, the ones with a photo first', async () => {
+    const listing = (title: string, coverImageUrl: string | null) => ({
+      ...LISTING,
+      id: title,
+      listingCode: title,
+      title,
+      coverImageUrl,
+    });
+    const items = [
+      listing('bare-0', null),
+      listing('photo-0', '/photo-0.jpg'),
+      listing('photo-1', '/photo-1.jpg'),
+      listing('bare-1', null),
+      listing('photo-2', '/photo-2.jpg'),
+    ];
+    vi.mocked(searchListings).mockResolvedValue({ items, total: 5 });
+    renderDiscovery();
+    const section = screen.getByRole('region', { name: 'Featured Properties' });
+
+    await within(section).findByRole('heading', { name: 'photo-0' });
+    expect(
+      within(section)
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(['photo-0', 'photo-1', 'photo-2', 'bare-0']);
   });
 
   it('offers the real service categories, with no rating anybody made up', () => {
@@ -213,19 +235,21 @@ describe('Redesigned homepage behavior', () => {
     renderDiscovery();
     expect(screen.getByRole('status', { name: 'Loading materials' })).toBeInTheDocument();
     expect(await screen.findByText('We couldn’t load materials.')).toBeInTheDocument();
-    // An empty listings result is not an outage: the samples stand in.
-    expect(await screen.findByRole('heading', { name: 'Skyline Residency' })).toBeInTheDocument();
+    // An empty listings result is not an outage.
+    expect(
+      await screen.findByRole('heading', { name: 'More properties are on the way.' }),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('heading', { name: CEMENT.name })).toBeInTheDocument();
     expect(vi.mocked(searchListings)).toHaveBeenCalledTimes(1);
   });
 
-  it('shows an outage as an outage, not as sample listings', async () => {
+  it('shows an outage as an outage, not as an empty catalogue', async () => {
     vi.mocked(searchListings).mockRejectedValue(new Error('offline'));
     renderDiscovery();
 
     expect(await screen.findByText('We couldn’t load properties.')).toBeInTheDocument();
-    expect(screen.queryByText('Skyline Residency')).not.toBeInTheDocument();
+    expect(screen.queryByText('More properties are on the way.')).not.toBeInTheDocument();
   });
 
   it('adds the real seller offer in minimum order quantities to the shared cart', async () => {

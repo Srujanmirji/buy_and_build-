@@ -10,6 +10,7 @@ import { createProjectsRouter } from './projects.routes.js';
 
 const PROJECT_ID = '11111111-1111-4111-8111-111111111111';
 const BUILDER_ID = '22222222-2222-4222-8222-222222222222';
+const CHECKED = { isVerified: true, reraNumber: 'PRM/KA/RERA/1', reraState: 'Karnataka' };
 
 /**
  * The audit log names whoever is signed in, so the staff routes must hand the
@@ -71,7 +72,7 @@ test('the staff routes pass the signed-in admin to the service, and refuse anyon
       body: JSON.stringify(body),
     });
   const requests: [string, string, unknown][] = [
-    ['POST', `/${PROJECT_ID}/rera-verified`, { isVerified: true }],
+    ['POST', `/${PROJECT_ID}/rera-verified`, CHECKED],
     ['POST', `/builders/${BUILDER_ID}/verified`, { isVerified: false }],
     ['PATCH', `/${PROJECT_ID}/moderate`, { decision: 'approve' }],
   ];
@@ -90,7 +91,7 @@ test('the staff routes pass the signed-in admin to the service, and refuse anyon
       await done.arrayBuffer();
     }
     assert.deepEqual(calls, [
-      ['rera', PROJECT_ID, true, 'admin-1'],
+      ['rera', PROJECT_ID, CHECKED, 'admin-1'],
       ['builder', BUILDER_ID, false, 'admin-1'],
       ['moderate', PROJECT_ID, { decision: 'approve' }, 'admin-1'],
     ]);

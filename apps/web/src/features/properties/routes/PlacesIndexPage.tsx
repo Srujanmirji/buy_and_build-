@@ -1,3 +1,4 @@
+import { publicUrl } from '../../../shared/lib/public-url';
 import { Link } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import type { PlaceSummaryLink } from '@buybuild/contracts/types';
@@ -19,7 +20,7 @@ interface PlacesIndexLoaderData {
 }
 
 export async function loader({ request }: LoaderFunctionArgs): Promise<PlacesIndexLoaderData> {
-  const url = new URL(request.url);
+  const url = publicUrl(request);
   return { cities: await loaded(fetchPlaceCities()), canonicalUrl: `${url.origin}${url.pathname}` };
 }
 

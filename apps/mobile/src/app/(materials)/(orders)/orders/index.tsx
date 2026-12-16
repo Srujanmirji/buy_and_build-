@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import type { Order } from '@buybuild/contracts/types';
 import { sellerLabel } from '@/features/cart/cart';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { newestFirst, orderItemsLine, orderStatusLine } from '@/features/orders/orderDisplay';
 import { useMyOrders } from '@/features/orders/useMyOrders';
 import { formatShortDate } from '@/lib/dates';
@@ -51,8 +52,10 @@ export default function Orders() {
           </View>
         ) : (
           <View style={styles.state}>
-            <Text style={styles.emptyTitle}>No orders yet.</Text>
-            <Text style={styles.muted}>Orders you place appear here, newest first.</Text>
+            <Text style={styles.emptyTitle}>{MATERIALS_ORDERING ? 'No orders yet.' : 'No orders.'}</Text>
+            {MATERIALS_ORDERING ? (
+              <Text style={styles.muted}>Orders you place appear here, newest first.</Text>
+            ) : null}
             <Pressable onPress={() => router.push('/materials')} style={styles.button} accessibilityRole="button">
               <Text style={styles.buttonText}>Browse materials</Text>
             </Pressable>

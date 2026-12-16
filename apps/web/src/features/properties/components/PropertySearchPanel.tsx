@@ -21,7 +21,7 @@ import { HOME_TYPES, SEARCH_TABS } from '../property-search';
 import { PropertyIcon } from './PropertyIcon';
 
 /** Keys a tab change clears: each means something different, or nothing, on the other tab. */
-const TAB_SPECIFIC = ['type', 'budget', 'bhk', 'furnishing', 'possession', 'parking', 'available', 'tenant', 'pets', 'nonveg', 'pgfor', 'food', 'sharing'];
+const TAB_SPECIFIC = ['type', 'budget', 'bhk', 'furnishing', 'possession', 'parking', 'available', 'tenant', 'pets', 'nonveg', 'pgfor', 'food', 'sharing', 'for', 'bathrooms', 'facing', 'txn', 'ownership', 'amenities', 'amenany', 'minfloor', 'maxfloor', 'age', 'rera'];
 
 interface PropertySearchPanelProps {
   city: string;
@@ -158,7 +158,7 @@ export function PropertySearchPanel({ city, showQuickFilters = true }: PropertyS
             update({
               city,
               q: String(data.get('q') || '').trim(),
-              type: isHome ? String(data.get('type') || '') : '',
+              ...(isHome ? { type: String(data.get('type') || '') } : {}),
               budget: String(data.get('budget') || ''),
             });
           }}

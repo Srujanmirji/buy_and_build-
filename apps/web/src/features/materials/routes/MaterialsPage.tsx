@@ -25,16 +25,12 @@ import { ProductRow } from '../components/ProductRow';
 import { SellersNearYou } from '../components/SellersNearYou';
 import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 import {
-  AppBand,
   BrandGrid,
   BulkStrip,
-  BuyingGuides,
   FeaturedProducts,
   HowItWorks,
-  NewArrivals,
   SellerBand,
   StorefrontHero,
-  Testimonials,
   WhyBuyHere,
 } from '../components/MaterialsStorefront';
 
@@ -394,8 +390,8 @@ export function MaterialsPage() {
               Building materials from sellers near you
             </h2>
             <p className="text-slate-300 text-xs md:text-sm font-medium leading-relaxed max-w-xl">
-              Cement, steel, plywood, wiring and fittings, priced by local sellers and delivered to
-              your site.
+              Cement, steel, plywood, wiring and fittings, priced by local sellers who serve your
+              pincode.
             </p>
             <Link
               to="/seller"
@@ -447,7 +443,7 @@ export function MaterialsPage() {
                     <MaterialArt category={cat.slug} className="h-12 w-12 transition-transform duration-300 group-hover:scale-110" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-black text-sm leading-tight text-slate-900">{cat.label}</span>
+                    <span className="block hyphens-auto break-words font-black text-sm leading-tight text-slate-900">{cat.label}</span>
                     <span className="block truncate text-[11px] font-semibold leading-snug text-slate-500">{cat.subtitle}</span>
                     <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-black text-[var(--color-accent)]">
                       {isSelected ? 'Showing' : 'Shop now'}
@@ -484,18 +480,9 @@ export function MaterialsPage() {
             allProductsHref="/materials?view=all"
           />
           <BrandGrid brands={FILTER_BRANDS} />
-          <NewArrivals
-            items={shelf.slice(8, 16)}
-            isLoading={isCatalogueLoading}
-            error={catalogueError}
-            allProductsHref="/materials?view=all"
-          />
           <HowItWorks />
           <WhyBuyHere />
-          <Testimonials />
-          <BuyingGuides />
           <SellerBand />
-          <AppBand />
         </>
       ) : (
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-x-8 gap-y-4">

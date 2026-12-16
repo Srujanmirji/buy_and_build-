@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { completeOnboarding } from '@/features/auth/onboarding.client';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { safeNext } from '@/lib/routeGuard';
 import { useSession } from '@/lib/sessionContext';
 import { colors, fonts, radius } from '@/lib/theme';
@@ -66,8 +67,10 @@ export default function OnboardingScreen() {
     <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>A few details</Text>
       <Text style={styles.subtitle}>
-        So orders reach you and owners know who is calling. You can change these on your account
-        screen any time.
+        {MATERIALS_ORDERING
+          ? 'So orders reach you and owners know who is calling.'
+          : 'So sellers and owners know who is calling.'}{' '}
+        You can change these on your account screen any time.
       </Text>
 
       {error !== '' && (
@@ -140,7 +143,7 @@ export default function OnboardingScreen() {
 
       {/* Skipping leaves the account unfinished; nothing else is blocked. */}
       <Pressable
-        onPress={() => router.replace((safeNext(next) ?? '/') as never)}
+        onPress={() => router.replace((safeNext(next) ?? '/') as never, { withAnchor: true })}
         disabled={isBusy}
         accessibilityRole="button"
         style={styles.skip}

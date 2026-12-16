@@ -36,7 +36,8 @@ import { colors, fonts, radius } from '@/lib/theme';
  * It comes back when a customer can actually leave one.
  */
 function ProductRow({ group }: { group: GroupedProduct }) {
-  const { product, offers, sellerCount, fromPricePaise, isUnavailable } = group;
+  // With the cart on, our own price is an offer to buy like any seller's.
+  const { product, offers, offerCount: sellerCount, fromPricePaise, isUnavailable } = group;
   const uri = imageUri(product.imageUrl, ASSET_BASE_URL);
   // With one seller the row can speak for that offer; with several it speaks
   // for the product, and the page lists the sellers.
@@ -116,7 +117,7 @@ function DeliverTo() {
           placeholder="580020"
           keyboardType="number-pad"
           maxLength={6}
-          accessibilityLabel="Delivery pincode"
+          accessibilityLabel={MATERIALS_ORDERING ? 'Delivery pincode' : 'Your pincode'}
         />
         <Pressable
           onPress={() => setPincode(isReady ? draft : null)}
@@ -131,12 +132,12 @@ function DeliverTo() {
         {pincode === null
           ? MATERIALS_ORDERING
             ? 'Without a pincode you only see what we stock ourselves.'
-            : 'Enter your site’s pincode to see the sellers who deliver there.'
+            : 'Enter your site’s pincode to see the sellers who serve it.'
           : isFromAccount
             ? MATERIALS_ORDERING
               ? 'From your account. Change it here to order somewhere else.'
               : 'From your account. Change it here for a site somewhere else.'
-            : `Sellers who deliver to ${pincode}.`}
+            : `Sellers who serve ${pincode}.`}
       </Text>
     </View>
   );
@@ -215,10 +216,6 @@ export default function Materials() {
           {error && (
             <View style={styles.error} accessibilityRole="alert">
               <Text style={styles.errorText}>{error.message}</Text>
-              <Text style={styles.errorHint}>
-                On a real device, localhost is the phone. Set EXPO_PUBLIC_API_BASE_URL to this
-                machine&apos;s address on the network.
-              </Text>
             </View>
           )}
         </View>
@@ -226,7 +223,7 @@ export default function Materials() {
       ListEmptyComponent={
         !isPending && !error ? (
           <Text style={styles.muted}>
-            Nobody delivers materials to this pincode yet. Try another, or check back.
+            No sellers serve this pincode yet. Try another, or check back.
           </Text>
         ) : null
       }
@@ -244,12 +241,17 @@ export default function Materials() {
             imageUrl={item.product.imageUrl}
             priceRange={item.product.priceRange}
             note={
-              item.sellerCount === 0
+              item.offerCount === 0
                 ? 'No seller near you yet'
-                : item.isUnavailable
-                  ? 'Out of stock near you'
-                  : `${item.sellerCount} ${item.sellerCount === 1 ? 'seller' : 'sellers'} near you`
+                : item.sellerCount === 0
+                  ? item.isUnavailable
+                    ? 'Out of stock'
+                    : undefined
+                  : item.isUnavailable
+                    ? 'Out of stock near you'
+                    : `${item.sellerCount} ${item.sellerCount === 1 ? 'seller' : 'sellers'} near you`
             }
+            hasSeller={item.sellerCount > 0}
             isDimmed={item.isUnavailable}
             onOpen={() => router.push(`/material/${item.product.id}`)}
             onEnquire={() =>
@@ -328,5 +330,4 @@ const styles = StyleSheet.create({
   muted: { fontSize: 11, fontFamily: fonts.regular, color: colors.muted },
   error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14, gap: 6 },
   errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
-  errorHint: { color: colors.error, fontSize: 11, fontFamily: fonts.regular },
 });

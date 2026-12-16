@@ -9,14 +9,15 @@ export interface SaveProduct {
   name: string;
   category: string;
   brand: string;
-  specification: string;
   unit: string;
   gstRateBp: number;
-  imageUrl: string | null;
-  badge: string | null;
-  deliveryTime: string | null;
-  isQrVerified: boolean;
-  isActive: boolean;
+  // `undefined` on an update leaves the column as it is; Drizzle skips it.
+  specification: string | undefined;
+  imageUrl: string | null | undefined;
+  badge: string | null | undefined;
+  deliveryTime: string | null | undefined;
+  isQrVerified: boolean | undefined;
+  isActive: boolean | undefined;
 }
 
 const PRODUCT_COLUMNS = {
@@ -303,6 +304,16 @@ export class CatalogueRepository {
           ? eq(skus.skuCode, skuCode)
           : and(eq(skus.skuCode, skuCode), ne(skus.id, excludingId)),
       );
+
+    return row ?? null;
+  }
+
+  /** A product's photo as stored, so an edit can send a legacy path back unchanged. */
+  async findProductImageUrl(id: string) {
+    const [row] = await this.database
+      .select({ imageUrl: skus.imageUrl })
+      .from(skus)
+      .where(eq(skus.id, id));
 
     return row ?? null;
   }

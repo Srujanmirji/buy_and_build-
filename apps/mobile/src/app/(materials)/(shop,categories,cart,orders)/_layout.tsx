@@ -1,9 +1,11 @@
 import { Stack } from 'expo-router';
+import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
 
 /**
- * One stack per Materials tab, so product details keep the Materials tab bar
- * (DESIGN.md decision log, section tabs). `material/[id]` lives in every tab.
+ * One stack per Materials tab. `material/[id]` and `shop/[id]` live in `(shop)`
+ * alone: as shared routes their links resolved into `(cart)`, which is hidden
+ * while materials take enquiries, and a hidden tab's routes can't open.
  */
 export const unstable_settings = {
   shop: { anchor: 'materials' },
@@ -13,5 +15,5 @@ export const unstable_settings = {
 };
 
 export default function MaterialsTabStack() {
-  return <Stack screenOptions={useStackScreenOptions()} />;
+  return <Stack screenOptions={useStackScreenOptions()} screenLayout={sideSafeScreenLayout} />;
 }

@@ -211,10 +211,14 @@ export function moderateProject(projectId: string, body: ModerateProjectRequest)
   );
 }
 
-export function verifyProjectRera(projectId: string, isVerified: boolean): Promise<OwnProject> {
+/** Sends the number and state the reviewer was shown, so a registration changed meanwhile is refused. */
+export function verifyProjectRera(
+  project: Pick<OwnProject, 'id' | 'reraNumber' | 'reraState'>,
+  isVerified: boolean,
+): Promise<OwnProject> {
   return request(
-    `/v1/projects/admin/${encodeURIComponent(projectId)}/rera-verified`,
-    json('POST', { isVerified }),
+    `/v1/projects/admin/${encodeURIComponent(project.id)}/rera-verified`,
+    json('POST', { isVerified, reraNumber: project.reraNumber ?? undefined, reraState: project.reraState }),
     zOwnProject,
     'Could not update RERA verification.',
   );

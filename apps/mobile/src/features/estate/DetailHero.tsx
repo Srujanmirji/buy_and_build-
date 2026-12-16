@@ -10,6 +10,7 @@ import { photoUrls } from './listingDisplay';
 import { SaveHeart } from './SaveHeart';
 
 const HERO_HEIGHT = 340;
+const EDGE = 16;
 
 /**
  * The details photo (screen 5), full-bleed under the status bar, with back,
@@ -33,7 +34,8 @@ export function DetailHero({ listing }: { listing: PublicListing }) {
     });
 
   return (
-    <View style={[styles.hero, { marginTop: -insets.top, minHeight: HERO_HEIGHT + insets.top }]}>
+    // Only iOS insets the scroll view below the status bar, so only there is there anything to pull up.
+    <View style={[styles.hero, { marginTop: process.env.EXPO_OS === 'ios' ? -insets.top : 0, minHeight: HERO_HEIGHT + insets.top }]}>
       <Pressable
         onPress={() => photos.length > 0 && router.push(`/properties/${listing.listingCode}/photos`)}
         disabled={photos.length === 0}
@@ -51,7 +53,7 @@ export function DetailHero({ listing }: { listing: PublicListing }) {
         )}
       </Pressable>
 
-      <View style={[styles.bar, { top: insets.top + 8 }]}>
+      <View style={[styles.bar, { top: insets.top + 8, left: EDGE + insets.left, right: EDGE + insets.right }]}>
         <Disc icon="chevronLeft" label="Back" onPress={() => router.back()} />
         <View style={styles.right}>
           <Disc icon="share" label="Share" onPress={share} />
@@ -60,7 +62,7 @@ export function DetailHero({ listing }: { listing: PublicListing }) {
       </View>
 
       {photos.length > 1 ? (
-        <View style={[styles.count, { backgroundColor: c.scrim }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={[styles.count, { right: EDGE + insets.right, backgroundColor: c.scrim }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Icon name="camera" size={14} color={c.white} />
           <Text style={[textStyles.caption, { color: c.white }]}>1 / {photos.length}</Text>
         </View>
@@ -86,12 +88,11 @@ function Disc({ icon, label, onPress }: { icon: IconName; label: string; onPress
 const styles = StyleSheet.create({
   hero: { overflow: 'hidden' },
   noPhoto: { alignItems: 'center', justifyContent: 'center', gap: 6 },
-  bar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
+  bar: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between' },
   right: { flexDirection: 'row', gap: 10 },
   disc: { width: minTouch, height: minTouch, borderRadius: minTouch / 2, alignItems: 'center', justifyContent: 'center' },
   count: {
     position: 'absolute',
-    right: 16,
     bottom: 16,
     flexDirection: 'row',
     alignItems: 'center',

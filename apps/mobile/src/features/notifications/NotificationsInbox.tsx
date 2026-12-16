@@ -4,12 +4,13 @@ import { ActivityIndicator, Pressable, RefreshControl, SectionList, StyleSheet, 
 import type { Notification } from '@buybuild/contracts/types';
 import { openSitePage } from '@/features/account/legalLinks';
 import { isNetworkFailure } from '@/features/auth/signIn';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { fonts, minTouch, textStyles } from '@/lib/theme';
-import { destinationFor, sectionsByDay, whenLabel } from './inbox';
+import { destinationFor, reachable, sectionsByDay, whenLabel } from './inbox';
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications } from './useNotifications';
 
 const DOT = 8;
@@ -38,9 +39,10 @@ export function NotificationsInbox() {
 
   const open = (item: Notification) => {
     if (item.readAt === null) markRead.mutate(item.id);
-    const destination = destinationFor(item.link);
-    if (destination === null) return;
-    if ('app' in destination) router.push(destination.app as Href);
+    const linked = destinationFor(item.link);
+    if (linked === null) return;
+    const destination = reachable(linked, MATERIALS_ORDERING);
+    if ('app' in destination) router.push(destination.app as Href, { withAnchor: true });
     else openSitePage(destination.site);
   };
 
@@ -122,7 +124,11 @@ export function NotificationsInbox() {
         <ScreenState
           kind="empty"
           title="No notifications yet"
-          message="Order updates, enquiries about your listings and listing reviews will appear here."
+          message={
+            MATERIALS_ORDERING
+              ? 'Order updates, enquiries about your listings and listing reviews will appear here.'
+              : 'Enquiries about your listings and listing reviews will appear here.'
+          }
           action={{ label: 'Browse homes', onPress: () => router.push('/properties') }}
         />
       }

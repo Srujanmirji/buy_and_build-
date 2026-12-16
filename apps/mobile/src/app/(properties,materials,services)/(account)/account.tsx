@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import type { UserProfile } from '@buybuild/contracts/types';
 import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
-import { LEGAL_PAGES, openSitePage } from '@/features/account/legalLinks';
+import { LEGAL_PAGES, OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
 import { isNetworkFailure } from '@/features/auth/signIn';
 import { draftFrom, profilePatch, validateProfile, type ProfileDraft } from '@/features/account/profileForm';
 import { useProfile, useUpdateProfile } from '@/features/account/useProfile';
@@ -24,6 +24,8 @@ import { useContactReveals } from '@/features/reveals/useReveals';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { isTabShown } from '@/features/navigation/sections';
 import { usePush } from '@/features/notifications/PushProvider';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
@@ -63,7 +65,7 @@ export default function Account() {
         <ScreenState
           kind="empty"
           title="Sign in to your account"
-          message="Browse homes, materials and services without one. Sign in to contact owners, save homes, post a property or order."
+          message="Browse homes, materials and services without one. Sign in to contact owners, save homes or post a property."
           action={{ label: 'Sign in', onPress: () => router.push('/auth?next=%2Faccount') }}
         />
         <Legal />
@@ -82,8 +84,12 @@ export default function Account() {
         <Row label="My listings" href="/sell/listings" />
         <Row label="Leads" detail="People who asked for your number" href="/sell/leads" />
         <Row label="Saved" detail="Homes and searches" href="/saved" />
-        <Row label="Orders" detail="Building materials" href="/orders" />
-        <Row label="Service interests" href="/interests" />
+        {isTabShown('(orders)', { isOrdering: MATERIALS_ORDERING }) ? (
+          <Row label="Orders" detail="Building materials" href="/orders" />
+        ) : null}
+        {isTabShown('(interests)', { isOrdering: MATERIALS_ORDERING }) ? (
+          <Row label="Service interests" href="/interests" />
+        ) : null}
       </Group>
 
       <RevealedNumbers />
@@ -93,7 +99,7 @@ export default function Account() {
         <PushSwitch />
         {/* No in-app preferences API: the phone's own settings hold them. */}
         <Row label="Notifications" detail="Opens Settings" onPress={() => void Linking.openSettings()} />
-        <Row label="Help and support" detail="Opens in Safari" onPress={() => openSitePage('/support')} />
+        <Row label="Help and support" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/support')} />
       </Group>
 
       <Legal />
@@ -264,7 +270,7 @@ function Legal() {
   return (
     <Group title="Legal">
       {LEGAL_PAGES.map((page) => (
-        <Row key={page.path} label={page.label} detail="Opens in Safari" onPress={() => openSitePage(page.path)} />
+        <Row key={page.path} label={page.label} detail={OPENS_IN_BROWSER} onPress={() => openSitePage(page.path)} />
       ))}
     </Group>
   );
@@ -315,7 +321,7 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
       <Field label="City" value={draft.city} onChange={set('city')} error={showErrors ? errors.city : undefined} optional />
       <Field
         label="Pincode"
-        hint="Which sellers deliver to you depends on this."
+        hint="Which sellers serve you depends on this."
         value={draft.pincode}
         onChange={(text) => set('pincode')(text.replace(/\D/g, '').slice(0, 6))}
         error={showErrors ? errors.pincode : undefined}

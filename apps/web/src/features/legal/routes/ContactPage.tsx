@@ -30,7 +30,7 @@ type EnquiryTopic =
 
 /** `category` is the help-desk queue the server files it under. */
 const TOPIC_OPTIONS: { value: EnquiryTopic; label: string; category: string }[] = [
-  { value: 'material_order', label: 'Material order or delivery', category: 'Orders & Delivery' },
+  { value: 'material_order', label: 'Materials or a seller', category: 'Orders & Delivery' },
   {
     value: 'property_listing',
     label: 'Property listing or enquiry',
@@ -197,7 +197,7 @@ export function ContactPage() {
           </span>
           <h1 className="font-heading font-black text-3xl sm:text-4xl mt-3">Talk to us</h1>
           <p className="text-emerald-100/80 text-sm mt-2 max-w-2xl">
-            Reach the Buy N Build help desk about an order, a listing, your verification, or a
+            Reach the Buy N Build help desk about materials, a listing, your verification, or a
             privacy concern.
           </p>
         </div>
@@ -389,7 +389,7 @@ export function ContactPage() {
                     rows={5}
                     value={message}
                     onChange={(event) => setMessage(event.target.value)}
-                    placeholder="Include your order or listing reference if you have one."
+                    placeholder="Include your listing reference if you have one."
                     aria-invalid={Boolean(errors.message)}
                     aria-describedby={errors.message ? 'contact-message-error' : undefined}
                     className={inputClass}

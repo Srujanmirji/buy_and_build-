@@ -279,6 +279,14 @@ export const zSetVerifiedRequest = z.object({
     isVerified: z.boolean()
 });
 
+export const zVerifyProjectReraRequest = z.object({
+    isVerified: z.boolean(),
+    reraNumber: z.string().max(60).register(z.globalRegistry, {
+        description: 'The number staff found on the state register. Required to verify.'
+    }).optional(),
+    reraState: z.string().max(60).nullish()
+});
+
 export const zHealthResponse = z.object({
     status: z.enum(['ok'])
 });
@@ -5862,10 +5870,10 @@ export const zSearchListingsQuery = z.object({
     city: z.string().max(80).optional(),
     purpose: z.enum(['sale', 'rent']).optional(),
     propertyType: z.string().max(120).register(z.globalRegistry, {
-        description: 'Comma-separated, any of which may match, e.g. `commercial_office,commercial_shop,warehouse`. Values are apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial and agricultural; unknown ones are ignored.'
+        description: 'Comma-separated, any of which may match, e.g. `commercial_office,commercial_shop,warehouse`. Values are apartment, villa, independent_house, duplex, penthouse, builder_floor, serviced_apartment, farmhouse, other_residential, plot, agricultural, commercial_office, commercial_shop, warehouse, industrial, hospitality, other_commercial and pg; unknown ones are ignored.'
     }).optional(),
     q: z.string().max(120).register(z.globalRegistry, {
-        description: 'Free text over the title and locality. Commas separate up to three places, any of which may match; a fourth is ignored.'
+        description: 'Free text over the title, locality, sub-locality, landmark, project name and PG name (case-insensitive substring), and a six-digit pincode (exact). Tower, directions, unit number and exact address are never searched. Commas separate up to three terms, any of which may match; a fourth is ignored.'
     }).optional(),
     minPricePaise: z.int().gte(0).register(z.globalRegistry, {
         description: 'Matched against the sale price or the monthly rent, whichever the listing has.'
@@ -5901,6 +5909,41 @@ export const zSearchListingsQuery = z.object({
         description: 'Comma-separated, e.g. `semi_furnished,fully_furnished`.'
     }).optional(),
     possession: z.enum(['ready', 'under_construction']).optional(),
+    minBathrooms: z.union([
+        z.literal(1),
+        z.literal(2),
+        z.literal(3),
+        z.literal(4)
+    ]).register(z.globalRegistry, {
+        description: 'At least this many bathrooms. A listing that did not say matches none.'
+    }).optional(),
+    facing: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated directions, any of which may match, e.g. `east,north_east`.'
+    }).optional(),
+    transactionType: z.enum(['new', 'resale']).register(z.globalRegistry, {
+        description: 'A new property from the builder, or a resale. Sale listings only carry it.'
+    }).optional(),
+    ownership: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated, any of which may match: freehold, leasehold, cooperative_society, power_of_attorney.'
+    }).optional(),
+    amenities: z.string().max(400).register(z.globalRegistry, {
+        description: 'Comma-separated amenity keys (the post form\'s keys, e.g. `lift,gym`). Unknown or malformed keys are dropped; at most eight count. See amenitiesMatch.'
+    }).optional(),
+    amenitiesMatch: z.enum(['any', 'all']).register(z.globalRegistry, {
+        description: '`all` (default) needs every listed amenity, `any` needs at least one.'
+    }).optional().default('all'),
+    minFloor: z.int().gte(-5).lte(200).register(z.globalRegistry, {
+        description: 'Lowest floor the unit may be on; 0 is the ground floor, basements are negative. A listing that did not say its floor is left out once a floor bound is set.'
+    }).optional(),
+    maxFloor: z.int().gte(-5).lte(200).register(z.globalRegistry, {
+        description: 'Highest floor, as for minFloor.'
+    }).optional(),
+    maxAgeYears: z.int().gte(0).lte(200).register(z.globalRegistry, {
+        description: 'Built at most this many years ago; 0 is brand new. A listing that did not say its age is left out.'
+    }).optional(),
+    reraApproved: z.boolean().register(z.globalRegistry, {
+        description: 'When true, only listings the poster marked RERA approved or that carry a RERA registration number.'
+    }).optional(),
     parking: z.enum(['two_wheeler', 'four_wheeler']).register(z.globalRegistry, {
         description: 'Listings with parking for this vehicle, including those with room for both.'
     }).optional(),
@@ -5926,8 +5969,12 @@ export const zSearchListingsQuery = z.object({
     sort: z.enum([
         'recent',
         'price_low_high',
-        'price_high_low'
-    ]).optional().default('recent'),
+        'price_high_low',
+        'area_low_high',
+        'area_high_low'
+    ]).register(z.globalRegistry, {
+        description: 'Price sorts use the sale price or the monthly rent, whichever the listing has. Area sorts use the area minAreaSqft measures (a plot or farmland by its plot area, anything else by its built-up area); listings with no area come last. Ties break on the listing id.'
+    }).optional().default('recent'),
     limit: z.int().gte(1).lte(60).optional().default(24),
     offset: z.int().gte(0).lte(10000).register(z.globalRegistry, {
         description: 'Rows to skip, for the second page onwards. Capped at 10000.'
@@ -8312,7 +8359,7 @@ export const zModerateProjectPath = z.object({
  */
 export const zModerateProjectResponse = zOwnProject;
 
-export const zVerifyProjectReraBody = zSetVerifiedRequest;
+export const zVerifyProjectReraBody = zVerifyProjectReraRequest;
 
 export const zVerifyProjectReraPath = z.object({
     projectId: z.uuid()

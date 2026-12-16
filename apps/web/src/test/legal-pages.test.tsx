@@ -24,6 +24,19 @@ function renderAt(path: string) {
 }
 
 describe('Legal, About & Contact pages', () => {
+  it('makes no made-up claims on the help page and gives a support address that receives mail', async () => {
+    const user = userEvent.setup();
+    renderAt('/support');
+
+    const page = await screen.findByTestId('support-page');
+    expect(page).not.toHaveTextContent(/Average Resolution|Material Desk/);
+    for (const button of within(page).getAllByRole('button', { name: /Read Full Guide/ })) {
+      await user.click(button);
+      expect(page).not.toHaveTextContent(/Average Resolution|Material Desk/);
+    }
+    expect(page).toHaveTextContent('support@buynbuild.in');
+  });
+
   it('renders the Privacy Policy with its identity-document commitments', async () => {
     renderAt('/privacy');
 
@@ -64,6 +77,7 @@ describe('Legal, About & Contact pages', () => {
     renderAt('/about');
     expect(await screen.findByText(/TMT steel/)).toBeInTheDocument();
     expect(screen.queryByText(/verified dealers|GST invoicing/i)).toBeNull();
+    expect(screen.queryByText(/slot you choose|delivered to your site/i)).toBeNull();
   });
 
   it('renders the About page with links into all three marketplaces', async () => {
@@ -74,7 +88,7 @@ describe('Legal, About & Contact pages', () => {
       'href',
       '/properties',
     );
-    expect(screen.getByRole('link', { name: /Order materials/ })).toHaveAttribute(
+    expect(within(screen.getByRole('main')).getByRole('link', { name: /Browse materials/ })).toHaveAttribute(
       'href',
       '/materials',
     );

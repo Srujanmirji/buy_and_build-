@@ -1,9 +1,15 @@
+import { useEffect, useState } from 'react';
+import { useWindowDimensions } from 'react-native';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { useCart } from '@/features/cart/cartStore';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { useColors } from '@/lib/useColors';
 import { fonts } from '@/lib/theme';
-import type { SectionId } from './sections';
+import { isTabShown, type SectionId } from './sections';
+
+const SETTLE_MS = 300;
+/** Shortest side of the open iPhone Duo is above this; every other iPhone is well below. */
+const LARGE_SCREEN_MIN = 600;
 
 /**
  * Each section's tabs (DESIGN.md, Navigation). `name` is the route group the
@@ -35,6 +41,23 @@ const TABS = {
 } as const;
 
 /**
+ * Launched on an already open iPhone Duo, iOS draws no tab bar until something
+ * makes it lay the bar out again. Hiding it for the first moment does that,
+ * and only there: on an ordinary iPhone the bar must not pop in late.
+ */
+function useTabBarSettling(): boolean {
+  const { width, height } = useWindowDimensions();
+  const [isSettling, setSettling] = useState(
+    process.env.EXPO_OS === 'ios' && Math.min(width, height) >= LARGE_SCREEN_MIN,
+  );
+  useEffect(() => {
+    const timer = setTimeout(() => setSettling(false), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return isSettling;
+}
+
+/**
  * The system tab bar for one section: on iPhone, iOS draws it as Liquid
  * Glass itself, so nothing here paints a background or a blur. On Android it
  * is the Material 3 navigation bar on the warm-grey surface.
@@ -42,6 +65,7 @@ const TABS = {
 export function SectionTabs({ section }: { section: SectionId }) {
   const c = useColors();
   const { count } = useCart();
+  const isSettling = useTabBarSettling();
 
   return (
     <NativeTabs
@@ -58,12 +82,11 @@ export function SectionTabs({ section }: { section: SectionId }) {
       rippleColor={c.actionPale}
       badgeBackgroundColor={c.action}
       badgeTextColor={c.onAction}
+      hidden={isSettling}
     >
-      {/* No Cart tab while materials take enquiries; fixed per build, so it
-          never comes and goes under somebody's thumb. Orders stays, for
-          orders placed before. */}
+      {/* A hidden tab is not a route: links to its screens are gated too. */}
       {TABS[section]
-        .filter((tab) => MATERIALS_ORDERING || tab.name !== '(cart)')
+        .filter((tab) => isTabShown(tab.name, { isOrdering: MATERIALS_ORDERING }))
         .map((tab) => (
         <NativeTabs.Trigger key={tab.name} name={tab.name}>
           <NativeTabs.Trigger.Icon sf={{ default: tab.sf, selected: tab.sfOn }} md={tab.md} />

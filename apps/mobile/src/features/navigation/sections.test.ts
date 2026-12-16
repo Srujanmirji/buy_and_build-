@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sectionMove, sectionOf } from './sections.ts';
+import { isTabShown, sectionMove, sectionOf } from './sections.ts';
 
 test('staying in a section is not a move', () => {
   assert.equal(sectionMove('materials', 'materials'), null);
@@ -25,4 +25,30 @@ test('the section comes from the first route group', () => {
   assert.equal(sectionOf(['(properties)', '(home)']), 'properties');
   assert.equal(sectionOf(['auth']), null);
   assert.equal(sectionOf([]), null);
+});
+
+test('the tabs that are not built yet are hidden, whatever the flag', () => {
+  for (const isOrdering of [false, true]) {
+    for (const name of ['(categories)', '(find)', '(interests)']) {
+      assert.equal(isTabShown(name, { isOrdering }), false, name);
+    }
+  }
+});
+
+test('without ordering there is no Cart and no Orders', () => {
+  assert.equal(isTabShown('(cart)', { isOrdering: false }), false);
+  assert.equal(isTabShown('(orders)', { isOrdering: false }), false);
+});
+
+test('with ordering on, Cart and Orders are both there', () => {
+  assert.equal(isTabShown('(cart)', { isOrdering: true }), true);
+  assert.equal(isTabShown('(orders)', { isOrdering: true }), true);
+});
+
+test('Home and Account are always there', () => {
+  for (const isOrdering of [false, true]) {
+    for (const name of ['(home)', '(shop)', '(pros)', '(account)']) {
+      assert.equal(isTabShown(name, { isOrdering }), true, name);
+    }
+  }
 });

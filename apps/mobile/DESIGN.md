@@ -76,8 +76,9 @@ developer.android.com instead.
 **Bottom bar changes with the section** (decided 2026-11-19, see the log):
 
 - Properties: Home · Search · Sell · Saved · Account
-- Materials: Home · Categories · Cart · Orders · Account
-- Services: Home · Search · Interests · Account
+- Materials: Home · Account (Categories is hidden until it is built; Cart and
+  Orders only while materials ordering is on)
+- Services: Home · Account (Search and Interests are hidden until they are built)
 
 Change section with the tiles on the Properties Home, or the Properties |
 Materials | Services switch at the top of the Materials and Services homes.
@@ -187,10 +188,18 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-16 — iPhone Duo: the phone layout, kept clear of the side bars.** No new
+layout and no new visuals. On the Duo iOS stands the tab bar and the status bar down
+the right edge, so every stack screen keeps clear of the left and right safe area
+(`sideSafeScreenLayout`, zero on an upright iPhone). Home and property details keep
+their photo edge to edge and inset only their words and buttons; the photo viewer
+insets its top bar and stays on the same photo when the screen changes width. Content
+fills the open screen; a split view or a narrower reading width is not decided.
+
 **2026-12-14 — Materials take enquiries, not orders, and show price ranges.** The app's half
 of the website's change (#270; DECISIONS.md, same day). Delivery isn't ready, so while
-`EXPO_PUBLIC_MATERIALS_ORDERING` is unset the Materials section has no Cart tab (Home,
-Categories, Orders, Account; Orders stays for orders placed before), and the cart and checkout
+`EXPO_PUBLIC_MATERIALS_ORDERING` is unset the Materials section has no Cart or Orders tab
+(Orders hidden too since 16 Dec; order notifications open the website), and the cart and checkout
 routes send anyone who reaches them to the Materials home. Their code is kept to come back. The
 flag is fixed per build, so a tab never comes and goes in use. Every product shows its range with
 GST ("₹430 – ₹480 / bag incl. GST", worked out on the server) and **Enquire now**, never one
@@ -703,9 +712,10 @@ these code-led decisions:
   loses state. Properties is the root; Materials and Services open over it with
   a fade, so Back returns to Properties and history never stacks sections.
 - **Every tab is its own stack**, so details keep their tab bar and tab
-  (screen 5). Details shared by several tabs (`/properties/[code]`,
-  `/material/[id]`, `/services/[code]`) and Account are Expo Router shared
-  routes; the copy in the tab you are in is used.
+  (screen 5). Property details (`/properties/[code]`) and Account are Expo
+  Router shared routes; the copy in the tab you are in is used.
+  `/material/[id]`, `/shop/[id]` and `/services/[code]` live in their section's
+  Home tab alone, since a shared route can resolve into a hidden tab.
 - **Sell icon is `tag`.** `house.badge.plus` is not an SF Symbol. Android
   keeps `add_home`.
 - **Selected tab:** ink label, icon in orange text `#B83D00` rather than the
@@ -718,7 +728,8 @@ these code-led decisions:
   needs Expo UI (`@expo/ui`), a new dependency (IOS.md 3.0).
 - **Interim tab screens.** Categories, Services Search and Interests point to
   the existing lists until ANDROID.md 3.1 and 3.5 build them; Saved shows saved
-  searches until 1.8 adds saved homes. None may ship as is (App Review 2.1).
+  searches until 1.8 adds saved homes. None may ship as is (App Review 2.1), so
+  the first three tabs are hidden (`UNBUILT_TABS`, 2026-12-16).
 
 **2026-11-19 — Logos from `LoGo/` chosen.** In-app header (Home, all four
 boards): `buy-n-build-app-icon-1024.png`, the orange tile with the white bnb

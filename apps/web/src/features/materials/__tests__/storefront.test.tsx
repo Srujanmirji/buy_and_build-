@@ -95,20 +95,14 @@ describe('Materials storefront', () => {
     expect(link).toHaveAttribute('href', '/materials?view=all');
   });
 
-  it('has the new-arrivals, testimonials, guides and app sections, each tagged as sample', async () => {
+  it('has no sample sections: no new arrivals, buying guides or app banner', async () => {
     await renderAt('/materials');
 
-    for (const id of ['new-arrivals', 'testimonials', 'buying-guides', 'app-band']) {
-      const section = await screen.findByTestId(id);
-      // Stand-in content must never pass for the real thing.
-      expect(within(section).getByTestId('sample-badge')).toHaveTextContent(/sample/i);
+    const featured = await screen.findByTestId('featured-products');
+    await within(featured).findByRole('link', { name: /UltraTech Cement/i });
+    expect(screen.getByTestId('seller-band')).toBeInTheDocument();
+    for (const id of ['new-arrivals', 'buying-guides', 'app-band', 'sample-badge']) {
+      expect(screen.queryByTestId(id)).toBeNull();
     }
-  });
-
-  it('the app button goes nowhere until there is a store link', async () => {
-    await renderAt('/materials');
-
-    const button = within(await screen.findByTestId('app-band')).getByRole('button', { name: /Coming soon/i });
-    expect(button).toBeDisabled();
   });
 });

@@ -171,6 +171,7 @@ because Apple changes them.
   - Properties: Home · Search · Sell · Saved · Account
   - Materials: Home · Categories · Cart · Orders · Account
   - Services: Home · Search · Interests · Account
+  - Shown for launch (2026-12-16): Materials and Services have Home and Account only. Categories, Services Search and Interests are hidden until built; Cart and Orders until materials ordering is on.
   - Use Expo Router native tabs (`expo-router/unstable-native-tabs`, SDK 54–57) so iOS draws real Liquid Glass. First prove it can switch between tab sets; if it can't, fall back to the JS tab bar and record that in DESIGN.md.
 - [~] **0.4 Section switch.** Built 2026-11-19 (`SectionSwitch`, `goToSection`). React Native until Expo UI (3.0). Left: the Android check (ANDROID.md 0.3), and VoiceOver and largest text on a device. The tiles on the Properties Home, plus the Properties | Materials | Services switch on the Materials and Services homes.
 - [~] **0.5 Navigation shell.** Built 2026-11-19. Not yet checked signed in, with no API running: large titles, checkout to order, posted to Sell. The photo viewer modal comes with the gallery (1.4). Left: the Android check (ANDROID.md 0.3), and VoiceOver and largest text on a device. Native stack headers, with large titles on Sell and Account. Checkout, sign-in and the photo viewer open as full-screen modals.

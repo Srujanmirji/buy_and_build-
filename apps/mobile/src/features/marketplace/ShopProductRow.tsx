@@ -16,6 +16,8 @@ export interface ShopProductRowProps {
   priceRange: PriceRange | null | undefined;
   /** "2 sellers near you", "Out of stock". */
   note?: string;
+  /** False when the price is our own and no seller is attached. A seller's own page leaves it out. */
+  hasSeller?: boolean;
   isDimmed?: boolean;
   onOpen?: () => void;
   onEnquire: () => void;
@@ -33,6 +35,7 @@ export function ShopProductRow({
   imageUrl,
   priceRange,
   note,
+  hasSeller = true,
   isDimmed = false,
   onOpen,
   onEnquire,
@@ -79,7 +82,7 @@ export function ShopProductRow({
           </Text>
           {priceRange ? (
             <Text style={[textStyles.caption, { color: c.muted }]}>
-              Estimated range from sellers near you
+              {hasSeller ? 'Estimated range from sellers near you' : 'Estimated price'}
             </Text>
           ) : null}
           {note ? <Text style={[textStyles.caption, { color: c.muted }]}>{note}</Text> : null}

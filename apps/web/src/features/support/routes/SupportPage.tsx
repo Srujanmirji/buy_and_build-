@@ -7,10 +7,11 @@ import { Badge } from '@buybuild/ui/Badge';
 import { openSupportTicket } from '../../../shared/api/support.api';
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../shared/lib/contact-details';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 
 export const meta: MetaFunction = () => [
   { title: 'Help & Support Center — Buy N Build' },
-  { name: 'description', content: 'Answers to common questions about properties, materials orders and services on Buy N Build.' },
+  { name: 'description', content: 'Answers to common questions about properties, materials and services on Buy N Build.' },
 ];
 
 interface FAQArticle {
@@ -25,13 +26,13 @@ interface FAQArticle {
 const FAQ_ARTICLES: FAQArticle[] = [
   {
     id: '1',
-    title: 'How to upgrade to a Gold Verified Seller account',
+    title: 'How seller verification works',
     category: 'Seller Help',
     readTime: '3 min read',
     summary:
-      'Learn about the benefits of the Gold tier and the step-by-step process required to submit your documentation for verification.',
+      'What you need to apply as a seller, and where to see the status of your application.',
     content:
-      'To upgrade to a Gold Verified Seller account, navigate to Account Settings > Verification. Upload your Business Registration Certificate, GSTIN document, and Government-issued ID. Once submitted, our team reviews your documentation within 24-48 business hours. Gold sellers receive priority listing placement and a verified trust badge.',
+      'Apply from the Sell page. You give your business details (and GSTIN if you are GST-registered) and upload a PAN card copy and an address proof. Our team reviews your application and you can see its status on your seller page.',
   },
   {
     id: '2',
@@ -50,7 +51,7 @@ const FAQ_ARTICLES: FAQArticle[] = [
     summary:
       'Common reasons why your KYC documents might have been rejected and how to re-submit them successfully for approval.',
     content:
-      'Common rejection causes include blurry document scans, mismatched business names on PAN/GST cards, or expired licenses. Ensure all text is crisp and legible before re-uploading via your Seller Dashboard.',
+      'Common rejection causes include blurry scans or a business name that does not match your PAN or GST details. If we ask for more information, check that all text is legible and upload the document again from your seller page.',
   },
   {
     id: '5',
@@ -64,15 +65,16 @@ const FAQ_ARTICLES: FAQArticle[] = [
   },
   {
     id: '6',
-    title: 'Requesting On-Site Material Sample Inspection',
-    category: 'Orders & Delivery',
+    title: 'How to ask a seller for a price',
+    category: 'Materials',
     readTime: '3 min read',
     summary:
-      'How to request test certificates or physical batch samples before placing bulk cement or steel orders.',
+      'How to check a product’s price range and send the seller your requirement.',
     content:
-      'For major residential or commercial projects, buyers can request NABL-accredited lab test certificates or physical brick/sand samples. Contact our Material Desk via the support form below with your project requirements.',
+      'Open a product, check the price range for your pincode and press Enquire now to send the seller your requirement.',
   },
-];
+  // Article 2 is about paying for an order: it comes back with ordering.
+].filter((article) => MATERIALS_ORDERING || article.id !== '2');
 
 export function SupportPage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -112,8 +114,9 @@ export function SupportPage() {
 
   const categories = [
     'All',
-    'Orders & Delivery',
-    'Payments & Pricing',
+    'Materials',
+    // Its only article is about paying for an order.
+    ...(MATERIALS_ORDERING ? ['Payments & Pricing'] : []),
     'Seller Help',
     'Account & Security',
     'Property Listings',
@@ -121,7 +124,6 @@ export function SupportPage() {
 
   const quickSearchTags = [
     'KYC Verification',
-    'GST Invoice',
     'Contact Reveal',
   ];
 
@@ -198,14 +200,13 @@ export function SupportPage() {
             variant="primary"
             className="bg-emerald-800/90 text-emerald-200 border-emerald-700/80 px-3.5 py-1 text-xs font-bold tracking-wide uppercase"
           >
-            <MarketplaceIcon name="shield" className="inline h-3.5 w-3.5 align-text-bottom" /> 24/7 BUY N BUILD HELP DESK
+            <MarketplaceIcon name="shield" className="inline h-3.5 w-3.5 align-text-bottom" /> BUY N BUILD HELP DESK
           </Badge>
           <h1 className="font-heading font-black text-3xl sm:text-4xl md:text-5xl tracking-tight leading-tight">
             How can we assist your build today?
           </h1>
           <p className="text-emerald-100/80 text-xs sm:text-sm md:text-base max-w-2xl mx-auto font-medium">
-            Search our verified knowledge base, explore topic guides, or submit a support ticket
-            directly to our specialist team.
+            Search our help articles or send us a message.
           </p>
 
           <div className="relative max-w-2xl mx-auto pt-4">
@@ -214,7 +215,7 @@ export function SupportPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search for articles, orders, GST invoices, or listing help..."
+                placeholder="Search help articles..."
                 className="w-full pl-12 pr-24 py-4 rounded-xl text-slate-900 bg-white shadow-2xl focus:outline-none focus:ring-4 focus:ring-amber-500/40 font-medium text-sm md:text-base placeholder:text-slate-400 border border-emerald-800/40"
               />
               <MarketplaceIcon name="search" className="h-5 w-5 shrink-0 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -290,7 +291,7 @@ export function SupportPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <button
               type="button"
-              onClick={() => setSelectedCategory('Orders & Delivery')}
+              onClick={() => setSelectedCategory('Materials')}
               className="text-left bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition duration-200 group cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-4">
@@ -298,14 +299,13 @@ export function SupportPage() {
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <h3 className="font-bold text-slate-900 text-base font-heading group-hover:text-emerald-700 transition-colors">
-                      Orders &amp; Logistics
+                      {MATERIALS_ORDERING ? 'Orders & Logistics' : 'Buying materials'}
                     </h3>
-                    <Badge variant="neutral" className="text-[10px] bg-teal-50/50">
-                      14 Articles
-                    </Badge>
                   </div>
                   <p className="text-slate-600 text-xs leading-relaxed">
-                    Delivery slots, delivery charges and receiving your order.
+                    {MATERIALS_ORDERING
+                      ? 'Delivery slots, delivery charges and receiving your order.'
+                      : 'Comparing price ranges, enquiring with sellers and bulk prices.'}
                   </p>
                 </div>
               </div>
@@ -314,6 +314,7 @@ export function SupportPage() {
               </span>
             </button>
 
+            {MATERIALS_ORDERING && (
             <button
               type="button"
               onClick={() => setSelectedCategory('Payments & Pricing')}
@@ -339,6 +340,7 @@ export function SupportPage() {
                 Explore Guides →
               </span>
             </button>
+            )}
 
             <button
               type="button"
@@ -352,13 +354,9 @@ export function SupportPage() {
                     <h3 className="font-bold text-slate-900 text-base font-heading group-hover:text-sky-700 transition-colors">
                       Seller &amp; Dealer Hub
                     </h3>
-                    <Badge variant="neutral" className="text-[10px] bg-sky-50/50">
-                      22 Articles
-                    </Badge>
                   </div>
                   <p className="text-slate-600 text-xs leading-relaxed">
-                    Listing properties, managing material inventory, leads console, and seller
-                    badges.
+                    Listing properties, your materials, enquiries and seller verification.
                   </p>
                 </div>
               </div>
@@ -379,9 +377,6 @@ export function SupportPage() {
                     <h3 className="font-bold text-slate-900 text-base font-heading group-hover:text-purple-700 transition-colors">
                       Account &amp; Security
                     </h3>
-                    <Badge variant="neutral" className="text-[10px] bg-purple-50/50">
-                      11 Articles
-                    </Badge>
                   </div>
                   <p className="text-slate-600 text-xs leading-relaxed">
                     KYC document verification, contact reveal security, profile, and settings.
@@ -486,7 +481,7 @@ export function SupportPage() {
                   No help articles found matching "{searchQuery}".
                 </p>
                 <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                  Try searching for keywords like "orders", "KYC", "contact reveal", or reset your
+                  Try searching for keywords like "KYC", "contact reveal", or reset your
                   category filter.
                 </p>
                 <button
@@ -515,16 +510,13 @@ export function SupportPage() {
               >
                 DIRECT SUPPORT TICKET
               </Badge>
-              <span className="text-[11px] font-bold text-slate-400">
-                Average Resolution: &lt; 2 Hours
-              </span>
             </div>
             <h2 className="font-heading font-black text-2xl sm:text-3xl text-slate-900">
               Submit a Support Ticket
             </h2>
             <p className="text-slate-600 text-xs sm:text-sm">
-              Have an issue with a property listing, material shipment, or dealer payout? Fill in
-              the details below.
+              Have an issue with a property listing, a material enquiry, or a seller account? Fill
+              in the details below.
             </p>
           </div>
 
@@ -553,8 +545,7 @@ export function SupportPage() {
                 </div>
                 <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed pt-1">
                   Submitted at{' '}
-                  <strong className="text-slate-900">{ticketSuccess.submittedAt}</strong>. A
-                  dedicated Buy N Build support specialist has been assigned to your ticket.
+                  <strong className="text-slate-900">{ticketSuccess.submittedAt}</strong>.
                 </p>
               </div>
 
@@ -672,7 +663,7 @@ export function SupportPage() {
                     <option value="Property Listings">
                       Property Listings &amp; Contact Reveals
                     </option>
-                    <option value="Material Orders">Material Orders &amp; Delivery Freight</option>
+                    <option value="Material Orders">Materials &amp; Sellers</option>
                     <option value="Contractor Services">
                       Local Services &amp; Trade Professionals
                     </option>
@@ -692,7 +683,7 @@ export function SupportPage() {
                   rows={4}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Describe your issue, order number, or query in detail..."
+                  placeholder="Describe your issue, listing or product, or query in detail..."
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-slate-50/50 focus:bg-white"
                 />
               </div>

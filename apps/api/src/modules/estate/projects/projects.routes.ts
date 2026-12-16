@@ -4,6 +4,7 @@ import {
   zProjectInput,
   zSetProjectConfigurationsRequest,
   zSetVerifiedRequest,
+  zVerifyProjectReraRequest,
 } from '@buybuild/contracts/schemas';
 import express, { type RequestHandler, Router } from 'express';
 import type { z } from 'zod';
@@ -139,10 +140,10 @@ export function createProjectsRouter(
 
   router.post('/admin/:projectId/rera-verified', async (request, response) => {
     const admin = await identity.requireAdmin(readSessionToken(request));
-    const body = parsed(zSetVerifiedRequest, request.body, 'isVerified must be true or false');
+    const body = parsed(zVerifyProjectReraRequest, request.body, 'isVerified must be true or false');
     response
       .status(200)
-      .json(await projects.setReraVerified(uuidParam(request.params.projectId), body.isVerified, admin.id));
+      .json(await projects.setReraVerified(uuidParam(request.params.projectId), body, admin.id));
   });
 
   router.post('/admin/builders/:builderId/verified', async (request, response) => {

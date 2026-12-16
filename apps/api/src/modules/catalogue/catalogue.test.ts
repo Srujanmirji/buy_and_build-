@@ -41,6 +41,10 @@ function buildService(
       if (skuCodeOwner === null || skuCodeOwner === excludingId) return null;
       return { id: skuCodeOwner };
     },
+    // The originals were inserted by hand with site-relative photos.
+    async findProductImageUrl(id: string) {
+      return id === 'product-1' ? { imageUrl: '/ultratech.jpg' } : null;
+    },
     async saveProduct(input: Record<string, unknown>) {
       savedProduct = input;
       return { ...input, categoryName: 'Cement & binders', offerCount: 0 };
@@ -105,6 +109,42 @@ test('a site-relative image is refused, because it is broken everywhere but the 
   );
 });
 
+test('an edit that sends back the stored site-relative photo keeps it', async () => {
+  // The console round-trips the stored path, so renaming one of the
+  // hand-inserted originals used to be refused unless its photo was deleted.
+  const { service, savedProduct } = buildService(['cement'], 'product-1');
+
+  await service.saveProduct({
+    ...PRODUCT,
+    id: 'product-1',
+    name: 'UltraTech Cement renamed',
+    imageUrl: '/ultratech.jpg',
+  });
+
+  assert.equal(savedProduct()?.imageUrl, '/ultratech.jpg');
+  assert.equal(savedProduct()?.name, 'UltraTech Cement renamed');
+});
+
+test('an edit cannot swap in a different site-relative path', async () => {
+  const { service, savedProduct } = buildService(['cement'], 'product-1');
+
+  await assert.rejects(
+    () => service.saveProduct({ ...PRODUCT, id: 'product-1', imageUrl: '/other.jpg' }),
+    /has to start with https/,
+  );
+  assert.equal(savedProduct(), undefined);
+});
+
+test("a product cannot borrow another product's site-relative path", async () => {
+  const { service, savedProduct } = buildService(['cement'], 'product-9');
+
+  await assert.rejects(
+    () => service.saveProduct({ ...PRODUCT, id: 'product-9', imageUrl: '/ultratech.jpg' }),
+    /has to start with https/,
+  );
+  assert.equal(savedProduct(), undefined);
+});
+
 test('no image at all is fine', async () => {
   const { service, savedProduct } = buildService();
 
@@ -155,6 +195,57 @@ test('a new product is active unless it says otherwise', async () => {
   await service.saveProduct(PRODUCT);
 
   assert.equal(savedProduct()?.isActive, true);
+});
+
+test('clearing a photo leaves the badge, delivery time and QR mark alone', async () => {
+  // The console has no inputs for these three, so its edit never sends them.
+  // `undefined` is what Drizzle skips: the column keeps what is stored.
+  const { service, savedProduct } = buildService(['cement'], 'product-1');
+
+  await service.saveProduct({ ...PRODUCT, id: 'product-1', imageUrl: null });
+
+  assert.equal(savedProduct()?.imageUrl, null);
+  assert.equal(savedProduct()?.badge, undefined);
+  assert.equal(savedProduct()?.deliveryTime, undefined);
+  assert.equal(savedProduct()?.isQrVerified, undefined);
+});
+
+test('an edit that leaves out isActive does not bring a retired product back', async () => {
+  const { service, savedProduct } = buildService(['cement'], 'product-1');
+
+  await service.saveProduct({ ...PRODUCT, id: 'product-1' });
+
+  assert.equal(savedProduct()?.isActive, undefined);
+  assert.equal(savedProduct()?.specification, undefined);
+  assert.equal(savedProduct()?.imageUrl, undefined);
+});
+
+test('an edit can still clear a badge or delivery time on purpose', async () => {
+  const { service, savedProduct } = buildService(['cement'], 'product-1');
+
+  await service.saveProduct({
+    ...PRODUCT,
+    id: 'product-1',
+    badge: '',
+    deliveryTime: null,
+    isQrVerified: false,
+  });
+
+  assert.equal(savedProduct()?.badge, null);
+  assert.equal(savedProduct()?.deliveryTime, null);
+  assert.equal(savedProduct()?.isQrVerified, false);
+});
+
+test('a new product starts with no badge, no delivery time and no QR mark', async () => {
+  const { service, savedProduct } = buildService();
+
+  await service.saveProduct(PRODUCT);
+
+  assert.equal(savedProduct()?.badge, null);
+  assert.equal(savedProduct()?.deliveryTime, null);
+  assert.equal(savedProduct()?.isQrVerified, false);
+  assert.equal(savedProduct()?.specification, '');
+  assert.equal(savedProduct()?.imageUrl, null);
 });
 
 test('a category key is fixed, lowercase and simple', async () => {

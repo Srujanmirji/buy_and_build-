@@ -1,5 +1,8 @@
 import type { ListingSearch } from './listings.repository.js';
 
+/** More than this many amenities in one search is a stuck key, not a shopper. */
+const MAX_AMENITIES = 8;
+
 /** YYYY-MM-DD that is a real day — 2026-02-30 is not a date to filter by. */
 function isCalendarDate(value: string | undefined): value is string {
   if (value === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -19,6 +22,25 @@ export function parseSearchQuery(query: Record<string, string | undefined>): Lis
   const asPaise = (value: string | undefined) => {
     const paise = Number(value);
     return value !== undefined && Number.isInteger(paise) && paise >= 0 ? paise : undefined;
+  };
+
+  /** A floor is a whole number, basements negative: -5 to 200, as the post form allows. */
+  const asFloor = (value: string | undefined) => {
+    const floor = Number(value);
+    return value !== undefined && Number.isInteger(floor) && floor >= -5 && floor <= 200 ? floor : undefined;
+  };
+
+  /** Age is a smallint column: 0 to 200, as the contract says. */
+  const asAge = (value: string | undefined) => {
+    const years = asPaise(value);
+    return years !== undefined && years <= 200 ? years : undefined;
+  };
+
+  const asAmenities =(value: string | undefined) => {
+    const keys = [...new Set((value ?? '').split(',').map((part) => part.trim()))]
+      .filter((part) => /^[a-z][a-z0-9_]{1,39}$/.test(part))
+      .slice(0, MAX_AMENITIES);
+    return keys.length ? keys : undefined;
   };
 
   const asEnum = <T extends string>(value: string | undefined, allowed: readonly T[]) =>
@@ -48,13 +70,30 @@ export function parseSearchQuery(query: Record<string, string | undefined>): Lis
       'builder_floor', 'serviced_apartment', 'farmhouse', 'other_residential',
       'hospitality', 'other_commercial', 'pg', 'independent_house', 'duplex', 'penthouse',
     ] as const),
-    sort: asEnum(query.sort, ['recent', 'price_low_high', 'price_high_low'] as const),
+    sort: asEnum(query.sort, [
+      'recent', 'price_low_high', 'price_high_low', 'area_low_high', 'area_high_low',
+    ] as const),
     minPricePaise: asPaise(query.minPricePaise),
     maxPricePaise: asPaise(query.maxPricePaise),
     bedrooms: asList(query.bedrooms, ['0', '1', '2', '3', '4'] as const)?.map(Number),
     furnishing: asList(query.furnishing, [
       'unfurnished', 'semi_furnished', 'fully_furnished',
     ] as const),
+    minBathrooms: asList(query.minBathrooms, ['1', '2', '3', '4'] as const)?.map(Number)[0],
+    facing: asList(query.facing, [
+      'north', 'south', 'east', 'west', 'north_east', 'north_west', 'south_east', 'south_west',
+    ] as const),
+    transactionType: asEnum(query.transactionType, ['new', 'resale'] as const),
+    ownership: asList(query.ownership, [
+      'freehold', 'leasehold', 'cooperative_society', 'power_of_attorney',
+    ] as const),
+    // Keys are the listing form's amenity keys; a bad key is dropped, and at most eight count.
+    amenities: asAmenities(query.amenities),
+    amenitiesMatch: asEnum(query.amenitiesMatch, ['any', 'all'] as const),
+    minFloor: asFloor(query.minFloor),
+    maxFloor: asFloor(query.maxFloor),
+    maxAgeYears: asAge(query.maxAgeYears),
+    reraApproved: query.reraApproved === 'true' ? true : undefined,
     possession: asEnum(query.possession, ['ready', 'under_construction'] as const),
     parking: asEnum(query.parking, ['two_wheeler', 'four_wheeler'] as const),
     listedBy: asEnum(query.listedBy, ['owner'] as const),

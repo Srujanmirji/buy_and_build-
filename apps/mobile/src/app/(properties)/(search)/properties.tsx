@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { AccessibilityInfo, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dealNoun, dealOf, dealSearch } from '@/features/estate/deals';
 import type { ListingPurpose } from '@/features/estate/estate.client';
 import { FilterSheet } from '@/features/estate/FilterSheet';
@@ -26,6 +27,7 @@ import { useColors } from '@/lib/useColors';
  */
 export default function Search() {
   const c = useColors();
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
   const saved = typeof params.search === 'string' ? searchFromParam(params.search) : null;
   const { purpose, filters } = saved ?? fromRouteParams(params);
@@ -66,7 +68,8 @@ export default function Search() {
         renderItem={({ item }) => <ListingFullCard listing={item} now={now} />}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        style={{ backgroundColor: c.page }}
+        // No header here: iOS insets the list below the status bar itself, Android doesn't.
+        style={{ backgroundColor: c.page, marginTop: process.env.EXPO_OS === 'android' ? insets.top : 0 }}
         contentContainerStyle={styles.page}
         refreshControl={
           <RefreshControl refreshing={listings.isRefetching} onRefresh={() => void listings.refetch()} />

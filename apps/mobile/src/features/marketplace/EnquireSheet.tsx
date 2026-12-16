@@ -110,6 +110,12 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
   };
 
   const count = picked.length;
+  const isNobodySelling =
+    !target.seller &&
+    Boolean(pincode) &&
+    !stocking.isPending &&
+    !stocking.error &&
+    sellers.length === 0;
   const label = !user
     ? 'Sign in to send'
     : `Send to ${count} ${count === 1 ? 'seller' : 'sellers'}`;
@@ -130,16 +136,18 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
     >
       {!target.seller ? (
         <View style={styles.block}>
-          <Text style={[textStyles.caption, { color: c.muted }]}>
-            {pincode
-              ? `Sellers near ${pincode} who sell this · pick up to ${MAX_SELLERS}`
-              : 'Set your pincode on the Materials home to see who delivers there.'}
-          </Text>
+          {isNobodySelling ? null : (
+            <Text style={[textStyles.caption, { color: c.muted }]}>
+              {pincode
+                ? `Sellers near ${pincode} who sell this · pick up to ${MAX_SELLERS}`
+                : 'Set your pincode on the Materials home to see which sellers serve it.'}
+            </Text>
+          )}
           {stocking.isPending && pincode ? <ActivityIndicator /> : null}
           {stocking.error ? (
             <Text style={[textStyles.footnote, { color: c.error }]}>{stocking.error.message}</Text>
           ) : null}
-          {!stocking.isPending && !stocking.error && pincode && sellers.length === 0 ? (
+          {isNobodySelling ? (
             <Text style={[textStyles.footnote, { color: c.muted }]}>
               No seller near {pincode} sells this yet.
             </Text>
@@ -201,10 +209,12 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
         placeholder="When you need it, grade or size, site location…"
       />
 
-      <Text style={[textStyles.footnote, { color: c.muted }]}>
-        Sending shares your name and phone number with the sellers you picked, so they can call you
-        with a price.
-      </Text>
+      {isNobodySelling ? null : (
+        <Text style={[textStyles.footnote, { color: c.muted }]}>
+          Sending shares your name and phone number with the sellers you picked, so they can call
+          you with a price.
+        </Text>
+      )}
       {problem ? (
         <Text style={[textStyles.footnote, { color: c.error }]} accessibilityRole="alert">
           {problem}

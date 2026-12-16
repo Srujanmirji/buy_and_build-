@@ -25,27 +25,6 @@ import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 const SECTION = 'max-w-7xl mx-auto px-4 md:px-8';
 const HEADING = 'font-heading font-black text-lg md:text-xl text-slate-900';
 
-/**
- * Sections below are filled with stand-in content until the real thing exists:
- * a date on products, genuine customer reviews, written guides, an app link.
- * While this is true they carry a visible "Sample" tag, so invented quotes can
- * never be mistaken for real customers. Set it to false, with real content in
- * place, to remove every tag at once.
- */
-export const SHOW_SAMPLE_TAGS = true;
-
-function SampleBadge() {
-  if (!SHOW_SAMPLE_TAGS) return null;
-  return (
-    <span
-      data-testid="sample-badge"
-      className="ml-2 align-middle rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-amber-900"
-    >
-      Sample
-    </span>
-  );
-}
-
 interface Slide {
   id: string;
   eyebrow: string;
@@ -242,11 +221,6 @@ interface FeaturedProductsProps {
   error: string;
   /** Where "View all products" goes: the full, filterable listing. */
   allProductsHref: string;
-  title?: string;
-  subtitle?: string;
-  testId?: string;
-  /** Marks the row as stand-in content: see SampleBadge. */
-  isSample?: boolean;
 }
 
 /** Four states, as every list here has: loading, error, empty, populated. */
@@ -255,20 +229,17 @@ export function FeaturedProducts({
   isLoading,
   error,
   allProductsHref,
-  title = 'Featured products',
-  subtitle = 'Popular building materials from sellers who deliver to you',
-  testId = 'featured-products',
-  isSample = false,
 }: FeaturedProductsProps) {
   return (
-    <section className={`${SECTION} py-8`} data-testid={testId}>
+    <section className={`${SECTION} py-8`} data-testid="featured-products">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h2 className={HEADING}>
-            {title}
-            {isSample && <SampleBadge />}
-          </h2>
-          <p className="text-xs md:text-sm text-slate-500 mt-0.5">{subtitle}</p>
+          <h2 className={HEADING}>Featured products</h2>
+          {items.some((item) => item.sellerCount > 0) && (
+            <p className="text-xs md:text-sm text-slate-500 mt-0.5">
+              Popular building materials from sellers who serve your pincode
+            </p>
+          )}
         </div>
         <Link to={allProductsHref} className="text-xs font-bold text-emerald-800 hover:underline">
           View all products
@@ -538,7 +509,7 @@ export function SellerBand() {
             Sell building materials on Buy N Build
           </h2>
           <p className="mt-1 text-sm text-slate-200 max-w-xl">
-            Reach people building near you. Apply, set the pincodes you deliver to, and add your
+            Reach people building near you. Apply, set the pincodes you serve, and add your
             prices to products already in the catalogue.
           </p>
         </div>
@@ -548,180 +519,6 @@ export function SellerBand() {
         >
           Become a seller
         </Link>
-      </div>
-    </section>
-  );
-}
-
-/**
- * Products have no "date added" yet, so this row is the shelf in its default
- * order and says so. It becomes the genuine article when the API sorts by date.
- */
-export function NewArrivals(
-  props: Omit<FeaturedProductsProps, 'title' | 'subtitle' | 'testId' | 'isSample'>,
-) {
-  return (
-    <FeaturedProducts
-      {...props}
-      title="New arrivals"
-      subtitle="Fresh additions to the catalogue for your pincode"
-      testId="new-arrivals"
-      isSample
-    />
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Stand-in content. Replace these three lists with real content, then set
-// SHOW_SAMPLE_TAGS to false.
-// ---------------------------------------------------------------------------
-
-const SAMPLE_TESTIMONIALS = [
-  {
-    quote:
-      'Seeing three sellers’ prices for the same cement on one page saved me a phone call to each of them.',
-    name: 'Sample customer',
-    role: 'Home builder, Hubballi',
-  },
-  {
-    quote:
-      'I sent one enquiry for cement to three sellers and had two calls back the same afternoon.',
-    name: 'Sample customer',
-    role: 'Contractor, Dharwad',
-  },
-  {
-    quote:
-      'The price range told me what to expect before I called, so nobody could quote me double.',
-    name: 'Sample customer',
-    role: 'Site supervisor, Belagavi',
-  },
-] as const;
-
-export function Testimonials() {
-  return (
-    <section className={`${SECTION} py-8`} data-testid="testimonials">
-      <h2 className={HEADING}>
-        What builders say
-        <SampleBadge />
-      </h2>
-      <p className="text-xs md:text-sm text-slate-500 mt-0.5">
-        Homeowners and contractors who buy their materials here
-      </p>
-      <ul className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-        {SAMPLE_TESTIMONIALS.map((entry) => (
-          <li
-            key={entry.quote}
-            className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5"
-          >
-            <blockquote className="text-sm text-slate-700 leading-relaxed">
-              “{entry.quote}”
-            </blockquote>
-            <div className="mt-4 flex items-center gap-3">
-              <span
-                aria-hidden
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-sm font-black text-slate-500"
-              >
-                {entry.name.charAt(0)}
-              </span>
-              <span>
-                <span className="block text-xs font-black text-slate-900">{entry.name}</span>
-                <span className="block text-[11px] text-slate-500">{entry.role}</span>
-              </span>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-const SAMPLE_GUIDES = [
-  {
-    tag: 'Cement',
-    title: 'OPC or PPC: which cement for which job?',
-    excerpt:
-      'OPC gains strength quickly and suits structural work. PPC cures slower and resists chemical attack, which is why it is common for plastering and masonry.',
-  },
-  {
-    tag: 'Steel',
-    title: 'How to check TMT bars before you accept a delivery',
-    excerpt:
-      'Look for the grade and brand embossed along the bar, a consistent rib pattern, and a mill test certificate that matches the batch.',
-  },
-  {
-    tag: 'Tiles',
-    title: 'How much tile to order, and why to add a margin',
-    excerpt:
-      'Measure the floor, add roughly a tenth for cuts and breakage, and buy everything from one batch so the shade matches.',
-  },
-] as const;
-
-/** Cards, not links: there are no guide pages to open yet. */
-export function BuyingGuides() {
-  return (
-    <section className="bg-white border-y border-slate-200" data-testid="buying-guides">
-      <div className={`${SECTION} py-8`}>
-        <h2 className={HEADING}>
-          Buying guides
-          <SampleBadge />
-        </h2>
-        <p className="text-xs md:text-sm text-slate-500 mt-0.5">
-          Plain advice for choosing and checking building materials
-        </p>
-        <ul className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-          {SAMPLE_GUIDES.map((guide) => (
-            <li
-              key={guide.title}
-              className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"
-            >
-              <div className="relative flex h-36 items-center justify-center overflow-hidden bg-gradient-to-br from-primary-fixed via-white to-slate-100">
-                <MaterialArt category={guide.tag} className="h-28 w-28 drop-shadow-md" />
-                <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-black uppercase tracking-widest text-slate-600 shadow-sm">
-                  {guide.tag}
-                </span>
-              </div>
-              <div className="flex flex-1 flex-col gap-2 p-4">
-                <h3 className="text-sm font-black text-slate-900 leading-snug">{guide.title}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">{guide.excerpt}</p>
-                <span className="mt-auto pt-2 text-[11px] font-bold text-slate-400">
-                  Coming soon
-                </span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-/** No store link yet, so the buttons say so instead of going nowhere. */
-export function AppBand() {
-  return (
-    <section className={`${SECTION} py-8`} data-testid="app-band">
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
-        <div className="flex items-start gap-4">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white">
-            <MarketplaceIcon name="mobile" className="h-6 w-6" />
-          </span>
-          <div>
-            <h2 className={HEADING}>
-              Get the Buy N Build app
-              <SampleBadge />
-            </h2>
-            <p className="mt-1 text-sm text-slate-600 max-w-xl">
-              Order materials, follow your delivery and keep every order in your pocket. Android
-              first.
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          disabled
-          className="shrink-0 rounded-xl bg-slate-200 px-5 py-2.5 text-xs font-black text-slate-500 cursor-not-allowed"
-        >
-          Coming soon to Android
-        </button>
       </div>
     </section>
   );

@@ -2,9 +2,18 @@ import { useId, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { budgetsFor } from '../budget-bands';
 import {
+  AGE_OPTIONS,
   AREA_STOPS,
   AVAILABILITY_OPTIONS,
+  BATHROOM_OPTIONS,
   BHK_OPTIONS,
+  FACING_FILTERS,
+  FLOOR_STOPS,
+  OWNERSHIP_FILTERS,
+  TRANSACTION_OPTIONS,
+  amenityChoices,
+  isRentSearch,
+  typeChoices,
   FILTER_KEYS,
   FURNISHING_OPTIONS,
   PARKING_OPTIONS,
@@ -39,6 +48,7 @@ export function SearchFilters() {
   const isRent = tab === 'rent';
   const isPg = tab === 'pg';
   const isHome = tab === 'buy' || isRent;
+  const isBuy = tab === 'buy';
   const state = filterStateFromParams(params);
 
   /** One change, back to page one. Replaces history: a filter is not a page. */
@@ -47,6 +57,8 @@ export function SearchFilters() {
       (current) => {
         const next = new URLSearchParams(current);
         next.delete('page');
+        // Buy and rent price in different bands: a band picked for one means nothing for the other.
+        if ('for' in values) next.delete('budget');
         for (const [key, value] of Object.entries(values)) {
           if (value) next.set(key, value);
           else next.delete(key);
@@ -91,6 +103,53 @@ export function SearchFilters() {
     );
   }
 
+  /** Several choices from a list, kept in the URL as a comma list. */
+  function checks(name: string, legend: string, options: readonly Option[], value: string) {
+    const chosen = value.split(',').filter(Boolean);
+    return group(
+      legend,
+      chosen.length > 0,
+      options.map((option) => (
+        <label key={option.value} className="property-filter-option">
+          <input
+            type="checkbox"
+            checked={chosen.includes(option.value)}
+            onChange={() => set({ [name]: toggleBhk(value, option.value) })}
+          />
+          {option.label}
+        </label>
+      )),
+    );
+  }
+
+  /** One end of a range picked from a short list of stops. */
+  function stopSelect(name: string, label: string, anyLabel: string, stops: readonly Option[], value: string) {
+    return (
+      <label className="property-filter-select">
+        <span>{label}</span>
+        <select
+          value={value}
+          onChange={(event) => {
+            const picked = event.target.value;
+            // A floor range that ends before it starts matches nothing: move the other end along.
+            if (name === 'minfloor' && picked && state.maxFloor && Number(picked) > Number(state.maxFloor)) {
+              set({ minfloor: picked, maxfloor: picked });
+            } else if (name === 'maxfloor' && picked && state.minFloor && Number(picked) < Number(state.minFloor)) {
+              set({ maxfloor: picked, minfloor: picked });
+            } else set({ [name]: picked });
+          }}
+        >
+          <option value="">{anyLabel}</option>
+          {stops.map((stop) => (
+            <option key={stop.value} value={stop.value}>
+              {stop.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+
   function check(name: string, label: string, isOn: boolean) {
     return (
       <label className="property-filter-option">
@@ -121,7 +180,11 @@ export function SearchFilters() {
     );
   }
 
-  const budgets = budgetsFor(isRent || isPg).map((band) => ({
+  const isRenting = isRentSearch(tab, state.rentOut);
+  const subTypes = typeChoices(tab);
+  const amenityOptions = amenityChoices(tab);
+  const floorStops = FLOOR_STOPS.map((stop) => ({ value: stop, label: stop === '0' ? 'Ground' : `Floor ${stop}` }));
+  const budgets = budgetsFor(isRenting).map((band) => ({
     value: band.id === 'all' ? '' : band.id,
     label: band.id === 'all' ? 'Any budget' : band.label,
   }));
@@ -141,7 +204,18 @@ export function SearchFilters() {
         </button>
       </div>
 
-      {radios(`budget`, isPg ? 'Rent per bed' : isRent ? 'Monthly rent' : 'Budget', budgets, params.get('budget') ?? '')}
+      {(tab === 'commercial' || tab === 'plots') &&
+        radios(
+          'for',
+          'Looking to',
+          [{ value: '', label: 'Buy' }, { value: 'rent', label: 'Rent or lease' }],
+          state.rentOut ? 'rent' : '',
+        )}
+
+      {radios(`budget`, isPg ? 'Rent per bed' : isRenting ? 'Monthly rent' : 'Budget', budgets, params.get('budget') ?? '')}
+
+      {subTypes.length > 0 &&
+        radios('type', tab === 'plots' ? 'Land type' : 'Commercial type', [{ value: '', label: 'All' }, ...subTypes], params.get('type') ?? '')}
 
       {isPg && (
         <>
@@ -194,7 +268,36 @@ export function SearchFilters() {
           }),
         )}
 
+      {isHome &&
+        radios('bathrooms', 'Bathrooms', [{ value: '', label: 'Any' }, ...BATHROOM_OPTIONS], state.bathrooms)}
+
       {isHome && radios('furnishing', 'Furnishing', FURNISHING_OPTIONS, state.furnishing)}
+
+      {isBuy &&
+        radios('txn', 'New or resale', [{ value: '', label: 'Any' }, ...TRANSACTION_OPTIONS], state.transaction)}
+
+      {isHome &&
+        group(
+          'Floor',
+          state.minFloor !== '' || state.maxFloor !== '',
+          <div className="property-filter-area">
+            {stopSelect('minfloor', 'From', 'Any', floorStops, state.minFloor)}
+            {stopSelect('maxfloor', 'To', 'Any', floorStops, state.maxFloor)}
+          </div>,
+        )}
+
+      {isHome &&
+        radios('age', 'Age of property', [{ value: '', label: 'Any' }, ...AGE_OPTIONS], state.age)}
+
+      {isBuy && checks('ownership', 'Ownership', OWNERSHIP_FILTERS, state.ownership)}
+
+      {(isBuy || tab === 'plots') && group('RERA', state.reraOnly, check('rera', 'RERA approved or registered', state.reraOnly))}
+
+      {tab !== 'pg' && checks('facing', 'Facing', FACING_FILTERS, state.facing)}
+
+      {checks('amenities', 'Amenities', amenityOptions, state.amenities)}
+      {state.amenities.includes(',') &&
+        group('Match amenities', state.amenitiesAny, check('amenany', 'Any one of them (not all)', state.amenitiesAny))}
 
       {isPg ? null : isRent
         ? radios(

@@ -31,6 +31,23 @@ describe('robots.txt', () => {
   });
 });
 
+describe('behind a proxy that ends TLS', () => {
+  const via = (proto?: string) =>
+    robots.loader({
+      request: new Request('http://buynbuild.app/robots.txt', {
+        headers: proto ? { 'X-Forwarded-Proto': proto } : {},
+      }),
+    } as never).text();
+
+  it.each(['https', 'https,http', ' HTTPS '])('gives https addresses when the proxy says %j', async (proto) => {
+    expect(await via(proto)).toContain('Sitemap: https://buynbuild.app/sitemap.xml');
+  });
+
+  it.each([undefined, 'http', 'javascript'])('keeps http when the proxy says %j', async (proto) => {
+    expect(await via(proto)).toContain('Sitemap: http://buynbuild.app/sitemap.xml');
+  });
+});
+
 describe('sitemap.xml', () => {
   function serve(body: unknown, status = 200) {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
