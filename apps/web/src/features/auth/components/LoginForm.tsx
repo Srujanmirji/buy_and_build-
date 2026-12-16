@@ -48,8 +48,8 @@ const COPY: Record<
     heading: 'Sign in to Buy N Build',
     points: [
       { icon: 'crane', title: 'Materials to your site', copy: 'Cement, steel and fittings to your site.' },
-      { icon: 'home', title: 'Verified property listings', copy: 'Owners and agents we have checked.' },
-      { icon: 'tool', title: 'Trusted local trades', copy: 'Rated plumbers, electricians, contractors.' },
+      { icon: 'home', title: 'Property from owners and agents', copy: 'Agents are checked. Look for the Verified badge.' },
+      { icon: 'tool', title: 'Trusted local trades', copy: 'Plumbers, electricians, contractors near you.' },
     ],
     switchPrompt: 'Agent or promoter?',
     switchLabel: 'Login as agent / promoter →',

@@ -44,7 +44,7 @@ const PILLARS: Pillar[] = [
     icon: 'tool',
     title: 'Services',
     description:
-      'Architects, structural engineers, contractors, plumbers, electricians, and interior specialists — identity-verified, rated on completed work, and searchable by locality.',
+      'Architects, structural engineers, contractors, plumbers, electricians, and interior specialists — searchable by locality. A Verified badge means our team has checked them.',
     to: '/services',
     linkLabel: 'Find professionals',
   },
@@ -59,9 +59,9 @@ interface Principle {
 const PRINCIPLES: Principle[] = [
   {
     id: 'verified',
-    title: 'Verified before visible',
+    title: 'Checked by our team',
     description:
-      'Every seller, agent, and service provider passes identity verification before a single listing goes live. Aadhaar and PAN are masked everywhere in the interface and never used for anything but verification.',
+      'Agents, builders and material sellers are checked before they can post. Owners’ listings and business pages go live at once and our team checks them after. Aadhaar and PAN are masked everywhere in the interface and never used for anything but verification.',
   },
   {
     id: 'gated',
@@ -102,8 +102,8 @@ export function AboutPage() {
           </h1>
           <p className="text-emerald-100/85 text-base mt-4 max-w-2xl leading-relaxed">
             We built Buy N Build so that finding a property, buying the materials to build on it,
-            and hiring the people to do the work happen in one place — with verified identities on
-            the other side of every conversation.
+            and hiring the people to do the work happen in one place — with real people on the other side of
+            every conversation, and badges that show who we have checked.
           </p>
         </div>
       </header>
