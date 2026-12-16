@@ -82,8 +82,6 @@ const EXEMPT = [
   'POST /payments/cashfree/webhook',
   'POST /orders/payment/confirm',
   'POST /orders/:orderCode/cancel',
-  'POST /delivery/orders/:orderCode/dispatch',
-  'POST /delivery/orders/:orderCode/deliver',
   'POST /ads/:adId/impressions',
   'PUT /listings/shortlist/:listingCode',
   'DELETE /listings/shortlist/:listingCode',

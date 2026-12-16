@@ -94,7 +94,7 @@ function refuseReviewerAccount(identity: Identity, phone: string) {
   if (identity.isReviewerPhone?.(phone)) {
     throw new ConflictError(
       'REVIEWER_ACCOUNT',
-      'This number signs in with the app store review code, so it cannot hold a staff role.',
+      'This number signs in with the app store review code, so it cannot hold a staff or driver role.',
     );
   }
 }
@@ -835,6 +835,8 @@ export function createAdminRouter(
     if (
       previousRoles.includes('head_admin') &&
       !nextRoles.includes('head_admin') &&
+      // With no owners configured nobody could ever be removed, so any head admin may.
+      (identity.headAdminPhones?.length ?? 0) > 0 &&
       !identity.isProtectedHeadAdminPhone?.(admin.phone)
     ) {
       throw new ConflictError(
@@ -851,8 +853,13 @@ export function createAdminRouter(
       detail: { phone: target.phone, before: previousRoles, after: nextRoles },
     });
 
-    const saved = await repository.setStaffRoles(userId, nextRoles, admin.id);
-    response.status(200).json(saved);
+    // An owner's head_admin comes from HEAD_ADMIN_PHONES alone. Stored, as a row
+    // or as users.role = 'admin', it would outlive the number being unlisted.
+    const storedRoles = identity.isProtectedHeadAdminPhone?.(target.phone)
+      ? nextRoles.filter((role) => role !== 'head_admin')
+      : nextRoles;
+    const saved = await repository.setStaffRoles(userId, storedRoles, admin.id);
+    response.status(200).json({ ...saved, staffRoles: nextRoles });
   });
 
   /** Grants or revokes the field delivery `driver` role. Head Admin or Catalogue/Delivery Ops. */
@@ -873,6 +880,7 @@ export function createAdminRouter(
         'Only a buyer can be made a driver, or go back to being one.',
       );
     }
+    if (driver) refuseReviewerAccount(identity, target.phone);
 
     const saved = await repository.setDriver(userId, driver);
     if (saved === null) {

@@ -22,7 +22,11 @@ const REVIEWER_PHONE = '+919999900002';
 
 function makeApp(
   callerRoles: StaffRole[],
-  { callerPhone = '+919845099999', auditDown = false } = {},
+  {
+    callerPhone = '+919845099999',
+    auditDown = false,
+    headAdminPhones = ['+919800099999'],
+  } = {},
 ) {
   const callerId = '44444444-4444-4444-4444-444444444444';
   /** Every write that reached a repository or service. */
@@ -117,7 +121,7 @@ function makeApp(
     async () => '+919845099999',
     undefined,
     { phone: REVIEWER_PHONE, code: '804713' },
-    ['+919800099999'],
+    headAdminPhones,
   );
 
   const adminRepo = {
@@ -514,6 +518,28 @@ test('only a HEAD_ADMIN_PHONES owner can take head_admin away from another accou
         staffRoles: ['finance'],
       })
     ).status,
+    200,
+  );
+});
+
+test('with no HEAD_ADMIN_PHONES configured, a head admin can still take head_admin away from another', async () => {
+  const { app } = makeApp(['head_admin'], { headAdminPhones: [] });
+  const res = await call(app, 'PUT', `/v1/admin/users/${HEAD_ADMIN_ID}/staff-roles`, {
+    staffRoles: [],
+  });
+  assert.equal(res.status, 200);
+});
+
+test('the app store review number cannot be made a driver', async () => {
+  const { app, audits } = makeApp(['catalogue_ops']);
+  const res = await call(app, 'POST', `/v1/admin/users/${REVIEWER_ID}/driver`, { driver: true });
+  assert.equal(res.status, 409);
+  assert.equal((res.json as { code?: string }).code, 'REVIEWER_ACCOUNT');
+  assert.deepEqual(audits, []);
+
+  // Taking the role away stays possible.
+  assert.equal(
+    (await call(app, 'POST', `/v1/admin/users/${REVIEWER_ID}/driver`, { driver: false })).status,
     200,
   );
 });
