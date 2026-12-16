@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import type { ReactNode } from 'react';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatArea, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
 import { placeName } from '../../../shared/lib/place-name';
 import {
@@ -61,7 +61,7 @@ export function PropertyListCard({ listing }: { listing: PublicListing }) {
     {
       icon: 'area',
       label: 'Area',
-      value: listing.builtUpAreaSqft ? formatArea(listing.builtUpAreaSqft) : null,
+      value: listedAreaSqft(listing) ? formatArea(listedAreaSqft(listing) ?? 0) : null,
     },
     { icon: 'home', label: 'Furnishing', value: furnishingLabel(listing.furnishing) },
     {

@@ -814,7 +814,7 @@ export class EstateRepository {
      */
     const area = sql`case when ${listings.propertyType} in ('plot', 'agricultural')
       then ${listings.plotAreaSqft}
-      else coalesce(${listings.builtUpAreaSqft}, ${listings.plotAreaSqft}) end`;
+      else coalesce(${listings.builtUpAreaSqft}, ${listings.superBuiltUpAreaSqft}, ${listings.carpetAreaSqft}, ${listings.plotAreaSqft}) end`;
 
     const where = and(
       eq(listings.status, 'published'),
@@ -1803,7 +1803,7 @@ export class EstateRepository {
         // floor plan or video is not what buyers scroll past a listing for.
         photoCount: sql<number>`(select count(*)::int from ${listingMedia} where ${listingMedia.listingId} = ${listings.id} and ${listingMedia.kind} = 'photo' and ${listingMedia.removedAt} is null)`,
         descriptionLength: sql<number>`length(${listings.description})`,
-        hasArea: sql<boolean>`(${listings.builtUpAreaSqft} is not null or ${listings.plotAreaSqft} is not null)`,
+        hasArea: sql<boolean>`(${listings.builtUpAreaSqft} is not null or ${listings.superBuiltUpAreaSqft} is not null or ${listings.carpetAreaSqft} is not null or ${listings.plotAreaSqft} is not null)`,
         hasBedrooms: sql<boolean>`${listings.bedrooms} is not null`,
         hasDeposit: sql<boolean>`${listings.securityDepositPaise} is not null`,
         hasAvailableFrom: sql<boolean>`${listings.availableFrom} is not null`,

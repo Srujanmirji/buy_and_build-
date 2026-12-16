@@ -174,9 +174,11 @@ describe('the validation sweep (spec 3.7)', () => {
   test('a commercial kind with kinds to pick asks for one', () => {
     expect(stepErrors('basics', office)).toEqual({ propertySubtype: expect.any(String) });
     expect(stepErrors('basics', { ...office, propertySubtype: 'co_working' })).toEqual({});
-    // Hospitality has no kinds to pick from; a plot's kind stays optional.
+    // Hospitality has no kinds to pick from; a plot's kind is asked too (residential included).
     expect(stepErrors('basics', { ...office, propertyType: 'hospitality' })).toEqual({});
-    expect(stepErrors('basics', { ...FLAT, category: 'plot', propertyType: 'plot' })).toEqual({});
+    const plot: OwnerListingDraft = { ...FLAT, category: 'plot', propertyType: 'plot' };
+    expect(stepErrors('basics', plot)).toEqual({ propertySubtype: expect.any(String) });
+    expect(stepErrors('basics', { ...plot, propertySubtype: 'residential' })).toEqual({});
   });
 
   test('a floor above the building, or a carpet area above the built-up, is caught on the details step', () => {

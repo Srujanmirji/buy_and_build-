@@ -283,7 +283,8 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     totalFloors: count(fields.totalFloors),
     facing: fields.facing,
     // How the title is held is a buyer's question, not a tenant's.
-    ownershipType: isSale ? fields.ownershipType : undefined,
+    // Asked of a sale and of commercial space for rent, as the API allows.
+    ownershipType: isSale || COMMERCIAL_TYPES.has(fields.propertyType) ? fields.ownershipType : undefined,
     propertyAgeYears: fields.propertyAgeYears,
     balconies: fields.balconies,
     // House rules only mean anything for a rental.

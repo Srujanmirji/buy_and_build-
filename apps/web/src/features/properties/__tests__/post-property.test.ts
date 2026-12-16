@@ -2,11 +2,13 @@ import { describe, expect, test, beforeEach } from 'vitest';
 import { toListingRequest } from '@buybuild/utils/listing-form/listing-request';
 import {
   EMPTY_DRAFT,
+  SUBTYPE_OPTIONS,
   stepErrors,
   suggestedTitle,
   toFields,
   type OwnerListingDraft,
 } from '@buybuild/utils/listing-form/post-property';
+import { BEDROOM_OPTIONS } from '@buybuild/utils/listing-form/post-inputs';
 import { loadDraft, saveDraft } from '../post-draft-storage';
 
 /** An owner's form, filled in as far as each test needs. */
@@ -58,6 +60,41 @@ describe('what each step still needs', () => {
     expect(stepErrors('details', { ...RENT_FLAT, bedrooms: '' }).bedrooms).toBeDefined();
   });
 
+  test('every plot is asked its kind, residential included, and every industrial kind is offered', () => {
+    const plot = { ...RENT_FLAT, category: 'plot' as const, propertyType: 'plot' as const };
+    expect(stepErrors('basics', plot).propertySubtype).toBeDefined();
+    expect(stepErrors('basics', { ...plot, propertySubtype: 'residential' }).propertySubtype).toBeUndefined();
+    expect(SUBTYPE_OPTIONS.plot?.options.map((option) => option.value)).toContain('residential');
+    expect(SUBTYPE_OPTIONS.industrial?.options.map((option) => option.value)).toEqual(
+      expect.arrayContaining(['industrial_building', 'industrial_shed']),
+    );
+    expect(toListingRequest(toFields({ ...plot, propertySubtype: 'residential' })).propertySubtype).toBe('residential');
+  });
+
+  test('one of built-up, super built-up or carpet area is enough for a home', () => {
+    const none = { ...RENT_FLAT, area: '' };
+    expect(stepErrors('details', none).area).toBe(
+      'Enter the built-up, super built-up or carpet area in sq ft. One is enough.',
+    );
+    expect(stepErrors('details', { ...none, areaUnit: 'sqm' }).area).toMatch(/in sq m\./);
+    for (const given of [{ carpetArea: '900' }, { superBuiltUpArea: '1,200' }]) {
+      expect(stepErrors('details', { ...none, ...given }).area).toBeUndefined();
+    }
+  });
+
+  test('carpet area may not exceed the larger area given, built-up or else super built-up', () => {
+    const carpetOnly = { ...RENT_FLAT, area: '', carpetArea: '1,300', superBuiltUpArea: '1,200' };
+    expect(stepErrors('details', carpetOnly).carpetArea).toMatch(/super built-up area/);
+    expect(stepErrors('details', { ...carpetOnly, area: '1,100' }).carpetArea).not.toMatch(/super/);
+    expect(stepErrors('details', { ...carpetOnly, carpetArea: '900' }).carpetArea).toBeUndefined();
+  });
+
+  test('a carpet-only home sends the carpet area and no built-up area', () => {
+    const request = toListingRequest(toFields({ ...RENT_FLAT, area: '', carpetArea: '900' }));
+    expect(request.carpetAreaSqft).toBe(900);
+    expect(request.builtUpAreaSqft).toBeUndefined();
+  });
+
   test('photos need a title, and the last step the owner saying they own it', () => {
     const draft = { ...RENT_FLAT, title: 'ab', isOwner: false };
 
@@ -86,6 +123,13 @@ describe('the listing an owner sends', () => {
     expect(request.salePricePaise).toBeUndefined();
   });
 
+  test('a home can have up to 9+ bedrooms, sent as the number', () => {
+    expect(BEDROOM_OPTIONS.map((option) => option.value)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+    expect(toListingRequest(toFields({ ...RENT_FLAT, bedrooms: '7' })).bedrooms).toBe(7);
+    expect(suggestedTitle({ ...RENT_FLAT, bedrooms: '9' })).toMatch(/^9\+ BHK/);
+    expect(suggestedTitle({ ...RENT_FLAT, bedrooms: '5' })).toMatch(/^5 BHK/);
+  });
+
   test('a 1 RK is sent as no bedroom, not as no answer', () => {
     expect(toListingRequest(toFields({ ...RENT_FLAT, bedrooms: '0' })).bedrooms).toBe(0);
   });
@@ -110,7 +154,17 @@ describe('the listing an owner sends', () => {
       expect(request[field]).toBeUndefined();
     }
   });
-  test('ownership is sent for a sale and never for a rental', () => {
+  test('ownership is sent for a sale and for commercial rent, never for a home rental', () => {
+    const shopRent = toListingRequest(
+      toFields({
+        ...RENT_FLAT,
+        category: 'commercial',
+        propertyType: 'commercial_shop',
+        ownershipType: 'leasehold',
+      }),
+    );
+    expect(shopRent.ownershipType).toBe('leasehold');
+
     const sale = toListingRequest(
       toFields({ ...RENT_FLAT, purpose: 'sale', price: '45,00,000', ownershipType: 'freehold' }),
     );

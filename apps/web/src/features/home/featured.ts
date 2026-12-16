@@ -1,4 +1,5 @@
 import type { PublicListing, Sku } from '@buybuild/contracts/types';
+import { listedAreaSqft } from '@buybuild/utils/formatters';
 import type { FeaturedMaterial, FeaturedProperty } from './types';
 
 /**
@@ -46,7 +47,7 @@ export function toFeaturedProperty(listing: PublicListing): FeaturedProperty {
     // as free.
     pricePaise: listing.salePricePaise ?? listing.monthlyRentPaise ?? null,
     bedrooms: listing.bedrooms,
-    areaSqft: listing.builtUpAreaSqft ?? null,
+    areaSqft: listedAreaSqft(listing),
     propertyType: listing.purpose === 'rent' ? 'Rent' : 'Buy',
     isVerified: listing.isVerified,
     imageUrl: listing.coverImageUrl ?? undefined,

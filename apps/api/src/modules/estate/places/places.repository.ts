@@ -77,12 +77,13 @@ export class PlacesRepository {
    * two-bedroom flats look expensive. Each comes with the number of listings
    * it was worked out from, so the page can decline to show a median of two.
    *
-   * Price per square foot only counts sales that gave a built-up area; a sale
+   * Price per square foot only counts sales that gave a built-up, super built-up or carpet area; a sale
    * without one says nothing about the rate.
    */
   async summarise(citySlug: string, localitySlug: string | null) {
-    const pricePerSqft = sql`${listings.salePricePaise}::numeric / ${listings.builtUpAreaSqft}`;
-    const isPricedSale = sql`${listings.purpose} = 'sale' and ${listings.builtUpAreaSqft} is not null and ${listings.salePricePaise} is not null`;
+    const area = sql`coalesce(${listings.builtUpAreaSqft}, ${listings.superBuiltUpAreaSqft}, ${listings.carpetAreaSqft})`;
+    const pricePerSqft = sql`${listings.salePricePaise}::numeric / ${area}`;
+    const isPricedSale = sql`${listings.purpose} = 'sale' and ${area} is not null and ${listings.salePricePaise} is not null`;
 
     const [row] = await this.database
       .select({

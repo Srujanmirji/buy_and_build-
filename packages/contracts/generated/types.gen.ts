@@ -784,7 +784,7 @@ export type SubmitListingRequest = {
     carpetAreaSqft?: number;
     superBuiltUpAreaSqft?: number;
     /**
-     * A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.
+     * A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: residential, commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing, industrial_building, industrial_shed.
      */
     propertySubtype?: string;
     /**
@@ -1136,7 +1136,7 @@ export type SubmitListingRequest = {
     propertyFloor?: number;
     facing?: 'north' | 'south' | 'east' | 'west' | 'north_east' | 'north_west' | 'south_east' | 'south_west';
     /**
-     * Sale only. How the seller holds the title.
+     * Sale, or commercial space for rent. How the owner holds the title.
      */
     ownershipType?: 'freehold' | 'leasehold' | 'cooperative_society' | 'power_of_attorney';
     parking?: 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
@@ -1287,7 +1287,7 @@ export type UpdateListingRequest = {
     carpetAreaSqft?: number;
     superBuiltUpAreaSqft?: number;
     /**
-     * A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.
+     * A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: residential, commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing, industrial_building, industrial_shed.
      */
     propertySubtype?: string;
     /**
@@ -1639,7 +1639,7 @@ export type UpdateListingRequest = {
     propertyFloor?: number;
     facing?: 'north' | 'south' | 'east' | 'west' | 'north_east' | 'north_west' | 'south_east' | 'south_west';
     /**
-     * Sale only. How the seller holds the title.
+     * Sale, or commercial space for rent. How the owner holds the title.
      */
     ownershipType?: 'freehold' | 'leasehold' | 'cooperative_society' | 'power_of_attorney';
     parking?: 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
@@ -2141,7 +2141,7 @@ export type PublicListing = {
     carpetAreaSqft?: number | null;
     superBuiltUpAreaSqft?: number | null;
     /**
-     * A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.
+     * A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: residential, commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing, industrial_building, industrial_shed.
      */
     propertySubtype?: string | null;
     /**

@@ -245,3 +245,10 @@ test('photos come cover first, and fall back to the cover alone', () => {
   assert.deepEqual(photoUrls({ coverImageUrl: '/p/c.jpg' }, 'https://api.example'), ['https://api.example/p/c.jpg']);
   assert.deepEqual(photoUrls({}, 'https://api.example'), []);
 });
+
+test('a listing with only a carpet or super built-up area still shows an area and a rate', () => {
+  const carpetOnly = listing({ propertyType: 'apartment', salePricePaise: 90_000_000, builtUpAreaSqft: null, carpetAreaSqft: 900 });
+  assert.ok(listingFacts(carpetOnly).includes('900 sq.ft'));
+  assert.equal(pricePerSqft(carpetOnly), '\u20b91,000 / sq.ft');
+  assert.ok(listingFacts(listing({ builtUpAreaSqft: null, superBuiltUpAreaSqft: 1200 })).includes('1,200 sq.ft'));
+});
