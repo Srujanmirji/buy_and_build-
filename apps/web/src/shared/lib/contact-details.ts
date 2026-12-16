@@ -14,15 +14,15 @@
  *     the site spots it, and customers ring it and get nothing.
  *   - `REGISTERED_ADDRESS` and `GRIEVANCE_OFFICER` are required by the Indian
  *     IT Rules, 2021 — a named officer at a reachable address, published.
- *   - The email domain is `buybuild.in`, while the app is `in.buynbuild.app`
- *     and the brand is written "Buy N Build". One of those is wrong, and if
- *     it is the domain then every support address here is unreachable.
+ *   - The email domain is `buynbuild.in` (with the N; `buybuild.in` has no mail
+ *     server). `support@` is the mailbox; `grievance@` and `seller-support@`
+ *     need to exist as aliases of it, or mail to them bounces.
  *
  * Cashfree's reviewers read these pages during merchant KYC.
  */
-export const SUPPORT_EMAIL = 'support@buybuild.in';
-export const GRIEVANCE_EMAIL = 'grievance@buybuild.in';
-export const SELLER_SUPPORT_EMAIL = 'seller-support@buybuild.in';
+export const SUPPORT_EMAIL = 'support@buynbuild.in';
+export const GRIEVANCE_EMAIL = 'grievance@buynbuild.in';
+export const SELLER_SUPPORT_EMAIL = 'seller-support@buynbuild.in';
 
 /**
  * Null until the client gives a number that someone answers. Every place that
