@@ -361,7 +361,7 @@ export function RevenueSheetsView() {
                 {formatInr(sheet.totals.netPlatformRevenuePaise)}
               </p>
               <p className="text-xs text-slate-500 tabular-nums">
-                Net Comm {formatInr(sheet.totals.netCommissionPaise)} · Delivery{' '}
+                Net Comm {formatInr(sheet.totals.netCommissionPaise)} · 1P Delivery{' '}
                 {formatInr(sheet.totals.deliveryCollectedPaise)} · 1P{' '}
                 {formatInr(sheet.totals.firstPartySubtotalPaise)}
               </p>
@@ -435,7 +435,7 @@ export function RevenueSheetsView() {
                     <th className="py-3 px-3 text-right whitespace-nowrap">Orders</th>
                     <th className="py-3 px-3 text-right whitespace-nowrap">Subtotal (Ex-GST)</th>
                     <th className="py-3 px-3 text-right whitespace-nowrap">GST</th>
-                    <th className="py-3 px-3 text-right whitespace-nowrap">Delivery</th>
+                    <th className="py-3 px-3 text-right whitespace-nowrap">1P Delivery</th>
                     <th className="py-3 px-3 text-right whitespace-nowrap">Gross GMV</th>
                     <th className="py-3 px-3 text-right whitespace-nowrap">Refunds</th>
                     <th className="py-3 px-3 text-right whitespace-nowrap">Net Collected</th>

@@ -56,6 +56,7 @@ function emptyMetrics(): Metrics {
     netCollectedPaise: 0,
     firstPartyGrossPaise: 0,
     firstPartySubtotalPaise: 0,
+    firstPartyRefundedExGstPaise: 0,
     sellerShareNetPaise: 0,
     grossCommissionPaise: 0,
     refundedCommissionPaise: 0,
@@ -78,6 +79,7 @@ function addMetrics(target: Metrics, delta: Partial<Metrics>) {
   target.refundedPaise += delta.refundedPaise ?? 0;
   target.firstPartyGrossPaise += delta.firstPartyGrossPaise ?? 0;
   target.firstPartySubtotalPaise += delta.firstPartySubtotalPaise ?? 0;
+  target.firstPartyRefundedExGstPaise += delta.firstPartyRefundedExGstPaise ?? 0;
   target.sellerShareNetPaise += delta.sellerShareNetPaise ?? 0;
   target.grossCommissionPaise += delta.grossCommissionPaise ?? 0;
   target.refundedCommissionPaise += delta.refundedCommissionPaise ?? 0;
@@ -93,7 +95,8 @@ function finalizeDerived(m: Metrics): Metrics {
   m.netPlatformRevenuePaise =
     m.netCommissionPaise +
     m.deliveryCollectedPaise +
-    m.firstPartySubtotalPaise +
+    m.firstPartySubtotalPaise -
+    m.firstPartyRefundedExGstPaise +
     m.membershipRevenuePaise;
   return m;
 }
@@ -113,6 +116,23 @@ function formatYmd(date: Date): string {
 function formatShortDate(ymd: string): string {
   const { y, m, d } = parseYmd(ymd);
   return `${String(d).padStart(2, '0')} ${MONTHS[m - 1]} ${y}`;
+}
+
+/** A bucket cut short by the requested range shows the days it really covers, and says so. */
+function clampBucket(
+  bucket: ReturnType<typeof bucketForDay>,
+  granularity: RevenueGranularity,
+  from: string,
+  to: string,
+) {
+  if (bucket.startDate >= from && bucket.endDate <= to) return bucket;
+  const startDate = bucket.startDate < from ? from : bucket.startDate;
+  const endDate = bucket.endDate > to ? to : bucket.endDate;
+  const label =
+    granularity === 'weekly'
+      ? `${formatShortDate(startDate)} – ${formatShortDate(endDate)}`
+      : bucket.periodLabel;
+  return { ...bucket, periodLabel: `${label} (partial)`, startDate, endDate };
 }
 
 function bucketForDay(
@@ -199,6 +219,7 @@ export class RevenueSheetsRepository {
     const [
       ordersRes,
       refundsRes,
+      firstPartyRefundsRes,
       payoutLedgerRes,
       payoutsSentRes,
       referralEarnRes,
@@ -212,7 +233,7 @@ export class RevenueSheetsRepository {
           count(*)::int as paid_orders,
           coalesce(sum(o.subtotal_paise), 0)::bigint as subtotal_paise,
           coalesce(sum(o.gst_paise), 0)::bigint as gst_paise,
-          coalesce(sum(o.delivery_paise), 0)::bigint as delivery_paise,
+          coalesce(sum(o.delivery_paise) filter (where o.seller_id is null), 0)::bigint as delivery_paise,
           coalesce(sum(o.total_paise), 0)::bigint as total_paise,
           coalesce(sum(o.total_paise) filter (where o.seller_id is null), 0)::bigint as first_party_gross_paise,
           coalesce(sum(o.subtotal_paise) filter (where o.seller_id is null), 0)::bigint as first_party_subtotal_paise
@@ -231,6 +252,33 @@ export class RevenueSheetsRepository {
         where r.status = 'succeeded'
           and r.settled_at >= ${startBound}
           and r.settled_at < ${endBound}
+        group by 1
+      `),
+      // Ex-GST part (subtotal + delivery) of refunds on the platform's own orders. As in
+      // takeSellerShare, worked over everything refunded so far and only the change taken,
+      // so partial refunds add up exactly; the window runs before the date filter.
+      this.database.execute(sql`
+        select
+          to_char((t.settled_at at time zone ${IST_TZ})::date, 'YYYY-MM-DD') as day,
+          sum(
+            div(t.ex_gst_paise * t.running_paise, t.total_paise)
+            - div(t.ex_gst_paise * (t.running_paise - t.amount_paise), t.total_paise)
+          )::bigint as ex_gst_refunded_paise
+        from (
+          select
+            r.settled_at,
+            r.amount_paise::numeric as amount_paise,
+            sum(r.amount_paise) over (partition by r.order_id order by r.settled_at, r.id) as running_paise,
+            (o.subtotal_paise + o.delivery_paise)::numeric as ex_gst_paise,
+            o.total_paise::numeric as total_paise
+          from orders.refunds r
+          inner join orders.orders o on o.id = r.order_id
+          where r.status = 'succeeded'
+            and o.seller_id is null
+            and o.total_paise > 0
+        ) t
+        where t.settled_at >= ${startBound}
+          and t.settled_at < ${endBound}
         group by 1
       `),
       this.database.execute(sql`
@@ -323,7 +371,7 @@ export class RevenueSheetsRepository {
     const buckets = new Map<string, RevenueSheetRow>();
 
     const touchBucket = (dayYmd: string): RevenueSheetRow => {
-      const meta = bucketForDay(dayYmd, granularity, fiscalMode);
+      const meta = clampBucket(bucketForDay(dayYmd, granularity, fiscalMode), granularity, from, to);
       let row = buckets.get(meta.periodKey);
       if (!row) {
         row = { ...meta, ...emptyMetrics() };
@@ -350,6 +398,12 @@ export class RevenueSheetsRepository {
       addMetrics(row, {
         refundCount: Number(r.refund_count ?? 0),
         refundedPaise: Number(r.refunded_paise ?? 0),
+      });
+    }
+
+    for (const r of firstPartyRefundsRes.rows as Record<string, unknown>[]) {
+      addMetrics(touchBucket(String(r.day)), {
+        firstPartyRefundedExGstPaise: Number(r.ex_gst_refunded_paise ?? 0),
       });
     }
 

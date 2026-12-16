@@ -3,7 +3,7 @@ import type { RevenueSheetResponse } from '@buybuild/contracts/types';
 import type { OrderGstRegisterRow } from './revenue-sheets.repository.js';
 
 const UTF8_BOM = '\uFEFF';
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+const FORMULA_PREFIX = /^[=+\-@\t\r\n]/;
 
 /**
  * Escapes an arbitrary text cell for Excel/Calc/Tally safety:
@@ -11,7 +11,7 @@ const FORMULA_PREFIX = /^[=+\-@\t\r]/;
  */
 function textCell(value: string | null | undefined): string {
   const raw = value ?? '';
-  const safe = FORMULA_PREFIX.test(raw) ? `'${raw}` : raw;
+  const safe = FORMULA_PREFIX.test(raw) || FORMULA_PREFIX.test(raw.trimStart()) ? `'${raw}` : raw;
   if (/[",\r\n]/.test(safe)) {
     return `"${safe.replace(/"/g, '""')}"`;
   }
@@ -41,12 +41,13 @@ export function renderSummaryCsv(sheet: RevenueSheetResponse): string {
     'Refunds Count',
     'Subtotal Ex-GST (INR)',
     'GST Collected (INR)',
-    'Delivery Fee (INR)',
+    '1P Delivery Fee (INR)',
     'Gross Collected GMV (INR)',
     'Settled Refunds (INR)',
     'Net Collected (INR)',
     '1P Gross Sales (INR)',
     '1P Subtotal Ex-GST (INR)',
+    '1P Refunds Ex-GST (INR)',
     '3P Seller Share Net (INR)',
     'Gross Commission (INR)',
     'Refunded Commission (INR)',
@@ -77,6 +78,7 @@ export function renderSummaryCsv(sheet: RevenueSheetResponse): string {
         rupeesCell(r.netCollectedPaise),
         rupeesCell(r.firstPartyGrossPaise),
         rupeesCell(r.firstPartySubtotalPaise),
+        rupeesCell(r.firstPartyRefundedExGstPaise),
         rupeesCell(r.sellerShareNetPaise),
         rupeesCell(r.grossCommissionPaise),
         rupeesCell(r.refundedCommissionPaise),
@@ -107,6 +109,7 @@ export function renderSummaryCsv(sheet: RevenueSheetResponse): string {
       rupeesCell(t.netCollectedPaise),
       rupeesCell(t.firstPartyGrossPaise),
       rupeesCell(t.firstPartySubtotalPaise),
+      rupeesCell(t.firstPartyRefundedExGstPaise),
       rupeesCell(t.sellerShareNetPaise),
       rupeesCell(t.grossCommissionPaise),
       rupeesCell(t.refundedCommissionPaise),
