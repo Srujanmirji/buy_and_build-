@@ -23,7 +23,7 @@ const track = closeAfterEach();
 
 const SECOND = '98450 12345';
 const SECOND_E164 = '+919845012345';
-const PRIVATE_KEYS = ['isExclusive', 'shownBy', 'secondaryPhone'];
+const PRIVATE_KEYS = ['isExclusive', 'shownBy', 'secondaryPhone', 'unitNumber', 'exactAddress'];
 
 async function setup() {
   const pg = track(new PGlite({ extensions: { pg_trgm } }));

@@ -150,9 +150,23 @@ describe('an owner’s listing card', () => {
   test('a taken-down listing offers no editing, photos or sharing', () => {
     renderCard({ ...LIVE, status: 'rejected', reviewerFeedback: 'Wrong photos.' });
 
-    expect(screen.getByText('Taken down: Wrong photos.')).toBeInTheDocument();
+    expect(screen.getByText('Why it was taken down')).toBeInTheDocument();
+    expect(screen.getByText('Wrong photos.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Photos' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Share on WhatsApp' })).not.toBeInTheDocument();
+  });
+
+  test.each(['rejected', 'archived'])('a %s listing offers to post again, and says the photos stay behind', (status) => {
+    renderCard({ ...LIVE, status, reviewerFeedback: 'Wrong photos.' });
+
+    expect(screen.getByRole('button', { name: /post again with these details/i })).toBeInTheDocument();
+    expect(screen.getByText(/photos stay with this one, so add them again/i)).toBeInTheDocument();
+  });
+
+  test('a live listing does not offer to post again', () => {
+    renderCard();
+
+    expect(screen.queryByRole('button', { name: /post again/i })).not.toBeInTheDocument();
   });
 });
 

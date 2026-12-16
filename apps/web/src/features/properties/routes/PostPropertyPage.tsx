@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { MetaFunction } from 'react-router';
+import { readPostAgainNotice } from '../../../shared/lib/post-again';
 import type { Listing, UpdateListingRequest } from '@buybuild/contracts/types';
 import {
   deleteListing,
@@ -137,6 +138,8 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   const isEditing = editListingId !== undefined;
   const navigate = useNavigate();
   const location = useLocation();
+  // Kept from the first render: a step change navigates without the router's state.
+  const [postAgain] = useState(() => readPostAgainNotice(location.state));
   const session = useSession();
   const [params, setParams] = useSearchParams();
   // Read once: a step change navigates without state, and the way back must survive it.
@@ -578,6 +581,20 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
               <p className="property-post-lead">{lead(step)}</p>
             </div>
           </div>
+
+          {postAgain ? (
+            <div role="region" aria-label="Posting again" className="property-post-resume">
+              <p>
+                <strong>You are posting {postAgain.listingCode} again.</strong> Your answers are copied. The
+                photos stay with the old listing, so add them again on the photos step.
+              </p>
+              {postAgain.reason ? (
+                <p>
+                  <strong>What our team said:</strong> {postAgain.reason}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           {elsewhere && !draft.serverId ? (
             <div className="property-post-resume" role="region" aria-label="Unfinished listing">

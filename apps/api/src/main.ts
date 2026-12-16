@@ -340,6 +340,7 @@ estateRouter.use(
       estateRepository,
       storage,
       auditRepository,
+      notificationsService,
     ),
     identityService,
   ),

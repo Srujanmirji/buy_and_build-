@@ -52,6 +52,19 @@ const ITEM: ModerationQueueItem = {
     contentType: 'audio/mp4' as const,
   },
   hasContactDetails: false,
+  details: {
+    id: 'listing-1',
+    listingCode: 'PROP-2026-000001',
+    title: '3 BHK near Gokul Road',
+    purpose: 'sale' as const,
+    propertyType: 'apartment' as const,
+    localityPublic: 'Gokul Road',
+    city: 'Hubballi',
+    state: 'Karnataka',
+    isAvailable: true,
+    isVerified: false,
+    publishedAt: null,
+  },
 };
 
 async function renderQueue(item = ITEM) {
@@ -286,16 +299,16 @@ describe('A listing that is hidden until it is approved', () => {
     const user = userEvent.setup();
     const { moderateListing } = await import('../../../shared/api/listings.api');
     vi.mocked(moderateListing).mockResolvedValue({ award: { paid: false } } as never);
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValue('Photos are of another house');
     await renderQueue(HIDDEN);
 
     await user.click(screen.getByRole('button', { name: 'Reject' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Reject this listing' });
+    await user.type(within(dialog).getByLabelText(/reason the poster will see/i), 'Photos are of another house');
+    await user.click(within(dialog).getByRole('button', { name: 'Reject listing' }));
 
-    expect(prompt).toHaveBeenCalledWith('Why is this listing being rejected? The poster will see this.');
     expect(
       await screen.findByText('Listing rejected. The reason has been recorded for the poster.'),
     ).toBeInTheDocument();
-    prompt.mockRestore();
   });
 
   it('says both rules when there is nothing to review', async () => {

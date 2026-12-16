@@ -4,8 +4,40 @@ import { Button } from '@buybuild/ui/Button';
 import {
   fetchListingDocumentsForReview,
   listingDocumentUrl,
+  reviewListingDocuments,
   setListingVerification,
 } from '../../../shared/api/listings.api';
+import { ReasonDialog } from './ReasonDialog';
+
+/** What the API takes as a reason on a document decision or a removed badge. */
+const REASON_MIN = 3;
+const REASON_MAX = 300;
+
+type Asking = 'rejected' | 'more_needed' | 'remove_badge' | null;
+
+const DIALOG: Record<
+  Exclude<Asking, null>,
+  { title: string; description: string; confirm: string; presets: readonly string[] }
+> = {
+  rejected: {
+    title: 'Reject these documents',
+    description: 'The poster is told these documents were not accepted, with your reason. The listing stays as it is.',
+    confirm: 'Reject documents',
+    presets: ['The document is unreadable.', 'The name on it does not match the poster.', 'It is for a different property.'],
+  },
+  more_needed: {
+    title: 'Ask for more information',
+    description: 'The poster is sent what you need and can upload again from their listings.',
+    confirm: 'Ask for more',
+    presets: ['Please add the latest property tax receipt.', 'Please add the full sale deed, every page.', 'Please add the owner’s authorisation letter.'],
+  },
+  remove_badge: {
+    title: 'Remove the verified badge',
+    description: 'The badge comes off at once. Your reason is kept in the audit log; the poster is not sent it.',
+    confirm: 'Remove badge',
+    presets: ['The document was not genuine.', 'The ownership has changed.', 'The badge was granted in error.'],
+  },
+};
 
 const KIND_LABEL: Record<string, string> = {
   ownership_proof: 'Proof of ownership',
@@ -35,6 +67,8 @@ export function ListingVerification({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
+  const [asking, setAsking] = useState<Asking>(null);
+  const [notice, setNotice] = useState('');
 
   async function openDocuments() {
     setDocuments('loading');
@@ -49,11 +83,11 @@ export function ListingVerification({
 
   const onFile = Array.isArray(documents) ? documents : null;
 
-  async function decide(next: boolean) {
+  async function decide(next: boolean, reason?: string) {
     setIsSaving(true);
     setError('');
     try {
-      const result = await setListingVerification(listingId, next);
+      const result = await setListingVerification(listingId, next, reason);
       setVerified(result.isVerified);
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : 'Could not change this listing.');
@@ -61,6 +95,20 @@ export function ListingVerification({
       setIsSaving(false);
     }
   }
+
+  // The dialog's own errors stay in the dialog; the badge's go through `decide`.
+  async function confirm(reason: string) {
+    if (asking === 'remove_badge') {
+      await setListingVerification(listingId, false, reason).then((result) => setVerified(result.isVerified));
+      setNotice('Badge removed.');
+    } else if (asking) {
+      await reviewListingDocuments(listingId, asking, reason);
+      setNotice(asking === 'rejected' ? 'Documents rejected. The poster has been told.' : 'Asked the poster for more. They have been told.');
+    }
+    setAsking(null);
+  }
+
+  const dialog = asking ? DIALOG[asking] : null;
 
   return (
     <div className="mt-3 pt-3 border-t border-slate-100 space-y-2">
@@ -123,11 +171,27 @@ export function ListingVerification({
         </ul>
       )}
 
+      {documents !== 'closed' && documents !== 'loading' && documents !== 'failed' && (
+        <div className="flex flex-wrap gap-2">
+          {onFile && onFile.length > 0 && (
+            <Button variant="outline" size="sm" className="text-xs" onClick={() => setAsking('rejected')}>
+              Reject documents
+            </Button>
+          )}
+          <Button variant="outline" size="sm" className="text-xs" onClick={() => setAsking('more_needed')}>
+            Ask for more information
+          </Button>
+        </div>
+      )}
+
       {error && (
         <p role="alert" className="text-xs font-bold text-rose-900">
           {error}
         </p>
       )}
+      <p role="status" className="text-xs font-bold text-emerald-900">
+        {notice}
+      </p>
 
       <div className="flex flex-wrap items-center gap-2">
         <span
@@ -143,11 +207,23 @@ export function ListingVerification({
           size="sm"
           className="text-xs"
           disabled={isSaving || (!verified && !onFile?.length)}
-          onClick={() => void decide(!verified)}
+          onClick={() => (verified ? setAsking('remove_badge') : void decide(true))}
         >
           {verified ? 'Remove badge' : 'Mark as verified'}
         </Button>
       </div>
+
+      <ReasonDialog
+        isOpen={asking !== null}
+        title={dialog?.title ?? ''}
+        description={dialog?.description ?? ''}
+        confirmLabel={dialog?.confirm ?? ''}
+        minLength={REASON_MIN}
+        maxLength={REASON_MAX}
+        presets={dialog?.presets}
+        onConfirm={confirm}
+        onClose={() => setAsking(null)}
+      />
     </div>
   );
 }

@@ -119,6 +119,25 @@ describe('posting a property', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
+  test('opened by post again, shows what staff said and that the photos stay behind', async () => {
+    signInAsBuyer();
+    saveDraft(READY);
+    render(
+      <MemoryRouter
+        initialEntries={[
+          { pathname: '/properties/post', state: { postAgain: { listingCode: 'PROP-OLD', reason: 'Photos were blurry.' } } },
+        ]}
+      >
+        <PostPropertyPage />
+      </MemoryRouter>,
+    );
+
+    const region = await screen.findByRole('region', { name: 'Posting again' });
+    expect(within(region).getByText(/posting PROP-OLD again/)).toBeInTheDocument();
+    expect(within(region).getByText(/photos stay with the old listing/)).toBeInTheDocument();
+    expect(within(region).getByText(/Photos were blurry\./)).toBeInTheDocument();
+  });
+
   test('the pincode offers its areas as suggestions for the locality', async () => {
     const user = userEvent.setup();
     signInAsBuyer();
