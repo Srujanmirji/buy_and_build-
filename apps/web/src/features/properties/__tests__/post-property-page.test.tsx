@@ -6,6 +6,7 @@ import type { Listing } from '@buybuild/contracts/types';
 import { PostPropertyPage } from '../routes/PostPropertyPage';
 import * as listingsApi from '../../../shared/api/listings.api';
 import * as geoApi from '../../../shared/api/geo.api';
+import * as referralApi from '../../../shared/api/referral.api';
 import { clearSession } from '../../../shared/stores/session.store';
 import { signInAsBuyer } from '../../../test/sessionTestUtils';
 import { ApiError } from '../../../shared/api/problem';
@@ -114,6 +115,7 @@ describe('posting a property', () => {
     vi.spyOn(listingsApi, 'setListingPhotoTag').mockResolvedValue();
     vi.spyOn(listingsApi, 'deleteListingPhoto').mockResolvedValue();
     vi.spyOn(listingsApi, 'fetchListingPhotos').mockResolvedValue([]);
+    vi.spyOn(listingsApi, 'fetchMyListingDocuments').mockResolvedValue([]);
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -176,12 +178,95 @@ describe('posting a property', () => {
     // An agent is not asked an owner's choices.
     await screen.findByRole('heading', { name: /Review and post/ });
     expect(screen.queryByLabelText('Agents may contact me')).not.toBeInTheDocument();
+    // The draft exists by now, so the owner's letter can go up before posting.
+    expect(await screen.findByText('Authorisation letter')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Post listing' }));
 
     expect(await screen.findByRole('heading', { name: 'Waiting for approval' })).toBeInTheDocument();
     expect(listingsApi.startListingDraft).toHaveBeenCalledWith(expect.objectContaining({ relationship: 'exclusive_agent' }));
     expect(screen.getByRole('link', { name: 'See your listings' })).toHaveAttribute('href', '/account/listings');
     expect(screen.queryByRole('button', { name: 'Copy link' })).not.toBeInTheDocument();
+  });
+
+  test('the agent portal opens the form with the builder role chosen, and asks for no owner letter yet', async () => {
+    signInAsBuyer();
+    render(
+      <MemoryRouter initialEntries={['/properties/post?role=builder']}>
+        <PostPropertyPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('radio', { name: 'Builder' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Agent' })).not.toBeChecked();
+    expect(screen.queryByText('Authorisation letter')).not.toBeInTheDocument();
+  });
+
+  test('the role from the agent portal never replaces the role of a draft already on the server', async () => {
+    saveDraft({ ...READY, isOwner: true, serverId: 'd-1', serverKey: 'rent|owner' });
+    render(
+      <MemoryRouter initialEntries={['/properties/post?role=agent']}>
+        <PostPropertyPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('radio', { name: 'Owner' })).toBeChecked();
+  });
+
+  test('an agent can quote a referral code, which is checked and sent when the draft starts', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    vi.spyOn(referralApi, 'checkReferralCode').mockResolvedValue({ isUsable: true, agentName: 'Raj Kumar' });
+    saveDraft({ ...READY, role: 'agent', agentMandate: 'authorized_agent' });
+    renderAt();
+
+    await user.type(await screen.findByLabelText(/Referral code/), 'raj8412');
+    await user.tab();
+    expect(await screen.findByText(/Referred by Raj Kumar/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+    await waitFor(() =>
+      expect(listingsApi.startListingDraft).toHaveBeenCalledWith(
+        expect.objectContaining({ relationship: 'authorized_agent', referralCode: 'RAJ8412' }),
+      ),
+    );
+    expect(referralApi.checkReferralCode).toHaveBeenCalledWith('RAJ8412');
+  });
+
+  test('a referral code of the wrong shape is refused before anything is saved', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    vi.spyOn(referralApi, 'checkReferralCode').mockResolvedValue({ isUsable: false, reason: 'unknown_code' });
+    saveDraft({ ...READY, role: 'agent', agentMandate: 'authorized_agent', referralCode: 'BNB-RAJ-8412' });
+    renderAt();
+
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByText(/4 to 16 letters and numbers/)).toBeInTheDocument();
+    expect(listingsApi.startListingDraft).not.toHaveBeenCalled();
+  });
+
+  test('a referral code the server refuses holds Continue until it is changed', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    vi.spyOn(referralApi, 'checkReferralCode').mockResolvedValue({ isUsable: false, reason: 'unknown_code' });
+    saveDraft({ ...READY, role: 'agent', agentMandate: 'authorized_agent' });
+    renderAt();
+
+    await user.type(await screen.findByLabelText(/Referral code/), 'zzzz9999');
+    await user.tab();
+    expect(await screen.findByText(/do not recognise that referral code/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByText(/Change or clear the referral code/)).toBeInTheDocument();
+    expect(listingsApi.startListingDraft).not.toHaveBeenCalled();
+  });
+
+  test('an owner is never asked for a referral code', async () => {
+    saveDraft(READY);
+    renderAt();
+
+    await screen.findByRole('radio', { name: 'Owner' });
+    expect(screen.queryByLabelText(/Referral code/)).not.toBeInTheDocument();
   });
 
   test('changing what it is after later answers asks first', async () => {

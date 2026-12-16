@@ -139,17 +139,14 @@ export default [
       route('agent/projects/:projectId', 'features/agent/routes/AgentProjectFormPage.tsx', {
         id: 'agent-project-edit',
       }),
-      route('agent/listings/new', 'features/agent/routes/AgentPropertyFormPage.tsx'),
-      route('agent/listings/:listingId', 'features/agent/routes/AgentPropertyFormPage.tsx', {
+      // The shared post form does the posting; these only send an agent to it.
+      route('agent/listings/new', 'features/agent/routes/AgentListingRedirect.tsx'),
+      route('agent/listings/:listingId', 'features/agent/routes/AgentListingRedirect.tsx', {
         id: 'agent-listing',
       }),
-      route('agent/listings/:listingId/edit', 'features/agent/routes/AgentPropertyFormPage.tsx', {
+      route('agent/listings/:listingId/edit', 'features/agent/routes/AgentListingRedirect.tsx', {
         id: 'agent-listing-edit',
       }),
-      route(
-        'agent/listings/:listingId/preview',
-        'features/agent/routes/AgentPropertyPreviewPage.tsx',
-      ),
     ]),
 
     // Dev-only role switcher. Absent from production builds.
