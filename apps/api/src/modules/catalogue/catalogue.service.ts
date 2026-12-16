@@ -4,6 +4,7 @@ import type { CatalogueRepository, ProductFilter } from './catalogue.repository.
 type Repository = Pick<
   CatalogueRepository,
   | 'findBySkuCode'
+  | 'findProductImageUrl'
   | 'findCategory'
   | 'listActiveCategories'
   | 'listAllCategories'
@@ -326,14 +327,18 @@ export class CatalogueService {
     /**
      * An absolute URL or nothing. The seeded twelve store site-relative paths,
      * which resolve on the website and are simply broken in the app — so a new
-     * product is not allowed to add another one.
+     * product is not allowed to add another one. An edit may send back the path
+     * its own row already stores, because the console sends it with every save.
      */
     const imageUrl = optionalText(body.imageUrl);
     if (imageUrl !== null && !/^https?:\/\//i.test(imageUrl)) {
-      throw new BadRequestError(
-        'INVALID_IMAGE_URL',
-        'An image address has to start with https:// — a path like /cement.jpg only works on the website.',
-      );
+      const stored = id === null ? null : await this.repository.findProductImageUrl(id);
+      if (stored?.imageUrl !== imageUrl) {
+        throw new BadRequestError(
+          'INVALID_IMAGE_URL',
+          'An image address has to start with https:// — a path like /cement.jpg only works on the website.',
+        );
+      }
     }
 
     // On an edit, a field the request leaves out keeps what is stored. The

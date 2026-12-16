@@ -41,6 +41,10 @@ function buildService(
       if (skuCodeOwner === null || skuCodeOwner === excludingId) return null;
       return { id: skuCodeOwner };
     },
+    // The originals were inserted by hand with site-relative photos.
+    async findProductImageUrl(id: string) {
+      return id === 'product-1' ? { imageUrl: '/ultratech.jpg' } : null;
+    },
     async saveProduct(input: Record<string, unknown>) {
       savedProduct = input;
       return { ...input, categoryName: 'Cement & binders', offerCount: 0 };
@@ -103,6 +107,42 @@ test('a site-relative image is refused, because it is broken everywhere but the 
     () => service.saveProduct({ ...PRODUCT, imageUrl: '/ultratech.jpg' }),
     /has to start with https/,
   );
+});
+
+test('an edit that sends back the stored site-relative photo keeps it', async () => {
+  // The console round-trips the stored path, so renaming one of the
+  // hand-inserted originals used to be refused unless its photo was deleted.
+  const { service, savedProduct } = buildService(['cement'], 'product-1');
+
+  await service.saveProduct({
+    ...PRODUCT,
+    id: 'product-1',
+    name: 'UltraTech Cement renamed',
+    imageUrl: '/ultratech.jpg',
+  });
+
+  assert.equal(savedProduct()?.imageUrl, '/ultratech.jpg');
+  assert.equal(savedProduct()?.name, 'UltraTech Cement renamed');
+});
+
+test('an edit cannot swap in a different site-relative path', async () => {
+  const { service, savedProduct } = buildService(['cement'], 'product-1');
+
+  await assert.rejects(
+    () => service.saveProduct({ ...PRODUCT, id: 'product-1', imageUrl: '/other.jpg' }),
+    /has to start with https/,
+  );
+  assert.equal(savedProduct(), undefined);
+});
+
+test("a product cannot borrow another product's site-relative path", async () => {
+  const { service, savedProduct } = buildService(['cement'], 'product-9');
+
+  await assert.rejects(
+    () => service.saveProduct({ ...PRODUCT, id: 'product-9', imageUrl: '/ultratech.jpg' }),
+    /has to start with https/,
+  );
+  assert.equal(savedProduct(), undefined);
 });
 
 test('no image at all is fine', async () => {

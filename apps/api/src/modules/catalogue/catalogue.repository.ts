@@ -308,6 +308,16 @@ export class CatalogueRepository {
     return row ?? null;
   }
 
+  /** A product's photo as stored, so an edit can send a legacy path back unchanged. */
+  async findProductImageUrl(id: string) {
+    const [row] = await this.database
+      .select({ imageUrl: skus.imageUrl })
+      .from(skus)
+      .where(eq(skus.id, id));
+
+    return row ?? null;
+  }
+
   async saveProduct(input: SaveProduct) {
     const values = {
       skuCode: input.skuCode,
