@@ -1138,6 +1138,7 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/admin/payouts/settings', 'admin'],
     ['/v1/admin/payouts/balances', 'admin'],
     ['/v1/admin/payouts/due', 'admin'],
+    ['/v1/admin/payouts/history', 'admin'],
     ['/v1/admin/brands', 'admin'],
     ['/v1/admin/products', 'admin', 'SKU-7Q'],
     ['/v1/admin/sellers', 'admin', 'Audit Traders'],

@@ -88,13 +88,17 @@ export function createReferralRouter(referral: Referral, identity: Identity): Ro
   });
 
   router.get('/admin/overview', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await (identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(request), ['finance'])
+      : identity.requireAdmin(readSessionToken(request)));
 
     response.status(200).json(await referral.getAdminOverview());
   });
 
   router.patch('/admin/settings', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await (identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(request), ['head_admin'])
+      : identity.requireAdmin(readSessionToken(request)));
     const parsed = zUpdateReferralSettingsRequest.safeParse(request.body);
 
     if (!parsed.success) {
@@ -105,19 +109,25 @@ export function createReferralRouter(referral: Referral, identity: Identity): Ro
   });
 
   router.patch('/admin/agents/:agentCode', async (request, response) => {
-    // Who is doing this, not just whether they may — the audit log records it.
-    const admin = await identity.requireAdmin(readSessionToken(request));
     const parsed = zUpdateReferralAgentRequest.safeParse(request.body);
 
     if (!parsed.success) {
       throw new BadRequestError('INVALID_REQUEST_BODY', 'Provide isRedemptionBlocked or isRemoved');
     }
 
+    // Blocking redemption is allowed for finance; removing/reinstating an agent is head_admin only.
+    const required = parsed.data.isRemoved !== undefined ? (['head_admin'] as const) : (['finance'] as const);
+    const admin = await (identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(request), required)
+      : identity.requireAdmin(readSessionToken(request)));
+
     response.status(200).json(await referral.updateAgent(request.params.agentCode, parsed.data, admin.id));
   });
 
   router.get('/admin/withdrawals/:withdrawalId/payout-account', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await (identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(request), ['finance'])
+      : identity.requireAdmin(readSessionToken(request)));
     if (!UUID.test(request.params.withdrawalId)) {
       throw new NotFoundError('WITHDRAWAL_PAYOUT_NOT_FOUND', 'No such withdrawal.');
     }
@@ -130,7 +140,9 @@ export function createReferralRouter(referral: Referral, identity: Identity): Ro
   });
 
   router.patch('/admin/withdrawals/:withdrawalId', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await (identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(request), ['finance'])
+      : identity.requireAdmin(readSessionToken(request)));
     const parsed = zSettleWithdrawalRequest.safeParse(request.body);
 
     if (!parsed.success) {

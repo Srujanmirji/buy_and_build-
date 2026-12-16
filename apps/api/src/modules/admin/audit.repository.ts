@@ -1,10 +1,9 @@
-import { desc } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, lte, or, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Logger } from 'pino';
 
 import { users } from '../identity/identity.schema.js';
 import { auditEntries } from './audit.schema.js';
-import { eq } from 'drizzle-orm';
 
 export interface NewAuditEntry {
   action: string;
@@ -66,7 +65,30 @@ export class AuditRepository {
     });
   }
 
-  async list(limit = 100) {
+  async list(
+    limitOrFilter:
+      | number
+      | {
+          action?: string;
+          actor?: string;
+          from?: Date;
+          to?: Date;
+          limit?: number;
+          offset?: number;
+        } = 100,
+  ) {
+    const filter = typeof limitOrFilter === 'number' ? { limit: limitOrFilter } : limitOrFilter;
+    const conditions: SQL[] = [];
+    if (filter.action) {
+      conditions.push(ilike(auditEntries.action, `${filter.action}%`));
+    }
+    if (filter.actor) {
+      const like = `%${filter.actor}%`;
+      conditions.push(or(ilike(users.fullName, like), ilike(users.phone, like))!);
+    }
+    if (filter.from) conditions.push(gte(auditEntries.createdAt, filter.from));
+    if (filter.to) conditions.push(lte(auditEntries.createdAt, filter.to));
+
     return this.database
       .select({
         id: auditEntries.id,
@@ -80,7 +102,9 @@ export class AuditRepository {
       })
       .from(auditEntries)
       .innerJoin(users, eq(auditEntries.actorUserId, users.id))
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
       .orderBy(desc(auditEntries.createdAt))
-      .limit(limit);
+      .limit(Math.min(Math.max(filter.limit ?? 100, 1), 200))
+      .offset(Math.max(filter.offset ?? 0, 0));
   }
 }

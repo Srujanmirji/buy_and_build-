@@ -1,3 +1,4 @@
+import type { StaffRole } from '@buybuild/contracts/types';
 import {
   and,
   asc,
@@ -7,6 +8,7 @@ import {
   ilike,
   inArray,
   isNotNull,
+  isNull,
   or,
   type SQL,
   sql,
@@ -14,7 +16,13 @@ import {
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { AWAITING_REVIEW, listings } from '../estate/estate.schema.js';
-import { agentApplications, sellers, users } from '../identity/identity.schema.js';
+import {
+  agentApplications,
+  sellerApplications,
+  sellers,
+  staffRoles,
+  users,
+} from '../identity/identity.schema.js';
 import { normalisePhone } from '../identity/identity.service.js';
 import { orders, PAID_AND_MOVING, refunds } from '../orders/orders.schema.js';
 import { contactReveals } from '../reveals/reveals.schema.js';
@@ -70,7 +78,10 @@ export class AdminRepository {
       [orderTotals],
       [agentCount],
       [outstanding],
-      [pendingKyc],
+      [pendingAgentKyc],
+      [pendingSellerKyc],
+      [sellersMissingCommission],
+      extraQueues,
     ] = await Promise.all([
       this.database.select({ value: count() }).from(users),
       this.database
@@ -88,36 +99,72 @@ export class AdminRepository {
       this.database
         .select({
           orderCount: count(),
-          // Orders store integer paise; coalesce so an empty table is zero
-          // rather than null, which would render as "—" on a dashboard.
-          //
-          // Only orders that were actually paid. Summing every order counted
-          // baskets nobody paid for as revenue — the dashboard read ₹22,722
-          // collected while the real figure was zero.
-          revenuePaise: sql<string>`coalesce(sum(${orders.totalPaise}) filter (where ${orders.paymentStatus} = 'paid'), 0)`,
+          // Only orders actually paid (including ones later refunded, with
+          // succeeded refunds shown separately so netRevenuePaise is exact).
+          revenuePaise: sql<string>`coalesce(sum(${orders.totalPaise}) filter (where ${orders.paymentStatus} in ('paid', 'refunded')), 0)`,
+          refundedPaise: sql<string>`(select coalesce(sum(${refunds.amountPaise}), 0) from ${refunds} where ${refunds.status} = 'succeeded')`,
         })
         .from(orders),
       this.database.select({ value: count() }).from(agents),
       this.database
         .select({ points: sql<string>`coalesce(sum(${ledgerEntries.points}), 0)` })
         .from(ledgerEntries),
-      // Anything not yet decided. Approved and rejected are finished; every
-      // other status is something waiting on a person.
       this.database
         .select({ value: count() })
         .from(agentApplications)
-        .where(sql`${agentApplications.status} not in ('approved', 'rejected')`),
+        .where(sql`${agentApplications.status} not in ('draft', 'approved', 'rejected')`),
+      this.database
+        .select({ value: count() })
+        .from(sellerApplications)
+        .where(sql`${sellerApplications.status} not in ('draft', 'approved', 'rejected')`),
+      this.database
+        .select({ value: count() })
+        .from(sellers)
+        .where(and(eq(sellers.status, 'active'), isNull(sellers.commissionBp))),
+      this.database.execute(sql`
+        select
+          (select count(*)::int from estate.projects where status = 'pending_review') as pending_projects,
+          (
+            (select count(*)::int from estate.listing_reports where resolved_at is null) +
+            (select count(*)::int from estate.page_reports where resolved_at is null) +
+            (select count(*)::int from catalogue.product_reports where resolved_at is null) +
+            (select count(*)::int from trades.provider_reports where resolved_at is null)
+          ) as open_abuse,
+          (select count(*)::int from support.tickets where status = 'open') as open_support,
+          (select count(*)::int from support.tickets where status = 'open' and priority = 'urgent') as urgent_support,
+          (select count(*)::int from orders.unapplied_payments where status in ('open', 'refunding')) as open_unapplied,
+          (select count(*)::int from referral.withdrawals where status = 'requested') as pending_withdrawals,
+          (select count(*)::int from trades.service_jobs where status = 'disputed') as disputed_jobs
+      `),
     ]);
+
+    const q = (extraQueues.rows[0] ?? {}) as Record<string, number | string | undefined>;
+    const pendingAgentKycCount = pendingAgentKyc?.value ?? 0;
+    const pendingSellerKycCount = pendingSellerKyc?.value ?? 0;
+    const revenuePaise = Number(orderTotals?.revenuePaise ?? 0);
+    const refundedPaise = Number(orderTotals?.refundedPaise ?? 0);
 
     return {
       agentCount: agentCount?.value ?? 0,
       awaitingReview: awaitingReview?.value ?? 0,
       orderCount: orderTotals?.orderCount ?? 0,
       outstandingCommissionPoints: Number(outstanding?.points ?? 0),
-      pendingKycCount: pendingKyc?.value ?? 0,
+      pendingAgentKycCount,
+      pendingSellerKycCount,
+      pendingKycCount: pendingAgentKycCount + pendingSellerKycCount,
+      pendingProjectsCount: Number(q.pending_projects ?? 0),
+      openAbuseCount: Number(q.open_abuse ?? 0),
+      openSupportCount: Number(q.open_support ?? 0),
+      urgentSupportCount: Number(q.urgent_support ?? 0),
+      openUnappliedPaymentsCount: Number(q.open_unapplied ?? 0),
+      pendingWithdrawalsCount: Number(q.pending_withdrawals ?? 0),
+      disputedServiceJobsCount: Number(q.disputed_jobs ?? 0),
+      sellersMissingCommissionCount: sellersMissingCommission?.value ?? 0,
       providerCount: providerCount?.value ?? 0,
       publishedListings: publishedListings?.value ?? 0,
-      revenuePaise: Number(orderTotals?.revenuePaise ?? 0),
+      revenuePaise,
+      refundedPaise,
+      netRevenuePaise: revenuePaise - refundedPaise,
       userCount: userCount?.value ?? 0,
     };
   }
@@ -209,7 +256,7 @@ export class AdminRepository {
    * `estate.listings` binds to the listing's own id rather than the outer
    * user's, so every count came back zero instead of failing.
    */
-  async listUsers(input: { query?: string; role?: string; limit?: number }) {
+  async listUsers(input: { query?: string; role?: string; status?: string; limit?: number }) {
     const filters = [];
 
     if (input.query) {
@@ -219,9 +266,20 @@ export class AdminRepository {
       );
     }
 
-    // Anything that is not a role (the screen once offered "sellers") filters nothing.
-    const role = users.role.enumValues.find((value) => value === input.role);
-    if (role) filters.push(eq(users.role, role));
+    if (input.role === 'staff') {
+      filters.push(
+        sql`(exists (select 1 from identity.staff_roles sr where sr.user_id = identity.users.id) or ${users.role} in ('admin', 'verifier'))`,
+      );
+    } else {
+      const role = users.role.enumValues.find((value) => value === input.role);
+      if (role) filters.push(eq(users.role, role));
+    }
+
+    if (input.status === 'blocked') {
+      filters.push(and(isNotNull(users.blockedAt), isNull(users.disabledAt))!);
+    } else if (input.status === 'disabled') {
+      filters.push(isNotNull(users.disabledAt));
+    }
 
     return this.database
       .select({
@@ -232,7 +290,10 @@ export class AdminRepository {
         city: users.city,
         isOnboarded: users.isOnboarded,
         disabledAt: users.disabledAt,
+        blockedAt: users.blockedAt,
+        blockedReason: users.blockedReason,
         createdAt: users.createdAt,
+        staffRoles: sql<StaffRole[]>`coalesce((select array_agg(sr.staff_role order by sr.staff_role) from identity.staff_roles sr where sr.user_id = identity.users.id), '{}'::text[])`,
         listingCount: sql<number>`(select count(*) from estate.listings l where l.posted_by_user_id = identity.users.id)::int`,
         providerCount: sql<number>`(select count(*) from trades.providers p where p.posted_by_user_id = identity.users.id)::int`,
         orderCount: sql<number>`(select count(*) from orders.orders o where o.user_id = identity.users.id)::int`,
@@ -353,6 +414,9 @@ export class AdminRepository {
         fullName: users.fullName,
         role: users.role,
         disabledAt: users.disabledAt,
+        blockedAt: users.blockedAt,
+        blockedReason: users.blockedReason,
+        staffRoles: sql<StaffRole[]>`coalesce((select array_agg(sr.staff_role order by sr.staff_role) from identity.staff_roles sr where sr.user_id = identity.users.id), '{}'::text[])`,
       })
       .from(users)
       .where(eq(users.id, userId))
@@ -371,16 +435,93 @@ export class AdminRepository {
     return row ?? null;
   }
 
-  /** Buyer to verifier or back. Null when the account is anything else by now. */
-  async setVerifier(userId: string, verifier: boolean) {
+  /** Marketplace block/unblock (distinct from disable). */
+  async setUserBlocked(
+    userId: string,
+    blockedAt: Date | null,
+    blockedReason: string | null,
+    blockedBy: string | null,
+  ) {
     const [row] = await this.database
       .update(users)
-      .set({ role: verifier ? 'verifier' : 'buyer', updatedAt: new Date() })
-      // Also the no-op case, so asking twice is not an error.
-      .where(and(eq(users.id, userId), inArray(users.role, ['buyer', 'verifier'])))
+      .set({
+        blockedAt,
+        blockedReason,
+        blockedBy,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning({
+        id: users.id,
+        blockedAt: users.blockedAt,
+        blockedReason: users.blockedReason,
+      });
+
+    return row ?? null;
+  }
+
+  /** Replaces a user's console staff roles atomically. */
+  async setStaffRoles(userId: string, nextRoles: readonly StaffRole[], grantedBy: string) {
+    return this.database.transaction(async (tx) => {
+      await tx.delete(staffRoles).where(eq(staffRoles.userId, userId));
+      const unique = [...new Set(nextRoles)].sort();
+      if (unique.length > 0) {
+        await tx.insert(staffRoles).values(
+          unique.map((role) => ({
+            userId,
+            staffRole: role,
+            grantedBy,
+          })),
+        );
+      }
+      // Keep legacy `users.role` aligned for verifier/admin compatibility when
+      // a non-agent/non-driver account is updated.
+      const legacyRole = unique.includes('head_admin')
+        ? 'admin'
+        : unique.includes('verifier')
+          ? 'verifier'
+          : 'buyer';
+      await tx
+        .update(users)
+        .set({ role: legacyRole, updatedAt: new Date() })
+        .where(and(eq(users.id, userId), inArray(users.role, ['buyer', 'verifier', 'admin'])));
+      return { id: userId, staffRoles: unique };
+    });
+  }
+
+  /** Buyer to driver or back. Null when the account is anything else by now. */
+  async setDriver(userId: string, driver: boolean) {
+    const [row] = await this.database
+      .update(users)
+      .set({ role: driver ? 'driver' : 'buyer', updatedAt: new Date() })
+      .where(and(eq(users.id, userId), inArray(users.role, ['buyer', 'driver'])))
       .returning({ id: users.id, role: users.role });
 
     return row ?? null;
+  }
+
+  /** Buyer to verifier or back. Null when the account is anything else by now. */
+  async setVerifier(userId: string, verifier: boolean) {
+    return this.database.transaction(async (tx) => {
+      const [row] = await tx
+        .update(users)
+        .set({ role: verifier ? 'verifier' : 'buyer', updatedAt: new Date() })
+        .where(and(eq(users.id, userId), inArray(users.role, ['buyer', 'verifier'])))
+        .returning({ id: users.id, role: users.role });
+
+      if (!row) return null;
+      if (verifier) {
+        await tx
+          .insert(staffRoles)
+          .values({ userId, staffRole: 'verifier' })
+          .onConflictDoNothing();
+      } else {
+        await tx
+          .delete(staffRoles)
+          .where(and(eq(staffRoles.userId, userId), eq(staffRoles.staffRole, 'verifier')));
+      }
+      return row;
+    });
   }
 }
 

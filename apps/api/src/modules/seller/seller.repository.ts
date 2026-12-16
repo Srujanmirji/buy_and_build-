@@ -609,6 +609,21 @@ export class SellerRepository {
     return row ?? null;
   }
 
+  /** Suspends or reactivates a seller's ability to trade. */
+  async setStatus(sellerId: string, status: 'active' | 'suspended') {
+    const [row] = await this.database
+      .update(sellers)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(sellers.id, sellerId))
+      .returning({
+        id: sellers.id,
+        businessName: sellers.businessName,
+        status: sellers.status,
+      });
+
+    return row ?? null;
+  }
+
   /** For the admin queue. PAN is never sent out in full. */
   async listForReview(limit = 50) {
     return this.database
