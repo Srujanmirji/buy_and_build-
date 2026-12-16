@@ -1,3 +1,4 @@
+import { publicUrl } from '../../../shared/lib/public-url';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
@@ -64,7 +65,7 @@ export async function loader({
     throw new Response('No such listing', { status: 404 });
   }
 
-  const url = new URL(request.url);
+  const url = publicUrl(request);
 
   return {
     listing,

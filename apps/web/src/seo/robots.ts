@@ -1,3 +1,4 @@
+import { publicUrl } from '../shared/lib/public-url';
 import type { LoaderFunctionArgs } from 'react-router';
 
 /**
@@ -9,7 +10,7 @@ import type { LoaderFunctionArgs } from 'react-router';
  * city and locality pages are the versions of it that are worth indexing.
  */
 export function loader({ request }: LoaderFunctionArgs) {
-  const origin = new URL(request.url).origin;
+  const origin = publicUrl(request).origin;
 
   const body = [
     'User-agent: *',
