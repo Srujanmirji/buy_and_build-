@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
 
 /**
@@ -17,7 +18,7 @@ export const unstable_settings = {
 export default function PropertiesTabStack({ segment }: { segment: string }) {
   const options = useStackScreenOptions();
   return (
-    <Stack screenOptions={options}>
+    <Stack screenOptions={options} screenLayout={sideSafeScreenLayout}>
       {segment === '(home)' ? <Stack.Screen name="index" options={{ title: 'Home', headerShown: false }} /> : null}
       {segment === '(sell)' ? (
         <Stack.Screen name="sell/index" options={{ title: 'Sell', headerLargeTitleEnabled: true }} />

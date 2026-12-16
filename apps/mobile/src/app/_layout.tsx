@@ -16,6 +16,7 @@ import { LocationProvider } from '@/features/location/locationStore';
 import { redirectFor } from '@/lib/routeGuard';
 import { ModalCloseButton } from '@/features/navigation/ModalCloseButton';
 import { PushProvider } from '@/features/notifications/PushProvider';
+import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
 import { SessionProvider, useSession } from '@/lib/sessionContext';
 
@@ -106,7 +107,7 @@ export default function RootLayout() {
               <StatusBar style="dark" />
               <RouteGuard>
                 <PushProvider>
-                <Stack screenOptions={{ ...stackOptions, headerShown: false }}>
+                <Stack screenOptions={{ ...stackOptions, headerShown: false }} screenLayout={sideSafeScreenLayout}>
                   {/* Each section is its own tab bar; switching fades rather than slides. */}
                   <Stack.Screen name="(properties)" />
                   <Stack.Screen name="(materials)" options={{ animation: 'fade' }} />

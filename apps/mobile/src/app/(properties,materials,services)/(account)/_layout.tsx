@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
 
 /**
@@ -9,7 +10,7 @@ export const unstable_settings = { anchor: 'account' };
 
 export default function AccountStack() {
   return (
-    <Stack screenOptions={useStackScreenOptions()}>
+    <Stack screenOptions={useStackScreenOptions()} screenLayout={sideSafeScreenLayout}>
       <Stack.Screen name="account" options={{ title: 'Account', headerLargeTitleEnabled: true }} />
     </Stack>
   );

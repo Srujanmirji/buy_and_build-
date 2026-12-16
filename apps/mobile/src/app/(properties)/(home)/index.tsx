@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openSearch } from '@/features/estate/openSearch';
 import { usePlaces } from '@/features/estate/useListings';
 import { CityPicker } from '@/features/home/CityPicker';
@@ -25,6 +26,7 @@ const STACK_TILES_AT_FONT_SCALE = 1.35;
 export default function Home() {
   const c = useColors();
   const isFocused = useIsFocused();
+  const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
   const params = useLocalSearchParams<{ deal?: string; city?: string }>();
   const deal = parseDeal(params.deal);
@@ -61,14 +63,14 @@ export default function Home() {
         onOpenNotifications={() => router.push(user ? '/notifications' : '/auth')}
       />
 
-      <View style={styles.body}>
+      <View style={[styles.body, { paddingLeft: EDGE + insets.left, paddingRight: EDGE + insets.right }]}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           accessibilityRole="tablist"
           accessibilityLabel="Looking to"
-          contentContainerStyle={styles.chips}
-          style={styles.bleed}
+          contentContainerStyle={[styles.chips, { paddingRight: EDGE + insets.right }]}
+          style={{ marginRight: -(EDGE + insets.right) }}
         >
           {HOME_DEALS.map((option) => (
             <Chip
@@ -102,9 +104,10 @@ export default function Home() {
   );
 }
 
+const EDGE = 16;
+
 const styles = StyleSheet.create({
   page: { paddingBottom: 24 },
-  body: { paddingHorizontal: 16, paddingTop: 16, gap: 22 },
-  chips: { gap: 8, paddingRight: 16 },
-  bleed: { marginRight: -16 },
+  body: { paddingTop: 16, gap: 22 },
+  chips: { gap: 8 },
 });

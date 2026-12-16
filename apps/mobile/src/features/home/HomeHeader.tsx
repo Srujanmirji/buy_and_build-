@@ -12,6 +12,7 @@ const LOGO = require('../../../assets/home/logo-mark.png');
 const SCRIM = 'linear-gradient(rgba(6, 18, 26, 0.62), rgba(6, 18, 26, 0.40) 42%, rgba(6, 18, 26, 0.74))';
 const HERO_MIN_HEIGHT = 372;
 const SEARCH_HEIGHT = 52;
+const EDGE = 16;
 /**
  * The headline grows with text size, but no further than iOS lets its own
  * Large Title grow (34 to 58 pt at the largest size, about 1.7x). Unlimited,
@@ -50,7 +51,7 @@ export function HomeHeader({ cityName, onPickCity, onSearch, unreadCount, onOpen
     // The native tab screen insets its scroll view below the status bar; pulling
     // the photo up by that inset puts it under the clock, as the design has it.
     <ImageBackground source={HERO} resizeMode="cover" style={[styles.hero, { marginTop: -insets.top }]}>
-      <View style={[styles.scrim, { paddingTop: insets.top + 8 }]}>
+      <View style={[styles.scrim, { paddingTop: insets.top + 8, paddingLeft: EDGE + insets.left, paddingRight: EDGE + insets.right }]}>
         <View style={styles.brandRow}>
           <View style={[styles.logoTile, { backgroundColor: c.orange }]}>
             {/* Decorative: "Buy N Build" beside it says the name. */}
@@ -125,7 +126,6 @@ const styles = StyleSheet.create({
   hero: { minHeight: HERO_MIN_HEIGHT },
   scrim: {
     flexGrow: 1,
-    paddingHorizontal: 16,
     paddingBottom: 18,
     gap: 16,
     experimental_backgroundImage: SCRIM,
