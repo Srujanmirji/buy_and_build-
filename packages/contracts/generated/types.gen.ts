@@ -10552,7 +10552,14 @@ export type ListAdminUsersData = {
     path?: never;
     query?: {
         q?: string;
-        role?: 'buyer' | 'agent' | 'admin' | 'driver' | 'verifier';
+        /**
+         * An account type, or `staff` for anyone holding a console role, including HEAD_ADMIN_PHONES numbers.
+         */
+        role?: 'buyer' | 'agent' | 'admin' | 'driver' | 'verifier' | 'staff';
+        /**
+         * `blocked` leaves out accounts that are also disabled.
+         */
+        status?: 'blocked' | 'disabled';
     };
     url: '/v1/admin/users';
 };

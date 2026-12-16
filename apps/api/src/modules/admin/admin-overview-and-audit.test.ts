@@ -225,10 +225,10 @@ test('payoutHistory returns recorded seller payout batches with UTR reference an
 test('AuditRepository.list filters by action prefix, actor name/phone, and date window', async () => {
   const { pg, db } = await createDb();
 
-  const [yuvarajId, priyaId] = (
+  const [ashaId, priyaId] = (
     await pg.query<{ id: string }>(
       `insert into identity.users(phone, full_name, role) values
-        ('+919800030001', 'Yuvaraj Koti', 'admin'),
+        ('+919800030001', 'Asha Testuser', 'admin'),
         ('+919800030002', 'Priya Rao', 'admin')
        returning id`,
     )
@@ -239,7 +239,7 @@ test('AuditRepository.list filters by action prefix, actor name/phone, and date 
       ($1, 'seller.commission_updated', 'seller', 's-1', '{}', '2026-04-02T10:00:00Z'),
       ($2, 'payout.recorded', 'seller', 's-1', '{}', '2026-04-05T10:00:00Z'),
       ($1, 'user.blocked', 'user', 'u-1', '{}', '2026-04-10T10:00:00Z')`,
-    [yuvarajId, priyaId],
+    [ashaId, priyaId],
   );
 
   const auditRepo = new AuditRepository(db as never, pino({ enabled: false }));

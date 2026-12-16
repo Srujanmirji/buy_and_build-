@@ -335,6 +335,7 @@ export async function markDelivered(orderCode: string, deliveryCode: string): Pr
 export async function fetchAdminUsers(filters: {
   q?: string;
   role?: string;
+  status?: string;
 } = {}): Promise<AdminUser[]> {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
@@ -816,6 +817,25 @@ export function revenueSheetCsvUrl(
     to: query.to,
   });
   return `/v1/admin/revenue-sheets/export.csv?${params}`;
+}
+
+/** Fetched rather than linked, so a refused export is a message and not a saved error page. */
+export async function downloadRevenueSheetCsv(
+  query: Parameters<typeof revenueSheetCsvUrl>[0],
+): Promise<void> {
+  const response = await fetch(revenueSheetCsvUrl(query), { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not export this sheet.');
+
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download =
+    query.kind === 'orders'
+      ? `buynbuild-order-gst-register-${query.from}-to-${query.to}.csv`
+      : `buynbuild-revenue-${query.granularity}-${query.from}-to-${query.to}.csv`;
+  link.click();
+  // After the click has been handled: revoking at once cancels the download in Safari.
+  setTimeout(() => URL.revokeObjectURL(url));
 }
 
 export async function fetchPayoutHistory(

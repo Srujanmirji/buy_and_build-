@@ -1,5 +1,6 @@
 import {
   zAdminListing,
+  zSetSellerCommissionBody,
   zSetSellerStatusRequest,
   zSetStaffRolesRequest,
   zSetUserBlockedRequest,
@@ -534,15 +535,24 @@ export function createAdminRouter(
    */
   router.patch('/sellers/:sellerId/commission', async (request, response) => {
     const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
-    const saved = await seller.setCommission(request.params.sellerId, request.body);
+    // Checked before the audit entry, so a mistyped rate is not logged as a change.
+    const parsed = zSetSellerCommissionBody.safeParse(request.body);
+    if (!parsed.success) {
+      throw new BadRequestError(
+        'INVALID_COMMISSION',
+        'A commission is between 0 and 10000 basis points — 250 is 2.5%.',
+      );
+    }
 
-    await audit.record({
+    await logIdentityAccessFirst(audit, {
       actorUserId: admin.id,
       action: 'seller.commission_set',
       subjectType: 'seller',
-      subjectId: saved.id,
-      detail: { businessName: saved.businessName, commissionBp: saved.commissionBp },
+      subjectId: request.params.sellerId,
+      detail: { commissionBp: parsed.data.commissionBp },
     });
+
+    const saved = await seller.setCommission(request.params.sellerId, parsed.data);
 
     response.status(200).json(saved);
   });
@@ -563,15 +573,15 @@ export function createAdminRouter(
     if (!seller.setStatus) {
       throw new NotFoundError('NOT_SUPPORTED', 'Seller suspension is not configured.');
     }
-    const saved = await seller.setStatus(request.params.sellerId, parsed.data);
-
-    await audit.record({
+    await logIdentityAccessFirst(audit, {
       actorUserId: admin.id,
-      action: saved.status === 'suspended' ? 'seller.suspended' : 'seller.reactivated',
+      action: parsed.data.status === 'suspended' ? 'seller.suspended' : 'seller.reactivated',
       subjectType: 'seller',
-      subjectId: saved.id,
-      detail: { businessName: saved.businessName, reason: parsed.data.reason },
+      subjectId: request.params.sellerId,
+      detail: { reason: parsed.data.reason },
     });
+
+    const saved = await seller.setStatus(request.params.sellerId, parsed.data);
 
     response.status(200).json(saved);
   });
@@ -711,16 +721,16 @@ export function createAdminRouter(
       );
     }
 
-    const saved = await repository.setUserDisabled(userId, body.isDisabled ? new Date() : null);
-    if (saved === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
-
-    await audit.record({
+    await logIdentityAccessFirst(audit, {
       actorUserId: admin.id,
       action: body.isDisabled ? 'user.disabled' : 'user.restored',
       subjectType: 'user',
       subjectId: userId,
       detail: { phone: target.phone, role: target.role },
     });
+
+    const saved = await repository.setUserDisabled(userId, body.isDisabled ? new Date() : null);
+    if (saved === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
 
     response.status(200).json({ id: saved.id, disabledAt: saved.disabledAt?.toISOString() ?? null });
   });
@@ -767,6 +777,14 @@ export function createAdminRouter(
       );
     }
 
+    await logIdentityAccessFirst(audit, {
+      actorUserId: actor.id,
+      action: parsed.data.isBlocked ? 'user.blocked' : 'user.unblocked',
+      subjectType: 'user',
+      subjectId: userId,
+      detail: { phone: target.phone, reason: parsed.data.isBlocked ? reason : null },
+    });
+
     const saved = await repository.setUserBlocked(
       userId,
       parsed.data.isBlocked ? new Date() : null,
@@ -774,14 +792,6 @@ export function createAdminRouter(
       parsed.data.isBlocked ? actor.id : null,
     );
     if (saved === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
-
-    await audit.record({
-      actorUserId: actor.id,
-      action: parsed.data.isBlocked ? 'user.blocked' : 'user.unblocked',
-      subjectType: 'user',
-      subjectId: userId,
-      detail: { phone: target.phone, reason: parsed.data.isBlocked ? reason : null },
-    });
 
     response.status(200).json({
       id: saved.id,
@@ -822,6 +832,16 @@ export function createAdminRouter(
       role: target.role,
       staffRoles: target.staffRoles,
     });
+    if (
+      previousRoles.includes('head_admin') &&
+      !nextRoles.includes('head_admin') &&
+      !identity.isProtectedHeadAdminPhone?.(admin.phone)
+    ) {
+      throw new ConflictError(
+        'HEAD_ADMIN_PROTECTED',
+        'Only an owner of this platform can remove Head Admin from another account.',
+      );
+    }
 
     await logIdentityAccessFirst(audit, {
       actorUserId: admin.id,

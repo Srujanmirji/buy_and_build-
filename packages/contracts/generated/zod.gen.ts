@@ -7516,8 +7516,14 @@ export const zListAdminUsersQuery = z.object({
         'agent',
         'admin',
         'driver',
-        'verifier'
-    ]).optional()
+        'verifier',
+        'staff'
+    ]).register(z.globalRegistry, {
+        description: 'An account type, or `staff` for anyone holding a console role, including HEAD_ADMIN_PHONES numbers.'
+    }).optional(),
+    status: z.enum(['blocked', 'disabled']).register(z.globalRegistry, {
+        description: '`blocked` leaves out accounts that are also disabled.'
+    }).optional()
 });
 
 /**
