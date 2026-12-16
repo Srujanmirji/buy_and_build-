@@ -244,6 +244,18 @@ export type SetVerifiedRequest = {
     isVerified: boolean;
 };
 
+export type VerifyProjectReraRequest = {
+    isVerified: boolean;
+    /**
+     * The number staff found on the state register. Required to verify.
+     */
+    reraNumber?: string;
+    /**
+     * The project's state of registration as staff saw it; null or absent when none was given.
+     */
+    reraState?: string | null;
+};
+
 export type HealthResponse = {
     status: 'ok';
 };
@@ -13481,13 +13493,22 @@ export type ModerateProjectResponses = {
 export type ModerateProjectResponse = ModerateProjectResponses[keyof ModerateProjectResponses];
 
 export type VerifyProjectReraData = {
-    body: SetVerifiedRequest;
+    body: VerifyProjectReraRequest;
     path: {
         projectId: string;
     };
     query?: never;
     url: '/v1/projects/admin/{projectId}/rera-verified';
 };
+
+export type VerifyProjectReraErrors = {
+    /**
+     * The project no longer has the RERA number or state staff checked
+     */
+    409: Problem;
+};
+
+export type VerifyProjectReraError = VerifyProjectReraErrors[keyof VerifyProjectReraErrors];
 
 export type VerifyProjectReraResponses = {
     /**

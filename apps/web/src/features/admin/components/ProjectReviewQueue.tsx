@@ -57,7 +57,7 @@ export function ProjectReviewQueue() {
         <p className="py-10 text-center text-sm font-bold text-slate-600">No projects waiting. All caught up.</p>
       ) : null}
       {load.state === 'ready'
-        ? load.projects.map((project) => <ProjectReview key={project.id} project={project} onDone={() => void refresh()} />)
+        ? load.projects.map((project) => <ProjectReview key={JSON.stringify([project.id, project.reraNumber, project.reraState])} project={project} onDone={() => void refresh()} />)
         : null}
     </section>
   );
@@ -123,7 +123,7 @@ function ProjectReview({ project, onDone }: { project: OwnProject; onDone: () =>
             disabled={isBusy || !project.reraNumber}
             onChange={(event) =>
               void act(async () => {
-                const next = await verifyProjectRera(project.id, event.target.checked);
+                const next = await verifyProjectRera(project, event.target.checked);
                 setIsReraVerified(next.isReraVerified);
               })
             }

@@ -9,6 +9,7 @@ import type {
   ProjectConfiguration,
   ProjectInput,
   PublicProject,
+  VerifyProjectReraRequest,
 } from '@buybuild/contracts/types';
 
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../../platform/http/app-error.js';
@@ -508,15 +509,35 @@ export class ProjectsService {
     return this.ownView(projectId);
   }
 
-  async setReraVerified(projectId: string, isVerified: boolean, adminUserId: string): Promise<OwnProject> {
+  /** Verifying names the number and state staff checked, so one the builder changed meanwhile is refused. */
+  async setReraVerified(
+    projectId: string,
+    body: VerifyProjectReraRequest,
+    adminUserId: string,
+  ): Promise<OwnProject> {
+    const { isVerified } = body;
+    // As `projectColumns` stores them.
+    const number = body.reraNumber?.trim().toUpperCase() ?? '';
+    if (isVerified && number === '') {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'Say which RERA number you checked on the register.');
+    }
     const project = await this.repository.findSummaryById(projectId);
     if (!project) throw new NotFoundError('PROJECT_NOT_FOUND', 'No such project.');
     if (isVerified && !project.project.reraNumber) {
       throw new BadRequestError('NO_RERA_NUMBER', 'This project has no RERA number to verify.');
     }
-    const row = await this.repository.setReraVerified(projectId, isVerified ? new Date() : null);
-    if (!row) throw new NotFoundError('PROJECT_NOT_FOUND', 'No such project.');
-    // The number on the row the mark was written to, not the one read before it: a builder can edit in between.
+    const row = await this.repository.setReraVerified(
+      projectId,
+      isVerified ? new Date() : null,
+      isVerified ? { number, state: body.reraState?.trim() || null } : null,
+    );
+    if (!row) {
+      if (!isVerified) throw new NotFoundError('PROJECT_NOT_FOUND', 'No such project.');
+      throw new ConflictError(
+        'RERA_NUMBER_CHANGED',
+        'The builder changed the RERA number or state since you opened it. Reload and check again.',
+      );
+    }
     await this.audit.record({
       action: isVerified ? 'project.rera_verified' : 'project.rera_unverified',
       actorUserId: adminUserId,

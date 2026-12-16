@@ -7977,6 +7977,11 @@ paths:
     post:
       operationId: verifyProjectRera
       summary: Record that staff checked the project's RERA number on the state register (staff)
+      description: >-
+        Verifying names the number and state staff checked, so a registration
+        the builder changed meanwhile is refused (409 RERA_NUMBER_CHANGED)
+        rather than verified unseen. A builder's later change to either clears
+        the mark.
       tags: [projects]
       parameters:
         - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -7985,8 +7990,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SetVerifiedRequest'
+              $ref: '#/components/schemas/VerifyProjectReraRequest'
       responses:
+        '409':
+          description: The project no longer has the RERA number or state staff checked
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '200':
           description: The project.
           content:
@@ -8304,6 +8315,20 @@ components:
       required: [isVerified]
       properties:
         isVerified: { type: boolean }
+    VerifyProjectReraRequest:
+      type: object
+      required: [isVerified]
+      properties:
+        isVerified: { type: boolean }
+        reraNumber:
+          type: string
+          maxLength: 60
+          description: The number staff found on the state register. Required to verify.
+        reraState:
+          type: string
+          maxLength: 60
+          nullable: true
+          description: The project's state of registration as staff saw it; null or absent when none was given.
     HealthResponse:
       type: object
       additionalProperties: false
