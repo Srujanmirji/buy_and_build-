@@ -56,14 +56,18 @@ export const PARKING_OPTIONS = [
   { value: 'both', label: 'Car and bike' },
 ] as const;
 
-/** A home's bedrooms; '0' is a one-room kitchen. */
+/** A home's bedrooms; '0' is a one-room kitchen. '9' is "9+": nine or more, stored as 9 (the contract allows 0-20). */
 export const BEDROOM_OPTIONS = [
   { value: '0', label: '1 RK' },
   { value: '1', label: '1 BHK' },
   { value: '2', label: '2 BHK' },
   { value: '3', label: '3 BHK' },
   { value: '4', label: '4 BHK' },
-  { value: '5', label: '5+ BHK' },
+  { value: '5', label: '5 BHK' },
+  { value: '6', label: '6 BHK' },
+  { value: '7', label: '7 BHK' },
+  { value: '8', label: '8 BHK' },
+  { value: '9', label: '9+ BHK' },
 ] as const;
 
 export const POSSESSION_OPTIONS = [

@@ -287,7 +287,7 @@ export interface OwnerListingDraft extends BranchDraft, LivingDraft {
   latitude: string;
   longitude: string;
   price: string;
-  /** '' unsaid, '0' a 1 RK, '5' five or more. */
+  /** '' unsaid, '0' a 1 RK, '9' nine or more. */
   bedrooms: string;
   bathrooms: string;
   area: string;
@@ -517,12 +517,27 @@ export const EMPTY_DRAFT: OwnerListingDraft = {
 };
 
 const isHome = (draft: OwnerListingDraft) => draft.category === 'residential';
-const isPlot = (draft: OwnerListingDraft) => draft.category === 'plot';
+const isPlot = (draft: Pick<OwnerListingDraft, 'category'>) => draft.category === 'plot';
 export const isPg = (draft: Pick<OwnerListingDraft, 'propertyType'>) => draft.propertyType === 'pg';
 
 /** An area of this draft in whole sq ft, in the unit it was typed in. */
 export const areaSqft = (draft: Pick<OwnerListingDraft, 'areaUnit' | 'bighaSqft'>, text: string) =>
   inSqft(text, draft.areaUnit, bighaSqftOf(draft));
+
+/** Ownership (freehold, leasehold...) is asked of a sale and of commercial space for rent, as on the big portals. */
+export const asksOwnership = (draft: Pick<OwnerListingDraft, 'purpose' | 'category'>) =>
+  draft.purpose === 'sale' || draft.category === 'commercial';
+
+type AreaDraft = Pick<OwnerListingDraft, 'category' | 'area' | 'superBuiltUpArea' | 'carpetArea' | 'areaUnit' | 'bighaSqft'>;
+
+/** The area text to use: a plot's own, else the first given of built-up, super built-up, carpet. */
+function givenAreaText(draft: AreaDraft): string {
+  const texts = isPlot(draft) ? [draft.area] : [draft.area, draft.superBuiltUpArea, draft.carpetArea];
+  return texts.find((text) => areaSqft(draft, text) !== undefined) ?? '';
+}
+
+/** That area in whole sq ft; undefined when none was given. */
+export const givenAreaSqft = (draft: AreaDraft) => areaSqft(draft, givenAreaText(draft));
 
 /** What is wrong with a PG's room list, or null. */
 function pgRoomsProblem(rooms: readonly PgRoomDraft[]): string | null {
@@ -562,8 +577,12 @@ export function stepErrors(
       errors.agentMandate = 'Say how the owner authorised you to list it.';
     }
     if (draft.propertyType === '') errors.propertyType = 'Choose what kind of property it is.';
-    // Commercial buyers filter by it (office, shop or showroom, warehouse...): asked wherever there are kinds to pick.
-    else if (draft.category === 'commercial' && SUBTYPE_OPTIONS[draft.propertyType] && draft.propertySubtype === '') {
+    // Buyers filter by it (office, shop or showroom, warehouse, residential or farm plot...): asked wherever there are kinds to pick.
+    else if (
+      (draft.category === 'commercial' || draft.category === 'plot') &&
+      SUBTYPE_OPTIONS[draft.propertyType] &&
+      draft.propertySubtype === ''
+    ) {
       errors.propertySubtype = 'Choose which kind it is, so the right buyers find it.';
     }
   }
@@ -590,8 +609,12 @@ export function stepErrors(
     if (isHome(draft) && draft.bedrooms === '') errors.bedrooms = 'Choose how many bedrooms.';
     if (draft.areaUnit === 'bigha' && bighaSqftOf(draft) === undefined) {
       errors.bighaSqft = 'Say how many sq ft a bigha is where the property is.';
-    } else if (areaSqft(draft, draft.area) === undefined) {
-      errors.area = isPlot(draft) ? 'Enter the plot area in sq ft.' : 'Enter the built-up area in sq ft.';
+    } else if (givenAreaSqft(draft) === undefined) {
+      const unit = AREA_UNITS.find((option) => option.value === draft.areaUnit)?.label ?? 'sq ft';
+      // Portals take one of the three; the error sits on the first field.
+      errors.area = isPlot(draft)
+        ? `Enter the plot area in ${unit}.`
+        : `Enter the built-up, super built-up or carpet area in ${unit}. One is enough.`;
     }
     if (draft.purpose === 'sale' && draft.possession === 'under_construction') {
       const rera = draft.reraNumber.trim();
@@ -609,8 +632,10 @@ export function stepErrors(
     }
     const carpet = areaSqft(draft, draft.carpetArea);
     const builtUp = areaSqft(draft, draft.area);
-    if (!isPlot(draft) && carpet !== undefined && builtUp !== undefined && carpet > builtUp) {
-      errors.carpetArea = 'Carpet area is the floor inside the walls, so it cannot be more than the built-up area.';
+    const superBuiltUp = areaSqft(draft, draft.superBuiltUpArea);
+    const larger = builtUp ?? superBuiltUp;
+    if (!isPlot(draft) && carpet !== undefined && larger !== undefined && carpet > larger) {
+      errors.carpetArea = `Carpet area is the floor inside the walls, so it cannot be more than the ${builtUp === undefined ? 'super ' : ''}built-up area.`;
     }
     // A browser's date field always gives a real day; the app's is typed, and the server refuses anything else.
     if (draft.availableFrom !== '' && !isCalendarDate(draft.availableFrom)) {
@@ -708,10 +733,11 @@ function detailsSummary(draft: OwnerListingDraft): string[] {
       ? ''
       : draft.bedrooms === '0'
         ? '1 RK'
-        : `${draft.bedrooms === '5' ? '5+' : draft.bedrooms} BHK`;
-  const typed = Number(draft.area.replace(/,/g, ''));
+        : `${draft.bedrooms === '9' ? '9+' : draft.bedrooms} BHK`;
+  const areaText = givenAreaText(draft);
+  const typed = Number(areaText.replace(/,/g, ''));
   const unit = AREA_UNITS.find((option) => option.value === draft.areaUnit)?.label ?? 'sq ft';
-  const area = draft.area.trim() !== '' && typed > 0 ? `${typed.toLocaleString('en-IN')} ${unit}` : '';
+  const area = areaText.trim() !== '' && typed > 0 ? `${typed.toLocaleString('en-IN')} ${unit}` : '';
   if (isPlot(draft) || draft.category === 'commercial') {
     const type = CATEGORIES.flatMap((category) => category.types).find((option) => option.value === draft.propertyType);
     return [type?.label ?? '', area, branchSummary(draft)];
@@ -742,7 +768,7 @@ export function suggestedTitle(draft: OwnerListingDraft): string {
     isHome(draft) && draft.bedrooms !== ''
       ? draft.bedrooms === '0'
         ? '1 RK '
-        : `${draft.bedrooms === '5' ? '5+' : draft.bedrooms} BHK `
+        : `${draft.bedrooms === '9' ? '9+' : draft.bedrooms} BHK `
       : '';
   const place = draft.locality.trim();
   if (isPg(draft)) {
@@ -805,7 +831,7 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     parking: isPlot(draft) ? undefined : draft.parking || undefined,
     possession: isRent ? undefined : draft.possession || undefined,
     reraNumber: draft.reraNumber,
-    ownershipType: isRent ? undefined : draft.ownershipType || undefined,
+    ownershipType: asksOwnership(draft) ? draft.ownershipType || undefined : undefined,
     carpetAreaSqft: isPlot(draft) ? undefined : areaSqft(draft, draft.carpetArea),
     propertyFloor: isPlot(draft) ? undefined : floorNumber(draft.floor),
     totalFloors: isPlot(draft) ? undefined : wholeNumber(draft.totalFloors),
@@ -993,12 +1019,10 @@ export function restoreDraft(parsed: unknown): OwnerListingDraft {
 }
 
 /** The sale price per sq ft in whole rupees, once both are given; null for rentals. */
-export function ratePerSqft(
-  draft: Pick<OwnerListingDraft, 'purpose' | 'price' | 'area' | 'areaUnit' | 'bighaSqft'>,
-): number | null {
+export function ratePerSqft(draft: AreaDraft & Pick<OwnerListingDraft, 'purpose' | 'price'>): number | null {
   if (draft.purpose !== 'sale') return null;
   const paise = parseRupeesToPaise(draft.price);
-  const area = areaSqft(draft, draft.area);
+  const area = givenAreaSqft(draft);
   if (paise === null || area === undefined || area <= 0) return null;
   return Math.round(paise / 100 / area);
 }
@@ -1013,7 +1037,7 @@ export function propertyScore(draft: OwnerListingDraft): number {
     [draft.propertyType !== '', 10],
     [/^[1-9]\d{5}$/.test(draft.pincode) && draft.locality.trim() !== '', 10],
     [parseRupeesToPaise(draft.price) !== null, 10],
-    [areaSqft(draft, draft.area) !== undefined, 10],
+    [givenAreaSqft(draft) !== undefined, 10],
     [draft.latitude !== '', 10],
     [draft.title.trim().length >= 3, 5],
     [draft.description.trim().length >= 40, 10],
@@ -1047,6 +1071,7 @@ export const SUBTYPE_OPTIONS: Partial<Record<string, { legend: string; options: 
   plot: {
     legend: 'What kind of plot / land is it?',
     options: [
+      { value: 'residential', label: 'Residential land / plot' },
       { value: 'commercial', label: 'Commercial / institutional land' },
       { value: 'agricultural', label: 'Agricultural / farm land' },
       { value: 'industrial', label: 'Industrial land / plot' },
@@ -1064,6 +1089,8 @@ export const SUBTYPE_OPTIONS: Partial<Record<string, { legend: string; options: 
     options: [
       { value: 'factory', label: 'Factory' },
       { value: 'manufacturing', label: 'Manufacturing' },
+      { value: 'industrial_building', label: 'Industrial building' },
+      { value: 'industrial_shed', label: 'Industrial shed' },
     ],
   },
 };

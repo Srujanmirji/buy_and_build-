@@ -68,6 +68,15 @@ export function formatArea(sqft: number): string {
   return `${groupIndian(Math.round(sqft))} sq.ft`;
 }
 
+/** The area a card shows for a built home or shop: built-up, else super built-up, else carpet, whichever was given. */
+export function listedAreaSqft(listing: {
+  builtUpAreaSqft?: number | null;
+  superBuiltUpAreaSqft?: number | null;
+  carpetAreaSqft?: number | null;
+}): number | null {
+  return listing.builtUpAreaSqft || listing.superBuiltUpAreaSqft || listing.carpetAreaSqft || null;
+}
+
 /** A 10-digit Indian mobile number for display: "+91 98450 12345". Anything else is returned as given. */
 export function formatPhone(phone: string): string {
   const cleaned = phone.replace(/\D/g, '');

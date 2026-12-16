@@ -2,7 +2,7 @@ import type { Listing } from '@buybuild/contracts/types';
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { healthOf, type ListingHealth } from './listing-health.ts';
 import { LAND_TYPES, type StrengthStep } from './listing-strength.ts';
-import { areaSqft, type OwnerListingDraft } from './post-property.ts';
+import { givenAreaSqft, type OwnerListingDraft } from './post-property.ts';
 
 /**
  * How strong a listing just posted is, by the same rules as the owner's list.
@@ -21,7 +21,7 @@ export function postedHealth(draft: OwnerListingDraft, photoCount: number): List
     // Posting needs a price or a rent; a PG's comes from its rooms.
     hasPrice: true,
     // A PG is not asked its area.
-    hasArea: draft.propertyType === 'pg' || areaSqft(draft, draft.area) !== undefined,
+    hasArea: draft.propertyType === 'pg' || givenAreaSqft(draft) !== undefined,
     hasBedrooms: draft.bedrooms !== '',
     hasFurnishing: draft.furnishing !== '',
     hasDeposit: parseRupeesToPaise(draft.deposit) !== null,

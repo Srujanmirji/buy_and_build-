@@ -1,7 +1,7 @@
 import type { PublicListing } from '@buybuild/contracts/types';
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { strengthOf } from './listing-strength.ts';
-import { areaSqft, suggestedTitle, type OwnerListingDraft } from './post-property.ts';
+import { givenAreaSqft, suggestedTitle, type OwnerListingDraft } from './post-property.ts';
 
 /**
  * How complete the draft is, and the next two things worth adding. The rules
@@ -20,7 +20,7 @@ export function listingStrength(
     hasType: has(draft.propertyType),
     hasLocation: has(draft.pincode) && has(draft.locality),
     hasPrice: parseRupeesToPaise(draft.price) !== null,
-    hasArea: has(draft.area),
+    hasArea: givenAreaSqft(draft) !== undefined,
     hasBedrooms: has(draft.bedrooms),
     hasFurnishing: has(draft.furnishing),
     hasDeposit: has(draft.deposit),
@@ -44,7 +44,7 @@ export function previewListing(draft: OwnerListingDraft, coverUrl: string | null
   const bedRents = draft.pgRooms.flatMap((room) => parseRupeesToPaise(room.rent) ?? []);
   const pricePaise = isPg ? (bedRents.length ? Math.min(...bedRents) : null) : parseRupeesToPaise(draft.price);
   // In sq ft, as the listing will show it, whatever unit it was typed in.
-  const area = areaSqft(draft, draft.area) ?? null;
+  const area = givenAreaSqft(draft) ?? null;
 
   return {
     id: 'preview',
