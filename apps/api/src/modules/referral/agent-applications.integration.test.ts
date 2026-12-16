@@ -312,7 +312,7 @@ test('a verifier cannot decide their own application or mark their own RERA', as
   await readyToSubmit(service, applicant);
   await service.submit(finished, applicant);
   const [pending] = await service.listForReview();
-  const own = { id: pending!.id, adminUserId: applicant, reviewerRole: 'verifier' };
+  const own = { id: pending!.id, adminUserId: applicant, reviewerStaffRoles: ['verifier' as const] };
 
   await assert.rejects(service.review({ ...own, decision: 'approved', feedback: '' }), {
     code: 'CANNOT_REVIEW_OWN',
@@ -324,7 +324,7 @@ test('a verifier cannot decide their own application or mark their own RERA', as
   assert.equal((await service.listForReview())[0]?.status, 'submitted');
 
   // An admin is as before.
-  const approved = await service.review({ ...own, reviewerRole: 'admin', decision: 'approved', feedback: '' });
+  const approved = await service.review({ ...own, reviewerStaffRoles: ['head_admin'], decision: 'approved', feedback: '' });
   assert.equal(approved.status, 'approved');
 });
 

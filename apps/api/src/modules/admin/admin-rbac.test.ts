@@ -438,3 +438,17 @@ test('the reviewer number can be given neither a staff role nor the verifier rol
     200,
   );
 });
+
+test('the overview sends money figures to finance and head admins only', async () => {
+  const money = ['revenuePaise', 'refundedPaise', 'netRevenuePaise', 'outstandingCommissionPoints'];
+  for (const role of ['verifier', 'moderator', 'support', 'catalogue_ops'] as const) {
+    const res = await call(makeApp([role]).app, 'GET', '/v1/admin/overview');
+    assert.equal(res.status, 200);
+    assert.deepEqual(money.filter((key) => key in (res.json as object)), [], role);
+    assert.equal((res.json as { userCount: number }).userCount, 1);
+  }
+  for (const role of ['finance', 'head_admin'] as const) {
+    const res = await call(makeApp([role]).app, 'GET', '/v1/admin/overview');
+    assert.deepEqual(money.filter((key) => key in (res.json as object)), money, role);
+  }
+});

@@ -1,3 +1,5 @@
+import type { StaffRole } from '@buybuild/contracts/types';
+import { hasAnyStaffRole } from '../../identity/staff-roles.js';
 import { scrubContactDetails } from '@buybuild/contracts/contact-details';
 import type {
   BuyerRequirementForSeller,
@@ -19,7 +21,7 @@ import type { BrowseFilters, RequirementFields, RequirementRow, RequirementsRepo
 /** Enough for a buyer looking in a few places at once; more is usually spam. */
 export const MAX_OPEN_REQUIREMENTS = 10;
 
-type Viewer = { id: string; role: string };
+type Viewer = { id: string; staffRoles: readonly StaffRole[] };
 
 /**
  * A buyer's or tenant's requirement (onboarding spec part 1e, decided
@@ -161,7 +163,7 @@ export class RequirementsService {
   }
 
   private async assertCanRespond(viewer: Viewer): Promise<void> {
-    if (viewer.role === 'admin' || (await this.repository.canRespond(viewer.id))) return;
+    if (hasAnyStaffRole(viewer.staffRoles, ['moderator']) || (await this.repository.canRespond(viewer.id))) return;
     throw new ForbiddenError(
       'REQUIREMENTS_FOR_SELLERS',
       'Requirements are open to approved agents and builders, and to owners with a live listing',

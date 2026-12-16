@@ -32,7 +32,11 @@ async function serve(t: test.TestContext) {
   };
   // A bearer token stands in for a session, and names the role.
   const identity = {
-    requireUser: async (token: string | undefined) => ({ id: 'user-1', role: token }),
+    requireUser: async (token: string | undefined) => ({
+      id: 'user-1',
+      role: token,
+      staffRoles: token === 'admin' ? ['head_admin'] : [],
+    }),
   };
   const server = createApp(
     pino({ level: 'silent' }),

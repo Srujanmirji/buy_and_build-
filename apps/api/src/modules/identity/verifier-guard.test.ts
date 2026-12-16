@@ -50,9 +50,9 @@ test('deciding your own record: only an admin may, and a missing role counts as 
   const own = (error: unknown) =>
     error instanceof ForbiddenError && error.code === 'CANNOT_REVIEW_OWN';
 
-  assert.throws(() => refuseOwnReview('u1', 'u1', 'verifier'), own);
+  assert.throws(() => refuseOwnReview('u1', 'u1', ['verifier']), own);
   assert.throws(() => refuseOwnReview('u1', 'u1', undefined), own);
-  assert.throws(() => refuseOwnReview('u1', 'u1', 'buyer'), own);
-  assert.doesNotThrow(() => refuseOwnReview('u1', 'u1', 'admin'));
-  assert.doesNotThrow(() => refuseOwnReview('u1', 'u2', 'verifier'));
+  assert.throws(() => refuseOwnReview('u1', 'u1', []), own);
+  assert.doesNotThrow(() => refuseOwnReview('u1', 'u1', ['head_admin']));
+  assert.doesNotThrow(() => refuseOwnReview('u1', 'u2', ['verifier']));
 });

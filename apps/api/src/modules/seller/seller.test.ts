@@ -641,12 +641,12 @@ test('a verifier cannot decide their own seller application', async () => {
   const { service, reviewed } = buildService();
   const own = { id: 'app-1', decision: 'approved', feedback: '', adminUserId: 'user-1' };
 
-  await assert.rejects(service.review({ ...own, reviewerRole: 'verifier' }), {
+  await assert.rejects(service.review({ ...own, reviewerStaffRoles: ['verifier'] }), {
     code: 'CANNOT_REVIEW_OWN',
   });
   assert.equal(reviewed(), undefined);
 
-  await service.review({ ...own, adminUserId: 'someone-else', reviewerRole: 'verifier' });
+  await service.review({ ...own, adminUserId: 'someone-else', reviewerStaffRoles: ['verifier'] });
   assert.equal(reviewed()?.status, 'approved');
 });
 

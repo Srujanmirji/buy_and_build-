@@ -75,7 +75,7 @@ export function addVerificationRoutes(
         providerId(String(r.params.id)),
         String(r.params.kind),
         decision.data,
-        admin.role,
+        admin.staffRoles,
       ),
     );
   });

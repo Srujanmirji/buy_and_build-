@@ -86,7 +86,7 @@ async function setup() {
     readStored: async (id: string) => {
       const { stream } = await new ListingPhotosService(repository, new StorageService(root)).file(id, {
         id: owner,
-        role: 'user',
+        staffRoles: [],
       });
       const chunks: Buffer[] = [];
       for await (const chunk of stream) chunks.push(chunk as Buffer);
@@ -195,11 +195,11 @@ test('photos of a hidden listing are served to its owner and admins only', async
   await pg.query(`update estate.listings set status = 'paused' where id = $1`, [listing.id]);
 
   await assert.rejects(photos.file(photo.id, null), { code: 'PHOTO_NOT_FOUND' });
-  await assert.rejects(photos.file(photo.id, { id: stranger, role: 'user' }), {
+  await assert.rejects(photos.file(photo.id, { id: stranger, staffRoles: [] }), {
     code: 'PHOTO_NOT_FOUND',
   });
-  await photos.file(photo.id, { id: owner, role: 'user' });
-  await photos.file(photo.id, { id: admin, role: 'admin' });
+  await photos.file(photo.id, { id: owner, staffRoles: [] });
+  await photos.file(photo.id, { id: admin, staffRoles: ['head_admin'] });
 });
 
 // A sold or rented listing keeps its public page, so its photos stay public too.
@@ -443,9 +443,9 @@ test('an admin removes a photo: hidden from the public, shown to its owner with 
 
   // Its bytes go to the owner and admins only.
   await assert.rejects(photos.file(cover.id, null), { code: 'PHOTO_NOT_FOUND' });
-  await assert.rejects(photos.file(cover.id, { id: stranger, role: 'user' }), { code: 'PHOTO_NOT_FOUND' });
-  await photos.file(cover.id, { id: owner, role: 'user' });
-  await photos.file(cover.id, { id: admin, role: 'admin' });
+  await assert.rejects(photos.file(cover.id, { id: stranger, staffRoles: [] }), { code: 'PHOTO_NOT_FOUND' });
+  await photos.file(cover.id, { id: owner, staffRoles: [] });
+  await photos.file(cover.id, { id: admin, staffRoles: ['head_admin'] });
 
   // The owner was told, and the removal is in the audit log.
   const notices = await pg.query<{ kind: string; title: string; body: string; link: string }>(

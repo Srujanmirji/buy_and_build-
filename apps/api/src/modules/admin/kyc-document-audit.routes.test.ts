@@ -41,7 +41,7 @@ async function withServer(
     requireAdmin: async (token: string | undefined) => {
       if (token === undefined) throw new UnauthorizedError('UNAUTHENTICATED', 'Sign in');
       if (token !== 'admin') throw new ForbiddenError('ADMIN_REQUIRED', 'Admins only');
-      return { id: 'admin-1', role: 'admin' };
+      return { id: 'admin-1', role: 'admin', staffRoles: ['head_admin'] };
     },
     requireUser: async () => ({ id: 'admin-1' }),
     requireVerifier: async (token: string | undefined) => identity.requireAdmin(token),
@@ -70,8 +70,8 @@ async function withServer(
       return documents;
     },
     readDocumentForReview: async () => file('seller-file'),
-    review: async (input: { reviewerRole?: string }) => {
-      reads.push(`seller-review as ${input.reviewerRole}`);
+    review: async (input: { reviewerStaffRoles?: readonly string[] }) => {
+      reads.push(`seller-review as ${input.reviewerStaffRoles}`);
       return { status: 'approved', referenceNumber: 'SA-1' };
     },
   };
@@ -164,6 +164,6 @@ test('a seller decision carries the reviewer role, so the own-application rule c
     });
 
     assert.equal(response.status, 200);
-    assert.deepEqual(reads, ['seller-review as admin']);
+    assert.deepEqual(reads, ['seller-review as head_admin']);
   });
 });
