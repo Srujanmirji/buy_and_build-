@@ -8,11 +8,11 @@ import type {
   BlockedPeople,
   BlockedPerson,
   ListingReportReceipt,
-  ReportListingRequest,
 } from '@buybuild/contracts/types';
 import { apiRequest, parsedWith } from '@/lib/api';
+import { reportPath, type ReportBody, type ReportSubject } from './reportSubjects';
 
-/** Blocks the person behind a lead or a listing (App Review 1.2). They are not told. */
+/** Blocks the person behind a lead, a listing or a business (App Review 1.2). They are not told. */
 export function blockUser(request: BlockRequest): Promise<BlockedPerson> {
   return apiRequest('/v1/blocks', parsedWith(zBlockedPerson), {
     method: 'POST',
@@ -35,8 +35,8 @@ export function fetchBlockedPeople(): Promise<BlockedPeople> {
   });
 }
 
-export function reportListing(listingCode: string, report: ReportListingRequest): Promise<ListingReportReceipt> {
-  return apiRequest(`/v1/listings/${encodeURIComponent(listingCode)}/reports`, parsedWith(zListingReportReceipt), {
+export function sendReport(subject: ReportSubject, report: ReportBody): Promise<ListingReportReceipt> {
+  return apiRequest(reportPath(subject), parsedWith(zListingReportReceipt), {
     method: 'POST',
     body: report,
     fallbackError: 'Could not send your report.',
