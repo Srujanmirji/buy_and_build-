@@ -3374,6 +3374,7 @@ export type RevenueSheetRow = {
     netCollectedPaise: number;
     firstPartyGrossPaise: number;
     firstPartySubtotalPaise: number;
+    firstPartyRefundedExGstPaise: number;
     sellerShareNetPaise: number;
     grossCommissionPaise: number;
     refundedCommissionPaise: number;
@@ -3403,6 +3404,7 @@ export type RevenueSheetResponse = {
         netCollectedPaise: number;
         firstPartyGrossPaise: number;
         firstPartySubtotalPaise: number;
+        firstPartyRefundedExGstPaise: number;
         sellerShareNetPaise: number;
         grossCommissionPaise: number;
         refundedCommissionPaise: number;

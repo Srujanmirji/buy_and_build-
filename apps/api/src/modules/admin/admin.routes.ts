@@ -1028,7 +1028,10 @@ export function createAdminRouter(
       if (rawKind !== 'summary' && rawKind !== 'orders') {
         throw new BadRequestError('INVALID_QUERY', 'kind must be summary or orders');
       }
-      const query = readRevenueSheetQuery(request.query as Record<string, unknown>);
+      const query = readRevenueSheetQuery(
+        request.query as Record<string, unknown>,
+        rawKind === 'orders' ? 366 : SUMMARY_MAX_DAYS,
+      );
 
       let csv: string;
       let filename: string;
@@ -1061,6 +1064,15 @@ export function createAdminRouter(
 }
 
 const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
+const SUMMARY_MAX_DAYS = 1096;
+const DAY_MS = 86_400_000;
+
+/** A real calendar date: 2026-02-30 matches the pattern but does not survive the round trip. */
+function isRealYmd(ymd: string): boolean {
+  if (!YMD_RE.test(ymd)) return false;
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(Date.UTC(y!, m! - 1, d!)).toISOString().slice(0, 10) === ymd;
+}
 
 function istTodayYmd(): string {
   // Format current instant in Asia/Kolkata as YYYY-MM-DD (sv-SE locale produces ISO date)
@@ -1073,7 +1085,10 @@ function addDaysYmd(ymd: string, deltaDays: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
-function readRevenueSheetQuery(query: Record<string, unknown>): {
+function readRevenueSheetQuery(
+  query: Record<string, unknown>,
+  maxDays = SUMMARY_MAX_DAYS,
+): {
   granularity: RevenueGranularity;
   fiscalMode: FiscalMode;
   from: string;
@@ -1102,16 +1117,19 @@ function readRevenueSheetQuery(query: Record<string, unknown>): {
         ? addDaysYmd(today, -83)
         : rawGranularity === 'monthly'
           ? `${today.slice(0, 4)}-01-01`
-          : `${Number(today.slice(0, 4)) - 3}-04-01`;
+          : `${Number(today.slice(0, 4)) - 2}-04-01`;
 
   const from = typeof query.from === 'string' && query.from.trim() ? query.from.trim() : defaultFrom;
   const to = typeof query.to === 'string' && query.to.trim() ? query.to.trim() : today;
 
-  if (!YMD_RE.test(from) || !YMD_RE.test(to)) {
+  if (!isRealYmd(from) || !isRealYmd(to)) {
     throw new BadRequestError('INVALID_QUERY', 'from and to must be YYYY-MM-DD dates');
   }
   if (from > to) {
     throw new BadRequestError('INVALID_QUERY', 'from date must not be after to date');
+  }
+  if ((Date.parse(to) - Date.parse(from)) / DAY_MS + 1 > maxDays) {
+    throw new BadRequestError('INVALID_QUERY', `date range must not be longer than ${maxDays} days`);
   }
 
   return { granularity: rawGranularity, fiscalMode: rawFiscal, from, to };

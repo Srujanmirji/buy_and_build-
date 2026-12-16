@@ -252,7 +252,8 @@ test('reconciles 3P, 1P, later-day partial refund, payouts, referrals, unapplied
   assert.equal(daily.totals.refundCount, 1);
   assert.equal(daily.totals.subtotalPaise, 1100000);
   assert.equal(daily.totals.gstCollectedPaise, 298000);
-  assert.equal(daily.totals.deliveryCollectedPaise, 25000);
+  // Platform delivery only: the ₹250 on the 3P order is the seller's.
+  assert.equal(daily.totals.deliveryCollectedPaise, 0);
   assert.equal(daily.totals.grossCollectedPaise, 1423000);
   assert.equal(daily.totals.refundedPaise, 261000);
   assert.equal(daily.totals.netCollectedPaise, 1162000);
@@ -262,8 +263,9 @@ test('reconciles 3P, 1P, later-day partial refund, payouts, referrals, unapplied
   assert.equal(daily.totals.grossCommissionPaise, 25000);
   assert.equal(daily.totals.refundedCommissionPaise, 5000);
   assert.equal(daily.totals.netCommissionPaise, 20000);
-  // netPlatformRevenue = netCommission (20,000) + delivery (25,000) + 1P subtotal (100,000) + membership (0) = 145,000
-  assert.equal(daily.totals.netPlatformRevenuePaise, 145000);
+  assert.equal(daily.totals.firstPartyRefundedExGstPaise, 0);
+  // netPlatformRevenue = netCommission (20,000) + 1P subtotal (100,000) + 1P delivery (0) - 1P refunds (0)
+  assert.equal(daily.totals.netPlatformRevenuePaise, 120000);
   assert.equal(daily.totals.sellerPayoutsSentPaise, 1024000);
   assert.equal(daily.totals.referralEarnedPaise, 40000);
   assert.equal(daily.totals.referralPaidOutPaise, 40000);
@@ -382,4 +384,124 @@ test('CSV exports include UTF-8 BOM, neutralize formula injection, and routes en
   assert.equal(csvRes.headers.get('cache-control'), 'private, no-store');
   assert.ok((csvRes.headers.get('content-type') ?? '').includes('text/csv'));
   assert.ok(audited.includes('revenue_sheet.exported'));
+});
+
+test('1P refunds take their ex-GST part off platform revenue on the settled IST day and add up exactly', async () => {
+  const { pg, db, adminId } = await seedFixture();
+  const orderId = (
+    await pg.query<{ id: string }>(
+      `insert into orders.orders(
+        order_code, user_id, seller_id, status, payment_status,
+        delivery_name, delivery_phone, delivery_pincode, delivery_address, delivery_slot,
+        subtotal_paise, gst_paise, delivery_paise, total_paise, gateway_payment_id, paid_at
+       ) select
+        'ORD-1P-REF', id, null, 'delivered', 'refunded',
+        'Test Buyer', '9999900001', '560001', '1 Test Road', 'morning',
+        100001, 18000, 5000, 123001, 'cf_pay_1p_ref', '2026-04-15T04:30:00Z'
+       from identity.users where phone = '+919811100001' returning id`,
+    )
+  ).rows[0]!.id;
+  await pg.query(
+    `insert into orders.refunds(order_id, refund_id, amount_paise, reason, status, requested_by, settled_at) values
+      ($1, 'ref-1p-1', 41000, 'Part one', 'succeeded', $2, '2026-04-20T19:00:00Z'),
+      ($1, 'ref-1p-2', 41000, 'Part two', 'succeeded', $2, '2026-04-25T06:00:00Z'),
+      ($1, 'ref-1p-3', 41001, 'Part three', 'succeeded', $2, '2026-05-02T06:00:00Z')`,
+    [orderId, adminId],
+  );
+  const repo = new RevenueSheetsRepository(db as never);
+  const daily = (from: string, to: string) =>
+    repo.getSheet({ granularity: 'daily', fiscalMode: 'indian_fy', from, to });
+  const exGst = (refunded: number) => Math.floor((refunded * 105001) / 123001);
+
+  const april = await daily('2026-04-01', '2026-04-30');
+  assert.equal(april.rows.find((r) => r.periodKey === '2026-04-15')!.deliveryCollectedPaise, 5000);
+  // 19:00Z on the 20th is 00:30 IST on the 21st.
+  assert.equal(april.rows.find((r) => r.periodKey === '2026-04-20'), undefined);
+  const apr21 = april.rows.find((r) => r.periodKey === '2026-04-21')!;
+  assert.equal(apr21.firstPartyRefundedExGstPaise, exGst(41000));
+  assert.equal(apr21.netPlatformRevenuePaise, -exGst(41000));
+
+  // Earlier refunds count toward the running total even when they settled before the range.
+  const may = await daily('2026-05-01', '2026-05-31');
+  assert.equal(may.totals.firstPartyRefundedExGstPaise, 105001 - exGst(82000));
+
+  const both = await daily('2026-04-01', '2026-05-31');
+  assert.equal(both.totals.firstPartyRefundedExGstPaise, 105001);
+  assert.equal(both.totals.netPlatformRevenuePaise, 120000);
+  assert.match(renderSummaryCsv(both), /1P Refunds Ex-GST \(INR\)/);
+});
+
+test('buckets cut short by the requested range are clamped to it and labelled partial', async () => {
+  const { db } = await seedFixture();
+  const repo = new RevenueSheetsRepository(db as never);
+  const sheet = (granularity: 'weekly' | 'monthly', from: string, to: string) =>
+    repo.getSheet({ granularity, fiscalMode: 'indian_fy', from, to });
+
+  const full = (await sheet('monthly', '2026-04-01', '2026-04-30')).rows[0]!;
+  assert.equal(full.periodLabel, 'Apr 2026');
+
+  const late = (await sheet('monthly', '2026-04-05', '2026-04-30')).rows[0]!;
+  assert.deepEqual(
+    [late.periodKey, late.periodLabel, late.startDate, late.endDate],
+    ['2026-04', 'Apr 2026 (partial)', '2026-04-05', '2026-04-30'],
+  );
+
+  const week = (await sheet('weekly', '2026-04-10', '2026-04-11')).rows[0]!;
+  assert.deepEqual(
+    [week.periodKey, week.periodLabel, week.startDate, week.endDate],
+    ['2026-04-06', '10 Apr 2026 – 11 Apr 2026 (partial)', '2026-04-10', '2026-04-11'],
+  );
+});
+
+test('CSV formula guard looks past leading whitespace and newlines', () => {
+  for (const sellerName of [' =1+1', '\n=1+1', '\nplain', '  @cmd']) {
+    const csv = renderOrderGstRegisterCsv([{ sellerName } as never].map((r: object) => ({
+      orderCode: 'O', paidDateIst: '', sellerGstin: '', deliveryPincode: '', gatewayPaymentId: '', payoutStatus: '',
+      subtotalPaise: 0, gst0Paise: 0, gst5Paise: 0, gst12Paise: 0, gst18Paise: 0, gst28Paise: 0, gstOtherPaise: 0,
+      totalGstPaise: 0, deliveryPaise: 0, totalPaise: 0, refundedPaise: 0, commissionPaise: 0, netSellerPayablePaise: 0,
+      ...r,
+    })) as never);
+    assert.ok(csv.includes(`'${sellerName}`), JSON.stringify(sellerName));
+  }
+});
+
+test('revenue routes reject impossible dates and over-long ranges', async (t) => {
+  const identity = {
+    async requireAnyStaff() {
+      return { id: 'u', role: 'admin', staffRoles: ['finance'] };
+    },
+    async requireStaffRole() {
+      return { id: 'u', role: 'admin', staffRoles: ['finance'] };
+    },
+  };
+  const repo = {
+    getSheet: async () => ({ rows: [], totals: {}, from: '', to: '' }),
+    getOrderGstRegister: async () => [],
+  };
+  const none = {} as never;
+  const app = express();
+  app.use(
+    createAdminRouter(
+      none, identity as never, { record: async () => {} } as never,
+      none, none, none, none, none, none, none, none, repo as never,
+    ),
+  );
+  app.use(createErrorHandler(pino({ enabled: false })));
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const { port } = server.address() as AddressInfo;
+  const status = async (path: string) =>
+    (await fetch(`http://127.0.0.1:${port}/revenue-sheets${path}`, { headers: { authorization: 'Bearer x' } })).status;
+
+  assert.equal(await status('?from=2026-02-30&to=2026-03-31'), 400);
+  assert.equal(await status('?from=2026-01-01&to=2026-13-01'), 400);
+  assert.equal(await status('?from=2028-02-29&to=2028-03-31'), 200);
+  // 1,096 days inclusive is the most a summary covers.
+  assert.equal(await status('?from=2024-01-01&to=2026-12-31'), 200);
+  assert.equal(await status('?from=2024-01-01&to=2027-01-01'), 400);
+  assert.equal(await status('?granularity=yearly'), 200);
+  // 366 for the order register.
+  assert.equal(await status('/export.csv?kind=orders&from=2028-01-01&to=2028-12-31'), 200);
+  assert.equal(await status('/export.csv?kind=orders&from=2028-01-01&to=2029-01-01'), 400);
 });

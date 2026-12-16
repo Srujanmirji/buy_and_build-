@@ -12826,6 +12826,7 @@ components:
         - netCollectedPaise
         - firstPartyGrossPaise
         - firstPartySubtotalPaise
+        - firstPartyRefundedExGstPaise
         - sellerShareNetPaise
         - grossCommissionPaise
         - refundedCommissionPaise
@@ -12850,6 +12851,7 @@ components:
         netCollectedPaise: { type: integer }
         firstPartyGrossPaise: { type: integer }
         firstPartySubtotalPaise: { type: integer }
+        firstPartyRefundedExGstPaise: { type: integer }
         sellerShareNetPaise: { type: integer }
         grossCommissionPaise: { type: integer }
         refundedCommissionPaise: { type: integer }
@@ -12894,6 +12896,7 @@ components:
             - netCollectedPaise
             - firstPartyGrossPaise
             - firstPartySubtotalPaise
+            - firstPartyRefundedExGstPaise
             - sellerShareNetPaise
             - grossCommissionPaise
             - refundedCommissionPaise
@@ -12914,6 +12917,7 @@ components:
             netCollectedPaise: { type: integer }
             firstPartyGrossPaise: { type: integer }
             firstPartySubtotalPaise: { type: integer }
+            firstPartyRefundedExGstPaise: { type: integer }
             sellerShareNetPaise: { type: integer }
             grossCommissionPaise: { type: integer }
             refundedCommissionPaise: { type: integer }
