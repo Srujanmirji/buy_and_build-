@@ -8571,6 +8571,19 @@ components:
           items: { type: string }
         whatsappNotifications: { type: boolean }
         isOnboarded: { type: boolean }
+        staffRoles:
+          type: array
+          items: { $ref: '#/components/schemas/StaffRole' }
+        blockedAt: { type: string, format: date-time, nullable: true }
+        blockedReason: { type: string, nullable: true }
+
+    StaffRole:
+      type: string
+      enum: [head_admin, finance, moderator, verifier, catalogue_ops, support]
+      description: >-
+        Console staff roles granted in `identity.staff_roles`. One employee may
+        hold several; `head_admin` grants full platform access and exclusive
+        governance controls.
 
     UpdateProfileRequest:
       type: object
@@ -8646,6 +8659,17 @@ components:
             - null
         isOnboarded:
           type: boolean
+        staffRoles:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffRole'
+        blockedAt:
+          type: string
+          format: date-time
+          nullable: true
+        blockedReason:
+          type: string
+          nullable: true
 
     ReferralSummary:
       type: object
@@ -11795,6 +11819,19 @@ components:
           type: integer
         orderCount:
           type: integer
+        staffRoles:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffRole'
+        isProtectedHeadAdmin:
+          type: boolean
+        blockedAt:
+          type: string
+          format: date-time
+          nullable: true
+        blockedReason:
+          type: string
+          nullable: true
     LedgerOrder:
       type: object
       required:
@@ -12460,7 +12497,225 @@ components:
           description: The ledger balance owed to agents, in points.
         pendingKycCount:
           type: integer
-          description: Agent applications waiting on a decision.
+          description: Seller and agent applications waiting on a decision.
+        pendingSellerKycCount: { type: integer }
+        pendingAgentKycCount: { type: integer }
+        pendingProjectsCount: { type: integer }
+        openAbuseCount: { type: integer }
+        openSupportCount: { type: integer }
+        urgentSupportCount: { type: integer }
+        openUnappliedPaymentsCount: { type: integer }
+        pendingWithdrawalsCount: { type: integer }
+        disputedServiceJobsCount: { type: integer }
+        sellersMissingCommissionCount: { type: integer }
+        netRevenuePaise: { type: integer }
+        refundedPaise: { type: integer }
+
+    RevenueGranularity:
+      type: string
+      enum: [daily, weekly, monthly, yearly]
+
+    FiscalMode:
+      type: string
+      enum: [calendar, indian_fy]
+
+    GstSlabTotal:
+      type: object
+      additionalProperties: false
+      required: [gstRateBp, taxablePaise, gstPaise]
+      properties:
+        gstRateBp: { type: integer }
+        taxablePaise: { type: integer }
+        gstPaise: { type: integer }
+
+    RevenueSheetRow:
+      type: object
+      additionalProperties: false
+      required:
+        - periodKey
+        - periodLabel
+        - startDate
+        - endDate
+        - paidOrders
+        - refundCount
+        - subtotalPaise
+        - gstCollectedPaise
+        - deliveryCollectedPaise
+        - grossCollectedPaise
+        - refundedPaise
+        - netCollectedPaise
+        - firstPartyGrossPaise
+        - firstPartySubtotalPaise
+        - sellerShareNetPaise
+        - grossCommissionPaise
+        - refundedCommissionPaise
+        - netCommissionPaise
+        - membershipRevenuePaise
+        - netPlatformRevenuePaise
+        - sellerPayoutsSentPaise
+        - referralEarnedPaise
+        - referralPaidOutPaise
+      properties:
+        periodKey: { type: string }
+        periodLabel: { type: string }
+        startDate: { type: string }
+        endDate: { type: string }
+        paidOrders: { type: integer }
+        refundCount: { type: integer }
+        subtotalPaise: { type: integer }
+        gstCollectedPaise: { type: integer }
+        deliveryCollectedPaise: { type: integer }
+        grossCollectedPaise: { type: integer }
+        refundedPaise: { type: integer }
+        netCollectedPaise: { type: integer }
+        firstPartyGrossPaise: { type: integer }
+        firstPartySubtotalPaise: { type: integer }
+        sellerShareNetPaise: { type: integer }
+        grossCommissionPaise: { type: integer }
+        refundedCommissionPaise: { type: integer }
+        netCommissionPaise: { type: integer }
+        membershipRevenuePaise: { type: integer }
+        netPlatformRevenuePaise: { type: integer }
+        sellerPayoutsSentPaise: { type: integer }
+        referralEarnedPaise: { type: integer }
+        referralPaidOutPaise: { type: integer }
+
+    RevenueSheetResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - granularity
+        - fiscalMode
+        - timezone
+        - from
+        - to
+        - unappliedHeldPaise
+        - totals
+        - gstSlabs
+        - rows
+      properties:
+        granularity: { $ref: '#/components/schemas/RevenueGranularity' }
+        fiscalMode: { $ref: '#/components/schemas/FiscalMode' }
+        timezone: { type: string }
+        from: { type: string }
+        to: { type: string }
+        unappliedHeldPaise: { type: integer }
+        totals:
+          type: object
+          additionalProperties: false
+          required:
+            - paidOrders
+            - refundCount
+            - subtotalPaise
+            - gstCollectedPaise
+            - deliveryCollectedPaise
+            - grossCollectedPaise
+            - refundedPaise
+            - netCollectedPaise
+            - firstPartyGrossPaise
+            - firstPartySubtotalPaise
+            - sellerShareNetPaise
+            - grossCommissionPaise
+            - refundedCommissionPaise
+            - netCommissionPaise
+            - membershipRevenuePaise
+            - netPlatformRevenuePaise
+            - sellerPayoutsSentPaise
+            - referralEarnedPaise
+            - referralPaidOutPaise
+          properties:
+            paidOrders: { type: integer }
+            refundCount: { type: integer }
+            subtotalPaise: { type: integer }
+            gstCollectedPaise: { type: integer }
+            deliveryCollectedPaise: { type: integer }
+            grossCollectedPaise: { type: integer }
+            refundedPaise: { type: integer }
+            netCollectedPaise: { type: integer }
+            firstPartyGrossPaise: { type: integer }
+            firstPartySubtotalPaise: { type: integer }
+            sellerShareNetPaise: { type: integer }
+            grossCommissionPaise: { type: integer }
+            refundedCommissionPaise: { type: integer }
+            netCommissionPaise: { type: integer }
+            membershipRevenuePaise: { type: integer }
+            netPlatformRevenuePaise: { type: integer }
+            sellerPayoutsSentPaise: { type: integer }
+            referralEarnedPaise: { type: integer }
+            referralPaidOutPaise: { type: integer }
+        gstSlabs:
+          type: array
+          items: { $ref: '#/components/schemas/GstSlabTotal' }
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/RevenueSheetRow' }
+
+    PayoutBatchHistoryItem:
+      type: object
+      additionalProperties: false
+      required:
+        - payoutId
+        - sellerId
+        - sellerName
+        - amountPaise
+        - reference
+        - paidOrderCodes
+        - nettedOrderCodes
+        - recordedByName
+        - recordedAt
+      properties:
+        payoutId: { type: string, format: uuid }
+        sellerId: { type: string, format: uuid }
+        sellerName: { type: string }
+        amountPaise: { type: integer }
+        reference: { type: string, nullable: true }
+        paidOrderCodes:
+          type: array
+          items: { type: string }
+        nettedOrderCodes:
+          type: array
+          items: { type: string }
+        recordedByName: { type: string, nullable: true }
+        recordedAt: { type: string, format: date-time }
+
+    PayoutHistoryPage:
+      type: object
+      additionalProperties: false
+      required: [items, total, page, limit]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PayoutBatchHistoryItem' }
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+
+    SetStaffRolesRequest:
+      type: object
+      additionalProperties: false
+      required: [staffRoles]
+      properties:
+        staffRoles:
+          type: array
+          items: { $ref: '#/components/schemas/StaffRole' }
+
+    SetUserBlockedRequest:
+      type: object
+      additionalProperties: false
+      required: [isBlocked]
+      properties:
+        isBlocked: { type: boolean }
+        reason: { type: string, minLength: 3, maxLength: 500 }
+
+    SetSellerStatusRequest:
+      type: object
+      additionalProperties: false
+      required: [status, reason]
+      properties:
+        status:
+          type: string
+          enum: [active, suspended]
+        reason: { type: string, minLength: 3, maxLength: 500 }
 
     Place:
       type: object

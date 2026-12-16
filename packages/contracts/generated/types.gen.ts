@@ -388,7 +388,15 @@ export type UserProfile = {
     interestedCategories: Array<string>;
     whatsappNotifications: boolean;
     isOnboarded: boolean;
+    staffRoles?: Array<StaffRole>;
+    blockedAt?: string | null;
+    blockedReason?: string | null;
 };
+
+/**
+ * Console staff roles granted in `identity.staff_roles`. One employee may hold several; `head_admin` grants full platform access and exclusive governance controls.
+ */
+export type StaffRole = 'head_admin' | 'finance' | 'moderator' | 'verifier' | 'catalogue_ops' | 'support';
 
 /**
  * Only the fields sent are changed. Phone, role and onboarding status are absent by design — see the endpoint description.
@@ -423,6 +431,9 @@ export type SessionUser = {
      */
     pincode?: string | null;
     isOnboarded: boolean;
+    staffRoles?: Array<StaffRole>;
+    blockedAt?: string | null;
+    blockedReason?: string | null;
 };
 
 export type ReferralSummary = {
@@ -2898,6 +2909,10 @@ export type AdminUser = {
     listingCount: number;
     providerCount: number;
     orderCount: number;
+    staffRoles?: Array<StaffRole>;
+    isProtectedHeadAdmin?: boolean;
+    blockedAt?: string | null;
+    blockedReason?: string | null;
 };
 
 export type LedgerOrder = {
@@ -3317,9 +3332,122 @@ export type AdminOverview = {
      */
     outstandingCommissionPoints: number;
     /**
-     * Agent applications waiting on a decision.
+     * Seller and agent applications waiting on a decision.
      */
     pendingKycCount: number;
+    pendingSellerKycCount?: number;
+    pendingAgentKycCount?: number;
+    pendingProjectsCount?: number;
+    openAbuseCount?: number;
+    openSupportCount?: number;
+    urgentSupportCount?: number;
+    openUnappliedPaymentsCount?: number;
+    pendingWithdrawalsCount?: number;
+    disputedServiceJobsCount?: number;
+    sellersMissingCommissionCount?: number;
+    netRevenuePaise?: number;
+    refundedPaise?: number;
+};
+
+export type RevenueGranularity = 'daily' | 'weekly' | 'monthly' | 'yearly';
+
+export type FiscalMode = 'calendar' | 'indian_fy';
+
+export type GstSlabTotal = {
+    gstRateBp: number;
+    taxablePaise: number;
+    gstPaise: number;
+};
+
+export type RevenueSheetRow = {
+    periodKey: string;
+    periodLabel: string;
+    startDate: string;
+    endDate: string;
+    paidOrders: number;
+    refundCount: number;
+    subtotalPaise: number;
+    gstCollectedPaise: number;
+    deliveryCollectedPaise: number;
+    grossCollectedPaise: number;
+    refundedPaise: number;
+    netCollectedPaise: number;
+    firstPartyGrossPaise: number;
+    firstPartySubtotalPaise: number;
+    sellerShareNetPaise: number;
+    grossCommissionPaise: number;
+    refundedCommissionPaise: number;
+    netCommissionPaise: number;
+    membershipRevenuePaise: number;
+    netPlatformRevenuePaise: number;
+    sellerPayoutsSentPaise: number;
+    referralEarnedPaise: number;
+    referralPaidOutPaise: number;
+};
+
+export type RevenueSheetResponse = {
+    granularity: RevenueGranularity;
+    fiscalMode: FiscalMode;
+    timezone: string;
+    from: string;
+    to: string;
+    unappliedHeldPaise: number;
+    totals: {
+        paidOrders: number;
+        refundCount: number;
+        subtotalPaise: number;
+        gstCollectedPaise: number;
+        deliveryCollectedPaise: number;
+        grossCollectedPaise: number;
+        refundedPaise: number;
+        netCollectedPaise: number;
+        firstPartyGrossPaise: number;
+        firstPartySubtotalPaise: number;
+        sellerShareNetPaise: number;
+        grossCommissionPaise: number;
+        refundedCommissionPaise: number;
+        netCommissionPaise: number;
+        membershipRevenuePaise: number;
+        netPlatformRevenuePaise: number;
+        sellerPayoutsSentPaise: number;
+        referralEarnedPaise: number;
+        referralPaidOutPaise: number;
+    };
+    gstSlabs: Array<GstSlabTotal>;
+    rows: Array<RevenueSheetRow>;
+};
+
+export type PayoutBatchHistoryItem = {
+    payoutId: string;
+    sellerId: string;
+    sellerName: string;
+    amountPaise: number;
+    reference: string | null;
+    paidOrderCodes: Array<string>;
+    nettedOrderCodes: Array<string>;
+    recordedByName: string | null;
+    recordedAt: string;
+};
+
+export type PayoutHistoryPage = {
+    items: Array<PayoutBatchHistoryItem>;
+    total: number;
+    page: number;
+    limit: number;
+};
+
+export type SetStaffRolesRequest = {
+    staffRoles: Array<StaffRole>;
+};
+
+export type SetUserBlockedRequest = {
+    isBlocked: boolean;
+    reason?: string;
+};
+
+export type SetSellerStatusRequest = {
+    status: 'active' | 'suspended';
+    reason: string;
 };
 
 export type Place = {
