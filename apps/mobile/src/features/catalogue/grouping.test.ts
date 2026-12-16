@@ -7,6 +7,7 @@ const offer = (over: Partial<Sku> = {}): Sku =>
   ({
     id: 'sku-cement',
     offerId: 'offer-1',
+    sellerId: 'seller-1',
     sellerName: 'Sri Balaji Traders',
     skuCode: 'mat-101',
     name: 'UltraTech Cement 50kg',
@@ -73,6 +74,25 @@ test('a product nobody sells has no sellers, no price, and is unavailable', () =
   assert.equal(grouped[0]?.sellerCount, 0);
   assert.equal(grouped[0]?.fromPricePaise, null);
   assert.equal(grouped[0]?.isUnavailable, true);
+});
+
+test('our own price with no seller attached is a price, but not a seller', () => {
+  const grouped = groupByProduct([offer({ sellerId: null, sellerName: null })]);
+
+  assert.equal(grouped[0]?.sellerCount, 0);
+  assert.equal(grouped[0]?.offerCount, 1);
+  assert.equal(grouped[0]?.fromPricePaise, 38_000);
+  assert.equal(grouped[0]?.isUnavailable, false);
+});
+
+test('our own price beside one real seller is one seller, not two', () => {
+  const grouped = groupByProduct([
+    offer({ offerId: 'a', sellerId: null, sellerName: null }),
+    offer({ offerId: 'b' }),
+  ]);
+
+  assert.equal(grouped[0]?.sellerCount, 1);
+  assert.equal(grouped[0]?.offerCount, 2);
 });
 
 test('every seller out of stock reads as unavailable', () => {

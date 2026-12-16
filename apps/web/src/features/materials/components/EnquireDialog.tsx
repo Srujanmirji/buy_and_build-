@@ -170,16 +170,19 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
   }
 
   const isSending = sending.status === 'sending';
+  const isNobodySelling = target.kind === 'product' && sellers.status === 'ready' && sellers.items.length === 0;
 
   return (
     <Modal isOpen onClose={onClose} title={title}>
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {target.kind === 'product' ? (
           <fieldset className="space-y-2">
-            <legend className="text-xs font-black text-slate-900">
-              Sellers near {pincode} who sell this{' '}
-              <span className="font-semibold text-slate-500">(pick up to {MAX_ENQUIRY_SELLERS})</span>
-            </legend>
+            {!isNobodySelling && (
+              <legend className="text-xs font-black text-slate-900">
+                Sellers near {pincode} who sell this{' '}
+                <span className="font-semibold text-slate-500">(pick up to {MAX_ENQUIRY_SELLERS})</span>
+              </legend>
+            )}
             {sellers.status === 'loading' && (
               <div role="status" aria-label="Loading sellers" className="space-y-2">
                 <Skeleton variant="rectangular" className="h-11 rounded-xl" />
@@ -274,10 +277,12 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
           />
         </div>
 
-        <p className="text-[11px] font-semibold text-slate-500">
-          Sending shares your name and phone number with the {picked.length === 1 ? 'seller' : 'sellers'} you picked, so
-          they can call you with a price.
-        </p>
+        {!isNobodySelling && (
+          <p className="text-[11px] font-semibold text-slate-500">
+            Sending shares your name and phone number with the {picked.length === 1 ? 'seller' : 'sellers'} you picked, so
+            they can call you with a price.
+          </p>
+        )}
 
         {sending.status === 'error' && (
           <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs font-bold text-rose-900">
