@@ -1724,6 +1724,26 @@ export type ListingDocument = {
 
 export type SetListingVerificationRequest = {
     isVerified: boolean;
+    /**
+     * Why the badge was granted or removed. Kept in the audit log, never shown to the poster.
+     */
+    reason?: string;
+};
+
+export type ReviewListingDocumentsRequest = {
+    /**
+     * `rejected`: these documents do not prove ownership. `more_needed`: send something further.
+     */
+    outcome: 'rejected' | 'more_needed';
+    /**
+     * Written for the poster, who is sent it.
+     */
+    reason: string;
+};
+
+export type ReviewListingDocumentsResult = {
+    listingCode: string;
+    outcome: 'rejected' | 'more_needed';
 };
 
 export type ListingVerificationResult = {
@@ -1983,6 +2003,18 @@ export type ModerationQueueItem = Listing & {
      * Admin only; private to the poster.
      */
     secondaryPhone?: string;
+    /**
+     * Admin only; the flat, house or shop number the poster gave. Never on a public read.
+     */
+    unitNumber?: string;
+    /**
+     * Admin only; the written address the poster gave. Never on a public read.
+     */
+    exactAddress?: string;
+    /**
+     * Every field the post form collects, as the public page reads them, so staff judge what buyers will see. Nested so it can never be mistaken for a public response: only this admin queue returns it.
+     */
+    details: PublicListing;
 };
 
 export type ListingVideo = {
@@ -6102,6 +6134,45 @@ export type SetListingVerificationResponses = {
 };
 
 export type SetListingVerificationResponse = SetListingVerificationResponses[keyof SetListingVerificationResponses];
+
+export type ReviewListingDocumentsData = {
+    body: ReviewListingDocumentsRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/admin/{listingId}/documents/review';
+};
+
+export type ReviewListingDocumentsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ReviewListingDocumentsError = ReviewListingDocumentsErrors[keyof ReviewListingDocumentsErrors];
+
+export type ReviewListingDocumentsResponses = {
+    /**
+     * The decision as recorded.
+     */
+    200: ReviewListingDocumentsResult;
+};
+
+export type ReviewListingDocumentsResponse = ReviewListingDocumentsResponses[keyof ReviewListingDocumentsResponses];
 
 export type GetSitemapData = {
     body?: never;

@@ -1086,6 +1086,11 @@ export class EstateService {
         isExclusive: row.isExclusive ?? undefined,
         shownBy: (row.shownBy ?? undefined) as ModerationQueueItem['shownBy'],
         secondaryPhone: row.secondaryPhone ?? undefined,
+        unitNumber: row.unitNoPrivate ?? undefined,
+        exactAddress: row.exactAddressPrivate ?? undefined,
+        // The post form's fields as the public page reads them, nested so no
+        // public serializer can pick up the private ones beside it.
+        details: toPublicListing(row),
       };
     });
   }

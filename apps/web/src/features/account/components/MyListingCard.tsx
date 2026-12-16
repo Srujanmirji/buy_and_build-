@@ -5,6 +5,7 @@ import { Card } from '@buybuild/ui/Card';
 import { formatINR } from '@buybuild/utils/formatters';
 import { ListingDocuments } from '../../../shared/components/ListingDocuments';
 import { ListingEditor } from '../../../shared/components/ListingEditor';
+import { PostAgainButton } from '../../../shared/components/PostAgainButton';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { placeName } from '../../../shared/lib/place-name';
 import { editListingPath } from '@buybuild/utils/listing-form/post-health';
@@ -148,9 +149,10 @@ export function MyListingCard({
 
       {/* The reviewer's note is the only thing that says why a listing went. */}
       {listing.status === 'rejected' && listing.reviewerFeedback ? (
-        <p className="text-xs font-bold text-rose-900 bg-rose-50 border border-rose-200 rounded-lg p-3">
-          Taken down: {listing.reviewerFeedback}
-        </p>
+        <div role="note" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-rose-900">
+          <p className="text-xs font-black uppercase tracking-wider">Why it was taken down</p>
+          <p className="mt-1 text-sm font-semibold">{listing.reviewerFeedback}</p>
+        </div>
       ) : null}
 
       {/* The listing's own actions first; the less frequent ones behind More. */}
@@ -270,7 +272,9 @@ export function MyListingCard({
             View
           </Link>
         </div>
-      ) : null}
+      ) : (
+        <PostAgainButton listing={listing} />
+      )}
       <p role="status" className="text-xs font-semibold text-on-surface-variant">
         {copyState === 'copied'
           ? 'Link copied.'

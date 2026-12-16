@@ -1863,14 +1863,19 @@ export class EstateRepository {
     return this.database
       .select({
         ...SELECT_LISTING,
+        // Everything the public page reads, for the moderator's `details`.
+        ...SELECT_PUBLIC,
         description: listings.description,
         videoUrl: listings.videoUrl,
         // Private to the poster; admins see them to review.
         isExclusive: listings.isExclusive,
         shownBy: listings.shownBy,
         secondaryPhone: listings.secondaryPhone,
+        unitNoPrivate: listings.unitNoPrivate,
+        exactAddressPrivate: listings.exactAddressPrivate,
       })
       .from(listings)
+      .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
       .where(AWAITING_REVIEW)
       // Hidden ones first: nobody sees them until an admin acts, so they must
       // never wait behind a page of listings that are already live.

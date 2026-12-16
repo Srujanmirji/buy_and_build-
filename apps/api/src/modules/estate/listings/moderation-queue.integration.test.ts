@@ -237,6 +237,8 @@ test('the queue shows a moderator the poster\'s private review fields; the publi
       isExclusive: true,
       shownBy: 'neighbour',
       secondaryPhone: '98450 12345',
+      unitNoPrivate: 'B-204',
+      exactAddressPrivate: '12 Temple Road, Vidyanagar',
     },
     poster,
   );
@@ -246,8 +248,13 @@ test('the queue shows a moderator the poster\'s private review fields; the publi
   assert.equal(item?.isExclusive, true);
   assert.equal(item?.shownBy, 'neighbour');
   assert.equal(item?.secondaryPhone, '+919845012345');
+  assert.equal(item?.unitNumber, 'B-204');
+  assert.equal(item?.exactAddress, '12 Temple Road, Vidyanagar');
+  // Every field the post form collects, as the public page reads it.
+  assert.equal(item?.details.salePricePaise, 4_500_000_000);
+  assert.equal(item?.details.localityPublic, 'Vidyanagar');
   const shown = JSON.parse(JSON.stringify(await estate.findPublic(listing.listingCode))) as Record<string, unknown>;
-  for (const key of ['isExclusive', 'shownBy', 'secondaryPhone']) assert.ok(!(key in shown), key);
+  for (const key of ['isExclusive', 'shownBy', 'secondaryPhone', 'unitNumber', 'exactAddress', 'details']) assert.ok(!(key in shown), key);
 });
 
 test('hidden listings come first, then live ones, each oldest first', async () => {
