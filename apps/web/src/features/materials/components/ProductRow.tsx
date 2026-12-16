@@ -85,8 +85,13 @@ export function ProductRow({ item, onEnquire, priority = false }: ProductRowProp
             <>
               <span className="block font-heading text-lg font-black leading-tight text-slate-900">
                 {formatINRRange(item.priceRange)}
+                {item.sellerCount === 0 && (
+                  <span className="ml-0.5 text-[11px] font-semibold text-slate-500">/{item.unit} incl. GST</span>
+                )}
               </span>
-              <span className="text-[11px] font-semibold text-slate-500">per {item.unit} incl. GST · estimated range</span>
+              <span className="text-[11px] font-semibold text-slate-500">
+                {item.sellerCount === 0 ? 'Estimated price' : `per ${item.unit} incl. GST · estimated range`}
+              </span>
             </>
           ) : (
             <span className="text-xs font-bold text-slate-500">No seller near you yet</span>

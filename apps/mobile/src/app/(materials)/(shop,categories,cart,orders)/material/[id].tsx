@@ -71,8 +71,12 @@ export default function MaterialDetail() {
     );
   }
 
-  const { product, offers, sellerCount } = group;
-  const sellers = offers.filter((offer) => offer.offerId !== null && offer.pricePaise !== null);
+  const { product, offers, offerCount } = group;
+  const priced = offers.filter((offer) => offer.offerId !== null && offer.pricePaise !== null);
+  // With the cart on, our own price is an offer to buy. Without it, only a real
+  // seller is listed, counted or promised a call from.
+  const sellers = MATERIALS_ORDERING ? priced : priced.filter((offer) => offer.sellerId);
+  const sellerCount = MATERIALS_ORDERING ? offerCount : group.sellerCount;
   const uri = imageUri(product.imageUrl, ASSET_BASE_URL);
 
   return (
@@ -101,18 +105,20 @@ export default function MaterialDetail() {
             {product.priceRange ? rangeLabel(product.priceRange, product.unit) : 'Price on request'}
           </Text>
           <Text style={styles.muted}>
-            {product.priceRange
-              ? 'An estimate from the sellers near you. They quote their own price when they call.'
-              : 'No seller near you sells this yet.'}
+            {!product.priceRange
+              ? 'No seller near you sells this yet.'
+              : sellerCount > 0
+                ? 'An estimate from the sellers near you. They quote their own price when they call.'
+                : 'Estimated price'}
           </Text>
           <Pressable
-            style={[styles.button, sellerCount === 0 && styles.buttonDisabled]}
-            disabled={sellerCount === 0}
+            style={[styles.button, offerCount === 0 && styles.buttonDisabled]}
+            disabled={offerCount === 0}
             onPress={() =>
               setEnquiry({ product: { skuCode: product.skuCode, name: product.name, unit: product.unit } })
             }
             accessibilityRole="button"
-            accessibilityState={{ disabled: sellerCount === 0 }}
+            accessibilityState={{ disabled: offerCount === 0 }}
           >
             <Text style={styles.buttonText}>Enquire now</Text>
           </Pressable>
@@ -126,17 +132,20 @@ export default function MaterialDetail() {
         {product.isQrVerified ? <Detail label="Verified" value="QR-verified batch" /> : null}
       </View>
 
-      <Text style={styles.sectionTitle}>
-        {sellerCount === 0
-          ? 'Who sells this'
-          : sellerCount === 1
-            ? 'Sold by'
-            : MATERIALS_ORDERING
-              ? `${sellerCount} sellers deliver here · cheapest first`
-              : `${sellerCount} sellers serve your area`}
-      </Text>
+      {/* Our own price alone: there is nobody to name here. */}
+      {sellerCount === 0 && offerCount > 0 ? null : (
+        <Text style={styles.sectionTitle}>
+          {sellerCount === 0
+            ? 'Who sells this'
+            : sellerCount === 1
+              ? 'Sold by'
+              : MATERIALS_ORDERING
+                ? `${sellerCount} sellers deliver here · cheapest first`
+                : `${sellerCount} sellers serve your area`}
+        </Text>
+      )}
 
-      {sellerCount === 0 ? (
+      {offerCount === 0 ? (
         // Nobody sells it to this pincode: no price, and no button that
         // pretends there is something to add.
         <View style={styles.card}>

@@ -6,6 +6,7 @@ const offer = (over: Partial<MaterialSKU> = {}): MaterialSKU =>
   ({
     id: 'mat-101',
     offerId: 'offer-1',
+    sellerId: 'seller-1',
     sellerName: 'Sri Balaji Traders',
     name: 'UltraTech Cement 50kg',
     category: 'Cement',
@@ -75,6 +76,25 @@ describe('several sellers, one product', () => {
     expect(grouped[0]?.sellerCount).toBe(0);
     expect(grouped[0]?.fromPricePaise).toBeNull();
     expect(grouped[0]?.isUnavailable).toBe(true);
+  });
+
+  test('our own price with no seller attached is a price, but not a seller', () => {
+    const grouped = groupByProduct([offer({ sellerId: null, sellerName: null })]);
+
+    expect(grouped[0]?.sellerCount).toBe(0);
+    expect(grouped[0]?.offerCount).toBe(1);
+    expect(grouped[0]?.fromPricePaise).toBe(39000);
+    expect(grouped[0]?.isUnavailable).toBe(false);
+  });
+
+  test('our own price beside one real seller is one seller, not two', () => {
+    const grouped = groupByProduct([
+      offer({ offerId: 'a', sellerId: null, sellerName: null }),
+      offer({ offerId: 'b' }),
+    ]);
+
+    expect(grouped[0]?.sellerCount).toBe(1);
+    expect(grouped[0]?.offerCount).toBe(2);
   });
 
   test('every seller out of stock reads as unavailable, not as a price', () => {
