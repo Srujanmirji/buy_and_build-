@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router';
 import { LoginForm } from '../components/LoginForm';
 import { BasicDetailsForm } from '../components/BasicDetailsForm';
 import { safeRedirect as safeRedirectPath } from '../../../shared/lib/safe-redirect';
+import { adminHomePath } from '../../../shared/lib/admin-host';
 import { setSession, type SessionRole } from '../../../shared/stores/session.store';
 import type { UserProfile } from '../../../shared/types/auth';
 
@@ -16,8 +17,8 @@ const DEFAULT_LANDING = '/account';
  * find the console. `?redirect=` still wins, because that is where a guard
  * turned them away from.
  */
-function landingFor(role: SessionRole): string {
-  if (role === 'admin') return '/admin';
+export function landingFor(role: SessionRole): string {
+  if (role === 'admin') return adminHomePath(window.location.host) ?? DEFAULT_LANDING;
   if (role === 'verifier') return '/verify';
   // `driver` belongs here too, once `/driver` exists — see
   // docs/driver-app/ARCHITECTURE.md. Sending them to a route that is not

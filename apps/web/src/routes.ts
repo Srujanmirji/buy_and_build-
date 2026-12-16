@@ -48,7 +48,7 @@ export default [
   ]),
 
   layout('app/layouts/AppShell.tsx', [
-    index('features/home/routes/HomePage.tsx'),
+    index('app/HomeRoute.tsx'),
 
     route('materials', 'features/materials/routes/MaterialsPage.tsx'),
     route('materials/category/:categorySlug', 'features/materials/routes/MaterialCategoryPage.tsx'),
@@ -122,6 +122,10 @@ export default [
     layout('app/guards/RequireAdminLayout.tsx', [
       route('admin', 'features/admin/routes/AdminPage.tsx'),
       route('admin/services', 'features/services/routes/AdminServicesPage.tsx'),
+      // Its address once the console has its own host (shared/lib/admin-host.ts).
+      route('service-operations', 'features/services/routes/AdminServicesPage.tsx', {
+        id: 'service-operations',
+      }),
     ]),
 
     // Identity checks only: the verification team, and admins.

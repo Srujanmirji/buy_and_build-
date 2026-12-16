@@ -61,6 +61,7 @@ No custom domain is attached to any service in the pull: only Railway's generate
 | Variable                                        | On Railway | Required    | Purpose                                                                                     |
 | ----------------------------------------------- | ---------- | ----------- | ------------------------------------------------------------------------------------------- |
 | `API_ORIGIN`                                    | yes        | yes         | The API over the private network: `http://buyandbuild.railway.internal:<port>`.             |
+| `VITE_ADMIN_HOST`                               | **no**     | no          | Hostname of the admin console, e.g. `admin.buynbuild.in`. Unset: the console is at `/admin`. Set: it is at `/` on that host and `/admin` is a 404. Attach the domain first, or nobody can open admin. |
 | `VITE_APP_TITLE`                                | yes        | no          | The site title.                                                                             |
 | `VITE_MSG91_WIDGET_ID`, `VITE_MSG91_TOKEN_AUTH` | yes        | for sign-in | MSG91 OTP widget, client side. Restrict its domains in MSG91.                               |
 | `VITE_GOOGLE_MAPS_API_KEY`                      | yes        | no          | Map picker and nearby places. Restrict it in Google Cloud to our domains and the APIs used. |
