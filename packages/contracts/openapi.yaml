@@ -919,7 +919,11 @@ paths:
         Once per requirement (409 `ALREADY_RESPONDED`), never to your own (400
         `OWN_REQUIREMENT`). A listing quoted must be one of yours and live (400
         `LISTING_NOT_YOURS`). The buyer is told someone responded, not who.
-        Contact details typed into the message are removed.
+        Contact details typed into the message are removed. A responder is
+        given at most 20 buyers' numbers in any 24 hours: past that, responding
+        to a `share_phone` requirement is refused (429
+        `SHARED_NUMBERS_DAILY_LIMIT`) and nothing is recorded. `in_app`
+        requirements do not count.
       security:
         - sessionCookie: []
       parameters:
@@ -946,6 +950,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409': { description: The requirement is in a state that does not allow this; the code says which. }
+        '429': { description: 'The daily cap on buyers'' phone numbers is reached (`SHARED_NUMBERS_DAILY_LIMIT`).' }
     get:
       tags:
         - Requirements

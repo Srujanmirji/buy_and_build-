@@ -1,4 +1,4 @@
-import { desc } from 'drizzle-orm';
+import { desc, ne } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Logger } from 'pino';
 
@@ -80,6 +80,8 @@ export class AuditRepository {
       })
       .from(auditEntries)
       .innerJoin(users, eq(auditEntries.actorUserId, users.id))
+      // Kept here for the daily cap on shared buyer numbers; not something an admin did.
+      .where(ne(auditEntries.action, 'requirement.phone_shared'))
       .orderBy(desc(auditEntries.createdAt))
       .limit(limit);
   }

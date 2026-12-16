@@ -44,7 +44,7 @@ export function BrowseRequirementCard({ requirement, onResponded, onStale }: Bro
               </a>
             </>
           ) : (
-            'No number was shared. The buyer will see your response in the app.'
+            'There is no number to show you. The buyer will see your response in the app.'
           )}
         </p>
       ) : isResponding ? (
