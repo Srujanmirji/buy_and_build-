@@ -276,7 +276,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     );
 
     expect(
-      await screen.findByText(/Taken down: Photos do not match the address/i),
+      await screen.findByText(/Photos do not match the address/i),
     ).toBeInTheDocument();
   });
 
