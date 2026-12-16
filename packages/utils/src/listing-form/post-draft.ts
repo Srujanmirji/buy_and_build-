@@ -34,12 +34,15 @@ export function draftKey(draft: OwnerListingDraft): string {
 }
 
 export function startRequest(draft: OwnerListingDraft): StartListingDraftRequest {
+  // Owners are never asked for one; a code typed before switching role is not sent.
+  const referralCode = draft.role === 'owner' ? '' : draft.referralCode.trim().toUpperCase();
   return {
     purpose: draft.purpose,
     propertyType: draft.propertyType as StartListingDraftRequest['propertyType'],
     relationship: relationshipOf(draft) || 'owner',
     city: draft.city.trim() || undefined,
     state: draft.state.trim() || undefined,
+    ...(referralCode ? { referralCode } : {}),
   };
 }
 
