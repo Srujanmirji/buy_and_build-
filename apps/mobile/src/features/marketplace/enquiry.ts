@@ -69,7 +69,7 @@ export function buildEnquiry(draft: EnquiryDraft): BuiltEnquiry {
   if (draft.pincode === null || !/^[1-9][0-9]{5}$/.test(draft.pincode)) {
     return {
       ok: false,
-      error: 'Set your pincode on the Materials home first, so we know who delivers there.',
+      error: 'Set your pincode on the Materials home first, so we know which sellers serve it.',
     };
   }
   if (draft.sellerIds.length === 0) return { ok: false, error: 'Pick at least one seller.' };

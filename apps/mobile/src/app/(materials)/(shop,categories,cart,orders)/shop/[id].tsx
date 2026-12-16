@@ -36,7 +36,7 @@ export default function SellerShop() {
         <ScreenState
           kind="empty"
           title="Which pincode is this for?"
-          message="Sellers deliver to the areas they choose. Set your pincode on the Materials home to see what this seller can bring you."
+          message="Sellers choose the areas they serve. Set your pincode on the Materials home to see what this seller has for you."
           action={{ label: 'Set pincode', onPress: () => router.navigate('/materials') }}
         />
       </ScrollView>
@@ -59,7 +59,7 @@ export default function SellerShop() {
         <ScreenState
           kind="error"
           title="Couldn’t load this seller"
-          message={shop.error?.message ?? 'This seller doesn’t deliver to your pincode.'}
+          message={shop.error?.message ?? 'This seller doesn’t serve your pincode.'}
           action={{ label: 'Try again', onPress: () => void shop.refetch() }}
         />
       </ScrollView>

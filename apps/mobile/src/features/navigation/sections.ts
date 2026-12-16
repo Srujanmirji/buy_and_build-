@@ -45,3 +45,14 @@ export function sectionOf(segments: readonly string[]): SectionId | null {
   const group = segments[0];
   return SECTIONS.find((section) => group === `(${section.id})`)?.id ?? null;
 }
+
+/**
+ * Whether a section tab is shown. While materials take enquiries there is no
+ * Cart, and Orders is only for someone signed in, who may have ordered before.
+ */
+export function isTabShown(name: string, state: { isOrdering: boolean; isSignedIn: boolean }): boolean {
+  if (state.isOrdering) return true;
+  if (name === '(cart)') return false;
+  if (name === '(orders)') return state.isSignedIn;
+  return true;
+}

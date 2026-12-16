@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sectionMove, sectionOf } from './sections.ts';
+import { isTabShown, sectionMove, sectionOf } from './sections.ts';
 
 test('staying in a section is not a move', () => {
   assert.equal(sectionMove('materials', 'materials'), null);
@@ -25,4 +25,18 @@ test('the section comes from the first route group', () => {
   assert.equal(sectionOf(['(properties)', '(home)']), 'properties');
   assert.equal(sectionOf(['auth']), null);
   assert.equal(sectionOf([]), null);
+});
+
+test('without ordering there is no Cart, and Orders is only for someone signed in', () => {
+  const off = { isOrdering: false };
+  assert.equal(isTabShown('(cart)', { ...off, isSignedIn: false }), false);
+  assert.equal(isTabShown('(cart)', { ...off, isSignedIn: true }), false);
+  assert.equal(isTabShown('(orders)', { ...off, isSignedIn: false }), false);
+  assert.equal(isTabShown('(orders)', { ...off, isSignedIn: true }), true);
+  assert.equal(isTabShown('(categories)', { ...off, isSignedIn: false }), true);
+});
+
+test('with ordering on, Cart and Orders are both there', () => {
+  assert.equal(isTabShown('(cart)', { isOrdering: true, isSignedIn: false }), true);
+  assert.equal(isTabShown('(orders)', { isOrdering: true, isSignedIn: false }), true);
 });
