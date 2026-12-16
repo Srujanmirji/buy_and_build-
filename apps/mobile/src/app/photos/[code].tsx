@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -13,6 +13,7 @@ import { minTouch, textStyles } from '@/lib/theme';
 const VIEWER = { ground: '#000000', ink: '#FFFFFF', muted: '#C9D3DA', control: 'rgba(255, 255, 255, 0.16)', thumb: '#FF8A4C' };
 const THUMB = 56;
 const MAX_ZOOM = 3;
+const EDGE = 16;
 
 /**
  * The full-screen photo viewer (screen 6), a modal over the tab bar, the one
@@ -29,6 +30,15 @@ export default function PhotoViewer() {
   const [current, setCurrent] = useState(start);
   const pages = useRef<FlatList<string>>(null);
 
+  // Pages are one window wide, so folding or unfolding leaves the old offset
+  // pointing between photos or at a different one.
+  const pagedWidth = useRef(width);
+  useEffect(() => {
+    if (pagedWidth.current === width) return;
+    pagedWidth.current = width;
+    if (photos.length > 0) pages.current?.scrollToIndex({ index: current, animated: false });
+  }, [width, current, photos.length]);
+
   const go = (next: number) => {
     const clamped = Math.min(Math.max(next, 0), photos.length - 1);
     setCurrent(clamped);
@@ -42,7 +52,7 @@ export default function PhotoViewer() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <StatusBar style="light" />
-      <View style={styles.bar}>
+      <View style={[styles.bar, { paddingLeft: EDGE + insets.left, paddingRight: EDGE + insets.right }]}>
         <Round icon="close" label="Close photos" onPress={() => router.back()} />
         <Text style={[textStyles.headline, { color: VIEWER.ink }]} accessibilityLiveRegion="polite">
           {photos.length > 0 ? `${current + 1} of ${photos.length}` : ''}
@@ -113,7 +123,7 @@ function Round({ icon, label, onPress, isDisabled = false }: { icon: IconName; l
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: VIEWER.ground },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 },
   page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   steps: { flexDirection: 'row', justifyContent: 'center', gap: 16, paddingVertical: 12 },
   round: {

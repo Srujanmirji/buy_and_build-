@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
 
 /**
@@ -13,5 +14,5 @@ export const unstable_settings = {
 };
 
 export default function MaterialsTabStack() {
-  return <Stack screenOptions={useStackScreenOptions()} />;
+  return <Stack screenOptions={useStackScreenOptions()} screenLayout={sideSafeScreenLayout} />;
 }

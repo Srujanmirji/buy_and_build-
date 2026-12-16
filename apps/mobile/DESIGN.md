@@ -187,6 +187,14 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-16 — iPhone Duo: the phone layout, kept clear of the side bars.** No new
+layout and no new visuals. On the Duo iOS stands the tab bar and the status bar down
+the right edge, so every stack screen keeps clear of the left and right safe area
+(`sideSafeScreenLayout`, zero on an upright iPhone). Home and property details keep
+their photo edge to edge and inset only their words and buttons; the photo viewer
+insets its top bar and stays on the same photo when the screen changes width. Content
+fills the open screen; a split view or a narrower reading width is not decided.
+
 **2026-12-14 — Materials take enquiries, not orders, and show price ranges.** The app's half
 of the website's change (#270; DECISIONS.md, same day). Delivery isn't ready, so while
 `EXPO_PUBLIC_MATERIALS_ORDERING` is unset the Materials section has no Cart tab (Home,

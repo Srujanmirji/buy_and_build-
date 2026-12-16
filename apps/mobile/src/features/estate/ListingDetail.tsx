@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { ContactPanel } from '@/features/reveals/ContactPanel';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
@@ -30,6 +31,7 @@ import { useSimilarListings } from './useListings';
 
 /** Lines of "About this home" before Read more. */
 const ABOUT_LINES = 4;
+const EDGE = 16;
 
 export interface ListingDetailProps {
   listing: PublicListing;
@@ -49,6 +51,7 @@ export interface ListingDetailProps {
  */
 export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
   const { amount, per } = priceParts(listing);
   const badge = photoBadge(listing);
   const terms = rentTerms(listing);
@@ -63,7 +66,7 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
     <View style={styles.page}>
       <DetailHero listing={listing} />
 
-      <View style={styles.body}>
+      <View style={[styles.body, { paddingLeft: EDGE + insets.left, paddingRight: EDGE + insets.right }]}>
         <View style={styles.summary}>
           <View style={styles.badges}>
             {badge ? <PhotoBadge label={badge} isInline /> : null}
@@ -225,7 +228,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 const styles = StyleSheet.create({
   page: { gap: 0 },
-  body: { paddingHorizontal: 16, paddingTop: 18, gap: 24 },
+  body: { paddingTop: 18, gap: 24 },
   summary: { gap: 6 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill },

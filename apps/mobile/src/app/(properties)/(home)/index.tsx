@@ -67,14 +67,14 @@ export default function Home() {
         onOpenNotifications={() => router.push(user ? '/notifications' : '/auth')}
       />
 
-      <View style={styles.body}>
+      <View style={[styles.body, { paddingLeft: EDGE + insets.left, paddingRight: EDGE + insets.right }]}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           accessibilityRole="tablist"
           accessibilityLabel="Looking to"
-          contentContainerStyle={styles.chips}
-          style={styles.bleed}
+          contentContainerStyle={[styles.chips, { paddingRight: EDGE + insets.right }]}
+          style={{ marginRight: -(EDGE + insets.right) }}
         >
           {HOME_DEALS.map((option) => (
             <Chip
@@ -116,11 +116,12 @@ export default function Home() {
   );
 }
 
+const EDGE = 16;
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
   page: { paddingBottom: 24 },
-  body: { paddingHorizontal: 16, paddingTop: 16, gap: 22 },
-  chips: { gap: 8, paddingRight: 16 },
-  bleed: { marginRight: -16 },
+  body: { paddingTop: 16, gap: 22 },
+  chips: { gap: 8 },
 });
