@@ -712,9 +712,10 @@ these code-led decisions:
   loses state. Properties is the root; Materials and Services open over it with
   a fade, so Back returns to Properties and history never stacks sections.
 - **Every tab is its own stack**, so details keep their tab bar and tab
-  (screen 5). Details shared by several tabs (`/properties/[code]`,
-  `/material/[id]`, `/services/[code]`) and Account are Expo Router shared
-  routes; the copy in the tab you are in is used.
+  (screen 5). Property details (`/properties/[code]`) and Account are Expo
+  Router shared routes; the copy in the tab you are in is used.
+  `/material/[id]`, `/shop/[id]` and `/services/[code]` live in their section's
+  Home tab alone, since a shared route can resolve into a hidden tab.
 - **Sell icon is `tag`.** `house.badge.plus` is not an SF Symbol. Android
   keeps `add_home`.
 - **Selected tab:** ink label, icon in orange text `#B83D00` rather than the
