@@ -34,14 +34,16 @@ export const SESSION_COOKIE_OPTIONS = {
  * API reads, and a dependency that parses a header we already have is not worth
  * the supply-chain surface.
  *
- * Both names are accepted so a browser still holding the old cookie after a
- * deploy is not signed out for it — but the one this server actually sets wins.
- * Taking whichever appeared first in the header let a stale cookie from the
- * other environment shadow a freshly issued one: sign-in returned 200 and the
- * very next request came back SESSION_INVALID, because the browser was sending
- * both and the dead one was read.
+ * Production reads `__Host-bnb_session` only. An unprefixed `bnb_session` can be
+ * planted with `Domain=` from any sibling subdomain, which is exactly what the
+ * prefix exists to stop: accepting it would sign a visitor in as whoever planted it.
+ *
+ * Development also reads the other name, but the one this server sets wins.
+ * Taking whichever appeared first in the header let a stale cookie shadow a
+ * freshly issued one: sign-in returned 200 and the very next request came back
+ * SESSION_INVALID, because the browser was sending both and the dead one was read.
  */
-const FALLBACK_COOKIE = SESSION_COOKIE === '__Host-bnb_session' ? 'bnb_session' : '__Host-bnb_session';
+const FALLBACK_COOKIE = IS_PRODUCTION ? undefined : '__Host-bnb_session';
 
 export function readSessionCookie(header: string | undefined): string | undefined {
   if (!header) return undefined;
@@ -56,7 +58,7 @@ export function readSessionCookie(header: string | undefined): string | undefine
     }
   }
 
-  return found.get(SESSION_COOKIE) ?? found.get(FALLBACK_COOKIE);
+  return found.get(SESSION_COOKIE) ?? (FALLBACK_COOKIE && found.get(FALLBACK_COOKIE));
 }
 
 /**
