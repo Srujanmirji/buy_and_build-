@@ -4921,7 +4921,64 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: One of the products is already an option of another product.
+          description: >-
+            One of the products is already an option of another product, or
+            the suggestion it was made from was already approved or dismissed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /v1/admin/product-group-suggestions:
+    get:
+      operationId: listProductGroupSuggestions
+      summary: Products with options the catalogue script suggests, waiting for review
+      description: >-
+        Found by scripts/suggest-product-groups.ts from product names ("Panther
+        10mm", "Panther 12mm"). Nothing is grouped until the team approves one,
+        by saving it as a product with options with its `suggestionId`.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Up to 200 waiting suggestions, oldest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProductGroupSuggestion' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/admin/product-group-suggestions/{suggestionId}/dismiss:
+    post:
+      operationId: dismissProductGroupSuggestion
+      summary: Dismiss a suggestion; it is not suggested again
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: suggestionId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Dismissed.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Already approved or dismissed.
           content:
             application/json:
               schema:
@@ -13730,6 +13787,40 @@ components:
           additionalProperties: { type: string }
         isActive: { type: boolean }
 
+    ProductGroupSuggestion:
+      type: object
+      additionalProperties: false
+      description: Products that look like options of one product, for the team to approve, change or dismiss.
+      required: [id, name, category, categoryName, brand, optionNames, options, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        category: { type: string }
+        categoryName: { type: string }
+        brand: { type: string, description: The brand's slug. }
+        optionNames:
+          type: array
+          items: { type: string }
+        createdAt: { type: string, format: date-time }
+        options:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [skuId, skuCode, name, values, isGrouped]
+            properties:
+              skuId: { type: string, format: uuid }
+              skuCode: { type: string }
+              name: { type: string, description: The product's own name today. }
+              values:
+                type: object
+                additionalProperties: { type: string }
+              isGrouped:
+                type: boolean
+                description: >-
+                  True when the product has since been made an option of another
+                  product by hand; approving would be refused until it is removed.
+
     SaveProductGroupRequest:
       type: object
       additionalProperties: false
@@ -13739,6 +13830,12 @@ components:
           type: string
           format: uuid
           description: Omit to create; send to change.
+        suggestionId:
+          type: string
+          format: uuid
+          description: >-
+            When it is made from a suggestion: that suggestion is approved with
+            it. Refused (409) if the suggestion was already approved or dismissed.
         name: { type: string, minLength: 3, maxLength: 200 }
         category: { type: string }
         brand: { type: string, description: A brand slug that exists. }

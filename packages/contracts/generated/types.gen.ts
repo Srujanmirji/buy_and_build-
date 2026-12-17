@@ -4200,11 +4200,46 @@ export type AdminProductOption = {
     isActive: boolean;
 };
 
+/**
+ * Products that look like options of one product, for the team to approve, change or dismiss.
+ */
+export type ProductGroupSuggestion = {
+    id: string;
+    name: string;
+    category: string;
+    categoryName: string;
+    /**
+     * The brand's slug.
+     */
+    brand: string;
+    optionNames: Array<string>;
+    createdAt: string;
+    options: Array<{
+        skuId: string;
+        skuCode: string;
+        /**
+         * The product's own name today.
+         */
+        name: string;
+        values: {
+            [key: string]: string;
+        };
+        /**
+         * True when the product has since been made an option of another product by hand; approving would be refused until it is removed.
+         */
+        isGrouped: boolean;
+    }>;
+};
+
 export type SaveProductGroupRequest = {
     /**
      * Omit to create; send to change.
      */
     id?: string;
+    /**
+     * When it is made from a suggestion: that suggestion is approved with it. Refused (409) if the suggestion was already approved or dismissed.
+     */
+    suggestionId?: string;
     name: string;
     category: string;
     /**
@@ -10240,7 +10275,7 @@ export type SaveProductGroupErrors = {
      */
     404: Problem;
     /**
-     * One of the products is already an option of another product.
+     * One of the products is already an option of another product, or the suggestion it was made from was already approved or dismissed.
      */
     409: Problem;
 };
@@ -10255,6 +10290,68 @@ export type SaveProductGroupResponses = {
 };
 
 export type SaveProductGroupResponse = SaveProductGroupResponses[keyof SaveProductGroupResponses];
+
+export type ListProductGroupSuggestionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/product-group-suggestions';
+};
+
+export type ListProductGroupSuggestionsErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListProductGroupSuggestionsError = ListProductGroupSuggestionsErrors[keyof ListProductGroupSuggestionsErrors];
+
+export type ListProductGroupSuggestionsResponses = {
+    /**
+     * Up to 200 waiting suggestions, oldest first.
+     */
+    200: {
+        items: Array<ProductGroupSuggestion>;
+    };
+};
+
+export type ListProductGroupSuggestionsResponse = ListProductGroupSuggestionsResponses[keyof ListProductGroupSuggestionsResponses];
+
+export type DismissProductGroupSuggestionData = {
+    body?: never;
+    path: {
+        suggestionId: string;
+    };
+    query?: never;
+    url: '/v1/admin/product-group-suggestions/{suggestionId}/dismiss';
+};
+
+export type DismissProductGroupSuggestionErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * Already approved or dismissed.
+     */
+    409: Problem;
+};
+
+export type DismissProductGroupSuggestionError = DismissProductGroupSuggestionErrors[keyof DismissProductGroupSuggestionErrors];
+
+export type DismissProductGroupSuggestionResponses = {
+    /**
+     * Dismissed.
+     */
+    204: void;
+};
+
+export type DismissProductGroupSuggestionResponse = DismissProductGroupSuggestionResponses[keyof DismissProductGroupSuggestionResponses];
 
 export type ListSellersForAdminData = {
     body?: never;

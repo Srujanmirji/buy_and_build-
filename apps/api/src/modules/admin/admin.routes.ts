@@ -29,6 +29,8 @@ type Catalogue = Pick<
   | 'saveCategory'
   | 'saveProduct'
   | 'saveProductGroup'
+  | 'productGroupSuggestions'
+  | 'dismissProductGroupSuggestion'
   | 'setGst'
 >;
 
@@ -461,17 +463,45 @@ export function createAdminRouter(
 
   router.post('/product-groups', async (request, response) => {
     const admin = await identity.requireAdmin(readSessionToken(request));
-    const saved = await catalogue.saveProductGroup(request.body);
+    const saved = await catalogue.saveProductGroup(request.body, admin.id);
+    const suggestionId = (request.body as { suggestionId?: unknown } | undefined)?.suggestionId;
 
     await audit.record({
       actorUserId: admin.id,
       action: 'catalogue.product_group_saved',
       subjectType: 'product',
       subjectId: saved.id,
-      detail: { name: saved.name, optionNames: saved.optionNames, options: saved.options.map((option) => option.skuCode) },
+      detail: {
+        name: saved.name,
+        optionNames: saved.optionNames,
+        options: saved.options.map((option) => option.skuCode),
+        ...(typeof suggestionId === 'string' ? { fromSuggestion: suggestionId } : {}),
+      },
     });
 
     response.status(200).json(saved);
+  });
+
+  // Products with options the suggestion script found, for the team to check.
+  router.get('/product-group-suggestions', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await catalogue.productGroupSuggestions());
+  });
+
+  router.post('/product-group-suggestions/:suggestionId/dismiss', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    await catalogue.dismissProductGroupSuggestion(request.params.suggestionId, admin.id);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.product_group_suggestion_dismissed',
+      subjectType: 'product',
+      subjectId: request.params.suggestionId,
+      detail: {},
+    });
+
+    response.status(204).end();
   });
 
   router.get('/sellers', async (request, response) => {

@@ -1144,6 +1144,7 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/admin/products', 'admin', 'SKU-7Q'],
     // Products with options: catalogue data only, and none seeded here.
     ['/v1/admin/product-groups', 'admin'],
+    ['/v1/admin/product-group-suggestions', 'admin'],
     ['/v1/admin/sellers', 'admin', 'Audit Traders'],
     ['/v1/admin/listings', 'admin', L],
     ['/v1/admin/deliveries', 'admin', 'ORD-2026-000901'],

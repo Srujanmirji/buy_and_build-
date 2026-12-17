@@ -139,6 +139,46 @@ export const productGroups = catalogueSchema.table(
   ],
 );
 
+/**
+ * Products that look like options of one product, found from their names by
+ * scripts/suggest-product-groups.ts, for the team to approve, change or
+ * dismiss in the admin. Kept apart from `product_groups` on purpose: until
+ * someone approves it, no product belongs to anything, so neither buyers nor
+ * sellers see a grouping nobody has checked.
+ *
+ * `fingerprint` is the suggestion's products, sorted, so running the script
+ * again neither repeats a suggestion nor brings back a dismissed one.
+ */
+export const productGroupSuggestions = catalogueSchema.table(
+  'product_group_suggestions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    name: text('name').notNull(),
+    category: text('category')
+      .notNull()
+      .references(() => categories.slug),
+    brand: text('brand')
+      .notNull()
+      .references(() => brands.slug),
+    optionNames: text('option_names').array().notNull(),
+    /** [{ skuId, values: { Diameter: "8 mm" } }], in the order to show them. */
+    options: jsonb('options').$type<{ skuId: string; values: Record<string, string> }[]>().notNull(),
+    fingerprint: text('fingerprint').notNull(),
+    status: text('status').notNull().default('pending'),
+    /** The group it became, once approved. */
+    groupId: uuid('group_id').references(() => productGroups.id, { onDelete: 'set null' }),
+    decidedBy: uuid('decided_by').references(() => users.id, { onDelete: 'set null' }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('product_group_suggestions_fingerprint_idx').on(table.fingerprint),
+    index('product_group_suggestions_status_idx').on(table.status, table.createdAt),
+    check('product_group_suggestions_status_check', sql`${table.status} in ('pending', 'approved', 'dismissed')`),
+    check('product_group_suggestions_options_is_list', sql`jsonb_typeof(${table.options}) = 'array'`),
+  ],
+);
+
 export const skus = catalogueSchema.table(
   'skus',
   {

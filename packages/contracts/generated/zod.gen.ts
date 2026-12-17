@@ -4555,9 +4555,40 @@ export const zAdminProductGroup = z.object({
     options: z.array(zAdminProductOption)
 });
 
+/**
+ * Products that look like options of one product, for the team to approve, change or dismiss.
+ */
+export const zProductGroupSuggestion = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    category: z.string(),
+    categoryName: z.string(),
+    brand: z.string().register(z.globalRegistry, {
+        description: 'The brand\'s slug.'
+    }),
+    optionNames: z.array(z.string()),
+    createdAt: z.iso.datetime(),
+    options: z.array(z.object({
+        skuId: z.uuid(),
+        skuCode: z.string(),
+        name: z.string().register(z.globalRegistry, {
+            description: 'The product\'s own name today.'
+        }),
+        values: z.record(z.string(), z.string()),
+        isGrouped: z.boolean().register(z.globalRegistry, {
+            description: 'True when the product has since been made an option of another product by hand; approving would be refused until it is removed.'
+        })
+    }))
+}).register(z.globalRegistry, {
+    description: 'Products that look like options of one product, for the team to approve, change or dismiss.'
+});
+
 export const zSaveProductGroupRequest = z.object({
     id: z.uuid().register(z.globalRegistry, {
         description: 'Omit to create; send to change.'
+    }).optional(),
+    suggestionId: z.uuid().register(z.globalRegistry, {
+        description: 'When it is made from a suggestion: that suggestion is approved with it. Refused (409) if the suggestion was already approved or dismissed.'
     }).optional(),
     name: z.string().min(3).max(200),
     category: z.string(),
@@ -7320,6 +7351,26 @@ export const zSaveProductGroupBody = zSaveProductGroupRequest;
  * The product with options as stored.
  */
 export const zSaveProductGroupResponse = zAdminProductGroup;
+
+/**
+ * Up to 200 waiting suggestions, oldest first.
+ */
+export const zListProductGroupSuggestionsResponse = z.object({
+    items: z.array(zProductGroupSuggestion)
+}).register(z.globalRegistry, {
+    description: 'Up to 200 waiting suggestions, oldest first.'
+});
+
+export const zDismissProductGroupSuggestionPath = z.object({
+    suggestionId: z.uuid()
+});
+
+/**
+ * Dismissed.
+ */
+export const zDismissProductGroupSuggestionResponse = z.void().register(z.globalRegistry, {
+    description: 'Dismissed.'
+});
 
 /**
  * Every seller, newest first.

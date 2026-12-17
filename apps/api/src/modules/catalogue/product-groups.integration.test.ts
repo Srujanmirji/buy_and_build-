@@ -118,3 +118,73 @@ test('a seller offer can carry dispatch days, from the same day up to 60', async
   await pg.query(`insert into catalogue.offers (sku_id, price_paise, dispatch_days) values ($1, 7000, 0)`, [mm8.id]);
   await assert.rejects(pg.query(`update catalogue.offers set dispatch_days = 61 where sku_id = $1`, [mm8.id]));
 });
+
+test('suggestions: found from names, recorded once, approved into a product with options or dismissed for good', async () => {
+  const { pg, service, mm8, mm10, mm12 } = await setup();
+  const admin = (await pg.query<{ id: string }>(`insert into identity.users (phone, role) values ('+919800000009', 'admin') returning id`))
+    .rows[0]!.id;
+  // Names that say their sizes.
+  for (const [product, size] of [[mm8, '8mm'], [mm10, '10mm'], [mm12, '12mm']] as const) {
+    await pg.query('update catalogue.skus set name = $1 where id = $2', [`JSW Neosteel ${size}`, product.id]);
+  }
+
+  // A look first changes nothing.
+  const looked = await service.findGroupSuggestions({ commit: false });
+  assert.equal(looked.suggestions.length, 1);
+  assert.equal(looked.added, 0);
+  assert.equal((await service.productGroupSuggestions()).items.length, 0);
+
+  assert.equal((await service.findGroupSuggestions({ commit: true })).added, 1);
+  // Run again: the products are waiting in a suggestion, so nothing new.
+  assert.deepEqual(await service.findGroupSuggestions({ commit: true }), { suggestions: [], added: 0 });
+
+  const [suggestion] = (await service.productGroupSuggestions()).items;
+  assert.equal(suggestion?.name, 'JSW Neosteel');
+  assert.deepEqual(
+    suggestion?.options.map((option) => [option.skuCode, option.values.Diameter, option.isGrouped]),
+    [
+      ['tmt-8', '8 mm', false],
+      ['tmt-10', '10 mm', false],
+      ['tmt-12', '12 mm', false],
+    ],
+  );
+  // No product belongs to anything until someone approves it.
+  assert.equal((await pg.query('select 1 from catalogue.skus where group_id is not null')).rows.length, 0);
+
+  // Approved with a change: the team drops 12 mm and renames it.
+  const saved = await service.saveProductGroup(
+    {
+      suggestionId: suggestion!.id,
+      name: 'JSW Neosteel TMT',
+      category: 'steel',
+      brand: 'jsw',
+      optionNames: ['Diameter'],
+      options: suggestion!.options.slice(0, 2).map(({ skuId, values }) => ({ skuId, values })),
+    },
+    admin,
+  );
+  assert.equal(saved.options.length, 2);
+  assert.equal((await service.productGroupSuggestions()).items.length, 0);
+  const decided = await pg.query<{ status: string; group_id: string; decided_by: string }>(
+    'select status, group_id, decided_by from catalogue.product_group_suggestions',
+  );
+  assert.deepEqual(decided.rows, [{ status: 'approved', group_id: saved.id, decided_by: admin }]);
+  await assert.rejects(
+    service.saveProductGroup({ ...GROUP, suggestionId: suggestion!.id, options: [] }, admin),
+    { code: 'SUGGESTION_DECIDED' },
+  );
+
+  // 12 mm alone is not suggested again; dismissing works and sticks.
+  await pg.query('update catalogue.skus set group_id = null, option_values = $1 where id = $2', ['{}', mm12.id]);
+  await pg.query(
+    `insert into catalogue.product_group_suggestions (name, category, brand, option_names, options, fingerprint)
+     values ('Odd', 'steel', 'jsw', '{Diameter}', $1, 'odd')`,
+    [JSON.stringify([{ skuId: mm12.id, values: { Diameter: '12 mm' } }])],
+  );
+  const odd = (await service.productGroupSuggestions()).items.find((item) => item.name === 'Odd')!;
+  await service.dismissProductGroupSuggestion(odd.id, admin);
+  await assert.rejects(service.dismissProductGroupSuggestion(odd.id, admin), { code: 'SUGGESTION_DECIDED' });
+  await assert.rejects(service.dismissProductGroupSuggestion('00000000-0000-4000-8000-000000000000', admin), {
+    code: 'SUGGESTION_NOT_FOUND',
+  });
+});

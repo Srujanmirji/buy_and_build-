@@ -24,6 +24,7 @@ import {
   zAdminBrand,
   zAdminProduct,
   zAdminProductGroup,
+  zProductGroupSuggestion,
   zPayoutBatch,
   zPayoutDuePage,
   zPayoutSettings,
@@ -64,6 +65,7 @@ import type {
   AuditEntry,
   DeliveryArea,
   AdminProductGroup,
+  ProductGroupSuggestion,
   SaveProductGroupRequest,
 } from '@buybuild/contracts/types';
 
@@ -611,6 +613,25 @@ export async function fetchProductGroups(q = ''): Promise<AdminProductGroup[]> {
   const parsed = zAdminProductGroup.array().safeParse(((await response.json()) as { items?: unknown }).items);
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
+}
+
+/** Products with options the catalogue script suggests, waiting for the team. */
+export async function fetchProductGroupSuggestions(): Promise<ProductGroupSuggestion[]> {
+  const response = await fetch('/v1/admin/product-group-suggestions', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load the suggestions.');
+
+  const parsed = zProductGroupSuggestion.array().safeParse(((await response.json()) as { items?: unknown }).items);
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Not suggested again, however often the script runs. */
+export async function dismissProductGroupSuggestion(id: string): Promise<void> {
+  const response = await fetch(`/v1/admin/product-group-suggestions/${encodeURIComponent(id)}/dismiss`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not dismiss the suggestion.');
 }
 
 export async function saveProductGroup(input: SaveProductGroupRequest): Promise<AdminProductGroup> {

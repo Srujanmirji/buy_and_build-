@@ -1,5 +1,6 @@
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import type { CatalogueRepository, ProductFilter } from './catalogue.repository.js';
+import { suggestGroups } from './group-suggestions.js';
 import { parseDescription, parseFeatures, parseHsnCode, parseSpecs } from './product-details.js';
 import { parseOptionNames, parseOptions } from './product-groups.js';
 
@@ -23,6 +24,11 @@ type Repository = Pick<
   | 'findGroup'
   | 'findSkusForGroup'
   | 'saveGroup'
+  | 'listUngroupedProducts'
+  | 'addGroupSuggestions'
+  | 'listPendingSuggestions'
+  | 'findSuggestionStatus'
+  | 'decideSuggestion'
 >;
 
 const MAX_PAGE_SIZE = 200;
@@ -398,9 +404,13 @@ export class CatalogueService {
    * another one is refused with its code: taking it over silently would empty
    * a picker somebody else set up.
    */
-  async saveProductGroup(input: unknown) {
+  async saveProductGroup(input: unknown, actorId?: string) {
     const body = (input ?? {}) as Record<string, unknown>;
     const id = typeof body.id === 'string' && body.id !== '' ? body.id : null;
+
+    // Saved from a suggestion: that suggestion is approved with it, once.
+    const suggestionId = typeof body.suggestionId === 'string' && body.suggestionId !== '' ? body.suggestionId : null;
+    if (suggestionId !== null) await this.requirePendingSuggestion(suggestionId);
 
     const name = text(body.name).replace(/\s+/g, ' ');
     if (name.length < 3 || name.length > 200) {
@@ -445,6 +455,61 @@ export class CatalogueService {
       options,
     });
     if (saved === null) throw new NotFoundError('PRODUCT_GROUP_NOT_FOUND', 'No such product with options.');
+    if (suggestionId !== null && actorId !== undefined) {
+      await this.repository.decideSuggestion(suggestionId, { status: 'approved', by: actorId, groupId: saved.id });
+    }
     return saved;
+  }
+
+  /**
+   * Looks through every product not yet an option of anything for ones that
+   * look like sizes or grades of one product (group-suggestions.ts), and,
+   * with `commit`, records the ones the team has not seen for review.
+   * Nothing about a product changes here; only approving one in the admin does.
+   */
+  async findGroupSuggestions({ commit }: { commit: boolean }) {
+    const products = await this.repository.listUngroupedProducts();
+    const suggestions = suggestGroups(products.map((product) => ({ ...product, specification: product.specification ?? '' })));
+    const added = commit ? await this.repository.addGroupSuggestions(suggestions) : 0;
+    return { suggestions, added };
+  }
+
+  /**
+   * Suggestions waiting for the team. An option whose product has since been
+   * put in a group by hand says so, so approving cannot quietly take it over.
+   */
+  async productGroupSuggestions() {
+    const rows = await this.repository.listPendingSuggestions();
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        category: row.category,
+        categoryName: row.categoryName,
+        brand: row.brand,
+        optionNames: row.optionNames,
+        createdAt: row.createdAt.toISOString(),
+        options: row.options.map((option) => ({
+          skuId: option.skuId,
+          skuCode: option.skuCode,
+          name: option.name,
+          values: option.values,
+          isGrouped: option.groupId !== null,
+        })),
+      })),
+    };
+  }
+
+  async dismissProductGroupSuggestion(id: string, actorId: string) {
+    await this.requirePendingSuggestion(id);
+    await this.repository.decideSuggestion(id, { status: 'dismissed', by: actorId });
+  }
+
+  private async requirePendingSuggestion(id: string) {
+    const status = await this.repository.findSuggestionStatus(id);
+    if (status === null) throw new NotFoundError('SUGGESTION_NOT_FOUND', 'No such suggestion.');
+    if (status !== 'pending') {
+      throw new ConflictError('SUGGESTION_DECIDED', `This suggestion was already ${status}.`);
+    }
   }
 }

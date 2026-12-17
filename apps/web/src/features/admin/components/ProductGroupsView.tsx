@@ -3,9 +3,17 @@ import type {
   AdminProduct,
   AdminProductGroup,
   Category,
+  ProductGroupSuggestion,
   SaveProductGroupRequest,
 } from '@buybuild/contracts/types';
-import { fetchAdminCategories, fetchAdminProducts, fetchProductGroups, saveProductGroup } from '../admin.api';
+import {
+  dismissProductGroupSuggestion,
+  fetchAdminCategories,
+  fetchAdminProducts,
+  fetchProductGroups,
+  fetchProductGroupSuggestions,
+  saveProductGroup,
+} from '../admin.api';
 
 /** One option row in the form: the product, and its value for each option name. */
 interface OptionRow {
@@ -17,6 +25,8 @@ interface OptionRow {
 
 interface Draft {
   id?: string;
+  /** Set when the form was opened from a suggestion: saving approves it. */
+  suggestionId?: string;
   name: string;
   category: string;
   brand: string;
@@ -26,6 +36,22 @@ interface Draft {
 }
 
 const BLANK: Draft = { name: '', category: '', brand: '', optionNames: ['Size'], isActive: true, options: [] };
+
+/** A suggestion opened for review, ready to change and approve. */
+const fromSuggestion = (suggestion: ProductGroupSuggestion): Draft => ({
+  suggestionId: suggestion.id,
+  name: suggestion.name,
+  category: suggestion.category,
+  brand: suggestion.brand,
+  optionNames: suggestion.optionNames,
+  isActive: true,
+  options: suggestion.options.map((option) => ({
+    skuId: option.skuId,
+    skuCode: option.skuCode,
+    name: option.name,
+    values: option.values,
+  })),
+});
 
 const toDraft = (group: AdminProductGroup): Draft => ({
   id: group.id,
@@ -58,6 +84,23 @@ export function ProductGroupsView() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  // Suggestions load on their own: a failure there does not hide the groups.
+  const [suggestions, setSuggestions] = useState<ProductGroupSuggestion[] | null>(null);
+  const [suggestionsError, setSuggestionsError] = useState('');
+  const [suggestionsAttempt, setSuggestionsAttempt] = useState(0);
+
+  useEffect(() => {
+    let isCurrent = true;
+    setSuggestionsError('');
+    fetchProductGroupSuggestions()
+      .then((found) => isCurrent && setSuggestions(found))
+      .catch((cause: unknown) => {
+        if (isCurrent) setSuggestionsError(cause instanceof Error ? cause.message : 'Could not load the suggestions.');
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [suggestionsAttempt]);
 
   useEffect(() => {
     const id = setTimeout(() => setQuery(search.trim()), 300);
@@ -84,6 +127,9 @@ export function ProductGroupsView() {
   }, [query, attempt]);
 
   const onSaved = (saved: AdminProductGroup) => {
+    // Approved from a suggestion: it leaves the list waiting for review.
+    const approved = editing?.suggestionId;
+    if (approved) setSuggestions((current) => current?.filter((each) => each.id !== approved) ?? current);
     setGroups((current) =>
       current.some((group) => group.id === saved.id)
         ? current.map((group) => (group.id === saved.id ? saved : group))
@@ -112,9 +158,17 @@ export function ProductGroupsView() {
         </button>
       </div>
 
+      <SuggestionsPanel
+        suggestions={suggestions}
+        error={suggestionsError}
+        onRetry={() => setSuggestionsAttempt((n) => n + 1)}
+        onReview={(suggestion) => setEditing(fromSuggestion(suggestion))}
+        onDismissed={(id) => setSuggestions((current) => current?.filter((each) => each.id !== id) ?? current)}
+      />
+
       {editing && (
         <GroupForm
-          key={editing.id ?? 'new'}
+          key={editing.id ?? editing.suggestionId ?? 'new'}
           value={editing}
           categories={categories}
           onCancel={() => setEditing(null)}
@@ -266,6 +320,7 @@ function GroupForm({
     const optionNames = draft.optionNames.map((name) => name.trim()).filter((name) => name !== '');
     const body: SaveProductGroupRequest = {
       ...(draft.id ? { id: draft.id } : {}),
+      ...(draft.suggestionId ? { suggestionId: draft.suggestionId } : {}),
       name: draft.name,
       category: draft.category,
       brand: draft.brand,
@@ -485,12 +540,146 @@ function GroupForm({
           disabled={isSaving}
           className="rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
         >
-          {isSaving ? 'Saving…' : 'Save'}
+          {isSaving ? 'Saving…' : draft.suggestionId ? 'Approve' : 'Save'}
         </button>
         <button type="button" onClick={onCancel} className="px-4 py-2 text-sm font-bold">
           Cancel
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * What the suggestion script found (scripts/suggest-product-groups.ts),
+ * waiting for someone to check. Review opens it in the form to change and
+ * approve; Dismiss says no, and it is never suggested again.
+ */
+function SuggestionsPanel({
+  suggestions,
+  error,
+  onRetry,
+  onReview,
+  onDismissed,
+}: {
+  suggestions: ProductGroupSuggestion[] | null;
+  error: string;
+  onRetry: () => void;
+  onReview: (suggestion: ProductGroupSuggestion) => void;
+  onDismissed: (id: string) => void;
+}) {
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [dismissError, setDismissError] = useState('');
+
+  const dismiss = async (id: string) => {
+    setDismissError('');
+    try {
+      await dismissProductGroupSuggestion(id);
+      setConfirming(null);
+      onDismissed(id);
+    } catch (cause) {
+      setDismissError(cause instanceof Error ? cause.message : 'Could not dismiss the suggestion.');
+    }
+  };
+
+  return (
+    <section
+      aria-labelledby="suggestions-heading"
+      className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4"
+      data-testid="group-suggestions"
+    >
+      <div>
+        <h3 id="suggestions-heading" className="font-heading text-base font-extrabold">
+          Suggested for review{suggestions && suggestions.length > 0 ? ` (${suggestions.length})` : ''}
+        </h3>
+        <p className="text-xs text-on-surface-variant">
+          Products whose names look like sizes or grades of one product. Nothing changes until you approve one.
+        </p>
+      </div>
+
+      {error !== '' ? (
+        <div role="alert" className="flex items-center justify-between rounded-xl bg-rose-50 p-3 text-sm text-rose-800">
+          <span>{error}</span>
+          <button type="button" onClick={onRetry} className="font-bold underline">
+            Try again
+          </button>
+        </div>
+      ) : suggestions === null ? (
+        <div className="space-y-2" aria-busy="true" aria-label="Loading suggestions">
+          {[0, 1].map((key) => (
+            <div key={key} className="h-14 animate-pulse rounded-xl bg-white" />
+          ))}
+        </div>
+      ) : suggestions.length === 0 ? (
+        <p className="text-sm text-on-surface-variant" data-testid="group-suggestions-empty">
+          Nothing waiting. New suggestions appear here when the catalogue script is run.
+        </p>
+      ) : (
+        <ul className="divide-y divide-amber-200 rounded-xl border border-amber-200 bg-white">
+          {dismissError !== '' && (
+            <li role="alert" className="p-3 text-sm font-bold text-rose-700">
+              {dismissError}
+            </li>
+          )}
+          {suggestions.map((suggestion) => {
+            const grouped = suggestion.options.filter((option) => option.isGrouped);
+            return (
+              <li key={suggestion.id} className="flex flex-wrap items-start justify-between gap-3 p-3">
+                <div className="min-w-0">
+                  <p className="font-bold">{suggestion.name}</p>
+                  <p className="text-xs text-on-surface-variant">
+                    {suggestion.categoryName} · {suggestion.brand} · {suggestion.optionNames.join(', ')} ·{' '}
+                    {suggestion.options.length} options
+                  </p>
+                  <p className="mt-1 text-xs">
+                    {suggestion.options
+                      .map((option) => suggestion.optionNames.map((name) => option.values[name]).join(' / '))
+                      .join(' · ')}
+                  </p>
+                  {grouped.length > 0 && (
+                    <p className="mt-1 text-xs font-bold text-rose-700">
+                      Already an option elsewhere: {grouped.map((option) => option.skuCode).join(', ')}. Remove{' '}
+                      {grouped.length === 1 ? 'it' : 'them'} here or there before approving.
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-3 text-xs font-bold">
+                  {confirming === suggestion.id ? (
+                    <>
+                      <span>Dismiss for good?</span>
+                      <button type="button" onClick={() => void dismiss(suggestion.id)} className="text-rose-700 underline">
+                        Yes, dismiss
+                      </button>
+                      <button type="button" onClick={() => setConfirming(null)} className="underline">
+                        Keep
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onReview(suggestion)}
+                        className="rounded-lg bg-on-surface px-3 py-1.5 text-white"
+                        aria-label={`Review ${suggestion.name}`}
+                      >
+                        Review
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirming(suggestion.id)}
+                        className="underline"
+                        aria-label={`Dismiss ${suggestion.name}`}
+                      >
+                        Dismiss
+                      </button>
+                    </>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

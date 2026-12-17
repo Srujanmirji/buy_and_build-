@@ -38,6 +38,7 @@ describe('Products with options in the console', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(client, 'fetchAdminCategories').mockResolvedValue(CATEGORIES as never);
+    vi.spyOn(client, 'fetchProductGroupSuggestions').mockResolvedValue([]);
   });
 
   test('none yet says so, and a failed load offers to try again', async () => {
@@ -123,5 +124,80 @@ describe('Products with options in the console', () => {
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({ id: GROUP.id, optionNames: ['Size'], options: [{ skuId: MM8.id, values: { Size: '8 mm' } }] }),
     );
+  });
+
+  describe('suggestions from the catalogue script', () => {
+    const SUGGESTION = {
+      id: '44444444-4444-4444-8444-444444444444',
+      name: 'JSW TMT',
+      category: 'steel',
+      categoryName: 'Steel & TMT',
+      brand: 'jsw',
+      optionNames: ['Diameter'],
+      createdAt: '2026-12-17T10:00:00.000Z',
+      options: [
+        { skuId: MM8.id, skuCode: 'tmt-8', name: 'JSW TMT 8mm', values: { Diameter: '8 mm' }, isGrouped: false },
+        { skuId: MM10.id, skuCode: 'tmt-10', name: 'JSW TMT 10mm', values: { Diameter: '10 mm' }, isGrouped: true },
+      ],
+    };
+
+    test('waiting ones are listed, with a warning for a product already grouped elsewhere', async () => {
+      vi.spyOn(client, 'fetchProductGroups').mockResolvedValue([]);
+      vi.spyOn(client, 'fetchProductGroupSuggestions').mockResolvedValue([SUGGESTION]);
+      render(<ProductGroupsView />);
+
+      const panel = await screen.findByTestId('group-suggestions');
+      expect(await within(panel).findByText('JSW TMT')).toBeInTheDocument();
+      expect(panel).toHaveTextContent('Suggested for review (1)');
+      expect(panel).toHaveTextContent('8 mm · 10 mm');
+      expect(panel).toHaveTextContent('Already an option elsewhere: tmt-10');
+    });
+
+    test('none waiting says so; a failed load offers to try again without hiding the groups', async () => {
+      vi.spyOn(client, 'fetchProductGroups').mockResolvedValue([GROUP] as never);
+      vi.spyOn(client, 'fetchProductGroupSuggestions')
+        .mockRejectedValueOnce(new Error('Could not load the suggestions.'))
+        .mockResolvedValue([]);
+      render(<ProductGroupsView />);
+
+      const panel = await screen.findByTestId('group-suggestions');
+      fireEvent.click(await within(panel).findByRole('button', { name: 'Try again' }));
+      expect(await within(panel).findByTestId('group-suggestions-empty')).toBeInTheDocument();
+      expect(screen.getByText('JSW Neosteel TMT Fe 550D')).toBeInTheDocument();
+    });
+
+    test('review opens it in the form; Approve saves it with its suggestion, and it leaves the list', async () => {
+      vi.spyOn(client, 'fetchProductGroups').mockResolvedValue([]);
+      vi.spyOn(client, 'fetchProductGroupSuggestions').mockResolvedValue([{ ...SUGGESTION, options: [SUGGESTION.options[0]!] }]);
+      const save = vi.spyOn(client, 'saveProductGroup').mockResolvedValue({ ...GROUP, name: 'JSW Neosteel' } as never);
+      render(<ProductGroupsView />);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Review JSW TMT' }));
+      const form = screen.getByTestId('product-group-form');
+      fireEvent.change(within(form).getByLabelText('Name'), { target: { value: 'JSW Neosteel' } });
+      fireEvent.click(within(form).getByRole('button', { name: 'Approve' }));
+
+      await waitFor(() =>
+        expect(save).toHaveBeenCalledWith(
+          expect.objectContaining({ suggestionId: SUGGESTION.id, name: 'JSW Neosteel', optionNames: ['Diameter'] }),
+        ),
+      );
+      expect(await screen.findByTestId('group-suggestions-empty')).toBeInTheDocument();
+      expect(screen.getByText('JSW Neosteel')).toBeInTheDocument();
+    });
+
+    test('dismiss asks first, then removes it', async () => {
+      vi.spyOn(client, 'fetchProductGroups').mockResolvedValue([]);
+      vi.spyOn(client, 'fetchProductGroupSuggestions').mockResolvedValue([SUGGESTION]);
+      const dismiss = vi.spyOn(client, 'dismissProductGroupSuggestion').mockResolvedValue();
+      render(<ProductGroupsView />);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Dismiss JSW TMT' }));
+      expect(dismiss).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Yes, dismiss' }));
+
+      await waitFor(() => expect(dismiss).toHaveBeenCalledWith(SUGGESTION.id));
+      expect(await screen.findByTestId('group-suggestions-empty')).toBeInTheDocument();
+    });
   });
 });
