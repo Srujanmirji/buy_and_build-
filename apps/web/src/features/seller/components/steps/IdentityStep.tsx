@@ -48,7 +48,7 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
           Personal Identity Verification
         </h2>
         <p className="text-xs text-slate-500 font-medium mt-1">
-          Complete your KYC to unlock property and service listing capabilities.
+          Who is applying: checked against your ID before your application is approved.
         </p>
       </div>
 

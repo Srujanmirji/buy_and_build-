@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { groupByProduct } from '../grouping';
+import { groupByProduct, mergeOptions } from '../grouping';
 import type { MaterialSKU } from '../../../shared/types/materials';
 
 const offer = (over: Partial<MaterialSKU> = {}): MaterialSKU =>
@@ -125,5 +125,37 @@ describe('several sellers, one product', () => {
     ]);
 
     expect(grouped.map((g) => g.id)).toEqual(['mat-108', 'mat-101']);
+  });
+});
+
+describe('mergeOptions', () => {
+  const group = { id: 'g1', name: 'JSW Neosteel TMT', optionCount: 4, priceRange: { lowPaise: 8000, highPaise: 11000 } };
+  const card = (name: string, extra: Partial<MaterialSKU> & { sellerCount?: number } = {}) => ({
+    name,
+    priceRange: { lowPaise: 9000, highPaise: 9500 },
+    group: null as MaterialSKU['group'],
+    sellerCount: 1,
+    ...extra,
+  });
+
+  test('one card per product with options, under its name, with +N more and the range across options', () => {
+    const cards = mergeOptions([
+      card('Cement'),
+      card('TMT 8mm', { group, sellerCount: 1 }),
+      card('TMT 12mm', { group, sellerCount: 3 }),
+      card('Sand'),
+    ]);
+
+    expect(cards.map((each) => [each.name, each.moreOptions, each.sellerCount])).toEqual([
+      ['Cement', 0, 1],
+      ['JSW Neosteel TMT', 3, 3],
+      ['Sand', 0, 1],
+    ]);
+    expect(cards[1]?.priceRange).toEqual({ lowPaise: 8000, highPaise: 11000 });
+  });
+
+  test('a group with one option on sale keeps that option\'s own card', () => {
+    const cards = mergeOptions([card('TMT 8mm', { group: { ...group, optionCount: 1 } })]);
+    expect(cards).toEqual([expect.objectContaining({ name: 'TMT 8mm', moreOptions: 0 })]);
   });
 });

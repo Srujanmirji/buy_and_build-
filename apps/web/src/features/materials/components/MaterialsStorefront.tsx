@@ -213,7 +213,7 @@ export function BulkStrip() {
   );
 }
 
-export type FeaturedItem = MaterialSKU & { sellerCount: number };
+export type FeaturedItem = MaterialSKU & { sellerCount: number; moreOptions?: number };
 
 interface FeaturedProductsProps {
   items: FeaturedItem[];
@@ -286,6 +286,11 @@ export function FeaturedProducts({
                 <span className="text-sm font-bold text-slate-900 leading-snug line-clamp-2">
                   {item.name}
                 </span>
+                {item.moreOptions ? (
+                  <span className="mt-1 text-[11px] font-bold text-[var(--color-accent)]" data-testid="more-options">
+                    +{item.moreOptions} more
+                  </span>
+                ) : null}
                 <span className="mt-auto flex items-end justify-between gap-2 pt-2">
                   <span className="text-base font-black text-slate-900">
                     {/* A range, never one seller's exact price. */}

@@ -8,7 +8,7 @@ import { fetchCataloguePage, type CatalogueQuery, type CatalogueSort } from '../
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { CATEGORY_LABEL, toMaterialSKU } from '../../../shared/lib/catalogue';
 import { MATERIAL_CATEGORIES, categoryPath } from '../categories';
-import { groupByProduct } from '../grouping';
+import { groupByProduct, mergeOptions } from '../grouping';
 import { groupCartBySeller } from '../pricing';
 import type { BuyableSKU, MaterialSKU } from '../../../shared/types/materials';
 import { formatINR } from '@buybuild/utils/formatters';
@@ -174,7 +174,9 @@ export function MaterialsPage() {
   const [showAllBrands, setShowAllBrands] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [catalogue, setCatalogue] = useState<MaterialSKU[]>([]);
+  // Products, for paging; and the cards they make, for what the buyer reads.
   const [total, setTotal] = useState(0);
+  const [cardTotal, setCardTotal] = useState(0);
   const [isCatalogueLoading, setIsCatalogueLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [catalogueError, setCatalogueError] = useState('');
@@ -194,6 +196,7 @@ export function MaterialsPage() {
           if (!isCurrent) return;
           setCatalogue(page.items.map(toMaterialSKU));
           setTotal(page.total);
+          setCardTotal(page.cardTotal);
           setCatalogueError('');
         })
         .catch((error: unknown) => {
@@ -292,6 +295,9 @@ export function MaterialsPage() {
     [catalogue],
   );
 
+  // Sizes of one product as one card. `shelf` still counts products, for paging.
+  const cards = useMemo(() => mergeOptions(shelf), [shelf]);
+
   /** The next page, appended. Products are counted, not offer rows. */
   const loadMore = () => {
     const query = shelfQuery;
@@ -302,6 +308,7 @@ export function MaterialsPage() {
         if (currentQuery.current !== query) return;
         setCatalogue((current) => [...current, ...page.items.map(toMaterialSKU)]);
         setTotal(page.total);
+        setCardTotal(page.cardTotal);
       })
       .catch((error: unknown) => {
         if (currentQuery.current !== query) return;
@@ -474,7 +481,7 @@ export function MaterialsPage() {
           <BulkStrip />
           <SellersNearYou pincode={place.pincode} onEnquire={setEnquiry} />
           <FeaturedProducts
-            items={shelf.slice(0, 8)}
+            items={cards.slice(0, 8)}
             isLoading={isCatalogueLoading}
             error={catalogueError}
             allProductsHref="/materials?view=all"
@@ -508,7 +515,7 @@ export function MaterialsPage() {
             )}
           </button>
           <p className="text-xs font-semibold text-slate-500">
-            {total} {total === 1 ? 'product' : 'products'}
+            {cardTotal} {cardTotal === 1 ? 'product' : 'products'}
           </p>
         </div>
 
@@ -600,7 +607,7 @@ export function MaterialsPage() {
                 Materials
               </h3>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">
-                Showing {shelf.length} of {total} products for {deliveryPincode}
+                Showing {cards.length} of {cardTotal} products for {deliveryPincode}
               </p>
             </div>
 
@@ -693,7 +700,7 @@ export function MaterialsPage() {
           ) : (
             <>
             <ul className="space-y-3" aria-label="Products">
-              {shelf.map((prod, index) => (
+              {cards.map((prod, index) => (
                 <ProductRow
                   key={prod.id}
                   priority={index < 3}
@@ -708,6 +715,7 @@ export function MaterialsPage() {
                     priceRange: prod.priceRange,
                     sellerCount: prod.sellerCount,
                     inStock: prod.inStock,
+                    moreOptions: prod.moreOptions,
                   }}
                   onEnquire={() =>
                     setEnquiry({ kind: 'product', product: { skuCode: prod.id, name: prod.name, unit: prod.unit } })
@@ -728,10 +736,11 @@ export function MaterialsPage() {
                   disabled={isLoadingMore}
                   className="min-h-11 rounded-2xl border border-slate-300 bg-white px-6 text-sm font-black text-slate-900 hover:border-slate-900 disabled:cursor-wait disabled:opacity-60"
                 >
-                  {isLoadingMore ? 'Loading…' : `Show ${Math.min(PAGE_SIZE, total - shelf.length)} more`}
+                  {/* Not a number: a page of products can be fewer cards. */}
+                  {isLoadingMore ? 'Loading…' : 'Show more'}
                 </button>
                 <p className="text-xs font-semibold text-slate-500">
-                  {shelf.length} of {total} shown
+                  {cards.length} of {cardTotal} shown
                 </p>
               </div>
             )}

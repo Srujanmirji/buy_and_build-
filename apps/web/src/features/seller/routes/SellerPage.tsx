@@ -12,6 +12,7 @@ import { ProductsStep } from '../components/steps/ProductsStep';
 import { ReviewStep } from '../components/steps/ReviewStep';
 import { StatusStep } from '../components/steps/StatusStep';
 import { EMPTY_SELLER_APPLICATION } from '../empty-application';
+import { clearApplicationDraft, loadApplicationDraft, saveApplicationDraft } from '../application-draft';
 import { useSession } from '../../../shared/stores/session.store';
 import { fetchMySellerApplication, submitSellerApplication } from '../seller.api';
 import type {
@@ -132,7 +133,28 @@ export function SellerPage() {
     navigateToStep(application.status === 'submitted' ? 'status' : 'account');
   };
 
+  /**
+   * The draft kept in this browser, read back once the account is known, so
+   * a reload carries on where the applicant was. Each answer is then kept as
+   * it is given (below), which is what makes "Save Draft" true.
+   */
+  const userId = session?.user.id ?? null;
+  const [restoredFor, setRestoredFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (userId === null || restoredFor === userId) return;
+    const draft = loadApplicationDraft(userId);
+    if (draft) setApplication((prev) => ({ ...prev, ...draft }));
+    setRestoredFor(userId);
+  }, [userId, restoredFor]);
+
+  useEffect(() => {
+    // Not before the stored draft is read: the empty form would overwrite it.
+    if (userId === null || restoredFor !== userId || application.status !== 'draft') return;
+    saveApplicationDraft(userId, application);
+  }, [userId, restoredFor, application]);
+
   const handleSaveDraft = () => {
+    if (userId !== null) saveApplicationDraft(userId, application);
     setIsSavedNoticeOpen(true);
     setTimeout(() => setIsSavedNoticeOpen(false), 3000);
   };
@@ -201,12 +223,11 @@ export function SellerPage() {
     >
       {isSavedNoticeOpen && (
         <div className="mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold rounded-xl flex items-center justify-between">
-          {/* Honest copy: this draft lives in component state only. Saying
-              "saved" would promise persistence that does not exist yet — a
-              refresh loses everything. Revisit when seller drafts are stored. */}
+          {/* Kept in this browser (application-draft.ts), without the ID
+              numbers, which are never stored on the device. */}
           <span>
-            Your progress is kept for this session only — don&apos;t close this tab or it will be
-            lost.
+            Saved on this device. Come back any time to carry on; your Aadhaar and PAN numbers are not
+            kept, so you will type those again.
           </span>
           <button
             type="button"
@@ -333,6 +354,8 @@ export function SellerPage() {
             setSubmitError('');
             void submitSellerApplication(application)
               .then((saved) => {
+                // Sent: the server has it now, so this browser's copy goes.
+                clearApplicationDraft();
                 setApplication((prev) => ({
                   ...prev,
                   referenceId: saved.referenceNumber,

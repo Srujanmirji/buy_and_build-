@@ -687,6 +687,13 @@
       "when": 1797506342568,
       "tag": "0097_saved_listing_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1797510297501,
+      "tag": "0098_product_options_and_details",
+      "breakpoints": true
     }
   ]
 }

@@ -599,6 +599,12 @@ function buildCatalogueService() {
       seen.counted = query;
       return 613;
     },
+    async countActiveCards() {
+      return 600;
+    },
+    async findGroupSummaries() {
+      return { groups: [], prices: [] };
+    },
   } as unknown as OrdersRepository;
 
   return { service: new OrdersService(repository), seen };
@@ -607,7 +613,7 @@ function buildCatalogueService() {
 test('the catalogue without a limit is the whole catalogue, as installed apps expect', async () => {
   const { service, seen } = buildCatalogueService();
 
-  assert.deepEqual(await service.catalogue({}), { items: [], total: 613 });
+  assert.deepEqual(await service.catalogue({}), { items: [], total: 613, cardTotal: 600 });
   assert.equal(seen.query?.page, undefined);
 });
 

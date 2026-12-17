@@ -4886,6 +4886,132 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /v1/admin/product-groups:
+    get:
+      operationId: listProductGroupsForAdmin
+      summary: Products with options, each with its options
+      description: >-
+        A product with options is one name buyers pick from (JSW Neosteel TMT
+        Fe 550D) and its options (8 mm, 10 mm…), each of which is an existing
+        product with its own code, price, stock and dispatch time per seller.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 120 }
+          description: Matches the name, case-insensitively.
+      responses:
+        '200':
+          description: Up to 100 products with options, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/AdminProductGroup' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: saveProductGroup
+      summary: Create a product with options, or change one
+      description: >-
+        Sends the whole list of options, replacing the stored one. A product
+        left out of `options` stops being an option of this one and stands on
+        its own again; nothing is deleted, and its seller prices are kept.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveProductGroupRequest'
+      responses:
+        '200':
+          description: The product with options as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProductGroup'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            One of the products is already an option of another product, or
+            the suggestion it was made from was already approved or dismissed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /v1/admin/product-group-suggestions:
+    get:
+      operationId: listProductGroupSuggestions
+      summary: Products with options the catalogue script suggests, waiting for review
+      description: >-
+        Found by scripts/suggest-product-groups.ts from product names ("Panther
+        10mm", "Panther 12mm"). Nothing is grouped until the team approves one,
+        by saving it as a product with options with its `suggestionId`.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Up to 200 waiting suggestions, oldest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProductGroupSuggestion' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/admin/product-group-suggestions/{suggestionId}/dismiss:
+    post:
+      operationId: dismissProductGroupSuggestion
+      summary: Dismiss a suggestion; it is not suggested again
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: suggestionId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Dismissed.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Already approved or dismissed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /v1/admin/sellers:
     get:
       operationId: listSellersForAdmin
@@ -6200,10 +6326,12 @@ paths:
       tags:
         - Orders
       operationId: listSellersStockingSku
-      summary: The sellers near a pincode who sell this product, by name only
+      summary: The sellers near a pincode who sell this product, with their prices
       description: >-
-        Public. What the enquiry form offers the buyer to choose from: names
-        and whether each has it in stock. No prices and no contact details.
+        Public. Each seller near the pincode who sells this product, with
+        their own price before GST, stock and dispatch time, as GoBuildMart
+        lists its suppliers. No contact details: those are revealed through
+        an enquiry.
       parameters:
         - name: skuCode
           in: path
@@ -6217,7 +6345,7 @@ paths:
             pattern: '^[1-9][0-9]{5}$'
       responses:
         '200':
-          description: The sellers, in stock first. Empty when nobody here sells it.
+          description: The sellers, in stock first, then cheapest first. Empty when nobody here sells it.
           content:
             application/json:
               schema:
@@ -6228,6 +6356,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+
+  /v1/catalogue/skus/{skuCode}/options:
+    get:
+      tags:
+        - Orders
+      operationId: listProductOptions
+      summary: The options of the product this one belongs to
+      description: >-
+        Public. When this product is one option of a product with options
+        (JSW Neosteel TMT Fe 550D, 8 mm), its name, option names and every
+        live option with its values, for the pickers on the product page.
+        Each option is its own product page, so a picker is a link.
+      parameters:
+        - name: skuCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The options; `group` is null when this product has none.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductOptions'
 
   /v1/materials/enquiries:
     post:
@@ -6384,6 +6536,13 @@ paths:
           headers:
             X-Total-Count:
               description: Products matching the filters (not the page), for counting pages.
+              schema:
+                type: integer
+            X-Card-Count:
+              description: >-
+                Cards those products make on a listing: every option of a product
+                with options counts once. For "Showing 3 of 3"; page with
+                X-Total-Count.
               schema:
                 type: integer
           content:
@@ -11965,6 +12124,17 @@ components:
                 type: integer
                 minimum: 1
                 description: Before GST, as every seller price is stored.
+              stockQty:
+                type: integer
+                minimum: 0
+                nullable: true
+                description: Units in stock. Null or absent when the seller does not count.
+              dispatchDays:
+                type: integer
+                minimum: 0
+                maximum: 60
+                nullable: true
+                description: Days to send it out; 0 is the same day.
     SellerApplicationListingForReview:
       type: object
       additionalProperties: false
@@ -13235,6 +13405,44 @@ components:
               id: { type: string, format: uuid }
               businessName: { type: string }
               inStock: { type: boolean }
+              pricePaise:
+                type: integer
+                description: This seller's price, before GST. The product's GST rate applies.
+              stockQty:
+                type: integer
+                nullable: true
+                description: Units in stock; null when the seller does not count.
+              dispatchDays:
+                type: integer
+                nullable: true
+                description: Days to send it out, 0 the same day; null when not said.
+
+    ProductOptions:
+      type: object
+      additionalProperties: false
+      required: [group]
+      properties:
+        group:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [name, optionNames, options]
+          properties:
+            name: { type: string, description: e.g. JSW Neosteel TMT Fe 550D }
+            optionNames:
+              type: array
+              items: { type: string }
+            options:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [skuCode, values]
+                properties:
+                  skuCode: { type: string }
+                  values:
+                    type: object
+                    additionalProperties: { type: string }
 
     MaterialEnquiryRequest:
       type: object
@@ -13405,6 +13613,21 @@ components:
           description: What to show a person, e.g. "UltraTech".
         specification:
           type: string
+        specs:
+          type: array
+          description: The product's labelled specifications, in the order the admin set them.
+          items: { $ref: '#/components/schemas/ProductSpec' }
+        description:
+          type: string
+          description: What it is and what it is used for. Empty when nobody has written one.
+        features:
+          type: array
+          description: Short selling points, one line each, in the order the admin set them.
+          items: { type: string }
+        hsnCode:
+          type: string
+          nullable: true
+          description: The goods' HSN code for GST invoices, 4 to 8 digits.
         pricePaise:
           type: integer
           nullable: true
@@ -13445,6 +13668,29 @@ components:
             The band every seller who reaches this pincode prices the product
             in, the same on every row of the product. Null when nobody here
             sells it. Show this to buyers rather than `pricePaise`.
+        group:
+          type: object
+          nullable: true
+          additionalProperties: false
+          description: >-
+            The product with options this is one option of (a size, grade or
+            pack), so a listing can show one card for all of them. Null for a
+            product without options, or one whose group is switched off.
+          required: [id, name, optionCount, priceRange]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string, description: 'The product without the option, e.g. "JSW Neosteel TMT".' }
+            optionCount:
+              type: integer
+              minimum: 1
+              description: How many options the product has on sale, this one included.
+            priceRange:
+              allOf:
+                - $ref: '#/components/schemas/PriceRange'
+              nullable: true
+              description: >-
+                The band across every option of the product, from sellers who
+                reach this pincode, with GST. Null when none of them is sold here.
 
     AdminSeller:
       type: object
@@ -13778,6 +14024,27 @@ components:
           description: >-
             Units this seller has. Null both when there is no offer and when he
             does not count — the row shows the offer either way.
+        myDispatchDays:
+          type: integer
+          nullable: true
+          description: This seller's dispatch time in days. Null when no offer or not said.
+        groupId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The product with options this is one option of. Null when it has none.
+        groupName:
+          type: string
+          nullable: true
+          description: That product's name, e.g. JSW Neosteel TMT Fe 550D.
+        optionNames:
+          type: array
+          items: { type: string }
+          description: That product's option names, in order. Empty when it has none.
+        optionValues:
+          type: object
+          additionalProperties: { type: string }
+          description: This option's values, e.g. {"Diameter":"8 mm"}. Empty when it has none.
 
     AdminBrand:
       type: object
@@ -14009,6 +14276,21 @@ components:
         deliveryTime: { type: string, nullable: true }
         isQrVerified: { type: boolean }
         isActive: { type: boolean }
+        specs:
+          type: array
+          description: The product's labelled specifications, in the order the admin set them.
+          items: { $ref: '#/components/schemas/ProductSpec' }
+        description:
+          type: string
+          description: What it is and what it is used for. Empty when nobody has written one.
+        features:
+          type: array
+          description: Short selling points, one line each, in the order the admin set them.
+          items: { type: string }
+        hsnCode:
+          type: string
+          nullable: true
+          description: The goods' HSN code for GST invoices, 4 to 8 digits.
         offerCount:
           type: integer
           description: >-
@@ -14049,6 +14331,141 @@ components:
         deliveryTime: { type: string, nullable: true }
         isQrVerified: { type: boolean }
         isActive: { type: boolean }
+        specs:
+          type: array
+          maxItems: 30
+          description: The whole list, replacing what is stored. Omit on an edit to keep it.
+          items: { $ref: '#/components/schemas/ProductSpec' }
+        description:
+          type: string
+          maxLength: 2000
+          description: Omit on an edit to keep it; send an empty string to clear it.
+        features:
+          type: array
+          maxItems: 10
+          description: >-
+            Key features, one short line each (up to 120 characters), replacing
+            what is stored. Blank lines are dropped. Omit on an edit to keep it.
+          items: { type: string, maxLength: 120 }
+        hsnCode:
+          type: string
+          nullable: true
+          pattern: '^[0-9]{4,8}$'
+          description: Omit on an edit to keep it; null to clear it.
+
+    AdminProductGroup:
+      type: object
+      additionalProperties: false
+      required: [id, name, category, categoryName, brand, optionNames, isActive, options]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        category: { type: string }
+        categoryName: { type: string }
+        brand: { type: string, description: The brand's slug. }
+        optionNames:
+          type: array
+          description: The option pickers, in order, e.g. Diameter then Grade.
+          items: { type: string }
+        isActive: { type: boolean }
+        options:
+          type: array
+          items: { $ref: '#/components/schemas/AdminProductOption' }
+
+    AdminProductOption:
+      type: object
+      additionalProperties: false
+      required: [skuId, skuCode, name, values, isActive]
+      properties:
+        skuId: { type: string, format: uuid }
+        skuCode: { type: string }
+        name: { type: string, description: The product's own name. }
+        values:
+          type: object
+          description: This option's value for each option name, e.g. {"Diameter":"8 mm"}.
+          additionalProperties: { type: string }
+        isActive: { type: boolean }
+
+    ProductGroupSuggestion:
+      type: object
+      additionalProperties: false
+      description: Products that look like options of one product, for the team to approve, change or dismiss.
+      required: [id, name, category, categoryName, brand, optionNames, options, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        category: { type: string }
+        categoryName: { type: string }
+        brand: { type: string, description: The brand's slug. }
+        optionNames:
+          type: array
+          items: { type: string }
+        createdAt: { type: string, format: date-time }
+        options:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [skuId, skuCode, name, values, isGrouped]
+            properties:
+              skuId: { type: string, format: uuid }
+              skuCode: { type: string }
+              name: { type: string, description: The product's own name today. }
+              values:
+                type: object
+                additionalProperties: { type: string }
+              isGrouped:
+                type: boolean
+                description: >-
+                  True when the product has since been made an option of another
+                  product by hand; approving would be refused until it is removed.
+
+    SaveProductGroupRequest:
+      type: object
+      additionalProperties: false
+      required: [name, category, brand, optionNames, options]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Omit to create; send to change.
+        suggestionId:
+          type: string
+          format: uuid
+          description: >-
+            When it is made from a suggestion: that suggestion is approved with
+            it. Refused (409) if the suggestion was already approved or dismissed.
+        name: { type: string, minLength: 3, maxLength: 200 }
+        category: { type: string }
+        brand: { type: string, description: A brand slug that exists. }
+        optionNames:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { type: string, minLength: 1, maxLength: 40 }
+        isActive: { type: boolean }
+        options:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [skuId, values]
+            properties:
+              skuId: { type: string, format: uuid }
+              values:
+                type: object
+                additionalProperties: { type: string, minLength: 1, maxLength: 60 }
+
+    ProductSpec:
+      type: object
+      additionalProperties: false
+      description: One labelled specification, e.g. Grade, OPC 53.
+      required: [label, value]
+      properties:
+        label: { type: string, minLength: 1, maxLength: 60 }
+        value: { type: string, minLength: 1, maxLength: 200 }
 
     CatalogueProduct:
       type: object
@@ -14143,6 +14560,12 @@ components:
           nullable: true
           description: Null when this seller does not count units.
         minOrderQty: { type: integer }
+        dispatchDays:
+          type: integer
+          minimum: 0
+          maximum: 60
+          nullable: true
+          description: Days this seller takes to send it out; 0 is the same day. Null when not said.
         isActive: { type: boolean }
 
     SaveOfferRequest:
@@ -14176,6 +14599,12 @@ components:
             down when a customer **pays**, so an abandoned basket costs you
             nothing. Counting to zero marks the offer out of stock.
         minOrderQty: { type: integer, minimum: 1, default: 1 }
+        dispatchDays:
+          type: integer
+          minimum: 0
+          maximum: 60
+          nullable: true
+          description: Days this seller takes to send it out; 0 is the same day. Null when not said.
         isActive: { type: boolean, default: true }
 
     PlaceOrderLine:

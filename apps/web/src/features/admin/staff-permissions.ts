@@ -14,6 +14,7 @@ export type AdminTab =
   | 'unapplied'
   | 'referrals'
   | 'products'
+  | 'product-groups'
   | 'brands'
   | 'localities'
   | 'deliveries'
@@ -127,6 +128,7 @@ export const ADMIN_NAV_SECTIONS: readonly AdminNavSectionSpec[] = [
     title: 'Catalogue, Ops & Services',
     items: [
       { id: 'products', label: 'Products', icon: 'box', roles: ['catalogue_ops', 'finance'] },
+      { id: 'product-groups', label: 'Product options', icon: 'grid', roles: ['catalogue_ops'] },
       { id: 'brands', label: 'Brands', icon: 'tag', roles: ['catalogue_ops'] },
       { id: 'localities', label: 'Delivery areas', icon: 'truck', roles: ['catalogue_ops'] },
       { id: 'deliveries', label: 'Deliveries', icon: 'truck', roles: ['catalogue_ops', 'support'] },
