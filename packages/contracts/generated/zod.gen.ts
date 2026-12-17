@@ -2472,7 +2472,7 @@ export const zVideoUpload = z.object({
 });
 
 /**
- * The public stub of a paused listing. Deliberately has no id, price, address, contact or owner.
+ * The public stub of a paused or expired listing. Deliberately has no id, price, address, contact or owner.
  */
 export const zUnavailableListing = z.object({
     listingCode: z.string(),
@@ -2480,9 +2480,9 @@ export const zUnavailableListing = z.object({
     city: z.string(),
     localityPublic: z.string(),
     propertyType: z.string(),
-    reason: z.enum(['paused'])
+    reason: z.enum(['paused', 'expired'])
 }).register(z.globalRegistry, {
-    description: 'The public stub of a paused listing. Deliberately has no id, price, address, contact or owner.'
+    description: 'The public stub of a paused or expired listing. Deliberately has no id, price, address, contact or owner.'
 });
 
 /**
@@ -3726,7 +3726,10 @@ export const zSimilarListings = z.object({
 });
 
 export const zShortlist = z.object({
-    items: z.array(zPublicListing)
+    items: z.array(zPublicListing),
+    noLongerListed: z.array(zUnavailableListing).register(z.globalRegistry, {
+        description: 'Saved listings that are paused or expired, newest save first, as the same stub their page shows: no price, address, contact or owner. So a buyer sees what went rather than it vanishing. Absent from older servers.'
+    }).optional()
 });
 
 export const zReceivedRevealCounts = z.object({
@@ -5934,6 +5937,11 @@ export const zSettleWithdrawalPath = z.object({
  */
 export const zSettleWithdrawalResponse = zWithdrawalRequest;
 
+export const zListMyListingsQuery = z.object({
+    limit: z.int().gte(1).lte(100).optional().default(100),
+    offset: z.int().gte(0).optional().default(0)
+});
+
 /**
  * The caller's listings, newest first.
  */
@@ -6419,7 +6427,7 @@ export const zGetUnavailableListingPath = z.object({
 });
 
 /**
- * The paused listing's stub.
+ * The paused or expired listing's stub.
  */
 export const zGetUnavailableListingResponse = zUnavailableListing;
 

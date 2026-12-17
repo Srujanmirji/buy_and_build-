@@ -677,7 +677,7 @@ function open(ids: Ids): Public[] {
   return [
     anyone(`/v1/listings/public/${L}`),
     anyone(`/v1/listings/public/${L}/similar`),
-    anyone(`/v1/listings/public/${L}/unavailable`, 'a stub only for a paused listing; a published one is a plain 404', 404),
+    anyone(`/v1/listings/public/${L}/unavailable`, 'a stub only for a paused or expired listing; a published one is a plain 404', 404),
     {
       method: 'POST',
       path: `/v1/listings/public/${L}/views`,

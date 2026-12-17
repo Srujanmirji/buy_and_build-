@@ -126,6 +126,28 @@ describe('breadcrumbs', () => {
     ]);
   });
 
+  it('add property structured data to a published listing only', () => {
+    const base = {
+      listingCode: 'PROP-2026-000001',
+      title: '3 BHK near Gokul Road',
+      purpose: 'sale',
+      propertyType: 'apartment',
+      localityPublic: 'Gokul Road',
+      city: 'Hubballi',
+      state: 'Karnataka',
+      salePricePaise: 5_000_000,
+      publishedAt: '2026-12-01T10:00:00.000Z',
+    };
+    const canonicalUrl = 'https://buynbuild.app/properties/PROP-2026-000001';
+    const types = (listing: object) =>
+      (detailPage.meta({ data: { listing, canonicalUrl } } as never) as Descriptor[])
+        .map((tag) => (tag['script:ld+json'] as unknown as { '@type'?: string } | undefined)?.['@type'])
+        .filter(Boolean);
+
+    expect(types({ ...base, isAvailable: true })).toEqual(['BreadcrumbList', 'RealEstateListing']);
+    expect(types({ ...base, isAvailable: false })).toEqual(['BreadcrumbList']);
+  });
+
   it('put a locality under its city', () => {
     const place = {
       city: 'Hubballi',
