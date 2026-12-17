@@ -3,6 +3,8 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import { listingQueryFromParams } from '../features/properties/property-filters';
 import * as propertiesPage from '../features/properties/routes/PropertiesPage';
 import * as detailPage from '../features/properties/routes/PropertyDetailPage';
+import * as placePage from '../features/properties/routes/PlacePage';
+import * as searchPage from '../features/properties/routes/PropertySearchPage';
 import * as notFound from '../app/errors/not-found';
 
 /**
@@ -127,8 +129,13 @@ describe('the properties page on the server', () => {
     expect(propertiesPage.headers()['Cache-Control']).toContain('s-maxage=');
   });
 
-  it('keeps a listing page at the edge for at most a minute, and a minute stale, as nothing purges it', () => {
-    const header = detailPage.headers()['Cache-Control'];
+  it.each([
+    ['a listing page', detailPage],
+    ['the properties page', propertiesPage],
+    ['the search page', searchPage],
+    ['a place page', placePage],
+  ])('keeps %s at the edge for at most a minute, and a minute stale, as nothing purges it', (_, page) => {
+    const header = page.headers()['Cache-Control'];
     const seconds = (name: string) => Number(new RegExp(`${name}=(\\d+)`).exec(header)?.[1]);
 
     expect(header).toContain('public');
