@@ -223,6 +223,8 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
 
     expect(await screen.findByTestId('dashboard-new-agent-empty')).toBeInTheDocument();
     expect(screen.getByText(/Welcome to Your Agent Workspace!/i)).toBeInTheDocument();
+    // Notifications reach the inbox and the app, never email: promise none.
+    expect(screen.queryByText(/email alerts/i)).not.toBeInTheDocument();
   });
 
   it('shows the listings the server actually has', async () => {
