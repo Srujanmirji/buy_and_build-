@@ -5769,11 +5769,18 @@ export type SettleWithdrawalResponse = SettleWithdrawalResponses[keyof SettleWit
 export type ListMyListingsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        limit?: number;
+        offset?: number;
+    };
     url: '/v1/listings';
 };
 
 export type ListMyListingsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
     /**
      * No valid Buy & Build session was provided.
      */

@@ -54,6 +54,7 @@ type Repository = Pick<
   | 'findAwaitingReview'
   | 'findOwned'
   | 'listForUser'
+  | 'countForUser'
   | 'moveStatus'
   | 'dueForExpiry'
   | 'takeExpiryStep'
@@ -1095,8 +1096,13 @@ export class EstateService {
     return listing;
   }
 
-  async listMine(userId: string): Promise<Listing[]> {
-    return (await this.repository.listForUser(userId)).map((row) => ({
+  /** Every listing the owner has, for paging their list. */
+  countMine(userId: string): Promise<number> {
+    return this.repository.countForUser(userId);
+  }
+
+  async listMine(userId: string, page: { limit: number; offset: number } = { limit: 100, offset: 0 }): Promise<Listing[]> {
+    return (await this.repository.listForUser(userId, page.limit, page.offset)).map((row) => ({
       ...toListing(row),
       coverImageUrl: row.coverImageUrl,
       viewCount: row.viewCount,

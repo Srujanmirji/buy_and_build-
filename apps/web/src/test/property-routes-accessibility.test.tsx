@@ -208,7 +208,9 @@ describe('my listings (axe)', () => {
   it('/account/listings has no violations with listings in it', async () => {
     signInAsBuyer();
     const live = { id: 'l1', listingCode: 'PROP-1', title: '2 BHK in Vidyanagar', status: 'published', isVerified: false, purpose: 'rent', localityPublic: 'Vidyanagar', city: 'Hubballi', createdAt: '2026-10-30T00:00:00.000Z' } as Listing;
-    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([live, { ...live, id: 'l2', listingCode: 'PROP-2', title: 'Sold flat', status: 'unavailable' }]);
+    const mine = [live, { ...live, id: 'l2', listingCode: 'PROP-2', title: 'Sold flat', status: 'unavailable' }];
+    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue(mine);
+    vi.spyOn(listingsApi, 'fetchMyListingsPage').mockResolvedValue({ items: mine, total: mine.length });
     vi.spyOn(revealsApi, 'fetchReceivedRevealCounts').mockResolvedValue({ 'PROP-1': 3 });
     renderRoute('/account/listings');
     await screen.findByText('2 BHK in Vidyanagar');

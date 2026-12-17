@@ -677,11 +677,30 @@ paths:
         - Listings
       operationId: listMyListings
       summary: Read the signed-in user's own listings
+      description: >-
+        Newest first, a page at a time. With no limit the first 100 come back,
+        which is what clients already installed ask for; the body stays a bare
+        array and the total rides in X-Total-Count, so a client can tell older
+        listings exist and ask for them with offset.
       security:
         - sessionCookie: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 100 }
+        - name: offset
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, default: 0 }
       responses:
         '200':
           description: The caller's listings, newest first.
+          headers:
+            X-Total-Count:
+              description: Every listing the caller has (not the page), for paging.
+              schema:
+                type: integer
           content:
             application/json:
               schema:
@@ -690,6 +709,8 @@ paths:
                   $ref: '#/components/schemas/Listing'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
 
   /v1/listings/drafts:
     post:

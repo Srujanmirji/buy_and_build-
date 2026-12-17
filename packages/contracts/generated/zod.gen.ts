@@ -5867,6 +5867,11 @@ export const zSettleWithdrawalPath = z.object({
  */
 export const zSettleWithdrawalResponse = zWithdrawalRequest;
 
+export const zListMyListingsQuery = z.object({
+    limit: z.int().gte(1).lte(100).optional().default(100),
+    offset: z.int().gte(0).optional().default(0)
+});
+
 /**
  * The caller's listings, newest first.
  */

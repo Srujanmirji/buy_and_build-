@@ -137,6 +137,28 @@ export function fetchMyListings(): Promise<Listing[]> {
   return request('/v1/listings', {}, zListingArray, 'Could not load your listings.');
 }
 
+/** The API's largest page of the owner's own listings. */
+export const MY_LISTINGS_PAGE_SIZE = 100;
+
+/**
+ * One page of your own listings, newest first, and how many there are in all.
+ * Without the X-Total-Count header (an API older than paging) the total is
+ * what came back, so no "Show more" is offered for listings it cannot page.
+ */
+export async function fetchMyListingsPage(offset = 0): Promise<{ items: Listing[]; total: number }> {
+  const response = await fetch(`/v1/listings?limit=${MY_LISTINGS_PAGE_SIZE}&offset=${offset}`, {
+    credentials: 'include',
+  });
+  const json: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw problemError(response, json, 'Could not load your listings.');
+
+  const parsed = zListingArray.safeParse(json);
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  const header = Number(response.headers.get('X-Total-Count') ?? Number.NaN);
+  const total = Number.isInteger(header) && header >= 0 ? header : offset + parsed.data.length;
+  return { items: parsed.data, total };
+}
+
 export function fetchModerationQueue(): Promise<ModerationQueueItem[]> {
   return request(
     '/v1/listings/admin/queue',

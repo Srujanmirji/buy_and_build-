@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AgentWorkspaceGuard } from '../components/layout/AgentWorkspaceGuard';
@@ -8,9 +8,17 @@ import { AgentListingRedirect } from '../routes/AgentListingRedirect';
 import { setSession } from '../../../shared/stores/session.store';
 
 // The listings page reads from the API now; in jsdom nothing answers it.
-vi.mock('../../../shared/api/listings.api', () => ({
-  fetchMyListings: vi.fn(),
-}));
+// The listings page reads a page at a time; here a page is whatever fetchMyListings is set to give.
+vi.mock('../../../shared/api/listings.api', () => {
+  const fetchMyListings = vi.fn();
+  return {
+    fetchMyListings,
+    fetchMyListingsPage: async (offset = 0) => {
+      const items = ((await fetchMyListings()) ?? []) as unknown[];
+      return { items: items.slice(offset, offset + 100), total: items.length };
+    },
+  };
+});
 
 /**
  * The workspace guard asks the server whether this account is an approved
@@ -239,6 +247,31 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     expect(await screen.findByText(/Luxury 3 BHK Apartment in Banjara Hills/i)).toBeInTheDocument();
     // Posted listings are live straight away, not queued for approval.
     expect(screen.getByText('Live')).toBeInTheDocument();
+  });
+
+  it('pages past the first 100 listings, so the oldest can still be managed', async () => {
+    const { fetchMyListings } = await import('../../../shared/api/listings.api');
+    // Drafts: the lightest card, and the oldest is the one the API used to drop.
+    const drafts = Array.from({ length: 101 }, (_, index) => ({
+      ...SERVER_LISTING,
+      id: `draft-${index}`,
+      status: 'draft',
+      title: index === 100 ? 'The oldest draft' : `Draft ${index}`,
+    }));
+    vi.mocked(fetchMyListings).mockResolvedValue(drafts);
+
+    render(
+      <MemoryRouter initialEntries={['/agent/listings']}>
+        <AgentListingsPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Showing 100 of 101 listings')).toBeInTheDocument();
+    expect(screen.getByText(/101 total/)).toBeInTheDocument();
+    expect(screen.queryByText('The oldest draft')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show more listings' }));
+    expect(await screen.findByText('The oldest draft')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show more listings' })).not.toBeInTheDocument();
   });
 
   it('tells a seller why their listing was taken down', async () => {

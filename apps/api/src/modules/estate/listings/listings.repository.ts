@@ -1913,7 +1913,8 @@ export class EstateRepository {
     });
   }
 
-  async listForUser(userId: string, limit = 100) {
+  /** The owner's own listings, newest first; a tie on created_at falls back to id so pages never overlap. */
+  async listForUser(userId: string, limit = 100, offset = 0) {
     return this.database
       .select({
         ...SELECT_LISTING,
@@ -1933,8 +1934,17 @@ export class EstateRepository {
       // The cover, so an owner can tell their listings apart at a glance.
       .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
       .where(eq(listings.postedByUserId, userId))
-      .orderBy(desc(listings.createdAt))
-      .limit(limit);
+      .orderBy(desc(listings.createdAt), desc(listings.id))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  async countForUser(userId: string): Promise<number> {
+    const [row] = await this.database
+      .select({ total: sql<number>`count(*)::int` })
+      .from(listings)
+      .where(eq(listings.postedByUserId, userId));
+    return row?.total ?? 0;
   }
 
   /**
