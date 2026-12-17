@@ -267,7 +267,7 @@ export function SellerOnboardingLanding({
               <h3 className="font-heading font-black text-lg text-slate-900">Listing a property?</h3>
               <p className="text-xs text-slate-600 leading-relaxed font-medium">
                 You do not need this application. Post your flat, house, shop or plot for free; it
-                goes live as soon as you post, and our team checks every listing.
+                goes live straight away and our team checks it after. Agents' and builders' listings wait for our approval.
               </p>
             </div>
             <div className="pt-4 mt-4 flex flex-wrap gap-2">
@@ -315,7 +315,7 @@ export function SellerOnboardingLanding({
                   variant="neutral"
                   className="bg-slate-100 text-slate-800 text-[10px] font-bold uppercase mb-2"
                 >
-                  No documents needed
+                  List from Services
                 </Badge>
                 <p className="text-xs text-slate-600 leading-relaxed font-medium">
                   Promote specialized trade labor, architectural design, contracting, electrical,
@@ -341,7 +341,7 @@ export function SellerOnboardingLanding({
 
             <div className="pt-4 border-t border-slate-200/60 mt-4">
               <span className="text-[11px] font-extrabold text-slate-700 block">
-                No documents needed to list. Verified badge optional.
+                List your business from Services; no documents needed. Verified badge optional.
               </span>
             </div>
           </Card>
@@ -351,7 +351,7 @@ export function SellerOnboardingLanding({
           <span className="text-base shrink-0">ℹ️</span>
           <p>
             {isMaterialsSelected
-              ? 'Selling materials needs GSTIN, business PAN and bank proof, checked by our team before you list. A service business goes live as soon as you list it.'
+              ? 'Selling materials needs GSTIN and business PAN, checked by our team before you list. A service business goes live as soon as you list it.'
               : 'A service business goes live as soon as you list it. For the Verified badge, send your PAN and a GSTIN or trade licence; our team checks each one.'}
           </p>
         </div>
@@ -389,7 +389,7 @@ export function SellerOnboardingLanding({
               {
                 step: '2',
                 title: 'Complete Verification',
-                desc: 'Upload your PAN card or full business documents based on selected selling paths.',
+                desc: 'Send your GSTIN, business PAN and business proof.',
               },
               {
                 step: '3',

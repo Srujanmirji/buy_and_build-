@@ -109,7 +109,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: '6. Your Rights',
       paragraphs: [
         'Under the DPDP Act you have the right to access the personal data we hold about you, to correct data that is inaccurate or incomplete, to request erasure, to withdraw consent you previously gave, and to nominate another person to exercise these rights on your behalf.',
-        `To exercise any of these rights, write to ${SUPPORT_EMAIL} from your registered email address. We respond within 30 days. Withdrawing consent for identity verification will mean we can no longer keep your seller, agent, or provider listings active.`,
+        `To exercise any of these rights, write to ${SUPPORT_EMAIL} from your registered email address. We respond within 30 days. Withdrawing consent for identity verification will mean we can no longer keep your seller or agent account active.`,
       ],
     },
     {

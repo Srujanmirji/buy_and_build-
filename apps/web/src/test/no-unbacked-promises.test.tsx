@@ -128,6 +128,7 @@ describe('claims the site cannot back', () => {
 
     expect(screen.queryByText(/Skill Verification|Aadhaar number|within 24/i)).toBeNull();
     expect(screen.getAllByText(/goes live as soon as you list/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/goes live as soon as you post/i)).toBeNull();
   });
 
   it('the agent intro does not call buyers verified', () => {

@@ -61,7 +61,7 @@ const PRINCIPLES: Principle[] = [
     id: 'verified',
     title: 'Checked by our team',
     description:
-      'Agents, builders and material sellers are checked before they can post. Owners’ listings and business pages go live at once and our team checks them after. Aadhaar and PAN are masked everywhere in the interface and never used for anything but verification.',
+      'Agents’ and builders’ listings, and material sellers, are approved by our team before they appear. Owners’ listings and business pages go live at once and our team checks them after. Aadhaar and PAN are masked everywhere in the interface and never used for anything but verification.',
   },
   {
     id: 'gated',
