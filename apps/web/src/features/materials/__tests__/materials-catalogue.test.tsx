@@ -112,8 +112,8 @@ describe('Materials shelf, paged and filtered on the server', () => {
     const user = userEvent.setup();
     const { fetchCataloguePage } = await import('../../../shared/api/orders.api');
     vi.mocked(fetchCataloguePage)
-      .mockResolvedValueOnce({ items: CATALOGUE.slice(0, 2), total: 3 })
-      .mockResolvedValueOnce({ items: CATALOGUE.slice(2), total: 3 });
+      .mockResolvedValueOnce({ items: CATALOGUE.slice(0, 2), total: 3, cardTotal: 3 })
+      .mockResolvedValueOnce({ items: CATALOGUE.slice(2), total: 3, cardTotal: 3 });
     render(
       <MemoryRouter initialEntries={['/materials?view=all']}>
         <MaterialsPage />
@@ -124,10 +124,35 @@ describe('Materials shelf, paged and filtered on the server', () => {
     expect(screen.queryByText(/CenturyPly Club Prime/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Showing 2 of 3 products/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Show 1 more' }));
+    await user.click(screen.getByRole('button', { name: 'Show more' }));
 
     expect(await screen.findByText(/CenturyPly Club Prime/i)).toBeInTheDocument();
     expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 2 }));
     expect(screen.queryByRole('button', { name: /more/ })).not.toBeInTheDocument();
+  });
+
+  test('sizes of one product are one card, and the count says so', async () => {
+    const { fetchCataloguePage } = await import('../../../shared/api/orders.api');
+    const group = { id: 'g-tmt', name: 'JSW Neosteel TMT', optionCount: 2, priceRange: { lowPaise: 9600, highPaise: 11500 } };
+    vi.mocked(fetchCataloguePage).mockResolvedValueOnce({
+      items: [
+        CATALOGUE[0]!,
+        { ...CATALOGUE[1]!, id: 'tmt-8', skuCode: 'tmt-8', name: 'JSW TMT 8mm', group },
+        { ...CATALOGUE[1]!, id: 'tmt-12', skuCode: 'tmt-12', name: 'JSW TMT 12mm', group },
+      ],
+      total: 3,
+      cardTotal: 2,
+    });
+    render(
+      <MemoryRouter initialEntries={['/materials?view=all']}>
+        <MaterialsPage />
+      </MemoryRouter>,
+    );
+
+    const row = (await screen.findByText('JSW Neosteel TMT')).closest('[data-testid="product-row"]') as HTMLElement;
+    expect(row).toHaveTextContent('+1 more');
+    expect(row).toHaveTextContent('₹96 – ₹115');
+    expect(screen.getAllByTestId('product-row')).toHaveLength(2);
+    expect(screen.getByText(/Showing 2 of 2 products/)).toBeInTheDocument();
   });
 });

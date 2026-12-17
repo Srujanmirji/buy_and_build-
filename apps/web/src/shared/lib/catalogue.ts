@@ -79,8 +79,13 @@ export function toMaterialSKU(sku: Sku): MaterialSKU {
     // "ultratech" on the shelf.
     brand: sku.brandName,
     specification: sku.specification,
+    specs: sku.specs ?? [],
+    description: sku.description ?? '',
+    features: sku.features ?? [],
+    hsnCode: sku.hsnCode ?? null,
     pricePaise: sku.pricePaise,
     priceRange: sku.priceRange ?? null,
+    group: sku.group ?? null,
     mrpPaise: isDiscounted ? (sku.mrpPaise ?? null) : null,
     gstRateBp: sku.gstRateBp,
     unit: sku.unit,

@@ -62,8 +62,6 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
     <form onSubmit={handleSubmit} className="space-y-6" data-testid="step-business">
       <div className="border-b border-slate-200 pb-4">
         <div className="flex items-center gap-2 text-xs font-bold text-brand-ink mb-1">
-          <span>Step 4 of 6</span>
-          <span>•</span>
           <span>Materials Business Verification</span>
         </div>
         <h2 className="font-heading font-black text-2xl text-slate-900">Business Verification</h2>

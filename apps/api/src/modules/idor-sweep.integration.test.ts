@@ -178,6 +178,12 @@ async function seedRivals(pg: PGlite, ids: Awaited<ReturnType<typeof seed>>) {
       [ids.providerId],
     ),
     ticketId: await one(`select id from support.tickets`),
+    // A product-group suggestion waiting for the catalogue team.
+    suggestionId: await one(
+      `insert into catalogue.product_group_suggestions (name, category, brand, option_names, options, fingerprint)
+       select 'Audit TMT', category, brand, '{Size}', '[]'::jsonb, 'audit-suggestion'
+       from catalogue.skus limit 1 returning id`,
+    ),
     builderId: await one(`select id from estate.builders where slug = 'audit-builders'`),
     quoteId: await one(
       `insert into trades.service_quotes (request_id, provider_id, price_paise, scope, exclusions, materials, expires_at)
@@ -597,6 +603,13 @@ function guarded(ids: Ids, uploads: Record<'video' | 'voice-over', string>): Gua
     // No unapplied payment is seeded: the staff gate answers before the id is read.
     staff('buyer', 'POST', `/v1/admin/unapplied-payments/${ids.orderId}/refund`, theOrder, {}),
     staff('buyer', 'POST', `/v1/admin/unapplied-payments/${ids.orderId}/resolve`, theOrder, {}),
+    // Dismissing is the catalogue team's; refused, it is still waiting.
+    staff(
+      'owner',
+      'POST',
+      `/v1/admin/product-group-suggestions/${ids.suggestionId}/dismiss`,
+      `select 1 from catalogue.product_group_suggestions where id = '${ids.suggestionId}' and status = 'pending'`,
+    ),
     staff('owner', 'PATCH', `/v1/ads/admin/${ids.adId}`, byId('ads.ads', ids.adId), {}),
     staff('owner', 'DELETE', `/v1/ads/admin/${ids.adId}`, byId('ads.ads', ids.adId)),
     { ...staff('owner', 'PUT', `/v1/ads/admin/${ids.adId}/image`, byId('ads.ads', ids.adId)), ...png },
@@ -664,6 +677,14 @@ function open(ids: Ids): Public[] {
   return [
     anyone(`/v1/listings/public/${L}`),
     anyone(`/v1/listings/public/${L}/similar`),
+    anyone(`/v1/listings/public/${L}/unavailable`, 'a stub only for a paused listing; a published one is a plain 404', 404),
+    {
+      method: 'POST',
+      path: `/v1/listings/public/${L}/views`,
+      as: null,
+      why: 'counts one read of a published page for anyone; changes nothing a person owns, and always answers 204',
+      status: 204,
+    },
     anyone(`/v1/listings/photos/${ids.photoId}`),
     anyone(`/v1/listings/videos/${ids.videoId}`),
     anyone(`/v1/listings/voice-overs/${ids.voiceId}`),
@@ -677,6 +698,7 @@ function open(ids: Ids): Public[] {
     anyone(`/v1/services/portfolio/${ids.portfolioId}/image/${ids.portfolioFile}`),
     anyone(`/v1/catalogue/sellers/${ids.sellerId}?pincode=580021`, 'public shop page'),
     anyone('/v1/catalogue/skus/SKU-7Q/sellers?pincode=580021', 'public product page'),
+    anyone('/v1/catalogue/skus/SKU-7Q/options', 'public product page: its sizes or grades'),
     anyone('/v1/geo/pincodes/580021', 'public reference data'),
     anyone(`/v1/ads/${ids.adId}/click`, 'public: a live ad’s link', 302),
     anyone(`/v1/ads/${ids.adId}/image`, 'public: a live ad’s picture'),

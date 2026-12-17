@@ -21,6 +21,8 @@ import { useSellersStocking, useSendEnquiry } from './useMarketplace';
 export interface EnquireTarget {
   /** A product: the buyer picks among the sellers near them who sell it. */
   product?: { skuCode: string; name: string; unit: string };
+  /** With a product: one seller the buyer chose on its page, ticked alone to start with. */
+  preselect?: string;
   /** A seller: a general enquiry to that one shop, or about one of its products. */
   seller?: { id: string; businessName: string };
 }
@@ -63,7 +65,7 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
   // Null until the buyer changes the ticks: until then, the in-stock sellers
   // are ticked, worked out from whatever has arrived.
   const [chosen, setChosen] = useState<string[] | null>(null);
-  const picked = chosen ?? initialPick(sellers);
+  const picked = chosen ?? initialPick(sellers, target.preselect);
   const [quantityText, setQuantityText] = useState('');
   const [message, setMessage] = useState('');
   const [problem, setProblem] = useState<string | null>(null);

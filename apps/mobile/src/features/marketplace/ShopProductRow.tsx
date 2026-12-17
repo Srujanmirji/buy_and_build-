@@ -19,6 +19,8 @@ export interface ShopProductRowProps {
   /** False when the price is our own and no seller is attached. A seller's own page leaves it out. */
   hasSeller?: boolean;
   isDimmed?: boolean;
+  /** For a product with options: how many more sizes or grades this card stands for. */
+  moreOptions?: number;
   onOpen?: () => void;
   onEnquire: () => void;
 }
@@ -37,6 +39,7 @@ export function ShopProductRow({
   note,
   hasSeller = true,
   isDimmed = false,
+  moreOptions = 0,
   onOpen,
   onEnquire,
 }: ShopProductRowProps) {
@@ -77,6 +80,11 @@ export function ShopProductRow({
           <Text style={[textStyles.headline, { color: c.ink }]} numberOfLines={2}>
             {name}
           </Text>
+          {moreOptions > 0 ? (
+            <Text style={[textStyles.caption, { color: c.actionText }]}>
+              +{moreOptions} more · {moreOptions + 1} options
+            </Text>
+          ) : null}
           <Text style={[textStyles.headline, { color: c.ink }]}>
             {priceRange ? rangeLabel(priceRange, unit) : 'Price on request'}
           </Text>

@@ -1248,6 +1248,10 @@ export type Listing = {
      */
     coverImageUrl?: string | null;
     /**
+     * Reads of the public page by people other than the owner. On the owner's list only.
+     */
+    viewCount?: number;
+    /**
      * What the poster has filled in, so their own list can show how complete each listing is. On the owner's list only.
      */
     completeness?: {
@@ -2135,6 +2139,18 @@ export type VideoUpload = {
 };
 
 /**
+ * The public stub of a paused listing. Deliberately has no id, price, address, contact or owner.
+ */
+export type UnavailableListing = {
+    listingCode: string;
+    title: string;
+    city: string;
+    localityPublic: string;
+    propertyType: string;
+    reason: 'paused';
+};
+
+/**
  * A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.
  */
 export type PublicListing = {
@@ -2818,6 +2834,14 @@ export type SellerApplicationListing = {
          * Before GST, as every seller price is stored.
          */
         pricePaise: number;
+        /**
+         * Units in stock. Null or absent when the seller does not count.
+         */
+        stockQty?: number | null;
+        /**
+         * Days to send it out; 0 is the same day.
+         */
+        dispatchDays?: number | null;
     }>;
 };
 
@@ -3590,7 +3614,35 @@ export type StockingSellerList = {
         id: string;
         businessName: string;
         inStock: boolean;
+        /**
+         * This seller's price, before GST. The product's GST rate applies.
+         */
+        pricePaise?: number;
+        /**
+         * Units in stock; null when the seller does not count.
+         */
+        stockQty?: number | null;
+        /**
+         * Days to send it out, 0 the same day; null when not said.
+         */
+        dispatchDays?: number | null;
     }>;
+};
+
+export type ProductOptions = {
+    group: {
+        /**
+         * e.g. JSW Neosteel TMT Fe 550D
+         */
+        name: string;
+        optionNames: Array<string>;
+        options: Array<{
+            skuCode: string;
+            values: {
+                [key: string]: string;
+            };
+        }>;
+    } | null;
 };
 
 export type MaterialEnquiryRequest = {
@@ -3698,6 +3750,22 @@ export type Sku = {
     brandName: string;
     specification: string;
     /**
+     * The product's labelled specifications, in the order the admin set them.
+     */
+    specs?: Array<ProductSpec>;
+    /**
+     * What it is and what it is used for. Empty when nobody has written one.
+     */
+    description?: string;
+    /**
+     * Short selling points, one line each, in the order the admin set them.
+     */
+    features?: Array<string>;
+    /**
+     * The goods' HSN code for GST invoices, 4 to 8 digits.
+     */
+    hsnCode?: string | null;
+    /**
      * Integer paise. What the server will charge. Null when `offerId` is null — no seller has named a price, so the client must show an enquiry rather than a number of its own.
      */
     pricePaise: number | null;
@@ -3728,6 +3796,24 @@ export type Sku = {
      * The band every seller who reaches this pincode prices the product in, the same on every row of the product. Null when nobody here sells it. Show this to buyers rather than `pricePaise`.
      */
     priceRange?: PriceRange | null;
+    /**
+     * The product with options this is one option of (a size, grade or pack), so a listing can show one card for all of them. Null for a product without options, or one whose group is switched off.
+     */
+    group?: {
+        id: string;
+        /**
+         * The product without the option, e.g. "JSW Neosteel TMT".
+         */
+        name: string;
+        /**
+         * How many options the product has on sale, this one included.
+         */
+        optionCount: number;
+        /**
+         * The band across every option of the product, from sellers who reach this pincode, with GST. Null when none of them is sold here.
+         */
+        priceRange: PriceRange | null;
+    } | null;
 };
 
 export type AdminSeller = {
@@ -3975,6 +4061,28 @@ export type SellerProduct = {
      * Units this seller has. Null both when there is no offer and when he does not count — the row shows the offer either way.
      */
     myStockQty?: number | null;
+    /**
+     * This seller's dispatch time in days. Null when no offer or not said.
+     */
+    myDispatchDays?: number | null;
+    /**
+     * The product with options this is one option of. Null when it has none.
+     */
+    groupId?: string | null;
+    /**
+     * That product's name, e.g. JSW Neosteel TMT Fe 550D.
+     */
+    groupName?: string | null;
+    /**
+     * That product's option names, in order. Empty when it has none.
+     */
+    optionNames?: Array<string>;
+    /**
+     * This option's values, e.g. {"Diameter":"8 mm"}. Empty when it has none.
+     */
+    optionValues?: {
+        [key: string]: string;
+    };
 };
 
 export type AdminBrand = {
@@ -4164,6 +4272,22 @@ export type AdminProduct = {
     isQrVerified?: boolean;
     isActive: boolean;
     /**
+     * The product's labelled specifications, in the order the admin set them.
+     */
+    specs?: Array<ProductSpec>;
+    /**
+     * What it is and what it is used for. Empty when nobody has written one.
+     */
+    description?: string;
+    /**
+     * Short selling points, one line each, in the order the admin set them.
+     */
+    features?: Array<string>;
+    /**
+     * The goods' HSN code for GST invoices, 4 to 8 digits.
+     */
+    hsnCode?: string | null;
+    /**
      * How many sellers are currently pricing it. Retiring a product with live offers takes them off sale, so the count is shown before the decision rather than after.
      */
     offerCount: number;
@@ -4198,6 +4322,119 @@ export type SaveProductRequest = {
     deliveryTime?: string | null;
     isQrVerified?: boolean;
     isActive?: boolean;
+    /**
+     * The whole list, replacing what is stored. Omit on an edit to keep it.
+     */
+    specs?: Array<ProductSpec>;
+    /**
+     * Omit on an edit to keep it; send an empty string to clear it.
+     */
+    description?: string;
+    /**
+     * Key features, one short line each (up to 120 characters), replacing what is stored. Blank lines are dropped. Omit on an edit to keep it.
+     */
+    features?: Array<string>;
+    /**
+     * Omit on an edit to keep it; null to clear it.
+     */
+    hsnCode?: string | null;
+};
+
+export type AdminProductGroup = {
+    id: string;
+    name: string;
+    category: string;
+    categoryName: string;
+    /**
+     * The brand's slug.
+     */
+    brand: string;
+    /**
+     * The option pickers, in order, e.g. Diameter then Grade.
+     */
+    optionNames: Array<string>;
+    isActive: boolean;
+    options: Array<AdminProductOption>;
+};
+
+export type AdminProductOption = {
+    skuId: string;
+    skuCode: string;
+    /**
+     * The product's own name.
+     */
+    name: string;
+    /**
+     * This option's value for each option name, e.g. {"Diameter":"8 mm"}.
+     */
+    values: {
+        [key: string]: string;
+    };
+    isActive: boolean;
+};
+
+/**
+ * Products that look like options of one product, for the team to approve, change or dismiss.
+ */
+export type ProductGroupSuggestion = {
+    id: string;
+    name: string;
+    category: string;
+    categoryName: string;
+    /**
+     * The brand's slug.
+     */
+    brand: string;
+    optionNames: Array<string>;
+    createdAt: string;
+    options: Array<{
+        skuId: string;
+        skuCode: string;
+        /**
+         * The product's own name today.
+         */
+        name: string;
+        values: {
+            [key: string]: string;
+        };
+        /**
+         * True when the product has since been made an option of another product by hand; approving would be refused until it is removed.
+         */
+        isGrouped: boolean;
+    }>;
+};
+
+export type SaveProductGroupRequest = {
+    /**
+     * Omit to create; send to change.
+     */
+    id?: string;
+    /**
+     * When it is made from a suggestion: that suggestion is approved with it. Refused (409) if the suggestion was already approved or dismissed.
+     */
+    suggestionId?: string;
+    name: string;
+    category: string;
+    /**
+     * A brand slug that exists.
+     */
+    brand: string;
+    optionNames: Array<string>;
+    isActive?: boolean;
+    options: Array<{
+        skuId: string;
+        values: {
+            [key: string]: string;
+        };
+    }>;
+};
+
+/**
+ * One labelled specification, e.g. Grade, OPC 53.
+ */
+export type ProductSpec = {
+    label: string;
+    value: string;
 };
 
 /**
@@ -4261,6 +4498,10 @@ export type SellerOffer = {
      */
     stockQty?: number | null;
     minOrderQty: number;
+    /**
+     * Days this seller takes to send it out; 0 is the same day. Null when not said.
+     */
+    dispatchDays?: number | null;
     isActive: boolean;
 };
 
@@ -4283,6 +4524,10 @@ export type SaveOfferRequest = {
      */
     stockQty?: number | null;
     minOrderQty?: number;
+    /**
+     * Days this seller takes to send it out; 0 is the same day. Null when not said.
+     */
+    dispatchDays?: number | null;
     isActive?: boolean;
 };
 
@@ -6781,6 +7026,51 @@ export type GetSimilarListingsResponses = {
 };
 
 export type GetSimilarListingsResponse = GetSimilarListingsResponses[keyof GetSimilarListingsResponses];
+
+export type GetUnavailableListingData = {
+    body?: never;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/listings/public/{listingCode}/unavailable';
+};
+
+export type GetUnavailableListingErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetUnavailableListingError = GetUnavailableListingErrors[keyof GetUnavailableListingErrors];
+
+export type GetUnavailableListingResponses = {
+    /**
+     * The paused listing's stub.
+     */
+    200: UnavailableListing;
+};
+
+export type GetUnavailableListingResponse = GetUnavailableListingResponses[keyof GetUnavailableListingResponses];
+
+export type RecordListingViewData = {
+    body?: never;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/listings/public/{listingCode}/views';
+};
+
+export type RecordListingViewResponses = {
+    /**
+     * Recorded, or ignored.
+     */
+    204: void;
+};
+
+export type RecordListingViewResponse = RecordListingViewResponses[keyof RecordListingViewResponses];
 
 export type GetShortlistData = {
     body?: never;
@@ -10173,6 +10463,137 @@ export type SaveProductResponses = {
 
 export type SaveProductResponse = SaveProductResponses[keyof SaveProductResponses];
 
+export type ListProductGroupsForAdminData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Matches the name, case-insensitively.
+         */
+        q?: string;
+    };
+    url: '/v1/admin/product-groups';
+};
+
+export type ListProductGroupsForAdminErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListProductGroupsForAdminError = ListProductGroupsForAdminErrors[keyof ListProductGroupsForAdminErrors];
+
+export type ListProductGroupsForAdminResponses = {
+    /**
+     * Up to 100 products with options, newest first.
+     */
+    200: {
+        items: Array<AdminProductGroup>;
+    };
+};
+
+export type ListProductGroupsForAdminResponse = ListProductGroupsForAdminResponses[keyof ListProductGroupsForAdminResponses];
+
+export type SaveProductGroupData = {
+    body: SaveProductGroupRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/product-groups';
+};
+
+export type SaveProductGroupErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * One of the products is already an option of another product, or the suggestion it was made from was already approved or dismissed.
+     */
+    409: Problem;
+};
+
+export type SaveProductGroupError = SaveProductGroupErrors[keyof SaveProductGroupErrors];
+
+export type SaveProductGroupResponses = {
+    /**
+     * The product with options as stored.
+     */
+    200: AdminProductGroup;
+};
+
+export type SaveProductGroupResponse = SaveProductGroupResponses[keyof SaveProductGroupResponses];
+
+export type ListProductGroupSuggestionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/product-group-suggestions';
+};
+
+export type ListProductGroupSuggestionsErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListProductGroupSuggestionsError = ListProductGroupSuggestionsErrors[keyof ListProductGroupSuggestionsErrors];
+
+export type ListProductGroupSuggestionsResponses = {
+    /**
+     * Up to 200 waiting suggestions, oldest first.
+     */
+    200: {
+        items: Array<ProductGroupSuggestion>;
+    };
+};
+
+export type ListProductGroupSuggestionsResponse = ListProductGroupSuggestionsResponses[keyof ListProductGroupSuggestionsResponses];
+
+export type DismissProductGroupSuggestionData = {
+    body?: never;
+    path: {
+        suggestionId: string;
+    };
+    query?: never;
+    url: '/v1/admin/product-group-suggestions/{suggestionId}/dismiss';
+};
+
+export type DismissProductGroupSuggestionErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * Already approved or dismissed.
+     */
+    409: Problem;
+};
+
+export type DismissProductGroupSuggestionError = DismissProductGroupSuggestionErrors[keyof DismissProductGroupSuggestionErrors];
+
+export type DismissProductGroupSuggestionResponses = {
+    /**
+     * Dismissed.
+     */
+    204: void;
+};
+
+export type DismissProductGroupSuggestionResponse = DismissProductGroupSuggestionResponses[keyof DismissProductGroupSuggestionResponses];
+
 export type ListSellersForAdminData = {
     body?: never;
     path?: never;
@@ -11625,12 +12046,30 @@ export type ListSellersStockingSkuError = ListSellersStockingSkuErrors[keyof Lis
 
 export type ListSellersStockingSkuResponses = {
     /**
-     * The sellers, in stock first. Empty when nobody here sells it.
+     * The sellers, in stock first, then cheapest first. Empty when nobody here sells it.
      */
     200: StockingSellerList;
 };
 
 export type ListSellersStockingSkuResponse = ListSellersStockingSkuResponses[keyof ListSellersStockingSkuResponses];
+
+export type ListProductOptionsData = {
+    body?: never;
+    path: {
+        skuCode: string;
+    };
+    query?: never;
+    url: '/v1/catalogue/skus/{skuCode}/options';
+};
+
+export type ListProductOptionsResponses = {
+    /**
+     * The options; `group` is null when this product has none.
+     */
+    200: ProductOptions;
+};
+
+export type ListProductOptionsResponse = ListProductOptionsResponses[keyof ListProductOptionsResponses];
 
 export type SendMaterialEnquiryData = {
     body: MaterialEnquiryRequest;

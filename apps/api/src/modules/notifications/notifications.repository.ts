@@ -40,4 +40,10 @@ export class NotificationsRepository {
     return inserted?.id ?? null;
   }
 
+  /** Many rows in one statement; the same dedupe rule as `insert`. */
+  async insertMany(executor: Executor, rows: NewNotification[]): Promise<void> {
+    if (rows.length === 0) return;
+    await executor.insert(notifications).values(rows).onConflictDoNothing({ target: notifications.dedupeKey });
+  }
+
 }

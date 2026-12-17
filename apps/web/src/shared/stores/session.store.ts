@@ -101,6 +101,8 @@ const USER_DATA_KEYS = [
   'buybuild_agent_listings_v1',
   'buybuild_owner_listing_draft_v1',
   'buybuild_saved_properties_v1',
+  // The seller application in progress (features/seller/application-draft.ts).
+  'buybuild_seller_application_draft_v1',
 ] as const;
 
 export function getSession(): Session | null {

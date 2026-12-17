@@ -1,7 +1,12 @@
 import { apiUrl } from './api-origin';
 import { problemError } from './problem';
-import { zListingSearchResult, zPublicListing, zSimilarListings } from '@buybuild/contracts/schemas';
-import type { ListingSearchResult, PublicListing } from '@buybuild/contracts/types';
+import {
+  zListingSearchResult,
+  zPublicListing,
+  zSimilarListings,
+  zUnavailableListing,
+} from '@buybuild/contracts/schemas';
+import type { ListingSearchResult, PublicListing, UnavailableListing } from '@buybuild/contracts/types';
 
 export interface ListingFilters {
   availableBy?: string;
@@ -93,6 +98,29 @@ export async function fetchPublicListing(listingCode: string): Promise<PublicLis
   const parsed = zPublicListing.safeParse(json);
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
+}
+
+/** The stub of a paused listing, for its "no longer available" page. Null for any other listing. */
+export async function fetchUnavailableListing(listingCode: string): Promise<UnavailableListing | null> {
+  const response = await fetch(apiUrl(`/v1/listings/public/${encodeURIComponent(listingCode)}/unavailable`));
+  if (response.status === 404) return null;
+
+  const json: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw problemError(response, json, 'Could not load the listing.');
+  }
+
+  const parsed = zUnavailableListing.safeParse(json);
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Counts one view. Best effort: the answer is ignored and a failure is silent. */
+export function recordListingView(listingCode: string): void {
+  void fetch(apiUrl(`/v1/listings/public/${encodeURIComponent(listingCode)}/views`), {
+    method: 'POST',
+    credentials: 'include',
+  }).catch((): null => null);
 }
 
 /** Live listings like this one, for the bottom of its page. */

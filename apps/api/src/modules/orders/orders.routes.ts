@@ -74,9 +74,13 @@ export function createOrdersRouter(
   // The body stays a bare array so builds already installed keep working; the
   // total rides in a header for clients that page with limit/offset.
   router.get('/catalogue/skus', publicReadCache, async (request, response) => {
-    const { items, total } = await orders.catalogue(request.query);
+    const { items, total, cardTotal } = await orders.catalogue(request.query);
 
-    response.status(200).setHeader('X-Total-Count', String(total)).json(items);
+    response
+      .status(200)
+      .setHeader('X-Total-Count', String(total))
+      .setHeader('X-Card-Count', String(cardTotal))
+      .json(items);
   });
 
   // Public for the same reason, and no longer a fixed list — the admin

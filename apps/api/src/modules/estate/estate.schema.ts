@@ -664,6 +664,8 @@ export const shortlistedListings = estateSchema.table(
       .notNull()
       .references(() => listings.id, { onDelete: 'cascade' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** When this saver was last told of a price drop: at most one notice a day. */
+    priceNotifiedAt: timestamp('price_notified_at', { withTimezone: true }),
   },
   (table) => [
     primaryKey({ name: 'shortlisted_listings_pk', columns: [table.userId, table.listingId] }),
