@@ -305,7 +305,9 @@ describe('the product page', () => {
     // Still no way to call them from here: that is an enquiry.
     expect(panel).not.toHaveTextContent(/\+91|98\d{8}/);
     expect(screen.queryByRole('button', { name: /Add to Order/ })).not.toBeInTheDocument();
-    expect(within(panel).getByRole('button', { name: /Enquire now/ })).toBeInTheDocument();
+    // One button for all of them, and one on each seller's row.
+    expect(within(panel).getByRole('button', { name: 'Enquire with all sellers' })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Enquire with Hubli Building Mart' })).toBeInTheDocument();
   });
 
   it('falls back to the range and seller names when prices cannot be loaded, and tries again', async () => {
@@ -324,7 +326,7 @@ describe('the product page', () => {
     expect(within(panel).queryByText('Prices could not be loaded.')).not.toBeInTheDocument();
   });
 
-  it('picking a seller shows their price, stock and dispatch, and the enquiry starts with them', async () => {
+  it('picking a seller shows their price, stock and dispatch; each seller has an Enquire of their own', async () => {
     const api = await import('../../../shared/api/marketplace.api');
     vi.mocked(api.fetchSellersStocking).mockResolvedValue({
       items: [
@@ -341,10 +343,18 @@ describe('the product page', () => {
     expect(within(panel).getByTestId('picked-seller-facts')).toHaveTextContent('Stock250 bag');
     expect(within(panel).getByTestId('picked-seller-facts')).toHaveTextContent('Dispatch3 Days');
 
-    fireEvent.click(within(panel).getByRole('button', { name: /Enquire now/ }));
-    const dialog = await screen.findByRole('dialog');
+    // Picking only compares: the big button still asks every seller who has it.
+    fireEvent.click(within(panel).getByRole('button', { name: 'Enquire with all sellers' }));
+    let dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByRole('checkbox', { name: /Hubli Building Mart/ })).toBeChecked();
-    expect(within(dialog).getByRole('checkbox', { name: /Sri Basaveshwar Traders/ })).not.toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: /Sri Basaveshwar Traders/ })).toBeChecked();
+    fireEvent.click(within(dialog).getByRole('button', { name: /Close|Cancel/ }));
+
+    // A seller's own button asks that seller only.
+    fireEvent.click(within(panel).getByRole('button', { name: 'Enquire with Sri Basaveshwar Traders' }));
+    dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByRole('checkbox', { name: /Sri Basaveshwar Traders/ })).toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: /Hubli Building Mart/ })).not.toBeChecked();
   });
 
   it('sorts the sellers from the address, and keeps the choice in it', async () => {

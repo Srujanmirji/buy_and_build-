@@ -21,7 +21,10 @@ interface ProductEnquiryPanelProps {
   hsnCode: string | null;
   unit: string;
   pincode: string;
-  /** Opens the enquiry, with the seller the buyer picked here already ticked. */
+  /**
+   * Opens the enquiry: with only this seller ticked, from a seller's own
+   * Enquire button; with null, every seller who has it (the form's own pick).
+   */
   onEnquire: (sellerId: string | null) => void;
   onAskTeam: () => void;
 }
@@ -40,8 +43,12 @@ const SORT_PARAM = 'sellers';
  *
  * Every seller near the buyer with their own price, stock and dispatch time.
  * One of them is picked (the cheapest in stock, until the buyer picks another),
- * and the price, stock and dispatch at the top are that seller's. Enquire now
- * starts with them ticked. No phone numbers: those come through an enquiry.
+ * and the price, stock and dispatch at the top are that seller's.
+ *
+ * Each seller has their own Enquire button, for a buyer who has chosen; the
+ * big one asks all of them at once. Picking a seller only compares: it never
+ * decides who gets the buyer's number. No phone numbers here: those come
+ * through an enquiry.
  */
 export function ProductEnquiryPanel({
   offers,
@@ -201,14 +208,16 @@ export function ProductEnquiryPanel({
 
       <button
         type="button"
-        onClick={() => onEnquire(picked?.id ?? null)}
+        onClick={() => onEnquire(null)}
         className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-accent)] px-6 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-[#C6421B] cursor-pointer"
       >
         <MarketplaceIcon name="message" className="h-4 w-4" />
-        Enquire now
+        {sellerCount > 1 ? 'Enquire with all sellers' : 'Enquire now'}
       </button>
       <p className="mt-2 text-center text-[11px] font-semibold text-on-surface-variant">
-        Pick the sellers. They get your name and number and call you back.
+        {sellerCount > 1
+          ? 'Or enquire with one seller below. They get your name and number and call you back.'
+          : 'They get your name and number and call you back.'}
       </p>
 
       <section className="mt-6 border-t border-outline-variant pt-5" data-testid="product-sellers">
@@ -280,12 +289,20 @@ export function ProductEnquiryPanel({
                       </span>
                     )}
                   </label>
-                  <Link
-                    to={sellerPath(seller.id)}
-                    className="ml-7 text-xs font-extrabold text-primary hover:underline"
-                  >
-                    Their shop →
-                  </Link>
+                  <div className="ml-7 mt-1 flex items-center justify-between gap-3">
+                    <Link to={sellerPath(seller.id)} className="text-xs font-extrabold text-primary hover:underline">
+                      Their shop →
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => onEnquire(seller.id)}
+                      aria-label={`Enquire with ${seller.businessName}`}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--color-accent)] bg-white px-3 text-xs font-extrabold text-[var(--color-accent)] transition-colors hover:bg-[var(--color-accent)] hover:text-white"
+                    >
+                      <MarketplaceIcon name="message" className="h-3.5 w-3.5" />
+                      Enquire
+                    </button>
+                  </div>
                 </li>
               );
             })}
