@@ -16,3 +16,10 @@
 
 - No direct `fetch` calls, fake tokens, or unauthenticated mock endpoints.
 - All HTTP requests will flow through typed SDK feature hooks once backend infrastructure is available.
+
+## Content Security Policy and the Edge Cache
+
+- The policy is set per render in `apps/web/src/entry.server.tsx`, with a fresh script nonce and no `'unsafe-inline'`.
+- Public pages (home, search, listing, place, project, materials) are cached at Vercel's edge (`apps/web/src/shared/lib/public-page-cache.ts`). One cached copy, its nonce included, goes to every visitor until the edge refreshes it (a listing page within about two minutes, other public pages within about 70).
+- So on cached pages the nonce is public, and `script-src` protects no more than `'self'` and the listed hosts. This is accepted: React escapes all listing and user text, and nothing renders user-supplied HTML. If an HTML injection is ever found on a cached page, the nonce does not limit it, so fix the injection first.
+- Moving those pages to a hash- or `strict-dynamic`-based `script-src` would remove the trade-off. It is not a drop-in change, because the inline hydration data differs on every page.
