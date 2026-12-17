@@ -28,6 +28,16 @@ const MAX_SEARCH_OFFSET = 10_000;
 
 /** What a buyer may still see of a listing they saved: live, or since sold. */
 const SHORTLIST_VISIBLE_STATUSES = ['published', 'unavailable'] as const;
+/** Gone from search but not taken down: their URL says so instead of a bare 404. */
+const STUB_STATUSES = ['paused', 'expired'] as const;
+const SELECT_STUB = {
+  listingCode: listings.listingCode,
+  title: listings.title,
+  city: listings.city,
+  localityPublic: listings.localityPublic,
+  propertyType: listings.propertyType,
+  status: listings.status,
+};
 
 /** Who a rental is open to; an empty list on a listing means anyone. */
 export type TenantKind = 'family' | 'bachelor_men' | 'bachelor_women' | 'company';
@@ -999,23 +1009,28 @@ export class EstateRepository {
   }
 
   /**
-   * The few public facts about a paused listing, for the "no longer available"
-   * page. Paused only: sold and rented keep their full page (findPublishedByCode)
+   * The few public facts about a paused or expired listing, for the "no longer
+   * available" page. Sold and rented keep their full page (findPublishedByCode)
    * and every other status is a plain miss.
    */
-  async findPausedStub(listingCode: string) {
+  async findUnavailableStub(listingCode: string) {
     const [row] = await this.database
-      .select({
-        listingCode: listings.listingCode,
-        title: listings.title,
-        city: listings.city,
-        localityPublic: listings.localityPublic,
-        propertyType: listings.propertyType,
-      })
+      .select(SELECT_STUB)
       .from(listings)
-      .where(and(eq(listings.listingCode, listingCode), eq(listings.status, 'paused')))
+      .where(and(eq(listings.listingCode, listingCode), inArray(listings.status, [...STUB_STATUSES])))
       .limit(1);
     return row ?? null;
+  }
+
+  /** A buyer's saved listings that are paused or expired, as stubs, newest save first. */
+  async listShortlistStubs(userId: string) {
+    return this.database
+      .select(SELECT_STUB)
+      .from(shortlistedListings)
+      .innerJoin(listings, eq(listings.id, shortlistedListings.listingId))
+      .where(and(eq(shortlistedListings.userId, userId), inArray(listings.status, [...STUB_STATUSES])))
+      .orderBy(desc(shortlistedListings.createdAt))
+      .limit(MAX_SHORTLIST);
   }
 
   /**
@@ -1039,8 +1054,8 @@ export class EstateRepository {
       .where(
         and(
           eq(listings.listingCode, listingCode),
-          // Paused too, so its "no longer available" page can still suggest others.
-          inArray(listings.status, [...SHORTLIST_VISIBLE_STATUSES, 'paused']),
+          // Paused and expired too, so their "no longer available" page can still suggest others.
+          inArray(listings.status, [...SHORTLIST_VISIBLE_STATUSES, ...STUB_STATUSES]),
         ),
       )
       .limit(1);

@@ -100,7 +100,7 @@ export async function fetchPublicListing(listingCode: string): Promise<PublicLis
   return parsed.data;
 }
 
-/** The stub of a paused listing, for its "no longer available" page. Null for any other listing. */
+/** The stub of a paused or expired listing, for its "no longer available" page. Null for any other listing. */
 export async function fetchUnavailableListing(listingCode: string): Promise<UnavailableListing | null> {
   const response = await fetch(apiUrl(`/v1/listings/public/${encodeURIComponent(listingCode)}/unavailable`));
   if (response.status === 404) return null;

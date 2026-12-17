@@ -72,7 +72,8 @@ type Repository = Pick<
   | 'listShortlist'
   | 'findSimilarTo'
   | 'recordView'
-  | 'findPausedStub'
+  | 'findUnavailableStub'
+  | 'listShortlistStubs'
   | 'deleteOwned'
   | 'findPosterPhone'
   | 'notifySavers'
@@ -317,6 +318,19 @@ export function toPublicListing(row: PublicRow): PublicListing {
     coverImageUrl: row.coverImageUrl,
     publishedAt: row.publishedAt === null ? null : row.publishedAt.toISOString(),
   };
+}
+
+/** A paused or expired listing as its public stub; only rows of those two statuses reach here. */
+function toUnavailable(row: {
+  listingCode: string;
+  title: string;
+  city: string;
+  localityPublic: string;
+  propertyType: string;
+  status: string;
+}): UnavailableListing {
+  const { status, ...stub } = row;
+  return { ...stub, reason: status === 'expired' ? 'expired' : 'paused' };
 }
 
 /**
@@ -814,7 +828,11 @@ export class EstateService {
 
   /** A buyer's saved listings. */
   async shortlist(userId: string): Promise<Shortlist> {
-    return { items: (await this.repository.listShortlist(userId)).map(toPublicListing) };
+    const [live, gone] = await Promise.all([
+      this.repository.listShortlist(userId),
+      this.repository.listShortlistStubs(userId),
+    ]);
+    return { items: live.map(toPublicListing), noLongerListed: gone.map(toUnavailable) };
   }
 
   /** Saving twice is fine; saving something that is not there is a 404. */
@@ -882,13 +900,13 @@ export class EstateService {
   }
 
   /**
-   * What the "no longer available" page may say about a paused listing. Every
-   * other status, and unknown codes, are the same 404 as everywhere else.
+   * What the "no longer available" page may say about a paused or expired
+   * listing. Every other status, and unknown codes, are the same 404 as everywhere else.
    */
   async findUnavailable(listingCode: string): Promise<UnavailableListing> {
-    const row = await this.repository.findPausedStub(listingCode);
+    const row = await this.repository.findUnavailableStub(listingCode);
     if (!row) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
-    return { ...row, reason: 'paused' };
+    return toUnavailable(row);
   }
 
   /**

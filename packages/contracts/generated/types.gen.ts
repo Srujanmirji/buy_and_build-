@@ -2139,7 +2139,7 @@ export type VideoUpload = {
 };
 
 /**
- * The public stub of a paused listing. Deliberately has no id, price, address, contact or owner.
+ * The public stub of a paused or expired listing. Deliberately has no id, price, address, contact or owner.
  */
 export type UnavailableListing = {
     listingCode: string;
@@ -2147,7 +2147,7 @@ export type UnavailableListing = {
     city: string;
     localityPublic: string;
     propertyType: string;
-    reason: 'paused';
+    reason: 'paused' | 'expired';
 };
 
 /**
@@ -3077,6 +3077,10 @@ export type SimilarListings = {
 
 export type Shortlist = {
     items: Array<PublicListing>;
+    /**
+     * Saved listings that are paused or expired, newest save first, as the same stub their page shows: no price, address, contact or owner. So a buyer sees what went rather than it vanishing. Absent from older servers.
+     */
+    noLongerListed?: Array<UnavailableListing>;
 };
 
 export type ReceivedRevealCounts = {
@@ -7054,7 +7058,7 @@ export type GetUnavailableListingError = GetUnavailableListingErrors[keyof GetUn
 
 export type GetUnavailableListingResponses = {
     /**
-     * The paused listing's stub.
+     * The paused or expired listing's stub.
      */
     200: UnavailableListing;
 };

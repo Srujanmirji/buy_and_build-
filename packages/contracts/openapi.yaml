@@ -1901,12 +1901,12 @@ paths:
       tags:
         - Estate
       operationId: getUnavailableListing
-      summary: What a paused listing's page may say
+      summary: What a paused or expired listing's page may say
       description: >-
-        Public. For a paused listing only, the few facts the "no longer
-        available" page shows: no price, address, contact or owner. Every other
-        status and every unknown code is the same 404 as a missing listing.
-        Not cached, so a resumed listing is never served as paused.
+        Public. For a paused or expired listing only, the few facts the "no
+        longer available" page shows: no price, address, contact or owner.
+        Every other status and every unknown code is the same 404 as a missing
+        listing. Not cached, so a resumed or renewed listing is never served as gone.
       parameters:
         - name: listingCode
           in: path
@@ -1914,7 +1914,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
-          description: The paused listing's stub.
+          description: The paused or expired listing's stub.
           content:
             application/json:
               schema:
@@ -11070,8 +11070,8 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        The public stub of a paused listing. Deliberately has no id, price,
-        address, contact or owner.
+        The public stub of a paused or expired listing. Deliberately has no id,
+        price, address, contact or owner.
       required: [listingCode, title, city, localityPublic, propertyType, reason]
       properties:
         listingCode: { type: string }
@@ -11079,7 +11079,7 @@ components:
         city: { type: string }
         localityPublic: { type: string }
         propertyType: { type: string }
-        reason: { type: string, enum: [paused] }
+        reason: { type: string, enum: [paused, expired] }
 
     PublicListing:
       type: object
@@ -12640,6 +12640,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PublicListing'
+        noLongerListed:
+          type: array
+          description: >-
+            Saved listings that are paused or expired, newest save first, as the
+            same stub their page shows: no price, address, contact or owner. So
+            a buyer sees what went rather than it vanishing. Absent from older
+            servers.
+          items:
+            $ref: '#/components/schemas/UnavailableListing'
     ReceivedRevealCounts:
       type: object
       additionalProperties: false

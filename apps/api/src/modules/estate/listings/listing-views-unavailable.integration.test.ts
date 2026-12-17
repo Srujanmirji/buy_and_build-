@@ -133,3 +133,44 @@ test('a paused listing still gets similar listings', async () => {
 
   assert.deepEqual(await estate.similar(listing.listingCode), { items: [] });
 });
+
+test('an expired listing yields the same stub, saying it expired, and still gets similar listings', async () => {
+  const { estate, listing, setStatus } = await setup();
+  await setStatus('expired');
+
+  assert.deepEqual(await estate.findUnavailable(listing.listingCode), {
+    listingCode: listing.listingCode,
+    title: 'Corner flat',
+    city: 'Hubballi',
+    localityPublic: 'Vidyanagar',
+    propertyType: 'apartment',
+    reason: 'expired',
+  });
+  assert.deepEqual(await estate.similar(listing.listingCode), { items: [] });
+});
+
+test('a saved listing that expires or is paused stays saved as a stub; one taken down drops out', async () => {
+  const { estate, listing, stranger, setStatus } = await setup();
+  await setStatus('published');
+  await estate.addToShortlist(stranger, listing.listingCode);
+
+  await setStatus('expired');
+  const expired = await estate.shortlist(stranger);
+  assert.deepEqual(expired.items, []);
+  assert.deepEqual(expired.noLongerListed, [
+    {
+      listingCode: listing.listingCode,
+      title: 'Corner flat',
+      city: 'Hubballi',
+      localityPublic: 'Vidyanagar',
+      propertyType: 'apartment',
+      reason: 'expired',
+    },
+  ]);
+
+  await setStatus('paused');
+  assert.equal((await estate.shortlist(stranger)).noLongerListed?.[0]?.reason, 'paused');
+
+  await setStatus('rejected');
+  assert.deepEqual(await estate.shortlist(stranger), { items: [], noLongerListed: [] });
+});
