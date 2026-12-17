@@ -71,7 +71,7 @@ export default function Sell() {
       <View style={styles.post}>
         <Button label="Post a property" onPress={() => router.push('/sell/property')} />
         <Text style={[textStyles.footnote, { color: c.muted }]}>
-          For sale or rent. It goes live straight away, and is reviewed after.
+          For sale or rent. Owners’ listings go live straight away. Agents’ and builders’ wait for our approval.
         </Text>
       </View>
 

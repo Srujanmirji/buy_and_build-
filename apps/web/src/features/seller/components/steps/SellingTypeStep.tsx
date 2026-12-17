@@ -131,7 +131,7 @@ export function SellingTypeStep({
           </div>
           <div className="pt-3 border-t border-slate-100 mt-4">
             <Badge variant="neutral" className="bg-slate-100 text-slate-800 text-[10px] font-bold">
-              License Verification Required
+              No documents needed
             </Badge>
           </div>
         </Card>

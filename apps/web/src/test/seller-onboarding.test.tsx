@@ -48,7 +48,7 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
 
     expect(screen.getByTestId('step-selling-type')).toBeInTheDocument();
     expect(screen.getByText('Requires Business Verification')).toBeInTheDocument();
-    expect(screen.getByText('License Verification Required')).toBeInTheDocument();
+    expect(screen.getByText('No documents needed')).toBeInTheDocument();
     // Properties are posted from the property section, not applied for here.
     expect(screen.queryByLabelText(/Select Properties/i)).not.toBeInTheDocument();
   });

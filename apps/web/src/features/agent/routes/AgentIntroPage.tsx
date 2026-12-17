@@ -57,9 +57,9 @@ export function AgentIntroPage() {
             Grow Your Property Business with Buy N Build
           </h1>
           <p className="text-emerald-100/90 text-sm sm:text-base md:text-lg max-w-3xl mx-auto font-medium leading-relaxed">
-            Connect directly with verified home buyers, investors, and tenants across India. Manage
-            your property listings, build a verified public profile, and receive high-intent
-            inquiries.
+            Connect directly with home buyers, investors, and tenants across India. Manage
+            your property listings, build a public profile our team has reviewed, and receive
+            enquiries.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">

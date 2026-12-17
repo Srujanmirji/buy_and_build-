@@ -85,7 +85,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       bullets: [
         'To create and secure your account, and to authenticate you by OTP.',
         'To show relevant listings for your city and search criteria.',
-        'To verify sellers, service providers, and agents before their listings go live.',
+        'To check material sellers and agents, and service providers who ask for the Verified badge.',
         'To process material orders, arrange delivery, and issue GST-compliant tax invoices.',
         'To connect buyers with sellers when a contact reveal is requested.',
         'To detect fraud, abuse, duplicate listings, and misrepresented properties.',
@@ -220,7 +220,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       id: 'verification',
       heading: '5. Verification and Moderation',
       paragraphs: [
-        'Seller, agent, and service-provider accounts go through identity verification before listings are published. We may request additional documents, pause a listing pending review, require corrections, or reject an application.',
+        'Material sellers and agents go through identity checks before they can sell or use the agent workspace. Owners’ listings and service businesses go live at once and may be reviewed after. We may request additional documents, pause a listing pending review, require corrections, or reject an application.',
         'We may remove listings and suspend accounts that breach these terms. Where we take action against your listing, we tell you the reason and, where the issue is fixable, what to correct. You may respond through the support centre.',
       ],
     },
