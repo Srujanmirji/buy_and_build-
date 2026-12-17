@@ -4,6 +4,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
+import { ConflictError } from '../../../platform/http/app-error.js';
 import {
   AWAITING_REVIEW,
   LISTING_PHOTO_TAGS,
@@ -633,6 +634,29 @@ function postedByMatch(kinds: ListingSearch['postedBy']): SQL | undefined {
 /** Media sent in pieces and played with byte ranges: one of each per listing. */
 export type StreamedMediaKind = 'video' | 'voice_over';
 
+/** What counts towards a poster's cap: anything still theirs to finish or show. Taken down, expired and archived do not. */
+const CAPPED_STATUSES = ['draft', 'pending_review', 'under_review', 'published', 'changes_required', 'paused', 'unavailable'] as const;
+
+/** For this long after a take-down, or after deleting a listing hidden by reports, the poster's next listing is checked first. */
+export const TAKE_DOWN_LOOKBACK_DAYS = 30;
+
+/** Written when a poster deletes a listing hidden by reports, so delete-and-repost does not skip the review. */
+const DELETED_WHILE_HIDDEN = 'listing.deleted_while_hidden';
+
+/** Reads the audit log as requirements' number cap does; estate writes this entry itself, in deleteOwned. */
+const recentlyTakenDown = (userId: string) => sql<boolean>`(
+  exists (
+    select 1 from estate.listings l
+    where l.posted_by_user_id = ${userId} and l.status = 'rejected'
+      and l.reviewed_at > now() - make_interval(days => ${TAKE_DOWN_LOOKBACK_DAYS})
+  )
+  or exists (
+    select 1 from audit.entries e
+    where e.actor_user_id = ${userId} and e.action = ${DELETED_WHILE_HIDDEN}
+      and e.created_at > now() - make_interval(days => ${TAKE_DOWN_LOOKBACK_DAYS})
+  )
+)`;
+
 /** True when the patch gives any of these columns a different value. In an UPDATE's SET, a column is the old value. */
 function changesAny(pairs: ReadonlyArray<readonly [AnyPgColumn, unknown]>): SQL {
   const changed = pairs
@@ -654,9 +678,39 @@ const backToReviewIf = (changed: SQL) => sql`case
 export class EstateRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
-  async create(input: NewListing) {
+  /**
+   * With a cap, the poster's listings are counted and the new one written
+   * under one per-poster lock, so two posts at once cannot both slip under it.
+   * A listing meant to go live waits for review instead when the poster had
+   * one taken down lately.
+   */
+  async create(input: NewListing, cap?: number) {
+    return this.database.transaction(async (tx) => {
+      if (cap !== undefined) {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`listings:${input.postedByUserId}`}, 0))`);
+        const [held] = await tx
+          .select({ value: count() })
+          .from(listings)
+          .where(and(eq(listings.postedByUserId, input.postedByUserId), inArray(listings.status, CAPPED_STATUSES)));
+        if ((held?.value ?? 0) >= cap) {
+          throw new ConflictError(
+            'LISTING_LIMIT_REACHED',
+            `You can have up to ${cap} listings and drafts at once. Delete one you no longer need first.`,
+          );
+        }
+      }
+      let status = input.status ?? 'published';
+      if (status === 'published') {
+        const { rows } = await tx.execute<{ held: boolean }>(sql`select ${recentlyTakenDown(input.postedByUserId)} as held`);
+        if (rows[0]?.held) status = 'pending_review';
+      }
+      return this.insertListing(tx, { ...input, status });
+    });
+  }
+
+  private async insertListing(tx: Pick<NodePgDatabase, 'insert'>, input: NewListing) {
     return withFreshCode('PROP', async (listingCode) => {
-      const [row] = await this.database
+      const [row] = await tx
         .insert(listings)
         .values({
           title: input.title,
@@ -1552,16 +1606,25 @@ export class EstateRepository {
    * Deletes the poster's own listing for good. Its photos, video, documents,
    * reports and shortlist entries go with it (each cascades); the files they
    * point at are returned for the caller to remove from storage. Null when the
-   * listing is not this user's.
+   * listing is not this user's; 'kept' when our team took it down, because it
+   * and its reports stay as the record.
    */
   async deleteOwned(listingId: string, userId: string) {
     return this.database.transaction(async (tx) => {
       const [listing] = await tx
-        .select({ listingCode: listings.listingCode })
+        .select({ listingCode: listings.listingCode, status: listings.status })
         .from(listings)
         .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
         .for('update');
       if (!listing) return null;
+      if (listing.status === 'rejected') return 'kept' as const;
+      if (listing.status === 'under_review') {
+        // In this transaction, unlike the caller's optional audit record: the next post depends on it.
+        await tx.execute(sql`
+          insert into audit.entries (actor_user_id, action, subject_type, subject_id)
+          values (${userId}, ${DELETED_WHILE_HIDDEN}, 'listing', ${listing.listingCode})
+        `);
+      }
       const [media, documents] = await Promise.all([
         tx.select({ key: listingMedia.storageKey }).from(listingMedia).where(eq(listingMedia.listingId, listingId)),
         tx.select({ key: listingDocuments.storageKey }).from(listingDocuments).where(eq(listingDocuments.listingId, listingId)),
@@ -1850,7 +1913,9 @@ export class EstateRepository {
    * click made on a page loaded before. Null when it was not in `from`.
    */
   /** A draft becomes a listing: live at once, or waiting for an admin. Null if it is no longer a draft. */
-  async publishDraft(listingId: string, userId: string, to: 'published' | 'pending_review') {
+  async publishDraft(listingId: string, userId: string, asked: 'published' | 'pending_review') {
+    const { rows } = await this.database.execute<{ held: boolean }>(sql`select ${recentlyTakenDown(userId)} as held`);
+    const to = asked === 'published' && rows[0]?.held ? 'pending_review' : asked;
     const [row] = await this.database
       .update(listings)
       .set({

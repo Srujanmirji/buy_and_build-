@@ -574,11 +574,16 @@ function staleKindDetails(kind: { propertyType?: string | null; occupancy?: stri
 
 /**
  * Owners go live at once; an agent's or builder's listing waits for an admin
- * (decided 2026-12-11). A registered agent or builder may not post as one.
+ * (decided 2026-12-11). The repository also holds back an owner who had a
+ * listing taken down lately.
  */
 function goesLiveAs(relationship: string): 'published' | 'pending_review' {
   return relationship === 'owner' ? 'published' : 'pending_review';
 }
+
+/** Listings and drafts one account may hold at once. A professional lists for many owners. */
+export const OWNER_LISTING_CAP = 20;
+export const PROFESSIONAL_LISTING_CAP = 200;
 
 /**
  * Who is registered as an agent or builder, any application status: referral
@@ -700,9 +705,10 @@ export class EstateService {
 
   /**
    * A registered agent or builder may not post as the owner: "owner" skips the
-   * review their listings wait for and shows them as no-broker.
+   * review their listings wait for and shows them as no-broker. Returns the
+   * cap on what they may hold.
    */
-  private async refuseProfessionalAsOwner(userId: string, relationship: string | undefined): Promise<void> {
+  private async capFor(userId: string, relationship: string | undefined): Promise<number> {
     const isProfessional = (await this.professionals?.isRegisteredProfessional(userId)) ?? false;
     if (isProfessional && relationship === 'owner') {
       throw new ForbiddenError(
@@ -710,6 +716,7 @@ export class EstateService {
         'Your account is registered as an agent or builder, so post this as an agent or builder. It is checked before it goes live.',
       );
     }
+    return isProfessional ? PROFESSIONAL_LISTING_CAP : OWNER_LISTING_CAP;
   }
 
   /**
@@ -721,6 +728,12 @@ export class EstateService {
   async deleteOwned(listingId: string, userId: string): Promise<void> {
     const deleted = await this.repository.deleteOwned(listingId, userId);
     if (!deleted) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+    if (deleted === 'kept') {
+      throw new ConflictError(
+        'LISTING_KEPT_AFTER_TAKE_DOWN',
+        'Our team took this listing down, so it stays on your account as the record. Nobody else can see it.',
+      );
+    }
     // ponytail: a file whose removal fails is left behind unreferenced; a sweep of unreferenced keys if that ever matters.
     const results = await Promise.allSettled(deleted.storageKeys.map((key) => this.files?.remove(key)));
     await this.audit?.record({
@@ -769,10 +782,10 @@ export class EstateService {
     assertRera(listing);
     assertKindDetails(listing, listing);
     assertWholePoint(listing.latitude, listing.longitude);
-    await this.refuseProfessionalAsOwner(userId, listing.relationship);
+    const cap = await this.capFor(userId, listing.relationship);
 
     return toListing(
-      await this.repository.create({ ...listing, postedByUserId: userId, status: goesLiveAs(listing.relationship) }),
+      await this.repository.create({ ...listing, postedByUserId: userId, status: goesLiveAs(listing.relationship) }, cap),
     );
   }
 
@@ -783,7 +796,7 @@ export class EstateService {
    */
   async startDraft(input: StartListingDraftRequest, userId: string): Promise<Listing> {
     pgRent(input, false);
-    await this.refuseProfessionalAsOwner(userId, input.relationship);
+    const cap = await this.capFor(userId, input.relationship);
 
     return toListing(
       await this.repository.create({
@@ -794,7 +807,7 @@ export class EstateService {
         state: input.state ?? '',
         postedByUserId: userId,
         status: 'draft',
-      }),
+      }, cap),
     );
   }
 
@@ -818,7 +831,7 @@ export class EstateService {
     assertCoherent(shape);
     assertRera(shape);
     // A draft started before the poster applied as an agent or builder.
-    await this.refuseProfessionalAsOwner(userId, draft.relationship);
+    await this.capFor(userId, draft.relationship);
 
     const published = await this.repository.publishDraft(listingId, userId, goesLiveAs(draft.relationship));
     // Published or deleted between the read and the write.

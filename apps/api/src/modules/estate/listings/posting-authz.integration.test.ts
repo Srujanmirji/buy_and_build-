@@ -13,7 +13,7 @@ import { NotificationsService } from '../../notifications/notifications.service.
 import { AgentApplicationsRepository } from '../../referral/agent-applications.repository.js';
 import { ListingDocumentsRepository } from '../documents/listing-documents.repository.js';
 import { EstateRepository } from './listings.repository.js';
-import { EstateService } from './listings.service.js';
+import { EstateService, OWNER_LISTING_CAP } from './listings.service.js';
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
 
 /**
@@ -179,4 +179,54 @@ test('M3: the verified badge goes when where or what the property is changes, or
     await documents.put({ listingId: listing.id, kind: 'ownership_proof', storageKey: key, fileName: 'deed.pdf' });
     assert.equal((await status(listing.id)).is_verified, false);
   }
+});
+
+test('M8: a listing taken down stays as the record, and its poster posts through review for 30 days', async () => {
+  const { pg, user, admin, estate } = await setup();
+  const owner = await user();
+  const listing = await estate.submit(FLAT as never, owner);
+  await estate.takeDown(listing.id, { reason: 'Fake listing, not the owner' }, admin);
+
+  await assert.rejects(estate.deleteOwned(listing.id, owner), { statusCode: 409, code: 'LISTING_KEPT_AFTER_TAKE_DOWN' });
+  assert.equal((await pg.query(`select 1 from estate.listings where id = $1`, [listing.id])).rows.length, 1);
+
+  // "Post again", or the same body sent again.
+  assert.equal((await estate.submit(FLAT as never, owner)).status, 'pending_review');
+  const draft = await estate.startDraft({ purpose: 'sale', propertyType: 'apartment', relationship: 'owner' } as never, owner);
+  await estate.update(draft.id, owner, { title: 'Flat', localityPublic: 'Vidyanagar', city: 'Hubballi', state: 'Karnataka', salePricePaise: 50_00_000_00 } as never);
+  assert.equal((await estate.publish(draft.id, owner)).status, 'pending_review');
+
+  // Past the 30 days, owners go live at once again.
+  await pg.query(`update estate.listings set reviewed_at = now() - interval '31 days' where id = $1`, [listing.id]);
+  assert.equal((await estate.submit(FLAT as never, owner)).status, 'published');
+});
+
+test('M8: deleting a listing hidden by reports sends the next one to review', async () => {
+  const { pg, user, estate } = await setup();
+  const owner = await user();
+  const listing = await estate.submit(FLAT as never, owner);
+  await pg.query(`update estate.listings set status = 'under_review' where id = $1`, [listing.id]);
+
+  await estate.deleteOwned(listing.id, owner);
+
+  assert.equal((await estate.submit(FLAT as never, owner)).status, 'pending_review');
+  // Someone else is not affected.
+  assert.equal((await estate.submit(FLAT as never, await user())).status, 'published');
+});
+
+test('M8: an owner holds at most a capped number of listings and drafts', async () => {
+  const { pg, user, estate } = await setup();
+  const owner = await user();
+  const live = await estate.submit(FLAT as never, owner);
+  for (let index = 1; index < OWNER_LISTING_CAP; index += 1) {
+    await estate.startDraft({ purpose: 'sale', propertyType: 'apartment', relationship: 'owner' } as never, owner);
+  }
+
+  const full = { statusCode: 409, code: 'LISTING_LIMIT_REACHED' };
+  await assert.rejects(estate.submit(FLAT as never, owner), full);
+  await assert.rejects(estate.startDraft({ purpose: 'sale', propertyType: 'apartment', relationship: 'owner' } as never, owner), full);
+
+  // One that expired no longer counts.
+  await pg.query(`update estate.listings set status = 'expired' where id = $1`, [live.id]);
+  assert.equal((await estate.submit(FLAT as never, owner)).status, 'published');
 });
