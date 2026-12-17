@@ -248,6 +248,17 @@ if (useDevAuthBypass) {
  */
 const notificationsService = new NotificationsService(new NotificationsRepository());
 
+// Optional: without REDIS_URL (local dev, tests) public reads go straight to Postgres.
+const redisUrl = process.env.REDIS_URL?.trim();
+const PUBLIC_READ_TTL_SECONDS = 60;
+/** Categories, pincodes, city and locality pages: they change in minutes, not seconds. */
+const RARE_READ_TTL_SECONDS = 600;
+// One connection, shared by every public read that is cached.
+const cacheStore = redisUrl ? connectRedis(redisUrl, logger) : undefined;
+
+// A take-down, pause, sale, report hide, erasure or delete is not served from Redis for the rest of the TTL.
+const forgetListing = (listingCode: string) => forgetCached(cacheStore, logger, publicListingPaths(listingCode));
+
 // Each module erases its own part, in identity's one transaction.
 const accountDeletion = new AccountDeletionService(
   identityService,
@@ -260,6 +271,7 @@ const accountDeletion = new AccountDeletionService(
         logger.error({ err: error, storageKey: key }, 'account deletion: file left in storage'),
     },
     notificationsService,
+    forgetListing,
   ),
 );
 const identityRouter = createIdentityRouter(identityService, accountDeletion);
@@ -287,14 +299,6 @@ const referralService = new ReferralService(new ReferralRepository(database), au
 });
 const referralRouter = createReferralRouter(referralService, identityService);
 
-// Optional: without REDIS_URL (local dev, tests) public reads go straight to Postgres.
-const redisUrl = process.env.REDIS_URL?.trim();
-const PUBLIC_READ_TTL_SECONDS = 60;
-/** Categories, pincodes, city and locality pages: they change in minutes, not seconds. */
-const RARE_READ_TTL_SECONDS = 600;
-// One connection, shared by every public read that is cached.
-const cacheStore = redisUrl ? connectRedis(redisUrl, logger) : undefined;
-
 const estateRepository = new EstateRepository(database);
 const estateService = new EstateService(
   estateRepository,
@@ -304,8 +308,7 @@ const estateService = new EstateService(
   storage,
   (ownerUserId) => blocksService.blockedBy(ownerUserId),
   logger,
-  // A take-down, pause, sale or delete is not served from Redis for the rest of the TTL.
-  (listingCode) => forgetCached(cacheStore, logger, publicListingPaths(listingCode)),
+  forgetListing,
 );
 /** Decided 2026-11-04: only approved builder or developer representatives post projects. */
 const BUILDER_AGENT_TYPES = new Set(['builder_representative', 'developer_representative']);
@@ -373,6 +376,7 @@ estateRouter.use(
       new ListingReportsRepository(database),
       auditRepository,
       notificationsService,
+      forgetListing,
     ),
     identityService,
   ),

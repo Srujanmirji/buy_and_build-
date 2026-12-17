@@ -10,6 +10,8 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { EstateRepository } from './listings.repository.js';
 import { EstateService } from './listings.service.js';
+import { ListingReportsRepository } from '../reports/listing-reports.repository.js';
+import { ListingReportsService } from '../reports/listing-reports.service.js';
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
 
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../../db/migrations');
@@ -50,7 +52,18 @@ async function setup() {
     owner,
   );
   assert.equal(listing.status, 'published');
-  return { estate, listing, owner, admin, forgotten };
+  const reports = new ListingReportsService(
+    new ListingReportsRepository(db as never),
+    undefined,
+    undefined,
+    async (listingCode) => void forgotten.push(listingCode),
+  );
+  const reporters = [
+    await user('+919800000603'),
+    await user('+919800000604'),
+    await user('+919800000605'),
+  ];
+  return { estate, reports, reporters, listing, owner, admin, forgotten };
 }
 
 test('pausing and resuming purge the cached public copies', async () => {
@@ -92,4 +105,40 @@ test('a refused change purges nothing', async () => {
   await assert.rejects(() => estate.setPaused(listing.id, owner, { isPaused: false }));
 
   assert.deepEqual(forgotten, []);
+});
+
+test('enough reports to hide it purge the cached public copies, and fewer purge nothing', async () => {
+  const { reports, reporters, listing, forgotten } = await setup();
+
+  await reports.report(listing.listingCode, reporters[0]!, { reason: 'wrong_info' });
+  await reports.report(listing.listingCode, reporters[1]!, { reason: 'wrong_info' });
+  assert.deepEqual(forgotten, []);
+
+  await reports.report(listing.listingCode, reporters[2]!, { reason: 'wrong_info' });
+  assert.deepEqual(forgotten, [listing.listingCode]);
+});
+
+test('an admin take-down from the reports queue purges the cached public copies', async () => {
+  const { reports, reporters, listing, admin, forgotten } = await setup();
+  await reports.report(listing.listingCode, reporters[0]!, { reason: 'listed_by_broker' });
+
+  await reports.resolve(
+    listing.id,
+    { decision: 'take_down', reviewerFeedback: 'Posted by a broker as an owner.' },
+    admin,
+  );
+
+  assert.deepEqual(forgotten, [listing.listingCode]);
+});
+
+test('the daily expiry purges the cached public copies of what it expires', async () => {
+  const { estate, listing, forgotten } = await setup();
+  const daysLater = (days: number) => new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+
+  // The reminder first: still live, so nothing is purged.
+  assert.equal((await estate.expireStaleListings(daysLater(60))).reminded, 1);
+  assert.deepEqual(forgotten, []);
+  assert.equal((await estate.expireStaleListings(daysLater(120))).expired, 1);
+
+  assert.deepEqual(forgotten, [listing.listingCode]);
 });

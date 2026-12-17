@@ -1016,7 +1016,10 @@ export class EstateService {
               }),
           );
           if (done && step === 'remind') reminded += 1;
-          if (done && step === 'expire') expired += 1;
+          if (done && step === 'expire') {
+            expired += 1;
+            await this.forgetPublic?.(listingCode);
+          }
         } catch (error) {
           failures.push({ id: listingCode, error });
         }

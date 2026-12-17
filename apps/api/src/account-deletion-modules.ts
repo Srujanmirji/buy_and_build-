@@ -1,7 +1,7 @@
 import type { AccountDeletionModules } from './modules/identity/account-deletion.service.js';
 import { eraseBlocksAccount } from './modules/blocks/account-erasure.js';
 import { eraseCatalogueAccount } from './modules/catalogue/account-erasure.js';
-import { eraseEstateAccount } from './modules/estate/account-erasure.js';
+import { eraseEstateAccount, forgetErasedListings } from './modules/estate/account-erasure.js';
 import { eraseNotificationsAccount } from './modules/notifications/account-erasure.js';
 import type { Executor } from './modules/notifications/notifications.repository.js';
 import { countOpenOrders, eraseOrdersAccount } from './modules/orders/account-erasure.js';
@@ -19,11 +19,15 @@ import { eraseTradesAccount, type ErasureNotifier } from './modules/trades/accou
  * `notifier` tells the other side when deleted work is closed. The
  * post-restore script passes one that sends nothing, so a restore never
  * notifies anyone twice.
+ *
+ * `forgetListing` drops a listing's cached public reads; the erased account's
+ * listings are archived, so their cached pages must not outlive the commit.
  */
 export function accountDeletionModules(
   database: Executor,
   files: Pick<AccountDeletionModules, 'removeFile' | 'onFileRemovalFailed'>,
   notifier: ErasureNotifier,
+  forgetListing?: (listingCode: string) => Promise<void>,
 ): AccountDeletionModules {
   return {
     countOpenOrders: (userId, sellerId, db = database) => countOpenOrders(db, userId, sellerId),
@@ -41,5 +45,6 @@ export function accountDeletionModules(
       (tx, account) => eraseReferralAccount(tx, account.id),
     ],
     ...files,
+    afterErase: forgetListing && ((userId) => forgetErasedListings(database, userId, forgetListing)),
   };
 }
