@@ -504,6 +504,7 @@ export const listings = estateSchema.table(
       .using('gin', table.city.op('gin_trgm_ops'))
       .where(sql`${table.status} = 'published'`),
     index('listings_pincode_idx').on(table.pincode).where(sql`${table.status} = 'published'`),
+    index('listings_amenities_idx').using('gin', table.amenities).where(sql`${table.status} = 'published'`),
     // The daily expiry scan.
     index('listings_confirmed_idx').on(table.confirmedAt).where(sql`${table.status} = 'published'`),
   ],
@@ -744,6 +745,11 @@ export const buyerRequirements = estateSchema.table(
     check('buyer_requirements_note_check', sql`char_length(${table.note}) <= 1000`),
     index('buyer_requirements_browse_idx').on(table.status, table.city, table.updatedAt.desc()),
     index('buyer_requirements_user_idx').on(table.userId),
+    // Browse reads open requirements newest first, with or without a city matched as lower(city).
+    index('buyer_requirements_open_idx').on(table.updatedAt.desc().nullsFirst()).where(sql`${table.status} = 'open'`),
+    index('buyer_requirements_open_city_idx')
+      .on(sql`lower(${table.city})`, table.updatedAt.desc().nullsFirst())
+      .where(sql`${table.status} = 'open'`),
   ],
 );
 
