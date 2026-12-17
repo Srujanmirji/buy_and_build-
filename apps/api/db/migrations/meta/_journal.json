@@ -673,6 +673,13 @@
       "when": 1797449635759,
       "tag": "0095_backfill_staff_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797472848598,
+      "tag": "0096_hot_route_indexes",
+      "breakpoints": true
     }
   ]
 }
