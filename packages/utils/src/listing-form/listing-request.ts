@@ -1,4 +1,5 @@
-import type { SubmitListingRequest } from '@buybuild/contracts/types';
+import { zListingAmenity } from '@buybuild/contracts/schemas';
+import type { ListingAmenity, SubmitListingRequest } from '@buybuild/contracts/types';
 import { LAND_TYPES } from './listing-strength.ts';
 
 /**
@@ -206,6 +207,9 @@ function count(value: number | undefined): number | undefined {
 
 const PARKING = ['none', 'two_wheeler', 'four_wheeler', 'both'] as const;
 
+const KNOWN_AMENITIES: ReadonlySet<string> = new Set(zListingAmenity.options);
+const isAmenity = (value: string): value is ListingAmenity => KNOWN_AMENITIES.has(value);
+
 /**
  * What a form sends when a listing is submitted.
  *
@@ -218,7 +222,8 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
   const isSale = fields.purpose === 'sale';
   const pincode = fields.pincode?.trim();
   const referralCode = fields.referralCode?.trim().toUpperCase();
-  const amenities = (fields.amenities ?? []).map((amenity) => amenity.trim()).filter(Boolean);
+  // Only keys the API takes: an older draft's free text is left out, as with parking.
+  const amenities = (fields.amenities ?? []).map((amenity) => amenity.trim()).filter(isAmenity);
   // Half a point places the property nowhere, and the server refuses it.
   const hasPoint = Number.isFinite(fields.latitude) && Number.isFinite(fields.longitude);
 

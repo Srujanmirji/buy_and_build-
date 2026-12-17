@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { LISTING_TEXT_FIELDS } from '@buybuild/contracts/contact-details';
-import { zListingPhotoTag, zPublicListing } from '@buybuild/contracts/schemas';
+import { zListingPhotoTag, zPublicListing, zSubmitListingRequest, zUpdateListingRequest } from '@buybuild/contracts/schemas';
 import type { z } from 'zod';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 
@@ -158,5 +158,13 @@ test('a RERA number is not taken for a phone number, unless it hides one', () =>
   }
   for (const reraNumber of ['9845012345', 'P9845012345', 'PRM/KA/RERA/98450/12345', 'rera@example.com']) {
     assert.throws(() => assertNoContactDetails({ reraNumber }), { code: 'RERA_NUMBER_HAS_CONTACT_DETAILS' }, reraNumber);
+  }
+});
+
+test('an amenity is one of the known keys, so it cannot carry free text', () => {
+  for (const schema of [zSubmitListingRequest.shape.amenities, zUpdateListingRequest.shape.amenities]) {
+    assert.equal(schema.safeParse(['lift', 'power_backup']).success, true);
+    assert.equal(schema.safeParse(['whatsapp_9845012345']).success, false);
+    assert.equal(schema.safeParse(['Lift']).success, false);
   }
 });

@@ -71,7 +71,7 @@ test('every detail a poster gives is saved and shown on the public page', async 
     propertyFloor: 2,
     facing: 'east',
     parking: 'four_wheeler',
-    amenities: ['Lift', 'Power backup'],
+    amenities: ['lift', 'power_backup'],
     maintenancePaise: 2_000_00,
     securityDepositPaise: 1_00_000_00,
     isPriceNegotiable: true,
@@ -86,7 +86,7 @@ test('every detail a poster gives is saved and shown on the public page', async 
   assert.equal(page.propertyFloor, 2);
   assert.equal(page.facing, 'east');
   assert.equal(page.parking, 'four_wheeler');
-  assert.deepEqual(page.amenities, ['Lift', 'Power backup']);
+  assert.deepEqual(page.amenities, ['lift', 'power_backup']);
   assert.equal(page.maintenancePaise, 2_000_00);
   assert.equal(page.securityDepositPaise, 1_00_000_00);
   assert.equal(page.isPriceNegotiable, true);
