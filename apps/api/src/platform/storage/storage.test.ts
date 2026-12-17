@@ -147,7 +147,7 @@ test('a photo keeps its smaller copies beside it, and loses them with it', async
   for await (const chunk of copy.stream) chunks.push(chunk as Buffer);
   assert.deepEqual(Buffer.concat(chunks), webp);
 
-  await storage.removeSized(saved.key);
+  await storage.remove(saved.key);
   assert.equal(await storage.readSized(saved.key, 480), null);
 });
 

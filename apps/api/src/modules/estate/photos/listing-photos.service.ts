@@ -25,7 +25,7 @@ type Repository = Pick<
 
 type Storage = Pick<
   StorageService,
-  'read' | 'readSized' | 'remove' | 'removeSized' | 'save' | 'saveSized'
+  'read' | 'readSized' | 'remove' | 'save' | 'saveSized'
 >;
 
 /** Enough for every room and the outside; beyond it, nobody scrolls. */
@@ -131,7 +131,6 @@ export class ListingPhotosService {
       // A row that never got written — full listing or failed insert — must
       // not leave its file behind.
       await this.storage.remove(stored.key);
-      await this.storage.removeSized(stored.key);
       throw error;
     }
   }
@@ -178,7 +177,6 @@ export class ListingPhotosService {
 
     if (removed.storageKey !== null) {
       await this.storage.remove(removed.storageKey);
-      await this.storage.removeSized(removed.storageKey);
     }
   }
 
