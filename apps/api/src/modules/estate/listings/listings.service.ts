@@ -6,6 +6,7 @@ import type {
   ListingSearchResult,
   ListingVoiceOver,
   PublicListing,
+  UnavailableListing,
   Shortlist,
   SimilarListings,
   ModerateListingRequest,
@@ -67,6 +68,8 @@ type Repository = Pick<
   | 'removeFromShortlist'
   | 'listShortlist'
   | 'findSimilarTo'
+  | 'recordView'
+  | 'findPausedStub'
   | 'deleteOwned'
   | 'findPosterPhone'
 >;
@@ -847,6 +850,25 @@ export class EstateService {
     };
   }
 
+  /** Counts one public read. Never throws: a failed count must not fail anything. */
+  async recordView(listingCode: string, viewerId: string | null): Promise<void> {
+    try {
+      await this.repository.recordView(listingCode, viewerId);
+    } catch {
+      // Deliberately dropped: a view count is best effort.
+    }
+  }
+
+  /**
+   * What the "no longer available" page may say about a paused listing. Every
+   * other status, and unknown codes, are the same 404 as everywhere else.
+   */
+  async findUnavailable(listingCode: string): Promise<UnavailableListing> {
+    const row = await this.repository.findPausedStub(listingCode);
+    if (!row) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+    return { ...row, reason: 'paused' };
+  }
+
   /**
    * The poster's own correction.
    *
@@ -1013,6 +1035,7 @@ export class EstateService {
     return (await this.repository.listForUser(userId)).map((row) => ({
       ...toListing(row),
       coverImageUrl: row.coverImageUrl,
+      viewCount: row.viewCount,
       completeness: {
         photoCount: row.photoCount,
         descriptionLength: row.descriptionLength,

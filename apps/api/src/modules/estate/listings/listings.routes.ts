@@ -21,6 +21,8 @@ type Estate = Pick<
   EstateService,
   | 'deleteOwned'
   | 'findPublic'
+  | 'findUnavailable'
+  | 'recordView'
   | 'listMine'
   | 'findOwn'
   | 'publish'
@@ -85,6 +87,21 @@ export function createEstateRouter(
 
   router.get('/public/:listingCode', async (request, response) => {
     response.status(200).json(await estate.findPublic(request.params.listingCode));
+  });
+
+  // Not in the cached list above: a paused listing that resumes must not be
+  // served as paused, and a count must reach the handler.
+  router.get('/public/:listingCode/unavailable', async (request, response) => {
+    response.status(200).json(await estate.findUnavailable(request.params.listingCode));
+  });
+
+  router.post('/public/:listingCode/views', async (request, response) => {
+    const token = readSessionToken(request);
+    // A bad or missing session is just an anonymous viewer here, never an error.
+    const viewer = token ? await identity.requireUser(token).then((user) => user.id, (): null => null) : null;
+
+    await estate.recordView(request.params.listingCode, viewer);
+    response.status(204).end();
   });
 
   router.get('/public/:listingCode/similar', async (request, response) => {

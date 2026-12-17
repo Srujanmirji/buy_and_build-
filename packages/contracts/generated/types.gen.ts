@@ -1248,6 +1248,10 @@ export type Listing = {
      */
     coverImageUrl?: string | null;
     /**
+     * Reads of the public page by people other than the owner. On the owner's list only.
+     */
+    viewCount?: number;
+    /**
      * What the poster has filled in, so their own list can show how complete each listing is. On the owner's list only.
      */
     completeness?: {
@@ -2132,6 +2136,18 @@ export type VideoUpload = {
      * Every piece is exactly this size except the last.
      */
     pieceBytes: number;
+};
+
+/**
+ * The public stub of a paused listing. Deliberately has no id, price, address, contact or owner.
+ */
+export type UnavailableListing = {
+    listingCode: string;
+    title: string;
+    city: string;
+    localityPublic: string;
+    propertyType: string;
+    reason: 'paused';
 };
 
 /**
@@ -6781,6 +6797,51 @@ export type GetSimilarListingsResponses = {
 };
 
 export type GetSimilarListingsResponse = GetSimilarListingsResponses[keyof GetSimilarListingsResponses];
+
+export type GetUnavailableListingData = {
+    body?: never;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/listings/public/{listingCode}/unavailable';
+};
+
+export type GetUnavailableListingErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetUnavailableListingError = GetUnavailableListingErrors[keyof GetUnavailableListingErrors];
+
+export type GetUnavailableListingResponses = {
+    /**
+     * The paused listing's stub.
+     */
+    200: UnavailableListing;
+};
+
+export type GetUnavailableListingResponse = GetUnavailableListingResponses[keyof GetUnavailableListingResponses];
+
+export type RecordListingViewData = {
+    body?: never;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/listings/public/{listingCode}/views';
+};
+
+export type RecordListingViewResponses = {
+    /**
+     * Recorded, or ignored.
+     */
+    204: void;
+};
+
+export type RecordListingViewResponse = RecordListingViewResponses[keyof RecordListingViewResponses];
 
 export type GetShortlistData = {
     body?: never;

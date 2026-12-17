@@ -1875,6 +1875,51 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/listings/public/{listingCode}/unavailable:
+    get:
+      tags:
+        - Estate
+      operationId: getUnavailableListing
+      summary: What a paused listing's page may say
+      description: >-
+        Public. For a paused listing only, the few facts the "no longer
+        available" page shows: no price, address, contact or owner. Every other
+        status and every unknown code is the same 404 as a missing listing.
+        Not cached, so a resumed listing is never served as paused.
+      parameters:
+        - name: listingCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The paused listing's stub.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnavailableListing'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/public/{listingCode}/views:
+    post:
+      tags:
+        - Estate
+      operationId: recordListingView
+      summary: Count one view of a published listing
+      description: >-
+        Public and best effort, always 204. Counts only when the listing is
+        published and the signed-in viewer, if any, is not its owner; anything
+        else, including an unknown code, is silently ignored. Not cached.
+      parameters:
+        - name: listingCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204':
+          description: Recorded, or ignored.
+
   /v1/listings/shortlist:
     get:
       tags:
@@ -9981,6 +10026,10 @@ components:
           type: string
           nullable: true
           description: The cover photo, on the owner's own list only.
+        viewCount:
+          type: integer
+          minimum: 0
+          description: Reads of the public page by people other than the owner. On the owner's list only.
         completeness:
           type: object
           additionalProperties: false
@@ -10836,6 +10885,21 @@ components:
       properties:
         uploadId: { type: string, format: uuid }
         pieceBytes: { type: integer, description: Every piece is exactly this size except the last. }
+
+    UnavailableListing:
+      type: object
+      additionalProperties: false
+      description: >-
+        The public stub of a paused listing. Deliberately has no id, price,
+        address, contact or owner.
+      required: [listingCode, title, city, localityPublic, propertyType, reason]
+      properties:
+        listingCode: { type: string }
+        title: { type: string }
+        city: { type: string }
+        localityPublic: { type: string }
+        propertyType: { type: string }
+        reason: { type: string, enum: [paused] }
 
     PublicListing:
       type: object

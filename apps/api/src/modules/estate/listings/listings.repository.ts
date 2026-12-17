@@ -981,6 +981,44 @@ export class EstateRepository {
   }
 
   /**
+   * One read of a published listing by someone other than its owner. A single
+   * atomic increment; matches nothing for any other status, or for the owner.
+   * shortcut: every read counts, no per-visitor dedupe; add one if the number is sold as reach.
+   */
+  async recordView(listingCode: string, viewerId: string | null): Promise<void> {
+    await this.database
+      .update(listings)
+      .set({ viewCount: sql`${listings.viewCount} + 1` })
+      .where(
+        and(
+          eq(listings.listingCode, listingCode),
+          eq(listings.status, 'published'),
+          viewerId === null ? undefined : ne(listings.postedByUserId, viewerId),
+        ),
+      );
+  }
+
+  /**
+   * The few public facts about a paused listing, for the "no longer available"
+   * page. Paused only: sold and rented keep their full page (findPublishedByCode)
+   * and every other status is a plain miss.
+   */
+  async findPausedStub(listingCode: string) {
+    const [row] = await this.database
+      .select({
+        listingCode: listings.listingCode,
+        title: listings.title,
+        city: listings.city,
+        localityPublic: listings.localityPublic,
+        propertyType: listings.propertyType,
+      })
+      .from(listings)
+      .where(and(eq(listings.listingCode, listingCode), eq(listings.status, 'paused')))
+      .limit(1);
+    return row ?? null;
+  }
+
+  /**
    * Live listings like the one with this code: same city and purpose, ranked
    * by same locality, same type, same bedrooms, then nearest price. Null when
    * no visible listing has the code.
@@ -1001,7 +1039,8 @@ export class EstateRepository {
       .where(
         and(
           eq(listings.listingCode, listingCode),
-          inArray(listings.status, [...SHORTLIST_VISIBLE_STATUSES]),
+          // Paused too, so its "no longer available" page can still suggest others.
+          inArray(listings.status, [...SHORTLIST_VISIBLE_STATUSES, 'paused']),
         ),
       )
       .limit(1);
@@ -1847,6 +1886,7 @@ export class EstateRepository {
         hasDeposit: sql<boolean>`${listings.securityDepositPaise} is not null`,
         hasAvailableFrom: sql<boolean>`${listings.availableFrom} is not null`,
         hasPossession: sql<boolean>`${listings.possessionStatus} is not null`,
+        viewCount: listings.viewCount,
       })
       .from(listings)
       // The cover, so an owner can tell their listings apart at a glance.
