@@ -5,6 +5,7 @@ import { savedListingPriceDrop, savedListingUnavailable } from '../../notificati
 import { listingPhotoRemoved, listingReviewed, listingTakenDown } from '../../notifications/review-messages.js';
 import type {
   Listing,
+  ListingAmenity,
   ListingSearchResult,
   ListingVoiceOver,
   PublicListing,
@@ -24,6 +25,7 @@ import type {
   UpdateListingRequest,
 } from '@buybuild/contracts/types';
 import type { ListingTextField } from '@buybuild/contracts/contact-details';
+import { zListingAmenity } from '@buybuild/contracts/schemas';
 
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { ReferralService } from '../../referral/referral.service.js';
@@ -80,6 +82,9 @@ type Repository = Pick<
 type Row = Awaited<ReturnType<EstateRepository['create']>>;
 
 /** Money is a bigint column; the checks and the contract both speak numbers. */
+const KNOWN_AMENITIES: ReadonlySet<string> = new Set(zListingAmenity.options);
+const isListingAmenity = (value: string): value is ListingAmenity => KNOWN_AMENITIES.has(value);
+
 function numberOrNull(value: bigint | null): number | null {
   return value === null ? null : Number(value);
 }
@@ -270,7 +275,8 @@ export function toPublicListing(row: PublicRow): PublicListing {
     facing: row.facing,
     ownershipType: row.ownershipType as PublicListing['ownershipType'],
     parking: row.parking,
-    amenities: row.amenities,
+    // Known keys only: a listing from before the list was enforced may hold free text.
+    amenities: row.amenities.filter(isListingAmenity),
     furnishingItems: row.furnishingItems,
     salePricePaise: row.salePricePaise === null ? null : Number(row.salePricePaise),
     monthlyRentPaise: row.monthlyRentPaise === null ? null : Number(row.monthlyRentPaise),

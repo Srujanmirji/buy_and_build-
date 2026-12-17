@@ -240,6 +240,7 @@ const PUBLIC_ROW = {
   isVerified: true,
   coverImageUrl: 'https://cdn.example/1.jpg' as string | null,
   publishedAt: new Date('2026-08-17T12:00:00Z'),
+  amenities: [] as string[],
 };
 
 function buildSearchService(rows = [PUBLIC_ROW]) {
@@ -284,6 +285,14 @@ test('a listing with no photo is still returned', async () => {
 
   assert.equal(result.items.length, 1);
   assert.equal(result.items[0]?.coverImageUrl, null);
+});
+
+test('a public listing carries known amenity keys only, so free text stored earlier never reaches a client', async () => {
+  const { service } = buildSearchService([{ ...PUBLIC_ROW, amenities: ['lift', 'whatsapp 9845012345'] }]);
+
+  const result = await service.search({});
+
+  assert.deepEqual(result.items[0]?.amenities, ['lift']);
 });
 
 test('a budget filter matches rent and sale in whichever column the listing uses', async () => {
