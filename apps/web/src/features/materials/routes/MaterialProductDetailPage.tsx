@@ -65,17 +65,25 @@ const CATEGORY_APPLICATIONS: Record<string, string[]> = {
   'Laminates & Decor': ['Furniture surfaces', 'Wall panels', 'Cabinet finishes', 'Interior decor'],
 };
 
-/** Only what the catalogue records for this product: nothing is filled in by hand. */
-function getSpecifications(product: MaterialSKU) {
-  return [
+/**
+ * Only what the catalogue records for this product: nothing is filled in by
+ * hand. The admin's own specifications come after what every product has, in
+ * the order they were set; an empty value is left out rather than shown blank.
+ */
+function getSpecifications(product: MaterialSKU): [string, string][] {
+  const rows: [string, string][] = [
     ['Product name', product.name],
     ['Brand', product.brand],
     ['Category', product.category],
     ['Pack / unit', product.unit],
-    ['Specification', product.specification],
+    ['Specification', product.specification.trim()],
+    ...(product.specs ?? []).map((spec): [string, string] => [spec.label, spec.value]),
+    ['HSN code', product.hsnCode ?? ''],
+    ['GST', `${product.gstRateBp / 100}%`],
     ['Minimum order', `${product.minOrderQty} ${product.unit}(s)`],
     ['Stock status', product.inStock ? 'In stock' : 'Out of stock'],
   ];
+  return rows.filter(([, value]) => value !== '');
 }
 
 /**
@@ -556,8 +564,20 @@ export function MaterialProductDetailPage() {
         <div id="overview" className="mt-6 grid gap-5 lg:grid-cols-2">
           <section className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6">
             <h2 className="font-heading text-xl font-extrabold text-brand-ink">Product Description</h2>
+            {/* The admin's own words when there are some, kept in paragraphs. */}
+            {product.description ? (
+              <div className="mt-4 space-y-3 text-sm font-medium leading-7 text-on-surface-variant" data-testid="product-description">
+                {product.description.split(/\n{2,}/).map((paragraph) => (
+                  <p key={paragraph} className="whitespace-pre-line">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+            ) : null}
             <p className="mt-4 text-sm font-medium leading-7 text-on-surface-variant">
-              {[product.name, product.specification.trim().replace(/\.+$/, '')].filter(Boolean).join(', ')}.
+              {product.description
+                ? null
+                : `${[product.name, product.specification.trim().replace(/\.+$/, '')].filter(Boolean).join(', ')}.`}
               {/* Only when the list above is there to compare. */}
               {comparedCount > 1 &&
                 ' Compare the sellers above, each at its own price for your pincode.'}

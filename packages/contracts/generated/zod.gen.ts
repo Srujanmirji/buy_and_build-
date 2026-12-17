@@ -4143,50 +4143,6 @@ export const zSellerEnquiryStatusRequest = z.object({
     ])
 });
 
-/**
- * A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.
- */
-export const zSku = z.object({
-    id: z.uuid().register(z.globalRegistry, {
-        description: 'The product. Several sellers may offer the same one.'
-    }),
-    offerId: z.uuid().nullable(),
-    sellerId: z.uuid().nullish(),
-    sellerName: z.string().nullish(),
-    skuCode: z.string(),
-    name: z.string(),
-    category: z.string().register(z.globalRegistry, {
-        description: 'The category\'s slug. Not a fixed set — the admin maintains the category list, so a client must not switch on these values.'
-    }),
-    categoryName: z.string().register(z.globalRegistry, {
-        description: 'What to show a person, e.g. "Cement & binders".'
-    }),
-    brand: z.string().register(z.globalRegistry, {
-        description: 'The brand\'s slug. Not a fixed set — the admin maintains the brand list, so a client must not switch on these values.'
-    }),
-    brandName: z.string().register(z.globalRegistry, {
-        description: 'What to show a person, e.g. "UltraTech".'
-    }),
-    specification: z.string(),
-    pricePaise: z.int().nullable(),
-    mrpPaise: z.int().nullish(),
-    unit: z.string(),
-    gstRateBp: z.int().register(z.globalRegistry, {
-        description: 'GST in basis points — 1800 is 18%. Varies by category.'
-    }),
-    inStock: z.boolean().nullable(),
-    minOrderQty: z.int().nullable(),
-    imageUrl: z.string().nullish(),
-    badge: z.string().nullish(),
-    deliveryTime: z.string().nullish(),
-    isQrVerified: z.boolean(),
-    ratingCount: z.int(),
-    averageRating: z.number().nullish(),
-    priceRange: zPriceRange.nullish()
-}).register(z.globalRegistry, {
-    description: 'A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.'
-});
-
 export const zAdminSeller = z.object({
     id: z.uuid(),
     businessName: z.string(),
@@ -4544,6 +4500,67 @@ export const zPayoutBatch = z.object({
 });
 
 /**
+ * One labelled specification, e.g. Grade, OPC 53.
+ */
+export const zProductSpec = z.object({
+    label: z.string().min(1).max(60),
+    value: z.string().min(1).max(200)
+}).register(z.globalRegistry, {
+    description: 'One labelled specification, e.g. Grade, OPC 53.'
+});
+
+/**
+ * A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.
+ */
+export const zSku = z.object({
+    id: z.uuid().register(z.globalRegistry, {
+        description: 'The product. Several sellers may offer the same one.'
+    }),
+    offerId: z.uuid().nullable(),
+    sellerId: z.uuid().nullish(),
+    sellerName: z.string().nullish(),
+    skuCode: z.string(),
+    name: z.string(),
+    category: z.string().register(z.globalRegistry, {
+        description: 'The category\'s slug. Not a fixed set — the admin maintains the category list, so a client must not switch on these values.'
+    }),
+    categoryName: z.string().register(z.globalRegistry, {
+        description: 'What to show a person, e.g. "Cement & binders".'
+    }),
+    brand: z.string().register(z.globalRegistry, {
+        description: 'The brand\'s slug. Not a fixed set — the admin maintains the brand list, so a client must not switch on these values.'
+    }),
+    brandName: z.string().register(z.globalRegistry, {
+        description: 'What to show a person, e.g. "UltraTech".'
+    }),
+    specification: z.string(),
+    specs: z.array(zProductSpec).register(z.globalRegistry, {
+        description: 'The product\'s labelled specifications, in the order the admin set them.'
+    }).optional(),
+    description: z.string().register(z.globalRegistry, {
+        description: 'What it is and what it is used for. Empty when nobody has written one.'
+    }).optional(),
+    hsnCode: z.string().nullish(),
+    pricePaise: z.int().nullable(),
+    mrpPaise: z.int().nullish(),
+    unit: z.string(),
+    gstRateBp: z.int().register(z.globalRegistry, {
+        description: 'GST in basis points — 1800 is 18%. Varies by category.'
+    }),
+    inStock: z.boolean().nullable(),
+    minOrderQty: z.int().nullable(),
+    imageUrl: z.string().nullish(),
+    badge: z.string().nullish(),
+    deliveryTime: z.string().nullish(),
+    isQrVerified: z.boolean(),
+    ratingCount: z.int(),
+    averageRating: z.number().nullish(),
+    priceRange: zPriceRange.nullish()
+}).register(z.globalRegistry, {
+    description: 'A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.'
+});
+
+/**
  * A product as the admin sees it, retired ones included.
  */
 export const zAdminProduct = z.object({
@@ -4563,6 +4580,13 @@ export const zAdminProduct = z.object({
     deliveryTime: z.string().nullish(),
     isQrVerified: z.boolean().optional(),
     isActive: z.boolean(),
+    specs: z.array(zProductSpec).register(z.globalRegistry, {
+        description: 'The product\'s labelled specifications, in the order the admin set them.'
+    }).optional(),
+    description: z.string().register(z.globalRegistry, {
+        description: 'What it is and what it is used for. Empty when nobody has written one.'
+    }).optional(),
+    hsnCode: z.string().nullish(),
     offerCount: z.int().register(z.globalRegistry, {
         description: 'How many sellers are currently pricing it. Retiring a product with live offers takes them off sale, so the count is shown before the decision rather than after.'
     })
@@ -4611,7 +4635,14 @@ export const zSaveProductRequest = z.object({
     badge: z.string().nullish(),
     deliveryTime: z.string().nullish(),
     isQrVerified: z.boolean().optional(),
-    isActive: z.boolean().optional()
+    isActive: z.boolean().optional(),
+    specs: z.array(zProductSpec).max(30).register(z.globalRegistry, {
+        description: 'The whole list, replacing what is stored. Omit on an edit to keep it.'
+    }).optional(),
+    description: z.string().max(2000).register(z.globalRegistry, {
+        description: 'Omit on an edit to keep it; send an empty string to clear it.'
+    }).optional(),
+    hsnCode: z.string().regex(/^[0-9]{4,8}$/).nullish()
 });
 
 /**

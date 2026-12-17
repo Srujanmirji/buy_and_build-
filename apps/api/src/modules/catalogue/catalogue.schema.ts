@@ -5,6 +5,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgSchema,
   smallint,
   text,
@@ -120,6 +121,16 @@ export const skus = catalogueSchema.table(
       .notNull()
       .references(() => brands.slug),
     specification: text('specification').notNull().default(''),
+    /**
+     * The product's labelled specifications (Grade: OPC 53, Weight: 50 kg),
+     * in the order the admin set them. A list rather than columns: cement,
+     * wire and tiles have nothing in common to make columns of.
+     */
+    specs: jsonb('specs').$type<{ label: string; value: string }[]>().notNull().default(sql`'[]'::jsonb`),
+    /** What it is and what it is used for. Empty until somebody writes it. */
+    description: text('description').notNull().default(''),
+    /** The goods' HSN code for GST invoices: 4, 6 or 8 digits. */
+    hsnCode: text('hsn_code'),
     unit: text('unit').notNull(),
     /**
      * GST in basis points — 1800 = 18%.
@@ -150,6 +161,8 @@ export const skus = catalogueSchema.table(
   },
   (table) => [
     check('skus_gst_rate_bp_check', sql`${table.gstRateBp} between 0 and 10000`),
+    check('skus_hsn_code_check', sql`${table.hsnCode} ~ '^[0-9]{4,8}$'`),
+    check('skus_specs_is_list', sql`jsonb_typeof(${table.specs}) = 'array'`),
     check('skus_rating_sum_check', sql`${table.ratingSum} >= 0`),
     check('skus_rating_count_check', sql`${table.ratingCount} >= 0`),
     // A rating total with nobody behind it would render as an average of

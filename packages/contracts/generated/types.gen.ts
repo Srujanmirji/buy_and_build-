@@ -3541,6 +3541,18 @@ export type Sku = {
     brandName: string;
     specification: string;
     /**
+     * The product's labelled specifications, in the order the admin set them.
+     */
+    specs?: Array<ProductSpec>;
+    /**
+     * What it is and what it is used for. Empty when nobody has written one.
+     */
+    description?: string;
+    /**
+     * The goods' HSN code for GST invoices, 4 to 8 digits.
+     */
+    hsnCode?: string | null;
+    /**
      * Integer paise. What the server will charge. Null when `offerId` is null — no seller has named a price, so the client must show an enquiry rather than a number of its own.
      */
     pricePaise: number | null;
@@ -4007,6 +4019,18 @@ export type AdminProduct = {
     isQrVerified?: boolean;
     isActive: boolean;
     /**
+     * The product's labelled specifications, in the order the admin set them.
+     */
+    specs?: Array<ProductSpec>;
+    /**
+     * What it is and what it is used for. Empty when nobody has written one.
+     */
+    description?: string;
+    /**
+     * The goods' HSN code for GST invoices, 4 to 8 digits.
+     */
+    hsnCode?: string | null;
+    /**
      * How many sellers are currently pricing it. Retiring a product with live offers takes them off sale, so the count is shown before the decision rather than after.
      */
     offerCount: number;
@@ -4041,6 +4065,26 @@ export type SaveProductRequest = {
     deliveryTime?: string | null;
     isQrVerified?: boolean;
     isActive?: boolean;
+    /**
+     * The whole list, replacing what is stored. Omit on an edit to keep it.
+     */
+    specs?: Array<ProductSpec>;
+    /**
+     * Omit on an edit to keep it; send an empty string to clear it.
+     */
+    description?: string;
+    /**
+     * Omit on an edit to keep it; null to clear it.
+     */
+    hsnCode?: string | null;
+};
+
+/**
+ * One labelled specification, e.g. Grade, OPC 53.
+ */
+export type ProductSpec = {
+    label: string;
+    value: string;
 };
 
 /**

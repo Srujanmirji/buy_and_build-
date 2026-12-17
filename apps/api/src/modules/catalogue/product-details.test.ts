@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { parseDescription, parseHsnCode, parseSpecs } from './product-details.js';
+
+test('specifications keep their order, tidy spacing, and drop a completely blank row', () => {
+  assert.deepEqual(
+    parseSpecs([
+      { label: ' Grade ', value: 'OPC  53' },
+      { label: '', value: '' },
+      { label: 'Weight', value: '50 kg' },
+    ]),
+    [
+      { label: 'Grade', value: 'OPC 53' },
+      { label: 'Weight', value: '50 kg' },
+    ],
+  );
+});
+
+test('a half-filled specification is refused, naming the label', () => {
+  assert.throws(() => parseSpecs([{ label: 'Grade', value: ' ' }]), { code: 'INCOMPLETE_SPEC', message: /"Grade" has no value/ });
+  assert.throws(() => parseSpecs([{ label: '', value: '50 kg' }]), { code: 'INCOMPLETE_SPEC' });
+});
+
+test('specifications have limits: a list, 30 rows, unique labels, short text', () => {
+  assert.throws(() => parseSpecs('Grade: OPC 53'), { code: 'INVALID_SPECS' });
+  assert.throws(
+    () => parseSpecs(Array.from({ length: 31 }, (_, i) => ({ label: `L${i}`, value: 'v' }))),
+    { code: 'TOO_MANY_SPECS' },
+  );
+  assert.throws(
+    () => parseSpecs([{ label: 'Grade', value: 'a' }, { label: 'grade', value: 'b' }]),
+    { code: 'DUPLICATE_SPEC' },
+  );
+  assert.throws(() => parseSpecs([{ label: 'x'.repeat(61), value: 'v' }]), { code: 'SPEC_TOO_LONG' });
+  assert.throws(() => parseSpecs([{ label: 'Grade', value: 'v'.repeat(201) }]), { code: 'SPEC_TOO_LONG' });
+});
+
+test('a description keeps its paragraphs and has a limit', () => {
+  assert.equal(parseDescription('  First line.  \r\n\r\nSecond.  '), 'First line.\n\nSecond.');
+  assert.equal(parseDescription(''), '');
+  assert.throws(() => parseDescription('x'.repeat(2001)), { code: 'DESCRIPTION_TOO_LONG' });
+  assert.throws(() => parseDescription(42), { code: 'INVALID_DESCRIPTION' });
+});
+
+test('an HSN code is 4 to 8 digits; empty or null clears it', () => {
+  assert.equal(parseHsnCode('2523'), '2523');
+  assert.equal(parseHsnCode('7214 2090'), '72142090');
+  assert.equal(parseHsnCode(''), null);
+  assert.equal(parseHsnCode(null), null);
+  assert.throws(() => parseHsnCode('252'), { code: 'INVALID_HSN_CODE' });
+  assert.throws(() => parseHsnCode('HSN2523'), { code: 'INVALID_HSN_CODE' });
+});

@@ -13,6 +13,9 @@ export interface SaveProduct {
   gstRateBp: number;
   // `undefined` on an update leaves the column as it is; Drizzle skips it.
   specification: string | undefined;
+  specs: { label: string; value: string }[] | undefined;
+  description: string | undefined;
+  hsnCode: string | null | undefined;
   imageUrl: string | null | undefined;
   badge: string | null | undefined;
   deliveryTime: string | null | undefined;
@@ -35,6 +38,9 @@ const PRODUCT_COLUMNS = {
   deliveryTime: skus.deliveryTime,
   isQrVerified: skus.isQrVerified,
   isActive: skus.isActive,
+  specs: skus.specs,
+  description: skus.description,
+  hsnCode: skus.hsnCode,
 };
 
 /** The placeholder the research import wrote where a source had no brand. */
@@ -325,6 +331,9 @@ export class CatalogueRepository {
       category: input.category,
       brand: input.brand,
       specification: input.specification,
+      specs: input.specs,
+      description: input.description,
+      hsnCode: input.hsnCode,
       unit: input.unit,
       gstRateBp: input.gstRateBp,
       imageUrl: input.imageUrl,

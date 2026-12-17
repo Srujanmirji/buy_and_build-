@@ -27,6 +27,14 @@ export interface MaterialSKU {
   brand: string;
   specification: string;
   /**
+   * The admin's labelled specifications, description and HSN code. Optional
+   * because a basket saved before they existed has none; screens hide what is
+   * empty rather than show a blank row.
+   */
+  specs?: { label: string; value: string }[];
+  description?: string;
+  hsnCode?: string | null;
+  /**
    * Null when nobody sells this here yet.
    *
    * Six hundred of the catalogue's products have no seller, so the shelf shows

@@ -12806,6 +12806,17 @@ components:
           description: What to show a person, e.g. "UltraTech".
         specification:
           type: string
+        specs:
+          type: array
+          description: The product's labelled specifications, in the order the admin set them.
+          items: { $ref: '#/components/schemas/ProductSpec' }
+        description:
+          type: string
+          description: What it is and what it is used for. Empty when nobody has written one.
+        hsnCode:
+          type: string
+          nullable: true
+          description: The goods' HSN code for GST invoices, 4 to 8 digits.
         pricePaise:
           type: integer
           nullable: true
@@ -13410,6 +13421,17 @@ components:
         deliveryTime: { type: string, nullable: true }
         isQrVerified: { type: boolean }
         isActive: { type: boolean }
+        specs:
+          type: array
+          description: The product's labelled specifications, in the order the admin set them.
+          items: { $ref: '#/components/schemas/ProductSpec' }
+        description:
+          type: string
+          description: What it is and what it is used for. Empty when nobody has written one.
+        hsnCode:
+          type: string
+          nullable: true
+          description: The goods' HSN code for GST invoices, 4 to 8 digits.
         offerCount:
           type: integer
           description: >-
@@ -13450,6 +13472,29 @@ components:
         deliveryTime: { type: string, nullable: true }
         isQrVerified: { type: boolean }
         isActive: { type: boolean }
+        specs:
+          type: array
+          maxItems: 30
+          description: The whole list, replacing what is stored. Omit on an edit to keep it.
+          items: { $ref: '#/components/schemas/ProductSpec' }
+        description:
+          type: string
+          maxLength: 2000
+          description: Omit on an edit to keep it; send an empty string to clear it.
+        hsnCode:
+          type: string
+          nullable: true
+          pattern: '^[0-9]{4,8}$'
+          description: Omit on an edit to keep it; null to clear it.
+
+    ProductSpec:
+      type: object
+      additionalProperties: false
+      description: One labelled specification, e.g. Grade, OPC 53.
+      required: [label, value]
+      properties:
+        label: { type: string, minLength: 1, maxLength: 60 }
+        value: { type: string, minLength: 1, maxLength: 200 }
 
     CatalogueProduct:
       type: object

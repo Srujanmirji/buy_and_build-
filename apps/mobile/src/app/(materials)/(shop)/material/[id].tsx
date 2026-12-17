@@ -127,10 +127,22 @@ export default function MaterialDetail() {
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Specification</Text>
-        <Text style={styles.cardBody}>{product.specification}</Text>
+        {product.specification.trim() ? <Text style={styles.cardBody}>{product.specification}</Text> : null}
+        {/* The admin's own list, in the order they set it. */}
+        {(product.specs ?? []).map((spec) => (
+          <Detail key={spec.label} label={spec.label} value={spec.value} />
+        ))}
+        {product.hsnCode ? <Detail label="HSN code" value={product.hsnCode} /> : null}
         <Detail label="SKU" value={product.skuCode} />
         {product.isQrVerified ? <Detail label="Verified" value="QR-verified batch" /> : null}
       </View>
+
+      {product.description ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>About this product</Text>
+          <Text style={styles.cardBody}>{product.description}</Text>
+        </View>
+      ) : null}
 
       {/* Our own price alone: there is nobody to name here. */}
       {sellerCount === 0 && offerCount > 0 ? null : (

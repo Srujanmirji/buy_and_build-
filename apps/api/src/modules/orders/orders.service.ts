@@ -176,6 +176,9 @@ function toSku(row: SkuRow): Sku {
     brand: row.brand,
     brandName: row.brandName,
     specification: row.specification,
+    specs: row.specs,
+    description: row.description,
+    hsnCode: row.hsnCode,
     // `Number(null)` is 0, and a card reading "₹0" is worse than one saying
     // nobody sells it here — it is a price, and a customer would expect to be
     // charged it. Null has to survive the bigint conversion.

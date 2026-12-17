@@ -171,4 +171,47 @@ describe('Product detail page', () => {
 
     expect(await screen.findByText('the materials list')).toBeInTheDocument();
   });
+
+  it("shows the admin's specifications in order, the HSN code and the description", async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      {
+        ...sku('mat-101', 'UltraTech Cement', 47500),
+        specs: [
+          { label: 'Grade', value: 'OPC 53' },
+          { label: 'Setting time', value: '30 min' },
+        ],
+        description: 'For slabs and columns.\n\nStore off the ground.',
+        hsnCode: '2523',
+      },
+    ] as never);
+
+    renderAt('mat-101');
+
+    const table = within((await screen.findByText('Technical Specifications')).closest('section') as HTMLElement);
+    const labels = table.getAllByRole('term').map((term) => term.textContent);
+    expect(labels.indexOf('Grade')).toBeGreaterThan(labels.indexOf('Pack / unit'));
+    expect(labels.indexOf('Setting time')).toBe(labels.indexOf('Grade') + 1);
+    expect(table.getByText('OPC 53')).toBeInTheDocument();
+    expect(table.getByText('2523')).toBeInTheDocument();
+    expect(table.getByText('28%')).toBeInTheDocument();
+
+    const description = screen.getByTestId('product-description');
+    expect(within(description).getAllByText(/./).map((p) => p.textContent)).toEqual([
+      'For slabs and columns.',
+      'Store off the ground.',
+    ]);
+  });
+
+  it('a product nobody has described shows no empty rows and falls back to its one-line summary', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([sku('mat-101', 'UltraTech Cement', 47500)] as never);
+
+    renderAt('mat-101');
+
+    const table = within((await screen.findByText('Technical Specifications')).closest('section') as HTMLElement);
+    expect(table.queryByText('HSN code')).toBeNull();
+    expect(screen.queryByTestId('product-description')).toBeNull();
+    expect(screen.getByText(/UltraTech Cement, 50kg bag\./)).toBeInTheDocument();
+  });
 });

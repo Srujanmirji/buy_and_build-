@@ -1,5 +1,6 @@
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import type { CatalogueRepository, ProductFilter } from './catalogue.repository.js';
+import { parseDescription, parseHsnCode, parseSpecs } from './product-details.js';
 
 type Repository = Pick<
   CatalogueRepository,
@@ -346,6 +347,12 @@ export class CatalogueService {
     // "absent" as "empty" wiped all three whenever anything else was saved.
     const keep = (key: string) => id !== null && body[key] === undefined;
 
+    // Checked before anything is written; on an edit, left out means kept.
+    const specs = keep('specs') || (id === null && body.specs === undefined) ? undefined : parseSpecs(body.specs);
+    const description =
+      keep('description') || (id === null && body.description === undefined) ? undefined : parseDescription(body.description);
+    const hsnCode = keep('hsnCode') ? undefined : parseHsnCode(body.hsnCode);
+
     const saved = await this.repository.saveProduct({
       id,
       skuCode,
@@ -353,6 +360,9 @@ export class CatalogueService {
       category,
       brand,
       specification: keep('specification') ? undefined : text(body.specification),
+      specs,
+      description,
+      hsnCode,
       unit,
       gstRateBp,
       imageUrl: keep('imageUrl') ? undefined : imageUrl,

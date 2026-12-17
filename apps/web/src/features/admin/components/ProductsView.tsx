@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { AdminProduct, Category, SaveProductRequest } from '@buybuild/contracts/types';
+import type { AdminProduct, Category, ProductSpec, SaveProductRequest } from '@buybuild/contracts/types';
 import {
   fetchAdminCategories,
   fetchAdminProducts,
@@ -24,6 +24,9 @@ const BLANK: SaveProductRequest = {
   gstRateBp: 1800,
   imageUrl: null,
   isActive: true,
+  specs: [],
+  description: '',
+  hsnCode: null,
 };
 
 /**
@@ -604,6 +607,9 @@ function ProductTable({
                       gstRateBp: product.gstRateBp,
                       imageUrl: product.imageUrl ?? null,
                       isActive: product.isActive,
+                      specs: product.specs ?? [],
+                      description: product.description ?? '',
+                      hsnCode: product.hsnCode ?? null,
                     })
                   }
                   className="text-xs font-bold underline"
@@ -743,13 +749,36 @@ function ProductForm({
         </Field>
       </div>
 
-      <Field label="Description">
+      <Field label="Short specification" hint="One line under the name, e.g. 50 kg bag.">
         <textarea
           aria-label="Specification"
           value={draft.specification ?? ''}
           onChange={(e) => set({ specification: e.target.value })}
           rows={2}
           className="w-full rounded-lg border border-outline px-2 py-1"
+        />
+      </Field>
+
+      <SpecsEditor specs={draft.specs ?? []} onChange={(specs) => set({ specs })} />
+
+      <Field label="Description" hint="What it is and what it is used for. Shown on the product page.">
+        <textarea
+          aria-label="Description"
+          value={draft.description ?? ''}
+          onChange={(e) => set({ description: e.target.value })}
+          rows={4}
+          maxLength={2000}
+          className="w-full rounded-lg border border-outline px-2 py-1"
+        />
+      </Field>
+
+      <Field label="HSN code" hint="4 to 8 digits, as on a GST invoice. Cement is 2523.">
+        <input
+          aria-label="HSN code"
+          value={draft.hsnCode ?? ''}
+          onChange={(e) => set({ hsnCode: e.target.value === '' ? null : e.target.value })}
+          inputMode="numeric"
+          className="w-full rounded-lg border border-outline px-2 py-1 sm:w-40"
         />
       </Field>
 
@@ -788,6 +817,86 @@ function ProductForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * The product's labelled specifications, one row each, in the order shown to
+ * buyers. A row left completely blank is ignored on save; one with only a
+ * label or only a value is refused by the server, with its name.
+ */
+function SpecsEditor({ specs, onChange }: { specs: ProductSpec[]; onChange: (specs: ProductSpec[]) => void }) {
+  const update = (index: number, patch: Partial<ProductSpec>) =>
+    onChange(specs.map((spec, i) => (i === index ? { ...spec, ...patch } : spec)));
+  const move = (index: number, by: number) => {
+    const next = [...specs];
+    const [row] = next.splice(index, 1);
+    if (row) next.splice(index + by, 0, row);
+    onChange(next);
+  };
+
+  return (
+    <fieldset className="space-y-2 text-sm" data-testid="specs-editor">
+      <legend className="block text-xs font-bold uppercase text-on-surface-variant">Specifications</legend>
+      {specs.length === 0 && (
+        <p className="text-xs text-on-surface-variant">None yet. Add rows like Grade: OPC 53, or Weight: 50 kg.</p>
+      )}
+      {specs.map((spec, index) => (
+        <div key={index} className="flex flex-wrap items-center gap-2">
+          <input
+            aria-label={`Specification ${index + 1} label`}
+            value={spec.label}
+            onChange={(e) => update(index, { label: e.target.value })}
+            placeholder="Grade"
+            maxLength={60}
+            className="w-40 rounded-lg border border-outline px-2 py-1"
+          />
+          <input
+            aria-label={`Specification ${index + 1} value`}
+            value={spec.value}
+            onChange={(e) => update(index, { value: e.target.value })}
+            placeholder="OPC 53"
+            maxLength={200}
+            className="min-w-[160px] flex-1 rounded-lg border border-outline px-2 py-1"
+          />
+          <button
+            type="button"
+            disabled={index === 0}
+            onClick={() => move(index, -1)}
+            aria-label={`Move specification ${index + 1} up`}
+            className="px-1 text-xs font-bold disabled:opacity-30"
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            disabled={index === specs.length - 1}
+            onClick={() => move(index, 1)}
+            aria-label={`Move specification ${index + 1} down`}
+            className="px-1 text-xs font-bold disabled:opacity-30"
+          >
+            ↓
+          </button>
+          <button
+            type="button"
+            onClick={() => onChange(specs.filter((_, i) => i !== index))}
+            aria-label={`Remove specification ${index + 1}`}
+            className="px-1 text-xs font-bold text-rose-700"
+          >
+            Remove
+          </button>
+        </div>
+      ))}
+      {specs.length < 30 && (
+        <button
+          type="button"
+          onClick={() => onChange([...specs, { label: '', value: '' }])}
+          className="text-xs font-bold underline"
+        >
+          + Add a specification
+        </button>
+      )}
+    </fieldset>
   );
 }
 

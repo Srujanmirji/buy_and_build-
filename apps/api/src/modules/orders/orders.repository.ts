@@ -159,6 +159,9 @@ const SKU_WITH_OFFER = {
    */
   brandName: brands.name,
   specification: skus.specification,
+  specs: skus.specs,
+  description: skus.description,
+  hsnCode: skus.hsnCode,
   unit: skus.unit,
   gstRateBp: skus.gstRateBp,
   imageUrl: skus.imageUrl,
