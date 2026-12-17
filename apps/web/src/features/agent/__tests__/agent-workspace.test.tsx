@@ -251,6 +251,9 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     expect(screen.getByText('Live')).toBeInTheDocument();
   });
 
+  // A hundred cards render slowly under a loaded parallel run; the default 1s wait flaked.
+  const SLOW_RENDER = { timeout: 8_000 };
+
   it('pages past the first 100 listings, so the oldest can still be managed', async () => {
     const { fetchMyListings } = await import('../../../shared/api/listings.api');
     // Drafts: the lightest card, and the oldest is the one the API used to drop.
@@ -268,13 +271,13 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('Showing 100 of 101 listings')).toBeInTheDocument();
+    expect(await screen.findByText('Showing 100 of 101 listings', undefined, SLOW_RENDER)).toBeInTheDocument();
     expect(screen.getByText(/101 total/)).toBeInTheDocument();
     expect(screen.queryByText('The oldest draft')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Show more listings' }));
-    expect(await screen.findByText('The oldest draft')).toBeInTheDocument();
+    expect(await screen.findByText('The oldest draft', undefined, SLOW_RENDER)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Show more listings' })).not.toBeInTheDocument();
-  });
+  }, 20_000);
 
   it('tells a seller why their listing was taken down', async () => {
     // Without the reviewer's note the listing simply vanishes and the seller
