@@ -12358,6 +12358,10 @@ components:
           type: integer
         revealsRemaining:
           type: integer
+        resetsAt:
+          type: string
+          format: date-time
+          description: When the monthly allowance comes back, the start of the next calendar month in India.
         items:
           type: array
           items:

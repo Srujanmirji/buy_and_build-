@@ -178,9 +178,10 @@ test('refuses a subject type it does not serve', async () => {
 test('reports the allowance left', async () => {
   const { service } = buildService({ used: 3 });
 
-  assert.deepEqual(await service.allowance('user-1'), {
+  assert.deepEqual(await service.allowance('user-1', new Date('2026-12-20T10:00:00Z')), {
     monthlyQuota: FREE_MONTHLY_REVEALS,
     revealsRemaining: 2,
+    resetsAt: '2026-12-31T18:30:00.000Z',
   });
 });
 
