@@ -424,6 +424,38 @@ describe('posting a property', () => {
     expect(listingsApi.updateListing).not.toHaveBeenCalled();
   });
 
+  test('a phone number in the landmark or directions stops the location step', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, landmark: 'Opp. temple, call 98450 12345', directions: 'Mail rahul at gmail dot com' });
+    renderAt('location');
+
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+
+    expect(screen.getByLabelText(/^Landmark/)).toHaveAccessibleDescription(
+      'Remove phone numbers, emails and links from the landmark; buyers reach you through Buy N Build.',
+    );
+    expect(screen.getByLabelText(/^Directions for visitors/)).toHaveAccessibleDescription(
+      'Remove phone numbers, emails and links from the directions; buyers reach you through Buy N Build.',
+    );
+    expect(listingsApi.updateListing).not.toHaveBeenCalled();
+  });
+
+  test('a landmark the server refuses on posting lands back on its field, on the location step', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, isOwner: true });
+    const message = 'Remove phone numbers, emails and links from the landmark; buyers reach you through Buy N Build.';
+    vi.mocked(listingsApi.publishListingDraft).mockRejectedValue(new ApiError(400, message, 'LANDMARK_HAS_CONTACT_DETAILS'));
+    renderAt('review');
+
+    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
+
+    expect(await screen.findByRole('heading', { name: /Where is it/ })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Landmark/)).toHaveAccessibleDescription(message);
+    await waitFor(() => expect(screen.getByLabelText(/^Landmark/)).toHaveFocus());
+  });
+
   test('a description the server refuses on posting lands back on its field', async () => {
     const user = userEvent.setup();
     signInAsBuyer();

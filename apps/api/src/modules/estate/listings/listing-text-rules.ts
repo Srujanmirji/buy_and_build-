@@ -1,4 +1,9 @@
-import { LISTING_TEXT_FIELDS, listingTextProblem, type ListingTextField } from '@buybuild/contracts/contact-details';
+import {
+  LISTING_TEXT_FIELDS,
+  contactDetailsCode,
+  listingFieldProblem,
+  type ListingTextField,
+} from '@buybuild/contracts/contact-details';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 
 import { BadRequestError } from '../../../platform/http/app-error.js';
@@ -23,21 +28,14 @@ export type ListingText = Partial<Record<ListingTextField, string | readonly str
  */
 export function assertNoContactDetails(text: ListingText): void {
   const found = contactProblem(text);
-  if (found !== null) {
-    throw new BadRequestError(`${found.field.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}_HAS_CONTACT_DETAILS`, found.problem);
-  }
+  if (found !== null) throw new BadRequestError(contactDetailsCode(found.field), found.problem);
 }
 
 /** The first public text field with contact details in it, and what to say, or null. */
 export function contactProblem(text: ListingText): { field: ListingTextField; problem: string } | null {
   for (const field of Object.keys(LISTING_TEXT_FIELDS) as ListingTextField[]) {
-    const value = text[field];
-    // A list is read together too: a number split across two tags is still a number.
-    const values = value == null ? [] : typeof value === 'string' ? [value] : [...value, value.join(', ')];
-    for (const one of values) {
-      const problem = listingTextProblem(field, one);
-      if (problem !== null) return { field, problem };
-    }
+    const problem = listingFieldProblem(field, text[field]);
+    if (problem !== null) return { field, problem };
   }
   return null;
 }

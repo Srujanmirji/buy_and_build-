@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { MetaFunction } from 'react-router';
 import { readPostAgainNotice } from '../../../shared/lib/post-again';
+import { contactDetailsCode } from '@buybuild/contracts/contact-details';
 import type { Listing, UpdateListingRequest } from '@buybuild/contracts/types';
 import {
   deleteListing,
@@ -42,6 +43,7 @@ import { ReviewStep } from '../components/post/ReviewStep';
 import { postedHealth } from '@buybuild/utils/listing-form/post-health';
 import {
   EMPTY_DRAFT,
+  FORM_TEXT_FIELDS,
   postSteps,
   stepErrors,
   type OwnerListingDraft,
@@ -104,10 +106,10 @@ type Submission =
 type FailedMedia = { media: StreamedMedia; file: File }[];
 
 /** Fields the server refuses by code, and the step each is on; its message goes on the field. */
-type RefusedField = 'title' | 'description' | 'videoUrl' | 'visitFrom' | 'secondaryPhone' | 'shownBy';
+type RefusedField = (typeof FORM_TEXT_FIELDS)[number]['key'] | 'videoUrl' | 'visitFrom' | 'secondaryPhone' | 'shownBy';
 const FIELD_FOR_CODE: Partial<Record<string, { field: RefusedField; step: PostStep }>> = {
-  TITLE_HAS_CONTACT_DETAILS: { field: 'title', step: 'photos' },
-  DESCRIPTION_HAS_CONTACT_DETAILS: { field: 'description', step: 'photos' },
+  // TITLE_HAS_CONTACT_DETAILS, LANDMARK_HAS_CONTACT_DETAILS...: each public text field on its own step.
+  ...Object.fromEntries(FORM_TEXT_FIELDS.map(({ key, field, step }) => [contactDetailsCode(field), { field: key, step }])),
   VIDEO_URL_INVALID: { field: 'videoUrl', step: 'photos' },
   INVALID_VISIT_TIMES: { field: 'visitFrom', step: 'review' },
   SECONDARY_PHONE_IS_YOURS: { field: 'secondaryPhone', step: 'review' },

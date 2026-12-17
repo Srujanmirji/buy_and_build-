@@ -1,4 +1,4 @@
-import { listingTextProblem } from '@buybuild/contracts/contact-details';
+import { LISTING_TEXT_FIELDS, listingFieldProblem, type ListingTextField } from '@buybuild/contracts/contact-details';
 import type { OwnedListing, StartListingDraftRequest, UpdateListingRequest } from '@buybuild/contracts/types';
 import { toListingRequest } from './listing-request.ts';
 import {
@@ -84,8 +84,8 @@ export interface SentText {
 /**
  * What one step's save sends: the draft's patch, less a title or description
  * that is unchanged from what the server holds (so an old one the server would
- * refuse today does not block every step), and less text it would refuse for
- * holding contact details, which the photos step asks to be fixed.
+ * refuse today does not block every step), and less any text it would refuse
+ * for holding contact details, which that field's step asks to be fixed.
  * An emptied description is sent as empty, so an old one can be cleared.
  */
 export function savePatch(draft: OwnerListingDraft, sent: SentText): UpdateListingRequest {
@@ -94,8 +94,10 @@ export function savePatch(draft: OwnerListingDraft, sent: SentText): UpdateListi
   const description = draft.description.trim();
   if (description === (sent.description ?? '')) delete patch.description;
   else patch.description = description;
-  if (patch.title && listingTextProblem('title', patch.title)) delete patch.title;
-  if (patch.description && listingTextProblem('description', patch.description)) delete patch.description;
+  // Any text the server would refuse waits on the form, where its step says why.
+  for (const field of Object.keys(LISTING_TEXT_FIELDS) as ListingTextField[]) {
+    if (listingFieldProblem(field, patch[field])) delete patch[field];
+  }
   return patch;
 }
 

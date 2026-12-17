@@ -81,6 +81,28 @@ export function listingTextProblem(field: ListingTextField, text: string): strin
 }
 
 /**
+ * listingTextProblem for a field as a listing holds it: text, a list of tags
+ * (each, and all together, since a number split across two tags is still a
+ * number), or nothing.
+ */
+export function listingFieldProblem(
+  field: ListingTextField,
+  value: string | readonly string[] | null | undefined,
+): string | null {
+  const texts = value == null ? [] : typeof value === 'string' ? [value] : [...value, value.join(', ')];
+  for (const text of texts) {
+    const problem = listingTextProblem(field, text);
+    if (problem !== null) return problem;
+  }
+  return null;
+}
+
+/** The API's code when it refuses a field: TITLE_HAS_CONTACT_DETAILS, LOCALITY_PUBLIC_HAS_CONTACT_DETAILS... */
+export function contactDetailsCode(field: ListingTextField): string {
+  return `${field.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}_HAS_CONTACT_DETAILS`;
+}
+
+/**
  * Why a buyer requirement's city or localities are refused, or null. Every
  * agent browsing requirements reads them; the form and the API both ask this.
  */
