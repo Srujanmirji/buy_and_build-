@@ -71,3 +71,89 @@ test('every kind of platform code, and qualifications, are kept', () => {
     assert.equal(scrubContactDetails(text), text);
   }
 });
+
+/** Ways people have written a number, an address or a handle to get past the check. */
+const REFUSED = [
+  'Owner direct 98450/12345',
+  '98450_12345',
+  '98450,12345',
+  '98450 / 12345',
+  '(98450) [12345]',
+  '+91-98450+12345',
+  '\uFF19\uFF18\uFF14\uFF15\uFF10\uFF11\uFF12\uFF13\uFF14\uFF15',
+  '\u096F\u096E\u096A\u096B\u0966\u0967\u0968\u0969\u096A\u096B',
+  '9845O12345',
+  '98450l2345',
+  '98\u200B450\u200B12345',
+  'nine eight four five zero one two three four five',
+  'nine 8 four 5 zero 1 two 3 four 5',
+  'rahul at gmail dot com',
+  'rahul (at) gmail (dot) com',
+  'rahul[at]gmail[dot]com',
+  'rahul@gmail',
+  't.me/rahul99',
+  'wa.me/919845012345',
+  'Telegram me',
+  'watsapp me',
+  'insta: @rahul.homes',
+  'DM @rahul_homes',
+  '@rahul.homes on insta',
+  'Possession 31-03-2027 9845012345',
+  '\u20B998,45,012 345',
+  '9,84,50,12,345',
+  'PRM/KA/RERA/98450/12345',
+  'Budget 8500000',
+  'Office (0836) 2345678',
+];
+
+/** What listings and profiles say that only looks like a number. */
+const KEPT = [
+  '2 BHK at \u20B965,00,000',
+  'Asking \u20B985,00,000/-',
+  'Price 85,00,000, 3 BHK, 2 bath',
+  '\u20B91,20,00,000 negotiable',
+  'Valued at 1,250,000',
+  'Possession 31-03-2027',
+  'Possession by 31/03/2027',
+  'Available from 2027-01-15',
+  'Built 2019-2020',
+  '1450 sq ft built-up, 1200 sq ft carpet',
+  'Plot 30x40, 2 floors',
+  'Vidyanagar, Hubballi 580029',
+  'RERA No. PRM/KA/RERA/1251/309/PR/171015/000123',
+  'MahaRERA P52100012345',
+  'Oh, one of the best views in town',
+  'Located at Vidyanagar near the temple',
+  'Follow the main road to the temple',
+  'Opp. Sri Ganesh temple, 2nd cross',
+  'Tower B, 14th floor',
+];
+
+test('every way of hiding a number, an address or a handle is refused', () => {
+  for (const text of REFUSED) assert.equal(hasContactDetails(text), true, text);
+});
+
+test('prices, dates, areas, pincodes and RERA numbers are not contact details', () => {
+  for (const text of KEPT) {
+    assert.equal(hasContactDetails(text), false, text);
+    assert.equal(scrubContactDetails(text), text);
+  }
+});
+
+test('the check stays fast on long hostile text', () => {
+  for (const text of [
+    'a'.repeat(100_000),
+    'a-'.repeat(50_000),
+    '1,'.repeat(50_000),
+    'a@'.repeat(50_000),
+    `${'9'.padEnd(6)}`.repeat(16_000),
+    'one one one one one x '.repeat(4_500),
+    '\u0967'.repeat(6).concat(' x ').repeat(11_000),
+  ]) {
+    const started = performance.now();
+    hasContactDetails(text);
+    scrubContactDetails(text);
+    const took = performance.now() - started;
+    assert.ok(took < 1_000, `${text.slice(0, 12)}... took ${Math.round(took)} ms`);
+  }
+});

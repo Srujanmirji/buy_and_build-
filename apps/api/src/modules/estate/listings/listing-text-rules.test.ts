@@ -85,7 +85,8 @@ test('the database tag list is the contract tag list', () => {
 });
 
 test('a link or a long digit run is refused with a message that names links', () => {
-  for (const description of ['See www.example.in', 'Possession 31-03-2027']) {
+  // A real date passes (see contact-scrub.test.ts); eight bare digits do not.
+  for (const description of ['See www.example.in', 'Possession 31032027']) {
     assert.throws(() => assertNoContactDetails({ description }), {
       message: /phone numbers, emails and links/,
     });
