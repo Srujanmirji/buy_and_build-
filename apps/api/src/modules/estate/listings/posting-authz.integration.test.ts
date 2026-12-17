@@ -70,6 +70,53 @@ async function setup() {
   return { pg, db, user, applied, admin, repository, estate, status };
 }
 
+test('M2: an approved agent listing that changes in substance waits for an admin again', async () => {
+  const { applied, admin, repository, estate, status } = await setup();
+  const agent = await applied('approved');
+  const listing = await estate.submit({ ...FLAT, relationship: 'authorized_agent' } as never, agent);
+  await estate.moderate(listing.id, { decision: 'approve' }, admin);
+  assert.equal((await status(listing.id)).status, 'published');
+
+  // Sending what is already there, or a detail that is not material, keeps it live.
+  await estate.update(listing.id, agent, { title: FLAT.title, landmark: 'Near the bus stand' } as never);
+  assert.equal((await status(listing.id)).status, 'published');
+
+  await estate.update(listing.id, agent, { title: 'Completely different villa', city: 'Mumbai' } as never);
+  assert.equal((await status(listing.id)).status, 'pending_review');
+  await assert.rejects(estate.findPublic(listing.listingCode), /No such listing/);
+
+  // Approved again, then new media does the same: a photo, removing one, and removing the video.
+  const media = async (change: () => Promise<unknown>) => {
+    await estate.moderate(listing.id, { decision: 'approve' }, admin);
+    assert.equal((await status(listing.id)).status, 'published');
+    await change();
+    assert.equal((await status(listing.id)).status, 'pending_review');
+  };
+  const photoId = crypto.randomUUID();
+  await media(() =>
+    repository.addPhoto(
+      { id: photoId, contentType: 'image/jpeg', kind: 'photo', listingId: listing.id, sizeBytes: 10, storageKey: 'listings/p.jpg', tag: null, url: '/p' },
+      30,
+    ),
+  );
+  await media(() => repository.removePhoto(listing.id, photoId));
+  await estate.moderate(listing.id, { decision: 'approve' }, admin);
+  const { id: uploadId } = await repository.startVideo(listing.id, { storageKey: 'listings/v.mp4', contentType: 'video/mp4', sizeBytes: 10 });
+  await repository.finishVideo(uploadId, listing.id, 'listings/v.mp4', '/v');
+  assert.equal((await status(listing.id)).status, 'pending_review');
+  await media(() => repository.removeVideos(listing.id));
+});
+
+test('M2: an owner edits a live listing and it stays live', async () => {
+  const { user, estate, status } = await setup();
+  const owner = await user();
+  const listing = await estate.submit(FLAT as never, owner);
+
+  await estate.update(listing.id, owner, { title: 'Bigger flat', city: 'Dharwad', salePricePaise: 55_00_000_00 } as never);
+
+  assert.equal((await status(listing.id)).status, 'published');
+});
+
 test('M3: the verified badge goes when where or what the property is changes, or its document does', async () => {
   const { pg, db, user, estate, status } = await setup();
   const owner = await user();

@@ -641,6 +641,16 @@ function changesAny(pairs: ReadonlyArray<readonly [AnyPgColumn, unknown]>): SQL 
   return changed.length === 0 ? sql`false` : sql`(${sql.join(changed, sql` or `)})`;
 }
 
+/**
+ * An agent's or builder's listing that changes in substance waits for an admin
+ * again, as it did when first posted; an owner's stays live and is reviewed
+ * afterwards (decided 2026-12-11). Paused and sold ones too, or resuming would
+ * bring the change back unseen.
+ */
+const backToReviewIf = (changed: SQL) => sql`case
+  when ${listings.relationship} <> 'owner' and ${listings.status} in ('published', 'paused', 'unavailable') and ${changed}
+  then 'pending_review'::estate.listing_status else ${listings.status} end`;
+
 export class EstateRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
@@ -1276,7 +1286,7 @@ export class EstateRepository {
       const sortOrder = existing.reduce((highest, photo) => Math.max(highest, photo.sortOrder), -1) + 1;
 
       await tx.insert(listingMedia).values({ ...input, isCover, sortOrder });
-      await tx.update(listings).set({ reviewedAt: null }).where(eq(listings.id, input.listingId));
+      await tx.update(listings).set({ reviewedAt: null, status: backToReviewIf(sql`true`) }).where(eq(listings.id, input.listingId));
 
       return { added: true, isCover };
     });
@@ -1319,8 +1329,12 @@ export class EstateRepository {
       const [removed] = await tx
         .delete(listingMedia)
         .where(onListing(listingId, photoId))
-        .returning({ storageKey: listingMedia.storageKey, isCover: listingMedia.isCover });
+        .returning({ storageKey: listingMedia.storageKey, isCover: listingMedia.isCover, removedAt: listingMedia.removedAt });
       if (!removed) return null;
+      // One an admin already took off changes nothing the public sees.
+      if (removed.removedAt === null) {
+        await tx.update(listings).set({ status: backToReviewIf(sql`true`) }).where(eq(listings.id, listingId));
+      }
 
       if (removed.isCover) await handCoverOn(tx, listingId);
 
@@ -1436,7 +1450,7 @@ export class EstateRepository {
         )
         .returning({ storageKey: listingMedia.storageKey });
       await tx.update(listingMedia).set({ storageKey, url }).where(eq(listingMedia.id, uploadId));
-      await tx.update(listings).set({ reviewedAt: null }).where(eq(listings.id, listingId));
+      await tx.update(listings).set({ reviewedAt: null, status: backToReviewIf(sql`true`) }).where(eq(listings.id, listingId));
       return old.map((item) => item.storageKey).filter((key): key is string => key !== null);
     });
   }
@@ -1489,6 +1503,9 @@ export class EstateRepository {
       .delete(listingMedia)
       .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind)))
       .returning({ storageKey: listingMedia.storageKey });
+    if (removed.length > 0) {
+      await this.database.update(listings).set({ status: backToReviewIf(sql`true`) }).where(eq(listings.id, listingId));
+    }
     return removed.map((item) => item.storageKey).filter((key): key is string => key !== null);
   }
 
@@ -1640,10 +1657,26 @@ export class EstateRepository {
       [listings.plotAreaSqft, patch.plotAreaSqft],
       [listings.areaUnit, patch.areaUnit],
     ];
+    // What a buyer decides on: an approved agent's listing that changes any of it is checked again.
+    const material = changesAny([
+      ...identity,
+      [listings.title, patch.title],
+      [listings.description, patch.description],
+      [listings.videoUrl, patch.videoUrl],
+      [listings.propertySubtype, patch.propertySubtype],
+      [listings.bedrooms, patch.bedrooms],
+      [listings.salePricePaise, paise(patch.salePricePaise)],
+      [listings.monthlyRentPaise, paise(patch.monthlyRentPaise)],
+      [listings.maintenancePaise, paise(patch.maintenancePaise)],
+      [listings.securityDepositPaise, paise(patch.securityDepositPaise)],
+      [listings.expectedRentalPaise, patch.expectedRentalPaise],
+      [listings.bookingAmountPaise, patch.bookingAmountPaise],
+    ]);
 
     const [row] = await this.database
       .update(listings)
       .set({
+        status: backToReviewIf(material),
         isVerified: sql`${listings.isVerified} and not ${changesAny(identity)}`,
         title: patch.title,
         description: patch.description,
