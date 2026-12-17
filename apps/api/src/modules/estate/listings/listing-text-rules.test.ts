@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { zListingPhotoTag } from '@buybuild/contracts/schemas';
+import { LISTING_TEXT_FIELDS } from '@buybuild/contracts/contact-details';
+import { zListingPhotoTag, zPublicListing } from '@buybuild/contracts/schemas';
+import type { z } from 'zod';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 
 import { LISTING_PHOTO_TAGS } from '../estate.schema.js';
@@ -90,5 +92,71 @@ test('a link or a long digit run is refused with a message that names links', ()
     assert.throws(() => assertNoContactDetails({ description }), {
       message: /phone numbers, emails and links/,
     });
+  }
+});
+
+/** Text on the public listing a poster cannot type freely, and why. */
+const NOT_POSTER_TEXT: Record<string, string> = {
+  id: 'made by the server',
+  listingCode: 'a platform code',
+  pincode: 'six digits, by the request pattern',
+  propertySubtype: 'one of PROPERTY_SUBTYPES, checked by assertCoherent',
+  gateClosesAt: 'HH:MM, by the request pattern',
+  'visitAvailability.from': 'HH:MM, by the request pattern',
+  'visitAvailability.to': 'HH:MM, by the request pattern',
+  facing: 'a request enum',
+  parking: 'a request enum',
+  amenities: 'the ListingAmenity request enum',
+  videoUrl: 'stored only as a YouTube watch URL',
+  availableFrom: 'a date',
+  sellerName: "the account's name, not listing text",
+  sellerSince: 'a timestamp',
+  publishedAt: 'a timestamp',
+  coverImageUrl: 'a storage URL the server makes',
+  'video.id': 'made by the server',
+  'video.url': 'a storage URL the server makes',
+  'voiceOver.id': 'made by the server',
+  'voiceOver.url': 'a storage URL the server makes',
+  'photos.id': 'made by the server',
+  'photos.url': 'a storage URL the server makes',
+  'floorPlans.id': 'made by the server',
+  'floorPlans.url': 'a storage URL the server makes',
+};
+
+/** Every string a public listing carries, as a dotted path; lists and nesting unwrapped. */
+function stringPaths(schema: z.ZodType, path = ''): string[] {
+  const def = schema.def as { type: string; innerType?: z.ZodType; element?: z.ZodType; shape?: Record<string, z.ZodType> };
+  if (def.innerType && ['optional', 'nullable', 'default'].includes(def.type)) return stringPaths(def.innerType, path);
+  if (def.type === 'array' && def.element) return stringPaths(def.element, path);
+  if (def.type === 'object' && def.shape) {
+    return Object.entries(def.shape).flatMap(([key, value]) => stringPaths(value, path ? `${path}.${key}` : key));
+  }
+  return def.type === 'string' ? [path] : [];
+}
+
+test('every text a public listing shows is checked for contact details or has a reason it need not be', () => {
+  const paths = stringPaths(zPublicListing);
+  assert.ok(paths.includes('landmark') && paths.includes('photos.url'), 'the walk reaches fields and nested lists');
+  const unchecked = paths.filter((path) => !(path in LISTING_TEXT_FIELDS) && !(path in NOT_POSTER_TEXT));
+  assert.deepEqual(unchecked, [], 'add each to LISTING_TEXT_FIELDS, or to NOT_POSTER_TEXT with the reason');
+});
+
+test('every public text field is refused with its own code and message', () => {
+  for (const field of Object.keys(LISTING_TEXT_FIELDS) as Array<keyof typeof LISTING_TEXT_FIELDS>) {
+    const value = field === 'idealFor' || field === 'currentBusiness' ? ['Clinic', 'Call 98450 12345'] : 'Call 98450 12345';
+    const code = `${field.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}_HAS_CONTACT_DETAILS`;
+    assert.throws(() => assertNoContactDetails({ [field]: value }), {
+      code,
+      message: `Remove phone numbers, emails and links from the ${LISTING_TEXT_FIELDS[field]}; buyers reach you through Buy N Build.`,
+    });
+  }
+});
+
+test('a RERA number is not taken for a phone number, unless it hides one', () => {
+  for (const reraNumber of ['PRM/KA/RERA/1251/309/PR/171015/000123', 'P52100012345', 'P99000012345', 'TN/29/Building/0123/2020', 'UPRERAPRJ12345']) {
+    assert.doesNotThrow(() => assertNoContactDetails({ reraNumber }), reraNumber);
+  }
+  for (const reraNumber of ['9845012345', 'P9845012345', 'PRM/KA/RERA/98450/12345', 'rera@example.com']) {
+    assert.throws(() => assertNoContactDetails({ reraNumber }), { code: 'RERA_NUMBER_HAS_CONTACT_DETAILS' }, reraNumber);
   }
 });

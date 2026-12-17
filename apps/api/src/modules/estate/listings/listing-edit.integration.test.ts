@@ -8,6 +8,8 @@ import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
+import type { UpdateListingRequest } from '@buybuild/contracts/types';
+
 import { EstateRepository } from './listings.repository.js';
 import { EstateService } from './listings.service.js';
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
@@ -298,6 +300,56 @@ test('a phone number or email in the text is refused on submit, edit and draft, 
   // A listing code, a price and a pincode are fine.
   await estate.update(listing.id, poster, {
     description: 'See PROP-2026-000001 too. Asking ₹65,00,000, pincode 580029.',
+  });
+});
+
+test('a number in any other public text field is refused on submit, draft, edit and publish', async () => {
+  const { pg, poster, estate, listing } = await setup();
+  const base = {
+    title: '2 BHK',
+    purpose: 'sale',
+    propertyType: 'apartment',
+    localityPublic: 'Vidyanagar',
+    city: 'Hubballi',
+    state: 'Karnataka',
+    relationship: 'owner',
+  } as const;
+  const cases: Array<[keyof UpdateListingRequest, string | string[], string]> = [
+    ['landmark', 'Opp. temple, call 98450 12345', 'LANDMARK_HAS_CONTACT_DETAILS'],
+    ['directions', 'Ask for rahul at gmail dot com', 'DIRECTIONS_HAS_CONTACT_DETAILS'],
+    ['projectName', 'Green Acres 98450/12345', 'PROJECT_NAME_HAS_CONTACT_DETAILS'],
+    ['towerName', 'Tower t.me/rahul99', 'TOWER_NAME_HAS_CONTACT_DETAILS'],
+    ['subLocality', '\u096F\u096E\u096A\u096B\u0966\u0967\u0968\u0969\u096A\u096B', 'SUB_LOCALITY_HAS_CONTACT_DETAILS'],
+    ['localityPublic', 'Vidyanagar 9845O12345', 'LOCALITY_PUBLIC_HAS_CONTACT_DETAILS'],
+    ['city', 'Hubballi wa.me/919845012345', 'CITY_HAS_CONTACT_DETAILS'],
+    ['pgName', 'Sai PG, insta: @saipg', 'PG_NAME_HAS_CONTACT_DETAILS'],
+    ['reraNumber', 'P9845012345', 'RERA_NUMBER_HAS_CONTACT_DETAILS'],
+    ['idealFor', ['Clinic', 'Call 98450 12345'], 'IDEAL_FOR_HAS_CONTACT_DETAILS'],
+    ['currentBusiness', ['Bakery owner@example.com'], 'CURRENT_BUSINESS_HAS_CONTACT_DETAILS'],
+  ];
+  for (const [field, value, code] of cases) {
+    await assert.rejects(estate.submit({ ...base, [field]: value }, poster), { code }, `submit ${field}`);
+    await assert.rejects(estate.update(listing.id, poster, { [field]: value }), { code }, `update ${field}`);
+  }
+  await assert.rejects(
+    estate.startDraft({ purpose: 'rent', propertyType: 'apartment', relationship: 'owner', city: 'Hubballi 9845012345' }, poster),
+    { code: 'CITY_HAS_CONTACT_DETAILS' },
+  );
+
+  // Text saved before the rule is caught on publish, whichever field it is in.
+  const draft = await estate.startDraft({ purpose: 'rent', propertyType: 'apartment', relationship: 'owner' }, poster);
+  await pg.query(
+    `update estate.listings set title = '2 BHK', locality_public = 'Vidyanagar', city = 'Hubballi',
+       state = 'Karnataka', landmark = 'Call 98450 12345' where id = $1`,
+    [draft.id],
+  );
+  await assert.rejects(estate.publish(draft.id, poster), { code: 'LANDMARK_HAS_CONTACT_DETAILS' });
+
+  // A RERA number, a landmark and a project name with ordinary numbers pass.
+  await estate.update(listing.id, poster, {
+    reraNumber: 'PRM/KA/RERA/1251/309/PR/171015/000123',
+    landmark: 'Opp. Sri Ganesh temple, 2nd cross',
+    projectName: 'Sai Residency Phase 2',
   });
 });
 

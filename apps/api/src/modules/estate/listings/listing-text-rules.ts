@@ -1,4 +1,4 @@
-import { listingTextProblem } from '@buybuild/contracts/contact-details';
+import { LISTING_TEXT_FIELDS, listingTextProblem, type ListingTextField } from '@buybuild/contracts/contact-details';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 
 import { BadRequestError } from '../../../platform/http/app-error.js';
@@ -10,17 +10,33 @@ export function youTubeUrlOrThrow(input: string): string {
   return normalised;
 }
 
+/** Each public text field as the poster may send it: a string, a list of them, or nothing. */
+export type ListingText = Partial<Record<ListingTextField, string | readonly string[] | null>>;
+
 /**
  * Buyers reach a poster through Buy N Build, so a phone number or email in
- * the title or description is refused for every poster. The same detector as
- * the moderation hint, so a platform code like PROP-2026-000001 passes.
+ * any text a buyer reads (title, description, locality, landmark, directions,
+ * project, tower or PG name, RERA number, tags) is refused for every poster.
+ * The same detector as the moderation hint, so a platform code like
+ * PROP-2026-000001 passes. TITLE_HAS_CONTACT_DETAILS, LANDMARK_HAS_..., one
+ * code per field, so the form can put the message on the field.
  */
-export function assertNoContactDetails(text: { title?: string; description?: string }): void {
-  const titleProblem = text.title === undefined ? null : listingTextProblem('title', text.title);
-  if (titleProblem !== null) throw new BadRequestError('TITLE_HAS_CONTACT_DETAILS', titleProblem);
-  const descriptionProblem =
-    text.description === undefined ? null : listingTextProblem('description', text.description);
-  if (descriptionProblem !== null) {
-    throw new BadRequestError('DESCRIPTION_HAS_CONTACT_DETAILS', descriptionProblem);
+export function assertNoContactDetails(text: ListingText): void {
+  const found = contactProblem(text);
+  if (found !== null) {
+    throw new BadRequestError(`${found.field.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}_HAS_CONTACT_DETAILS`, found.problem);
   }
+}
+
+/** The first public text field with contact details in it, and what to say, or null. */
+export function contactProblem(text: ListingText): { field: ListingTextField; problem: string } | null {
+  for (const field of Object.keys(LISTING_TEXT_FIELDS) as ListingTextField[]) {
+    const value = text[field];
+    const values = value == null ? [] : typeof value === 'string' ? [value] : value;
+    for (const one of values) {
+      const problem = listingTextProblem(field, one);
+      if (problem !== null) return { field, problem };
+    }
+  }
+  return null;
 }

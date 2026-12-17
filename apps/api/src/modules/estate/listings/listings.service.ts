@@ -23,8 +23,8 @@ import type {
   TakeDownListingRequest,
   UpdateListingRequest,
 } from '@buybuild/contracts/types';
+import type { ListingTextField } from '@buybuild/contracts/contact-details';
 
-import { scrubContactDetails } from '@buybuild/contracts/contact-details';
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { ReferralService } from '../../referral/referral.service.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
@@ -41,7 +41,7 @@ import {
   type PhotoTag,
   type TenantKind,
 } from './listings.repository.js';
-import { assertNoContactDetails, youTubeUrlOrThrow } from './listing-text-rules.js';
+import { assertNoContactDetails, contactProblem, youTubeUrlOrThrow } from './listing-text-rules.js';
 
 type Repository = Pick<
   EstateRepository,
@@ -754,6 +754,7 @@ export class EstateService {
    * step fills it in; `publish` refuses it until then.
    */
   async startDraft(input: StartListingDraftRequest, userId: string): Promise<Listing> {
+    assertNoContactDetails(input);
     pgRent(input, false);
 
     return toListing(
@@ -783,7 +784,7 @@ export class EstateService {
       throw new BadRequestError('DRAFT_INCOMPLETE', `Still to fill in: ${missing.join(', ')}`);
     }
     // Text saved before the rule existed is checked here too, as submit checks it.
-    assertNoContactDetails({ title: draft.title, description: draft.description });
+    assertNoContactDetails(draft satisfies Record<ListingTextField, unknown>);
     pgRent(draft);
     const shape = mergedShape(draft, {});
     assertCoherent(shape);
@@ -1138,7 +1139,6 @@ export class EstateService {
       const own = media.filter((item) => item.listingId === row.id);
       const video = own.find((item) => item.kind === 'video');
       const voiceOver = own.find((item) => item.kind === 'voice_over');
-      const text = `${row.title}\n${row.description}`;
       return {
         ...toListing(row),
         description: row.description,
@@ -1167,8 +1167,8 @@ export class EstateService {
                 contentType: voiceOver.contentType as ListingVoiceOver['contentType'],
               }
             : null,
-        // Scrubbing keeps platform codes, so quoting PROP-2026-000001 is not flagged.
-        hasContactDetails: scrubContactDetails(text) !== text,
+        // Every public text field, as publishing checks them; PROP-2026-000001 is not flagged.
+        hasContactDetails: contactProblem(row satisfies Record<ListingTextField, unknown>) !== null,
         // Private to the poster; an admin sees them to review.
         isExclusive: row.isExclusive ?? undefined,
         shownBy: (row.shownBy ?? undefined) as ModerationQueueItem['shownBy'],
