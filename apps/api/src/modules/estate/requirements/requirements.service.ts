@@ -181,7 +181,7 @@ export class RequirementsService {
     if (hasAnyStaffRole(viewer.staffRoles, ['moderator']) || (await this.repository.canRespond(viewer.id))) return;
     throw new ForbiddenError(
       'REQUIREMENTS_FOR_SELLERS',
-      'Requirements are open to approved agents and builders, and to owners with a live listing',
+      'Requirements are open to approved agents and builders, and to owners with a live listing our team has checked',
     );
   }
 

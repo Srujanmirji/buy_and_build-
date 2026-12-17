@@ -78,6 +78,8 @@ async function setup() {
     } as never,
     owner,
   );
+  // A moderator has checked it: only a checked listing opens the board.
+  await pg.query(`update estate.listings set reviewed_at = now() where id = $1`, [listing.id]);
   const phones = new Map<string, string>([[buyer, '+919800000701']]);
   const requirements = new RequirementsService(
     new RequirementsRepository(db as never),
@@ -130,6 +132,13 @@ test('only approved agents and owners with a live listing can browse, and never 
 
   await assert.rejects(requirements.browse(as(stranger), {}), { code: 'REQUIREMENTS_FOR_SELLERS' });
   await assert.rejects(requirements.browse(as(buyer), {}), { code: 'REQUIREMENTS_FOR_SELLERS' });
+  // Live but not yet checked: anyone can post one, so it opens nothing.
+  const unchecked = await estate.submit(
+    { title: 'Two bedroom flat', purpose: 'sale', propertyType: 'apartment', localityPublic: 'Gokul Road', city: 'Hubballi', state: 'Karnataka', relationship: 'owner', salePricePaise: 40_00_000_00 } as never,
+    stranger,
+  );
+  assert.equal(unchecked.status, 'published');
+  await assert.rejects(requirements.browse(as(stranger), {}), { code: 'REQUIREMENTS_FOR_SELLERS' });
   for (const viewer of [agent, owner]) {
     const { items, total } = await requirements.browse(as(viewer), { city: 'Hubballi' });
     assert.equal(total, 1);
