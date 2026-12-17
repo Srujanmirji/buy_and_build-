@@ -677,6 +677,14 @@ function open(ids: Ids): Public[] {
   return [
     anyone(`/v1/listings/public/${L}`),
     anyone(`/v1/listings/public/${L}/similar`),
+    anyone(`/v1/listings/public/${L}/unavailable`, 'a stub only for a paused listing; a published one is a plain 404', 404),
+    {
+      method: 'POST',
+      path: `/v1/listings/public/${L}/views`,
+      as: null,
+      why: 'counts one read of a published page for anyone; changes nothing a person owns, and always answers 204',
+      status: 204,
+    },
     anyone(`/v1/listings/photos/${ids.photoId}`),
     anyone(`/v1/listings/videos/${ids.videoId}`),
     anyone(`/v1/listings/voice-overs/${ids.voiceId}`),

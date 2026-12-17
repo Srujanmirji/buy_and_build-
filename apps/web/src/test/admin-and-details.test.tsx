@@ -110,6 +110,7 @@ const PENDING_LISTING = {
 vi.mock('../shared/api/listings-search.api', () => ({
   searchListings: vi.fn(),
   fetchPublicListing: vi.fn(),
+  recordListingView: vi.fn(async () => undefined),
   fetchSimilarListings: vi.fn(async () => []),
 }));
 

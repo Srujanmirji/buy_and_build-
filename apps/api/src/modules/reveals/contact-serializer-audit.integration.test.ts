@@ -55,6 +55,8 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/listings/search?city=Hubballi', null, L],
     [`/v1/listings/public/${L}`, null, L],
     [`/v1/listings/public/${L}/similar`, null, 'PROP-2026-000902'],
+    // Only a paused listing has a stub: title and place, never a number.
+    ['/v1/listings/public/PROP-2026-000906/unavailable', null, 'PROP-2026-000906'],
     ['/v1/listings/shortlist', 'stranger', L],
     // The owner's own second number, on their edit form.
     [`/v1/listings/${ids.listingId}/edit`, 'owner', L, ['listingSecond']],

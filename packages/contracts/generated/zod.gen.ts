@@ -1099,6 +1099,9 @@ export const zListing = z.object({
     monthlyRentPaise: z.int().nullish(),
     referralCode: z.string().nullish(),
     coverImageUrl: z.string().nullish(),
+    viewCount: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Reads of the public page by people other than the owner. On the owner\'s list only.'
+    }).optional(),
     completeness: z.object({
         photoCount: z.int().gte(0).register(z.globalRegistry, {
             description: 'Photos only; floor plans and videos are not counted.'
@@ -2466,6 +2469,20 @@ export const zVideoUpload = z.object({
     pieceBytes: z.int().register(z.globalRegistry, {
         description: 'Every piece is exactly this size except the last.'
     })
+});
+
+/**
+ * The public stub of a paused listing. Deliberately has no id, price, address, contact or owner.
+ */
+export const zUnavailableListing = z.object({
+    listingCode: z.string(),
+    title: z.string(),
+    city: z.string(),
+    localityPublic: z.string(),
+    propertyType: z.string(),
+    reason: z.enum(['paused'])
+}).register(z.globalRegistry, {
+    description: 'The public stub of a paused listing. Deliberately has no id, price, address, contact or owner.'
 });
 
 /**
@@ -6329,6 +6346,26 @@ export const zGetSimilarListingsPath = z.object({
  * Up to six listings; empty when nothing is alike.
  */
 export const zGetSimilarListingsResponse = zSimilarListings;
+
+export const zGetUnavailableListingPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * The paused listing's stub.
+ */
+export const zGetUnavailableListingResponse = zUnavailableListing;
+
+export const zRecordListingViewPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * Recorded, or ignored.
+ */
+export const zRecordListingViewResponse = z.void().register(z.globalRegistry, {
+    description: 'Recorded, or ignored.'
+});
 
 /**
  * Up to 200 saved listings.
