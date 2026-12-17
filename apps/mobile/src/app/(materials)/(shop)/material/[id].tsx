@@ -15,7 +15,8 @@ import { useCart } from '@/features/cart/cartStore';
 import { groupByProduct } from '@/features/catalogue/grouping';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
 import { EnquireSheet, type EnquireTarget } from '@/features/marketplace/EnquireSheet';
-import { rangeLabel } from '@/features/marketplace/enquiry';
+import { OptionPicker } from '@/features/marketplace/OptionPicker';
+import { ProductSellers } from '@/features/marketplace/ProductSellers';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
@@ -89,40 +90,31 @@ export default function MaterialDetail() {
       <Text style={styles.name}>{product.name}</Text>
       <Text style={styles.brand}>{product.brandName}</Text>
 
+      {/* Its sizes or grades, each its own page. */}
+      <OptionPicker skuCode={product.skuCode} catalogue={data ?? []} />
+
       {/*
         The server adds GST per line on top of every price below. Saying so
         here is the difference between a shelf price and a surprise at checkout.
       */}
-      <Text style={styles.muted}>
-        {MATERIALS_ORDERING
-          ? `Prices plus ${gstPercent(product.gstRateBp)} GST, added at checkout.`
-          : `Ranges include ${gstPercent(product.gstRateBp)} GST.`}
-      </Text>
-
-      {MATERIALS_ORDERING ? null : (
-        <View style={styles.card}>
-          <Text style={styles.price}>
-            {product.priceRange ? rangeLabel(product.priceRange, product.unit) : 'Price on request'}
-          </Text>
-          <Text style={styles.muted}>
-            {!product.priceRange
-              ? 'No seller near you sells this yet.'
-              : sellerCount > 0
-                ? 'An estimate from the sellers near you. They quote their own price when they call.'
-                : 'Estimated price'}
-          </Text>
-          <Pressable
-            style={[styles.button, offerCount === 0 && styles.buttonDisabled]}
-            disabled={offerCount === 0}
-            onPress={() =>
-              setEnquiry({ product: { skuCode: product.skuCode, name: product.name, unit: product.unit } })
-            }
-            accessibilityRole="button"
-            accessibilityState={{ disabled: offerCount === 0 }}
-          >
-            <Text style={styles.buttonText}>Enquire now</Text>
-          </Pressable>
-        </View>
+      {MATERIALS_ORDERING ? (
+        <Text style={styles.muted}>{`Prices plus ${gstPercent(product.gstRateBp)} GST, added at checkout.`}</Text>
+      ) : (
+        // Each seller's own price with GST, stock and dispatch, as on the
+        // website; the enquiry is how the buyer reaches them.
+        <ProductSellers
+          skuCode={product.skuCode}
+          unit={product.unit}
+          gstRateBp={product.gstRateBp}
+          hsnCode={product.hsnCode ?? null}
+          range={product.priceRange ?? null}
+          onEnquire={(sellerId) =>
+            setEnquiry({
+              product: { skuCode: product.skuCode, name: product.name, unit: product.unit },
+              ...(sellerId ? { preselect: sellerId } : {}),
+            })
+          }
+        />
       )}
 
       <View style={styles.card}>
@@ -137,6 +129,17 @@ export default function MaterialDetail() {
         {product.isQrVerified ? <Detail label="Verified" value="QR-verified batch" /> : null}
       </View>
 
+      {(product.features ?? []).length > 0 ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Key features</Text>
+          {(product.features ?? []).map((feature) => (
+            <Text key={feature} style={styles.cardBody}>
+              ✓ {feature}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+
       {product.description ? (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>About this product</Text>
@@ -144,62 +147,35 @@ export default function MaterialDetail() {
         </View>
       ) : null}
 
-      {/* Our own price alone: there is nobody to name here. */}
-      {sellerCount === 0 && offerCount > 0 ? null : (
-        <Text style={styles.sectionTitle}>
-          {sellerCount === 0
-            ? 'Who sells this'
-            : sellerCount === 1
-              ? 'Sold by'
-              : MATERIALS_ORDERING
-                ? `${sellerCount} sellers deliver here · cheapest first`
-                : `${sellerCount} sellers serve your area`}
-        </Text>
-      )}
-
-      {offerCount === 0 ? (
-        // Nobody sells it to this pincode: no price, and no button that
-        // pretends there is something to add.
-        <View style={styles.card}>
-          <Text style={styles.price}>Price on request</Text>
-          <Text style={styles.muted}>No seller lists this for your pincode yet.</Text>
-        </View>
-      ) : MATERIALS_ORDERING ? (
-        sellers.map((offer, index) => (
-          <SellerOffer key={offer.offerId} offer={offer} isCheapest={index === 0 && sellerCount > 1} />
-        ))
-      ) : (
-        // Names only, never each seller's price: the range above is what a
-        // buyer sees until a seller calls with their own.
-        // Alphabetical, because cheapest-first would give the prices away.
-        [...sellers]
-          .sort((a, b) => sellerLabel(a.sellerName).localeCompare(sellerLabel(b.sellerName)))
-          .map((offer) => <SellerName key={offer.offerId} offer={offer} />)
-      )}
+      {/* With the cart on: every seller as an offer to add. Enquiries have
+          their own list above. */}
+      {MATERIALS_ORDERING ? (
+        <>
+          {sellerCount === 0 && offerCount > 0 ? null : (
+            <Text style={styles.sectionTitle}>
+              {sellerCount === 0
+                ? 'Who sells this'
+                : sellerCount === 1
+                  ? 'Sold by'
+                  : `${sellerCount} sellers deliver here · cheapest first`}
+            </Text>
+          )}
+          {offerCount === 0 ? (
+            // Nobody sells it to this pincode: no price, and no button that
+            // pretends there is something to add.
+            <View style={styles.card}>
+              <Text style={styles.price}>Price on request</Text>
+              <Text style={styles.muted}>No seller lists this for your pincode yet.</Text>
+            </View>
+          ) : (
+            sellers.map((offer, index) => (
+              <SellerOffer key={offer.offerId} offer={offer} isCheapest={index === 0 && sellerCount > 1} />
+            ))
+          )}
+        </>
+      ) : null}
       <EnquireSheet target={enquiry} onClose={() => setEnquiry(null)} />
     </ScrollView>
-  );
-}
-
-/** A seller who stocks this, opening their shop. */
-function SellerName({ offer }: { offer: Sku }) {
-  const seller = sellerLabel(offer.sellerName);
-  const sellerId = offer.sellerId;
-
-  return (
-    <Pressable
-      style={({ pressed }) => [styles.card, pressed && sellerId ? styles.cardPressed : null]}
-      disabled={!sellerId}
-      onPress={() => sellerId && router.push(`/shop/${sellerId}`)}
-      accessibilityRole={sellerId ? 'button' : undefined}
-      accessibilityLabel={sellerId ? `${seller}, see everything they sell` : seller}
-    >
-      <View style={styles.sellerRow}>
-        <Text style={styles.seller}>{seller}</Text>
-        {sellerId ? <Text style={styles.link}>See shop ›</Text> : null}
-      </View>
-      <Text style={styles.muted}>{offer.inStock ? 'In stock' : 'Out of stock now'}</Text>
-    </Pressable>
   );
 }
 
