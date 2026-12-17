@@ -1,7 +1,10 @@
 import type { Executor, NewNotification, NotificationsRepository } from './notifications.repository.js';
 import type { NotificationKind } from './notifications.schema.js';
 
-type Repository = Pick<NotificationsRepository, 'insert'>;
+type Repository = Pick<NotificationsRepository, 'insert' | 'insertMany'>;
+
+/** Six columns a row, and Postgres allows 65,535 parameters a statement. */
+const BATCH = 2000;
 
 export interface NotificationInput {
   userId: string;
@@ -72,5 +75,12 @@ export class NotificationsService {
    */
   record(executor: Executor, input: NotificationInput): Promise<string | null> {
     return this.repository.insert(executor, prepare(input));
+  }
+
+  /** The same for a crowd, one insert per `BATCH` rows so the statement stays under Postgres' parameter limit. */
+  async recordMany(executor: Executor, inputs: NotificationInput[]): Promise<void> {
+    for (let at = 0; at < inputs.length; at += BATCH) {
+      await this.repository.insertMany(executor, inputs.slice(at, at + BATCH).map(prepare));
+    }
   }
 }
