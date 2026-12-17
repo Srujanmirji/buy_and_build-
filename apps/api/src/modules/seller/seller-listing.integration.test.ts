@@ -164,3 +164,63 @@ test('an applicant sees every live catalogue product, and none as his own', asyn
   assert.ok(page.items.every((item) => item.myOfferId === null && item.myPricePaise === null));
   assert.equal(page.myOfferCount, 0);
 });
+
+test('stock and dispatch time given in the application go live with the price', async () => {
+  const { pg, cement, ppc, applicant, admin, service } = await setup();
+
+  await service.submit(
+    application({
+      pincodes: ['580020'],
+      offers: [
+        { skuId: cement, pricePaise: 36500, stockQty: 400, dispatchDays: 2 },
+        { skuId: ppc, pricePaise: 34000, stockQty: 0, dispatchDays: 0 },
+      ],
+    }),
+    applicant,
+    'BNB-SELLER-2026-100009',
+  );
+  await approve(pg, service, admin);
+
+  const offers = (
+    await pg.query<{ sku_id: string; stock_qty: number; in_stock: boolean; dispatch_days: number }>(
+      'select sku_id, stock_qty, in_stock, dispatch_days from catalogue.offers order by price_paise desc',
+    )
+  ).rows;
+  assert.deepEqual(
+    offers.map((offer) => [offer.sku_id, offer.stock_qty, offer.in_stock, offer.dispatch_days]),
+    [
+      [cement, 400, true, 2],
+      // Counting to zero is out of stock.
+      [ppc, 0, false, 0],
+    ],
+  );
+});
+
+test('the applicant catalogue labels each option with its product and values, options together', async () => {
+  const { pg, cement, ppc, service } = await setup();
+  const group = (
+    await pg.query<{ id: string }>(
+      `insert into catalogue.product_groups (name, category, brand, option_names)
+       values ('Acme Cement', 'cement', 'acme', '{Grade}') returning id`,
+    )
+  ).rows[0]!.id;
+  await pg.query(`update catalogue.skus set group_id = $1, option_values = '{"Grade":"OPC 53"}' where id = $2`, [group, cement]);
+  await pg.query(`update catalogue.skus set group_id = $1, option_values = '{"Grade":"PPC"}' where id = $2`, [group, ppc]);
+  await pg.query(
+    `insert into catalogue.skus (sku_code, name, brand, category, unit) values ('CEM-0', 'Aardvark Cement', 'acme', 'cement', 'bag')`,
+  );
+
+  const page = await service.catalogueForApplicant({});
+
+  const byCode = new Map(page.items.map((item) => [item.skuCode, item]));
+  assert.equal(byCode.get('CEM-1')?.groupName, 'Acme Cement');
+  assert.deepEqual(byCode.get('CEM-1')?.optionNames, ['Grade']);
+  assert.deepEqual(byCode.get('CEM-2')?.optionValues, { Grade: 'PPC' });
+  assert.equal(byCode.get('CEM-0')?.groupName, null);
+  assert.deepEqual(byCode.get('CEM-0')?.optionNames, []);
+  // Sorted by product name: Aardvark, then Acme's two options side by side.
+  assert.deepEqual(
+    page.items.map((item) => item.skuCode),
+    ['CEM-0', 'CEM-1', 'CEM-2'],
+  );
+});

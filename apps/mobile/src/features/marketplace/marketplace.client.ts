@@ -1,6 +1,7 @@
 import {
   zMaterialEnquiryResult,
   zNearbySellerList,
+  zProductOptions,
   zSellerStorePage,
   zStockingSellerList,
 } from '@buybuild/contracts/schemas';
@@ -8,6 +9,7 @@ import type {
   MaterialEnquiryRequest,
   MaterialEnquiryResult,
   NearbySellerList,
+  ProductOptions,
   SellerStorePage,
   StockingSellerList,
 } from '@buybuild/contracts/types';
@@ -17,8 +19,10 @@ import { apiRequest, parsedWith } from '@/lib/api';
  * The materials marketplace: sellers near the buyer, a seller's own shop, who
  * stocks a product, and the enquiry that reaches them.
  *
- * Every price here is a range with GST, worked out on the server, so the app
- * and the website show the same figures and no exact price leaves it.
+ * Shelves and seller pages show ranges with GST, worked out on the server. A
+ * product's own page lists each seller's price (before GST), stock and
+ * dispatch time, as the website does. No phone number comes back from any
+ * of these: that is what an enquiry is for.
  */
 export function listSellersNearby(pincode: string): Promise<NearbySellerList> {
   return apiRequest(
@@ -46,7 +50,16 @@ export function getSellerShop(sellerId: string, query: SellerShopQuery): Promise
   );
 }
 
-/** Who sells this product to this pincode: names only, never their prices. */
+/** The options of the product this one belongs to (8 mm, 10 mm…), for the pickers on its page. */
+export function getProductOptions(skuCode: string): Promise<ProductOptions> {
+  return apiRequest(
+    `/v1/catalogue/skus/${encodeURIComponent(skuCode)}/options`,
+    parsedWith<ProductOptions>(zProductOptions),
+    { anonymous: true, fallbackError: 'Could not load the options for this product.' },
+  );
+}
+
+/** Who sells this product to this pincode, cheapest first, each with their price, stock and dispatch time. */
 export function listSellersStocking(skuCode: string, pincode: string): Promise<StockingSellerList> {
   return apiRequest(
     `/v1/catalogue/skus/${encodeURIComponent(skuCode)}/sellers?pincode=${encodeURIComponent(pincode)}`,

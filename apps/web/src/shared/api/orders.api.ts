@@ -200,7 +200,9 @@ export function catalogueSearch(query: CatalogueQuery): string {
  * clients read; without the header (an API older than paging) it is the
  * number of products that came back.
  */
-export async function fetchCataloguePage(query: CatalogueQuery): Promise<{ items: Sku[]; total: number }> {
+export async function fetchCataloguePage(
+  query: CatalogueQuery,
+): Promise<{ items: Sku[]; total: number; cardTotal: number }> {
   const response = await fetch(apiUrl(`/v1/catalogue/skus${catalogueSearch(query)}`), { credentials: 'include' });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, 'Could not load the materials catalogue.');
@@ -211,5 +213,9 @@ export async function fetchCataloguePage(query: CatalogueQuery): Promise<{ items
   }
   const header = Number(response.headers.get('X-Total-Count'));
   const total = Number.isInteger(header) && header >= 0 ? header : new Set(parsed.data.map((sku) => sku.id)).size;
-  return { items: parsed.data, total };
+  // How many cards those products make, options of one product counted once.
+  // An older server sends no such header; its products are its cards.
+  const cards = Number(response.headers.get('X-Card-Count') ?? Number.NaN);
+  const cardTotal = Number.isInteger(cards) && cards >= 0 ? cards : total;
+  return { items: parsed.data, total, cardTotal };
 }
