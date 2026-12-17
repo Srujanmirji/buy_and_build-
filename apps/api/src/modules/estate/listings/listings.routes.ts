@@ -51,6 +51,17 @@ type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'> &
  */
 const PUBLIC_CACHE = 'public, max-age=30, s-maxage=60';
 
+/**
+ * The cached public reads of one listing, as the Redis cache keys them (the
+ * router is mounted at /v1/listings). Purged when the listing stops being public.
+ * shortcut: the same path with a query string is a separate key and waits out its
+ * 60 s TTL; key these routes by path alone if that ever matters.
+ */
+export function publicListingPaths(listingCode: string): string[] {
+  const base = `/v1/listings/public/${listingCode}`;
+  return [base, `${base}/similar`];
+}
+
 const passThrough: RequestHandler = (_request, _response, next) => next();
 
 const publicCacheHeader: RequestHandler = (_request, response, next) => {
