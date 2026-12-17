@@ -146,6 +146,39 @@ test('M2: an approved agent listing that changes in substance waits for an admin
   await media(() => repository.removeVideos(listing.id));
 });
 
+test('M2: a paused, sold or expired agent listing keeps its state when edited, and comes back only through review', async () => {
+  const { pg, applied, admin, estate, status } = await setup();
+  const agent = await applied('approved');
+  const approved = async () => {
+    const listing = await estate.submit({ ...FLAT, relationship: 'authorized_agent' } as never, agent);
+    await estate.moderate(listing.id, { decision: 'approve' }, admin);
+    return listing;
+  };
+
+  const paused = await approved();
+  await estate.setPaused(paused.id, agent, { isPaused: true });
+  await estate.update(paused.id, agent, { title: 'Completely different villa' } as never);
+  assert.equal((await status(paused.id)).status, 'paused');
+  assert.equal((await estate.setPaused(paused.id, agent, { isPaused: false })).status, 'pending_review');
+
+  // Sold stays sold: an approval must not put it back on sale.
+  const sold = await approved();
+  await estate.setAvailability(sold.id, agent, { isAvailable: false });
+  await estate.update(sold.id, agent, { salePricePaise: 1_00_00_000_00 } as never);
+  assert.equal((await status(sold.id)).status, 'unavailable');
+  assert.equal((await estate.setAvailability(sold.id, agent, { isAvailable: true })).status, 'pending_review');
+
+  const expired = await approved();
+  await pg.query(`update estate.listings set status = 'expired' where id = $1`, [expired.id]);
+  await estate.update(expired.id, agent, { city: 'Mumbai' } as never);
+  assert.equal((await estate.renew(expired.id, agent)).status, 'pending_review');
+
+  // Untouched since approval, it resumes live.
+  const untouched = await approved();
+  await estate.setPaused(untouched.id, agent, { isPaused: true });
+  assert.equal((await estate.setPaused(untouched.id, agent, { isPaused: false })).status, 'published');
+});
+
 test('M2: an owner edits a live listing and it stays live', async () => {
   const { user, estate, status } = await setup();
   const owner = await user();

@@ -1091,7 +1091,8 @@ paths:
         owner's stays live meanwhile; an agent's or builder's whose title,
         description, price, place, property type, area, bedrooms or video
         changes returns to `pending_review` and is hidden until approved again,
-        as it does when its photos or video change. A change to where or what
+        as it does when its photos or video change. One paused, sold or expired
+        keeps its state and waits for review when resumed, put back or renewed. A change to where or what
         the property is (or a new ownership document) removes the verified
         badge until a moderator checks it again.
       security:

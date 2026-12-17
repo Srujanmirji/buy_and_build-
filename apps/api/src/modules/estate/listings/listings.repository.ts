@@ -666,13 +666,14 @@ function changesAny(pairs: ReadonlyArray<readonly [AnyPgColumn, unknown]>): SQL 
 }
 
 /**
- * An agent's or builder's listing that changes in substance waits for an admin
- * again, as it did when first posted; an owner's stays live and is reviewed
- * afterwards (decided 2026-12-11). Paused and sold ones too, or resuming would
- * bring the change back unseen.
+ * An agent's or builder's live listing that changes in substance waits for an
+ * admin again, as it did when first posted; an owner's stays live and is
+ * reviewed afterwards (decided 2026-12-11). One paused, sold or expired keeps
+ * its state: any change clears `reviewed_at`, and moveStatus sends it to review
+ * rather than back live.
  */
 const backToReviewIf = (changed: SQL) => sql`case
-  when ${listings.relationship} <> 'owner' and ${listings.status} in ('published', 'paused', 'unavailable') and ${changed}
+  when ${listings.relationship} <> 'owner' and ${listings.status} = 'published' and ${changed}
   then 'pending_review'::estate.listing_status else ${listings.status} end`;
 
 export class EstateRepository {
@@ -1387,7 +1388,7 @@ export class EstateRepository {
       if (!removed) return null;
       // One an admin already took off changes nothing the public sees.
       if (removed.removedAt === null) {
-        await tx.update(listings).set({ status: backToReviewIf(sql`true`) }).where(eq(listings.id, listingId));
+        await tx.update(listings).set({ reviewedAt: null, status: backToReviewIf(sql`true`) }).where(eq(listings.id, listingId));
       }
 
       if (removed.isCover) await handCoverOn(tx, listingId);
@@ -1558,7 +1559,7 @@ export class EstateRepository {
       .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind)))
       .returning({ storageKey: listingMedia.storageKey });
     if (removed.length > 0) {
-      await this.database.update(listings).set({ status: backToReviewIf(sql`true`) }).where(eq(listings.id, listingId));
+      await this.database.update(listings).set({ reviewedAt: null, status: backToReviewIf(sql`true`) }).where(eq(listings.id, listingId));
     }
     return removed.map((item) => item.storageKey).filter((key): key is string => key !== null);
   }
@@ -1941,7 +1942,17 @@ export class EstateRepository {
   ) {
     const [row] = await this.database
       .update(listings)
-      .set({ status: to, updatedAt: new Date(), ...(to === 'published' ? freshPeriod() : {}) })
+      .set({
+        // Resumed, put back or renewed after a change nobody has checked: an agent's or builder's waits for an admin.
+        status:
+          to === 'published'
+            ? sql`case
+                when ${listings.relationship} <> 'owner' and ${listings.status} <> 'published' and ${listings.reviewedAt} is null
+                then 'pending_review'::estate.listing_status else 'published'::estate.listing_status end`
+            : to,
+        updatedAt: new Date(),
+        ...(to === 'published' ? freshPeriod() : {}),
+      })
       .where(
         and(
           eq(listings.id, listingId),
