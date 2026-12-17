@@ -109,7 +109,8 @@ const NOT_POSTER_TEXT: Record<string, string> = {
   amenities: 'the ListingAmenity request enum',
   videoUrl: 'stored only as a YouTube watch URL',
   availableFrom: 'a date',
-  sellerName: "the account's name, not listing text",
+  // Not checked anywhere yet: the poster's account name or approved agent display name.
+  sellerName: 'set in identity and agent applications, not the post form',
   sellerSince: 'a timestamp',
   publishedAt: 'a timestamp',
   coverImageUrl: 'a storage URL the server makes',
