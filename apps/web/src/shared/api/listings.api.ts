@@ -133,8 +133,18 @@ export function fetchOwnListing(listingId: string): Promise<OwnedListing> {
   );
 }
 
-export function fetchMyListings(): Promise<Listing[]> {
-  return request('/v1/listings', {}, zListingArray, 'Could not load your listings.');
+/**
+ * Every one of your own listings, newest first, page by page: ownership checks,
+ * the draft offer and dashboard counts must see past the newest 100.
+ */
+export async function fetchMyListings(): Promise<Listing[]> {
+  const all: Listing[] = [];
+  for (;;) {
+    const page = await fetchMyListingsPage(all.length);
+    all.push(...page.items);
+    // An empty page stops the walk even if the total is stale.
+    if (page.items.length === 0 || all.length >= page.total) return all;
+  }
 }
 
 /** The API's largest page of the owner's own listings. */
