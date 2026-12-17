@@ -5,6 +5,7 @@ import type { PlaceSummary, PublicListing, UnavailableListing } from '@buybuild/
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { breadcrumbs } from '../../../shared/lib/breadcrumbs';
+import { listingMeta } from '../../../shared/lib/listing-structured-data';
 import { formatArea, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
 import { loaded } from '../../../shared/api/problem';
 import {
@@ -147,6 +148,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
       { name: 'Properties', url: `${new URL(canonicalUrl).origin}/properties` },
       { name: listing.title, url: canonicalUrl },
     ]),
+    ...listingMeta(listing, canonicalUrl, description),
   ];
 };
 
