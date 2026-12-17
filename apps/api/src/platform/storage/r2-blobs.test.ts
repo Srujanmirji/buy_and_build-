@@ -11,6 +11,7 @@ import {
 
 import { R2Blobs, r2Settings } from './r2-blobs.js';
 import { StorageService } from './storage.service.js';
+import { stripMediaLocation } from './strip-media-location.js';
 
 /** An in-memory bucket answering the five commands R2Blobs sends. */
 function fakeBucket() {
@@ -171,4 +172,39 @@ test('replace writes over a stored file under the same key', async () => {
   for await (const chunk of file.stream) chunks.push(Buffer.from(chunk as Uint8Array));
   assert.equal(Buffer.concat(chunks).toString(), 'new bytes');
   assert.equal(file.contentType, 'image/png');
+});
+
+test('a video in R2 pieces loses its filming location in place, even where a box straddles two pieces', async () => {
+  const { storage } = fakeBucket();
+  const box = (type: string, body: Buffer) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(body.length + 8, 0);
+    head.write(type, 4, 'latin1');
+    return Buffer.concat([head, body]);
+  };
+  const gps = Buffer.from('+12.9716+077.5946/', 'latin1');
+  const video = Buffer.concat([
+    box('ftyp', Buffer.from('isomisom', 'latin1')),
+    box('moov', box('udta', box('\xa9xyz', gps))),
+    box('mdat', Buffer.alloc(40, 9)),
+  ]);
+  const key = await storage.startPieces('video/mp4');
+  for (let at = 0; at < video.length; at += 7) await storage.appendPiece(key, at, video.subarray(at, at + 7));
+
+  await stripMediaLocation(
+    {
+      size: video.length,
+      read: (start, length) => storage.readPieces(key, start, length),
+      write: (offset, bytes) => storage.patchPieces(key, offset, bytes),
+    },
+    'video/mp4',
+  );
+  const finished = await storage.promote(key, 'listings');
+  const chunks: Buffer[] = [];
+  for await (const chunk of (await storage.read(finished)).stream) chunks.push(Buffer.from(chunk as Uint8Array));
+  const after = Buffer.concat(chunks);
+
+  assert.equal(after.length, video.length);
+  assert.equal(after.includes(gps), false);
+  assert.deepEqual(after.subarray(after.length - 48), video.subarray(video.length - 48));
 });
