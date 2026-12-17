@@ -179,7 +179,13 @@ export function ReviewStep({
                     const pricePaise = parseRupeesToPaise(product.priceText);
                     return (
                       <li key={product.skuId} className="flex justify-between gap-3">
-                        <span className="text-slate-700">{product.name}</span>
+                        <span className="text-slate-700">
+                          {product.optionLabel ?? product.name}
+                          {product.stockText?.trim() ? ` · ${product.stockText.trim()} ${product.unit} in stock` : ''}
+                          {product.dispatchText?.trim()
+                            ? ` · dispatch ${product.dispatchText.trim() === '0' ? 'same day' : `in ${product.dispatchText.trim()} days`}`
+                            : ''}
+                        </span>
                         <span className="font-bold text-slate-900">
                           {pricePaise === null ? 'No price' : `${formatINR(pricePaise)} / ${product.unit} + GST`}
                         </span>
@@ -191,8 +197,9 @@ export function ReviewStep({
                 <p className="text-xs font-bold text-slate-900">None added</p>
               )}
               <p className="text-xs text-slate-500">
-                Once approved, buyers in these pincodes can find you and send enquiries. They see a
-                price range across sellers, never your exact price.
+                Once approved, buyers in these pincodes see your price (with GST), stock and dispatch
+                time beside other sellers&apos;, and can send you enquiries. Your number is shared only
+                through an enquiry.
               </p>
             </div>
           )}
@@ -269,13 +276,18 @@ export function ReviewStep({
                 />
                 <span className="font-medium leading-snug">
                   I agree to the{' '}
-                  <a href="#terms" className="text-amber-600 underline font-bold">
+                  {/* A new tab, so reading them does not lose the application. */}
+                  <a
+                    href="/terms"
+                    target="_blank"
+                    rel="noopener"
+                    className="text-amber-600 underline font-bold"
+                  >
                     Terms of Service
-                  </a>{' '}
-                  and{' '}
-                  <a href="#agreement" className="text-amber-600 underline font-bold">
-                    Seller Agreement
                   </a>
+                  {/* The Seller Agreement joins this line once it is written: a
+                      link to nothing asked sellers to agree to a document that
+                      did not exist. */}
                   .
                 </span>
               </label>

@@ -290,6 +290,10 @@ function makeApp(
       saveCategory: async () => { throw new Error('unused'); },
       saveProduct: async () => { throw new Error('unused'); },
       setGst: async () => ({ updated: 0 }),
+      productGroups: async () => ({ items: [] }),
+      saveProductGroup: async () => { throw new Error('unused'); },
+      productGroupSuggestions: async () => ({ items: [] }),
+      dismissProductGroupSuggestion: async () => undefined,
     },
     {
       balances: async () => [],
@@ -542,4 +546,22 @@ test('the app store review number cannot be made a driver', async () => {
     (await call(app, 'POST', `/v1/admin/users/${REVIEWER_ID}/driver`, { driver: false })).status,
     200,
   );
+});
+
+test('products with options and their suggestions are the catalogue team’s, like Products', async () => {
+  for (const role of ['catalogue_ops', 'head_admin'] as const) {
+    const { app } = makeApp([role]);
+    assert.equal((await call(app, 'GET', '/v1/admin/product-groups')).status, 200, role);
+    assert.equal((await call(app, 'GET', '/v1/admin/product-group-suggestions')).status, 200, role);
+  }
+  for (const role of ['finance', 'moderator', 'support', 'verifier'] as const) {
+    const { app } = makeApp([role]);
+    assert.equal((await call(app, 'GET', '/v1/admin/product-groups')).status, 403, role);
+    assert.equal((await call(app, 'GET', '/v1/admin/product-group-suggestions')).status, 403, role);
+    assert.equal(
+      (await call(app, 'POST', '/v1/admin/product-group-suggestions/44444444-4444-4444-8444-444444444444/dismiss')).status,
+      403,
+      role,
+    );
+  }
 });

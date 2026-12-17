@@ -88,6 +88,103 @@ describe('Delivery areas', () => {
   });
 });
 
+describe('Products with options in signup', () => {
+  const TMT = {
+    ...CEMENT,
+    unit: 'kg',
+    brand: 'JSW',
+    groupId: '44444444-4444-4444-8444-444444444444',
+    groupName: 'JSW Neosteel TMT Fe 550D',
+    optionNames: ['Diameter'],
+  };
+  const MM8 = { ...TMT, id: '55555555-5555-4555-8555-555555555555', name: 'JSW TMT 8mm', optionValues: { Diameter: '8 mm' } };
+  const MM10 = { ...TMT, id: '66666666-6666-4666-8666-666666666666', name: 'JSW TMT 10mm', optionValues: { Diameter: '10 mm' } };
+
+  test('options sit under one product to tick, each priced with its own stock and dispatch time', async () => {
+    vi.spyOn(client, 'fetchApplicantProducts').mockResolvedValue({
+      items: [MM8, MM10, CEMENT],
+      total: 3,
+      page: 1,
+      limit: 20,
+      myOfferCount: 0,
+    });
+    const onNext = vi.fn();
+    render(<ProductsStep onNext={onNext} onBack={vi.fn()} onSaveDraft={vi.fn()} />);
+
+    const group = await screen.findByTestId('catalogue-group');
+    expect(within(group).getByText('JSW Neosteel TMT Fe 550D')).toBeInTheDocument();
+    expect(within(group).getByText('2 options · choose the ones you stock')).toBeInTheDocument();
+    fireEvent.click(within(group).getByRole('button', { name: 'Add JSW Neosteel TMT Fe 550D 8 mm' }));
+    expect(within(group).getByRole('button', { name: 'JSW Neosteel TMT Fe 550D 8 mm added' })).toBeDisabled();
+
+    const name = 'JSW Neosteel TMT Fe 550D · 8 mm';
+    fireEvent.change(screen.getByLabelText(`Your price for ${name}, per kg, before GST`), { target: { value: '62' } });
+    fireEvent.change(screen.getByLabelText(`Stock of ${name}, in kg`), { target: { value: '5000' } });
+    fireEvent.change(screen.getByLabelText(`Days to dispatch ${name}`), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save & Continue/ }));
+
+    expect(onNext).toHaveBeenCalledWith([
+      expect.objectContaining({ skuId: MM8.id, optionLabel: name, priceText: '62', stockText: '5000', dispatchText: '2' }),
+    ]);
+  });
+
+  test('Add all takes every option of a product at once', async () => {
+    vi.spyOn(client, 'fetchApplicantProducts').mockResolvedValue({ items: [MM8, MM10], total: 2, page: 1, limit: 20, myOfferCount: 0 });
+    render(<ProductsStep onNext={vi.fn()} onBack={vi.fn()} onSaveDraft={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add every option of JSW Neosteel TMT Fe 550D' }));
+
+    expect(screen.getByText('Your products (2)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add every option of JSW Neosteel TMT Fe 550D' })).toBeDisabled();
+  });
+
+  test('the options chosen are one table under their product, a row each', async () => {
+    vi.spyOn(client, 'fetchApplicantProducts').mockResolvedValue({ items: [MM8, CEMENT, MM10], total: 3, page: 1, limit: 20, myOfferCount: 0 });
+    render(<ProductsStep onNext={vi.fn()} onBack={vi.fn()} onSaveDraft={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add JSW Neosteel TMT Fe 550D 8 mm' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add UltraTech Super Cement' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add JSW Neosteel TMT Fe 550D 10 mm' }));
+
+    // Added apart, listed together.
+    const group = screen.getByTestId('chosen-group');
+    expect(group).toHaveTextContent('JSW Neosteel TMT Fe 550D · 2 options');
+    expect(within(group).getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual(['8 mm', '10 mm']);
+    expect(within(group).getByLabelText('Your price for JSW Neosteel TMT Fe 550D · 10 mm, per kg, before GST')).toBeInTheDocument();
+  });
+
+  test('a missing price is said by the button, with the cursor put in that box', async () => {
+    vi.spyOn(client, 'fetchApplicantProducts').mockResolvedValue({ items: [MM8, MM10], total: 2, page: 1, limit: 20, myOfferCount: 0 });
+    render(<ProductsStep onNext={vi.fn()} onBack={vi.fn()} onSaveDraft={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add every option of JSW Neosteel TMT Fe 550D' }));
+    fireEvent.change(screen.getByLabelText('Your price for JSW Neosteel TMT Fe 550D · 8 mm, per kg, before GST'), {
+      target: { value: '62' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Save & Continue/ }));
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Enter your price for JSW Neosteel TMT Fe 550D · 10 mm');
+    // Just above the buttons, not at the top of the list.
+    expect(alert.nextElementSibling).toContainElement(screen.getByRole('button', { name: /Save & Continue/ }));
+    expect(screen.getByLabelText('Your price for JSW Neosteel TMT Fe 550D · 10 mm, per kg, before GST')).toHaveFocus();
+  });
+
+  test('a dispatch time over 60 days is refused', async () => {
+    vi.spyOn(client, 'fetchApplicantProducts').mockResolvedValue({ items: [CEMENT], total: 1, page: 1, limit: 20, myOfferCount: 0 });
+    const onNext = vi.fn();
+    render(<ProductsStep onNext={onNext} onBack={vi.fn()} onSaveDraft={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add UltraTech Super Cement' }));
+    fireEvent.change(screen.getByLabelText('Your price for UltraTech Super Cement, per bag, before GST'), { target: { value: '365' } });
+    fireEvent.change(screen.getByLabelText('Days to dispatch UltraTech Super Cement'), { target: { value: '90' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save & Continue/ }));
+
+    expect(onNext).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('0 to 60 days');
+  });
+});
+
 describe('Products & prices', () => {
   const catalogue = () =>
     vi.spyOn(client, 'fetchApplicantProducts').mockResolvedValue({
@@ -126,7 +223,15 @@ describe('Products & prices', () => {
     fireEvent.click(screen.getByRole('button', { name: /Save & Continue/ }));
 
     expect(onNext).toHaveBeenCalledWith([
-      { skuId: CEMENT.id, name: 'UltraTech Super Cement', brand: 'UltraTech', unit: 'bag', priceText: '365.50' },
+      {
+        skuId: CEMENT.id,
+        name: 'UltraTech Super Cement',
+        brand: 'UltraTech',
+        unit: 'bag',
+        priceText: '365.50',
+        stockText: '',
+        dispatchText: '',
+      },
     ]);
   });
 
@@ -156,6 +261,39 @@ describe('Products & prices', () => {
   });
 });
 
+test('stock and dispatch typed in signup are sent as whole numbers', async () => {
+  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        referenceNumber: 'BNB-SELLER-2026-1',
+        status: 'submitted',
+        sellerTypes: ['materials'],
+        businessName: 'Dharwad Traders',
+        submittedAt: '2026-12-15T09:00:00.000Z',
+        reviewerFeedback: null,
+      }),
+      { status: 201, headers: { 'Content-Type': 'application/json' } },
+    ),
+  );
+
+  await client.submitSellerApplication({
+    ...EMPTY_SELLER_APPLICATION,
+    selling: { selectedTypes: ['materials'] },
+    listing: {
+      pincodes: ['580020'],
+      products: [
+        { skuId: CEMENT.id, name: 'x', brand: 'y', unit: 'bag', priceText: '365', stockText: '400', dispatchText: '0' },
+      ],
+    },
+  });
+
+  const body = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body)) as { listing: unknown };
+  expect(body.listing).toEqual({
+    pincodes: ['580020'],
+    offers: [{ skuId: CEMENT.id, pricePaise: 36500, stockQty: 400, dispatchDays: 0 }],
+  });
+});
+
 test('the application sends product ids and prices in paise, and no names', async () => {
   const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
     new Response(
@@ -181,7 +319,10 @@ test('the application sends product ids and prices in paise, and no names', asyn
   });
 
   const body = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
-  expect(body.listing).toEqual({ pincodes: ['580020'], offers: [{ skuId: CEMENT.id, pricePaise: 36550 }] });
+  expect(body.listing).toEqual({
+    pincodes: ['580020'],
+    offers: [{ skuId: CEMENT.id, pricePaise: 36550, stockQty: null, dispatchDays: null }],
+  });
 });
 
 test('the admin sees what goes live on approval, with exact prices', async () => {

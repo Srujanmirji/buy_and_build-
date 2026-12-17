@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import {
+  getProductOptions,
   getSellerShop,
   listSellersNearby,
   listSellersStocking,
@@ -32,6 +33,14 @@ export function useSellersStocking(skuCode: string | null, pincode: string | nul
     queryKey: ['sellers-stocking', skuCode, pincode],
     queryFn: () => listSellersStocking(skuCode as string, pincode as string),
     enabled: skuCode !== null && pincode !== null,
+  });
+}
+
+export function useProductOptions(skuCode: string | null) {
+  return useQuery({
+    queryKey: ['product-options', skuCode],
+    queryFn: () => getProductOptions(skuCode as string),
+    enabled: skuCode !== null,
   });
 }
 

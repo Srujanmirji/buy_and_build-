@@ -275,3 +275,42 @@ test('a category is retired with a flag, and can be brought back', async () => {
   await service.saveCategory({ slug: 'tiles', name: 'Tiles & flooring' });
   assert.equal(savedCategory()?.isActive, true);
 });
+
+test('a product saves its specifications, description and HSN code, checked', async () => {
+  const { service, savedProduct } = buildService();
+
+  await service.saveProduct({
+    ...PRODUCT,
+    specs: [{ label: 'Grade', value: 'OPC 53' }, { label: '', value: '' }],
+    description: ' For slabs and columns. ',
+    hsnCode: '2523 29',
+  });
+
+  assert.deepEqual(savedProduct()?.specs, [{ label: 'Grade', value: 'OPC 53' }]);
+  assert.equal(savedProduct()?.description, 'For slabs and columns.');
+  assert.equal(savedProduct()?.hsnCode, '252329');
+});
+
+test('an edit that leaves the details out keeps them; one that sends them replaces or clears them', async () => {
+  const kept = buildService(['cement'], 'product-1');
+  await kept.service.saveProduct({ ...PRODUCT, id: 'product-1' });
+  assert.equal(kept.savedProduct()?.specs, undefined);
+  assert.equal(kept.savedProduct()?.description, undefined);
+  assert.equal(kept.savedProduct()?.hsnCode, undefined);
+
+  const cleared = buildService(['cement'], 'product-1');
+  await cleared.service.saveProduct({ ...PRODUCT, id: 'product-1', specs: [], description: '', hsnCode: null });
+  assert.deepEqual(cleared.savedProduct()?.specs, []);
+  assert.equal(cleared.savedProduct()?.description, '');
+  assert.equal(cleared.savedProduct()?.hsnCode, null);
+});
+
+test('a bad detail is refused before anything is saved', async () => {
+  const { service, savedProduct } = buildService();
+
+  await assert.rejects(() => service.saveProduct({ ...PRODUCT, hsnCode: '25' }), { code: 'INVALID_HSN_CODE' });
+  await assert.rejects(() => service.saveProduct({ ...PRODUCT, specs: [{ label: 'Grade' }] }), {
+    code: 'INCOMPLETE_SPEC',
+  });
+  assert.equal(savedProduct(), undefined);
+});

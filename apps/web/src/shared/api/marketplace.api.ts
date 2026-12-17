@@ -1,6 +1,7 @@
 import {
   zMaterialEnquiryResult,
   zNearbySellerList,
+  zProductOptions,
   zSellerStorePage,
   zStockingSellerList,
 } from '@buybuild/contracts/schemas';
@@ -8,6 +9,7 @@ import type {
   MaterialEnquiryRequest,
   MaterialEnquiryResult,
   NearbySellerList,
+  ProductOptions,
   SellerStorePage,
   StockingSellerList,
 } from '@buybuild/contracts/types';
@@ -18,8 +20,9 @@ import { problemFrom } from './problem';
  * The materials marketplace while ordering is switched off: who sells near
  * the buyer, each seller's page, and enquiries to them.
  *
- * Prices come back as ranges only. Nothing here sends a phone number: an
- * enquiry carries the buyer's from their account, on the server.
+ * Seller cards show ranges; a product's own page lists each seller's price,
+ * stock and dispatch time. Nothing here sends a phone number: an enquiry
+ * carries the buyer's from their account, on the server.
  */
 async function read<T>(
   path: string,
@@ -67,7 +70,19 @@ export function fetchSellerShop(sellerId: string, query: SellerShopQuery): Promi
   );
 }
 
-/** The sellers near this pincode who sell a product, for the enquiry form. */
+/** The options of the product this one belongs to, for the pickers on its page. */
+export function fetchProductOptions(skuCode: string): Promise<ProductOptions> {
+  return read(
+    `/v1/catalogue/skus/${encodeURIComponent(skuCode)}/options`,
+    zProductOptions,
+    'Could not load the options for this product.',
+  );
+}
+
+/**
+ * The sellers near this pincode who sell a product, cheapest first, each with
+ * their price before GST, stock and dispatch time.
+ */
 export function fetchSellersStocking(skuCode: string, pincode: string): Promise<StockingSellerList> {
   return read(
     `/v1/catalogue/skus/${encodeURIComponent(skuCode)}/sellers?pincode=${encodeURIComponent(pincode)}`,

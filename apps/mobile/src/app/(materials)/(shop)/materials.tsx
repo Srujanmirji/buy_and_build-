@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useCart } from '@/features/cart/cartStore';
-import { groupByProduct, type GroupedProduct } from '@/features/catalogue/grouping';
+import { groupByProduct, mergeOptions, type GroupedProduct, type ShelfCard } from '@/features/catalogue/grouping';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
 import { useLocation } from '@/features/location/locationStore';
 import { EnquireSheet, type EnquireTarget } from '@/features/marketplace/EnquireSheet';
@@ -162,18 +162,19 @@ export default function Materials() {
 
     // Keyed by slug, titled by the name the server sent — so a category the
     // admin adds tomorrow gets a heading without this app being rebuilt.
-    const byCategory = new Map<string, { title: string; products: GroupedProduct[] }>();
-    for (const group of groupByProduct(data)) {
-      const { category, categoryName } = group.product;
+    // The sizes of one product are one card, as on the website.
+    const byCategory = new Map<string, { title: string; products: ShelfCard[] }>();
+    for (const card of mergeOptions(groupByProduct(data))) {
+      const { category, categoryName } = card.group.product;
       const section = byCategory.get(category) ?? { title: categoryName, products: [] };
-      byCategory.set(category, { ...section, products: [...section.products, group] });
+      byCategory.set(category, { ...section, products: [...section.products, card] });
     }
 
     // Available first: an unavailable row at the top of a section reads as if
     // the whole category is.
     return [...byCategory.values()].map((section) => ({
       title: section.title,
-      data: [...section.products].sort((a, b) => Number(a.isUnavailable) - Number(b.isUnavailable)),
+      data: [...section.products].sort((a, b) => Number(a.group.isUnavailable) - Number(b.group.isUnavailable)),
     }));
   }, [data]);
 
@@ -182,7 +183,7 @@ export default function Materials() {
     <SectionList
       sections={sections}
       // Unique now: one row per product, however many sellers it has.
-      keyExtractor={(group) => group.id}
+      keyExtractor={(card) => card.group.id}
       contentContainerStyle={styles.page}
       stickySectionHeadersEnabled={false}
       onRefresh={() => void refetch()}
@@ -228,18 +229,20 @@ export default function Materials() {
         ) : null
       }
       renderSectionHeader={({ section }) => <Text style={styles.section}>{section.title}</Text>}
-      renderItem={({ item }) =>
-        MATERIALS_ORDERING ? (
+      renderItem={({ item: card }) => {
+        const item = card.group;
+        return MATERIALS_ORDERING ? (
           <ProductRow group={item} />
         ) : (
           // Ranges and Enquire now instead of a price and Add to cart: one
           // seller's exact price is theirs to quote on the phone.
           <ShopProductRow
-            name={item.product.name}
+            name={card.name}
             brandName={item.product.brandName}
             unit={item.product.unit}
             imageUrl={item.product.imageUrl}
-            priceRange={item.product.priceRange}
+            priceRange={card.priceRange}
+            moreOptions={card.moreOptions}
             note={
               item.offerCount === 0
                 ? 'No seller near you yet'
@@ -260,8 +263,8 @@ export default function Materials() {
               })
             }
           />
-        )
-      }
+        );
+      }}
     />
     <EnquireSheet target={enquiry} onClose={() => setEnquiry(null)} />
     </>

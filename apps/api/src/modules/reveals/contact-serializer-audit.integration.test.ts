@@ -55,6 +55,8 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/listings/search?city=Hubballi', null, L],
     [`/v1/listings/public/${L}`, null, L],
     [`/v1/listings/public/${L}/similar`, null, 'PROP-2026-000902'],
+    // Only a paused listing has a stub: title and place, never a number.
+    ['/v1/listings/public/PROP-2026-000906/unavailable', null, 'PROP-2026-000906'],
     ['/v1/listings/shortlist', 'stranger', L],
     // The owner's own second number, on their edit form.
     [`/v1/listings/${ids.listingId}/edit`, 'owner', L, ['listingSecond']],
@@ -143,6 +145,8 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/catalogue/sellers?pincode=580021', null, 'Audit Traders'],
     [`/v1/catalogue/sellers/${ids.sellerId}?pincode=580021`, null, 'Audit Traders'],
     ['/v1/catalogue/skus/SKU-7Q/sellers?pincode=580021', null, 'Audit Traders'],
+    // A product's options for the pickers: catalogue data only.
+    ['/v1/catalogue/skus/SKU-7Q/options', null, 'group'],
     ['/v1/catalogue/admin/reports', 'admin', 'SKU-7Q'],
     // The buyer's own delivery number.
     ['/v1/orders', 'buyer', 'ORD-2026-000901', ['delivery']],
@@ -223,6 +227,9 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/admin/payouts/history', 'admin'],
     ['/v1/admin/brands', 'admin'],
     ['/v1/admin/products', 'admin', 'SKU-7Q'],
+    // Products with options: catalogue data only, and none seeded here.
+    ['/v1/admin/product-groups', 'admin'],
+    ['/v1/admin/product-group-suggestions', 'admin'],
     ['/v1/admin/sellers', 'admin', 'Audit Traders'],
     ['/v1/admin/listings', 'admin', L],
     ['/v1/admin/deliveries', 'admin', 'ORD-2026-000901'],

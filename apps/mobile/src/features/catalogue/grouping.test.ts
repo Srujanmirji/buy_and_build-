@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Sku } from '@buybuild/contracts/types';
-import { groupByProduct } from './grouping.ts';
+import { groupByProduct, mergeOptions } from './grouping.ts';
 
 const offer = (over: Partial<Sku> = {}): Sku =>
   ({
@@ -122,4 +122,31 @@ test('products keep the order they arrived in', () => {
   ]);
 
   assert.deepEqual(grouped.map((g) => g.id), ['sku-steel', 'sku-cement']);
+});
+
+test('the sizes of one product are one card, with +N more and the range across them', () => {
+  const group = { id: 'g-tmt', name: 'JSW Neosteel TMT', optionCount: 3, priceRange: { lowPaise: 9600, highPaise: 11500 } };
+  const cards = mergeOptions(
+    groupByProduct([
+      offer(),
+      offer({ id: 'tmt-8', skuCode: 'tmt-8', name: 'JSW TMT 8mm', group }),
+      offer({ id: 'tmt-12', skuCode: 'tmt-12', name: 'JSW TMT 12mm', group }),
+    ]),
+  );
+
+  assert.deepEqual(
+    cards.map((card) => [card.name, card.moreOptions, card.group.id]),
+    [
+      ['UltraTech Cement 50kg', 0, 'sku-cement'],
+      ['JSW Neosteel TMT', 2, 'tmt-8'],
+    ],
+  );
+  assert.deepEqual(cards[1]?.priceRange, { lowPaise: 9600, highPaise: 11500 });
+});
+
+test('a product with one option on sale keeps its own card', () => {
+  const group = { id: 'g', name: 'Group', optionCount: 1, priceRange: null };
+  const [card] = mergeOptions(groupByProduct([offer({ group })]));
+  assert.equal(card?.name, 'UltraTech Cement 50kg');
+  assert.equal(card?.moreOptions, 0);
 });

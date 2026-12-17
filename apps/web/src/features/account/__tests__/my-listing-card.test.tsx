@@ -42,6 +42,19 @@ function renderCard(listing: Listing = LIVE, askedCount: number | null = 3) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('an owner’s listing card', () => {
+  test('says how many times it has been viewed, and nothing when the count is absent', () => {
+    renderCard({ ...LIVE, viewCount: 1204 });
+    expect(screen.getByText('1,204 views')).toBeInTheDocument();
+    cleanup();
+
+    renderCard({ ...LIVE, viewCount: 1 });
+    expect(screen.getByText('1 view')).toBeInTheDocument();
+    cleanup();
+
+    renderCard();
+    expect(screen.queryByText(/\bviews?\b/)).not.toBeInTheDocument();
+  });
+
   test('shows the cover, that it is not verified, and links to its page and its leads', () => {
     renderCard();
 

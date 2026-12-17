@@ -17,6 +17,8 @@ vi.mock('../shared/api/listings-search.api', () => ({
   searchListings: vi.fn(),
   fetchPublicListing: vi.fn(),
   fetchSimilarListings: vi.fn(async () => []),
+  fetchUnavailableListing: vi.fn(async () => null),
+  recordListingView: vi.fn(),
 }));
 
 const LISTING: PublicListing = {
@@ -143,7 +145,7 @@ describe('one listing on the server', () => {
       context: {},
     } as never);
 
-    expect(data.listing.title).toBe('3 BHK near Gokul Road');
+    expect(data.listing?.title).toBe('3 BHK near Gokul Road');
     // No query string: a shared link with a tracking parameter must not become
     // a second URL for the same listing.
     expect(data.canonicalUrl).toBe('https://buynbuild.app/properties/PROP-2026-000001');
@@ -163,6 +165,43 @@ describe('one listing on the server', () => {
 
     expect(thrown).toBeInstanceOf(Response);
     expect((thrown as Response).status).toBe(404);
+  });
+
+  it('turns a paused listing into the unavailable page rather than a 404', async () => {
+    const { fetchPublicListing, fetchUnavailableListing } = await import('../shared/api/listings-search.api');
+    vi.mocked(fetchPublicListing).mockResolvedValue(null);
+    const stub = {
+      listingCode: 'PROP-2026-000009',
+      title: 'Paused flat',
+      city: 'Hubballi',
+      localityPublic: 'Vidyanagar',
+      propertyType: 'apartment',
+      reason: 'paused' as const,
+    };
+    vi.mocked(fetchUnavailableListing).mockResolvedValue(stub);
+
+    const data = await detailPage.loader({
+      request: request('https://buynbuild.app/properties/PROP-2026-000009'),
+      params: { propertySlug: 'PROP-2026-000009' },
+      context: {},
+    } as never);
+
+    expect(data.listing).toBeNull();
+    expect(data.unavailable).toEqual(stub);
+    const tags = detailPage.meta({ data } as never) as Array<{ name?: string; content?: string }>;
+    expect(tags.find((tag) => tag.name === 'robots')?.content).toBe('noindex');
+  });
+
+  it('keeps a sold or rented page out of the index, and a live one in', () => {
+    const robots = (listing: PublicListing) =>
+      (
+        detailPage.meta({
+          data: { listing, unavailable: null, canonicalUrl: 'https://buynbuild.app/properties/PROP-2026-000001' },
+        } as never) as Array<{ name?: string }>
+      ).some((tag) => tag.name === 'robots');
+
+    expect(robots({ ...LISTING, isAvailable: false })).toBe(true);
+    expect(robots({ ...LISTING, isAvailable: true })).toBe(false);
   });
 
   it('titles and describes itself from what the listing actually stores', () => {

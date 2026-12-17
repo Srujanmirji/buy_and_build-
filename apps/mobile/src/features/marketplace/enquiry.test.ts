@@ -28,6 +28,16 @@ test('in-stock sellers start ticked, at most five', () => {
   assert.deepEqual(initialPick(sellers), ['1', '2', '3', '4', '5']);
 });
 
+test('a seller chosen on the product page starts as the only one ticked', () => {
+  const sellers = [
+    { id: A, inStock: true },
+    { id: B, inStock: true },
+  ];
+  assert.deepEqual(initialPick(sellers, B), [B]);
+  // One no longer selling it here: the usual pick.
+  assert.deepEqual(initialPick(sellers, 'gone'), [A, B]);
+});
+
 test('a sixth seller cannot be ticked, and a ticked one can be unticked', () => {
   const five = ['1', '2', '3', '4', '5'];
   assert.deepEqual(togglePick(five, '6'), five);

@@ -1,0 +1,29 @@
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it } from 'vitest';
+
+import { UnavailableListingNotice } from '../components/UnavailableListingNotice';
+
+describe('the unavailable listing page', () => {
+  it('says the property is gone, names it, and points back to search', () => {
+    render(
+      <MemoryRouter>
+        <UnavailableListingNotice
+          listing={{
+            listingCode: 'PROP-2026-000009',
+            title: 'Paused flat',
+            city: 'Hubballi',
+            localityPublic: 'Vidyanagar',
+            propertyType: 'apartment',
+            reason: 'paused',
+          }}
+          similar={[]}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'This property is no longer available' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('Paused flat in Vidyanagar, Hubballi');
+    expect(screen.getByRole('link', { name: 'Back to search' }).getAttribute('href')).toBe('/properties');
+  });
+});
