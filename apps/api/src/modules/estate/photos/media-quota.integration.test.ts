@@ -138,6 +138,32 @@ test('a replaced document does not count against its replacement', async () => {
   await documents.save(listing.id, owner, 'ownership_proof', PDF, 'application/pdf', 'deed-2.pdf');
 });
 
+test('a video being replaced does not count against its replacement', async () => {
+  const { pg, owner, listing, fillTo, videos } = await setup();
+  await pg.query(
+    `insert into estate.listing_media (listing_id, kind, url, storage_key, content_type, size_bytes)
+     values ($1, 'video', '/v1/listings/videos/live', null, 'video/mp4', 1000)`,
+    [listing.id],
+  );
+  await fillTo(1_000);
+
+  // finishVideo drops the live video, so a same-size replacement fits.
+  const upload = await videos.start(listing.id, owner, { contentType: 'video/mp4', sizeBytes: 1_000 });
+  assert.ok(upload.uploadId);
+});
+
+test('media an admin removed does not count: the owner cannot delete it', async () => {
+  const { pg, owner, listing, fillTo, photos } = await setup();
+  await pg.query(
+    `insert into estate.listing_media (listing_id, kind, url, storage_key, content_type, size_bytes, removed_at, removed_reason)
+     values ($1, 'video', '/v1/listings/videos/removed', null, 'video/mp4', 1000, now(), 'Not this property')`,
+    [listing.id],
+  );
+  await fillTo(1_000);
+
+  await photos.add(listing.id, owner, JPEG, 'image/jpeg');
+});
+
 test('the sweeper deletes abandoned uploads and their pieces, and nothing else', async () => {
   const { pg, repository, storage, owner, listing, otherListing, files, videos, voiceOvers } = await setup();
 

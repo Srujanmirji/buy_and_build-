@@ -1405,7 +1405,12 @@ export class EstateRepository {
         .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), eq(listingMedia.url, '')))
         .returning({ storageKey: listingMedia.storageKey });
       const staleKeys = stale.map((item) => item.storageKey).filter((key): key is string => key !== null);
-      if (!(await hasRoomForMedia(tx, postedByUserId, file.sizeBytes))) {
+      // finishVideo drops the live one, so it does not count against its replacement.
+      const [live] = await tx
+        .select({ bytes: sql<string>`coalesce(sum(${listingMedia.sizeBytes}), 0)::float8` })
+        .from(listingMedia)
+        .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), isNull(listingMedia.removedAt)));
+      if (!(await hasRoomForMedia(tx, postedByUserId, file.sizeBytes - Number(live?.bytes ?? 0)))) {
         return { id: null, staleKeys };
       }
       const [row] = await tx

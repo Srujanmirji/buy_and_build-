@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { listingDocuments, listingMedia, listings } from '../estate.schema.js';
@@ -7,7 +7,8 @@ import { listingDocuments, listingMedia, listings } from '../estate.schema.js';
  * What one account may keep in listing media: photos, floor plans, video,
  * voice-over and documents, across every listing and draft it posted. Without
  * a cap, one account could fill the volume or run up the storage bill.
- * Removed-by-admin and half-uploaded media count: their bytes are still kept.
+ * Half-uploaded media counts: its bytes are kept. Media an admin removed does
+ * not: the owner has no way to delete it, so it must not lock them out.
  */
 export const MAX_MEDIA_BYTES_PER_ACCOUNT = 2 * 1024 * 1024 * 1024;
 
@@ -32,7 +33,7 @@ export async function hasRoomForMedia(tx: Tx, userId: string, incomingBytes: num
     .select({ bytes: sql<string>`coalesce(sum(${listingMedia.sizeBytes}), 0)::float8` })
     .from(listingMedia)
     .innerJoin(listings, eq(listings.id, listingMedia.listingId))
-    .where(eq(listings.postedByUserId, userId));
+    .where(and(eq(listings.postedByUserId, userId), isNull(listingMedia.removedAt)));
   const [documents] = await tx
     .select({ bytes: sql<string>`coalesce(sum(${listingDocuments.sizeBytes}), 0)::float8` })
     .from(listingDocuments)
