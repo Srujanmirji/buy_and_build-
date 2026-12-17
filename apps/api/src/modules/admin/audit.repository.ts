@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, ilike, lte, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, lte, ne, or, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Logger } from 'pino';
 
@@ -78,7 +78,8 @@ export class AuditRepository {
         } = 100,
   ) {
     const filter = typeof limitOrFilter === 'number' ? { limit: limitOrFilter } : limitOrFilter;
-    const conditions: SQL[] = [];
+    // phone_shared rows are kept for the daily cap on shared buyer numbers; not admin actions.
+    const conditions: SQL[] = [ne(auditEntries.action, 'requirement.phone_shared')];
     if (filter.action) {
       conditions.push(ilike(auditEntries.action, `${filter.action}%`));
     }
@@ -102,7 +103,7 @@ export class AuditRepository {
       })
       .from(auditEntries)
       .innerJoin(users, eq(auditEntries.actorUserId, users.id))
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .where(and(...conditions))
       .orderBy(desc(auditEntries.createdAt))
       .limit(Math.min(Math.max(filter.limit ?? 100, 1), 200))
       .offset(Math.max(filter.offset ?? 0, 0));

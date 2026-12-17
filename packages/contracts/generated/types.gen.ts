@@ -5898,6 +5898,10 @@ export type RespondToBuyerRequirementErrors = {
      * The requirement is in a state that does not allow this; the code says which.
      */
     409: unknown;
+    /**
+     * The daily cap on buyers' phone numbers is reached (`SHARED_NUMBERS_DAILY_LIMIT`).
+     */
+    429: unknown;
 };
 
 export type RespondToBuyerRequirementError = RespondToBuyerRequirementErrors[keyof RespondToBuyerRequirementErrors];

@@ -204,7 +204,7 @@ describe('browse buyer requirements', () => {
     await screen.findByRole('heading', { name: /Goa/ });
     // Before responding there is no number, and a responded one the buyer keeps private shows none.
     expect(container.textContent).not.toMatch(/9845|tel:/);
-    expect(screen.getByText(/No number was shared/)).toBeInTheDocument();
+    expect(screen.getByText(/no number to show you/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /^Respond/ }));
     await user.type(screen.getByRole('textbox', { name: 'Your message' }), '  I have a villa in Candolim.  ');

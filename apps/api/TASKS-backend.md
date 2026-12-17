@@ -146,7 +146,7 @@ being the client's headline feature — recording it so it stops being invisible
 ## 10. Hardening
 
 - [x] 10.1 **Serializer audit: no locked contact number appears in any response payload** — every GET route is called anonymously and as a stranger (`src/modules/reveals/contact-serializer-audit.integration.test.ts`); no GET leak found. A new GET route fails the test until listed. Review also found, and fixed, that a lister a buyer had blocked could still get the number by answering their requirement
-- [ ] 10.2 IDOR sweep — every `/:id` endpoint scoped by owner or capability
+- [x] 10.2 IDOR sweep — every `/:id` endpoint scoped by owner or capability (`src/modules/idor-sweep.integration.test.ts`): every route with a path parameter, every method, is called by a non-owner of the same role and must be refused with nothing changed; public-by-design routes are listed with a reason. A new such route fails the test until listed. Ids sent in a request body are outside this sweep
 - [ ] 10.3 Query-count assertion in tests; fail any endpoint over threshold (N+1 guard)
 - [ ] 10.4 `EXPLAIN ANALYZE` on the ten hottest queries; confirm index usage
 - [ ] 10.5 PgBouncer deployed in transaction mode before a second API replica
