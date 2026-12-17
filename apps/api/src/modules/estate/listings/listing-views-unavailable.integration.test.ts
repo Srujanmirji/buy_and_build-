@@ -174,3 +174,19 @@ test('a saved listing that expires or is paused stays saved as a stub; one taken
   await setStatus('rejected');
   assert.deepEqual(await estate.shortlist(stranger), { items: [], noLongerListed: [] });
 });
+
+test('a voice-over a moderator removed is not offered on the public page', async () => {
+  const { estate, listing, setStatus, pg } = await setup();
+  await setStatus('published');
+  const repository = new EstateRepository(drizzle(pg) as never);
+  const file = { storageKey: 'listing-voice_over/test', contentType: 'audio/mp4', sizeBytes: 1000 };
+  const upload = await repository.startVideo(listing.id, file, 'voice_over');
+  const url = `/v1/listings/voice_overs/${upload.id}`;
+  await repository.finishVideo(upload.id, listing.id, file.storageKey, url, 'voice_over');
+  assert.equal((await estate.findPublic(listing.listingCode)).voiceOver?.url, url);
+
+  await pg.query(`update estate.listing_media set removed_at = now(), removed_reason = 'Shows a phone number' where id = $1`, [
+    upload.id,
+  ]);
+  assert.equal((await estate.findPublic(listing.listingCode)).voiceOver, null);
+});

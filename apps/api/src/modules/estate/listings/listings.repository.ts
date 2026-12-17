@@ -1457,7 +1457,15 @@ export class EstateRepository {
     const [row] = await this.database
       .select({ id: listingMedia.id, url: listingMedia.url, contentType: listingMedia.contentType })
       .from(listingMedia)
-      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), sql`${listingMedia.url} <> ''`))
+      // A video or voice-over a moderator removed is never served as the listing's own.
+      .where(
+        and(
+          eq(listingMedia.listingId, listingId),
+          eq(listingMedia.kind, kind),
+          sql`${listingMedia.url} <> ''`,
+          isNull(listingMedia.removedAt),
+        ),
+      )
       .limit(1);
     return row ?? null;
   }
