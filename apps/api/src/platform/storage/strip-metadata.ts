@@ -9,7 +9,8 @@ import { BadRequestError } from '../http/app-error.js';
  *
  * Done by walking the file's own structure rather than re-encoding it: no
  * image library, no quality loss, and the pixels are never touched. What goes:
- * EXIF, XMP, IPTC and text chunks. What stays: everything needed to draw the
+ * EXIF, XMP, IPTC, MPF, text chunks, and anything after the end of the
+ * picture (where phones append motion-photo video). What stays: everything needed to draw the
  * picture, colour profiles, and — rebuilt on its own — the EXIF orientation,
  * because without it a portrait phone photo lies on its side.
  *
@@ -37,10 +38,47 @@ function unreadable(): never {
 // ── JPEG ────────────────────────────────────────────────────────────────────
 
 const SOI = 0xd8;
+const EOI = 0xd9;
 const SOS = 0xda;
+const APP0 = 0xe0; // JFIF
 const APP1 = 0xe1; // EXIF and XMP
-const APP13 = 0xed; // Photoshop / IPTC, which can carry a location too
+const APP2 = 0xe2; // ICC profile, or MPF (the index of a second, GPS-tagged picture)
+const APP14 = 0xee; // Adobe: says how CMYK/YCCK colours are to be read
+const APP15 = 0xef;
 const COM = 0xfe; // free-text comment
+
+const ICC_PROFILE = Buffer.from('ICC_PROFILE\0', 'latin1');
+
+/**
+ * Whether a segment before the picture data is kept. APPn segments are on an
+ * allowlist (JFIF, ICC colour, Adobe colour transform): the rest are EXIF, XMP,
+ * MPF, IPTC and vendor blocks, any of which can carry a location.
+ */
+function keepsSegment(marker: number, payload: Buffer): boolean {
+  if (marker === COM) return false;
+  if (marker < APP0 || marker > APP15) return true;
+  if (marker === APP2) return payload.subarray(0, ICC_PROFILE.length).equals(ICC_PROFILE);
+  return marker === APP0 || marker === APP14;
+}
+
+/**
+ * Where the entropy-coded data that starts at `from` ends: the next marker
+ * that is not stuffing (FF00), a restart (FFD0-D7) or fill (FFFF).
+ */
+function scanEnd(bytes: Buffer, from: number): number {
+  let at = from;
+  while (at < bytes.length - 1) {
+    const next = bytes.indexOf(0xff, at);
+    if (next === -1 || next >= bytes.length - 1) break;
+    const following = bytes[next + 1] as number;
+    if (following === 0x00 || following === 0xff || (following >= 0xd0 && following <= 0xd7)) {
+      at = next + 1;
+      continue;
+    }
+    return next;
+  }
+  return unreadable(); // no EOI: a cut-off file, or one hiding what follows
+}
 
 function stripJpeg(bytes: Buffer): Buffer {
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== SOI) unreadable();
@@ -48,6 +86,7 @@ function stripJpeg(bytes: Buffer): Buffer {
   const kept: Buffer[] = [bytes.subarray(0, 2)];
   let orientation: number | null = null;
   let offset = 2;
+  let sawEnd = false;
 
   while (offset < bytes.length) {
     if (bytes[offset] !== 0xff) unreadable();
@@ -65,24 +104,34 @@ function stripJpeg(bytes: Buffer): Buffer {
       continue;
     }
 
+    if (marker === EOI) {
+      // The picture ends here. Phones append more after it — an MPF second
+      // picture with its own EXIF, a motion-photo MP4 with a location atom.
+      kept.push(bytes.subarray(markerAt, markerAt + 2));
+      sawEnd = true;
+      break;
+    }
+
     if (markerAt + 4 > bytes.length) unreadable();
     const length = bytes.readUInt16BE(markerAt + 2);
     const end = markerAt + 2 + length;
     if (length < 2 || end > bytes.length) unreadable();
 
     if (marker === SOS) {
-      // Everything from here is image data; copied verbatim to the end.
-      kept.push(bytes.subarray(markerAt));
-      break;
+      // The scan header and its compressed data. A progressive JPEG has
+      // several scans, with tables between them, so the walk resumes after.
+      const dataEnd = scanEnd(bytes, end);
+      kept.push(bytes.subarray(markerAt, dataEnd));
+      offset = dataEnd;
+      continue;
     }
 
-    if (marker === APP1) {
-      orientation ??= exifOrientation(bytes.subarray(markerAt + 4, end));
-    } else if (marker !== APP13 && marker !== COM) {
-      kept.push(bytes.subarray(markerAt, end));
-    }
+    const payload = bytes.subarray(markerAt + 4, end);
+    if (marker === APP1) orientation ??= exifOrientation(payload);
+    if (keepsSegment(marker, payload)) kept.push(bytes.subarray(markerAt, end));
     offset = end;
   }
+  if (!sawEnd) unreadable();
 
   if (orientation !== null && orientation !== 1) {
     // Straight after SOI, where EXIF is expected to sit.
