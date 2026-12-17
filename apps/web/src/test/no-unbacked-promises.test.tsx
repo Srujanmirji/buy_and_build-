@@ -34,7 +34,7 @@ vi.mock('../features/account/profile.api', () => ({
 // The product page's delivery copy is shown with ordering on.
 vi.mock('../shared/lib/materials-ordering', () => ({ MATERIALS_ORDERING: true }));
 vi.mock('../shared/api/orders.api', async () => {
-  const { pagedFrom } = await import('./catalogue-page-mock');
+  const { facetsFrom, pagedFrom } = await import('./catalogue-page-mock');
   const fetchCatalogue = vi.fn().mockResolvedValue([
     {
       id: 'uuid-mat-101',
@@ -57,7 +57,7 @@ vi.mock('../shared/api/orders.api', async () => {
       averageRating: 4.8,
     },
   ]);
-  return { fetchCatalogue, fetchCataloguePage: pagedFrom(fetchCatalogue) };
+  return { fetchCatalogue, fetchCataloguePage: pagedFrom(fetchCatalogue), fetchCatalogueFacets: facetsFrom(fetchCatalogue) };
 });
 
 describe('claims the site cannot back', () => {

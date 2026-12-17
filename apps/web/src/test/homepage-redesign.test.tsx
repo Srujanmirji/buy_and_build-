@@ -17,11 +17,12 @@ import { getCart } from '../shared/stores/cart.store';
 vi.mock('../shared/lib/materials-ordering', () => ({ MATERIALS_ORDERING: true }));
 
 vi.mock('../shared/api/orders.api', async () => {
-  const { pagedFrom } = await import('../test/catalogue-page-mock');
+  const { facetsFrom, pagedFrom } = await import('../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();
   return {
     fetchCatalogue,
     fetchCataloguePage: pagedFrom(fetchCatalogue),
+    fetchCatalogueFacets: facetsFrom(fetchCatalogue),
   };
 });
 vi.mock('../shared/api/listings-search.api', () => ({ searchListings: vi.fn() }));
