@@ -142,6 +142,11 @@ export function MyListingCard({
               )}
             </p>
           ) : null}
+          {listing.viewCount === undefined ? null : (
+            <p className="text-xs text-on-surface-variant">
+              {listing.viewCount === 1 ? '1 view' : `${listing.viewCount.toLocaleString('en-IN')} views`}
+            </p>
+          )}
         </div>
       </div>
 

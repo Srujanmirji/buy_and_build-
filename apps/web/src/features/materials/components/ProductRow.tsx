@@ -16,6 +16,8 @@ export interface ProductRowItem {
   /** How many sellers near the buyer sell it. Left out on one seller's page. */
   sellerCount?: number;
   inStock: boolean;
+  /** For a product with options: how many more sizes or grades this card stands for. */
+  moreOptions?: number;
 }
 
 interface ProductRowProps {
@@ -64,9 +66,16 @@ export function ProductRow({ item, onEnquire, priority = false }: ProductRowProp
               {item.name}
             </Link>
           </h3>
-          {item.specification && (
+          {item.moreOptions ? (
+            <p className="text-xs font-bold text-slate-500">
+              <span className="rounded-md bg-primary-fixed px-1.5 py-0.5 text-[var(--color-accent)]" data-testid="more-options">
+                +{item.moreOptions} more
+              </span>{' '}
+              {item.moreOptions + 1} options · choose on the product page
+            </p>
+          ) : item.specification ? (
             <p className="truncate text-xs font-medium text-slate-500">{item.specification}</p>
-          )}
+          ) : null}
           <p className="flex flex-wrap items-center gap-x-2 text-[11px] font-bold text-slate-600">
             {item.sellerCount !== undefined && item.sellerCount > 0 && (
               <span className="inline-flex items-center gap-1">

@@ -24,7 +24,12 @@ export interface EnquiryProduct {
  * product.
  */
 export type EnquiryTarget =
-  | { kind: 'product'; product: EnquiryProduct }
+  | {
+      kind: 'product';
+      product: EnquiryProduct;
+      /** A seller the buyer already picked on the product page: ticked to start with. */
+      preselect?: string;
+    }
   | { kind: 'seller'; sellerId: string; businessName: string; product?: EnquiryProduct };
 
 interface EnquireDialogProps {
@@ -70,7 +75,9 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
       ? { status: 'ready', items: [{ id: target.sellerId, businessName: target.businessName, inStock: true }] }
       : { status: 'loading' },
   );
-  const [picked, setPicked] = useState<string[]>(target.kind === 'seller' ? [target.sellerId] : []);
+  const [picked, setPicked] = useState<string[]>(
+    target.kind === 'seller' ? [target.sellerId] : target.preselect ? [target.preselect] : [],
+  );
   const [attempt, setAttempt] = useState(0);
   const [quantity, setQuantity] = useState('');
   const [message, setMessage] = useState('');
@@ -85,8 +92,15 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
       .then(({ items }) => {
         if (cancelled) return;
         setSellers({ status: 'ready', items });
-        // The ones who have it now, up to the limit: most buyers want them all.
-        setPicked(items.filter((seller) => seller.inStock).slice(0, MAX_ENQUIRY_SELLERS).map((seller) => seller.id));
+        // The seller picked on the product page, when there is one: they chose.
+        // Otherwise the ones who have it now, up to the limit: most buyers
+        // want them all.
+        const chosen = target.preselect && items.some((seller) => seller.id === target.preselect);
+        setPicked(
+          chosen
+            ? [target.preselect as string]
+            : items.filter((seller) => seller.inStock).slice(0, MAX_ENQUIRY_SELLERS).map((seller) => seller.id),
+        );
       })
       .catch((error: unknown) => {
         if (!cancelled) {

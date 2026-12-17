@@ -161,6 +161,32 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
     expect(localStorage.getItem('accountNumber')).toBeNull();
   });
 
+  test('10b. A reload carries on where the applicant was, without their ID numbers', async () => {
+    setSession({ id: 'u1', name: 'Ravi Kumar', phone: '+919845012345', isOnboarded: true }, 'buyer');
+    vi.spyOn(sellerClient, 'fetchMySellerApplication').mockResolvedValue(null);
+    const first = render(
+      <MemoryRouter initialEntries={['/seller?view=wizard&step=selling-type']}>
+        <SellerPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByLabelText(/Select Construction Materials/i));
+    fireEvent.click(screen.getByRole('button', { name: 'Retailer' }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
+    fireEvent.change(screen.getByLabelText(/Aadhaar Number/i), { target: { value: '234567890123' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save Draft/i }));
+    first.unmount();
+
+    // As if reloaded straight onto a materials-only step.
+    render(
+      <MemoryRouter initialEntries={['/seller?view=wizard&step=business']}>
+        <SellerPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId('step-business')).toBeInTheDocument();
+    expect(JSON.stringify({ ...localStorage })).not.toContain('234567890123');
+  });
+
   test('11. Review-page Edit actions return user to the correct step', () => {
     render(
       <MemoryRouter initialEntries={['/seller?view=wizard&step=review']}>

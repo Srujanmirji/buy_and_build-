@@ -58,6 +58,7 @@ describe('Material category page', () => {
         sku('mat-102', 'acc', 'ACC'),
       ] as never,
       total: 2,
+      cardTotal: 2,
     });
     renderCategory('cement');
 
@@ -77,7 +78,7 @@ describe('Material category page', () => {
   });
 
   test('says so, with a way back, when the category has nothing yet', async () => {
-    vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 0 });
+    vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 0, cardTotal: 0 });
     renderCategory('tiles');
 
     expect(await screen.findByText('Nothing in this category yet')).toBeInTheDocument();
@@ -94,7 +95,7 @@ describe('Material category page', () => {
   });
 
   test('a category the page has no card for still opens, under its own name', async () => {
-    vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 0 });
+    vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 0, cardTotal: 0 });
     renderCategory('garden_tools');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Garden tools' })).toBeInTheDocument();
@@ -103,7 +104,7 @@ describe('Material category page', () => {
 
 describe('Materials home cards', () => {
   test('each card opens its category page', async () => {
-    vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 0 });
+    vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 0, cardTotal: 0 });
     render(
       <MemoryRouter initialEntries={['/materials']}>
         <MaterialsPage />

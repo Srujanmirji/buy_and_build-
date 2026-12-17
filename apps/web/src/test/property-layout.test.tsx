@@ -14,6 +14,7 @@ vi.mock('../features/properties/places.api', async (importOriginal) => ({
 vi.mock('../shared/api/listings-search.api', () => ({
   searchListings: vi.fn().mockResolvedValue({ items: [], total: 0 }),
   fetchPublicListing: vi.fn(),
+  recordListingView: vi.fn(async () => undefined),
 }));
 
 const NOW = new Date(2026, 9, 15);

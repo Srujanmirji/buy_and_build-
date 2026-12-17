@@ -1,5 +1,5 @@
 import type { Executor } from '../../notifications/notifications.repository.js';
-import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
@@ -981,6 +981,44 @@ export class EstateRepository {
   }
 
   /**
+   * One read of a published listing by someone other than its owner. A single
+   * atomic increment; matches nothing for any other status, or for the owner.
+   * shortcut: every read counts, no per-visitor dedupe; add one if the number is sold as reach.
+   */
+  async recordView(listingCode: string, viewerId: string | null): Promise<void> {
+    await this.database
+      .update(listings)
+      .set({ viewCount: sql`${listings.viewCount} + 1` })
+      .where(
+        and(
+          eq(listings.listingCode, listingCode),
+          eq(listings.status, 'published'),
+          viewerId === null ? undefined : ne(listings.postedByUserId, viewerId),
+        ),
+      );
+  }
+
+  /**
+   * The few public facts about a paused listing, for the "no longer available"
+   * page. Paused only: sold and rented keep their full page (findPublishedByCode)
+   * and every other status is a plain miss.
+   */
+  async findPausedStub(listingCode: string) {
+    const [row] = await this.database
+      .select({
+        listingCode: listings.listingCode,
+        title: listings.title,
+        city: listings.city,
+        localityPublic: listings.localityPublic,
+        propertyType: listings.propertyType,
+      })
+      .from(listings)
+      .where(and(eq(listings.listingCode, listingCode), eq(listings.status, 'paused')))
+      .limit(1);
+    return row ?? null;
+  }
+
+  /**
    * Live listings like the one with this code: same city and purpose, ranked
    * by same locality, same type, same bedrooms, then nearest price. Null when
    * no visible listing has the code.
@@ -1001,7 +1039,8 @@ export class EstateRepository {
       .where(
         and(
           eq(listings.listingCode, listingCode),
-          inArray(listings.status, [...SHORTLIST_VISIBLE_STATUSES]),
+          // Paused too, so its "no longer available" page can still suggest others.
+          inArray(listings.status, [...SHORTLIST_VISIBLE_STATUSES, 'paused']),
         ),
       )
       .limit(1);
@@ -1788,6 +1827,47 @@ export class EstateRepository {
   }
 
   /**
+   * Hands `send` the people who saved a listing and should hear about it, all
+   * at once and in one transaction with whatever `send` writes. Never the owner
+   * and never anyone in `blocked`. A price drop claims each saver with one
+   * update, so a saver told in the last 24 hours is left out and two edits
+   * racing cannot tell them twice; if `send` fails the claim rolls back.
+   */
+  async notifySavers(
+    listingId: string,
+    ownerId: string,
+    blocked: readonly string[],
+    kind: 'unavailable' | 'price_drop',
+    send: (tx: Executor, userIds: string[]) => Promise<void>,
+  ): Promise<number> {
+    const eligible = and(
+      eq(shortlistedListings.listingId, listingId),
+      ne(shortlistedListings.userId, ownerId),
+      blocked.length > 0 ? notInArray(shortlistedListings.userId, [...blocked]) : undefined,
+    );
+    return this.database.transaction(async (tx) => {
+      const rows =
+        kind === 'price_drop'
+          ? await tx
+              .update(shortlistedListings)
+              .set({ priceNotifiedAt: sql`now()` })
+              .where(
+                and(
+                  eligible,
+                  or(
+                    isNull(shortlistedListings.priceNotifiedAt),
+                    lte(shortlistedListings.priceNotifiedAt, sql`now() - interval '24 hours'`),
+                  ),
+                ),
+              )
+              .returning({ userId: shortlistedListings.userId })
+          : await tx.select({ userId: shortlistedListings.userId }).from(shortlistedListings).where(eligible);
+      if (rows.length > 0) await send(tx as unknown as Executor, rows.map((row) => row.userId));
+      return rows.length;
+    });
+  }
+
+  /**
    * Live listings due a reminder or expiry, in id order after `after`, so a
    * listing that fails is passed over rather than read again for ever.
    */
@@ -1847,6 +1927,7 @@ export class EstateRepository {
         hasDeposit: sql<boolean>`${listings.securityDepositPaise} is not null`,
         hasAvailableFrom: sql<boolean>`${listings.availableFrom} is not null`,
         hasPossession: sql<boolean>`${listings.possessionStatus} is not null`,
+        viewCount: listings.viewCount,
       })
       .from(listings)
       // The cover, so an owner can tell their listings apart at a glance.

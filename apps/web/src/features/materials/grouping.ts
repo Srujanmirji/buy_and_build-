@@ -72,3 +72,45 @@ export function groupByProduct(rows: MaterialSKU[]): GroupedProduct[] {
     };
   });
 }
+
+/** A shelf item with how many more options its card stands for. */
+export type WithOptions<T> = T & { moreOptions: number };
+
+/**
+ * One card per product with options, GoBuildMart's way: the first option on
+ * the shelf stands for the rest, under the product's own name, with "+N more"
+ * and the range across every option.
+ *
+ * Only the cards are merged. Paging still counts products, so the next page
+ * starts where the server left off. An option whose group is switched off has
+ * no group and keeps its own card.
+ */
+export function mergeOptions<
+  T extends Pick<MaterialSKU, 'name' | 'priceRange' | 'group'> & { sellerCount: number },
+>(items: T[]): WithOptions<T>[] {
+  const cards: WithOptions<T>[] = [];
+  const byGroup = new Map<string, WithOptions<T>>();
+  for (const item of items) {
+    const group = item.group;
+    if (!group || group.optionCount < 2) {
+      cards.push({ ...item, moreOptions: 0 });
+      continue;
+    }
+    const card = byGroup.get(group.id);
+    if (card) {
+      // The most sellers any one option has here: the card cannot add them up,
+      // because the same seller usually sells several sizes.
+      card.sellerCount = Math.max(card.sellerCount, item.sellerCount);
+      continue;
+    }
+    const merged: WithOptions<T> = {
+      ...item,
+      name: group.name,
+      priceRange: group.priceRange ?? item.priceRange ?? null,
+      moreOptions: group.optionCount - 1,
+    };
+    byGroup.set(group.id, merged);
+    cards.push(merged);
+  }
+  return cards;
+}

@@ -24,7 +24,9 @@ export function rangeLabel(range: PriceRange, unit: string): string {
  * out-of-stock seller can still be asked, but nobody is asked by default
  * about something they can't supply.
  */
-export function initialPick(sellers: readonly { id: string; inStock: boolean }[]): string[] {
+export function initialPick(sellers: readonly { id: string; inStock: boolean }[], preselect?: string): string[] {
+  // A seller the buyer chose on the product page: only them.
+  if (preselect && sellers.some((seller) => seller.id === preselect)) return [preselect];
   return sellers
     .filter((seller) => seller.inStock)
     .slice(0, MAX_SELLERS)

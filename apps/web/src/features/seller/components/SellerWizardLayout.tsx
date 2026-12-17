@@ -18,10 +18,16 @@ export function SellerWizardLayout({
   onSaveAndContinueLater,
   children,
 }: SellerWizardLayoutProps) {
-  const currentStepIndex = steps.findIndex((s) => s.name === activeStep);
-  const progressPercent = Math.round(
-    ((currentStepIndex >= 0 ? currentStepIndex + 1 : 1) / steps.length) * 100,
+  const currentStepIndex = Math.max(
+    steps.findIndex((s) => s.name === activeStep),
+    0,
   );
+  // Steps behind the applicant, out of the steps there are to get through:
+  // 0% on the first, 100% on the last. Counting the step they are on as done
+  // made it go backwards (40% to 38%) when choosing materials added three
+  // steps; counted this way, every step forward is a step up.
+  const progressPercent =
+    steps.length > 1 ? Math.round((currentStepIndex / (steps.length - 1)) * 100) : 100;
 
   return (
     <div className="w-full bg-slate-50 min-h-screen" data-testid="seller-wizard">
@@ -58,6 +64,11 @@ export function SellerWizardLayout({
                 Onboarding Progress
               </h3>
               <p className="text-xs text-slate-500 font-semibold">{progressPercent}% Completed</p>
+              {/* The count comes from the steps this application has, so it is
+                  never "Step 4 of 6" in a wizard with eight. */}
+              <p className="text-[11px] text-slate-400 font-semibold">
+                Step {currentStepIndex + 1} of {steps.length}
+              </p>
               <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                 <div
                   className="bg-amber-500 h-full transition-[width] duration-300"
