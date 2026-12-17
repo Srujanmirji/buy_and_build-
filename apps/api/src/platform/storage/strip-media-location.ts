@@ -11,8 +11,9 @@
  * A location box is neutralised where it lies — renamed `free` with its bytes
  * zeroed — so no byte moves and every chunk offset (stco/co64) stays right.
  *
- * WebM is left alone: Matroska has no standard location element, and the
- * browsers' MediaRecorder (where WebM here comes from) writes none.
+ * WebM is left alone: its Matroska Tags are not inspected. WebM here is any
+ * file the owner picked, so a tag such as RECORDING_LOCATION could survive;
+ * phones film MP4/MOV, and WebM tools rarely write one.
  * MP3 keeps its ID3 tags in place but emptied: removing them would shift
  * every byte after, which means rewriting the whole file.
  */
