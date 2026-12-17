@@ -1742,6 +1742,18 @@ export class EstateRepository {
       [listings.securityDepositPaise, paise(patch.securityDepositPaise)],
       [listings.expectedRentalPaise, patch.expectedRentalPaise],
       [listings.bookingAmountPaise, patch.bookingAmountPaise],
+      [listings.annualDuesPaise, patch.annualDuesPaise],
+      [listings.membershipChargePaise, patch.membershipChargePaise],
+      [listings.moveInChargePaise, patch.moveInChargePaise],
+      [listings.electricityChargePaise, patch.electricityChargePaise],
+      [listings.foodChargePaise, patch.foodChargePaise],
+      [listings.currentLeaseRentPaise, patch.currentLeaseRentPaise],
+      [listings.priceDisplay, patch.priceDisplay],
+      [listings.pgName, patch.pgName],
+      // A JS array would bind as a Postgres array, so the rooms are compared as jsonb text.
+      [listings.pgRoomOptions, patch.pgRoomOptions === undefined ? undefined : sql`${JSON.stringify(patch.pgRoomOptions)}::jsonb`],
+      [listings.directions, patch.directions],
+      [listings.landmark, patch.landmark],
     ]);
 
     const [row] = await this.database

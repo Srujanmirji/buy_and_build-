@@ -117,12 +117,40 @@ test('M2: an approved agent listing that changes in substance waits for an admin
   assert.equal((await status(listing.id)).status, 'published');
 
   // Sending what is already there, or a detail that is not material, keeps it live.
-  await estate.update(listing.id, agent, { title: FLAT.title, landmark: 'Near the bus stand' } as never);
+  await estate.update(listing.id, agent, { title: FLAT.title, facing: 'east' } as never);
   assert.equal((await status(listing.id)).status, 'published');
 
   await estate.update(listing.id, agent, { title: 'Completely different villa', city: 'Mumbai' } as never);
   assert.equal((await status(listing.id)).status, 'pending_review');
   await assert.rejects(estate.findPublic(listing.listingCode), /No such listing/);
+
+  // Every price a buyer pays, and the free text a buyer reads, counts too.
+  for (const change of [
+    { annualDuesPaise: 99_00_000_00 },
+    { membershipChargePaise: 50_00_000_00 },
+    { priceDisplay: 'call_for_price' },
+    { directions: 'Totally different text here' },
+    { landmark: 'Near the bus stand' },
+  ]) {
+    await estate.moderate(listing.id, { decision: 'approve' }, admin);
+    await estate.update(listing.id, agent, change as never);
+    assert.equal((await status(listing.id)).status, 'pending_review', JSON.stringify(change));
+  }
+
+  // A PG's name and room prices, and the same rooms sent again keep it live.
+  const rooms = [{ sharing: 2, rentPaise: 8_000_00 }];
+  const pg = await estate.submit(
+    { ...FLAT, purpose: 'rent', salePricePaise: undefined, monthlyRentPaise: 8_000_00, propertyType: 'pg', pgFor: 'anyone', pgName: 'Sai', pgRoomOptions: rooms, relationship: 'authorized_agent' } as never,
+    agent,
+  );
+  await estate.moderate(pg.id, { decision: 'approve' }, admin);
+  await estate.update(pg.id, agent, { pgRoomOptions: rooms } as never);
+  assert.equal((await status(pg.id)).status, 'published');
+  for (const change of [{ pgName: 'Other' }, { moveInChargePaise: 1_000_00 }, { electricityChargePaise: 1_000_00 }, { pgRoomOptions: [{ sharing: 1, rentPaise: 1_00_000_00 }] }]) {
+    await estate.moderate(pg.id, { decision: 'approve' }, admin);
+    await estate.update(pg.id, agent, change as never);
+    assert.equal((await status(pg.id)).status, 'pending_review', JSON.stringify(change));
+  }
 
   // Approved again, then new media does the same: a photo, removing one, and removing the video.
   const media = async (change: () => Promise<unknown>) => {
