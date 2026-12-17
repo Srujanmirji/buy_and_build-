@@ -194,7 +194,10 @@ export class ListingVideoService {
     await Promise.all(keys.map((key) => this.storage.remove(key)));
   }
 
-  /** Public on a listing whose page is public; otherwise its poster or an admin. Same 404 either way. */
+  /**
+   * Public on a listing whose page is public, unless an admin removed it;
+   * otherwise its poster or an admin. Same 404 either way.
+   */
   async file(
     videoId: string,
     viewer: Viewer | null,
@@ -204,8 +207,7 @@ export class ListingVideoService {
     const visible =
       video !== null &&
       video.storageKey !== null &&
-      (video.listingStatus === 'published' ||
-        video.listingStatus === 'unavailable' ||
+      ((video.removedAt === null && (video.listingStatus === 'published' || video.listingStatus === 'unavailable')) ||
         (viewer !== null && hasAnyStaffRole(viewer.staffRoles, ['moderator'])) ||
         viewer?.id === video.postedByUserId);
     if (!visible || video.storageKey === null) {

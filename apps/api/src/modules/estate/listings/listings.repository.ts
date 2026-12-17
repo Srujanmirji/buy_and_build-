@@ -632,6 +632,8 @@ function postedByMatch(kinds: ListingSearch['postedBy']): SQL | undefined {
 
 /** Media sent in pieces and played with byte ranges: one of each per listing. */
 export type StreamedMediaKind = 'video' | 'voice_over';
+export type MediaKind = ImageKind | StreamedMediaKind;
+const MEDIA_KINDS: MediaKind[] = ['photo', 'floor_plan', 'video', 'voice_over'];
 
 export class EstateRepository {
   constructor(private readonly database: NodePgDatabase) {}
@@ -1326,13 +1328,14 @@ export class EstateRepository {
   }
 
   /**
-   * An admin takes one photo or floor plan off the public listing. The row
-   * stays, so its poster sees what went and why; it stops being the cover and
-   * the oldest live photo takes over. `send` runs in the same transaction, so
-   * the poster's notice is written only if the removal is.
+   * An admin takes one photo, floor plan, finished video or voice-over off the
+   * public listing. The row stays, so its poster sees what went and why; it
+   * stops being the cover and the oldest live photo takes over. `send` runs in
+   * the same transaction, so the poster's notice is written only if the
+   * removal is.
    *
-   * 'missing' when there is no such image on the listing; 'already' when it
-   * was removed before.
+   * 'missing' when there is no such media on the listing (a half-uploaded
+   * video included); 'already' when it was removed before.
    */
   async removePhotoByAdmin(
     listingId: string,
@@ -1341,9 +1344,9 @@ export class EstateRepository {
     reason: string,
     send?: (
       tx: Executor,
-      listing: { postedByUserId: string; listingCode: string; title: string; kind: ImageKind },
+      listing: { postedByUserId: string; listingCode: string; title: string; kind: MediaKind },
     ) => Promise<void>,
-  ): Promise<{ listingCode: string; kind: ImageKind } | 'missing' | 'already'> {
+  ): Promise<{ listingCode: string; kind: MediaKind } | 'missing' | 'already'> {
     return this.database.transaction(async (tx) => {
       // Locked first, as addPhoto does, so the cover handover cannot race an upload.
       const [listing] = await tx
@@ -1353,10 +1356,18 @@ export class EstateRepository {
         .for('update');
       if (!listing) return 'missing';
 
+      // Not onListing: that is the poster's photo routes, which must never touch a video.
       const [photo] = await tx
-        .select({ kind: SELECT_IMAGE.kind, isCover: listingMedia.isCover, removedAt: listingMedia.removedAt })
+        .select({ kind: sql<MediaKind>`${listingMedia.kind}`, isCover: listingMedia.isCover, removedAt: listingMedia.removedAt })
         .from(listingMedia)
-        .where(onListing(listingId, photoId));
+        .where(
+          and(
+            eq(listingMedia.id, photoId),
+            eq(listingMedia.listingId, listingId),
+            inArray(listingMedia.kind, MEDIA_KINDS),
+            sql`${listingMedia.url} <> ''`,
+          ),
+        );
       if (!photo) return 'missing';
       if (photo.removedAt !== null) return 'already';
 
@@ -1495,7 +1506,15 @@ export class EstateRepository {
     const [row] = await this.database
       .select({ id: listingMedia.id, url: listingMedia.url, contentType: listingMedia.contentType })
       .from(listingMedia)
-      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), sql`${listingMedia.url} <> ''`))
+      .where(
+        and(
+          eq(listingMedia.listingId, listingId),
+          eq(listingMedia.kind, kind),
+          sql`${listingMedia.url} <> ''`,
+          // One an admin removed is gone from the page and the edit form; a new upload replaces it.
+          isNull(listingMedia.removedAt),
+        ),
+      )
       .limit(1);
     return row ?? null;
   }
@@ -1541,6 +1560,7 @@ export class EstateRepository {
     const [row] = await this.database
       .select({
         storageKey: listingMedia.storageKey,
+        removedAt: listingMedia.removedAt,
         listingStatus: listings.status,
         postedByUserId: listings.postedByUserId,
       })
