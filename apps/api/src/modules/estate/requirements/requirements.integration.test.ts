@@ -125,7 +125,7 @@ test('a phone number typed into the note does not reach agents', async () => {
 });
 
 test('only approved agents and owners with a live listing can browse, and never see who the buyer is', async () => {
-  const { buyer, agent, owner, stranger, requirements, estate } = await setup();
+  const { pg, buyer, agent, owner, stranger, requirements, estate } = await setup();
   await requirements.create(buyer, WANT as never);
   const draft = await estate.startDraft({ purpose: 'rent', propertyType: 'apartment', relationship: 'owner' } as never, stranger);
   assert.equal(draft.status, 'draft');
@@ -138,6 +138,9 @@ test('only approved agents and owners with a live listing can browse, and never 
     stranger,
   );
   assert.equal(unchecked.status, 'published');
+  await assert.rejects(requirements.browse(as(stranger), {}), { code: 'REQUIREMENTS_FOR_SELLERS' });
+  // A checked listing posted as an agent vets the listing, not the poster: only an approved application does that.
+  await pg.query(`update estate.listings set relationship = 'authorized_agent', reviewed_at = now() where id = $1`, [unchecked.id]);
   await assert.rejects(requirements.browse(as(stranger), {}), { code: 'REQUIREMENTS_FOR_SELLERS' });
   for (const viewer of [agent, owner]) {
     const { items, total } = await requirements.browse(as(viewer), { city: 'Hubballi' });
