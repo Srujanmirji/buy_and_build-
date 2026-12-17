@@ -1,6 +1,7 @@
 import type {
   PayoutBatch,
   PayoutDuePage,
+  PayoutHistoryPage,
   SellerStatement,
   SellerStatementSummary,
 } from '@buybuild/contracts/types';
@@ -17,7 +18,8 @@ type Repository = Pick<
   | 'sellerBalances'
   | 'setHoldDays'
   | 'statementEntries'
->;
+> &
+  Partial<Pick<PayoutsRepository, 'payoutHistory'>>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_PAGE = 100_000;
@@ -213,6 +215,32 @@ export class PayoutsService {
     return {
       replayed: result.replayed,
       batch: { ...result.batch, recordedAt: result.batch.recordedAt.toISOString() },
+    };
+  }
+
+  async history(query: Record<string, unknown> = {}): Promise<PayoutHistoryPage> {
+    const sellerId =
+      query.sellerId === undefined || query.sellerId === ''
+        ? undefined
+        : String(query.sellerId).toLowerCase();
+    if (sellerId !== undefined && !UUID.test(sellerId)) {
+      throw new BadRequestError('INVALID_FILTER', 'sellerId must be a seller id.');
+    }
+    const page = whole(query.page, 1, MAX_PAGE);
+    const limit = whole(query.limit, 25, 100);
+    if (!this.repository.payoutHistory) {
+      return { items: [], total: 0, page, limit };
+    }
+
+    const { items, total } = await this.repository.payoutHistory({ sellerId, page, limit });
+    return {
+      items: items.map((row) => ({
+        ...row,
+        recordedAt: row.recordedAt.toISOString(),
+      })),
+      total,
+      page,
+      limit,
     };
   }
 }

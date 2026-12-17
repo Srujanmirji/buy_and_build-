@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
-import type { OtpRequestResult, SessionResponse } from '@buybuild/contracts/types';
+import type { OtpRequestResult, SessionResponse, StaffRole } from '@buybuild/contracts/types';
 
 import {
   BadRequestError,
@@ -12,6 +12,7 @@ import {
 } from '../../platform/http/app-error.js';
 import type { IdentityRepository, OnboardingInput, ProfilePatch } from './identity.repository.js';
 import type { ReviewerLogin } from './reviewer-login.js';
+import { effectiveStaffRoles, hasAnyStaffRole } from './staff-roles.js';
 
 const PERSISTENT_SESSION_MS = 30 * 24 * 60 * 60 * 1_000;
 const BROWSER_SESSION_MS = 24 * 60 * 60 * 1_000;
@@ -25,7 +26,7 @@ type Repository = Pick<
   | 'clearOtpAttempts'
   | 'findOtpLock'
   | 'findProfile'
-  | 'findRoleByPhone'
+  | 'findRolesByPhone'
   | 'recordOtpRequest'
   | 'recordWrongCode'
   | 'revokeSession'
@@ -147,7 +148,20 @@ export class IdentityService {
     },
     /** The app store reviewers' number and fixed code. Absent means the feature is off. */
     private readonly reviewer?: ReviewerLogin,
+    /**
+     * E.164 phone numbers that are `head_admin` and protected while they are
+     * listed. Never written to `staff_roles`, so unlisting a number revokes it.
+     */
+    readonly headAdminPhones: readonly string[] = [],
   ) {}
+
+  isProtectedHeadAdminPhone(phone: string): boolean {
+    return this.headAdminPhones.includes(phone);
+  }
+
+  isReviewerPhone(phone: string): boolean {
+    return this.reviewer?.phone === normalisePhone(phone);
+  }
 
   /**
    * For the reviewers' number, a stand-in for MSG91 that texts nothing and
@@ -155,15 +169,20 @@ export class IdentityService {
    * lock, the wrong-code count — is the ordinary path.
    *
    * Null for every other number, and for this one while its account is anything
-   * but an ordinary buyer's: a fixed code must never open a staff account.
+   * but an ordinary buyer's with no staff roles: a fixed code must never open a
+   * staff account.
    * Posting a listing or selling does not change the role.
    */
   private async reviewerSenderFor(phone: string) {
     const reviewer = this.reviewer;
     if (!reviewer || normalisePhone(phone) !== reviewer.phone) return null;
-
-    const role = await this.repository.findRoleByPhone(reviewer.phone);
-    if (role !== null && role !== 'buyer') return null;
+    const account = (await this.repository.findRolesByPhone(reviewer.phone)) ?? {
+      role: 'buyer' as const,
+    };
+    if (account.role !== 'buyer') return null;
+    if (effectiveStaffRoles({ ...account, phone: reviewer.phone }, this.headAdminPhones).length > 0) {
+      return null;
+    }
 
     const digest = (code: string) => createHash('sha256').update(code).digest();
     return {
@@ -261,6 +280,9 @@ export class IdentityService {
           ...(user.buyerRole ? { buyerRole: user.buyerRole } : {}),
           pincode: user.pincode,
           isOnboarded: user.isOnboarded,
+          staffRoles: effectiveStaffRoles(user, this.headAdminPhones),
+          blockedAt: user.blockedAt?.toISOString() ?? null,
+          blockedReason: user.blockedReason ?? null,
         },
       },
       sessionToken,
@@ -288,7 +310,25 @@ export class IdentityService {
       throw new UnauthorizedError('ACCOUNT_DISABLED', 'This account is disabled');
     }
 
-    return user;
+    return {
+      ...user,
+      blockedAt: user.blockedAt ?? null,
+      blockedReason: user.blockedReason ?? null,
+      staffRoles: effectiveStaffRoles(user, this.headAdminPhones),
+    };
+  }
+
+  /**
+   * Enforces marketplace account blocks without preventing sign-in or reading
+   * past invoices / contacting support.
+   */
+  requireNotBlocked(user: { blockedAt?: Date | null; blockedReason?: string | null }): void {
+    if (user.blockedAt) {
+      const detail = user.blockedReason
+        ? `Your account is currently blocked from this action: ${user.blockedReason}`
+        : 'Your account is currently blocked from this action. Please contact support.';
+      throw new ForbiddenError('ACCOUNT_BLOCKED', detail);
+    }
   }
 
   async completeOnboarding(
@@ -308,6 +348,9 @@ export class IdentityService {
         ...(user.buyerRole ? { buyerRole: user.buyerRole } : {}),
         pincode: user.pincode,
         isOnboarded: user.isOnboarded,
+        staffRoles: effectiveStaffRoles(user, this.headAdminPhones),
+        blockedAt: user.blockedAt?.toISOString() ?? null,
+        blockedReason: user.blockedReason ?? null,
       },
     };
   }
@@ -339,7 +382,15 @@ export class IdentityService {
     const user = await this.requireUser(sessionToken);
     const profile = await this.repository.findProfile(user.id);
     if (!profile) throw new UnauthorizedError('SESSION_REQUIRED', 'Sign in to continue');
-    return profile;
+    return {
+      ...profile,
+      blockedAt: profile.blockedAt?.toISOString() ?? null,
+      blockedReason: profile.blockedReason ?? null,
+      staffRoles: effectiveStaffRoles(
+        { phone: profile.phone, role: profile.role, staffRoles: profile.staffRoles },
+        this.headAdminPhones,
+      ),
+    };
   }
 
   /**
@@ -484,21 +535,51 @@ export class IdentityService {
     };
   }
 
+  /**
+   * Requires `head_admin` OR at least one role in `allowed`.
+   * Server-side enforcement for every console endpoint.
+   */
+  async requireStaffRole(
+    sessionToken: string | undefined,
+    allowed: readonly StaffRole[],
+  ) {
+    const user = await this.requireUser(sessionToken);
+    if (!hasAnyStaffRole(user.staffRoles, allowed)) {
+      throw new ForbiddenError(
+        'STAFF_ROLE_REQUIRED',
+        'Your staff role does not have permission for this action.',
+      );
+    }
+    return user;
+  }
+
+  /** Admits any internal staff account holding at least one console role. */
+  async requireAnyStaff(sessionToken: string | undefined) {
+    const user = await this.requireUser(sessionToken);
+    if (user.staffRoles.length === 0) {
+      throw new ForbiddenError(
+        'STAFF_ROLE_REQUIRED',
+        'This action requires a Buy N Build operations account.',
+      );
+    }
+    return user;
+  }
+
   async requireAdmin(sessionToken: string | undefined) {
     const user = await this.requireUser(sessionToken);
 
-    if (user.role !== 'admin') {
+    if (!user.staffRoles.includes('head_admin')) {
       throw new ForbiddenError('ADMIN_REQUIRED', 'This action requires an administrator account');
     }
 
     return user;
   }
 
-  /** The verification team, and admins: whoever may check identity applications. */
+  /** The verification team, and head admins: whoever may check identity applications. */
   async requireVerifier(sessionToken: string | undefined) {
     const user = await this.requireUser(sessionToken);
 
-    if (user.role !== 'admin' && user.role !== 'verifier') {
+    if (!hasAnyStaffRole(user.staffRoles, ['verifier'])) {
       throw new ForbiddenError('VERIFIER_REQUIRED', 'This action is for the verification team');
     }
 

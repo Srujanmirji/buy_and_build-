@@ -34,7 +34,7 @@ const BLANK: SaveProductRequest = {
  * price these products; they cannot create one, so this screen is the only way
  * a product comes to exist at all.
  */
-export function ProductsView() {
+export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) {
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [total, setTotal] = useState(0);
   const [needsBrand, setNeedsBrand] = useState(0);
@@ -123,14 +123,20 @@ export function ProductsView() {
             Sellers set a price against these. They cannot add one of their own.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setEditing({ ...BLANK, category: categories[0]?.slug ?? '' })}
-          disabled={categories.length === 0}
-          className="rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
-        >
-          Add a product
-        </button>
+        {!readOnly ? (
+          <button
+            type="button"
+            onClick={() => setEditing({ ...BLANK, category: categories[0]?.slug ?? '' })}
+            disabled={categories.length === 0}
+            className="rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+          >
+            Add a product
+          </button>
+        ) : (
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
+            Read-only GST view
+          </span>
+        )}
       </div>
 
       {error !== '' && (
@@ -139,15 +145,17 @@ export function ProductsView() {
         </p>
       )}
 
-      <CategoryManager
-        categories={categories}
-        onSaved={(saved) =>
-          setCategories((current) => [
-            ...current.filter((c) => c.slug !== saved.slug),
-            saved,
-          ].sort((a, b) => a.sortOrder - b.sortOrder))
-        }
-      />
+      {!readOnly && (
+        <CategoryManager
+          categories={categories}
+          onSaved={(saved) =>
+            setCategories((current) => [
+              ...current.filter((c) => c.slug !== saved.slug),
+              saved,
+            ].sort((a, b) => a.sortOrder - b.sortOrder))
+          }
+        />
+      )}
 
       {categories.length === 0 && (
         <p role="status" className="text-sm font-bold text-amber-800">
@@ -174,7 +182,7 @@ export function ProductsView() {
         needsGst={needsGst}
       />
 
-      {selected.size > 0 && (
+      {!readOnly && selected.size > 0 && (
         <BulkGst
           count={selected.size}
           onApply={async (gstRateBp) => {
@@ -188,6 +196,7 @@ export function ProductsView() {
 
       <ProductTable
         products={products}
+        readOnly={readOnly}
         onEdit={setEditing}
         selected={selected}
         onToggle={(id) =>
@@ -504,12 +513,14 @@ function Thumb({ src }: { src: string | null | undefined }) {
 
 function ProductTable({
   products,
+  readOnly = false,
   onEdit,
   selected,
   onToggle,
   onToggleAll,
 }: {
   products: AdminProduct[];
+  readOnly?: boolean;
   onEdit: (product: SaveProductRequest) => void;
   selected: ReadonlySet<string>;
   onToggle: (id: string) => void;
@@ -590,26 +601,28 @@ function ProductTable({
               </td>
               <td className="p-3 tabular-nums">{product.offerCount}</td>
               <td className="p-3">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onEdit({
-                      id: product.id,
-                      skuCode: product.skuCode,
-                      name: product.name,
-                      category: product.category,
-                      brand: product.brand,
-                      specification: product.specification ?? '',
-                      unit: product.unit,
-                      gstRateBp: product.gstRateBp,
-                      imageUrl: product.imageUrl ?? null,
-                      isActive: product.isActive,
-                    })
-                  }
-                  className="text-xs font-bold underline"
-                >
-                  Edit
-                </button>
+                {!readOnly && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onEdit({
+                        id: product.id,
+                        skuCode: product.skuCode,
+                        name: product.name,
+                        category: product.category,
+                        brand: product.brand,
+                        specification: product.specification ?? '',
+                        unit: product.unit,
+                        gstRateBp: product.gstRateBp,
+                        imageUrl: product.imageUrl ?? null,
+                        isActive: product.isActive,
+                      })
+                    }
+                    className="text-xs font-bold underline"
+                  >
+                    Edit
+                  </button>
+                )}
               </td>
             </tr>
           ))}

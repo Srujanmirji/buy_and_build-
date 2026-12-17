@@ -16,6 +16,7 @@ import { closeAfterEach } from '../../platform/database/test-databases.js';
 import { ForbiddenError } from '../../platform/http/app-error.js';
 import { createErrorHandler } from '../../platform/http/error.middleware.js';
 import { createAdminRouter } from './admin.routes.js';
+import { effectiveStaffRoles } from '../identity/staff-roles.js';
 import { AdminRepository } from './admin.repository.js';
 
 /**
@@ -26,7 +27,10 @@ const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../..
 
 const track = closeAfterEach();
 
-async function setup(t: { after(fn: () => void): void }, { auditFails = false } = {}) {
+async function setup(
+  t: { after(fn: () => void): void },
+  { auditFails = false, headAdminPhones = [] as string[] } = {},
+) {
   const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
@@ -47,6 +51,8 @@ async function setup(t: { after(fn: () => void): void }, { auditFails = false } 
     },
   };
   const identity = {
+    headAdminPhones,
+    isProtectedHeadAdminPhone: (phone: string) => headAdminPhones.includes(phone),
     async requireAdmin(token: string | undefined) {
       if (token !== 'admin') throw new ForbiddenError('ADMIN_REQUIRED', 'Admins only');
       return { id: admin, role: 'admin' };
@@ -77,7 +83,23 @@ async function setup(t: { after(fn: () => void): void }, { auditFails = false } 
     (await pg.query<{ role: string }>(`select role from identity.users where id = $1`, [id]))
       .rows[0]!.role;
 
-  return { admin, buyer, otherAdmin, driver, audited, change, roleOf, repository };
+  const staffIds = async () => {
+    const response = await fetch(`http://127.0.0.1:${port}/users?role=staff`, {
+      headers: { authorization: 'Bearer admin' },
+    });
+    return ((await response.json()) as { id: string }[]).map((u) => u.id).sort();
+  };
+
+  const setRoles = async (userId: string, staffRoles: string[]) => {
+    const response = await fetch(`http://127.0.0.1:${port}/users/${userId}/staff-roles`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer admin' },
+      body: JSON.stringify({ staffRoles }),
+    });
+    return [response.status, await response.json()] as const;
+  };
+
+  return { admin, buyer, otherAdmin, driver, audited, change, roleOf, repository, staffIds, setRoles };
 }
 
 test('a buyer is made a verifier and back, each time logged', async (t) => {
@@ -147,4 +169,30 @@ test('the change itself touches only a buyer or a verifier, whatever the route c
   assert.equal(await repository.setVerifier(driver, true), null);
   assert.equal(await roleOf(otherAdmin), 'admin');
   assert.equal(await roleOf(driver), 'driver');
+});
+
+test('the staff filter includes accounts that are head admin through HEAD_ADMIN_PHONES only', async (t) => {
+  const without = await setup(t);
+  assert.deepEqual(await without.staffIds(), [without.admin, without.otherAdmin].sort());
+
+  const withEnv = await setup(t, { headAdminPhones: ['+919800009402'] });
+  assert.deepEqual(
+    await withEnv.staffIds(),
+    [withEnv.admin, withEnv.otherAdmin, withEnv.buyer].sort(),
+  );
+});
+
+test('head_admin is never stored for a HEAD_ADMIN_PHONES owner, so unlisting the number revokes it', async (t) => {
+  // otherAdmin is the hard case: legacy role 'admin', as the backfill left it.
+  const s = await setup(t, { headAdminPhones: ['+919800009403'] });
+  await s.repository.setStaffRoles(s.otherAdmin, ['head_admin'], s.admin);
+
+  const [status, body] = await s.setRoles(s.otherAdmin, ['head_admin', 'finance']);
+  assert.equal(status, 200);
+  assert.deepEqual(body, { id: s.otherAdmin, staffRoles: ['finance', 'head_admin'] });
+
+  const stored = await s.repository.findUser(s.otherAdmin);
+  assert.ok(stored);
+  assert.equal(stored.role, 'buyer');
+  assert.deepEqual(effectiveStaffRoles(stored, []), ['finance']);
 });

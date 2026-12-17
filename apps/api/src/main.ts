@@ -19,6 +19,7 @@ import { createInboxRouter } from './modules/notifications/inbox.routes.js';
 import { IdentityRepository } from './modules/identity/identity.repository.js';
 import { createIdentityRouter } from './modules/identity/identity.routes.js';
 import { IdentityService } from './modules/identity/identity.service.js';
+import { parseHeadAdminPhones } from './modules/identity/staff-roles.js';
 import { reviewerLoginFromEnv } from './modules/identity/reviewer-login.js';
 import { AccountDeletionService } from './modules/identity/account-deletion.service.js';
 import { accountDeletionModules } from './account-deletion-modules.js';
@@ -57,6 +58,7 @@ import { ListingReportsService } from './modules/estate/reports/listing-reports.
 import { ListingPhotosService } from './modules/estate/photos/listing-photos.service.js';
 import { createGeoRouter } from './modules/geo/geo.routes.js';
 import { createAdminRouter } from './modules/admin/admin.routes.js';
+import { RevenueSheetsRepository } from './modules/admin/revenue-sheets.repository.js';
 import { cashfreeSetupProblem, readCashfreeConfig } from './modules/payments/cashfree.js';
 import { RefundsRepository } from './modules/orders/refunds.repository.js';
 import { RefundsService } from './modules/orders/refunds.service.js';
@@ -187,6 +189,11 @@ if (reviewerLogin) {
   logger.info(`reviewer sign-in is ON for the number ending ${reviewerLogin.phone.slice(-2)}`);
 }
 
+const headAdminPhones = parseHeadAdminPhones(process.env.HEAD_ADMIN_PHONES);
+if (headAdminPhones.length > 0) {
+  logger.info({ count: headAdminPhones.length }, 'protected head admin phone(s) configured');
+}
+
 const identityRepository = new IdentityRepository(database);
 const identityService = new IdentityService(
   identityRepository,
@@ -207,6 +214,7 @@ const identityService = new IdentityService(
       }
     : undefined,
   reviewerLogin ?? undefined,
+  headAdminPhones,
 );
 
 if (!msg91AuthKey && !useDevAuthBypass) {
@@ -491,6 +499,7 @@ const server = createApp(
     payoutsService,
     refundsService,
     unappliedPaymentsService,
+    new RevenueSheetsRepository(database),
   ),
   createPremiumRouter(premiumService, identityService),
   createRevealsRouter(revealsService, identityService),
@@ -519,6 +528,7 @@ const server = createApp(
   ),
   createInboxRouter(new InboxRepository(database), new DevicesRepository(database), identityService),
   pingDatabase,
+  identityService,
 ).listen(
   port,
   () => {

@@ -89,7 +89,7 @@ async function setup() {
   return { db, pg, buyer, agent, owner, stranger, estate, listing, requirements, inbox };
 }
 
-const as = (id: string) => ({ id, role: 'buyer' as const });
+const as = (id: string) => ({ id, staffRoles: [] });
 
 test('a buyer posts what they want and sees it in their own list', async () => {
   const { buyer, requirements } = await setup();
@@ -137,7 +137,7 @@ test('only approved agents and owners with a live listing can browse, and never 
     assert.doesNotMatch(shown, /Meera|9800000701|userId/);
     assert.equal(items[0]!.buyerPhone, null);
   }
-  assert.equal((await requirements.browse({ id: stranger, role: 'admin' }, {})).total, 1);
+  assert.equal((await requirements.browse({ id: stranger, staffRoles: ['head_admin'] }, {})).total, 1);
 });
 
 test('responding shares the buyer\'s number only when the buyer chose that', async () => {
@@ -232,7 +232,7 @@ test('deleting an account removes its requirements and the responses it wrote', 
   const theirs = await requirements.create(buyer, WANT as never);
   const agentsOwn = await requirements.create(agent, { ...WANT, city: 'Dharwad' } as never);
   await requirements.respond(as(agent), theirs.id, { message: 'Hello' } as never);
-  await requirements.respond({ id: buyer, role: 'admin' }, agentsOwn.id, { message: 'From the buyer' } as never);
+  await requirements.respond({ id: buyer, staffRoles: ['head_admin'] }, agentsOwn.id, { message: 'From the buyer' } as never);
 
   await db.transaction((tx) => eraseEstateAccount(tx as never, agent, '+919800000000'));
 

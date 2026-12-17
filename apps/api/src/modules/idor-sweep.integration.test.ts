@@ -589,6 +589,10 @@ function guarded(ids: Ids, uploads: Record<'video' | 'voice-over', string>): Gua
     staff('seller', 'POST', `/v1/admin/seller-applications/${ids.sellerApplicationId}/review`, byId('identity.seller_applications', ids.sellerApplicationId), {}),
     staff('owner', 'POST', `/v1/admin/users/${ids.ownerId}/disabled`, byId('identity.users', ids.ownerId), { disabled: true }),
     staff('owner', 'POST', `/v1/admin/users/${ids.ownerId}/role`, byId('identity.users', ids.ownerId), { role: 'admin' }),
+    staff('seller', 'PATCH', `/v1/admin/sellers/${ids.sellerId}/status`, theSeller, { status: 'suspended' }),
+    staff('owner', 'POST', `/v1/admin/users/${ids.ownerId}/blocked`, byId('identity.users', ids.ownerId), { blocked: true }),
+    staff('owner', 'PUT', `/v1/admin/users/${ids.ownerId}/staff-roles`, byId('identity.users', ids.ownerId), { roles: ['head_admin'] }),
+    staff('owner', 'POST', `/v1/admin/users/${ids.ownerId}/driver`, byId('identity.users', ids.ownerId), { driver: true }),
     staff('buyer', 'POST', `/v1/admin/orders/${ORD}/refunds`, theOrder, {}),
     // No unapplied payment is seeded: the staff gate answers before the id is read.
     staff('buyer', 'POST', `/v1/admin/unapplied-payments/${ids.orderId}/refund`, theOrder, {}),

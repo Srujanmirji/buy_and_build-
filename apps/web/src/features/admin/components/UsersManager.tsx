@@ -1,28 +1,17 @@
-import { useEffect, useState } from 'react';
-import type { AdminUser } from '@buybuild/contracts/types';
-import { fetchAdminUsers, setUserDisabled, setUserVerifier } from '../admin.api';
+import { useEffect, useMemo, useState } from 'react';
+import type { AdminUser, StaffRole } from '@buybuild/contracts/types';
+import {
+  fetchAdminUsers,
+  setUserBlocked,
+  setUserDisabled,
+  setUserDriver,
+  setUserStaffRoles,
+  setUserVerifier,
+} from '../admin.api';
+import { getStaffCapabilities, STAFF_ROLE_LIST, STAFF_ROLE_META } from '../staff-permissions';
 
-/**
- * Who is on the platform.
- *
- * This screen invented four accounts — USR-9982 and three siblings — with
- * invented transaction volumes, and offered "Suspend Account" and "Message"
- * buttons that did nothing. It also filtered by "sellers", which is not a role
- * this platform has: they are buyer, agent and admin.
- *
- * Disabling is real and takes effect at once. `users.disabled_at` was already
- * enforced in two places — sign-in refuses a disabled account, and so does
- * every request on an existing session — so there was never a window where a
- * disabled account kept working. Nothing could set it until now.
- *
- * Messaging is gone rather than reimplemented: there is no messaging system
- * behind it, and a button that looks like it sends something is worse than no
- * button.
- */
 const ROLE_LABEL: Record<string, string> = {
   buyer: 'Buyer',
-  // A referral agent, who earns per approved listing. Not delivery staff —
-  // that word was already taken when they arrived, so they are drivers.
   agent: 'Referral agent',
   admin: 'Admin',
   driver: 'Driver',
@@ -31,26 +20,48 @@ const ROLE_LABEL: Record<string, string> = {
 
 const ROLE_FILTERS = [
   { id: '', label: 'Everyone' },
+  { id: 'staff', label: 'Staff' },
   { id: 'buyer', label: 'Buyers' },
   { id: 'agent', label: 'Referral agents' },
   { id: 'driver', label: 'Drivers' },
   { id: 'verifier', label: 'Verification team' },
   { id: 'admin', label: 'Admins' },
+  { id: 'blocked', label: 'Blocked accounts' },
+  { id: 'disabled', label: 'Disabled accounts' },
 ];
 
-export function UsersManager() {
+export function UsersManager({
+  staffRoles = ['head_admin'],
+}: {
+  staffRoles?: readonly StaffRole[];
+}) {
+  const caps = useMemo(() => getStaffCapabilities(staffRoles), [staffRoles]);
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
-  const [role, setRole] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
   const [busyId, setBusyId] = useState('');
+
+  // Inline dialogs / drawers per row
+  const [blockingUserId, setBlockingUserId] = useState<string | null>(null);
+  const [blockReason, setBlockReason] = useState('');
+  const [editingRolesUserId, setEditingRolesUserId] = useState<string | null>(null);
+  const [draftRoles, setDraftRoles] = useState<StaffRole[]>([]);
+
+  // Filtered on the server: the list is capped, so filtering the page that came
+  // back would miss everyone older than it.
+  const listFilter = useMemo(
+    () =>
+      roleFilter === 'blocked' || roleFilter === 'disabled'
+        ? { status: roleFilter }
+        : { role: roleFilter },
+    [roleFilter],
+  );
 
   useEffect(() => {
     let isCurrent = true;
 
-    // Re-runs on every keystroke of the filter; the query is indexed and the
-    // list is capped at 100, so this stays a cheap read.
-    fetchAdminUsers({ q: query, role })
+    fetchAdminUsers({ q: query, ...listFilter })
       .then((found) => {
         if (!isCurrent) return;
         setUsers(found);
@@ -64,7 +75,28 @@ export function UsersManager() {
     return () => {
       isCurrent = false;
     };
-  }, [query, role]);
+  }, [query, listFilter]);
+
+  const reload = async () => {
+    setUsers(await fetchAdminUsers({ q: query, ...listFilter }));
+  };
+
+  /** True once the change is saved, even if re-reading the list then fails. */
+  const change = async (user: AdminUser, request: () => Promise<unknown>) => {
+    setBusyId(user.id);
+    setError('');
+    let isSaved = false;
+    try {
+      await request();
+      isSaved = true;
+      await reload();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not change this account.');
+    } finally {
+      setBusyId('');
+    }
+    return isSaved;
+  };
 
   const toggleDisabled = (user: AdminUser) =>
     change(user, () => setUserDisabled(user.id, user.disabledAt === null));
@@ -79,16 +111,43 @@ export function UsersManager() {
     void change(user, () => setUserVerifier(user.id, grant));
   };
 
-  const change = async (user: AdminUser, request: () => Promise<void>) => {
-    setBusyId(user.id);
-    setError('');
-    try {
-      await request();
-      setUsers(await fetchAdminUsers({ q: query, role }));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not change this account.');
-    } finally {
-      setBusyId('');
+  const toggleDriver = (user: AdminUser) => {
+    const grant = user.role !== 'driver';
+    void change(user, () => setUserDriver(user.id, grant));
+  };
+
+  const submitBlock = async (user: AdminUser) => {
+    const trimmed = blockReason.trim();
+    if (trimmed.length < 3) {
+      setError('Please enter a reason (at least 3 characters) to block this account.');
+      return;
+    }
+    const isSaved = await change(user, () =>
+      setUserBlocked(user.id, { isBlocked: true, reason: trimmed }),
+    );
+    if (!isSaved) return;
+    setBlockingUserId(null);
+    setBlockReason('');
+  };
+
+  const handleUnblock = (user: AdminUser) =>
+    change(user, () => setUserBlocked(user.id, { isBlocked: false }));
+
+  const openRoleEditor = (user: AdminUser) => {
+    const current = user.staffRoles ?? (user.role === 'admin' ? ['head_admin'] : user.role === 'verifier' ? ['verifier'] : []);
+    setDraftRoles([...current]);
+    setEditingRolesUserId(user.id);
+  };
+
+  const toggleDraftRole = (role: StaffRole) => {
+    setDraftRoles((prev) =>
+      prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role],
+    );
+  };
+
+  const saveStaffRoles = async (user: AdminUser) => {
+    if (await change(user, () => setUserStaffRoles(user.id, draftRoles))) {
+      setEditingRolesUserId(null);
     }
   };
 
@@ -99,7 +158,8 @@ export function UsersManager() {
           Accounts
         </h2>
         <p className="text-xs text-slate-500 font-medium mt-1">
-          Disabling an account signs it out immediately and refuses the next sign-in.
+          Marketplace blocks stop posting, orders and reveals while allowing invoice reads and
+          support tickets. Disabling signs the account out immediately (Head Admin only).
         </p>
       </div>
 
@@ -121,14 +181,14 @@ export function UsersManager() {
           className="flex-1 min-w-[220px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400"
         />
 
-        <div className="flex items-center gap-2 text-xs font-bold">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
           {ROLE_FILTERS.map((filter) => (
             <button
               key={filter.id}
               type="button"
-              onClick={() => setRole(filter.id)}
+              onClick={() => setRoleFilter(filter.id)}
               className={`px-3 py-1.5 rounded-full cursor-pointer transition border ${
-                role === filter.id
+                roleFilter === filter.id
                   ? 'bg-brand-ink text-white border-brand-ink'
                   : 'bg-slate-100 text-slate-600 border-slate-200'
               }`}
@@ -165,57 +225,228 @@ export function UsersManager() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {users.map((user) => (
-                <tr key={user.id}>
-                  <td className="px-5 py-3">
-                    <p className="font-bold text-slate-900">{user.fullName ?? 'Unnamed'}</p>
-                    <p className="text-[11px] text-slate-500 font-semibold">{user.phone}</p>
-                    {user.city && (
-                      <p className="text-[11px] text-slate-400 font-medium">{user.city}</p>
-                    )}
-                  </td>
-                  <td className="px-5 py-3 font-semibold text-slate-700">
-                    {ROLE_LABEL[user.role] ?? user.role}
-                  </td>
-                  <td className="px-5 py-3 font-semibold text-slate-600">
-                    {user.listingCount + user.providerCount + user.orderCount === 0 ? (
-                      <span className="text-slate-400">Nothing yet</span>
-                    ) : (
-                      <ActivitySummary user={user} />
-                    )}
-                  </td>
-                  <td className="px-5 py-3 font-semibold text-slate-500">
-                    {new Date(user.createdAt).toLocaleDateString('en-IN')}
-                  </td>
-                  <td className="px-5 py-3">
-                    <StatusBadge user={user} />
-                  </td>
-                  <td className="px-5 py-3 text-right space-x-3">
-                    {(user.role === 'buyer' || user.role === 'verifier') && (
-                      <button
-                        type="button"
-                        onClick={() => toggleVerifier(user)}
-                        disabled={busyId === user.id}
-                        className="text-[11px] font-bold cursor-pointer bg-transparent border-none text-slate-500 hover:text-brand-ink disabled:opacity-50"
-                      >
-                        {user.role === 'verifier' ? 'Remove verifier' : 'Make verifier'}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => void toggleDisabled(user)}
-                      disabled={busyId === user.id}
-                      className={`text-[11px] font-bold cursor-pointer bg-transparent border-none disabled:opacity-50 ${
-                        user.disabledAt === null
-                          ? 'text-slate-500 hover:text-rose-700'
-                          : 'text-emerald-700 hover:text-emerald-900'
-                      }`}
-                    >
-                      {user.disabledAt === null ? 'Disable' : 'Restore'}
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {users.map((user) => {
+                const userStaffRoles = user.staffRoles ?? [];
+                const isStaffAccount =
+                  userStaffRoles.length > 0 || user.role === 'admin' || user.role === 'verifier';
+                const isHeadAdminAccount =
+                  Boolean(user.isProtectedHeadAdmin) || userStaffRoles.includes('head_admin');
+                const isBlocked = Boolean(user.blockedAt);
+
+                return (
+                  <tr key={user.id}>
+                    <td className="px-5 py-3">
+                      <p className="font-bold text-slate-900">{user.fullName ?? 'Unnamed'}</p>
+                      <p className="text-[11px] text-slate-500 font-semibold">{user.phone}</p>
+                      {user.city && (
+                        <p className="text-[11px] text-slate-400 font-medium">{user.city}</p>
+                      )}
+                      {user.isProtectedHeadAdmin && (
+                        <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-50 text-indigo-800 border border-indigo-200">
+                          Protected Owner
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-5 py-3 font-semibold text-slate-700">
+                      {userStaffRoles.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {userStaffRoles.map((sr) => (
+                            <span
+                              key={sr}
+                              className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800 border border-slate-200"
+                            >
+                              {STAFF_ROLE_META[sr].shortLabel}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        ROLE_LABEL[user.role] ?? user.role
+                      )}
+                    </td>
+                    <td className="px-5 py-3 font-semibold text-slate-600">
+                      {user.listingCount + user.providerCount + user.orderCount === 0 ? (
+                        <span className="text-slate-400">Nothing yet</span>
+                      ) : (
+                        <ActivitySummary user={user} />
+                      )}
+                    </td>
+                    <td className="px-5 py-3 font-semibold text-slate-500">
+                      {new Date(user.createdAt).toLocaleDateString('en-IN')}
+                    </td>
+                    <td className="px-5 py-3 space-y-1">
+                      <StatusBadge user={user} />
+                      {user.blockedReason && (
+                        <p className="text-[10px] text-amber-800 max-w-[180px] truncate" title={user.blockedReason}>
+                          {user.blockedReason}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-5 py-3 text-right">
+                      <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
+                        {caps.canManageStaffRoles && (
+                          <button
+                            type="button"
+                            onClick={() => openRoleEditor(user)}
+                            disabled={busyId === user.id}
+                            className="text-[11px] font-bold cursor-pointer bg-transparent border-none text-indigo-700 hover:text-indigo-900 disabled:opacity-50"
+                          >
+                            Staff roles
+                          </button>
+                        )}
+
+                        {caps.canManageStaffRoles &&
+                          (user.role === 'buyer' || user.role === 'verifier') && (
+                            <button
+                              type="button"
+                              onClick={() => toggleVerifier(user)}
+                              disabled={busyId === user.id}
+                              className="text-[11px] font-bold cursor-pointer bg-transparent border-none text-slate-500 hover:text-brand-ink disabled:opacity-50"
+                            >
+                              {user.role === 'verifier' ? 'Remove verifier' : 'Make verifier'}
+                            </button>
+                          )}
+
+                        {caps.canAssignDriver &&
+                          (user.role === 'buyer' || user.role === 'driver') &&
+                          !isStaffAccount && (
+                            <button
+                              type="button"
+                              onClick={() => void toggleDriver(user)}
+                              disabled={busyId === user.id}
+                              className="text-[11px] font-bold cursor-pointer bg-transparent border-none text-slate-500 hover:text-brand-ink disabled:opacity-50"
+                            >
+                              {user.role === 'driver' ? 'Remove driver' : 'Make driver'}
+                            </button>
+                          )}
+
+                        {caps.canBlockUser && !isStaffAccount && (
+                          isBlocked ? (
+                            <button
+                              type="button"
+                              onClick={() => void handleUnblock(user)}
+                              disabled={busyId === user.id}
+                              className="text-[11px] font-bold cursor-pointer bg-transparent border-none text-emerald-700 hover:text-emerald-900 disabled:opacity-50"
+                            >
+                              Unblock
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBlockingUserId(user.id);
+                                setBlockReason('');
+                              }}
+                              disabled={busyId === user.id}
+                              className="text-[11px] font-bold cursor-pointer bg-transparent border-none text-amber-700 hover:text-amber-900 disabled:opacity-50"
+                            >
+                              Block
+                            </button>
+                          )
+                        )}
+
+                        {caps.canDisableUser && !isHeadAdminAccount && (
+                          <button
+                            type="button"
+                            onClick={() => void toggleDisabled(user)}
+                            disabled={busyId === user.id}
+                            className={`text-[11px] font-bold cursor-pointer bg-transparent border-none disabled:opacity-50 ${
+                              user.disabledAt === null
+                                ? 'text-slate-500 hover:text-rose-700'
+                                : 'text-emerald-700 hover:text-emerald-900'
+                            }`}
+                          >
+                            {user.disabledAt === null ? 'Disable' : 'Restore'}
+                          </button>
+                        )}
+                      </div>
+
+                      {blockingUserId === user.id && (
+                        <div className="mt-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-left space-y-2">
+                          <label className="block text-[11px] font-bold text-amber-950">
+                            Block reason (shown to user)
+                            <input
+                              type="text"
+                              value={blockReason}
+                              onChange={(e) => setBlockReason(e.target.value)}
+                              placeholder="e.g. Spam listings reported by buyers"
+                              className="mt-1 w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                            />
+                          </label>
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setBlockingUserId(null)}
+                              className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-600 cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void submitBlock(user)}
+                              disabled={busyId === user.id}
+                              className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-700 text-white border-none cursor-pointer disabled:opacity-50"
+                            >
+                              Confirm block
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {editingRolesUserId === user.id && (
+                        <div className="mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-left space-y-2 max-w-md ml-auto">
+                          <p className="text-[11px] font-black text-slate-800">
+                            Assign console roles for {user.fullName ?? user.phone}
+                          </p>
+                          <div className="space-y-1.5">
+                            {STAFF_ROLE_LIST.map((meta) => {
+                              const checked = draftRoles.includes(meta.id);
+                              const lockedOwner =
+                                user.isProtectedHeadAdmin && meta.id === 'head_admin';
+                              return (
+                                <label
+                                  key={meta.id}
+                                  className="flex items-start gap-2 text-[11px] cursor-pointer"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    disabled={lockedOwner}
+                                    onChange={() => toggleDraftRole(meta.id)}
+                                    className="mt-0.5"
+                                  />
+                                  <span>
+                                    <strong className="text-slate-900">{meta.label}</strong>
+                                    <span className="block text-[10px] text-slate-500">
+                                      {meta.description}
+                                    </span>
+                                  </span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                          <div className="flex items-center justify-end gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setEditingRolesUserId(null)}
+                              className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-600 cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void saveStaffRoles(user)}
+                              disabled={busyId === user.id}
+                              className="px-3 py-1 rounded-lg text-[11px] font-bold bg-brand-ink text-white border-none cursor-pointer disabled:opacity-50"
+                            >
+                              Save roles
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -239,6 +470,14 @@ function StatusBadge({ user }: { user: AdminUser }) {
     return (
       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black border bg-rose-50 text-rose-800 border-rose-200">
         Disabled
+      </span>
+    );
+  }
+
+  if (user.blockedAt) {
+    return (
+      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black border bg-amber-100 text-amber-900 border-amber-300">
+        Blocked
       </span>
     );
   }

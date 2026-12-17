@@ -11,6 +11,7 @@ import { createObservabilityRouter } from '../platform/observability/observabili
 import { StorageService } from '../platform/storage/storage.service.js';
 import { AdminRepository } from '../modules/admin/admin.repository.js';
 import { createAdminRouter } from '../modules/admin/admin.routes.js';
+import { RevenueSheetsRepository } from '../modules/admin/revenue-sheets.repository.js';
 import { AuditRepository } from '../modules/admin/audit.repository.js';
 import { AdsRepository } from '../modules/ads/ads.repository.js';
 import { createAdsRouter } from '../modules/ads/ads.routes.js';
@@ -901,6 +902,7 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
       payouts,
       refunds,
       unapplied,
+      new RevenueSheetsRepository(db),
     ),
     createPremiumRouter(premium, identity),
     createRevealsRouter(reveals, identity),

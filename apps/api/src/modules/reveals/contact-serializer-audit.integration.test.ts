@@ -220,6 +220,7 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/admin/payouts/settings', 'admin'],
     ['/v1/admin/payouts/balances', 'admin'],
     ['/v1/admin/payouts/due', 'admin'],
+    ['/v1/admin/payouts/history', 'admin'],
     ['/v1/admin/brands', 'admin'],
     ['/v1/admin/products', 'admin', 'SKU-7Q'],
     ['/v1/admin/sellers', 'admin', 'Audit Traders'],
@@ -229,6 +230,8 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/admin/ledger', 'admin'],
     ['/v1/admin/unapplied-payments', 'admin'],
     ['/v1/admin/premium', 'admin'],
+    ['/v1/admin/revenue-sheets', 'admin'],
+    ['/v1/admin/revenue-sheets/export.csv', 'admin'],
   ];
 }
 

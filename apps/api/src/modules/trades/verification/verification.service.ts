@@ -1,3 +1,5 @@
+import type { StaffRole } from '@buybuild/contracts/types';
+import { hasAnyStaffRole } from '../../identity/staff-roles.js';
 import type { Readable } from 'node:stream';
 
 import type { AuditRepository } from '../../admin/audit.repository.js';
@@ -131,13 +133,13 @@ export class VerificationService {
 
   /** The owner's file, or our team's view of it. Anyone else gets the same 404 as no file. */
   async file(
-    viewer: { id: string; role: string },
+    viewer: { id: string; staffRoles: readonly StaffRole[] },
     providerId: string,
     kindName: string,
   ): Promise<{ stream: Readable; contentType: string; sizeBytes: number; fileName: string }> {
     if (!isCheckKind(kindName)) return noCheck();
     const provider = await this.store.provider(providerId);
-    const isTeam = viewer.role === 'admin' || viewer.role === 'verifier';
+    const isTeam = hasAnyStaffRole(viewer.staffRoles, ['verifier']);
     if (!provider || (!isTeam && provider.postedByUserId !== viewer.id))
       return noCheck();
     const row =
@@ -184,11 +186,11 @@ export class VerificationService {
     providerId: string,
     kindName: string,
     input: { status: 'approved' | 'rejected'; note?: string; uploadedAt: string },
-    reviewerRole?: string,
+    reviewerStaffRoles?: readonly StaffRole[],
   ) {
     const kind = kindOf(kindName);
     const provider = await this.store.provider(providerId);
-    if (provider) refuseOwnReview(provider.postedByUserId, adminId, reviewerRole);
+    if (provider) refuseOwnReview(provider.postedByUserId, adminId, reviewerStaffRoles);
     const note = input.note?.trim() || null;
     if (input.status === 'rejected' && (note?.length ?? 0) < 10)
       throw new BadRequestError(

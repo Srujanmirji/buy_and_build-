@@ -40,7 +40,8 @@ type Estate = Pick<
   | 'removeFromShortlist'
   | 'similar'
 >;
-type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'> &
+  Partial<Pick<IdentityService, 'requireStaffRole'>>;
 
 /**
  * Browse responses are identical for every viewer — no session is read and no
@@ -204,14 +205,19 @@ export function createEstateRouter(
     response.status(200).json(await estate.renew(uuidParam(request.params.listingId), user.id));
   });
 
+  const requireModerator = (token: string | undefined) =>
+    identity.requireStaffRole
+      ? identity.requireStaffRole(token, ['moderator'])
+      : identity.requireAdmin(token);
+
   router.get('/admin/queue', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireModerator(readSessionToken(request));
 
     response.status(200).json(await estate.moderationQueue());
   });
 
   router.post('/admin/:listingId/take-down', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireModerator(readSessionToken(request));
     const listingId = uuidParam(request.params.listingId);
     const parsed = zTakeDownListingRequest.safeParse(request.body);
 
@@ -223,7 +229,7 @@ export function createEstateRouter(
   });
 
   router.post('/admin/:listingId/photos/:photoId/remove', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireModerator(readSessionToken(request));
     const listingId = uuidParam(request.params.listingId);
     const photoId = uuidParam(request.params.photoId);
     const parsed = zRemoveListingPhotoRequest.safeParse(request.body);
@@ -237,7 +243,7 @@ export function createEstateRouter(
   });
 
   router.patch('/admin/:listingId/moderate', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireModerator(readSessionToken(request));
     const parsed = zModerateListingRequest.safeParse(request.body);
 
     if (!parsed.success) {

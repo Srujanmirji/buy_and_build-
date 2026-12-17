@@ -1,8 +1,16 @@
-import { zAdminListing } from '@buybuild/contracts/schemas';
+import {
+  zAdminListing,
+  zSetSellerCommissionBody,
+  zSetSellerStatusRequest,
+  zSetStaffRolesRequest,
+  zSetUserBlockedRequest,
+} from '@buybuild/contracts/schemas';
+import type { FiscalMode, RevenueGranularity, StaffRole } from '@buybuild/contracts/types';
 import { Router } from 'express';
 
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
+import { effectiveStaffRoles, hasAnyStaffRole } from '../identity/staff-roles.js';
 import { inlineDisposition } from '../../platform/http/content-disposition.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import { startOfMonth } from '../../platform/time/month.js';
@@ -17,6 +25,8 @@ import type { SupportService } from '../support/support.service.js';
 import type { AdminRepository } from './admin.repository.js';
 import type { AuditRepository } from './audit.repository.js';
 import { logIdentityAccessFirst } from './identity-access-log.js';
+import { renderOrderGstRegisterCsv, renderSummaryCsv } from './revenue-sheets.csv.js';
+import type { RevenueSheetsRepository } from './revenue-sheets.repository.js';
 
 type Catalogue = Pick<
   CatalogueService,
@@ -30,7 +40,8 @@ type Catalogue = Pick<
   | 'setGst'
 >;
 
-type Payouts = Pick<PayoutsService, 'balances' | 'due' | 'record' | 'setHoldDays' | 'settings'>;
+type Payouts = Pick<PayoutsService, 'balances' | 'due' | 'record' | 'setHoldDays' | 'settings'> &
+  Partial<Pick<PayoutsService, 'history'>>;
 
 type Geo = Pick<
   GeoRepository,
@@ -67,7 +78,40 @@ function readRateBody(body: unknown): {
   return { baseFeePaise, freeAbovePaise, isServiceable: source.isServiceable };
 }
 
-type Identity = Pick<IdentityService, 'requireAdmin' | 'requireVerifier'>;
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireVerifier'> &
+  Partial<
+    Pick<
+      IdentityService,
+      | 'requireStaffRole'
+      | 'requireAnyStaff'
+      | 'isProtectedHeadAdminPhone'
+      | 'isReviewerPhone'
+      | 'headAdminPhones'
+    >
+  >;
+
+function refuseReviewerAccount(identity: Identity, phone: string) {
+  if (identity.isReviewerPhone?.(phone)) {
+    throw new ConflictError(
+      'REVIEWER_ACCOUNT',
+      'This number signs in with the app store review code, so it cannot hold a staff or driver role.',
+    );
+  }
+}
+
+function requireRoles(
+  identity: Identity,
+  token: string | undefined,
+  roles: readonly StaffRole[],
+) {
+  if (identity.requireStaffRole) return identity.requireStaffRole(token, roles);
+  return identity.requireAdmin(token);
+}
+
+function requireAnyConsoleStaff(identity: Identity, token: string | undefined) {
+  if (identity.requireAnyStaff) return identity.requireAnyStaff(token);
+  return identity.requireAdmin(token);
+}
 
 /** Admin-gated server-side. Hiding the tab only ever hid the tab. */
 export function createAdminRouter(
@@ -84,36 +128,56 @@ export function createAdminRouter(
     | 'readDocumentForReview'
     | 'review'
     | 'setCommission'
-  >,
+  > &
+    Partial<Pick<SellerService, 'setStatus'>>,
   support: Pick<SupportService, 'listForReview' | 'respond'>,
   catalogue: Catalogue,
   payouts: Payouts,
   refunds: Pick<RefundsService, 'refund'>,
   /** Optional so existing route tests build the router unchanged. Absent, these routes answer 404. */
   unapplied?: Pick<UnappliedPaymentsService, 'list' | 'refund' | 'resolve'>,
+  /** Optional so existing route tests build the router unchanged. Absent, revenue-sheet routes answer 404. */
+  revenueSheets?: Pick<RevenueSheetsRepository, 'getSheet' | 'getOrderGstRegister'>,
 ): Router {
   const router = Router();
 
   router.get('/overview', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    const viewer = await requireAnyConsoleStaff(identity, readSessionToken(request));
+    const overview = await repository.getOverview();
+    if (hasAnyStaffRole(viewer.staffRoles, ['finance'])) {
+      response.status(200).json(overview);
+      return;
+    }
 
-    response.status(200).json(await repository.getOverview());
+    const { revenuePaise, refundedPaise, netRevenuePaise, outstandingCommissionPoints, ...counts } =
+      overview;
+    response.status(200).json(counts);
   });
 
   router.get('/kyc-queue', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['verifier']);
 
     response.status(200).json(await repository.listPendingKyc());
   });
 
   router.get('/audit-log', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['head_admin']);
 
-    response.status(200).json(await audit.list());
+    const action = typeof request.query.action === 'string' && request.query.action.trim() ? request.query.action.trim() : undefined;
+    const actor = typeof request.query.actor === 'string' && request.query.actor.trim() ? request.query.actor.trim() : undefined;
+    const from = typeof request.query.from === 'string' && !Number.isNaN(Date.parse(request.query.from)) ? new Date(request.query.from) : undefined;
+    const to = typeof request.query.to === 'string' && !Number.isNaN(Date.parse(request.query.to)) ? new Date(request.query.to) : undefined;
+    const limit = wholeParam(request.query as Record<string, unknown>, 'limit', 100, 1, 200);
+    const offset = wholeParam(request.query as Record<string, unknown>, 'offset', 0, 0, 10_000);
+
+    const hasFilters = action !== undefined || actor !== undefined || from !== undefined || to !== undefined || offset > 0 || request.query.limit !== undefined;
+    response
+      .status(200)
+      .json(hasFilters ? await audit.list({ action, actor, from, to, limit, offset }) : await audit.list());
   });
 
   router.get('/delivery-areas', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['catalogue_ops']);
 
     const rows = await geo.listDeliveryRates();
 
@@ -131,7 +195,7 @@ export function createAdminRouter(
   });
 
   router.put('/delivery-areas/:pincode', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['catalogue_ops']);
     const { pincode } = request.params;
 
     // The pincode has to be one India Post knows, or the row would name a place
@@ -164,7 +228,7 @@ export function createAdminRouter(
   });
 
   router.delete('/delivery-areas/:pincode', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['catalogue_ops']);
     const { pincode } = request.params;
 
     const removed = await geo.deleteDeliveryRate(pincode);
@@ -184,13 +248,13 @@ export function createAdminRouter(
   });
 
   router.get('/support-tickets', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['support']);
 
     response.status(200).json(await support.listForReview());
   });
 
   router.post('/support-tickets/:id/respond', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['support']);
     const body = (request.body ?? {}) as Record<string, unknown>;
 
     const saved = await support.respond({
@@ -270,13 +334,13 @@ export function createAdminRouter(
    * and what tax every customer is charged.
    */
   router.get('/categories', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['catalogue_ops', 'finance']);
 
     response.status(200).json(await catalogue.allCategories());
   });
 
   router.post('/categories', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['catalogue_ops']);
     const saved = await catalogue.saveCategory(request.body);
 
     await audit.record({
@@ -298,13 +362,13 @@ export function createAdminRouter(
    * one answer, and no seller can ever be paid.
    */
   router.get('/payouts/settings', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['finance']);
 
     response.status(200).json(await payouts.settings());
   });
 
   router.post('/payouts/settings', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
     const saved = await payouts.setHoldDays(request.body, admin.id);
 
     await audit.record({
@@ -321,15 +385,24 @@ export function createAdminRouter(
   });
 
   router.get('/payouts/balances', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['finance']);
 
     response.status(200).json(await payouts.balances());
   });
 
   router.get('/payouts/due', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['finance']);
 
     response.status(200).json(await payouts.due(request.query as Record<string, unknown>));
+  });
+
+  router.get('/payouts/history', async (request, response) => {
+    await requireRoles(identity, readSessionToken(request), ['finance']);
+    const page = payouts.history
+      ? await payouts.history(request.query as Record<string, unknown>)
+      : { items: [], total: 0, page: 1, limit: 25 };
+
+    response.status(200).json(page);
   });
 
   /**
@@ -338,7 +411,7 @@ export function createAdminRouter(
    * could be paid twice.
    */
   router.post('/payouts', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['finance']);
     const { replayed, batch } = await payouts.record(request.body, admin.id);
 
     // A replay wrote nothing, so there is nothing new to record.
@@ -362,13 +435,13 @@ export function createAdminRouter(
   });
 
   router.get('/brands', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['catalogue_ops', 'finance']);
 
     response.status(200).json(await catalogue.brands());
   });
 
   router.post('/brands', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['catalogue_ops']);
     const saved = await catalogue.saveBrand(request.body);
 
     await audit.record({
@@ -390,7 +463,7 @@ export function createAdminRouter(
    * that used to exist does not.
    */
   router.post('/brands/merge', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['catalogue_ops']);
     const body = (request.body ?? {}) as Record<string, unknown>;
     const result = await catalogue.mergeBrands(body);
 
@@ -406,7 +479,7 @@ export function createAdminRouter(
   });
 
   router.get('/products', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['catalogue_ops', 'finance']);
 
     response.status(200).json(await catalogue.products(request.query));
   });
@@ -419,7 +492,7 @@ export function createAdminRouter(
    * when the question is why an invoice charged what it did.
    */
   router.post('/products/gst', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['catalogue_ops']);
     const body = (request.body ?? {}) as Record<string, unknown>;
     const result = await catalogue.setGst(body);
 
@@ -435,7 +508,7 @@ export function createAdminRouter(
   });
 
   router.post('/products', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['catalogue_ops']);
     const saved = await catalogue.saveProduct(request.body);
 
     await audit.record({
@@ -452,30 +525,63 @@ export function createAdminRouter(
   });
 
   router.get('/sellers', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['finance', 'moderator', 'catalogue_ops']);
 
     response.status(200).json(await seller.listSellers());
   });
 
   /**
-   * What the platform keeps from one seller.
-   *
-   * Approval creates the seller and this names the rate afterwards, so nothing
-   * is sold at a number nobody agreed to — the order service refuses a seller
-   * whose rate is unset rather than defaulting to one. Recorded in the audit
-   * log because it decides money.
+   * What the platform keeps from one seller. Strictly Head Admin only.
    */
   router.patch('/sellers/:sellerId/commission', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
-    const saved = await seller.setCommission(request.params.sellerId, request.body);
+    const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
+    // Checked before the audit entry, so a mistyped rate is not logged as a change.
+    const parsed = zSetSellerCommissionBody.safeParse(request.body);
+    if (!parsed.success) {
+      throw new BadRequestError(
+        'INVALID_COMMISSION',
+        'A commission is between 0 and 10000 basis points — 250 is 2.5%.',
+      );
+    }
 
-    await audit.record({
+    await logIdentityAccessFirst(audit, {
       actorUserId: admin.id,
       action: 'seller.commission_set',
       subjectType: 'seller',
-      subjectId: saved.id,
-      detail: { businessName: saved.businessName, commissionBp: saved.commissionBp },
+      subjectId: request.params.sellerId,
+      detail: { commissionBp: parsed.data.commissionBp },
     });
+
+    const saved = await seller.setCommission(request.params.sellerId, parsed.data);
+
+    response.status(200).json(saved);
+  });
+
+  /** Suspends or reactivates a seller from trading. */
+  router.patch('/sellers/:sellerId/status', async (request, response) => {
+    const admin = await requireRoles(identity, readSessionToken(request), [
+      'moderator',
+      'catalogue_ops',
+    ]);
+    const parsed = zSetSellerStatusRequest.safeParse(request.body);
+    if (!parsed.success) {
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'Send status (active or suspended) and a reason of 3–500 characters.',
+      );
+    }
+    if (!seller.setStatus) {
+      throw new NotFoundError('NOT_SUPPORTED', 'Seller suspension is not configured.');
+    }
+    await logIdentityAccessFirst(audit, {
+      actorUserId: admin.id,
+      action: parsed.data.status === 'suspended' ? 'seller.suspended' : 'seller.reactivated',
+      subjectType: 'seller',
+      subjectId: request.params.sellerId,
+      detail: { reason: parsed.data.reason },
+    });
+
+    const saved = await seller.setStatus(request.params.sellerId, parsed.data);
 
     response.status(200).json(saved);
   });
@@ -489,7 +595,7 @@ export function createAdminRouter(
       decision: body.decision,
       feedback: body.feedback,
       adminUserId: admin.id,
-      reviewerRole: admin.role,
+      reviewerStaffRoles: admin.staffRoles,
     });
 
     await audit.record({
@@ -512,7 +618,7 @@ export function createAdminRouter(
   });
 
   router.get('/listings', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['moderator', 'support']);
     const { rows, hasMore } = await repository.searchListings(readListingSearch(request.query));
 
     response.status(200).json({
@@ -523,7 +629,7 @@ export function createAdminRouter(
 
   /** Paid orders not yet delivered, or refunded while out (`?view=returns`). */
   router.get('/deliveries', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['catalogue_ops', 'support']);
     const { items, hasMore } = await repository.deliveriesForAdmin(readDeliveriesQuery(request.query));
 
     response.status(200).json({
@@ -537,37 +643,55 @@ export function createAdminRouter(
   });
 
   router.get('/users', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), [
+      'moderator',
+      'support',
+      'catalogue_ops',
+    ]);
 
     const rows = await repository.listUsers({
       query: typeof request.query.q === 'string' ? request.query.q : undefined,
       role: typeof request.query.role === 'string' ? request.query.role : undefined,
+      status: typeof request.query.status === 'string' ? request.query.status : undefined,
+      headAdminPhones: identity.headAdminPhones,
     });
 
     response.status(200).json(
-      rows.map((row) => ({
-        id: row.id,
-        phone: row.phone,
-        fullName: row.fullName,
-        role: row.role,
-        city: row.city,
-        isOnboarded: row.isOnboarded,
-        disabledAt: row.disabledAt?.toISOString() ?? null,
-        createdAt: row.createdAt.toISOString(),
-        listingCount: row.listingCount,
-        providerCount: row.providerCount,
-        orderCount: row.orderCount,
-      })),
+      rows.map((row) => {
+        const roles = effectiveStaffRoles({
+          phone: row.phone,
+          role: row.role,
+          staffRoles: row.staffRoles,
+        });
+        const isProtected = Boolean(identity.isProtectedHeadAdminPhone?.(row.phone));
+        return {
+          id: row.id,
+          phone: row.phone,
+          fullName: row.fullName,
+          role: row.role,
+          city: row.city,
+          isOnboarded: row.isOnboarded,
+          disabledAt: row.disabledAt?.toISOString() ?? null,
+          blockedAt: row.blockedAt?.toISOString() ?? null,
+          blockedReason: row.blockedReason ?? null,
+          createdAt: row.createdAt.toISOString(),
+          listingCount: row.listingCount,
+          providerCount: row.providerCount,
+          orderCount: row.orderCount,
+          staffRoles: isProtected && !roles.includes('head_admin') ? ['head_admin', ...roles] : roles,
+          isProtectedHeadAdmin: isProtected,
+        };
+      }),
     );
   });
 
   /**
    * Disabling an account ends it immediately: sign-in refuses it and every
-   * request on an existing session refuses it too, so there is no window where
-   * a disabled account keeps working until its cookie expires.
+   * request on an existing session refuses it too. Strictly Head Admin only,
+   * and no Head Admin account can ever be disabled.
    */
   router.post('/users/:userId/disabled', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
     const { userId } = request.params;
     const body = (request.body ?? {}) as Record<string, unknown>;
 
@@ -578,19 +702,26 @@ export function createAdminRouter(
     const target = await repository.findUser(userId);
     if (target === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
 
-    // Locking yourself out of the console you are standing in.
-    //
-    // This is the whole guard. A "last active admin" check would never fire:
-    // reaching this route means the caller is an active admin, and disabling
-    // yourself is refused here, so any other admin target leaves at least two.
     if (body.isDisabled && target.id === admin.id) {
       throw new ConflictError('CANNOT_DISABLE_SELF', 'You cannot disable your own account.');
     }
 
-    const saved = await repository.setUserDisabled(userId, body.isDisabled ? new Date() : null);
-    if (saved === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
+    const targetRoles = effectiveStaffRoles({
+      phone: target.phone,
+      role: target.role,
+      staffRoles: target.staffRoles,
+    });
+    if (
+      body.isDisabled &&
+      (targetRoles.includes('head_admin') || identity.isProtectedHeadAdminPhone?.(target.phone))
+    ) {
+      throw new ConflictError(
+        'HEAD_ADMIN_PROTECTED',
+        'A Head Admin account cannot be disabled.',
+      );
+    }
 
-    await audit.record({
+    await logIdentityAccessFirst(audit, {
       actorUserId: admin.id,
       action: body.isDisabled ? 'user.disabled' : 'user.restored',
       subjectType: 'user',
@@ -598,7 +729,176 @@ export function createAdminRouter(
       detail: { phone: target.phone, role: target.role },
     });
 
+    const saved = await repository.setUserDisabled(userId, body.isDisabled ? new Date() : null);
+    if (saved === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
+
     response.status(200).json({ id: saved.id, disabledAt: saved.disabledAt?.toISOString() ?? null });
+  });
+
+  /**
+   * Marketplace block / unblock: allowed for Moderator, Support, and Head Admin.
+   * Stops posting, contact reveals, orders, and withdrawals while letting the
+   * user sign in to view past invoices and reach support. Cannot target staff.
+   */
+  router.post('/users/:userId/blocked', async (request, response) => {
+    const actor = await requireRoles(identity, readSessionToken(request), ['moderator', 'support']);
+    const { userId } = request.params;
+    const parsed = zSetUserBlockedRequest.safeParse(request.body);
+    if (!parsed.success) {
+      throw new BadRequestError(
+        'INVALID_STATE',
+        'Say whether the account should be blocked, with a reason (3–500 characters) when blocking.',
+      );
+    }
+
+    const reason = parsed.data.reason?.trim() ?? '';
+    if (parsed.data.isBlocked && (reason.length < 3 || reason.length > 500)) {
+      throw new BadRequestError(
+        'REASON_REQUIRED',
+        'Give a reason of 3 to 500 characters for blocking this account.',
+      );
+    }
+
+    const target = await repository.findUser(userId);
+    if (target === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
+
+    const targetRoles = effectiveStaffRoles({
+      phone: target.phone,
+      role: target.role,
+      staffRoles: target.staffRoles,
+    });
+    if (
+      parsed.data.isBlocked &&
+      (targetRoles.length > 0 || identity.isProtectedHeadAdminPhone?.(target.phone))
+    ) {
+      throw new ConflictError(
+        'CANNOT_BLOCK_STAFF',
+        'Staff accounts cannot be blocked here. Escalate to Head Admin.',
+      );
+    }
+
+    await logIdentityAccessFirst(audit, {
+      actorUserId: actor.id,
+      action: parsed.data.isBlocked ? 'user.blocked' : 'user.unblocked',
+      subjectType: 'user',
+      subjectId: userId,
+      detail: { phone: target.phone, reason: parsed.data.isBlocked ? reason : null },
+    });
+
+    const saved = await repository.setUserBlocked(
+      userId,
+      parsed.data.isBlocked ? new Date() : null,
+      parsed.data.isBlocked ? reason : null,
+      parsed.data.isBlocked ? actor.id : null,
+    );
+    if (saved === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
+
+    response.status(200).json({
+      id: saved.id,
+      blockedAt: saved.blockedAt?.toISOString() ?? null,
+      blockedReason: saved.blockedReason,
+    });
+  });
+
+  /** Grants or revokes multi-level console staff roles. Strictly Head Admin only. */
+  router.put('/users/:userId/staff-roles', async (request, response) => {
+    const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
+    const { userId } = request.params;
+    const parsed = zSetStaffRolesRequest.safeParse(request.body);
+    if (!parsed.success) {
+      throw new BadRequestError('INVALID_STAFF_ROLES', 'Send a valid list of staff roles.');
+    }
+
+    const target = await repository.findUser(userId);
+    if (target === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
+
+    const nextRoles = [...new Set(parsed.data.staffRoles)].sort();
+    if (nextRoles.length > 0) refuseReviewerAccount(identity, target.phone);
+    if (target.id === admin.id && !nextRoles.includes('head_admin')) {
+      throw new ConflictError(
+        'CANNOT_CHANGE_OWN_ROLE',
+        'You cannot remove Head Admin from your own account.',
+      );
+    }
+    if (identity.isProtectedHeadAdminPhone?.(target.phone) && !nextRoles.includes('head_admin')) {
+      throw new ConflictError(
+        'HEAD_ADMIN_PROTECTED',
+        'This Head Admin account is protected and cannot be demoted.',
+      );
+    }
+
+    const previousRoles = effectiveStaffRoles({
+      phone: target.phone,
+      role: target.role,
+      staffRoles: target.staffRoles,
+    });
+    if (
+      previousRoles.includes('head_admin') &&
+      !nextRoles.includes('head_admin') &&
+      // With no owners configured nobody could ever be removed, so any head admin may.
+      (identity.headAdminPhones?.length ?? 0) > 0 &&
+      !identity.isProtectedHeadAdminPhone?.(admin.phone)
+    ) {
+      throw new ConflictError(
+        'HEAD_ADMIN_PROTECTED',
+        'Only an owner of this platform can remove Head Admin from another account.',
+      );
+    }
+
+    await logIdentityAccessFirst(audit, {
+      actorUserId: admin.id,
+      action: 'user.staff_roles_changed',
+      subjectType: 'user',
+      subjectId: userId,
+      detail: { phone: target.phone, before: previousRoles, after: nextRoles },
+    });
+
+    // An owner's head_admin comes from HEAD_ADMIN_PHONES alone. Stored, as a row
+    // or as users.role = 'admin', it would outlive the number being unlisted.
+    const storedRoles = identity.isProtectedHeadAdminPhone?.(target.phone)
+      ? nextRoles.filter((role) => role !== 'head_admin')
+      : nextRoles;
+    const saved = await repository.setStaffRoles(userId, storedRoles, admin.id);
+    response.status(200).json({ ...saved, staffRoles: nextRoles });
+  });
+
+  /** Grants or revokes the field delivery `driver` role. Head Admin or Catalogue/Delivery Ops. */
+  router.post('/users/:userId/driver', async (request, response) => {
+    const admin = await requireRoles(identity, readSessionToken(request), ['catalogue_ops']);
+    const { userId } = request.params;
+    const { driver } = (request.body ?? {}) as Record<string, unknown>;
+
+    if (typeof driver !== 'boolean') {
+      throw new BadRequestError('INVALID_STATE', 'Say whether this account should be a driver.');
+    }
+
+    const target = await repository.findUser(userId);
+    if (target === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
+    if (target.role !== 'buyer' && target.role !== 'driver') {
+      throw new ConflictError(
+        'ROLE_NOT_CHANGEABLE',
+        'Only a buyer can be made a driver, or go back to being one.',
+      );
+    }
+    if (driver) refuseReviewerAccount(identity, target.phone);
+
+    const saved = await repository.setDriver(userId, driver);
+    if (saved === null) {
+      throw new ConflictError(
+        'ROLE_NOT_CHANGEABLE',
+        'Only a buyer can be made a driver, or go back to being one.',
+      );
+    }
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: driver ? 'user.driver_granted' : 'user.driver_removed',
+      subjectType: 'user',
+      subjectId: userId,
+      detail: { phone: target.phone },
+    });
+
+    response.status(200).json(saved);
   });
 
   /**
@@ -607,7 +907,7 @@ export function createAdminRouter(
    * unmake an admin, and logged before it changes: no record, no change.
    */
   router.post('/users/:userId/role', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
     const { userId } = request.params;
     const { verifier } = (request.body ?? {}) as Record<string, unknown>;
 
@@ -625,6 +925,7 @@ export function createAdminRouter(
       'Only a buyer can be made a verifier, or go back to being one.',
     );
     if (target.role !== 'buyer' && target.role !== 'verifier') throw notChangeable;
+    if (verifier) refuseReviewerAccount(identity, target.phone);
 
     await logIdentityAccessFirst(audit, {
       actorUserId: admin.id,
@@ -641,21 +942,17 @@ export function createAdminRouter(
   });
 
   router.get('/ledger', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['finance', 'support']);
 
     response.status(200).json({
       ...(await repository.getLedger(startOfMonth(new Date()))),
-      // Membership is not something anyone can buy yet — there is no
-      // subscription table and no payment flow behind it. Reporting it as an
-      // explicit zero is the difference between "nothing sold" and "we forgot
-      // to count it".
       membershipRevenuePaise: 0,
       isMembershipOnSale: (await premium.getForAdmin()).isEnabled,
     });
   });
 
   router.post('/orders/:orderCode/refunds', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['finance']);
     const { orderCode } = request.params;
 
     const refund = await refunds.refund(orderCode, request.body, admin.id);
@@ -677,13 +974,13 @@ export function createAdminRouter(
 
   /** Payments Cashfree took that no order could take, still to refund. */
   router.get('/unapplied-payments', async (request, response, next) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['finance']);
     if (!unapplied) return next();
     response.status(200).json({ items: await unapplied.list() });
   });
 
   router.post('/unapplied-payments/:id/refund', async (request, response, next) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['finance']);
     if (!unapplied) return next();
 
     const payment = await unapplied.refund(request.params.id, admin.id);
@@ -697,8 +994,6 @@ export function createAdminRouter(
         orderCode: payment.orderCode,
         reason: payment.reason,
         refundAttempts: payment.refundAttempts,
-        // Cashfree's words when it refused this attempt: the row's own copy is
-        // overwritten by the next one.
         refundFailure: payment.refundFailure,
       },
     });
@@ -706,7 +1001,7 @@ export function createAdminRouter(
   });
 
   router.post('/unapplied-payments/:id/resolve', async (request, response, next) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['finance']);
     if (!unapplied) return next();
 
     const payment = await unapplied.resolve(request.params.id, request.body, admin.id);
@@ -726,13 +1021,13 @@ export function createAdminRouter(
   });
 
   router.get('/premium', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireRoles(identity, readSessionToken(request), ['head_admin']);
 
     response.status(200).json(await premium.getForAdmin());
   });
 
   router.put('/premium', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
 
     const before = await premium.getForAdmin();
     const after = await premium.save(request.body, admin.id);
@@ -748,7 +1043,124 @@ export function createAdminRouter(
     response.status(200).json(after);
   });
 
+  if (revenueSheets) {
+    router.get('/revenue-sheets', async (request, response) => {
+      await requireRoles(identity, readSessionToken(request), ['finance']);
+      const query = readRevenueSheetQuery(request.query as Record<string, unknown>);
+      response.status(200).json(await revenueSheets.getSheet(query));
+    });
+
+    router.get('/revenue-sheets/export.csv', async (request, response) => {
+      const admin = await requireRoles(identity, readSessionToken(request), ['finance']);
+      const rawKind = request.query.kind ?? 'summary';
+      if (rawKind !== 'summary' && rawKind !== 'orders') {
+        throw new BadRequestError('INVALID_QUERY', 'kind must be summary or orders');
+      }
+      const query = readRevenueSheetQuery(
+        request.query as Record<string, unknown>,
+        rawKind === 'orders' ? 366 : SUMMARY_MAX_DAYS,
+      );
+
+      let csv: string;
+      let filename: string;
+      if (rawKind === 'summary') {
+        const sheet = await revenueSheets.getSheet(query);
+        csv = renderSummaryCsv(sheet);
+        filename = `buynbuild-revenue-${query.granularity}-${query.from}-to-${query.to}.csv`;
+      } else {
+        const rows = await revenueSheets.getOrderGstRegister({ from: query.from, to: query.to });
+        csv = renderOrderGstRegisterCsv(rows);
+        filename = `buynbuild-order-gst-register-${query.from}-to-${query.to}.csv`;
+      }
+
+      await audit.record({
+        actorUserId: admin.id,
+        action: 'revenue_sheet.exported',
+        subjectType: 'revenue_sheet',
+        subjectId: `${rawKind}:${query.granularity}:${query.from}:${query.to}`,
+        detail: { kind: rawKind, ...query },
+      });
+
+      response.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      response.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      response.setHeader('Cache-Control', 'private, no-store');
+      response.status(200).send(csv);
+    });
+  }
+
   return router;
+}
+
+const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
+const SUMMARY_MAX_DAYS = 1096;
+const DAY_MS = 86_400_000;
+
+/** A real calendar date: 2026-02-30 matches the pattern but does not survive the round trip. */
+function isRealYmd(ymd: string): boolean {
+  if (!YMD_RE.test(ymd)) return false;
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(Date.UTC(y!, m! - 1, d!)).toISOString().slice(0, 10) === ymd;
+}
+
+function istTodayYmd(): string {
+  // Format current instant in Asia/Kolkata as YYYY-MM-DD (sv-SE locale produces ISO date)
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
+}
+
+function addDaysYmd(ymd: string, deltaDays: number): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y!, m! - 1, d! + deltaDays));
+  return dt.toISOString().slice(0, 10);
+}
+
+function readRevenueSheetQuery(
+  query: Record<string, unknown>,
+  maxDays = SUMMARY_MAX_DAYS,
+): {
+  granularity: RevenueGranularity;
+  fiscalMode: FiscalMode;
+  from: string;
+  to: string;
+} {
+  const rawGranularity = query.granularity ?? 'monthly';
+  if (
+    rawGranularity !== 'daily' &&
+    rawGranularity !== 'weekly' &&
+    rawGranularity !== 'monthly' &&
+    rawGranularity !== 'yearly'
+  ) {
+    throw new BadRequestError('INVALID_QUERY', 'granularity must be daily, weekly, monthly, or yearly');
+  }
+
+  const rawFiscal = query.fiscalMode ?? 'indian_fy';
+  if (rawFiscal !== 'calendar' && rawFiscal !== 'indian_fy') {
+    throw new BadRequestError('INVALID_QUERY', 'fiscalMode must be calendar or indian_fy');
+  }
+
+  const today = istTodayYmd();
+  const defaultFrom =
+    rawGranularity === 'daily'
+      ? addDaysYmd(today, -29)
+      : rawGranularity === 'weekly'
+        ? addDaysYmd(today, -83)
+        : rawGranularity === 'monthly'
+          ? `${today.slice(0, 4)}-01-01`
+          : `${Number(today.slice(0, 4)) - 2}-04-01`;
+
+  const from = typeof query.from === 'string' && query.from.trim() ? query.from.trim() : defaultFrom;
+  const to = typeof query.to === 'string' && query.to.trim() ? query.to.trim() : today;
+
+  if (!isRealYmd(from) || !isRealYmd(to)) {
+    throw new BadRequestError('INVALID_QUERY', 'from and to must be YYYY-MM-DD dates');
+  }
+  if (from > to) {
+    throw new BadRequestError('INVALID_QUERY', 'from date must not be after to date');
+  }
+  if ((Date.parse(to) - Date.parse(from)) / DAY_MS + 1 > maxDays) {
+    throw new BadRequestError('INVALID_QUERY', `date range must not be longer than ${maxDays} days`);
+  }
+
+  return { granularity: rawGranularity, fiscalMode: rawFiscal, from, to };
 }
 
 const SEARCH_TEXT_MAX = 100;

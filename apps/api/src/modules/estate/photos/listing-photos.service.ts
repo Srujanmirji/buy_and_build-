@@ -1,3 +1,5 @@
+import type { StaffRole } from '@buybuild/contracts/types';
+import { hasAnyStaffRole } from '../../identity/staff-roles.js';
 import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
 
@@ -42,7 +44,7 @@ function photoUrl(id: string): string {
 
 interface Viewer {
   id: string;
-  role: string;
+  staffRoles: readonly StaffRole[];
 }
 
 /**
@@ -195,7 +197,7 @@ export class ListingPhotosService {
     const visible =
       photo !== null &&
       photo.storageKey !== null &&
-      (isPublic || viewer?.role === 'admin' || viewer?.id === photo.postedByUserId);
+      (isPublic || (viewer !== null && hasAnyStaffRole(viewer.staffRoles, ['moderator'])) || viewer?.id === photo.postedByUserId);
 
     if (!visible || photo.storageKey === null) {
       throw new NotFoundError('PHOTO_NOT_FOUND', 'No such photo.');

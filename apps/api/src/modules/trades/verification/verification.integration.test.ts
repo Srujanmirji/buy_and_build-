@@ -208,16 +208,16 @@ test('the file is served to its owner and our team only', async () => {
   const t = await setup();
   await t.send('identity', 'ABCDE1234F');
 
-  const own = await t.checks.file({ id: t.owner, role: 'buyer' }, t.providerId, 'identity');
+  const own = await t.checks.file({ id: t.owner, staffRoles: [] }, t.providerId, 'identity');
   assert.equal(own.contentType, 'application/pdf');
   assert.equal(own.fileName, 'evidence.pdf');
   own.stream.destroy();
-  const admins = await t.checks.file({ id: t.admin, role: 'admin' }, t.providerId, 'identity');
+  const admins = await t.checks.file({ id: t.admin, staffRoles: ['head_admin'] }, t.providerId, 'identity');
   admins.stream.destroy();
-  await assert.rejects(t.checks.file({ id: t.stranger, role: 'buyer' }, t.providerId, 'identity'), {
+  await assert.rejects(t.checks.file({ id: t.stranger, staffRoles: [] }, t.providerId, 'identity'), {
     code: 'CHECK_NOT_FOUND',
   });
-  await assert.rejects(t.checks.file({ id: t.owner, role: 'buyer' }, t.providerId, 'gstin'), {
+  await assert.rejects(t.checks.file({ id: t.owner, staffRoles: [] }, t.providerId, 'gstin'), {
     code: 'CHECK_NOT_FOUND',
   });
 });
@@ -388,19 +388,19 @@ test('an admin opening evidence is logged first; no log, no file', async () => {
   const t = await setup();
   await t.send('identity', 'abcde1234f');
 
-  await t.checks.file({ id: t.admin, role: 'admin' }, t.providerId, 'identity');
+  await t.checks.file({ id: t.admin, staffRoles: ['head_admin'] }, t.providerId, 'identity');
   assert.ok(t.audits.some((a) => a.action === 'provider.check_file_viewed'));
 
   const failing = await setup('plumbers', { auditFails: true });
   await failing.send('identity', 'abcde1234f');
   await assert.rejects(
-    failing.checks.file({ id: failing.admin, role: 'admin' }, failing.providerId, 'identity'),
+    failing.checks.file({ id: failing.admin, staffRoles: ['head_admin'] }, failing.providerId, 'identity'),
     {
       code: 'AUDIT_UNAVAILABLE',
     },
   );
   // The owner looking at their own file is not an access to log.
-  await failing.checks.file({ id: failing.owner, role: 'buyer' }, failing.providerId, 'identity');
+  await failing.checks.file({ id: failing.owner, staffRoles: [] }, failing.providerId, 'identity');
 });
 
 test('evidence sent before sealing still shows masked, and can still be revealed', async () => {
@@ -449,10 +449,10 @@ test('a verifier opens evidence, logged, and decides it; never their own', async
   const t = await setup();
   await t.send('identity', 'ABCDE1234F');
   const uploadedAt = await t.seen('identity');
-  const decide = (reviewer: string, role: string) =>
-    t.checks.decide(reviewer, t.providerId, 'identity', { status: 'approved', uploadedAt }, role);
+  const decide = (reviewer: string, role: 'verifier') =>
+    t.checks.decide(reviewer, t.providerId, 'identity', { status: 'approved', uploadedAt }, [role]);
 
-  await t.checks.file({ id: t.stranger, role: 'verifier' }, t.providerId, 'identity');
+  await t.checks.file({ id: t.stranger, staffRoles: ['verifier'] }, t.providerId, 'identity');
   assert.equal(t.audits.at(-1)?.action, 'provider.check_file_viewed');
 
   await assert.rejects(decide(t.owner, 'verifier'), { code: 'CANNOT_REVIEW_OWN' });

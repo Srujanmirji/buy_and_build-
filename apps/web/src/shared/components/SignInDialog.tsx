@@ -43,7 +43,7 @@ export function SignInDialog({ isOpen, onClose, title, onSignedIn }: SignInDialo
     // should not have to sign in again for the next listing.
     const session = await otp.verify(code, true);
     if (!session) return;
-    setSession(toUserProfile(session), session.user.role);
+    setSession(toUserProfile(session), session.user.role, session.user.staffRoles);
     onSignedIn();
   };
 

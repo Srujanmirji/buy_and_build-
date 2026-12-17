@@ -1,19 +1,21 @@
-import { useEffect, useState } from 'react';
-import type { AdminSeller } from '@buybuild/contracts/types';
-import { fetchSellers, setSellerCommission } from '../admin.api';
+import { useEffect, useMemo, useState } from 'react';
+import type { AdminSeller, StaffRole } from '@buybuild/contracts/types';
+import { fetchSellers, setSellerCommission, setSellerStatus } from '../admin.api';
+import { getStaffCapabilities } from '../staff-permissions';
 
-/**
- * Every seller, and whether each is actually trading.
- *
- * The console's job here is one number: the commission. Approving an
- * application creates the seller, and until a rate is set nothing he lists can
- * be bought — the order service refuses rather than inventing one. A seller
- * sitting quietly with no sales is usually waiting on this screen.
- */
-export function SellersView() {
+type SellerFilter = 'all' | 'trading' | 'needs_commission' | 'suspended';
+
+export function SellersView({
+  staffRoles = ['head_admin'],
+}: {
+  staffRoles?: readonly StaffRole[];
+}) {
+  const caps = useMemo(() => getStaffCapabilities(staffRoles), [staffRoles]);
   const [sellers, setSellers] = useState<AdminSeller[]>([]);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<SellerFilter>('all');
 
   useEffect(() => {
     let isCurrent = true;
@@ -30,6 +32,19 @@ export function SellersView() {
     };
   }, []);
 
+  const visibleSellers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return sellers.filter((s) => {
+      if (q && !s.businessName.toLowerCase().includes(q) && !(s.gstin ?? '').toLowerCase().includes(q)) {
+        return false;
+      }
+      if (filter === 'suspended') return s.status === 'suspended';
+      if (filter === 'needs_commission') return s.commissionBp === null || s.commissionBp === undefined;
+      if (filter === 'trading') return s.status === 'active' && s.commissionBp !== null && s.commissionBp !== undefined && s.pincodeCount > 0;
+      return true;
+    });
+  }, [sellers, search, filter]);
+
   if (isLoading) return <p className="text-sm text-on-surface-variant">Loading sellers…</p>;
 
   if (error !== '') {
@@ -44,8 +59,6 @@ export function SellersView() {
     return (
       <div data-testid="sellers-empty" className="space-y-2">
         <h2 className="text-lg font-bold text-on-surface">Sellers</h2>
-        {/* An empty list is the true answer, and a more useful one than an
-            invented backlog: nobody has been approved yet. */}
         <p className="text-sm text-on-surface-variant">
           No sellers yet. Approving a seller application in KYC creates one.
         </p>
@@ -55,13 +68,48 @@ export function SellersView() {
 
   return (
     <div className="space-y-4" data-testid="sellers-view">
-      <h2 className="text-lg font-bold text-on-surface">Sellers</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold text-on-surface">Sellers</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search seller or GSTIN"
+            aria-label="Search sellers"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
+          />
+          {(
+            [
+              ['all', 'All'],
+              ['trading', 'Live'],
+              ['needs_commission', 'Missing rate'],
+              ['suspended', 'On hold'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setFilter(id)}
+              className={`px-3 py-1 rounded-full text-xs font-bold cursor-pointer border ${
+                filter === id
+                  ? 'bg-brand-ink text-white border-brand-ink'
+                  : 'bg-slate-100 text-slate-600 border-slate-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <ul className="space-y-3">
-        {sellers.map((seller) => (
+        {visibleSellers.map((seller) => (
           <SellerRow
             key={seller.id}
             seller={seller}
+            canEditCommission={caps.canEditCommission}
+            canSuspendSeller={caps.canSuspendSeller}
             onSaved={(commissionBp) =>
               setSellers((current) =>
                 current.map((row) =>
@@ -70,6 +118,23 @@ export function SellersView() {
                         ...row,
                         commissionBp,
                         canSell: row.status === 'active' && row.pincodeCount > 0,
+                      }
+                    : row,
+                ),
+              )
+            }
+            onStatusChanged={(status) =>
+              setSellers((current) =>
+                current.map((row) =>
+                  row.id === seller.id
+                    ? {
+                        ...row,
+                        status,
+                        canSell:
+                          status === 'active' &&
+                          row.commissionBp !== null &&
+                          row.commissionBp !== undefined &&
+                          row.pincodeCount > 0,
                       }
                     : row,
                 ),
@@ -84,12 +149,17 @@ export function SellersView() {
 
 function SellerRow({
   seller,
+  canEditCommission,
+  canSuspendSeller,
   onSaved,
+  onStatusChanged,
 }: {
   seller: AdminSeller;
+  canEditCommission: boolean;
+  canSuspendSeller: boolean;
   onSaved: (commissionBp: number) => void;
+  onStatusChanged: (status: 'active' | 'suspended') => void;
 }) {
-  // Percent is what an admin thinks in; basis points are what the API takes.
   const [percent, setPercent] = useState(
     seller.commissionBp === null || seller.commissionBp === undefined
       ? ''
@@ -98,11 +168,14 @@ function SellerRow({
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
+  const [showStatusForm, setShowStatusForm] = useState(false);
+  const [statusReason, setStatusReason] = useState('');
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+
   const save = async () => {
     const asNumber = Number(percent);
     const commissionBp = Math.round(asNumber * 100);
 
-    // 2.5% is 250 basis points. 2.505% is not a rate anybody can bill.
     if (percent.trim() === '' || !Number.isFinite(asNumber) || asNumber < 0 || asNumber > 100) {
       setError('A commission is between 0% and 100%.');
       return;
@@ -124,8 +197,30 @@ function SellerRow({
     }
   };
 
+  const nextStatus: 'active' | 'suspended' = seller.status === 'active' ? 'suspended' : 'active';
+
+  const submitStatusChange = async () => {
+    const trimmed = statusReason.trim();
+    if (trimmed.length < 3) {
+      setError('Please enter a reason (at least 3 characters).');
+      return;
+    }
+    setIsUpdatingStatus(true);
+    setError('');
+    try {
+      await setSellerStatus(seller.id, { status: nextStatus, reason: trimmed });
+      onStatusChanged(nextStatus);
+      setShowStatusForm(false);
+      setStatusReason('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not update seller status.');
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
   return (
-    <li className="rounded-2xl border border-outline-variant p-4 space-y-2">
+    <li className="rounded-2xl border border-outline-variant p-4 space-y-2 bg-white">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="text-sm font-bold text-on-surface">{seller.businessName}</p>
@@ -135,7 +230,25 @@ function SellerRow({
             {seller.offerCount === 1 ? 'product' : 'products'} priced
           </p>
         </div>
-        <TradingState seller={seller} />
+        <div className="flex items-center gap-3">
+          <TradingState seller={seller} />
+          {canSuspendSeller && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowStatusForm((v) => !v);
+                setStatusReason('');
+              }}
+              className={`rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer ${
+                seller.status === 'active'
+                  ? 'border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100'
+                  : 'border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
+              }`}
+            >
+              {seller.status === 'active' ? 'Suspend' : 'Reactivate'}
+            </button>
+          )}
+        </div>
       </div>
 
       {error !== '' && (
@@ -144,39 +257,81 @@ function SellerRow({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="text-xs text-on-surface-variant">
-          We keep
-          <input
-            aria-label={`Commission for ${seller.businessName}`}
-            value={percent}
-            onChange={(event) => setPercent(event.target.value)}
-            inputMode="decimal"
-            placeholder="2.5"
-            className="mx-2 w-20 rounded-lg border border-outline px-2 py-1 text-sm"
-          />
-          % of each sale
-        </label>
+      {canEditCommission ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-xs text-on-surface-variant">
+            We keep
+            <input
+              aria-label={`Commission for ${seller.businessName}`}
+              value={percent}
+              onChange={(event) => setPercent(event.target.value)}
+              inputMode="decimal"
+              placeholder="2.5"
+              className="mx-2 w-20 rounded-lg border border-outline px-2 py-1 text-sm"
+            />
+            % of each sale
+          </label>
 
-        <button
-          type="button"
-          onClick={() => void save()}
-          disabled={isSaving}
-          className="rounded-lg border border-outline px-3 py-1 text-xs font-bold disabled:opacity-60"
-        >
-          {isSaving ? 'Saving…' : 'Save rate'}
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => void save()}
+            disabled={isSaving}
+            className="rounded-lg border border-outline px-3 py-1 text-xs font-bold disabled:opacity-60"
+          >
+            {isSaving ? 'Saving…' : 'Save rate'}
+          </button>
+        </div>
+      ) : (
+        <p className="text-xs text-on-surface-variant">
+          Commission rate:{' '}
+          <strong className="text-on-surface">
+            {seller.commissionBp === null || seller.commissionBp === undefined
+              ? 'Not set'
+              : `${seller.commissionBp / 100}%`}
+          </strong>{' '}
+          <span className="text-[11px] text-slate-400">(Head Admin only)</span>
+        </p>
+      )}
+
+      {showStatusForm && canSuspendSeller && (
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+          <label className="block text-xs font-bold text-slate-700">
+            Reason to {nextStatus === 'suspended' ? 'suspend' : 'reactivate'} {seller.businessName}
+            <input
+              type="text"
+              value={statusReason}
+              onChange={(e) => setStatusReason(e.target.value)}
+              placeholder={
+                nextStatus === 'suspended'
+                  ? 'e.g. Repeated late deliveries and customer complaints'
+                  : 'e.g. Issue resolved and stock verified'
+              }
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            />
+          </label>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowStatusForm(false)}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-600 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void submitStatusChange()}
+              disabled={isUpdatingStatus}
+              className="rounded-lg bg-brand-ink px-3 py-1 text-xs font-bold text-white border-none cursor-pointer disabled:opacity-50"
+            >
+              {isUpdatingStatus ? 'Saving…' : `Confirm ${nextStatus === 'suspended' ? 'suspend' : 'reactivate'}`}
+            </button>
+          </div>
+        </div>
+      )}
     </li>
   );
 }
 
-/**
- * Why a seller is or is not trading, in one line.
- *
- * Three different silences look identical from outside — suspended, no rate,
- * nowhere to deliver — and they need three different actions.
- */
 function TradingState({ seller }: { seller: AdminSeller }) {
   if (seller.status === 'suspended') {
     return <span className="text-xs font-bold text-rose-700">Suspended</span>;

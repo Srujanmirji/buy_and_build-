@@ -7,7 +7,8 @@ import { readSessionToken } from '../../identity/session-cookie.js';
 import type { PageReportsService } from './page-reports.service.js';
 
 type Reports = Pick<PageReportsService, 'openReports' | 'report' | 'resolve'>;
-type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'> &
+  Partial<Pick<IdentityService, 'requireStaffRole'>>;
 
 const REASON_HINT = 'Choose a reason: wrong details, not genuine, or abusive';
 
@@ -16,12 +17,16 @@ export function createPageReportsRouter(reports: Reports, identity: Identity): R
   const router = Router();
 
   router.get('/admin/reports', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await (identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(request), ['moderator', 'support'])
+      : identity.requireAdmin(readSessionToken(request)));
     response.status(200).json(await reports.openReports());
   });
 
   router.post('/admin/reports/resolve', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await (identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(request), ['moderator'])
+      : identity.requireAdmin(readSessionToken(request)));
     const parsed = zResolvePageReportsRequest.safeParse(request.body);
     if (!parsed.success) {
       throw new BadRequestError(

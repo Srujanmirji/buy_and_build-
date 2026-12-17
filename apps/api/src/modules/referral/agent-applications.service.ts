@@ -1,3 +1,4 @@
+import type { StaffRole } from '@buybuild/contracts/types';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import { agentApplicationReviewed } from '../notifications/review-messages.js';
 import {
@@ -348,7 +349,7 @@ export class AgentApplicationsService {
     reraNumber: unknown;
     reraState?: unknown;
     adminUserId: string;
-    reviewerRole?: string;
+    reviewerStaffRoles?: readonly StaffRole[];
   }) {
     if (typeof input.isVerified !== 'boolean') {
       throw new BadRequestError('INVALID_REQUEST_BODY', 'isVerified must be true or false.');
@@ -361,7 +362,7 @@ export class AgentApplicationsService {
     }
     const existing = UUID.test(input.id) ? await this.repository.findById(input.id) : null;
     if (existing === null) throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');
-    refuseOwnReview(existing.userId, input.adminUserId, input.reviewerRole);
+    refuseOwnReview(existing.userId, input.adminUserId, input.reviewerStaffRoles);
 
     const row = await this.repository.setReraVerified({
       id: input.id,
@@ -505,7 +506,7 @@ export class AgentApplicationsService {
     decision: unknown;
     feedback: unknown;
     adminUserId: string;
-    reviewerRole?: string;
+    reviewerStaffRoles?: readonly StaffRole[];
   }) {
     const decision = String(input.decision);
     if (!['approved', 'rejected', 'more_info_required'].includes(decision)) {
@@ -521,7 +522,7 @@ export class AgentApplicationsService {
     if (existing === null) {
       throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');
     }
-    refuseOwnReview(existing.userId, input.adminUserId, input.reviewerRole);
+    refuseOwnReview(existing.userId, input.adminUserId, input.reviewerStaffRoles);
     if (existing.status === 'draft') {
       throw new ConflictError('NOT_SUBMITTED', 'That application has not been submitted yet.');
     }
