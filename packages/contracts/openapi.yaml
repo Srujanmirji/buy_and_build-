@@ -648,7 +648,9 @@ paths:
       description: >-
         An owner's listing is published immediately and reviewed afterwards. An
         agent's or builder's (any relationship but owner) waits in
-        `pending_review`, unseen, until an admin approves it. A quoted referral code is recorded but pays nothing yet: the
+        `pending_review`, unseen, until an admin approves it. So does an
+        owner's for 30 days after one of their listings was taken down or
+        rejected, or after they deleted one hidden by reports. A quoted referral code is recorded but pays nothing yet: the
         award fires when the listing passes review, because posting is something
         an agent can cause at will and a payout on submission is a payout for
         junk.
@@ -671,6 +673,24 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: >-
+            `PROFESSIONAL_CANNOT_POST_AS_OWNER`: the account is registered as an
+            agent or builder (an application in any status, or the agent role),
+            so it may not post as the owner.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: >-
+            `LISTING_LIMIT_REACHED`: the account already holds as many listings
+            and drafts as it may (20, or 200 for an agent or builder); taken-down,
+            expired and archived ones do not count.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
     get:
       tags:
@@ -722,6 +742,24 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: >-
+            `PROFESSIONAL_CANNOT_POST_AS_OWNER`: the account is registered as an
+            agent or builder (an application in any status, or the agent role),
+            so it may not post as the owner.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: >-
+            `LISTING_LIMIT_REACHED`: the account already holds as many listings
+            and drafts as it may (20, or 200 for an agent or builder); taken-down,
+            expired and archived ones do not count.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /v1/listings/{listingId}/edit:
     get:
@@ -758,7 +796,8 @@ paths:
         Checks the stored draft is complete (`DRAFT_INCOMPLETE` names what is
         missing; a price, rent or PG rooms are checked as on submit). An owner's
         listing goes live at once; an agent's or builder's waits in
-        `pending_review` for an admin. Anything but a draft answers 409.
+        `pending_review` for an admin, as does an owner's after a recent
+        take-down (see submitListing). Anything but a draft answers 409.
       security:
         - sessionCookie: []
       parameters:
@@ -774,6 +813,15 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: >-
+            `PROFESSIONAL_CANNOT_POST_AS_OWNER`: the account is registered as an
+            agent or builder (an application in any status, or the agent role),
+            so it may not post as the owner.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -787,7 +835,7 @@ paths:
       summary: Browse what buyers and tenants are looking for
       description: >-
         Open requirements, newest first. Only for approved agents and builders,
-        owners with a live listing, and admins; anyone else gets 403
+        owners with a live listing a moderator has checked, and admins; anyone else gets 403
         `REQUIREMENTS_FOR_SELLERS`. Never the buyer's name or account; the
         buyer's number appears only to someone who has responded, and only when
         the buyer chose `share_phone`.
@@ -1012,12 +1060,21 @@ paths:
       description: >-
         Removes the listing with its photos, video, documents, reports and
         shortlist entries, and the stored files. Cannot be undone. Someone
-        else's listing answers 404.
+        else's listing answers 404. A listing our team took down is kept as the
+        record and answers 409 `LISTING_KEPT_AFTER_TAKE_DOWN`; deleting one
+        hidden by reports sends the poster's listings for 30 days to review
+        first.
       parameters:
         - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         '204': { description: Deleted. }
         '404': { description: No such listing on this account. }
+        '409':
+          description: '`LISTING_KEPT_AFTER_TAKE_DOWN`: taken down by our team, so it stays.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     patch:
       tags:
         - Listings
@@ -1030,7 +1087,13 @@ paths:
 
         A listing that was already reviewed goes back into the moderation queue,
         because "approved" describes what a reviewer read, not the listing's
-        name. The referral award is paid once per listing either way.
+        name. The referral award is paid once per listing either way. An
+        owner's stays live meanwhile; an agent's or builder's whose title,
+        description, price, place, property type, area, bedrooms or video
+        changes returns to `pending_review` and is hidden until approved again,
+        as it does when its photos or video change. A change to where or what
+        the property is (or a new ownership document) removes the verified
+        badge until a moderator checks it again.
       security:
         - sessionCookie: []
       parameters:

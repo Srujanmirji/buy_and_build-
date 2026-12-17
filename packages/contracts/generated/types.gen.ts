@@ -5807,6 +5807,14 @@ export type SubmitListingErrors = {
      * No valid Buy & Build session was provided.
      */
     401: Problem;
+    /**
+     * `PROFESSIONAL_CANNOT_POST_AS_OWNER`: the account is registered as an agent or builder (an application in any status, or the agent role), so it may not post as the owner.
+     */
+    403: Problem;
+    /**
+     * `LISTING_LIMIT_REACHED`: the account already holds as many listings and drafts as it may (20, or 200 for an agent or builder); taken-down, expired and archived ones do not count.
+     */
+    409: Problem;
 };
 
 export type SubmitListingError = SubmitListingErrors[keyof SubmitListingErrors];
@@ -5836,6 +5844,14 @@ export type StartListingDraftErrors = {
      * No valid Buy & Build session was provided.
      */
     401: Problem;
+    /**
+     * `PROFESSIONAL_CANNOT_POST_AS_OWNER`: the account is registered as an agent or builder (an application in any status, or the agent role), so it may not post as the owner.
+     */
+    403: Problem;
+    /**
+     * `LISTING_LIMIT_REACHED`: the account already holds as many listings and drafts as it may (20, or 200 for an agent or builder); taken-down, expired and archived ones do not count.
+     */
+    409: Problem;
 };
 
 export type StartListingDraftError = StartListingDraftErrors[keyof StartListingDraftErrors];
@@ -5898,6 +5914,10 @@ export type PublishListingDraftErrors = {
      * No valid Buy & Build session was provided.
      */
     401: Problem;
+    /**
+     * `PROFESSIONAL_CANNOT_POST_AS_OWNER`: the account is registered as an agent or builder (an application in any status, or the agent role), so it may not post as the owner.
+     */
+    403: Problem;
     /**
      * The requested resource does not exist for this user.
      */
@@ -6217,7 +6237,13 @@ export type DeleteListingErrors = {
      * No such listing on this account.
      */
     404: unknown;
+    /**
+     * `LISTING_KEPT_AFTER_TAKE_DOWN`: taken down by our team, so it stays.
+     */
+    409: Problem;
 };
+
+export type DeleteListingError = DeleteListingErrors[keyof DeleteListingErrors];
 
 export type DeleteListingResponses = {
     /**
