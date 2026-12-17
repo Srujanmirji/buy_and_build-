@@ -152,6 +152,11 @@ test('every public text field is refused with its own code and message', () => {
   }
 });
 
+test('a number split across two tags is refused', () => {
+  assert.throws(() => assertNoContactDetails({ idealFor: ['98450', '12345'] }), { code: 'IDEAL_FOR_HAS_CONTACT_DETAILS' });
+  assert.doesNotThrow(() => assertNoContactDetails({ idealFor: ['Clinic', 'Bank'], currentBusiness: ['Bakery'] }));
+});
+
 test('a RERA number is not taken for a phone number, unless it hides one', () => {
   for (const reraNumber of ['PRM/KA/RERA/1251/309/PR/171015/000123', 'P52100012345', 'P99000012345', 'TN/29/Building/0123/2020', 'UPRERAPRJ12345']) {
     assert.doesNotThrow(() => assertNoContactDetails({ reraNumber }), reraNumber);

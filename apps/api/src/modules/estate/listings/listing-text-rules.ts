@@ -32,7 +32,8 @@ export function assertNoContactDetails(text: ListingText): void {
 export function contactProblem(text: ListingText): { field: ListingTextField; problem: string } | null {
   for (const field of Object.keys(LISTING_TEXT_FIELDS) as ListingTextField[]) {
     const value = text[field];
-    const values = value == null ? [] : typeof value === 'string' ? [value] : value;
+    // A list is read together too: a number split across two tags is still a number.
+    const values = value == null ? [] : typeof value === 'string' ? [value] : [...value, value.join(', ')];
     for (const one of values) {
       const problem = listingTextProblem(field, one);
       if (problem !== null) return { field, problem };
