@@ -122,6 +122,24 @@ test('a phone number typed into the note does not reach agents', async () => {
   assert.doesNotMatch(items[0]!.note ?? '', /98450|12345/);
 });
 
+test('a number in the city or a locality is refused on post and on edit', async () => {
+  const { buyer, requirements } = await setup();
+  const city = { code: 'CITY_HAS_CONTACT_DETAILS', message: /from the city/ };
+  const localities = { code: 'LOCALITIES_HAS_CONTACT_DETAILS', message: /from the localities/ };
+
+  await assert.rejects(requirements.create(buyer, { ...WANT, city: 'Hubballi 98450/12345' } as never), city);
+  await assert.rejects(
+    requirements.create(buyer, { ...WANT, localities: ['Vidyanagar', 'rahul at gmail dot com'] } as never),
+    localities,
+  );
+  // Split across two places, agents still read one number.
+  await assert.rejects(requirements.create(buyer, { ...WANT, localities: ['98450', '12345'] } as never), localities);
+  const posted = await requirements.create(buyer, { ...WANT, localities: ['Vidyanagar', 'Gokul Road 2nd cross'] } as never);
+  await assert.rejects(requirements.update(buyer, posted.id, { localities: ['t.me/rahul99'] } as never), localities);
+  await assert.rejects(requirements.update(buyer, posted.id, { city: 'WhatsApp 9845012345' } as never), city);
+  assert.deepEqual((await requirements.listMine(buyer)).map((item) => item.localities), [['Vidyanagar', 'Gokul Road 2nd cross']]);
+});
+
 test('only approved agents and owners with a live listing can browse, and never see who the buyer is', async () => {
   const { buyer, agent, owner, stranger, requirements, estate } = await setup();
   await requirements.create(buyer, WANT as never);

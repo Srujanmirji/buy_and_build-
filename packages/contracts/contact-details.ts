@@ -80,6 +80,16 @@ export function listingTextProblem(field: ListingTextField, text: string): strin
     : null;
 }
 
+/**
+ * Why a buyer requirement's city or localities are refused, or null. Every
+ * agent browsing requirements reads them; the form and the API both ask this.
+ */
+export function requirementTextProblem(field: 'city' | 'localities', text: string): string | null {
+  return hasContactDetails(text)
+    ? `Remove phone numbers, emails and links from the ${field}; sellers reach you through Buy N Build.`
+    : null;
+}
+
 /** What the form and the API say when they refuse it. */
 export const CONTACT_DETAILS_MESSAGE =
   'Leave out phone numbers, emails and links — customers reach you through BuyNBuild.';
