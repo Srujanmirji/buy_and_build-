@@ -16,11 +16,13 @@ import { stripMediaLocation } from './strip-media-location.js';
 /** An in-memory bucket answering the five commands R2Blobs sends. */
 function fakeBucket() {
   const objects = new Map<string, { body: Buffer; type?: string }>();
+  const traffic = { putBytes: 0 };
   const client = {
     async send(command: unknown) {
       const input = (command as { input: Record<string, unknown> }).input;
       const key = input.Key as string;
       if (command instanceof PutObjectCommand) {
+        traffic.putBytes += (input.Body as Buffer).length;
         objects.set(key, {
           body: Buffer.from(input.Body as Buffer),
           type: input.ContentType as string,
@@ -64,7 +66,7 @@ function fakeBucket() {
     { accountId: 'a', accessKeyId: 'k', secretAccessKey: 's', bucket: 'b' },
     client,
   );
-  return { objects, storage: new StorageService(blobs) };
+  return { objects, traffic, storage: new StorageService(blobs) };
 }
 
 const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
@@ -207,4 +209,34 @@ test('a video in R2 pieces loses its filming location in place, even where a box
   assert.equal(after.length, video.length);
   assert.equal(after.includes(gps), false);
   assert.deepEqual(after.subarray(after.length - 48), video.subarray(video.length - 48));
+});
+
+test('blanking a large location box in R2 puts each stored piece back once, not once per small write', async () => {
+  const { storage, traffic } = fakeBucket();
+  const box = (type: string, body: Buffer) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(body.length + 8, 0);
+    head.write(type, 4, 'latin1');
+    return Buffer.concat([head, body]);
+  };
+  const video = Buffer.concat([
+    box('ftyp', Buffer.from('isomisom', 'latin1')),
+    box('moov', box('udta', box('\xa9xyz', Buffer.alloc(11 * 1024 * 1024, 0x41)))),
+  ]);
+  const piece = 3 * 1024 * 1024; // VIDEO_PIECE_BYTES
+  const key = await storage.startPieces('video/mp4');
+  for (let at = 0; at < video.length; at += piece) await storage.appendPiece(key, at, video.subarray(at, at + piece));
+  traffic.putBytes = 0;
+
+  await stripMediaLocation(
+    {
+      size: video.length,
+      read: (start, length) => storage.readPieces(key, start, length),
+      write: (offset, bytes) => storage.patchPieces(key, offset, bytes),
+    },
+    'video/mp4',
+  );
+
+  assert.ok(traffic.putBytes <= video.length, `put ${traffic.putBytes} bytes to blank a ${video.length}-byte file`);
+  assert.equal(Buffer.concat([await storage.readPieces(key, 0, video.length)]).includes(Buffer.alloc(64, 0x41)), false);
 });

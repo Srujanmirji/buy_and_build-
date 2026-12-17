@@ -175,3 +175,56 @@ test('WebM is left exactly as it is', async () => {
   assert.deepEqual(await stripMediaLocation(inMemory(after), 'video/webm'), []);
   assert.deepEqual(after, webm);
 });
+
+/** Records every write, to check how the blanking is cut up. */
+function recording(bytes: Buffer): { media: MediaBytes; writes: Array<[number, number]> } {
+  const inner = inMemory(bytes);
+  const writes: Array<[number, number]> = [];
+  return {
+    writes,
+    media: {
+      ...inner,
+      write: async (offset, piece) => {
+        writes.push([offset, offset + piece.length]);
+        await inner.write(offset, piece);
+      },
+    },
+  };
+}
+
+/** The upload's piece size: one write per piece means one fetch and put per piece on R2. */
+const PIECE = 3 * 1024 * 1024;
+
+function assertOnePiecePerWrite(writes: Array<[number, number]>, fileSize: number) {
+  assert.ok(writes.length <= Math.ceil(fileSize / PIECE) + 1, `${writes.length} writes`);
+  for (const [start, end] of writes) {
+    assert.equal(Math.floor(start / PIECE), Math.floor((end - 1) / PIECE), `write ${start}-${end} spans two pieces`);
+  }
+}
+
+test('a large location box is blanked in a few writes, none spanning two upload pieces', async () => {
+  const after = Buffer.concat([
+    box('ftyp', latin('isom')),
+    box('moov', box('udta', box('\xa9xyz', Buffer.alloc(10 * 1024 * 1024, 0x41)))),
+  ]);
+  const { media, writes } = recording(after);
+
+  await stripMediaLocation(media, 'video/mp4');
+
+  assert.equal(after.includes(Buffer.alloc(64, 0x41)), false);
+  assert.equal(after.includes(latin('\xa9xyz')), false);
+  assertOnePiecePerWrite(writes, after.length);
+});
+
+test('a large ID3 tag (cover art) is emptied in a few writes, none spanning two upload pieces', async () => {
+  const art = Buffer.alloc(5 * 1024 * 1024, 0x41);
+  const syncSafe = Buffer.from([(art.length >> 21) & 0x7f, (art.length >> 14) & 0x7f, (art.length >> 7) & 0x7f, art.length & 0x7f]);
+  const after = Buffer.concat([latin('ID3\x04\0\0'), syncSafe, art, Buffer.from([0xff, 0xfb, 0x90, 0x64])]);
+  const { media, writes } = recording(after);
+
+  await stripMediaLocation(media, 'audio/mpeg');
+
+  assert.equal(after.includes(Buffer.alloc(64, 0x41)), false);
+  assert.deepEqual(after.subarray(6, 10), syncSafe);
+  assertOnePiecePerWrite(writes, after.length);
+});

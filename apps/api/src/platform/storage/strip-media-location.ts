@@ -51,7 +51,11 @@ const MAX_BOXES = 4096;
 const MAX_DEPTH = 8;
 /** keys lists are a few hundred bytes; one bigger than this is not read. */
 const MAX_KEYS_BYTES = 64 * 1024;
-const ZERO_CHUNK = 64 * 1024;
+/**
+ * Blanking is written in blocks aligned to the upload's 3MB pieces
+ * (VIDEO_PIECE_BYTES), so on R2 each stored piece is fetched and put once.
+ */
+const WRITE_BLOCK = 3 * 1024 * 1024;
 
 interface Box {
   start: number;
@@ -159,7 +163,7 @@ class BoxWalker {
           // data: 4 bytes of type, 4 of locale, then the value.
           if (data.type !== 'data') continue;
           const value = Math.min(data.body + 8, data.end);
-          await this.zero(value, data.end);
+          await blank(this.media, value, data.end);
           this.blanked.push([value, data.end]);
         }
       }
@@ -168,15 +172,26 @@ class BoxWalker {
 
   /** Renamed `free` and emptied. Same size, so nothing after it moves. */
   private async free(box: Box): Promise<void> {
-    await this.media.write(box.start + 4, Buffer.from('free', 'latin1'));
-    await this.zero(box.body, box.end);
+    const rename = Buffer.from('free', 'latin1');
+    if (box.body === box.start + 8) {
+      await blank(this.media, box.start + 4, box.end, rename);
+    } else {
+      // A 64-bit size sits between the type and the body and must stay.
+      await this.media.write(box.start + 4, rename);
+      await blank(this.media, box.body, box.end);
+    }
     this.blanked.push([box.start, box.end]);
   }
+}
 
-  private async zero(start: number, end: number): Promise<void> {
-    for (let at = start; at < end; at += ZERO_CHUNK) {
-      await this.media.write(at, Buffer.alloc(Math.min(ZERO_CHUNK, end - at)));
-    }
+/** Writes `head` at `start`, then zeros up to `end`, one aligned block per write. */
+async function blank(media: MediaBytes, start: number, end: number, head = Buffer.alloc(0)): Promise<void> {
+  for (let at = start; at < end; ) {
+    const next = Math.min(end, (Math.floor(at / WRITE_BLOCK) + 1) * WRITE_BLOCK);
+    const bytes = Buffer.alloc(next - at);
+    if (at === start) head.copy(bytes, 0, 0, Math.min(head.length, bytes.length));
+    await media.write(at, bytes);
+    at = next;
   }
 }
 
@@ -199,11 +214,8 @@ async function blankId3(media: MediaBytes): Promise<Blanked> {
     // Sync-safe: seven bits per byte.
     const size = ((head[6]! & 0x7f) << 21) | ((head[7]! & 0x7f) << 14) | ((head[8]! & 0x7f) << 7) | (head[9]! & 0x7f);
     const end = Math.min(10 + size, media.size);
-    // Flags cleared bar the footer's: no extended header, no unsynchronisation now.
-    await media.write(5, Buffer.from([head[5]! & ID3V2_FOOTER_FLAG]));
-    for (let at = 10; at < end; at += ZERO_CHUNK) {
-      await media.write(at, Buffer.alloc(Math.min(ZERO_CHUNK, end - at)));
-    }
+    // Flags cleared bar the footer's: no extended header, no unsynchronisation now. Size kept.
+    await blank(media, 5, end, Buffer.from([head[5]! & ID3V2_FOOTER_FLAG, head[6]!, head[7]!, head[8]!, head[9]!]));
     blanked.push([10, end]);
   }
 
