@@ -118,8 +118,14 @@ test('no state but the revealed one can carry a phone number', () => {
 });
 
 test('the allowance comes back on the first of next month, December included', () => {
-  assert.equal(allowanceResetsOn(new Date(2026, 9, 5)), '1 November');
-  assert.equal(allowanceResetsOn(new Date(2026, 11, 20)), '1 January');
+  assert.equal(allowanceResetsOn(undefined, new Date(2026, 9, 5)), '1 November');
+  assert.equal(allowanceResetsOn(undefined, new Date(2026, 11, 20)), '1 January');
+});
+
+test("the server's reset date wins over the phone's clock, read in India time", () => {
+  const state = contactState({ ...base, summary: summary({ revealsRemaining: 0, resetsAt: '2026-12-31T18:30:00.000Z' }) });
+  assert.equal(state.kind === 'quota_reached' && state.resetsAt, '2026-12-31T18:30:00.000Z');
+  assert.equal(allowanceResetsOn('2026-12-31T18:30:00.000Z', new Date(2030, 4, 5)), '1 January');
 });
 
 test('an Indian mobile number is spaced the way people read it out', () => {

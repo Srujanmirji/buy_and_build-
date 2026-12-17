@@ -15,7 +15,7 @@ export type ContactState =
   | { kind: 'loading' }
   | { kind: 'unavailable' }
   | { kind: 'can_reveal'; remaining: number; quota: number; isFree: boolean }
-  | { kind: 'quota_reached'; quota: number };
+  | { kind: 'quota_reached'; quota: number; resetsAt?: string };
 
 /**
  * Which of those applies, from who is signed in and their allowance.
@@ -45,7 +45,7 @@ export function contactState(input: {
   if (isFree || revealsRemaining > 0) {
     return { kind: 'can_reveal', remaining: revealsRemaining, quota: monthlyQuota, isFree };
   }
-  return { kind: 'quota_reached', quota: monthlyQuota };
+  return { kind: 'quota_reached', quota: monthlyQuota, ...(input.summary.resetsAt ? { resetsAt: input.summary.resetsAt } : {}) };
 }
 
 const MONTHS = [
@@ -53,13 +53,16 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+
 /**
- * "1 November" — when a calendar-month allowance comes back. Display only:
- * the server counts the month, and a phone with the wrong date cannot buy
- * itself more reveals by believing it is next month.
+ * "1 November": when a calendar-month allowance comes back, from the server's
+ * date read in India time. The phone's clock is only the fallback for an API
+ * that doesn't send one yet.
  */
-export function allowanceResetsOn(now: Date): string {
-  return `1 ${MONTHS[(now.getMonth() + 1) % 12]}`;
+export function allowanceResetsOn(resetsAt: string | undefined, now: Date): string {
+  const month = resetsAt ? new Date(Date.parse(resetsAt) + IST_OFFSET_MS).getUTCMonth() : (now.getMonth() + 1) % 12;
+  return `1 ${MONTHS[month]}`;
 }
 
 /** +919845012345 → "+91 98450 12345". Anything else is shown as it came. */
@@ -95,7 +98,7 @@ export function inlineNote(state: ContactState, who: string, isRevealed: boolean
         ? 'You revealed this before, so it is free.'
         : `Shows ${who}'s number. ${state.remaining} of your ${state.quota} free reveals left this month.`;
     case 'quota_reached':
-      return `No free reveals left this month. They come back on ${allowanceResetsOn(new Date())}.`;
+      return `No free reveals left this month. They come back on ${allowanceResetsOn(state.resetsAt, new Date())}.`;
     case 'unavailable':
       return 'Couldn’t check your free reveals.';
     case 'loading':
