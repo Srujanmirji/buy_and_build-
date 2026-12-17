@@ -127,6 +127,15 @@ describe('the properties page on the server', () => {
     expect(propertiesPage.headers()['Cache-Control']).toContain('s-maxage=');
   });
 
+  it('keeps a listing page at the edge for at most a minute, and a minute stale, as nothing purges it', () => {
+    const header = detailPage.headers()['Cache-Control'];
+    const seconds = (name: string) => Number(new RegExp(`${name}=(\\d+)`).exec(header)?.[1]);
+
+    expect(header).toContain('public');
+    expect(seconds('s-maxage')).toBeLessThanOrEqual(60);
+    expect(seconds('stale-while-revalidate')).toBeLessThanOrEqual(60);
+  });
+
   it('counts the real listings in the description a search result shows', () => {
     const tags = propertiesPage.meta({
       data: { queryKey: '{}', results: { items: [LISTING], total: 1 } },
