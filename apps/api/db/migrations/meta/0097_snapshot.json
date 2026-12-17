@@ -1,5 +1,5 @@
 {
-  "id": "27cb6a3d-1b8b-4b42-bcba-c5d7d1f1fcd5",
+  "id": "608dcbd6-c095-4b46-b3f6-249a711d68cb",
   "prevId": "efeaceca-b7f7-49c0-8c1c-b0d1d619d2ee",
   "version": "7",
   "dialect": "postgresql",
@@ -636,12 +636,6 @@
           "notNull": true,
           "default": 1
         },
-        "dispatch_days": {
-          "name": "dispatch_days",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
         "is_active": {
           "name": "is_active",
           "type": "boolean",
@@ -762,10 +756,6 @@
           "name": "offers_price_paise_check",
           "value": "\"catalogue\".\"offers\".\"price_paise\" > 0"
         },
-        "offers_dispatch_days_check": {
-          "name": "offers_dispatch_days_check",
-          "value": "\"catalogue\".\"offers\".\"dispatch_days\" between 0 and 60"
-        },
         "offers_mrp_paise_check": {
           "name": "offers_mrp_paise_check",
           "value": "\"catalogue\".\"offers\".\"mrp_paise\" is null or \"catalogue\".\"offers\".\"mrp_paise\" > 0"
@@ -777,313 +767,6 @@
         "offers_stock_qty_check": {
           "name": "offers_stock_qty_check",
           "value": "\"catalogue\".\"offers\".\"stock_qty\" is null or \"catalogue\".\"offers\".\"stock_qty\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "catalogue.product_group_suggestions": {
-      "name": "product_group_suggestions",
-      "schema": "catalogue",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "category": {
-          "name": "category",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "brand": {
-          "name": "brand",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "option_names": {
-          "name": "option_names",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "options": {
-          "name": "options",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fingerprint": {
-          "name": "fingerprint",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pending'"
-        },
-        "group_id": {
-          "name": "group_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "decided_by": {
-          "name": "decided_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "decided_at": {
-          "name": "decided_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "product_group_suggestions_fingerprint_idx": {
-          "name": "product_group_suggestions_fingerprint_idx",
-          "columns": [
-            {
-              "expression": "fingerprint",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "product_group_suggestions_status_idx": {
-          "name": "product_group_suggestions_status_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "product_group_suggestions_category_categories_slug_fk": {
-          "name": "product_group_suggestions_category_categories_slug_fk",
-          "tableFrom": "product_group_suggestions",
-          "tableTo": "categories",
-          "schemaTo": "catalogue",
-          "columnsFrom": [
-            "category"
-          ],
-          "columnsTo": [
-            "slug"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "product_group_suggestions_brand_brands_slug_fk": {
-          "name": "product_group_suggestions_brand_brands_slug_fk",
-          "tableFrom": "product_group_suggestions",
-          "tableTo": "brands",
-          "schemaTo": "catalogue",
-          "columnsFrom": [
-            "brand"
-          ],
-          "columnsTo": [
-            "slug"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "product_group_suggestions_group_id_product_groups_id_fk": {
-          "name": "product_group_suggestions_group_id_product_groups_id_fk",
-          "tableFrom": "product_group_suggestions",
-          "tableTo": "product_groups",
-          "schemaTo": "catalogue",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "product_group_suggestions_decided_by_users_id_fk": {
-          "name": "product_group_suggestions_decided_by_users_id_fk",
-          "tableFrom": "product_group_suggestions",
-          "tableTo": "users",
-          "schemaTo": "identity",
-          "columnsFrom": [
-            "decided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "product_group_suggestions_status_check": {
-          "name": "product_group_suggestions_status_check",
-          "value": "\"catalogue\".\"product_group_suggestions\".\"status\" in ('pending', 'approved', 'dismissed')"
-        },
-        "product_group_suggestions_options_is_list": {
-          "name": "product_group_suggestions_options_is_list",
-          "value": "jsonb_typeof(\"catalogue\".\"product_group_suggestions\".\"options\") = 'array'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "catalogue.product_groups": {
-      "name": "product_groups",
-      "schema": "catalogue",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "category": {
-          "name": "category",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "brand": {
-          "name": "brand",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "option_names": {
-          "name": "option_names",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "is_active": {
-          "name": "is_active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "product_groups_name_trgm_idx": {
-          "name": "product_groups_name_trgm_idx",
-          "columns": [
-            {
-              "expression": "name",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "gin_trgm_ops"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "product_groups_category_categories_slug_fk": {
-          "name": "product_groups_category_categories_slug_fk",
-          "tableFrom": "product_groups",
-          "tableTo": "categories",
-          "schemaTo": "catalogue",
-          "columnsFrom": [
-            "category"
-          ],
-          "columnsTo": [
-            "slug"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "product_groups_brand_brands_slug_fk": {
-          "name": "product_groups_brand_brands_slug_fk",
-          "tableFrom": "product_groups",
-          "tableTo": "brands",
-          "schemaTo": "catalogue",
-          "columnsFrom": [
-            "brand"
-          ],
-          "columnsTo": [
-            "slug"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "product_groups_option_names_check": {
-          "name": "product_groups_option_names_check",
-          "value": "cardinality(\"catalogue\".\"product_groups\".\"option_names\") between 1 and 3"
         }
       },
       "isRLSEnabled": false
@@ -1298,46 +981,6 @@
           "notNull": true,
           "default": "''"
         },
-        "specs": {
-          "name": "specs",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "features": {
-          "name": "features",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "hsn_code": {
-          "name": "hsn_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "group_id": {
-          "name": "group_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "option_values": {
-          "name": "option_values",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
         "unit": {
           "name": "unit",
           "type": "text",
@@ -1413,28 +1056,6 @@
         }
       },
       "indexes": {
-        "skus_group_options_idx": {
-          "name": "skus_group_options_idx",
-          "columns": [
-            {
-              "expression": "group_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "option_values",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"catalogue\".\"skus\".\"group_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "skus_browse_idx": {
           "name": "skus_browse_idx",
           "columns": [
@@ -1533,20 +1154,6 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "skus_group_id_product_groups_id_fk": {
-          "name": "skus_group_id_product_groups_id_fk",
-          "tableFrom": "skus",
-          "tableTo": "product_groups",
-          "schemaTo": "catalogue",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1564,22 +1171,6 @@
         "skus_gst_rate_bp_check": {
           "name": "skus_gst_rate_bp_check",
           "value": "\"catalogue\".\"skus\".\"gst_rate_bp\" between 0 and 10000"
-        },
-        "skus_hsn_code_check": {
-          "name": "skus_hsn_code_check",
-          "value": "\"catalogue\".\"skus\".\"hsn_code\" ~ '^[0-9]{4,8}$'"
-        },
-        "skus_specs_is_list": {
-          "name": "skus_specs_is_list",
-          "value": "jsonb_typeof(\"catalogue\".\"skus\".\"specs\") = 'array'"
-        },
-        "skus_features_is_list": {
-          "name": "skus_features_is_list",
-          "value": "jsonb_typeof(\"catalogue\".\"skus\".\"features\") = 'array'"
-        },
-        "skus_option_values_is_object": {
-          "name": "skus_option_values_is_object",
-          "value": "jsonb_typeof(\"catalogue\".\"skus\".\"option_values\") = 'object'"
         },
         "skus_rating_sum_check": {
           "name": "skus_rating_sum_check",
@@ -5299,6 +4890,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "price_notified_at": {
+          "name": "price_notified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -7591,7 +7188,7 @@
       "checkConstraints": {
         "notifications_kind_check": {
           "name": "notifications_kind_check",
-          "value": "kind in ('service_update', 'order_confirmed', 'order_received', 'order_dispatched', 'order_delivered', 'order_delivered_seller', 'seller_application_approved', 'seller_application_rejected', 'seller_application_more_info', 'agent_application_approved', 'agent_application_rejected', 'agent_application_more_info', 'support_replied', 'listing_approved', 'listing_rejected', 'listing_paused', 'listing_restored', 'contact_revealed', 'enquiry_received', 'material_enquiry_received', 'saved_search_match', 'project_reviewed', 'requirement_response', 'listing_expiring', 'listing_expired', 'listing_photo_removed', 'order_cancelled', 'order_refunded', 'order_refunded_seller', 'payout_account_changed', 'payment_unapplied')"
+          "value": "kind in ('service_update', 'order_confirmed', 'order_received', 'order_dispatched', 'order_delivered', 'order_delivered_seller', 'seller_application_approved', 'seller_application_rejected', 'seller_application_more_info', 'agent_application_approved', 'agent_application_rejected', 'agent_application_more_info', 'support_replied', 'listing_approved', 'listing_rejected', 'listing_paused', 'listing_restored', 'contact_revealed', 'enquiry_received', 'material_enquiry_received', 'saved_search_match', 'project_reviewed', 'requirement_response', 'listing_expiring', 'listing_expired', 'listing_photo_removed', 'saved_listing_unavailable', 'saved_listing_price_drop', 'order_cancelled', 'order_refunded', 'order_refunded_seller', 'payout_account_changed', 'payment_unapplied')"
         },
         "notifications_title_check": {
           "name": "notifications_title_check",

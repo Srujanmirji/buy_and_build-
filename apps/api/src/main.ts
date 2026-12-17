@@ -294,6 +294,8 @@ const estateService = new EstateService(
   notificationsService,
   referralService,
   storage,
+  (ownerUserId) => blocksService.blockedBy(ownerUserId),
+  logger,
 );
 /** Decided 2026-11-04: only approved builder or developer representatives post projects. */
 const BUILDER_AGENT_TYPES = new Set(['builder_representative', 'developer_representative']);
