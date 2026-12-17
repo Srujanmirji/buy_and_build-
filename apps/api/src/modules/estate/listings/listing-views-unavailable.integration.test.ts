@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dirname, join } from 'node:path';
+import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
 import { PGlite } from '@electric-sql/pglite';
@@ -12,6 +13,7 @@ import { NotFoundError } from '../../../platform/http/app-error.js';
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
 import { EstateRepository } from './listings.repository.js';
 import { EstateService } from './listings.service.js';
+import { LISTING_VOICE_OVER, ListingVideoService } from '../photos/listing-video.service.js';
 
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../../db/migrations');
 const track = closeAfterEach();
@@ -176,7 +178,7 @@ test('a saved listing that expires or is paused stays saved as a stub; one taken
 });
 
 test('a voice-over a moderator removed is not offered on the public page', async () => {
-  const { estate, listing, setStatus, pg } = await setup();
+  const { estate, listing, owner, stranger, setStatus, pg } = await setup();
   await setStatus('published');
   const repository = new EstateRepository(drizzle(pg) as never);
   const file = { storageKey: 'listing-voice_over/test', contentType: 'audio/mp4', sizeBytes: 1000 };
@@ -189,4 +191,11 @@ test('a voice-over a moderator removed is not offered on the public page', async
     upload.id,
   ]);
   assert.equal((await estate.findPublic(listing.listingCode)).voiceOver, null);
+
+  // A saved file URL must not keep playing it either; its poster still can.
+  const storage = { read: async () => ({ contentType: 'audio/mp4', sizeBytes: 1000, stream: Readable.from([]) }) };
+  const voiceOvers = new ListingVideoService(repository as never, storage as never, LISTING_VOICE_OVER);
+  await assert.rejects(voiceOvers.file(upload.id, null), NotFoundError);
+  await assert.rejects(voiceOvers.file(upload.id, { id: stranger, staffRoles: [] }), NotFoundError);
+  assert.equal((await voiceOvers.file(upload.id, { id: owner, staffRoles: [] })).sizeBytes, 1000);
 });

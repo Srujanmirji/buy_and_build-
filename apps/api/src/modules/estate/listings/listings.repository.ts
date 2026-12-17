@@ -1511,6 +1511,7 @@ export class EstateRepository {
     const [row] = await this.database
       .select({
         storageKey: listingMedia.storageKey,
+        removedAt: listingMedia.removedAt,
         listingStatus: listings.status,
         postedByUserId: listings.postedByUserId,
       })
