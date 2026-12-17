@@ -26,4 +26,26 @@ describe('the unavailable listing page', () => {
     expect(screen.getByRole('status').textContent).toContain('Paused flat in Vidyanagar, Hubballi');
     expect(screen.getByRole('link', { name: 'Back to search' }).getAttribute('href')).toBe('/properties');
   });
+
+  it('says an expired listing is no longer listed, not that it is paused', () => {
+    render(
+      <MemoryRouter>
+        <UnavailableListingNotice
+          listing={{
+            listingCode: 'PROP-2026-000010',
+            title: 'Expired flat',
+            city: 'Hubballi',
+            localityPublic: 'Vidyanagar',
+            propertyType: 'apartment',
+            reason: 'expired',
+          }}
+          similar={[]}
+        />
+      </MemoryRouter>,
+    );
+
+    const status = screen.getByRole('status').textContent ?? '';
+    expect(status).toContain('Expired flat in Vidyanagar, Hubballi is no longer listed');
+    expect(status).not.toContain('paused');
+  });
 });
