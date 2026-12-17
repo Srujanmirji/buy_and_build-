@@ -36,6 +36,9 @@ export const NOTIFICATION_KINDS = [
   'listing_expiring',
   'listing_expired',
   'listing_photo_removed',
+  // To everyone who saved a listing: it was sold or rented, or its price dropped.
+  'saved_listing_unavailable',
+  'saved_listing_price_drop',
   'order_cancelled',
   'order_refunded',
   'order_refunded_seller',
