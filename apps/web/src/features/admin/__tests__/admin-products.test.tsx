@@ -254,4 +254,83 @@ describe('The product list in the console', () => {
       expect(screen.getByRole('cell', { name: /· retired/i })).toBeInTheDocument(),
     );
   });
+
+  test('specifications, a description and an HSN code are entered and sent in order', async () => {
+    const save = vi.spyOn(client, 'saveProduct').mockResolvedValue(product() as never);
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(page([]) as never);
+
+    render(<ProductsView />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /Add a product/i })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: /Add a product/i }));
+
+    fireEvent.change(screen.getByLabelText('Product code'), { target: { value: 'mat-201' } });
+    fireEvent.change(screen.getByLabelText('Product name'), { target: { value: 'ACC Cement' } });
+    fireEvent.change(screen.getByLabelText('Brand'), { target: { value: 'acc' } });
+    fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'bag' } });
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a specification' }));
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a specification' }));
+    fireEvent.change(screen.getByLabelText('Specification 1 label'), { target: { value: 'Weight' } });
+    fireEvent.change(screen.getByLabelText('Specification 1 value'), { target: { value: '50 kg' } });
+    fireEvent.change(screen.getByLabelText('Specification 2 label'), { target: { value: 'Grade' } });
+    fireEvent.change(screen.getByLabelText('Specification 2 value'), { target: { value: 'OPC 53' } });
+    // Grade first, as a buyer would want to read it.
+    fireEvent.click(screen.getByRole('button', { name: 'Move specification 2 up' }));
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'For slabs and columns.' } });
+    fireEvent.change(screen.getByLabelText('HSN code'), { target: { value: '2523' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save product/i }));
+
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          specs: [
+            { label: 'Grade', value: 'OPC 53' },
+            { label: 'Weight', value: '50 kg' },
+          ],
+          description: 'For slabs and columns.',
+          hsnCode: '2523',
+        }),
+      ),
+    );
+  });
+
+  test('editing a product opens with its stored specifications, and a row can be removed', async () => {
+    const save = vi.spyOn(client, 'saveProduct').mockResolvedValue(product() as never);
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(
+      page([
+        product({
+          specs: [
+            { label: 'Grade', value: 'OPC 53' },
+            { label: 'Weight', value: '50 kg' },
+          ],
+          description: 'For slabs.',
+          features: ['Quick setting'],
+          hsnCode: '2523',
+        }),
+      ]) as never,
+    );
+
+    render(<ProductsView />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+
+    expect(screen.getByLabelText('Specification 1 value')).toHaveValue('OPC 53');
+    expect(screen.getByLabelText('Description')).toHaveValue('For slabs.');
+    expect(screen.getByLabelText('HSN code')).toHaveValue('2523');
+    expect(screen.getByLabelText('Key features')).toHaveValue('Quick setting');
+    // One per line.
+    fireEvent.change(screen.getByLabelText('Key features'), { target: { value: 'Quick setting\nLow heat' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove specification 2' }));
+    fireEvent.click(screen.getByRole('button', { name: /Save product/i }));
+
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 'p1',
+          specs: [{ label: 'Grade', value: 'OPC 53' }],
+          features: ['Quick setting', 'Low heat'],
+          hsnCode: '2523',
+        }),
+      ),
+    );
+  });
 });

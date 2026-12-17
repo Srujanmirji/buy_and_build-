@@ -10,7 +10,10 @@ import type { Mock } from 'vitest';
  */
 export function pagedFrom(fetchCatalogue: Mock) {
   return vi.fn(async (...args: unknown[]) => {
-    const items = ((await fetchCatalogue(...args)) ?? []) as { id: string }[];
-    return { items, total: new Set(items.map((item) => item.id)).size };
+    const items = ((await fetchCatalogue(...args)) ?? []) as { id: string; group?: { id: string } | null }[];
+    const total = new Set(items.map((item) => item.id)).size;
+    // As the server counts cards: every option of a product with options once.
+    const cardTotal = new Set(items.map((item) => item.group?.id ?? item.id)).size;
+    return { items, total, cardTotal };
   });
 }

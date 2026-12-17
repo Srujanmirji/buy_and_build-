@@ -1,5 +1,8 @@
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import type { CatalogueRepository, ProductFilter } from './catalogue.repository.js';
+import { suggestGroups } from './group-suggestions.js';
+import { parseDescription, parseFeatures, parseHsnCode, parseSpecs } from './product-details.js';
+import { parseOptionNames, parseOptions } from './product-groups.js';
 
 type Repository = Pick<
   CatalogueRepository,
@@ -17,6 +20,15 @@ type Repository = Pick<
   | 'setGstForProducts'
   | 'saveCategory'
   | 'saveProduct'
+  | 'listGroups'
+  | 'findGroup'
+  | 'findSkusForGroup'
+  | 'saveGroup'
+  | 'listUngroupedProducts'
+  | 'addGroupSuggestions'
+  | 'listPendingSuggestions'
+  | 'findSuggestionStatus'
+  | 'decideSuggestion'
 >;
 
 const MAX_PAGE_SIZE = 200;
@@ -346,6 +358,14 @@ export class CatalogueService {
     // "absent" as "empty" wiped all three whenever anything else was saved.
     const keep = (key: string) => id !== null && body[key] === undefined;
 
+    // Checked before anything is written; on an edit, left out means kept.
+    const specs = keep('specs') || (id === null && body.specs === undefined) ? undefined : parseSpecs(body.specs);
+    const description =
+      keep('description') || (id === null && body.description === undefined) ? undefined : parseDescription(body.description);
+    const features =
+      keep('features') || (id === null && body.features === undefined) ? undefined : parseFeatures(body.features);
+    const hsnCode = keep('hsnCode') ? undefined : parseHsnCode(body.hsnCode);
+
     const saved = await this.repository.saveProduct({
       id,
       skuCode,
@@ -353,6 +373,10 @@ export class CatalogueService {
       category,
       brand,
       specification: keep('specification') ? undefined : text(body.specification),
+      specs,
+      description,
+      features,
+      hsnCode,
       unit,
       gstRateBp,
       imageUrl: keep('imageUrl') ? undefined : imageUrl,
@@ -365,5 +389,127 @@ export class CatalogueService {
     if (saved === null) throw new NotFoundError('PRODUCT_NOT_FOUND', 'No such product.');
 
     return saved;
+  }
+
+  /** Products with options, for the admin. */
+  async productGroups(query: Record<string, unknown>) {
+    return { items: await this.repository.listGroups(text(query.q).slice(0, 120)) };
+  }
+
+  /**
+   * Creates or changes a product with options, with its whole list of options.
+   *
+   * Every option is an existing product, so its code, specifications, GST and
+   * every seller's price stay as they are. A product already an option of
+   * another one is refused with its code: taking it over silently would empty
+   * a picker somebody else set up.
+   */
+  async saveProductGroup(input: unknown, actorId?: string) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const id = typeof body.id === 'string' && body.id !== '' ? body.id : null;
+
+    // Saved from a suggestion: that suggestion is approved with it, once.
+    const suggestionId = typeof body.suggestionId === 'string' && body.suggestionId !== '' ? body.suggestionId : null;
+    if (suggestionId !== null) await this.requirePendingSuggestion(suggestionId);
+
+    const name = text(body.name).replace(/\s+/g, ' ');
+    if (name.length < 3 || name.length > 200) {
+      throw new BadRequestError('INVALID_NAME', 'Give the product a name, 3 to 200 characters.');
+    }
+
+    const brand = text(body.brand).toLowerCase();
+    if ((await this.repository.findBrand(brand)) === null) {
+      throw new BadRequestError('BRAND_NOT_FOUND', `There is no brand "${brand}". Add it on the Brands tab first.`);
+    }
+    const category = text(body.category).toLowerCase();
+    if ((await this.repository.findCategory(category)) === null) {
+      throw new BadRequestError('CATEGORY_NOT_FOUND', `There is no category "${category}".`);
+    }
+
+    const optionNames = parseOptionNames(body.optionNames);
+    const options = parseOptions(body.options, optionNames);
+
+    if (id !== null && (await this.repository.findGroup(id)) === null) {
+      throw new NotFoundError('PRODUCT_GROUP_NOT_FOUND', 'No such product with options.');
+    }
+
+    const found = await this.repository.findSkusForGroup(options.map((option) => option.skuId));
+    if (found.length !== options.length) {
+      throw new BadRequestError('SKU_NOT_FOUND', 'One of the options is not a product in the catalogue.');
+    }
+    const elsewhere = found.find((sku) => sku.groupId !== null && sku.groupId !== id);
+    if (elsewhere) {
+      throw new ConflictError(
+        'SKU_IN_OTHER_GROUP',
+        `${elsewhere.skuCode} is already an option of another product. Remove it there first.`,
+      );
+    }
+
+    const saved = await this.repository.saveGroup({
+      id,
+      name,
+      category,
+      brand,
+      optionNames,
+      isActive: body.isActive !== false,
+      options,
+    });
+    if (saved === null) throw new NotFoundError('PRODUCT_GROUP_NOT_FOUND', 'No such product with options.');
+    if (suggestionId !== null && actorId !== undefined) {
+      await this.repository.decideSuggestion(suggestionId, { status: 'approved', by: actorId, groupId: saved.id });
+    }
+    return saved;
+  }
+
+  /**
+   * Looks through every product not yet an option of anything for ones that
+   * look like sizes or grades of one product (group-suggestions.ts), and,
+   * with `commit`, records the ones the team has not seen for review.
+   * Nothing about a product changes here; only approving one in the admin does.
+   */
+  async findGroupSuggestions({ commit }: { commit: boolean }) {
+    const products = await this.repository.listUngroupedProducts();
+    const suggestions = suggestGroups(products.map((product) => ({ ...product, specification: product.specification ?? '' })));
+    const added = commit ? await this.repository.addGroupSuggestions(suggestions) : 0;
+    return { suggestions, added };
+  }
+
+  /**
+   * Suggestions waiting for the team. An option whose product has since been
+   * put in a group by hand says so, so approving cannot quietly take it over.
+   */
+  async productGroupSuggestions() {
+    const rows = await this.repository.listPendingSuggestions();
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        category: row.category,
+        categoryName: row.categoryName,
+        brand: row.brand,
+        optionNames: row.optionNames,
+        createdAt: row.createdAt.toISOString(),
+        options: row.options.map((option) => ({
+          skuId: option.skuId,
+          skuCode: option.skuCode,
+          name: option.name,
+          values: option.values,
+          isGrouped: option.groupId !== null,
+        })),
+      })),
+    };
+  }
+
+  async dismissProductGroupSuggestion(id: string, actorId: string) {
+    await this.requirePendingSuggestion(id);
+    await this.repository.decideSuggestion(id, { status: 'dismissed', by: actorId });
+  }
+
+  private async requirePendingSuggestion(id: string) {
+    const status = await this.repository.findSuggestionStatus(id);
+    if (status === null) throw new NotFoundError('SUGGESTION_NOT_FOUND', 'No such suggestion.');
+    if (status !== 'pending') {
+      throw new ConflictError('SUGGESTION_DECIDED', `This suggestion was already ${status}.`);
+    }
   }
 }

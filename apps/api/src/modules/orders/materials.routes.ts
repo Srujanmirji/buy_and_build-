@@ -13,7 +13,7 @@ import type { ShopsService } from './shops.service.js';
  * Mounted under /v1 beside the catalogue.
  */
 export function createMaterialsRouter(
-  shops: Pick<ShopsService, 'sellersNearby' | 'sellerShop' | 'sellersStocking'>,
+  shops: Pick<ShopsService, 'sellersNearby' | 'sellerShop' | 'sellersStocking' | 'productOptions'>,
   enquiries: Pick<MaterialEnquiriesService, 'send'>,
   identity: Pick<IdentityService, 'requireUser'>,
   // Public, the same for every viewer, keyed by URL: safe to cache.
@@ -31,6 +31,10 @@ export function createMaterialsRouter(
 
   router.get('/catalogue/skus/:skuCode/sellers', publicReadCache, async (request, response) => {
     response.status(200).json(await shops.sellersStocking(String(request.params.skuCode), request.query));
+  });
+
+  router.get('/catalogue/skus/:skuCode/options', publicReadCache, async (request, response) => {
+    response.status(200).json(await shops.productOptions(String(request.params.skuCode)));
   });
 
   router.post('/materials/enquiries', async (request, response) => {

@@ -421,4 +421,54 @@ describe('An applicant reading their own status', () => {
 
     expect(await screen.findByText(/not counted/i)).toBeInTheDocument();
   });
+
+  test('an option is labelled with its product and values, and its dispatch time is saved', async () => {
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
+    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(
+      productPage([
+        {
+          ...CEMENT,
+          id: 'sku-tmt-8',
+          name: 'JSW TMT 8mm',
+          unit: 'kg',
+          groupId: 'group-1',
+          groupName: 'JSW Neosteel TMT Fe 550D',
+          optionNames: ['Diameter', 'Grade'],
+          optionValues: { Diameter: '8 mm', Grade: 'Fe 550D' },
+          myOfferId: null,
+          myPricePaise: null,
+          myStockQty: null,
+          myDispatchDays: null,
+        },
+      ]) as never,
+    );
+    const save = vi.spyOn(client, 'saveSellerOffer').mockResolvedValue(undefined as never);
+
+    renderPage();
+
+    expect(await screen.findByTestId('option-label')).toHaveTextContent('JSW Neosteel TMT Fe 550D · 8 mm / Fe 550D');
+    fireEvent.change(screen.getByLabelText('Your price for JSW TMT 8mm'), { target: { value: '62' } });
+    fireEvent.change(screen.getByLabelText('Days to dispatch JSW TMT 8mm'), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sell this' }));
+
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ skuId: 'sku-tmt-8', pricePaise: 6200, dispatchDays: 3 })),
+    );
+  });
+
+  test('a dispatch time over 60 days is refused before it is sent', async () => {
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
+    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(productPage([CEMENT]) as never);
+    const save = vi.spyOn(client, 'saveSellerOffer').mockResolvedValue(undefined as never);
+
+    renderPage();
+
+    const name = (await screen.findAllByLabelText(/^Your price for /))[0]!.getAttribute('aria-label')!.replace('Your price for ', '');
+    fireEvent.change(screen.getByLabelText(`Your price for ${name}`), { target: { value: '365' } });
+    fireEvent.change(screen.getByLabelText(`Days to dispatch ${name}`), { target: { value: '90' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sell this' }));
+
+    expect(await screen.findByText(/0 to 60 days/)).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+  });
 });

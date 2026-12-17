@@ -62,3 +62,40 @@ export function groupByProduct(rows: readonly Sku[]): GroupedProduct[] {
     };
   });
 }
+
+/** A product on the shelf, and how many more sizes or grades its card stands for. */
+export interface ShelfCard {
+  group: GroupedProduct;
+  /** The product's name: the group's for a product with options, its own otherwise. */
+  name: string;
+  priceRange: Sku['priceRange'];
+  /** 0 for a product without options. */
+  moreOptions: number;
+}
+
+/**
+ * One card per product with options, as the website shows them: the first
+ * option on the shelf stands for the rest, under the product's own name, with
+ * "+N more" and the range across every option. The app loads the whole
+ * catalogue, so every option is here to fold in.
+ */
+export function mergeOptions(groups: readonly GroupedProduct[]): ShelfCard[] {
+  const cards: ShelfCard[] = [];
+  const seen = new Set<string>();
+  for (const group of groups) {
+    const options = group.product.group;
+    if (!options || options.optionCount < 2) {
+      cards.push({ group, name: group.product.name, priceRange: group.product.priceRange, moreOptions: 0 });
+      continue;
+    }
+    if (seen.has(options.id)) continue;
+    seen.add(options.id);
+    cards.push({
+      group,
+      name: options.name,
+      priceRange: options.priceRange ?? group.product.priceRange,
+      moreOptions: options.optionCount - 1,
+    });
+  }
+  return cards;
+}

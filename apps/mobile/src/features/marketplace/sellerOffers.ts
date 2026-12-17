@@ -1,0 +1,85 @@
+import type { ProductOptions, StockingSellerList } from '@buybuild/contracts/types';
+
+/**
+ * The product page's seller list, apart from the screen so it can be tested
+ * without a device: the same rules as the website's (ProductEnquiryPanel).
+ * Each seller's price is before GST; the screen adds the product's rate.
+ */
+export type StockingSeller = StockingSellerList['items'][number];
+export type SellerSort = 'price_asc' | 'price_desc' | 'dispatch';
+
+export const SELLER_SORTS: readonly { value: SellerSort; label: string }[] = [
+  { value: 'price_asc', label: 'Lowest price' },
+  { value: 'price_desc', label: 'Highest price' },
+  { value: 'dispatch', label: 'Fastest dispatch' },
+];
+
+const BASIS_POINTS = 10_000;
+
+/** A price with its GST, rounded to the paisa, as an order line bills it. */
+export function withGstPaise(paise: number, gstRateBp: number): number {
+  return paise + Math.round((paise * gstRateBp) / BASIS_POINTS);
+}
+
+/**
+ * In stock always before out of stock: a cheap seller who has none is no use
+ * at the top. Then by the sort asked for, an unknown price or dispatch last,
+ * and by name so the order never shuffles.
+ */
+export function sortSellers(sellers: readonly StockingSeller[], sort: SellerSort): StockingSeller[] {
+  const last = Number.MAX_SAFE_INTEGER;
+  const key = (seller: StockingSeller) => {
+    if (sort === 'dispatch') return seller.dispatchDays ?? last;
+    const price = seller.pricePaise ?? null;
+    if (price === null) return last;
+    return sort === 'price_desc' ? -price : price;
+  };
+  return [...sellers].sort(
+    (a, b) =>
+      Number(b.inStock) - Number(a.inStock) || key(a) - key(b) || a.businessName.localeCompare(b.businessName),
+  );
+}
+
+/** The seller picked, or the cheapest in stock, or failing that the cheapest. */
+export function pickedSeller(sellers: readonly StockingSeller[], pickedId: string | null): StockingSeller | null {
+  const cheapest = sortSellers(sellers, 'price_asc');
+  return sellers.find((seller) => seller.id === pickedId) ?? cheapest.find((seller) => seller.inStock) ?? cheapest[0] ?? null;
+}
+
+/** "1,000 bag in stock", "In stock", "Out of stock now". */
+export function stockText(seller: StockingSeller, unit: string): string {
+  if (!seller.inStock) return 'Out of stock now';
+  if (seller.stockQty != null && seller.stockQty > 0) return `${seller.stockQty.toLocaleString('en-IN')} ${unit} in stock`;
+  return 'In stock';
+}
+
+/** "Dispatch same day", "Dispatch in 3 days"; null when the seller has not said. */
+export function dispatchText(days: number | null | undefined): string | null {
+  if (days == null) return null;
+  if (days === 0) return 'Dispatch same day';
+  return `Dispatch in ${days} ${days === 1 ? 'day' : 'days'}`;
+}
+
+type Group = NonNullable<ProductOptions['group']>;
+
+/** Each option name's values, in the order the server sorted the options. */
+export function optionChoices(group: Group): { name: string; values: string[] }[] {
+  return group.optionNames.map((name) => ({
+    name,
+    values: [...new Set(group.options.map((option) => option.values[name] ?? ''))].filter(Boolean),
+  }));
+}
+
+/**
+ * The option a choice leads to: the one matching every other value already
+ * chosen, or failing that the first with this value. Changing the diameter
+ * keeps the grade where that combination exists.
+ */
+export function optionFor(group: Group, chosen: Record<string, string>, name: string, value: string): string {
+  const wanted = { ...chosen, [name]: value };
+  const match =
+    group.options.find((option) => group.optionNames.every((each) => option.values[each] === wanted[each])) ??
+    group.options.find((option) => option.values[name] === value) ??
+    group.options[0];
+  return match?.skuCode ?? '';
+}

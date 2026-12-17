@@ -1,7 +1,26 @@
 import { and, asc, count, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { brands, categories, offers, skus } from './catalogue.schema.js';
+import { brands, categories, offers, productGroupSuggestions, productGroups, skus } from './catalogue.schema.js';
+import type { GroupSuggestion } from './group-suggestions.js';
+
+export interface SaveProductGroup {
+  id: string | null;
+  name: string;
+  category: string;
+  brand: string;
+  optionNames: string[];
+  isActive: boolean;
+  options: { skuId: string; values: Record<string, string> }[];
+}
+
+/** A suggestion's products, sorted: the same products are the same suggestion. */
+export function suggestionFingerprint(suggestion: Pick<GroupSuggestion, 'options'>): string {
+  return suggestion.options
+    .map((option) => option.skuId)
+    .sort()
+    .join(',');
+}
 
 export interface SaveProduct {
   id: string | null;
@@ -13,6 +32,10 @@ export interface SaveProduct {
   gstRateBp: number;
   // `undefined` on an update leaves the column as it is; Drizzle skips it.
   specification: string | undefined;
+  specs: { label: string; value: string }[] | undefined;
+  description: string | undefined;
+  features: string[] | undefined;
+  hsnCode: string | null | undefined;
   imageUrl: string | null | undefined;
   badge: string | null | undefined;
   deliveryTime: string | null | undefined;
@@ -35,6 +58,10 @@ const PRODUCT_COLUMNS = {
   deliveryTime: skus.deliveryTime,
   isQrVerified: skus.isQrVerified,
   isActive: skus.isActive,
+  specs: skus.specs,
+  description: skus.description,
+  features: skus.features,
+  hsnCode: skus.hsnCode,
 };
 
 /** The placeholder the research import wrote where a source had no brand. */
@@ -325,6 +352,10 @@ export class CatalogueRepository {
       category: input.category,
       brand: input.brand,
       specification: input.specification,
+      specs: input.specs,
+      description: input.description,
+      features: input.features,
+      hsnCode: input.hsnCode,
       unit: input.unit,
       gstRateBp: input.gstRateBp,
       imageUrl: input.imageUrl,
@@ -356,5 +387,235 @@ export class CatalogueRepository {
       .where(eq(skus.id, id));
 
     return row ?? null;
+  }
+
+  /** Up to 100 products with options, newest first, each with its options in one query. */
+  async listGroups(q: string) {
+    const groups = await this.database
+      .select({
+        id: productGroups.id,
+        name: productGroups.name,
+        category: productGroups.category,
+        categoryName: categories.name,
+        brand: productGroups.brand,
+        optionNames: productGroups.optionNames,
+        isActive: productGroups.isActive,
+      })
+      .from(productGroups)
+      .innerJoin(categories, eq(categories.slug, productGroups.category))
+      .where(q === '' ? undefined : ilike(productGroups.name, `%${q}%`))
+      .orderBy(sql`${productGroups.createdAt} desc`)
+      .limit(100);
+
+    return this.withOptions(groups);
+  }
+
+  async findGroup(id: string) {
+    const [group] = await this.database
+      .select({
+        id: productGroups.id,
+        name: productGroups.name,
+        category: productGroups.category,
+        categoryName: categories.name,
+        brand: productGroups.brand,
+        optionNames: productGroups.optionNames,
+        isActive: productGroups.isActive,
+      })
+      .from(productGroups)
+      .innerJoin(categories, eq(categories.slug, productGroups.category))
+      .where(eq(productGroups.id, id));
+    if (group === undefined) return null;
+
+    const [withOptions] = await this.withOptions([group]);
+    return withOptions ?? null;
+  }
+
+  /**
+   * Every product not yet an option of anything, nor in a suggestion still
+   * waiting for the team: what the suggestion script reads.
+   */
+  async listUngroupedProducts() {
+    const waiting = sql`exists (
+      select 1 from ${productGroupSuggestions}
+      where ${productGroupSuggestions.status} = 'pending'
+        and ${productGroupSuggestions.options} @> jsonb_build_array(jsonb_build_object('skuId', ${skus.id}::text))
+    )`;
+    return this.database
+      .select({
+        id: skus.id,
+        skuCode: skus.skuCode,
+        name: skus.name,
+        brand: skus.brand,
+        brandName: brands.name,
+        category: skus.category,
+        unit: skus.unit,
+        specification: skus.specification,
+      })
+      .from(skus)
+      .innerJoin(brands, eq(brands.slug, skus.brand))
+      .where(and(sql`${skus.groupId} is null`, sql`not ${waiting}`))
+      .orderBy(asc(skus.skuCode));
+  }
+
+  /**
+   * Records suggestions the team has not seen. One with the same products as
+   * an earlier one, waiting, approved or dismissed, is skipped: a dismissed
+   * suggestion stays dismissed however often the script runs.
+   */
+  async addGroupSuggestions(suggestions: GroupSuggestion[]) {
+    if (suggestions.length === 0) return 0;
+    const added = await this.database
+      .insert(productGroupSuggestions)
+      .values(
+        suggestions.map((suggestion) => ({
+          name: suggestion.name,
+          category: suggestion.category,
+          brand: suggestion.brand,
+          optionNames: suggestion.optionNames,
+          options: suggestion.options.map(({ skuId, values }) => ({ skuId, values })),
+          fingerprint: suggestionFingerprint(suggestion),
+        })),
+      )
+      .onConflictDoNothing({ target: productGroupSuggestions.fingerprint })
+      .returning({ id: productGroupSuggestions.id });
+    return added.length;
+  }
+
+  /** Suggestions waiting for the team, oldest first, each option with its product's code and name. */
+  async listPendingSuggestions() {
+    const rows = await this.database
+      .select({
+        id: productGroupSuggestions.id,
+        name: productGroupSuggestions.name,
+        category: productGroupSuggestions.category,
+        categoryName: categories.name,
+        brand: productGroupSuggestions.brand,
+        optionNames: productGroupSuggestions.optionNames,
+        options: productGroupSuggestions.options,
+        createdAt: productGroupSuggestions.createdAt,
+      })
+      .from(productGroupSuggestions)
+      .innerJoin(categories, eq(categories.slug, productGroupSuggestions.category))
+      .where(eq(productGroupSuggestions.status, 'pending'))
+      .orderBy(asc(productGroupSuggestions.createdAt), asc(productGroupSuggestions.name))
+      .limit(200);
+
+    // The products behind every option on the page, in one read.
+    const ids = [...new Set(rows.flatMap((row) => row.options.map((option) => option.skuId)))];
+    const products =
+      ids.length === 0
+        ? []
+        : await this.database
+            .select({ id: skus.id, skuCode: skus.skuCode, name: skus.name, groupId: skus.groupId })
+            .from(skus)
+            .where(inArray(skus.id, ids));
+    const byId = new Map(products.map((product) => [product.id, product]));
+
+    return rows.map((row) => ({
+      ...row,
+      options: row.options.flatMap((option) => {
+        const product = byId.get(option.skuId);
+        return product
+          ? [{ skuId: product.id, skuCode: product.skuCode, name: product.name, values: option.values, groupId: product.groupId }]
+          : [];
+      }),
+    }));
+  }
+
+  async findSuggestionStatus(id: string) {
+    const [row] = await this.database
+      .select({ status: productGroupSuggestions.status })
+      .from(productGroupSuggestions)
+      .where(eq(productGroupSuggestions.id, id));
+    return row?.status ?? null;
+  }
+
+  /** Approves or dismisses a waiting suggestion; false when it was not waiting. */
+  async decideSuggestion(id: string, decision: { status: 'approved' | 'dismissed'; by: string; groupId?: string }) {
+    const decided = await this.database
+      .update(productGroupSuggestions)
+      .set({ status: decision.status, decidedBy: decision.by, decidedAt: new Date(), groupId: decision.groupId ?? null })
+      .where(and(eq(productGroupSuggestions.id, id), eq(productGroupSuggestions.status, 'pending')))
+      .returning({ id: productGroupSuggestions.id });
+    return decided.length > 0;
+  }
+
+  /** The products named, with the group each already belongs to. */
+  async findSkusForGroup(ids: string[]) {
+    if (ids.length === 0) return [];
+    return this.database
+      .select({ id: skus.id, skuCode: skus.skuCode, groupId: skus.groupId })
+      .from(skus)
+      .where(inArray(skus.id, ids));
+  }
+
+  /**
+   * The group and its whole list of options, in one transaction. Its current
+   * options are released first, so moving "8 mm" and "10 mm" between rows of
+   * the list never trips the one-combination-per-group index halfway.
+   */
+  async saveGroup(input: SaveProductGroup) {
+    const id = await this.database.transaction(async (tx) => {
+      const values = {
+        name: input.name,
+        category: input.category,
+        brand: input.brand,
+        optionNames: input.optionNames,
+        isActive: input.isActive,
+        updatedAt: new Date(),
+      };
+      const saved =
+        input.id === null
+          ? await tx.insert(productGroups).values(values).returning({ id: productGroups.id })
+          : await tx
+              .update(productGroups)
+              .set(values)
+              .where(eq(productGroups.id, input.id))
+              .returning({ id: productGroups.id });
+      const groupId = saved[0]?.id;
+      if (groupId === undefined) return null;
+
+      await tx
+        .update(skus)
+        .set({ groupId: null, optionValues: {}, updatedAt: new Date() })
+        .where(eq(skus.groupId, groupId));
+      for (const option of input.options) {
+        await tx
+          .update(skus)
+          .set({ groupId, optionValues: option.values, updatedAt: new Date() })
+          .where(eq(skus.id, option.skuId));
+      }
+      return groupId;
+    });
+
+    return id === null ? null : this.findGroup(id);
+  }
+
+  private async withOptions<T extends { id: string }>(groups: T[]) {
+    if (groups.length === 0) return [];
+    const rows = await this.database
+      .select({
+        groupId: skus.groupId,
+        skuId: skus.id,
+        skuCode: skus.skuCode,
+        name: skus.name,
+        values: skus.optionValues,
+        isActive: skus.isActive,
+      })
+      .from(skus)
+      .where(
+        inArray(
+          skus.groupId,
+          groups.map((group) => group.id),
+        ),
+      )
+      .orderBy(asc(skus.skuCode));
+
+    return groups.map((group) => ({
+      ...group,
+      options: rows
+        .filter((row) => row.groupId === group.id)
+        .map(({ groupId: _groupId, ...option }) => option),
+    }));
   }
 }

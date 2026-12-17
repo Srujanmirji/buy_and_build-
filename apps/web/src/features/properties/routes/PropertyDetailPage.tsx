@@ -1,14 +1,21 @@
 import { publicUrl } from '../../../shared/lib/public-url';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
-import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
+import { useEffect } from 'react';
+import type { PlaceSummary, PublicListing, UnavailableListing } from '@buybuild/contracts/types';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { breadcrumbs } from '../../../shared/lib/breadcrumbs';
 import { listingMeta } from '../../../shared/lib/listing-structured-data';
 import { formatArea, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
 import { loaded } from '../../../shared/api/problem';
-import { fetchPublicListing, fetchSimilarListings } from '../../../shared/api/listings-search.api';
+import {
+  fetchPublicListing,
+  fetchSimilarListings,
+  fetchUnavailableListing,
+  recordListingView,
+} from '../../../shared/api/listings-search.api';
 import { PublicListingDetail } from '../components/PublicListingDetail';
+import { UnavailableListingNotice } from '../components/UnavailableListingNotice';
 import { fetchPlace, placeSlug } from '../places.api';
 
 /**
@@ -26,7 +33,9 @@ import { fetchPlace, placeSlug } from '../places.api';
  * rich half could only ever render those two invented properties.
  */
 interface PropertyDetailLoaderData {
-  listing: PublicListing;
+  /** Null only when `unavailable` is set: a paused listing has no public page, just a stub. */
+  listing: PublicListing | null;
+  unavailable: UnavailableListing | null;
   similar: PublicListing[];
   /** Live figures for the listing's locality; null when it has too few listings for a page. */
   place: PlaceSummary | null;
@@ -62,14 +71,18 @@ export async function loader({
    * It used to redirect to /properties, which reads to a crawler as "this page
    * moved there" and gets the whole list indexed under a dead listing's URL.
    */
-  if (!listing) {
-    throw new Response('No such listing', { status: 404 });
-  }
-
   const url = publicUrl(request);
+
+  if (!listing) {
+    // Paused is the one status with a stub; anything else stays a plain 404.
+    const unavailable = await fetchUnavailableListing(code).catch((): null => null);
+    if (!unavailable) throw new Response('No such listing', { status: 404 });
+    return { listing: null, unavailable, similar, place: null, canonicalUrl: `${url.origin}/properties/${unavailable.listingCode}` };
+  }
 
   return {
     listing,
+    unavailable: null,
     similar,
     place,
     canonicalUrl: `${url.origin}/properties/${listing.listingCode}`,
@@ -106,7 +119,13 @@ function summarise(listing: PublicListing): string {
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
   if (!data) return [{ title: 'Listing not found — Buy N Build' }];
 
-  const { listing, canonicalUrl } = data;
+  const { listing, unavailable, canonicalUrl } = data;
+  if (!listing) {
+    return [
+      { title: `${unavailable?.title ?? 'Listing'} is no longer available — Buy N Build` },
+      { name: 'robots', content: 'noindex' },
+    ];
+  }
   const title = `${listing.title} — Buy N Build`;
   const description = summarise(listing);
 
@@ -114,6 +133,8 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
     { title },
     { name: 'description', content: description },
     { tagName: 'link', rel: 'canonical', href: canonicalUrl },
+    // A sold or rented page stays up for people holding the link, not for the index.
+    ...(listing.isAvailable ? [] : [{ name: 'robots', content: 'noindex' }]),
     { property: 'og:type', content: 'website' },
     { property: 'og:title', content: listing.title },
     { property: 'og:description', content: description },
@@ -132,9 +153,20 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 };
 
 export function PropertyDetailPage({ loaderData }: { loaderData: PropertyDetailLoaderData }) {
-  return (
-    <PublicListingDetail listing={loaderData.listing} similar={loaderData.similar} locality={loaderData.place} />
-  );
+  const { listing, unavailable, similar, place } = loaderData;
+  const countable = listing?.isAvailable === true;
+  const code = listing?.listingCode;
+
+  // From the browser, not the loader: the page is cached, and a count needs the viewer's session.
+  useEffect(() => {
+    if (countable && code) recordListingView(code);
+  }, [countable, code]);
+
+  if (!listing) {
+    return unavailable ? <UnavailableListingNotice listing={unavailable} similar={similar} /> : null;
+  }
+
+  return <PublicListingDetail listing={listing} similar={similar} locality={place} />;
 }
 
 // Route module: the framework renders the default export for this path.
