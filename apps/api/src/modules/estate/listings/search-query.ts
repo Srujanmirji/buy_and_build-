@@ -2,6 +2,10 @@ import type { ListingSearch } from './listings.repository.js';
 
 /** More than this many amenities in one search is a stuck key, not a shopper. */
 const MAX_AMENITIES = 8;
+/** A page of search results is 1 to 60 listings. */
+export const MAX_SEARCH_LIMIT = 60;
+/** Deeper than this is a scraper, not a shopper; Postgres would scan it all. */
+export const MAX_SEARCH_OFFSET = 10_000;
 
 /** YYYY-MM-DD that is a real day — 2026-02-30 is not a date to filter by. */
 function isCalendarDate(value: string | undefined): value is string {
@@ -21,7 +25,14 @@ export function parseSearchQuery(query: Record<string, string | undefined>): Lis
   /** A budget or area bound only counts if it is a whole, non-negative number. */
   const asPaise = (value: string | undefined) => {
     const paise = Number(value);
-    return value !== undefined && Number.isInteger(paise) && paise >= 0 ? paise : undefined;
+    // Safe integers only: 1e21 is an "integer" to JS but overflows the bigint column.
+    return value !== undefined && Number.isSafeInteger(paise) && paise >= 0 ? paise : undefined;
+  };
+
+  /** A whole number from min to max, or nothing: a stray limit or offset falls back to the default. */
+  const asWhole = (value: string | undefined, min: number, max: number) => {
+    const whole = asPaise(value);
+    return whole !== undefined && whole >= min ? Math.min(whole, max) : undefined;
   };
 
   /** A floor is a whole number, basements negative: -5 to 200, as the post form allows. */
@@ -110,8 +121,7 @@ export function parseSearchQuery(query: Record<string, string | undefined>): Lis
     minAreaSqft: asPaise(query.minAreaSqft),
     maxAreaSqft: asPaise(query.maxAreaSqft),
     hasPhotos: query.hasPhotos === 'true' ? true : undefined,
-    limit: Number.isFinite(Number(query.limit)) ? Number(query.limit) : undefined,
-    // A whole number of rows, read with the same check as an amount.
-    offset: asPaise(query.offset),
+    limit: asWhole(query.limit, 1, MAX_SEARCH_LIMIT),
+    offset: asWhole(query.offset, 0, MAX_SEARCH_OFFSET),
   };
 }
