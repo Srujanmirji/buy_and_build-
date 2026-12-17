@@ -1,5 +1,7 @@
+import type { Logger } from 'pino';
 import type { NotificationsService } from '../../notifications/notifications.service.js';
 import { listingExpired, listingExpiring } from '../../notifications/listing-expiry-messages.js';
+import { savedListingPriceDrop, savedListingUnavailable } from '../../notifications/saved-listing-messages.js';
 import { listingPhotoRemoved, listingReviewed, listingTakenDown } from '../../notifications/review-messages.js';
 import type {
   Listing,
@@ -72,6 +74,7 @@ type Repository = Pick<
   | 'findPausedStub'
   | 'deleteOwned'
   | 'findPosterPhone'
+  | 'notifySavers'
 >;
 
 type Row = Awaited<ReturnType<EstateRepository['create']>>;
@@ -648,6 +651,21 @@ export function pgRent(listing: PgShape, complete = true): number | undefined {
   return Math.min(...options.map((room) => room.rentPaise));
 }
 
+/** The one price a buyer sees: the sale price, or the monthly rent. */
+function priceOf(row: { purpose: string; salePricePaise: bigint | null; monthlyRentPaise: bigint | null }): number | null {
+  return numberOrNull(row.purpose === 'sale' ? row.salePricePaise : row.monthlyRentPaise);
+}
+
+/** What the price was, when the edit made it strictly lower; otherwise null. */
+function droppedFrom(
+  before: Parameters<typeof priceOf>[0],
+  after: Parameters<typeof priceOf>[0],
+): number | null {
+  const was = priceOf(before);
+  const now = priceOf(after);
+  return was !== null && now !== null && now < was ? was : null;
+}
+
 /** Taken down or archived listings are finished with; nothing more changes. */
 const LOCKED_STATUSES = new Set(['rejected', 'archived']);
 
@@ -657,11 +675,14 @@ export class EstateService {
     private readonly repository: Repository,
     private readonly audit?: Pick<AuditRepository, 'record'>,
     /** Optional so existing tests construct the service unchanged. */
-    private readonly notifications?: Pick<NotificationsService, 'record'>,
+    private readonly notifications?: Pick<NotificationsService, 'record' | 'recordMany'>,
     /** The referral ledger belongs to the referral module; estate only asks it to pay. */
     private readonly referrals?: Pick<ReferralService, 'awardForApprovedListing'>,
     /** Where photos and documents live, to remove them with a deleted listing. */
     private readonly files?: Pick<StorageService, 'remove'>,
+    /** Who the owner has blocked, from the blocks module: they are not told of changes to a listing they saved. */
+    private readonly blockedBy?: (ownerUserId: string) => Promise<string[]>,
+    private readonly logger?: Pick<Logger, 'warn'>,
   ) {}
 
   /**
@@ -916,6 +937,10 @@ export class EstateService {
     const updated = await this.repository.updateOwned(listingId, userId, patch, stale);
     if (!updated) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
 
+    if (updated.status === 'published') {
+      const fromPaise = droppedFrom(current, updated);
+      if (fromPaise !== null) await this.tellSavers(updated, { kind: 'price_drop', fromPaise, toPaise: priceOf(updated)! });
+    }
     return toListing(updated);
   }
 
@@ -932,7 +957,9 @@ export class EstateService {
   ): Promise<Listing> {
     return body.isAvailable
       ? this.move(listingId, userId, 'unavailable', 'published', 'Only a sold or rented listing can be put back.')
-      : this.move(listingId, userId, 'published', 'unavailable', 'Only a live listing can be marked sold or rented.');
+      : this.move(listingId, userId, 'published', 'unavailable', 'Only a live listing can be marked sold or rented.', (row) =>
+          this.tellSavers(row, { kind: 'unavailable' }),
+        );
   }
 
   /** The owner's own pause: out of search until resumed, nothing else changed. */
@@ -1002,7 +1029,14 @@ export class EstateService {
    * state, such as one hidden while our team checks reports about it, is
    * refused rather than quietly published.
    */
-  private async move(listingId: string, userId: string, from: ListingStatus, to: ListingStatus, refusal: string) {
+  private async move(
+    listingId: string,
+    userId: string,
+    from: ListingStatus,
+    to: ListingStatus,
+    refusal: string,
+    after?: (row: NonNullable<Awaited<ReturnType<Repository['moveStatus']>>>) => Promise<void>,
+  ) {
     const listing = await this.mine(listingId, userId);
     if (listing.status !== from) throw new ConflictError('LISTING_STATE', refusal);
 
@@ -1010,7 +1044,37 @@ export class EstateService {
     // Changed between the read and the write: the same answer, as the state no longer fits.
     if (!updated) throw new ConflictError('LISTING_STATE', refusal);
 
+    await after?.(updated);
     return toListing(updated);
+  }
+
+  /**
+   * Tells everyone who saved the listing, in one set-based write. It runs after
+   * the owner's change has committed and never fails it: a failure is logged
+   * and the owner's save stands.
+   */
+  private async tellSavers(
+    row: { id: string; listingCode: string; title: string; purpose: string; postedByUserId: string },
+    change: { kind: 'unavailable' } | { kind: 'price_drop'; fromPaise: number; toPaise: number },
+  ): Promise<void> {
+    const notifications = this.notifications;
+    if (!notifications) return;
+    try {
+      const blocked = (await this.blockedBy?.(row.postedByUserId)) ?? [];
+      await this.repository.notifySavers(row.id, row.postedByUserId, blocked, change.kind, (tx, userIds) =>
+        notifications.recordMany(
+          tx,
+          userIds.map((userId) => {
+            const notice = { userId, listingCode: row.listingCode, title: row.title, purpose: row.purpose };
+            return change.kind === 'unavailable'
+              ? savedListingUnavailable(notice)
+              : savedListingPriceDrop({ ...notice, fromPaise: change.fromPaise, toPaise: change.toPaise });
+          }),
+        ),
+      );
+    } catch (error) {
+      this.logger?.warn({ err: error, listingCode: row.listingCode }, 'saved-listing alert not sent');
+    }
   }
 
   /** The caller's own listing, if it is theirs and still open to changes. */

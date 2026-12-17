@@ -1,5 +1,5 @@
 import type { Executor } from '../../notifications/notifications.repository.js';
-import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
@@ -1824,6 +1824,47 @@ export class EstateRepository {
       .returning(SELECT_LISTING);
 
     return row ?? null;
+  }
+
+  /**
+   * Hands `send` the people who saved a listing and should hear about it, all
+   * at once and in one transaction with whatever `send` writes. Never the owner
+   * and never anyone in `blocked`. A price drop claims each saver with one
+   * update, so a saver told in the last 24 hours is left out and two edits
+   * racing cannot tell them twice; if `send` fails the claim rolls back.
+   */
+  async notifySavers(
+    listingId: string,
+    ownerId: string,
+    blocked: readonly string[],
+    kind: 'unavailable' | 'price_drop',
+    send: (tx: Executor, userIds: string[]) => Promise<void>,
+  ): Promise<number> {
+    const eligible = and(
+      eq(shortlistedListings.listingId, listingId),
+      ne(shortlistedListings.userId, ownerId),
+      blocked.length > 0 ? notInArray(shortlistedListings.userId, [...blocked]) : undefined,
+    );
+    return this.database.transaction(async (tx) => {
+      const rows =
+        kind === 'price_drop'
+          ? await tx
+              .update(shortlistedListings)
+              .set({ priceNotifiedAt: sql`now()` })
+              .where(
+                and(
+                  eligible,
+                  or(
+                    isNull(shortlistedListings.priceNotifiedAt),
+                    lte(shortlistedListings.priceNotifiedAt, sql`now() - interval '24 hours'`),
+                  ),
+                ),
+              )
+              .returning({ userId: shortlistedListings.userId })
+          : await tx.select({ userId: shortlistedListings.userId }).from(shortlistedListings).where(eligible);
+      if (rows.length > 0) await send(tx as unknown as Executor, rows.map((row) => row.userId));
+      return rows.length;
+    });
   }
 
   /**

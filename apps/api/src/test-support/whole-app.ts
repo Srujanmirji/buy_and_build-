@@ -753,7 +753,7 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
     notifications,
   });
   const estateRepository = new EstateRepository(db);
-  const estate = new EstateService(estateRepository, audit, notifications, referral, storage);
+  const estate = new EstateService(estateRepository, audit, notifications, referral, storage, (ownerUserId) => blocks.blockedBy(ownerUserId));
   const applications = new AgentApplicationsRepository(db);
   const projects = new ProjectsService(new ProjectsRepository(db), storage, async (userId) => {
     const application = await applications.findForUser(userId);
