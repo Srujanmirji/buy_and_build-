@@ -187,6 +187,12 @@ export class RequirementsRepository {
       this.database
         .select({
           requirement: buyerRequirements,
+          // In the page's own query, not one lookup per row. The service decides whether it is shown.
+          buyerPhone: sql<string | null>`(
+            select u.phone from identity.users u
+            where u.id = estate.buyer_requirements.user_id
+              and estate.buyer_requirements.contact_preference = 'share_phone'
+          )`,
           hasResponded: sql<boolean>`exists (
             select 1 from ${requirementResponses} r
             where r.requirement_id = ${REQUIREMENT_ID} and r.responder_user_id = ${viewerId}

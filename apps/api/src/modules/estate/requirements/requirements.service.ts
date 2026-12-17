@@ -97,16 +97,13 @@ export class RequirementsService {
       offset: filters.offset ?? 0,
     });
     // Reading claims nothing: only responding spends the daily allowance, so a buyer's edit cannot.
-    const items = await Promise.all(
-      rows.map(async ({ requirement, hasResponded, mayShowNumber }): Promise<BuyerRequirementForSeller> => ({
-        id: requirement.id,
-        ...publicFields(requirement),
-        hasResponded,
-        buyerPhone:
-          mayShowNumber && requirement.contactPreference === 'share_phone' ? await this.phoneOf(requirement.userId) : null,
-        createdAt: requirement.createdAt.toISOString(),
-      })),
-    );
+    const items = rows.map(({ requirement, buyerPhone, hasResponded, mayShowNumber }): BuyerRequirementForSeller => ({
+      id: requirement.id,
+      ...publicFields(requirement),
+      hasResponded,
+      buyerPhone: mayShowNumber && requirement.contactPreference === 'share_phone' ? buyerPhone : null,
+      createdAt: requirement.createdAt.toISOString(),
+    }));
     return { items, total };
   }
 
