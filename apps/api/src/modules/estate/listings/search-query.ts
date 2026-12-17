@@ -21,7 +21,11 @@ function isCalendarDate(value: string | undefined): value is string {
  * search means exactly what the same URL means. Unknown values are dropped, not
  * refused: a stale filter in a shared link should still show results.
  */
-export function parseSearchQuery(query: Record<string, string | undefined>): ListingSearch {
+export function parseSearchQuery(raw: Record<string, unknown>): ListingSearch {
+  // A repeated key (?city=a&city=b) or a bracketed one arrives as an array or object: dropped, never a 500.
+  const query: Record<string, string | undefined> = Object.fromEntries(
+    Object.entries(raw).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+  );
   /** A budget or area bound only counts if it is a whole, non-negative number. */
   const asPaise = (value: string | undefined) => {
     const paise = Number(value);

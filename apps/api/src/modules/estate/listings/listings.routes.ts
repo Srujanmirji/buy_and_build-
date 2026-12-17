@@ -93,7 +93,7 @@ export function createEstateRouter(
    * below never shadows it.
    */
   router.get('/search', async (request, response) => {
-    response.status(200).json(await estate.search(parseSearchQuery(request.query as Record<string, string | undefined>)));
+    response.status(200).json(await estate.search(parseSearchQuery(request.query)));
   });
 
   router.get('/public/:listingCode', async (request, response) => {
