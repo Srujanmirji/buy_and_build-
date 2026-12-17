@@ -4350,6 +4350,19 @@ export const zSellerEnquiryStatusRequest = z.object({
     ])
 });
 
+export const zCatalogueFacet = z.object({
+    slug: z.string(),
+    name: z.string(),
+    count: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Cards it would show'
+    })
+});
+
+export const zCatalogueFacets = z.object({
+    categories: z.array(zCatalogueFacet),
+    brands: z.array(zCatalogueFacet)
+});
+
 export const zAdminSeller = z.object({
     id: z.uuid(),
     businessName: z.string(),
@@ -8123,6 +8136,24 @@ export const zSendMaterialEnquiryBody = zMaterialEnquiryRequest;
  */
 export const zSendMaterialEnquiryResponse = zMaterialEnquiryResult;
 
+export const zListCatalogueFacetsQuery = z.object({
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    q: z.string().max(120).optional(),
+    category: z.string().regex(/^[a-z0-9_]{1,40}$/).optional(),
+    brand: z.string().optional(),
+    inStock: z.enum(['true']).optional(),
+    minPrice: z.string().regex(/^[0-9]{1,12}$/).optional(),
+    maxPrice: z.string().regex(/^[0-9]{1,12}$/).optional(),
+    allBrands: z.enum(['true']).register(z.globalRegistry, {
+        description: 'Brands across every category, not only the one chosen.'
+    }).optional()
+});
+
+/**
+ * Categories in the shelf's order; brands with the most products first.
+ */
+export const zListCatalogueFacetsResponse = zCatalogueFacets;
+
 export const zListSkusQuery = z.object({
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {
         description: 'The buyer\'s delivery pincode.'
@@ -8144,6 +8175,12 @@ export const zListSkusQuery = z.object({
     }).optional(),
     inStock: z.enum(['true']).register(z.globalRegistry, {
         description: 'Only products some seller who reaches this pincode has in stock.'
+    }).optional(),
+    minPrice: z.string().regex(/^[0-9]{1,12}$/).register(z.globalRegistry, {
+        description: 'Only products some seller who reaches this pincode prices at or above this, in paise with GST, as the card shows it.'
+    }).optional(),
+    maxPrice: z.string().regex(/^[0-9]{1,12}$/).register(z.globalRegistry, {
+        description: 'Only products priced at or below this, in paise with GST.'
     }).optional(),
     sort: z.enum([
         'relevance',

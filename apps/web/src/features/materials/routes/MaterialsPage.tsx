@@ -4,7 +4,13 @@ import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
-import { fetchCataloguePage, type CatalogueQuery, type CatalogueSort } from '../../../shared/api/orders.api';
+import type { CatalogueFacets } from '@buybuild/contracts/types';
+import {
+  fetchCatalogueFacets,
+  fetchCataloguePage,
+  type CatalogueQuery,
+  type CatalogueSort,
+} from '../../../shared/api/orders.api';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { CATEGORY_LABEL, toMaterialSKU } from '../../../shared/lib/catalogue';
 import { MATERIAL_CATEGORIES, categoryPath } from '../categories';
@@ -21,6 +27,8 @@ import {
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { MaterialArt, ProductPicture } from '../components/MaterialArt';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
+import { MaterialFilters } from '../components/MaterialFilters';
+import { ProductCard } from '../components/ProductCard';
 import { ProductRow } from '../components/ProductRow';
 import { SellersNearYou } from '../components/SellersNearYou';
 import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
@@ -53,8 +61,6 @@ const PAGE_SIZE = 24;
 /** Category cards shown before "Show all", so the products are not pushed off the screen. */
 const COLLAPSED_CATEGORY_COUNT = 10;
 
-/** Brand pills shown before "Show all brands". */
-const COLLAPSED_BRAND_COUNT = 8;
 
 /** One applied filter, with a way to take it off. */
 function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
@@ -123,6 +129,11 @@ export function MaterialsPage() {
   const selectedBrands = brandKey.split(',').filter(Boolean);
   const inStockOnly = searchParams.get('inStock') === 'true';
   const sortParam = searchParams.get('sort') || 'relevance';
+  // Whole rupees with GST, as a buyer types them; the server is asked in paise.
+  const minPrice = /^\d{1,9}$/.test(searchParams.get('minPrice') ?? '') ? (searchParams.get('minPrice') as string) : '';
+  const maxPrice = /^\d{1,9}$/.test(searchParams.get('maxPrice') ?? '') ? (searchParams.get('maxPrice') as string) : '';
+  // Grid cards unless the buyer asks for rows, kept in the URL like the rest.
+  const layout = searchParams.get('layout') === 'list' ? 'list' : 'grid';
   const sortBy = Object.keys(SORT_PARAM).find((key) => SORT_PARAM[key] === sortParam) ?? 'Relevance';
 
   /**
@@ -135,6 +146,8 @@ export function MaterialsPage() {
     categorySlug !== '' ||
     brandKey !== '' ||
     inStockOnly ||
+    minPrice !== '' ||
+    maxPrice !== '' ||
     sortParam !== 'relevance' ||
     searchParams.get('view') === 'all';
 
@@ -166,12 +179,53 @@ export function MaterialsPage() {
       category: categorySlug || undefined,
       brands: brandKey ? brandKey.split(',') : undefined,
       inStock: inStockOnly || undefined,
+      minPricePaise: minPrice === '' ? undefined : Number(minPrice) * 100,
+      maxPricePaise: maxPrice === '' ? undefined : Number(maxPrice) * 100,
       sort: SORT_PARAM[sortBy],
     }),
-    [place.pincode, searchQuery, categorySlug, brandKey, inStockOnly, sortBy],
+    [place.pincode, searchQuery, categorySlug, brandKey, inStockOnly, minPrice, maxPrice, sortBy],
   );
+
+  /**
+   * The categories and brands to filter by, with their counts, for the same
+   * query as the shelf. Loaded apart from it, so a failure here leaves the
+   * products on screen.
+   */
+  const [facets, setFacets] = useState<CatalogueFacets | null>(null);
+  const [facetsError, setFacetsError] = useState('');
+  const [facetsAttempt, setFacetsAttempt] = useState(0);
+  // "Only this category's brands", on by default: a display choice, not a filter.
+  const [allBrands, setAllBrands] = useState(false);
+  useEffect(() => {
+    if (!isBrowsing) return;
+    let isCurrent = true;
+    setFacetsError('');
+    const timer = setTimeout(() => {
+      fetchCatalogueFacets(shelfQuery, { allBrands })
+        .then((found) => isCurrent && setFacets(found))
+        .catch((error: unknown) => {
+          if (isCurrent) setFacetsError(error instanceof Error ? error.message : 'Could not load the filters.');
+        });
+    }, SEARCH_PAUSE_MS);
+    return () => {
+      isCurrent = false;
+      clearTimeout(timer);
+    };
+  }, [shelfQuery, allBrands, isBrowsing, facetsAttempt]);
+  const brandName = (slug: string) =>
+    facets?.brands.find((brand) => brand.slug === slug)?.name ??
+    FILTER_BRANDS.find((brand) => brand.slug === slug)?.name ??
+    slug;
+  const categoryName = facets?.categories.find((category) => category.slug === categorySlug)?.name ?? selectedCategory;
+  const priceLabel =
+    minPrice !== '' && maxPrice !== ''
+      ? `${formatINR(Number(minPrice) * 100)} – ${formatINR(Number(maxPrice) * 100)}`
+      : minPrice !== ''
+        ? `From ${formatINR(Number(minPrice) * 100)}`
+        : maxPrice !== ''
+          ? `Up to ${formatINR(Number(maxPrice) * 100)}`
+          : '';
   const [showAllCategories, setShowAllCategories] = useState(false);
-  const [showAllBrands, setShowAllBrands] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [catalogue, setCatalogue] = useState<MaterialSKU[]>([]);
   // Products, for paging; and the cards they make, for what the buyer reads.
@@ -254,14 +308,11 @@ export function MaterialsPage() {
   const materialCategories = MATERIAL_CATEGORIES;
 
   const activeFilterCount =
-    (selectedCategory !== 'All' ? 1 : 0) + selectedBrands.length + (inStockOnly ? 1 : 0);
+    (selectedCategory !== 'All' ? 1 : 0) +
+    selectedBrands.length +
+    (inStockOnly ? 1 : 0) +
+    (priceLabel !== '' ? 1 : 0);
 
-  // A picked brand stays on screen even when it is past the cut.
-  const visibleBrands = showAllBrands
-    ? FILTER_BRANDS
-    : FILTER_BRANDS.filter(
-        (brand, index) => index < COLLAPSED_BRAND_COUNT || selectedBrands.includes(brand.slug),
-      );
 
   // The picked category stays on screen even when it is past the cut.
   const visibleCategories = showAllCategories
@@ -533,7 +584,7 @@ export function MaterialsPage() {
                   onClick={clearAllFilters}
                   className="text-xs font-bold text-[var(--color-primary)] hover:underline cursor-pointer"
                 >
-                  Clear all
+                  Reset all
                 </button>
               )}
               <button
@@ -547,67 +598,56 @@ export function MaterialsPage() {
             </div>
           </div>
 
-          <div className="pb-4 border-b border-slate-100">
-            <label className="flex items-center justify-between gap-3 cursor-pointer">
-              <span className="text-xs font-black text-slate-900">In stock only</span>
-              <input
-                type="checkbox"
-                checked={inStockOnly}
-                onChange={(e) => updateFilter('inStock', e.target.checked ? 'true' : null)}
-                className="h-5 w-5 rounded accent-[var(--color-primary)]"
-              />
-            </label>
-          </div>
-
-          {/* Brands as pills that wrap, not a checkbox list with its own scrollbar. */}
-          <fieldset className="space-y-3">
-            <legend className="text-xs font-black text-slate-900 uppercase tracking-wider">Brand</legend>
-            <div className="flex flex-wrap gap-2">
-              {visibleBrands.map((brand) => {
-                const isChecked = selectedBrands.includes(brand.slug);
-                return (
-                  <button
-                    key={brand.slug}
-                    type="button"
-                    aria-pressed={isChecked}
-                    onClick={() => {
-                      const next = isChecked
-                        ? selectedBrands.filter((slug) => slug !== brand.slug)
-                        : [...selectedBrands, brand.slug];
-                      updateFilter('brand', next.join(',') || null);
-                    }}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                      isChecked
-                        ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100'
-                    }`}
-                  >
-                    {brand.name}
-                  </button>
-                );
-              })}
-            </div>
-            {FILTER_BRANDS.length > COLLAPSED_BRAND_COUNT && (
-              <button
-                type="button"
-                onClick={() => setShowAllBrands((current) => !current)}
-                aria-expanded={showAllBrands}
-                className="text-xs font-bold text-[var(--color-primary)] hover:underline cursor-pointer"
-              >
-                {showAllBrands ? 'Show fewer brands' : `Show all ${FILTER_BRANDS.length} brands`}
-              </button>
-            )}
-          </fieldset>
+          <MaterialFilters
+            facets={facets}
+            facetsError={facetsError}
+            onRetryFacets={() => setFacetsAttempt((n) => n + 1)}
+            categorySlug={categorySlug}
+            selectedBrands={selectedBrands}
+            inStockOnly={inStockOnly}
+            minPrice={minPrice}
+            maxPrice={maxPrice}
+            allBrands={allBrands}
+            onAllBrandsChange={setAllBrands}
+            onCategoryChange={(slug) => updateFilter('category', slug)}
+            onBrandsChange={(slugs) => updateFilter('brand', slugs.join(',') || null)}
+            onInStockChange={(inStock) => updateFilter('inStock', inStock ? 'true' : null)}
+            onPriceChange={(min, max) =>
+              setSearchParams((current) => {
+                const next = new URLSearchParams(current);
+                if (min) next.set('minPrice', min);
+                else next.delete('minPrice');
+                if (max) next.set('maxPrice', max);
+                else next.delete('maxPrice');
+                return next;
+              })
+            }
+          />
         </aside>
 
         <div className="lg:col-span-9 space-y-6">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500">
+            <Link to="/" className="hover:text-[var(--color-accent)]">Home</Link>
+            <span aria-hidden="true">›</span>
+            <Link to="/materials" className="hover:text-[var(--color-accent)]">Materials</Link>
+            {categorySlug !== '' && (
+              <>
+                <span aria-hidden="true">›</span>
+                <span className="text-slate-900">{categoryName}</span>
+              </>
+            )}
+          </nav>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
             <div>
-              <h3 className="font-heading font-black text-base text-slate-900">
-                Materials
-              </h3>
+              <h2 className="font-heading font-black text-lg text-slate-900" data-testid="shelf-heading">
+                {categorySlug !== ''
+                  ? categoryName
+                  : searchQuery.trim() !== ''
+                    ? `Results for "${searchQuery.trim()}"`
+                    : 'All materials'}
+              </h2>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">
-                Showing {cards.length} of {cardTotal} products for {deliveryPincode}
+                Showing {cards.length} of {cardTotal} {cardTotal === 1 ? 'product' : 'products'} for {deliveryPincode}
               </p>
             </div>
 
@@ -619,10 +659,27 @@ export function MaterialsPage() {
                 onChange={(e) => updateFilter('sort', SORT_PARAM[e.target.value] === 'relevance' ? null : (SORT_PARAM[e.target.value] ?? null))}
                 className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 cursor-pointer"
               >
-                <option value="Relevance">Relevance</option>
+                <option value="Relevance">Recommended</option>
                 <option value="PriceLowHigh">Price: Low to High</option>
                 <option value="PriceHighLow">Price: High to Low</option>
               </select>
+              {/* Grid cards or rows, remembered in the URL. */}
+              <div role="group" aria-label="Layout" className="flex overflow-hidden rounded-xl border border-slate-200">
+                {(['grid', 'list'] as const).map((each) => (
+                  <button
+                    key={each}
+                    type="button"
+                    aria-pressed={layout === each}
+                    aria-label={each === 'grid' ? 'Show as grid' : 'Show as list'}
+                    onClick={() => updateFilter('layout', each === 'grid' ? null : 'list')}
+                    className={`flex h-8 w-9 items-center justify-center cursor-pointer ${
+                      layout === each ? 'bg-[var(--color-accent)] text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <MarketplaceIcon name={each === 'grid' ? 'grid' : 'menu'} className="h-4 w-4" />
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -630,13 +687,13 @@ export function MaterialsPage() {
             <ul aria-label="Active filters" className="flex flex-wrap items-center gap-2">
               {selectedCategory !== 'All' && (
                 <li>
-                  <FilterChip label={selectedCategory} onRemove={() => updateFilter('category', null)} />
+                  <FilterChip label={categoryName} onRemove={() => updateFilter('category', null)} />
                 </li>
               )}
               {selectedBrands.map((slug) => (
                 <li key={slug}>
                   <FilterChip
-                    label={FILTER_BRANDS.find((brand) => brand.slug === slug)?.name ?? slug}
+                    label={brandName(slug)}
                     onRemove={() => {
                       const next = selectedBrands.filter((item) => item !== slug);
                       updateFilter('brand', next.join(',') || null);
@@ -647,6 +704,21 @@ export function MaterialsPage() {
               {inStockOnly && (
                 <li>
                   <FilterChip label="In stock only" onRemove={() => updateFilter('inStock', null)} />
+                </li>
+              )}
+              {priceLabel !== '' && (
+                <li>
+                  <FilterChip
+                    label={priceLabel}
+                    onRemove={() =>
+                      setSearchParams((current) => {
+                        const next = new URLSearchParams(current);
+                        next.delete('minPrice');
+                        next.delete('maxPrice');
+                        return next;
+                      })
+                    }
+                  />
                 </li>
               )}
               <li>
@@ -699,29 +771,32 @@ export function MaterialsPage() {
             />
           ) : (
             <>
-            <ul className="space-y-3" aria-label="Products">
-              {cards.map((prod, index) => (
-                <ProductRow
-                  key={prod.id}
-                  priority={index < 3}
-                  item={{
-                    skuCode: prod.id,
-                    name: prod.name,
-                    brand: prod.brand,
-                    category: prod.category,
-                    specification: prod.specification,
-                    unit: prod.unit,
-                    imageUrl: prod.imageUrl,
-                    priceRange: prod.priceRange,
-                    sellerCount: prod.sellerCount,
-                    inStock: prod.inStock,
-                    moreOptions: prod.moreOptions,
-                  }}
-                  onEnquire={() =>
-                    setEnquiry({ kind: 'product', product: { skuCode: prod.id, name: prod.name, unit: prod.unit } })
-                  }
-                />
-              ))}
+            <ul
+              className={layout === 'grid' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3' : 'space-y-3'}
+              aria-label="Products"
+            >
+              {cards.map((prod, index) => {
+                const item = {
+                  skuCode: prod.id,
+                  name: prod.name,
+                  brand: prod.brand,
+                  category: prod.category,
+                  specification: prod.specification,
+                  unit: prod.unit,
+                  imageUrl: prod.imageUrl,
+                  priceRange: prod.priceRange,
+                  sellerCount: prod.sellerCount,
+                  inStock: prod.inStock,
+                  moreOptions: prod.moreOptions,
+                };
+                const onEnquire = () =>
+                  setEnquiry({ kind: 'product', product: { skuCode: prod.id, name: prod.name, unit: prod.unit } });
+                return layout === 'grid' ? (
+                  <ProductCard key={prod.id} priority={index < 6} item={item} onEnquire={onEnquire} />
+                ) : (
+                  <ProductRow key={prod.id} priority={index < 3} item={item} onEnquire={onEnquire} />
+                );
+              })}
             </ul>
             {shelf.length < total && (
               <div className="flex flex-col items-center gap-2 pt-2">

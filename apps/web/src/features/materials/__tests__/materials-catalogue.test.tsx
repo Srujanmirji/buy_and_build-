@@ -1,15 +1,16 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { MaterialsPage } from '../routes/MaterialsPage';
 
 vi.mock('../../../shared/api/orders.api', async () => {
-  const { pagedFrom } = await import('../../../test/catalogue-page-mock');
+  const { facetsFrom, pagedFrom } = await import('../../../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();
   return {
     fetchCatalogue,
     fetchCataloguePage: pagedFrom(fetchCatalogue),
+    fetchCatalogueFacets: facetsFrom(fetchCatalogue),
   };
 });
 
@@ -20,7 +21,7 @@ const sku = (skuCode: string, name: string, pricePaise: number) => ({
   name,
   category: 'cement' as const,
   categoryName: 'Cement & binders',
-  brand: 'UltraTech',
+  brand: 'ultratech',
   brandName: 'UltraTech',
   specification: '50kg bag',
   pricePaise,
@@ -103,9 +104,9 @@ describe('Materials shelf, paged and filtered on the server', () => {
         offset: 0,
       }),
     );
-    // A brand is a pill that reads as pressed, and its chip sits above the results.
-    expect(screen.getByRole('button', { name: 'UltraTech', pressed: true })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Remove filter UltraTech' })).toBeInTheDocument();
+    // A brand is a ticked box in the list, and its chip sits above the results.
+    expect(await screen.findByRole('checkbox', { name: /UltraTech/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: /Remove filter UltraTech/ })).toBeInTheDocument();
   });
 
   test('"Show more" asks for the next products and adds them below', async () => {
@@ -115,7 +116,7 @@ describe('Materials shelf, paged and filtered on the server', () => {
       .mockResolvedValueOnce({ items: CATALOGUE.slice(0, 2), total: 3, cardTotal: 3 })
       .mockResolvedValueOnce({ items: CATALOGUE.slice(2), total: 3, cardTotal: 3 });
     render(
-      <MemoryRouter initialEntries={['/materials?view=all']}>
+      <MemoryRouter initialEntries={['/materials?view=all&layout=list']}>
         <MaterialsPage />
       </MemoryRouter>,
     );
@@ -144,7 +145,7 @@ describe('Materials shelf, paged and filtered on the server', () => {
       cardTotal: 2,
     });
     render(
-      <MemoryRouter initialEntries={['/materials?view=all']}>
+      <MemoryRouter initialEntries={['/materials?view=all&layout=list']}>
         <MaterialsPage />
       </MemoryRouter>,
     );
@@ -154,5 +155,97 @@ describe('Materials shelf, paged and filtered on the server', () => {
     expect(row).toHaveTextContent('₹96 – ₹115');
     expect(screen.getAllByTestId('product-row')).toHaveLength(2);
     expect(screen.getByText(/Showing 2 of 2 products/)).toBeInTheDocument();
+  });
+});
+
+describe('the shelf laid out as GoBuildMart does', () => {
+  const shelfAt = (url: string) =>
+    render(
+      <MemoryRouter initialEntries={[url]}>
+        <MaterialsPage />
+      </MemoryRouter>,
+    );
+
+  test('a category reads as its own page: breadcrumb, its name, and grid cards by default', async () => {
+    shelfAt('/materials?category=cement');
+
+    expect(await screen.findAllByTestId('product-card')).toHaveLength(3);
+    expect(screen.queryByTestId('product-row')).toBeNull();
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(crumbs).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
+    expect(crumbs).toHaveTextContent('Cement & binders');
+    expect(screen.getByTestId('shelf-heading')).toHaveTextContent('Cement & binders');
+    expect(screen.getByText(/Showing 3 of 3 products/)).toBeInTheDocument();
+    // No seller has priced these here, so a card offers the page rather than an inquiry.
+    expect(within(screen.getAllByTestId('product-card')[0]!).getByRole('link', { name: 'View' })).toBeInTheDocument();
+  });
+
+  test('the list button switches to rows, and back', async () => {
+    shelfAt('/materials?view=all');
+    await screen.findAllByTestId('product-card');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show as list' }));
+    expect(await screen.findAllByTestId('product-row')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: 'Show as list' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show as grid' }));
+    expect(await screen.findAllByTestId('product-card')).toHaveLength(3);
+  });
+
+  test('categories and brands are listed with their counts; ticking one asks the server', async () => {
+    const { fetchCataloguePage } = await import('../../../shared/api/orders.api');
+    shelfAt('/materials?view=all');
+
+    const filters = await screen.findByTestId('material-filters');
+    const cement = await within(filters).findByRole('checkbox', { name: /Cement & binders/ });
+    expect(cement).not.toBeChecked();
+    expect(cement.closest('label')).toHaveTextContent('Cement & binders(3)');
+    fireEvent.click(within(filters).getByRole('checkbox', { name: /ultratech|UltraTech/ }));
+
+    await vi.waitFor(() =>
+      expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(expect.objectContaining({ brands: ['ultratech'] })),
+    );
+    // The brand list can be searched.
+    fireEvent.change(within(filters).getByRole('searchbox', { name: 'Search brands' }), { target: { value: 'zzz' } });
+    expect(within(filters).getByText('No brand matches "zzz".')).toBeInTheDocument();
+  });
+
+  test('a price range is sent in paise with GST, shown as a chip, and the min may not pass the max', async () => {
+    const { fetchCataloguePage } = await import('../../../shared/api/orders.api');
+    shelfAt('/materials?view=all');
+    await screen.findAllByTestId('product-card');
+
+    const min = screen.getByRole('textbox', { name: 'Minimum price in rupees' });
+    const max = screen.getByRole('textbox', { name: 'Maximum price in rupees' });
+    fireEvent.change(min, { target: { value: '500' } });
+    fireEvent.change(max, { target: { value: '100' } });
+    expect(screen.getByText('The minimum is above the maximum.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+
+    fireEvent.change(max, { target: { value: '1000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    await vi.waitFor(() =>
+      expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(
+        expect.objectContaining({ minPricePaise: 50000, maxPricePaise: 100000 }),
+      ),
+    );
+    expect(screen.getByRole('button', { name: /Remove filter ₹500 – ₹1,000/ })).toBeInTheDocument();
+  });
+
+  test("turning off \"only this category's brands\" asks for every category's brands", async () => {
+    const { fetchCatalogueFacets } = await import('../../../shared/api/orders.api');
+    shelfAt('/materials?category=cement');
+    const toggle = await screen.findByRole('switch', { name: "Only this category's brands" });
+    expect(toggle).toBeChecked();
+
+    fireEvent.click(toggle);
+
+    await vi.waitFor(() =>
+      expect(vi.mocked(fetchCatalogueFacets)).toHaveBeenLastCalledWith(
+        expect.objectContaining({ category: 'cement' }),
+        { allBrands: true },
+      ),
+    );
   });
 });

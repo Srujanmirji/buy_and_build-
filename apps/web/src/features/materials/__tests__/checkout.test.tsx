@@ -10,11 +10,12 @@ import { CheckoutPage } from '../routes/CheckoutPage';
  * a price, and it must never lose the basket on a failed request.
  */
 vi.mock('../../../shared/api/orders.api', async () => {
-  const { pagedFrom } = await import('../../../test/catalogue-page-mock');
+  const { facetsFrom, pagedFrom } = await import('../../../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();
   return {
     fetchCatalogue,
     fetchCataloguePage: pagedFrom(fetchCatalogue),
+    fetchCatalogueFacets: facetsFrom(fetchCatalogue),
     placeOrder: vi.fn(),
     quoteOrder: vi.fn(() => new Promise(() => {})),
     fetchMyOrders: vi.fn(() => Promise.resolve([])),

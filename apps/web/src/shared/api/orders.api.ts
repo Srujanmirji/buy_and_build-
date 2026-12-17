@@ -1,7 +1,8 @@
 import { apiUrl } from './api-origin';
 import { problemError, UnreadableResponseError } from './problem';
-import { zOrder, zOrderQuote, zPaymentIntent, zSku } from '@buybuild/contracts/schemas';
+import { zCatalogueFacets, zOrder, zOrderQuote, zPaymentIntent, zSku } from '@buybuild/contracts/schemas';
 import type {
+  CatalogueFacets,
   ConfirmPaymentRequest,
   Order,
   OrderQuote,
@@ -169,6 +170,9 @@ export interface CatalogueQuery {
   category?: string;
   brands?: string[];
   inStock?: boolean;
+  /** Price bounds with GST, in paise, as the cards show prices. */
+  minPricePaise?: number;
+  maxPricePaise?: number;
   sort?: CatalogueSort;
   codes?: string[];
   offerIds?: string[];
@@ -183,6 +187,8 @@ export function catalogueSearch(query: CatalogueQuery): string {
   if (query.category) params.set('category', query.category);
   if (query.brands?.length) params.set('brand', query.brands.join(','));
   if (query.inStock) params.set('inStock', 'true');
+  if (query.minPricePaise !== undefined) params.set('minPrice', String(query.minPricePaise));
+  if (query.maxPricePaise !== undefined) params.set('maxPrice', String(query.maxPricePaise));
   if (query.sort && query.sort !== 'relevance') params.set('sort', query.sort);
   if (query.codes?.length) params.set('code', query.codes.join(','));
   if (query.offerIds?.length) params.set('offerIds', query.offerIds.join(','));
@@ -190,6 +196,35 @@ export function catalogueSearch(query: CatalogueQuery): string {
   if (query.offset) params.set('offset', String(query.offset));
   const search = params.toString();
   return search ? `?${search}` : '';
+}
+
+/**
+ * The categories and brands to filter by, each with how many cards it would
+ * show under the rest of the query. With `allBrands`, brands from every
+ * category rather than the one chosen.
+ */
+export async function fetchCatalogueFacets(
+  query: CatalogueQuery,
+  { allBrands = false }: { allBrands?: boolean } = {},
+): Promise<CatalogueFacets> {
+  // The shelf's filters only: no sort, paging or named products.
+  const search = catalogueSearch({
+    pincode: query.pincode,
+    q: query.q,
+    category: query.category,
+    brands: query.brands,
+    inStock: query.inStock,
+    minPricePaise: query.minPricePaise,
+    maxPricePaise: query.maxPricePaise,
+  });
+  const extra = allBrands ? `${search ? '&' : '?'}allBrands=true` : '';
+  const response = await fetch(apiUrl(`/v1/catalogue/facets${search}${extra}`), { credentials: 'include' });
+  const json: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw problemError(response, json, 'Could not load the filters.');
+
+  const parsed = zCatalogueFacets.safeParse(json);
+  if (!parsed.success) throw new UnreadableResponseError();
+  return parsed.data;
 }
 
 /**

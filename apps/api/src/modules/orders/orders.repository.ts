@@ -61,6 +61,12 @@ export interface SkuQuery {
   codes?: string[];
   /** Only the products these offers are on: a basket being priced. */
   offerIds?: string[];
+  /**
+   * Only products some seller who reaches here prices within this, with GST,
+   * in paise: what the buyer sees on the card. Either end may be left open.
+   */
+  minPricePaise?: number;
+  maxPricePaise?: number;
   page?: SkuPage;
 }
 
@@ -418,6 +424,27 @@ export class OrdersRepository {
         ),
       );
     }
+    if (query.minPricePaise !== undefined || query.maxPricePaise !== undefined) {
+      const priced = alias(offers, 'priced');
+      // The price with GST as a card shows it, so "under ₹400" means what it says.
+      const withGst = sql`(${priced.pricePaise} + round(${priced.pricePaise} * ${skus.gstRateBp} / 10000.0))`;
+      conditions.push(
+        exists(
+          this.database
+            .select({ one: sql`1` })
+            .from(priced)
+            .where(
+              and(
+                eq(priced.skuId, skus.id),
+                eq(priced.isActive, true),
+                this.buyableHere(priced, pincode),
+                query.minPricePaise === undefined ? undefined : sql`${withGst} >= ${query.minPricePaise}`,
+                query.maxPricePaise === undefined ? undefined : sql`${withGst} <= ${query.maxPricePaise}`,
+              ),
+            ),
+        ),
+      );
+    }
     if (query.inStock) {
       const stocked = alias(offers, 'stocked');
       conditions.push(
@@ -516,6 +543,41 @@ export class OrdersRepository {
   /** How many products the query matches, for the total a paged client counts from. */
   async countActiveSkus(pincode: string | null = null, query: SkuQuery = {}) {
     return this.database.$count(skus, this.productFilter(pincode, query));
+  }
+
+  /**
+   * The categories and brands a buyer can narrow to, each with how many cards
+   * it would show: the same count as "Showing … of N".
+   *
+   * Each list is counted with every other filter applied and its own left out,
+   * so ticking a brand never makes the other brands read zero. With
+   * `allBrands`, brands are counted across every category, for "show only
+   * this category's brands" turned off.
+   */
+  async catalogueFacets(pincode: string | null, query: SkuQuery, { allBrands = false } = {}) {
+    const card = sql<number>`count(distinct coalesce(${productGroups.id}::text, ${skus.id}::text))`.mapWith(Number);
+    const activeGroup = and(eq(productGroups.id, skus.groupId), eq(productGroups.isActive, true));
+    const { category: _category, brands: _brands, ...rest } = query;
+
+    const [categoryRows, brandRows] = await Promise.all([
+      this.database
+        .select({ slug: categories.slug, name: categories.name, count: card })
+        .from(skus)
+        .innerJoin(categories, eq(categories.slug, skus.category))
+        .leftJoin(productGroups, activeGroup)
+        .where(and(this.productFilter(pincode, { ...rest, ...(query.brands ? { brands: query.brands } : {}) }), eq(categories.isActive, true)))
+        .groupBy(categories.slug, categories.name, categories.sortOrder)
+        .orderBy(asc(categories.sortOrder), asc(categories.name)),
+      this.database
+        .select({ slug: brands.slug, name: brands.name, count: card })
+        .from(skus)
+        .innerJoin(brands, eq(brands.slug, skus.brand))
+        .leftJoin(productGroups, activeGroup)
+        .where(this.productFilter(pincode, { ...rest, ...(query.category && !allBrands ? { category: query.category } : {}) }))
+        .groupBy(brands.slug, brands.name)
+        .orderBy(desc(card), asc(brands.name)),
+    ]);
+    return { categories: categoryRows, brands: brandRows };
   }
 
   /**

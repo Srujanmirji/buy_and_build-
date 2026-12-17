@@ -3710,6 +3710,20 @@ export type SellerEnquiryStatusRequest = {
     status: 'new' | 'called' | 'closed';
 };
 
+export type CatalogueFacets = {
+    categories: Array<CatalogueFacet>;
+    brands: Array<CatalogueFacet>;
+};
+
+export type CatalogueFacet = {
+    slug: string;
+    name: string;
+    /**
+     * Cards it would show
+     */
+    count: number;
+};
+
 /**
  * A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.
  */
@@ -12108,6 +12122,43 @@ export type SendMaterialEnquiryResponses = {
 
 export type SendMaterialEnquiryResponse = SendMaterialEnquiryResponses[keyof SendMaterialEnquiryResponses];
 
+export type ListCatalogueFacetsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        pincode?: string;
+        q?: string;
+        category?: string;
+        brand?: string;
+        inStock?: 'true';
+        minPrice?: string;
+        maxPrice?: string;
+        /**
+         * Brands across every category, not only the one chosen.
+         */
+        allBrands?: 'true';
+    };
+    url: '/v1/catalogue/facets';
+};
+
+export type ListCatalogueFacetsErrors = {
+    /**
+     * The pincode or a filter is malformed.
+     */
+    400: Problem;
+};
+
+export type ListCatalogueFacetsError = ListCatalogueFacetsErrors[keyof ListCatalogueFacetsErrors];
+
+export type ListCatalogueFacetsResponses = {
+    /**
+     * Categories in the shelf's order; brands with the most products first.
+     */
+    200: CatalogueFacets;
+};
+
+export type ListCatalogueFacetsResponse = ListCatalogueFacetsResponses[keyof ListCatalogueFacetsResponses];
+
 export type ListSkusData = {
     body?: never;
     path?: never;
@@ -12140,6 +12191,14 @@ export type ListSkusData = {
          * Only products some seller who reaches this pincode has in stock.
          */
         inStock?: 'true';
+        /**
+         * Only products some seller who reaches this pincode prices at or above this, in paise with GST, as the card shows it.
+         */
+        minPrice?: string;
+        /**
+         * Only products priced at or below this, in paise with GST.
+         */
+        maxPrice?: string;
         /**
          * Buyable products always come before enquiry-only ones; within each, by the cheapest price that reaches this pincode, or by category and code.
          */

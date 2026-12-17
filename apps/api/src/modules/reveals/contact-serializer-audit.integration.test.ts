@@ -141,6 +141,7 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
 
     // Materials, orders, delivery, seller.
     ['/v1/catalogue/skus', null, 'SKU-7Q'],
+    ['/v1/catalogue/facets?pincode=580021', null, 'categories'],
     ['/v1/catalogue/categories', null],
     ['/v1/catalogue/sellers?pincode=580021', null, 'Audit Traders'],
     [`/v1/catalogue/sellers/${ids.sellerId}?pincode=580021`, null, 'Audit Traders'],

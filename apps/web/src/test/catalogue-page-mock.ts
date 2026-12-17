@@ -17,3 +17,33 @@ export function pagedFrom(fetchCatalogue: Mock) {
     return { items, total, cardTotal };
   });
 }
+
+/**
+ * A `fetchCatalogueFacets` mock counting the categories and brands in that
+ * same shelf, one per product, as the server counts cards.
+ */
+export function facetsFrom(fetchCatalogue: Mock) {
+  return vi.fn(async (...args: unknown[]) => {
+    const items = ((await fetchCatalogue(...args)) ?? []) as {
+      id: string;
+      category: string;
+      categoryName?: string;
+      brand: string;
+      brandName?: string;
+    }[];
+    const count = (pick: (item: (typeof items)[number]) => [string, string]) => {
+      const seen = new Map<string, { slug: string; name: string; ids: Set<string> }>();
+      for (const item of items) {
+        const [slug, name] = pick(item);
+        const entry = seen.get(slug) ?? { slug, name, ids: new Set<string>() };
+        entry.ids.add(item.id);
+        seen.set(slug, entry);
+      }
+      return [...seen.values()].map(({ slug, name, ids }) => ({ slug, name, count: ids.size }));
+    };
+    return {
+      categories: count((item) => [item.category, item.categoryName ?? item.category]),
+      brands: count((item) => [item.brand, item.brandName ?? item.brand]),
+    };
+  });
+}

@@ -6,6 +6,7 @@ import type { NotificationsService } from '../notifications/notifications.servic
 import type { UnappliedPaymentsService } from './unapplied-payments.service.js';
 import { orderCancelled, orderConfirmed, orderReceived } from '../notifications/order-messages.js';
 import type {
+  CatalogueFacets,
   ConfirmPaymentRequest,
   Order,
   OrderQuote,
@@ -80,6 +81,7 @@ type Repository = Pick<
   | 'findSellerTerms'
   | 'countActiveSkus'
   | 'countActiveCards'
+  | 'catalogueFacets'
   | 'findGroupSummaries'
   | 'listActiveSkus'
   | 'listAwaitingPayment'
@@ -338,6 +340,8 @@ function toSkuQuery(query: Record<string, unknown>): SkuQuery {
     throw new BadRequestError('INVALID_FILTER', `sort is one of ${SORTS.join(', ')}.`);
   }
   const page = toSkuPage(query.limit, query.offset);
+  const minPricePaise = toPricePaise(query.minPrice, 'minPrice');
+  const maxPricePaise = toPricePaise(query.maxPrice, 'maxPrice');
 
   return {
     ...(q === '' ? {} : { q }),
@@ -348,7 +352,28 @@ function toSkuQuery(query: Record<string, unknown>): SkuQuery {
     ...(query.code === undefined ? {} : { codes: listOf(query.code, SKU_CODE, 'code') }),
     ...(query.offerIds === undefined ? {} : { offerIds: listOf(query.offerIds, UUID, 'offerIds') }),
     ...(page === null ? {} : { page }),
+    ...(minPricePaise === undefined ? {} : { minPricePaise }),
+    ...(maxPricePaise === undefined ? {} : { maxPricePaise }),
   };
+}
+
+/** A price bound in paise with GST: a whole number, none at all when left out. */
+function toPricePaise(value: unknown, name: string): number | undefined {
+  if (value === undefined || value === '') return undefined;
+  const paise = typeof value === 'string' && /^\d{1,12}$/.test(value) ? Number(value) : Number.NaN;
+  if (!Number.isSafeInteger(paise)) {
+    throw new BadRequestError('INVALID_FILTER', `${name} is a price in paise, a whole number.`);
+  }
+  return paise;
+}
+
+/** A six-digit pincode, or none; anything else is refused rather than ignored. */
+function toPincode(value: unknown): string | null {
+  const wanted = typeof value === 'string' ? value.trim() : '';
+  if (wanted !== '' && !/^[1-9][0-9]{5}$/.test(wanted)) {
+    throw new BadRequestError('INVALID_PINCODE', 'A pincode is six digits.');
+  }
+  return wanted === '' ? null : wanted;
 }
 
 export class OrdersService {
@@ -375,16 +400,20 @@ export class OrdersService {
    * none of the sellers who can actually reach them, and nothing on the page
    * would say why.
    */
+  /**
+   * The categories and brands to filter by, each with its count of cards,
+   * under the same filters as the shelf (catalogueFacets in the repository).
+   */
+  async catalogueFacets(query: Record<string, unknown> = {}): Promise<CatalogueFacets> {
+    const pincode = toPincode(query.pincode);
+    const { page: _page, sort: _sort, ...filters } = toSkuQuery(query);
+    return this.repository.catalogueFacets(pincode, filters, { allBrands: query.allBrands === 'true' });
+  }
+
   async catalogue(
     query: Record<string, unknown> = {},
   ): Promise<{ items: Sku[]; total: number; cardTotal: number }> {
-    const wanted = typeof query.pincode === 'string' ? query.pincode.trim() : '';
-
-    if (wanted !== '' && !/^[1-9][0-9]{5}$/.test(wanted)) {
-      throw new BadRequestError('INVALID_PINCODE', 'A pincode is six digits.');
-    }
-
-    const pincode = wanted === '' ? null : wanted;
+    const pincode = toPincode(query.pincode);
     const filters = toSkuQuery(query);
     // The total counts products matching the filters, never the page: it is
     // what "Showing 24 of 613" reads.

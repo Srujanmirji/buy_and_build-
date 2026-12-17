@@ -15,9 +15,9 @@ import { signInAsBuyer } from '../../../test/sessionTestUtils';
  * a cart.
  */
 vi.mock('../../../shared/api/orders.api', async () => {
-  const { pagedFrom } = await import('../../../test/catalogue-page-mock');
+  const { facetsFrom, pagedFrom } = await import('../../../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();
-  return { fetchCatalogue, fetchCataloguePage: pagedFrom(fetchCatalogue) };
+  return { fetchCatalogue, fetchCataloguePage: pagedFrom(fetchCatalogue), fetchCatalogueFacets: facetsFrom(fetchCatalogue) };
 });
 
 vi.mock('../../../shared/api/marketplace.api', () => ({
@@ -106,7 +106,7 @@ afterEach(() => clearSession());
 
 describe('the materials listing', () => {
   it('shows one row per product with a range and Enquire, and no cart or exact price', async () => {
-    renderAt('/materials?view=all');
+    renderAt('/materials?view=all&layout=list');
 
     const rows = await screen.findAllByTestId('product-row');
     expect(rows).toHaveLength(1);
@@ -122,7 +122,7 @@ describe('the materials listing', () => {
     signInAsBuyer();
     const user = userEvent.setup();
     const { sendMaterialEnquiry } = await import('../../../shared/api/marketplace.api');
-    renderAt('/materials?view=all');
+    renderAt('/materials?view=all&layout=list');
 
     await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
     const dialog = await screen.findByRole('dialog');
@@ -149,7 +149,7 @@ describe('the materials listing', () => {
   it('asks a signed-out buyer to sign in before anything is sent', async () => {
     const user = userEvent.setup();
     const { sendMaterialEnquiry } = await import('../../../shared/api/marketplace.api');
-    renderAt('/materials?view=all');
+    renderAt('/materials?view=all&layout=list');
 
     await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
     const dialog = await screen.findByRole('dialog');
@@ -423,7 +423,7 @@ describe('a product at our own price, with no seller', () => {
   });
 
   it('is listed with its range and "Estimated price", and no seller count', async () => {
-    renderAt('/materials?view=all');
+    renderAt('/materials?view=all&layout=list');
 
     const row = await screen.findByTestId('product-row');
     expect(row).toHaveTextContent('₹360 – ₹410');
@@ -451,7 +451,7 @@ describe('a product at our own price, with no seller', () => {
 
   it('promises no call in the enquiry form once nobody turns out to sell it', async () => {
     const user = userEvent.setup();
-    renderAt('/materials?view=all');
+    renderAt('/materials?view=all&layout=list');
 
     await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
     const dialog = await screen.findByRole('dialog');
