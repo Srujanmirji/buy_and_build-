@@ -1386,9 +1386,13 @@ export class EstateRepository {
         .where(onListing(listingId, photoId))
         .returning({ storageKey: listingMedia.storageKey, isCover: listingMedia.isCover, removedAt: listingMedia.removedAt });
       if (!removed) return null;
+      // Only an agent's or builder's: removing shows nothing new on an owner's, so its review stands.
       // One an admin already took off changes nothing the public sees.
       if (removed.removedAt === null) {
-        await tx.update(listings).set({ reviewedAt: null, status: backToReviewIf(sql`true`) }).where(eq(listings.id, listingId));
+        await tx
+          .update(listings)
+          .set({ reviewedAt: null, status: backToReviewIf(sql`true`) })
+          .where(and(eq(listings.id, listingId), ne(listings.relationship, 'owner')));
       }
 
       if (removed.isCover) await handCoverOn(tx, listingId);
@@ -1559,7 +1563,10 @@ export class EstateRepository {
       .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind)))
       .returning({ storageKey: listingMedia.storageKey });
     if (removed.length > 0) {
-      await this.database.update(listings).set({ reviewedAt: null, status: backToReviewIf(sql`true`) }).where(eq(listings.id, listingId));
+      await this.database
+        .update(listings)
+        .set({ reviewedAt: null, status: backToReviewIf(sql`true`) })
+        .where(and(eq(listings.id, listingId), ne(listings.relationship, 'owner')));
     }
     return removed.map((item) => item.storageKey).filter((key): key is string => key !== null);
   }
