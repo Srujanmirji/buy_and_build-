@@ -668,12 +668,13 @@ function changesAny(pairs: ReadonlyArray<readonly [AnyPgColumn, unknown]>): SQL 
 /**
  * An agent's or builder's live listing that changes in substance waits for an
  * admin again, as it did when first posted; an owner's stays live and is
- * reviewed afterwards (decided 2026-12-11). One paused, sold or expired keeps
+ * reviewed afterwards (decided 2026-12-11). `anyRelationship` reviews an
+ * owner's too: one posted as the owner by an account now an agent or builder. One paused, sold or expired keeps
  * its state: any change clears `reviewed_at`, and moveStatus sends it to review
  * rather than back live.
  */
-const backToReviewIf = (changed: SQL) => sql`case
-  when ${listings.relationship} <> 'owner' and ${listings.status} = 'published' and ${changed}
+const backToReviewIf = (changed: SQL, anyRelationship = false) => sql`case
+  when ${anyRelationship ? sql`true` : sql`${listings.relationship} <> 'owner'`} and ${listings.status} = 'published' and ${changed}
   then 'pending_review'::estate.listing_status else ${listings.status} end`;
 
 export class EstateRepository {
@@ -1704,8 +1705,17 @@ export class EstateRepository {
    * photos and video do the same, in addPhoto and finishVideo). The
    * referral award is paid at most once per listing, so this cannot pay twice.
    */
-  /** `clear` names details to blank, such as the old kind's after the type changes. */
-  async updateOwned(listingId: string, userId: string, patch: ListingEdit, clear: ReadonlyArray<keyof ListingDetails> = []) {
+  /**
+   * `clear` names details to blank, such as the old kind's after the type changes.
+   * `reviewAsAgent` sends even an owner listing back for review on a material change.
+   */
+  async updateOwned(
+    listingId: string,
+    userId: string,
+    patch: ListingEdit,
+    clear: ReadonlyArray<keyof ListingDetails> = [],
+    reviewAsAgent = false,
+  ) {
     const paise = (value: number | undefined) =>
       value === undefined ? undefined : BigInt(value);
     // Where and what the property is: what an ownership document was checked against.
@@ -1759,7 +1769,7 @@ export class EstateRepository {
     const [row] = await this.database
       .update(listings)
       .set({
-        status: backToReviewIf(material),
+        status: backToReviewIf(material, reviewAsAgent),
         isVerified: sql`${listings.isVerified} and not ${changesAny(identity)}`,
         title: patch.title,
         description: patch.description,

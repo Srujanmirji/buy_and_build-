@@ -978,7 +978,10 @@ export class EstateService {
     const retyped = kind.propertyType !== current.propertyType || kind.occupancy !== current.occupancy;
     const stale = retyped ? staleKindDetails(kind) : [];
 
-    const updated = await this.repository.updateOwned(listingId, userId, patch, stale);
+    // Posted as the owner before the account applied as an agent or builder: its changes are checked like theirs.
+    const reviewAsAgent =
+      current.relationship === 'owner' && ((await this.professionals?.isRegisteredProfessional(userId)) ?? false);
+    const updated = await this.repository.updateOwned(listingId, userId, patch, stale, reviewAsAgent);
     if (!updated) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
 
     if (updated.status === 'published') {

@@ -217,6 +217,20 @@ test('M2: an owner edits a live listing and it stays live', async () => {
   assert.equal((await status(listing.id)).status, 'published');
 });
 
+test('M2: a listing posted as the owner before applying as an agent is checked again when it changes', async () => {
+  const { pg, user, estate, status } = await setup();
+  const poster = await user();
+  const listing = await estate.submit(FLAT as never, poster);
+  await pg.query(
+    `insert into identity.agent_applications (user_id, reference_number, agent_type, status) values ($1, 'AG-AFTER', 'independent_agent', 'rejected')`,
+    [poster],
+  );
+
+  await estate.update(listing.id, poster, { title: 'Completely different villa', city: 'Mumbai' } as never);
+
+  assert.equal((await status(listing.id)).status, 'pending_review');
+});
+
 test('M3: the verified badge goes when where or what the property is changes, or its document does', async () => {
   const { pg, db, user, estate, status } = await setup();
   const owner = await user();
