@@ -35,3 +35,22 @@ test(`saving many searches at once still stops at ${MAX_SAVED_SEARCHES}`, async 
   const saved = await pg.query('select 1 from estate.saved_searches where user_id = $1', [user]);
   assert.equal(saved.rows.length, MAX_SAVED_SEARCHES);
 });
+
+test(`at ${MAX_SAVED_SEARCHES} searches, saving one of them again still renames it`, async () => {
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
+  const db = drizzle(pg);
+  await migrate(db, { migrationsFolder });
+  const user = (await pg.query<{ id: string }>(`insert into identity.users (phone) values ('+919800000902') returning id`))
+    .rows[0]!.id;
+  const service = new SavedSearchesService(new SavedSearchesRepository(db as never), async () => ({ total: 0 }));
+  for (let index = 0; index < MAX_SAVED_SEARCHES; index += 1) {
+    await service.add(user, { label: `Search ${index}`, url: `/properties/search?page=${index}`, query: {} });
+  }
+
+  const renamed = await service.add(user, { label: 'Renamed', url: '/properties/search?page=0', query: {} });
+
+  assert.equal(renamed.label, 'Renamed');
+  await assert.rejects(service.add(user, { label: 'New', url: '/properties/search?page=99', query: {} }));
+  const saved = await pg.query('select 1 from estate.saved_searches where user_id = $1', [user]);
+  assert.equal(saved.rows.length, MAX_SAVED_SEARCHES);
+});
