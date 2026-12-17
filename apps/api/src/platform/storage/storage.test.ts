@@ -156,3 +156,28 @@ test('a sized copy is only ever made from a key this module made', async () => {
 
   await assert.rejects(() => storage.saveSized('listings/../kyc/x.png', 480, PNG), { code: 'FILE_KEY_INVALID' });
 });
+
+test('an unfinished upload can be read and patched in place across its pieces, never lengthened', async () => {
+  const { storage } = await build();
+  const key = await storage.startPieces('video/mp4');
+  for (const [offset, piece] of [[0, '0123'], [4, '4567'], [8, '89']] as const)
+    await storage.appendPiece(key, offset, Buffer.from(piece));
+
+  assert.equal((await storage.readPieces(key, 2, 5)).toString(), '23456');
+  assert.equal((await storage.readPieces(key, 8, 10)).toString(), '89');
+  await storage.patchPieces(key, 3, Buffer.from('xxxxxx'));
+  assert.equal((await storage.readPieces(key, 0, 10)).toString(), '012xxxxxx9');
+  await assert.rejects(() => storage.patchPieces(key, 8, Buffer.from('yyy')));
+  assert.equal(await storage.sizeOf(key), 10);
+});
+
+test('replace writes over a stored file under the same key', async () => {
+  const { storage } = await build();
+  const saved = await storage.save('listings', Buffer.from('89504e470d0a1a0a', 'hex'), 'image/png');
+  await storage.replace(saved.key, Buffer.from('new bytes'));
+  const file = await storage.read(saved.key);
+  const chunks: Buffer[] = [];
+  for await (const chunk of file.stream) chunks.push(Buffer.from(chunk as Uint8Array));
+  assert.equal(Buffer.concat(chunks).toString(), 'new bytes');
+  assert.equal(file.contentType, 'image/png');
+});
