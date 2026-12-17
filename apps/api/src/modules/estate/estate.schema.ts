@@ -587,6 +587,8 @@ export const listingDocuments = estateSchema.table(
     kind: text('kind').notNull(),
     storageKey: text('storage_key').notNull(),
     fileName: text('file_name').notNull(),
+    /** Bytes stored, for the per-account media quota; null on rows from before it was kept. */
+    sizeBytes: integer('size_bytes'),
     uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

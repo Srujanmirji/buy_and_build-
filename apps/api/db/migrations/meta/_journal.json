@@ -694,6 +694,13 @@
       "when": 1797510297501,
       "tag": "0098_product_options_and_details",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1797521086736,
+      "tag": "0099_listing_document_size",
+      "breakpoints": true
     }
   ]
 }

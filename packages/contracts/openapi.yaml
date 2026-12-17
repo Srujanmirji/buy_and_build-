@@ -1277,6 +1277,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: The account's listings are at their 2 GiB media storage limit (STORAGE_QUOTA_EXCEEDED).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /v1/listings/admin/{listingId}/documents:
     get:
@@ -2049,7 +2055,10 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: The listing already has 30 photos (or 10 floor plans), or can no longer be edited
+          description: >-
+            The listing already has 30 photos (or 10 floor plans), can no longer
+            be edited, or the account's listings are at their 2 GiB media
+            storage limit (STORAGE_QUOTA_EXCEEDED)
           content:
             application/problem+json:
               schema:
@@ -2148,6 +2157,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VideoUpload'
+        '409':
+          description: The account's listings are at their 2 GiB media storage limit (STORAGE_QUOTA_EXCEEDED).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/listings/{listingId}/video/uploads/{uploadId}/pieces/{index}:
     put:
       operationId: uploadListingVideoPiece
@@ -2224,6 +2239,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VideoUpload'
+        '409':
+          description: The account's listings are at their 2 GiB media storage limit (STORAGE_QUOTA_EXCEEDED).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/listings/{listingId}/voice-over/uploads/{uploadId}/pieces/{index}:
     put:
       operationId: uploadListingVoiceOverPiece

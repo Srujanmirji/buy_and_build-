@@ -320,14 +320,16 @@ test('a photo added after review puts the listing back in the review queue', asy
 
 test('a video or voice-over finished after review puts the listing back in the queue', async () => {
   for (const kind of ['video', 'voice_over'] as const) {
-    const { pg, repository, listing } = await setup();
+    const { pg, repository, listing, owner } = await setup();
     await approve(pg, listing.id);
 
     const upload = await repository.startVideo(
       listing.id,
       { storageKey: `uploads/${kind}.part`, contentType: kind === 'video' ? 'video/mp4' : 'audio/mpeg', sizeBytes: 1_000 },
       kind,
+      owner,
     );
+    assert.ok(upload.id);
     // Half an upload shows nothing to buyers, so nothing new needs reviewing yet.
     assert.notEqual(await reviewedAt(pg, listing.id), null, kind);
 

@@ -1,8 +1,9 @@
 import type { Executor } from '../../notifications/notifications.repository.js';
-import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, lt, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
+import { hasRoomForMedia, lockMediaQuota } from './media-quota.js';
 import {
   AWAITING_REVIEW,
   LISTING_PHOTO_TAGS,
@@ -1235,6 +1236,8 @@ export class EstateRepository {
    *
    * A new photo puts a reviewed listing back in the moderation queue, as an
    * edit does: the reviewer approved the photos they saw, not this one.
+   *
+   * `postedByUserId` is the listing's poster, whose media quota it counts against.
    */
   async addPhoto(
     input: {
@@ -1248,8 +1251,11 @@ export class EstateRepository {
       url: string;
     },
     maxPhotos: number,
-  ): Promise<{ added: true; isCover: boolean } | { added: false }> {
+    postedByUserId: string,
+  ): Promise<{ added: true; isCover: boolean } | { added: false; reason: 'full' | 'quota' }> {
     return this.database.transaction(async (tx) => {
+      // The quota lock before the row lock, on every path, so they never deadlock.
+      if (!(await hasRoomForMedia(tx, postedByUserId, input.sizeBytes))) return { added: false, reason: 'quota' };
       await lockListing(tx, input.listingId);
 
       const existing = await tx
@@ -1261,7 +1267,7 @@ export class EstateRepository {
         .from(listingMedia)
         .where(and(eq(listingMedia.listingId, input.listingId), eq(listingMedia.kind, input.kind)));
 
-      if (existing.filter((item) => item.removedAt === null).length >= maxPhotos) return { added: false };
+      if (existing.filter((item) => item.removedAt === null).length >= maxPhotos) return { added: false, reason: 'full' };
 
       const isCover = input.kind === 'photo' && !existing.some((photo) => photo.isCover);
       const sortOrder = existing.reduce((highest, photo) => Math.max(highest, photo.sortOrder), -1) + 1;
@@ -1370,22 +1376,32 @@ export class EstateRepository {
    * A video row is pending while its url is '' and finished once it has one.
    * Starting an upload clears the listing's earlier pending ones; the keys
    * returned are files the caller should delete.
+   *
+   * The declared size is held against the poster's media quota from the
+   * start, since the pieces can never run past it. `id` is null when it does
+   * not fit; the stale uploads are cleared either way.
    */
   async startVideo(
     listingId: string,
     file: { storageKey: string; contentType: string; sizeBytes: number },
-    kind: StreamedMediaKind = 'video',
-  ) {
+    kind: StreamedMediaKind,
+    postedByUserId: string,
+  ): Promise<{ id: string | null; staleKeys: string[] }> {
     return this.database.transaction(async (tx) => {
+      await lockMediaQuota(tx, postedByUserId);
       const stale = await tx
         .delete(listingMedia)
         .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), eq(listingMedia.url, '')))
         .returning({ storageKey: listingMedia.storageKey });
+      const staleKeys = stale.map((item) => item.storageKey).filter((key): key is string => key !== null);
+      if (!(await hasRoomForMedia(tx, postedByUserId, file.sizeBytes))) {
+        return { id: null, staleKeys };
+      }
       const [row] = await tx
         .insert(listingMedia)
         .values({ listingId, kind, url: '', ...file })
         .returning({ id: listingMedia.id });
-      return { id: row.id, staleKeys: stale.map((item) => item.storageKey).filter((key): key is string => key !== null) };
+      return { id: row.id, staleKeys };
     });
   }
 
@@ -1407,6 +1423,10 @@ export class EstateRepository {
    * Marks the upload finished and drops the listing's earlier video; returns
    * its files to delete. The finished video is new to buyers, so a reviewed
    * listing goes back in the moderation queue, as it does for a new photo.
+   *
+   * Null, with nothing changed, when the pending upload is gone (swept as
+   * abandoned, or replaced by a newer start): the live video must not be
+   * dropped for an upload that no longer exists.
    */
   async finishVideo(
     uploadId: string,
@@ -1414,22 +1434,55 @@ export class EstateRepository {
     storageKey: string,
     url: string,
     kind: StreamedMediaKind = 'video',
-  ) {
+  ): Promise<string[] | null> {
     return this.database.transaction(async (tx) => {
+      const finished = await tx
+        .update(listingMedia)
+        .set({ storageKey, url })
+        .where(
+          and(
+            eq(listingMedia.id, uploadId),
+            eq(listingMedia.listingId, listingId),
+            eq(listingMedia.kind, kind),
+            eq(listingMedia.url, ''),
+          ),
+        )
+        .returning({ id: listingMedia.id });
+      if (finished.length === 0) return null;
       const old = await tx
         .delete(listingMedia)
         .where(
           and(
             eq(listingMedia.listingId, listingId),
             eq(listingMedia.kind, kind),
+            ne(listingMedia.id, uploadId),
             sql`${listingMedia.url} <> ''`,
           ),
         )
         .returning({ storageKey: listingMedia.storageKey });
-      await tx.update(listingMedia).set({ storageKey, url }).where(eq(listingMedia.id, uploadId));
       await tx.update(listings).set({ reviewedAt: null }).where(eq(listings.id, listingId));
       return old.map((item) => item.storageKey).filter((key): key is string => key !== null);
     });
+  }
+
+  /** Pending uploads (url '') started before `before`, oldest first: abandoned, for the sweeper. */
+  async findAbandonedUploads(before: Date, limit: number) {
+    return this.database
+      .select({ id: listingMedia.id, storageKey: listingMedia.storageKey })
+      .from(listingMedia)
+      .where(and(eq(listingMedia.url, ''), lt(listingMedia.createdAt, before)))
+      .orderBy(asc(listingMedia.createdAt))
+      .limit(limit);
+  }
+
+  /** Deletes these uploads if they are still pending; one finished meanwhile is left alone. */
+  async deleteAbandonedUploads(ids: string[]): Promise<number> {
+    if (ids.length === 0) return 0;
+    const deleted = await this.database
+      .delete(listingMedia)
+      .where(and(inArray(listingMedia.id, ids), eq(listingMedia.url, '')))
+      .returning({ id: listingMedia.id });
+    return deleted.length;
   }
 
   /** Drops an upload that will never be finished. A finished one is left alone. */
