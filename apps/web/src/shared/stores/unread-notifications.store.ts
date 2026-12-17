@@ -1,0 +1,63 @@
+import { useEffect, useSyncExternalStore } from 'react';
+import { fetchNotifications } from '../api/notifications.api';
+import { useSession } from './session.store';
+
+/**
+ * How many notifications the signed-in account has not read, shared by the
+ * account menu and the inbox so marking one read updates the count at once.
+ * Null when unknown (signed out, loading, or the read failed): no count shown.
+ */
+interface UnreadState {
+  userId: string | null;
+  count: number | null;
+}
+
+const EMPTY: UnreadState = { userId: null, count: null };
+let state: UnreadState = EMPTY;
+const listeners = new Set<() => void>();
+
+function setState(next: UnreadState): void {
+  state = next;
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+async function ensureLoaded(userId: string | null): Promise<void> {
+  if (userId === null) {
+    if (state !== EMPTY) setState(EMPTY);
+    return;
+  }
+  if (state.userId === userId) return;
+  setState({ userId, count: null });
+  try {
+    const { unreadCount } = await fetchNotifications(1, 1);
+    if (state.userId === userId) setState({ userId, count: unreadCount });
+  } catch {
+    // No count is better than a wrong one; the inbox still loads on its own.
+  }
+}
+
+/** The signed-in account's unread count, or null when it is not known. */
+export function useUnreadNotifications(): number | null {
+  const userId = useSession()?.user.id ?? null;
+  const snapshot = useSyncExternalStore(subscribe, () => state, () => EMPTY);
+
+  useEffect(() => {
+    void ensureLoaded(userId);
+  }, [userId]);
+
+  return snapshot.userId === userId ? snapshot.count : null;
+}
+
+/** What the inbox learned from the server, or after marking some read. */
+export function setUnreadNotifications(userId: string, count: number): void {
+  setState({ userId, count: Math.max(0, count) });
+}
+
+export function resetUnreadNotificationsForTests(): void {
+  state = EMPTY;
+}
