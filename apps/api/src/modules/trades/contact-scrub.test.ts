@@ -104,6 +104,14 @@ const REFUSED = [
   'PRM/KA/RERA/98450/12345',
   'Budget 8500000',
   'Office (0836) 2345678',
+  'Owner P98450123456',
+  'ref98450123456',
+  'x19845012345',
+  'P99000012345',
+  '984501 2345',
+  '984501/2345',
+  '98450-12345 sq ft',
+  'Rent 15000 + 2000 maintenance',
 ];
 
 /** What listings and profiles say that only looks like a number. */
@@ -127,6 +135,11 @@ const KEPT = [
   'Follow the main road to the temple',
   'Opp. Sri Ganesh temple, 2nd cross',
   'Tower B, 14th floor',
+  'Hubballi 580029, 2 BHK',
+  '580029. 2 km from the bus stand',
+  'Koramangala 560034, HSR Layout 560102',
+  '1200-1500 sq ft',
+  '1200/1500 sq ft plots',
 ];
 
 test('every way of hiding a number, an address or a handle is refused', () => {

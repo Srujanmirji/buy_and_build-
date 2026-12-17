@@ -49,6 +49,7 @@ describe('requirement form', () => {
     expect(requirementErrors({ ...RENT, localities: '98450, 12345' }).localities).toMatch(/from the localities/);
     expect(requirementErrors({ ...RENT, localities: 'Baner, rahul at gmail dot com' }).localities).toMatch(/from the localities/);
     expect(requirementErrors({ ...RENT, localities: 'Baner, Aundh Phase 2' }).localities).toBeUndefined();
+    expect(requirementErrors({ ...RENT, localities: 'Baner 411045, Aundh 411007' }).localities).toBeUndefined();
   });
 
   test('a rent requirement is sent in paise, trimmed, with no blanks and no possession', () => {

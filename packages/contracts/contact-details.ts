@@ -74,7 +74,10 @@ export type ListingTextField = keyof typeof LISTING_TEXT_FIELDS;
  * ask this, so they agree and the wording lives once.
  */
 export function listingTextProblem(field: ListingTextField, text: string): string | null {
-  const found = field === 'reraNumber' && isRegistrationCode(text) ? false : hasContactDetails(text);
+  // A registration number is a long run of digits by nature; it is still
+  // refused for an address, a link or an invitation.
+  const patterns = field === 'reraNumber' && isRegistrationCode(text) ? NOT_DIGITS : CONTACT_PATTERNS;
+  const found = contactSpans(text, patterns).length > 0;
   return found
     ? `Remove phone numbers, emails and links from the ${LISTING_TEXT_FIELDS[field]}; buyers reach you through Buy N Build.`
     : null;
@@ -143,7 +146,8 @@ const HANDLE = new RegExp(
   'giu',
 );
 
-const CONTACT_PATTERNS = [DIGITS, EMAIL, SPELLED_EMAIL, DOMAIN, LINK, INVITE, HANDLE];
+const NOT_DIGITS = [EMAIL, SPELLED_EMAIL, DOMAIN, LINK, INVITE, HANDLE];
+const CONTACT_PATTERNS = [DIGITS, ...NOT_DIGITS];
 // The name an address starts with, walked back over from its "@" or ".com".
 const STARTS_BACK: ReadonlyMap<RegExp, RegExp> = new Map([
   [EMAIL, /[^\s@]/u],
@@ -170,9 +174,13 @@ const KEPT_NUMBERS = new RegExp(
     String.raw`\b(?:19|20)\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b`,
     // Built 2019-2020.
     String.raw`\b(?:19|20)\d\d\s{0,2}[-\/]\s{0,2}(?:19|20)\d\d\b`,
-    // PRM/KA/RERA/1251/309/PR/171015/000123 and P52100012345.
+    // 580029, unless digits run straight on from it (580029, 2 BHK is fine).
+    String.raw`\b[1-9]\d{5}\b(?![\s\/_:+*#=|~()\[\]{}'"-]{0,4}\d)(?![.,;]\d)`,
+    // 1200-1500 sq ft.
+    String.raw`\b\d{3,5}\s{0,2}[-\/]\s{0,2}\d{3,5}\s{0,2}(?:sq\.?\s{0,2}(?:ft|feet|yd|yards|m)|sqft|sft|square|acres?|guntas?|cents?|yards?|yds|ft|feet|sqm|m2)\b`,
+    // PRM/KA/RERA/1251/309/PR/171015/000123, and MahaRERA P52100012345 named as one.
     String.raw`\b(?:[a-z]{1,10}\/){1,4}rera(?:\/[a-z0-9]{1,20}){1,8}`,
-    String.raw`\b[a-z]{1,12}\d{10,14}\b`,
+    String.raw`(?<=rera[\s:.#-]{0,6}(?:no\.?|number|reg(?:istration)?\.?)?[\s:.#-]{0,6})[a-z]{1,12}\d{10,14}\b`,
   ]
     .map((shape) => `${NO_DIGIT_BEFORE}(?:${shape})`)
     .join('|'),
@@ -181,19 +189,22 @@ const KEPT_NUMBERS = new RegExp(
 // Digits that run on after a kept number, judged together with it.
 const RUN_ON = new RegExp(String.raw`(?:${SEP}{0,4}\d{1,12}){1,6}`, 'uy');
 
-/** An Indian mobile, with or without +91 or 0, or a landline with its STD code. */
-function isPhoneLike(digits: string): boolean {
-  return /^(?:91|0)?[6-9]\d{9}$|^0\d{9,10}$/u.test(digits);
-}
-
 /** Digits that start with a mobile number, whatever follows it. */
 function startsWithMobile(digits: string): boolean {
   return /^(?:91|0)?[6-9]\d{9}/u.test(digits);
 }
 
-/** A run of the code's digits, separators allowed, that is a phone number. */
+/**
+ * A run of the code's digits, separators allowed, that starts with a mobile
+ * number (whatever digits follow it) or is a landline with its STD code.
+ * shortcut: a mobile after a stray leading digit (P19845012345) passes in a
+ * RERA number; a per-state RERA format list would close it.
+ */
 function hidesPhone(code: string): boolean {
-  return code.split(/[^\d\s().\/_,:;+*#=|~\[\]{}'"-]+/u).some((part) => isPhoneLike(part.replace(/\D/gu, '')));
+  return code
+    .split(/[^\d\s().\/_,:;+*#=|~\[\]{}'"-]+/u)
+    .map((part) => part.replace(/\D/gu, ''))
+    .some((digits) => startsWithMobile(digits) || /^0\d{9,10}$/u.test(digits));
 }
 
 /**
@@ -258,11 +269,11 @@ function blankKeptNumbers(plain: string): string {
 }
 
 /** Where in the original text each contact detail sits, merged and in order. */
-function contactSpans(text: string): Array<[number, number]> {
+function contactSpans(text: string, patterns: readonly RegExp[] = CONTACT_PATTERNS): Array<[number, number]> {
   const { plain, origin } = normalise(text);
   const searched = blankKeptNumbers(plain);
   const spans: Array<[number, number]> = [];
-  for (const pattern of CONTACT_PATTERNS) {
+  for (const pattern of patterns) {
     const back = STARTS_BACK.get(pattern);
     // Walking back stops where the last span of this pattern ended, so a long
     // name is walked once however many addresses follow it.

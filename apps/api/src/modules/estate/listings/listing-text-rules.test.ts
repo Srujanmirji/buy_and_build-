@@ -158,10 +158,11 @@ test('a number split across two tags is refused', () => {
 });
 
 test('a RERA number is not taken for a phone number, unless it hides one', () => {
-  for (const reraNumber of ['PRM/KA/RERA/1251/309/PR/171015/000123', 'P52100012345', 'P99000012345', 'TN/29/Building/0123/2020', 'UPRERAPRJ12345']) {
+  for (const reraNumber of ['PRM/KA/RERA/1251/309/PR/171015/000123', 'P52100012345', 'P51700000001', 'TN/29/Building/0123/2020', 'UPRERAPRJ12345']) {
     assert.doesNotThrow(() => assertNoContactDetails({ reraNumber }), reraNumber);
   }
-  for (const reraNumber of ['9845012345', 'P9845012345', 'PRM/KA/RERA/98450/12345', 'rera@example.com']) {
+  // P99000012345 is refused too: its digits start with a mobile number.
+  for (const reraNumber of ['9845012345', 'P9845012345', 'P98450123456', 'P99000012345', 'PRM/KA/RERA/98450/12345', 'rera@example.com', 'www.rahulhomes.in', 't.me/rahul99', 'whatsapp 98450']) {
     assert.throws(() => assertNoContactDetails({ reraNumber }), { code: 'RERA_NUMBER_HAS_CONTACT_DETAILS' }, reraNumber);
   }
 });
