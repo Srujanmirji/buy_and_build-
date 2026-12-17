@@ -83,7 +83,55 @@ const SEED = `
   -- The second is for the phone-width spec, since the first is onboarded by then.
   insert into identity.users (phone, role) values
     ('+919800000901', 'admin'),
-    ('+919800000903', 'admin');
+    ('+919800000903', 'admin'),
+    ('+919800000904', 'admin');
+
+  -- For e2e/owner-admin-journeys.spec.ts. One owner with a listing for each
+  -- thing the tests do to one, so no test leans on another's leftovers. The
+  -- fourth waits for approval; the fifth is live and unreviewed, so it is in the
+  -- moderation queue. The third was confirmed 55 days ago, which puts it in the
+  -- last week of its 60 and offers "Keep it live".
+  insert into identity.users (phone, full_name) values ('+919800000203', 'Journey Owner');
+
+  insert into estate.listings (listing_code, posted_by_user_id, purpose, status, title,
+      locality_public, city, state, property_type, relationship, monthly_rent_paise, published_at)
+    select 'PROP-2026-000911', id, 'rent', 'published', 'Pause test flat in Navanagar',
+      'Navanagar', 'Hubballi', 'Karnataka', 'apartment', 'owner', 1200000, now()
+    from identity.users where phone = '+919800000203';
+
+  insert into estate.listings (listing_code, posted_by_user_id, purpose, status, title,
+      locality_public, city, state, property_type, relationship, monthly_rent_paise, published_at)
+    select 'PROP-2026-000912', id, 'rent', 'published', 'Sold test flat in Keshwapur',
+      'Keshwapur', 'Hubballi', 'Karnataka', 'apartment', 'owner', 1200000, now()
+    from identity.users where phone = '+919800000203';
+
+  insert into estate.listings (listing_code, posted_by_user_id, purpose, status, title,
+      locality_public, city, state, property_type, relationship, monthly_rent_paise, published_at, confirmed_at)
+    select 'PROP-2026-000913', id, 'rent', 'published', 'Renew test flat in Gokul Road',
+      'Gokul Road', 'Hubballi', 'Karnataka', 'apartment', 'owner', 1200000, now(), now() - interval '55 days'
+    from identity.users where phone = '+919800000203';
+
+  insert into estate.listings (listing_code, posted_by_user_id, purpose, status, title,
+      locality_public, city, state, property_type, relationship, monthly_rent_paise, published_at)
+    select 'PROP-2026-000914', id, 'rent', 'pending_review', 'Pending test flat in Unkal',
+      'Unkal', 'Hubballi', 'Karnataka', 'apartment', 'owner', 1200000, null
+    from identity.users where phone = '+919800000203';
+
+  insert into estate.listings (listing_code, posted_by_user_id, purpose, status, title,
+      locality_public, city, state, property_type, relationship, monthly_rent_paise, published_at)
+    select 'PROP-2026-000915', id, 'rent', 'published', 'Takedown test flat in Vidyagiri',
+      'Vidyagiri', 'Hubballi', 'Karnataka', 'apartment', 'owner', 1200000, now()
+    from identity.users where phone = '+919800000203';
+
+  -- A builder with one live project, for the enquiry in e2e/reveal.spec.ts.
+  insert into identity.users (phone, full_name) values ('+919800000204', 'Seeded Builder');
+  insert into estate.builders (slug, name, managed_by_user_id)
+    select 'e2e-builders', 'Hubli Homes Builders', id from identity.users where phone = '+919800000204';
+  insert into estate.projects (project_code, builder_id, posted_by_user_id, status,
+      construction_status, name, locality_public, city, state, published_at)
+    select 'PRJ-2026-000901', id, managed_by_user_id, 'published', 'ready', 'Hubli Heights',
+      'Vidyanagar', 'Hubballi', 'Karnataka', now()
+    from estate.builders where slug = 'e2e-builders';
 `;
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
