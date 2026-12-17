@@ -33,6 +33,7 @@ vi.mock('../features/properties/places.api', async (importOriginal) => ({
 vi.mock('../shared/api/listings-search.api', () => ({
   searchListings: vi.fn(),
   fetchPublicListing: vi.fn(),
+  recordListingView: vi.fn(async () => undefined),
 }));
 
 // The account page reads orders too; a partial mock leaves fetchMyOrders

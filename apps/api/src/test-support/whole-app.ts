@@ -231,6 +231,7 @@ export async function seed(pg: PGlite, storageDir: string) {
   await listing('PROP-2026-000902', 'published');
   await listing('PROP-2026-000903', 'pending_review');
   await listing('PROP-2026-000904', 'published');
+  await listing('PROP-2026-000906', 'paused');
   const media = async (kind: string, extension: string, contentType: string) =>
     insert('estate.listing_media', {
       listing_id: listingId,
