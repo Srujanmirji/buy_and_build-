@@ -128,6 +128,18 @@ describe('every Premium link goes to the Premium page', () => {
   });
 });
 
+describe('a used-up reveal allowance', () => {
+  it('says when the reveals come back', async () => {
+    stubPremium({}, { '/v1/contact-reveals': { monthlyQuota: 5, revealsRemaining: 0, resetsAt: '2026-12-31T18:30:00.000Z', items: [] } });
+    render(
+      <MemoryRouter>
+        <RevealedContacts />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/They come back on 1 January/)).toBeTruthy();
+  });
+});
+
 describe('no paid plan, renewal or credit that does not exist', () => {
   it('the Terms promise no subscriptions, renewals or reveal credits', () => {
     const pricing = TERMS_OF_SERVICE.sections.find((section) => section.id === 'pricing');

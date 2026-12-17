@@ -6,6 +6,8 @@ import { Card } from '@buybuild/ui/Card';
 import { usePremium } from '../../../shared/api/premium.api';
 import { fetchContactReveals } from '../../../shared/api/reveals.api';
 
+const resetDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
+
 /**
  * The buyer's side of contact: this month's allowance, and every number they
  * have unlocked, so a number seen once can be found again.
@@ -42,6 +44,11 @@ export function RevealedContacts() {
                   : 'Loading your allowance…'
                 : `${reveals.revealsRemaining} of ${reveals.monthlyQuota} reveals left this month`}
             </p>
+            {reveals?.revealsRemaining === 0 && reveals.resetsAt && (
+              <p className="text-sm text-on-surface-variant mt-1">
+                They come back on {resetDate.format(new Date(reveals.resetsAt))}.
+              </p>
+            )}
           </div>
           {premium?.isEnabled && (
             <Link to="/premium" className="text-primary font-bold text-sm hover:underline">

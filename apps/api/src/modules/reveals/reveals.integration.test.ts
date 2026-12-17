@@ -1,3 +1,4 @@
+import { startOfNextMonth } from '../../platform/time/month.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dirname, join } from 'node:path';
@@ -543,7 +544,7 @@ async function setAllowance(pg: PGlite, freeMonthlyReveals: number) {
 test('a new database gives every account five reveals a month', async () => {
   const { user, reveals } = await setup();
 
-  assert.deepEqual(await reveals.allowance(await user()), { monthlyQuota: 5, revealsRemaining: 5 });
+  assert.deepEqual(await reveals.allowance(await user()), { monthlyQuota: 5, revealsRemaining: 5, resetsAt: startOfNextMonth(new Date()).toISOString() });
 });
 
 test('the monthly allowance is the one the admin set', async () => {
@@ -558,9 +559,12 @@ test('the monthly allowance is the one the admin set', async () => {
   }
   await assert.rejects(
     reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listings[7]!.listingCode }),
-    { code: 'REVEAL_QUOTA_REACHED', message: 'You have used all 7 contact reveals this month.' },
+    {
+      code: 'REVEAL_QUOTA_REACHED',
+      message: `You have used all 7 contact reveals this month. They come back on ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }).format(startOfNextMonth(new Date()))}.`,
+    },
   );
-  assert.deepEqual(await reveals.allowance(buyer), { monthlyQuota: 7, revealsRemaining: 0 });
+  assert.deepEqual(await reveals.allowance(buyer), { monthlyQuota: 7, revealsRemaining: 0, resetsAt: startOfNextMonth(new Date()).toISOString() });
 });
 
 test('lowering the allowance mid-month leaves none, takes nothing back, and re-opening stays free', async () => {
@@ -574,7 +578,7 @@ test('lowering the allowance mid-month leaves none, takes nothing back, and re-o
 
   await setAllowance(pg, 2);
 
-  assert.deepEqual(await reveals.allowance(buyer), { monthlyQuota: 2, revealsRemaining: 0 });
+  assert.deepEqual(await reveals.allowance(buyer), { monthlyQuota: 2, revealsRemaining: 0, resetsAt: startOfNextMonth(new Date()).toISOString() });
   const again = await reveals.reveal({
     userId: buyer,
     subjectType: 'listing',

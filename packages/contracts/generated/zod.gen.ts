@@ -3696,6 +3696,9 @@ export const zContactRevealEntry = z.object({
 export const zContactRevealSummary = z.object({
     monthlyQuota: z.int(),
     revealsRemaining: z.int(),
+    resetsAt: z.iso.datetime().register(z.globalRegistry, {
+        description: 'When the monthly allowance comes back, the start of the next calendar month in India.'
+    }).optional(),
     items: z.array(zContactRevealEntry)
 });
 
