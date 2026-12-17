@@ -15,7 +15,8 @@ import type { IdentityService } from '../../identity/identity.service.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
 import type { ProjectsService } from './projects.service.js';
 
-type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'> &
+  Partial<Pick<IdentityService, 'requireStaffRole'>>;
 type Projects = Pick<ProjectsService, keyof ProjectsService>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -127,19 +128,24 @@ export function createProjectsRouter(
 
   // --- staff ----------------------------------------------------------------
 
+  const requireModerator = (token: string | undefined) =>
+    identity.requireStaffRole
+      ? identity.requireStaffRole(token, ['moderator'])
+      : identity.requireAdmin(token);
+
   router.get('/admin/queue', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await requireModerator(readSessionToken(request));
     response.status(200).json(await projects.reviewQueue());
   });
 
   router.patch('/admin/:projectId/moderate', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireModerator(readSessionToken(request));
     const body = parsed(zModerateProjectRequest, request.body, 'decision must be approve, request_changes or reject');
     response.status(200).json(await projects.moderate(uuidParam(request.params.projectId), body, admin.id));
   });
 
   router.post('/admin/:projectId/rera-verified', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireModerator(readSessionToken(request));
     const body = parsed(zVerifyProjectReraRequest, request.body, 'isVerified must be true or false');
     response
       .status(200)
@@ -147,7 +153,7 @@ export function createProjectsRouter(
   });
 
   router.post('/admin/builders/:builderId/verified', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await requireModerator(readSessionToken(request));
     const body = parsed(zSetVerifiedRequest, request.body, 'isVerified must be true or false');
     response
       .status(200)

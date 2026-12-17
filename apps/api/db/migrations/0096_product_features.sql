@@ -1,2 +1,0 @@
-ALTER TABLE "catalogue"."skus" ADD COLUMN "features" jsonb DEFAULT '[]'::jsonb NOT NULL;--> statement-breakpoint
-ALTER TABLE "catalogue"."skus" ADD CONSTRAINT "skus_features_is_list" CHECK (jsonb_typeof("catalogue"."skus"."features") = 'array');

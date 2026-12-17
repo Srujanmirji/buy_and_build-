@@ -56,9 +56,9 @@ function build(
       calls.wrong.push(args);
       return options.lockAfterWrong ?? null;
     },
-    async findRoleByPhone(phone: string) {
+    async findRolesByPhone(phone: string) {
       calls.roles.push(phone);
-      return options.role ?? null;
+      return options.role ? { role: options.role, staffRoles: [] } : null;
     },
     async clearOtpAttempts() {},
     async findOrCreateVerifiedUser(phone: string) {
@@ -366,4 +366,40 @@ test('against the real schema: a new number, then a buyer, then staff', async ()
   await pg.query('delete from identity.otp_attempts');
   await pg.query(`update identity.users set role = 'admin' where phone = $1`, [PHONE]);
   await assert.rejects(signIn(CODE), { code: 'OTP_SENDER_UNCONFIGURED' });
+});
+
+test('against the real schema: a buyer holding a staff role gets no fixed code, at sign-in or deletion', async () => {
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
+  const db = drizzle(pg);
+  await migrate(db, {
+    migrationsFolder: join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations'),
+  });
+  const service = new IdentityService(
+    new IdentityRepository(db as never),
+    async () => PHONE,
+    undefined,
+    reviewer,
+  );
+  await pg.query(
+    `with u as (insert into identity.users(phone) values ($1) returning id)
+     insert into identity.staff_roles(user_id, staff_role) select id, 'support' from u`,
+    [PHONE],
+  );
+
+  await assert.rejects(service.sendOtp(PHONE), { code: 'OTP_SENDER_UNCONFIGURED' });
+  await assert.rejects(
+    service.verifyMsg91AndCreateSession({ phone: PHONE, code: CODE, rememberMe: false }),
+    { code: 'OTP_SENDER_UNCONFIGURED' },
+  );
+  // Account deletion is the one caller that asks for the fixed code.
+  await assert.rejects(
+    service.verifyFreshOtp({ phone: PHONE, code: CODE }, { allowReviewerCode: true }),
+    { code: 'OTP_SENDER_UNCONFIGURED' },
+  );
+
+  await pg.query('delete from identity.staff_roles');
+  assert.equal(
+    await service.verifyFreshOtp({ phone: PHONE, code: CODE }, { allowReviewerCode: true }),
+    PHONE,
+  );
 });

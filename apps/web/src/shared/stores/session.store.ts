@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { StaffRole } from '@buybuild/contracts/types';
 import type { UserProfile } from '../types/auth';
 import { clearCart } from './cart.store';
 import { clearCheckoutAttempt } from './checkout-attempt.store';
@@ -38,9 +39,42 @@ const SESSION_CHANGED_EVENT = 'buybuild:session-changed';
 export type SessionRole = 'buyer' | 'agent' | 'admin' | 'driver' | 'verifier';
 
 const ROLES: readonly SessionRole[] = ['buyer', 'agent', 'admin', 'driver', 'verifier'];
+const STAFF_ROLES: readonly StaffRole[] = [
+  'head_admin',
+  'finance',
+  'moderator',
+  'verifier',
+  'catalogue_ops',
+  'support',
+];
 
 function isRole(value: unknown): value is SessionRole {
   return typeof value === 'string' && (ROLES as readonly string[]).includes(value);
+}
+
+function parseStaffRoles(value: unknown): StaffRole[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const clean = value.filter(
+    (entry): entry is StaffRole =>
+      typeof entry === 'string' && (STAFF_ROLES as readonly string[]).includes(entry),
+  );
+  return clean.length > 0 ? Array.from(new Set(clean)) : undefined;
+}
+
+/**
+ * The effective console roles for a signed-in session.
+ * Falls back to `head_admin` for legacy `role === 'admin'` sessions without an explicit list.
+ */
+export function effectiveSessionStaffRoles(session: Session | null | undefined): StaffRole[] {
+  if (!session) return [];
+  if (session.staffRoles && session.staffRoles.length > 0) return session.staffRoles;
+  if (session.role === 'admin') return ['head_admin'];
+  return [];
+}
+
+/** True when this session is permitted to enter the `/admin` Operations Console. */
+export function hasConsoleStaffAccess(session: Session | null | undefined): boolean {
+  return effectiveSessionStaffRoles(session).length > 0;
 }
 
 /**
@@ -54,6 +88,7 @@ export type SessionUser = Pick<UserProfile, 'id' | 'name' | 'phone' | 'isOnboard
 export interface Session {
   user: SessionUser;
   role: SessionRole;
+  staffRoles?: StaffRole[];
 }
 
 /**
@@ -83,17 +118,31 @@ export function getSession(): Session | null {
     // Older builds stored the whole profile. Read back only what is kept now;
     // the next setSession or sign-out replaces the old copy.
     const { id, name, phone, isOnboarded } = parsed.user;
-    return { user: { id, name, phone, isOnboarded }, role: parsed.role };
+    const staffRoles = parseStaffRoles(parsed.staffRoles);
+    return staffRoles
+      ? { user: { id, name, phone, isOnboarded }, role: parsed.role, staffRoles }
+      : { user: { id, name, phone, isOnboarded }, role: parsed.role };
   } catch {
     return null;
   }
 }
 
-export function setSession(user: SessionUser, role: SessionRole = 'buyer'): void {
-  const stored: Session = {
-    user: { id: user.id, name: user.name, phone: user.phone, isOnboarded: user.isOnboarded },
-    role,
-  };
+export function setSession(
+  user: SessionUser,
+  role: SessionRole = 'buyer',
+  staffRoles?: readonly StaffRole[],
+): void {
+  const cleanStaffRoles = parseStaffRoles(staffRoles);
+  const stored: Session = cleanStaffRoles
+    ? {
+        user: { id: user.id, name: user.name, phone: user.phone, isOnboarded: user.isOnboarded },
+        role,
+        staffRoles: cleanStaffRoles,
+      }
+    : {
+        user: { id: user.id, name: user.name, phone: user.phone, isOnboarded: user.isOnboarded },
+        role,
+      };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
   } catch {
@@ -177,10 +226,21 @@ export async function verifyStoredSession(): Promise<void> {
  * this build does not know, or another account's, changes nothing.
  */
 function adoptServerRole(session: Session, body: unknown): void {
-  const { id, role } = (body ?? {}) as { id?: unknown; role?: unknown };
-  if (id !== session.user.id || !isRole(role) || role === session.role) return;
+  const { id, role, staffRoles } = (body ?? {}) as {
+    id?: unknown;
+    role?: unknown;
+    staffRoles?: unknown;
+  };
+  if (id !== session.user.id || !isRole(role)) return;
+  const nextStaffRoles = parseStaffRoles(staffRoles);
+  const prevStaffKey = (session.staffRoles ?? []).join(',');
+  const nextStaffKey = (nextStaffRoles ?? []).join(',');
+  if (role === session.role && prevStaffKey === nextStaffKey) return;
+  const nextSession: Session = nextStaffRoles
+    ? { user: session.user, role, staffRoles: nextStaffRoles }
+    : { user: session.user, role };
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...session, role }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession));
   } catch {
     return;
   }

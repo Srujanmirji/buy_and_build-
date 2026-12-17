@@ -116,7 +116,7 @@ export function ContactPanel({ subjectType, subjectCode, who, name }: ContactPan
             <View style={[styles.box, { backgroundColor: c.surfaceDim }]}>
               <Text style={[textStyles.body, { color: c.ink }]}>
                 <Text style={textStyles.headline}>You&apos;ve used your {state.quota} free reveals this month.</Text> They
-                come back on {allowanceResetsOn(new Date())}. Numbers you&apos;ve already revealed stay in Account.
+                come back on {allowanceResetsOn(state.resetsAt, new Date())}. Numbers you&apos;ve already revealed stay in Account.
               </Text>
             </View>
             <Button label="Not now" variant="secondary" onPress={() => setOpen(false)} />

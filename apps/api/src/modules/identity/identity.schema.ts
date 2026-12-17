@@ -15,6 +15,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
 export const identitySchema = pgSchema('identity');
@@ -28,6 +29,17 @@ export const identitySchema = pgSchema('identity');
  * later sentence about agents ambiguous, including the ones about paying them.
  * `driver` is also the more accurate word for somebody moving a tonne of steel.
  */
+export const STAFF_ROLE_VALUES = [
+  'head_admin',
+  'finance',
+  'moderator',
+  'verifier',
+  'catalogue_ops',
+  'support',
+] as const;
+
+export type StaffRoleValue = (typeof STAFF_ROLE_VALUES)[number];
+
 export const userRole = identitySchema.enum('user_role', [
   'buyer',
   'agent',
@@ -115,6 +127,17 @@ export const users = identitySchema.table(
     premiumNoticeSeenAt: timestamp('premium_notice_seen_at', { withTimezone: true }),
     isOnboarded: boolean('is_onboarded').notNull().default(false),
     disabledAt: timestamp('disabled_at', { withTimezone: true }),
+    /**
+     * Marketplace block, distinct from `disabled_at`. A blocked account can
+     * still sign in to view past invoices and contact support, but cannot post
+     * listings, reveal phone numbers, place orders or request withdrawals.
+     * Subgroups (moderator, support) may block; only head_admin may disable.
+     */
+    blockedAt: timestamp('blocked_at', { withTimezone: true }),
+    blockedReason: text('blocked_reason'),
+    blockedBy: uuid('blocked_by').references((): AnyPgColumn => users.id, {
+      onDelete: 'set null',
+    }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -126,6 +149,41 @@ export const users = identitySchema.table(
       'users_gstin_check',
       sql`${table.gstin} ~ '^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$'`,
     ),
+    check(
+      'users_blocked_pair_check',
+      sql`(${table.blockedAt} is null) = (${table.blockedReason} is null)`,
+    ),
+    check(
+      'users_blocked_reason_check',
+      sql`${table.blockedReason} is null or char_length(btrim(${table.blockedReason})) between 3 and 500`,
+    ),
+  ],
+);
+
+/**
+ * Multi-level console roles granted to internal staff.
+ *
+ * Kept in its own table rather than extending `user_role` so one employee can
+ * hold multiple department roles (e.g. `verifier` + `moderator`), and every
+ * grant records who granted it and when.
+ */
+export const staffRoles = identitySchema.table(
+  'staff_roles',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    staffRole: text('staff_role').$type<StaffRoleValue>().notNull(),
+    grantedBy: uuid('granted_by').references(() => users.id, { onDelete: 'set null' }),
+    grantedAt: timestamp('granted_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.staffRole] }),
+    check(
+      'staff_roles_role_check',
+      sql`${table.staffRole} in ('head_admin', 'finance', 'moderator', 'verifier', 'catalogue_ops', 'support')`,
+    ),
+    index('staff_roles_role_idx').on(table.staffRole),
   ],
 );
 

@@ -28,6 +28,9 @@ export interface Blobs {
   /** Bytes arrived so far. */
   sizeOf(key: string): Promise<number>;
 
+  /** Up to `length` bytes from the start of an unfinished upload; empty when nothing has arrived. */
+  headOfPieces(key: string, length: number): Promise<Buffer>;
+
   /** Turns the pieces under `key` into one file at `next`, and forgets `key`. */
   finishPieces(key: string, next: string, contentType: string): Promise<void>;
 }

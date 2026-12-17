@@ -1,3 +1,4 @@
+import type { StaffRole } from '@buybuild/contracts/types';
 import { and, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
@@ -12,10 +13,13 @@ import {
   sellerApplications,
   sellers,
   sessions,
+  staffRoles,
   users,
 } from './identity.schema.js';
 
 export interface IdentityUser {
+  blockedAt?: Date | null;
+  blockedReason?: string | null;
   buyerRole: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker' | null;
   disabledAt: Date | null;
   fullName: string | null;
@@ -25,6 +29,7 @@ export interface IdentityUser {
   /** Where they said they are. The materials catalogue is filtered by it. */
   pincode: string | null;
   role: 'buyer' | 'agent' | 'admin' | 'driver' | 'verifier';
+  staffRoles?: StaffRole[];
 }
 
 /**
@@ -70,6 +75,8 @@ interface CreateSessionInput {
   userId: string;
 }
 
+const STAFF_ROLES_SQL = sql<StaffRole[]>`coalesce((select array_agg(sr.staff_role order by sr.staff_role) from identity.staff_roles sr where sr.user_id = identity.users.id), '{}'::text[])`;
+
 const SELECT_PROFILE = {
   id: users.id,
   phone: users.phone,
@@ -85,6 +92,9 @@ const SELECT_PROFILE = {
   interestedCategories: users.interestedCategories,
   whatsappNotifications: users.whatsappNotifications,
   isOnboarded: users.isOnboarded,
+  blockedAt: users.blockedAt,
+  blockedReason: users.blockedReason,
+  staffRoles: STAFF_ROLES_SQL,
 };
 
 export class IdentityRepository {
@@ -100,6 +110,8 @@ export class IdentityRepository {
         set: { phoneVerifiedAt: verifiedAt },
       })
       .returning({
+        blockedAt: users.blockedAt,
+        blockedReason: users.blockedReason,
         buyerRole: users.buyerRole,
         pincode: users.pincode,
         disabledAt: users.disabledAt,
@@ -114,7 +126,16 @@ export class IdentityRepository {
       throw new Error('Verified user insert returned no row');
     }
 
-    return user;
+    const roles = await this.listStaffRoles(user.id);
+    return { ...user, staffRoles: roles };
+  }
+
+  async listStaffRoles(userId: string): Promise<StaffRole[]> {
+    const rows = await this.database
+      .select({ staffRole: staffRoles.staffRole })
+      .from(staffRoles)
+      .where(eq(staffRoles.userId, userId));
+    return rows.map((row) => row.staffRole as StaffRole);
   }
 
   /**
@@ -127,6 +148,8 @@ export class IdentityRepository {
   async findUserBySessionToken(tokenHash: Buffer): Promise<IdentityUser | null> {
     const [row] = await this.database
       .select({
+        blockedAt: users.blockedAt,
+        blockedReason: users.blockedReason,
         buyerRole: users.buyerRole,
         pincode: users.pincode,
         disabledAt: users.disabledAt,
@@ -135,6 +158,7 @@ export class IdentityRepository {
         isOnboarded: users.isOnboarded,
         phone: users.phone,
         role: users.role,
+        staffRoles: STAFF_ROLES_SQL,
       })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
@@ -287,14 +311,14 @@ export class IdentityRepository {
     await this.database.delete(otpAttempts).where(eq(otpAttempts.phone, phone));
   }
 
-  /** The role on this number's account, or null when the number has no account. */
-  async findRoleByPhone(phone: string) {
+  /** The role and staff roles on this number's account, or null when the number has no account. */
+  async findRolesByPhone(phone: string) {
     const [row] = await this.database
-      .select({ role: users.role })
+      .select({ role: users.role, staffRoles: STAFF_ROLES_SQL })
       .from(users)
       .where(eq(users.phone, phone))
       .limit(1);
-    return row?.role ?? null;
+    return row ?? null;
   }
 
   /** The user's DigiLocker check, if one passed. Only the date leaves here. */
@@ -361,6 +385,8 @@ export class IdentityRepository {
       })
       .where(eq(users.id, userId))
       .returning({
+        blockedAt: users.blockedAt,
+        blockedReason: users.blockedReason,
         buyerRole: users.buyerRole,
         pincode: users.pincode,
         disabledAt: users.disabledAt,
@@ -375,7 +401,7 @@ export class IdentityRepository {
       throw new Error('Onboarding update matched no user');
     }
 
-    return user;
+    return { ...user, staffRoles: await this.listStaffRoles(user.id) };
   }
 
   async createSession(input: CreateSessionInput): Promise<void> {
@@ -466,6 +492,7 @@ export class IdentityRepository {
       // Deleted, not revoked: a session row holds the IP address and device it
       // was used from, which is the person's data like the rest.
       await tx.delete(sessions).where(eq(sessions.userId, userId));
+      await tx.delete(staffRoles).where(eq(staffRoles.userId, userId));
       await tx.delete(identityVerifications).where(eq(identityVerifications.userId, userId));
       await tx.delete(otpChallenges).where(eq(otpChallenges.phone, user.phone));
       await tx.delete(otpAttempts).where(eq(otpAttempts.phone, user.phone));

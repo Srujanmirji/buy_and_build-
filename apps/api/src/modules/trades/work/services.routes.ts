@@ -1,3 +1,4 @@
+import { hasAnyStaffRole } from '../../identity/staff-roles.js';
 import { ProfessionalsService } from '../professionals/professionals.service.js';
 import {
   zSaveProfessionalProfile,
@@ -57,7 +58,8 @@ function parse<T>(
 }
 export function createServicesRouter(
   service: ServicesService,
-  identity: Pick<IdentityService, 'requireUser' | 'requireAdmin' | 'requireVerifier'>,
+  identity: Pick<IdentityService, 'requireUser' | 'requireAdmin' | 'requireVerifier'> &
+    Partial<Pick<IdentityService, 'requireStaffRole'>>,
   store: ServicesRepository,
   storage: StorageService,
   audit?: Pick<AuditRepository, 'record'>,
@@ -66,8 +68,23 @@ export function createServicesRouter(
   const professionals = new ProfessionalsService(store, service, storage);
   addVerificationRoutes(router, new VerificationService(store, storage, audit), identity);
   const user = (r: Request) => identity.requireUser(readSessionToken(r));
+  const requireOps = (r: Request) =>
+    identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(r), ['catalogue_ops'])
+      : identity.requireAdmin(readSessionToken(r));
+  const requireSupportOrOps = (r: Request) =>
+    identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(r), ['catalogue_ops', 'support'])
+      : identity.requireAdmin(readSessionToken(r));
+  const requireMod = (r: Request) =>
+    identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(r), ['moderator'])
+      : identity.requireAdmin(readSessionToken(r));
+  const isServiceSupportAdmin = (u: Awaited<ReturnType<typeof user>>) =>
+    hasAnyStaffRole(u.staffRoles, ['support']);
+
   router.post('/admin/catalogue', async (r, s) => {
-    const u = await identity.requireAdmin(readSessionToken(r));
+    const u = await requireOps(r);
     s.json(await service.createDefinition(u.id, parse(zSaveServiceDefinition, r.body)));
   });
   router.get('/admin/providers', async (r, s) => {
@@ -75,7 +92,7 @@ export function createServicesRouter(
     s.json(await service.providerReviewList());
   });
   router.put('/admin/providers/:id', async (r, s) => {
-    const u = await identity.requireAdmin(readSessionToken(r));
+    const u = await requireMod(r);
     s.json(
       await service.reviewProvider(
         u.id,
@@ -100,15 +117,15 @@ export function createServicesRouter(
     s.set('Cache-Control', 'no-store').json(await service.workspace(u.id));
   });
   router.get('/admin/workspace', async (r, s) => {
-    const u = await identity.requireAdmin(readSessionToken(r));
+    const u = await requireSupportOrOps(r);
     s.set('Cache-Control', 'no-store').json(await service.workspace(u.id, true));
   });
   router.get('/admin/catalogue', async (r, s) => {
-    await identity.requireAdmin(readSessionToken(r));
+    await requireSupportOrOps(r);
     s.json(await service.catalogue(true));
   });
   router.put('/admin/catalogue/:serviceId', async (r, s) => {
-    const u = await identity.requireAdmin(readSessionToken(r));
+    const u = await requireOps(r);
     s.json(
       await service.updateDefinition(
         u.id,
@@ -171,7 +188,7 @@ export function createServicesRouter(
         u.id,
         uuid(String(r.params.id)),
         parse(zServiceJobAction, r.body),
-        u.role === 'admin',
+        isServiceSupportAdmin(u),
       ),
     );
   });
@@ -225,7 +242,7 @@ export function createServicesRouter(
     const u = await user(r);
     const file = await store.attachment(uuid(String(r.params.id)));
     if (!file) throw new NotFoundError('FILE_NOT_FOUND', 'No such file.');
-    await service.canReadRequest(u.id, file.requestId, u.role === 'admin');
+    await service.canReadRequest(u.id, file.requestId, isServiceSupportAdmin(u));
     const data = await storage.read(file.storageKey);
     s.set({
       'Content-Type': data.contentType,
@@ -370,13 +387,13 @@ export function createServicesRouter(
     );
   });
   router.get('/admin/enquiries', async (r, s) => {
-    await identity.requireAdmin(readSessionToken(r));
+    await requireOps(r);
     s.set('Cache-Control', 'no-store').json(
       (await store.enquiries()).map((e) => ({ ...e, createdAt: e.createdAt.toISOString() })),
     );
   });
   router.put('/admin/enquiries/:id', async (r, s) => {
-    const u = await identity.requireAdmin(readSessionToken(r));
+    const u = await requireOps(r);
     s.json(
       await professionals.reviewEnquiry(
         u.id,

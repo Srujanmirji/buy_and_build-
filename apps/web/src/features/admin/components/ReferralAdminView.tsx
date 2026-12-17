@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { ReferralAdminOverview } from '@buybuild/contracts/types';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { ReferralAdminOverview, StaffRole } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
+import { getStaffCapabilities } from '../staff-permissions';
 import {
   fetchReferralAdminOverview,
   settleWithdrawal,
@@ -20,7 +21,12 @@ import { formatINR } from '@buybuild/utils/formatters';
  * screen were invented — while the ledger these settings govern sat in
  * Postgres and went on paying people.
  */
-export function ReferralAdminView() {
+export function ReferralAdminView({
+  staffRoles = ['head_admin'],
+}: {
+  staffRoles?: readonly StaffRole[];
+}) {
+  const caps = useMemo(() => getStaffCapabilities(staffRoles), [staffRoles]);
   const [overview, setOverview] = useState<ReferralAdminOverview | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -120,22 +126,29 @@ export function ReferralAdminView() {
               type="number"
               min={0}
               value={thresholdDraft}
+              disabled={!caps.canEditReferralSettings}
               onChange={(e) => setThresholdDraft(e.target.value)}
-              className="w-40 px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-40 px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-white disabled:bg-slate-100 disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
             <p className="text-[11px] text-slate-500 font-medium">
               = {formatINR(Number(thresholdDraft || 0) * PAISE_PER_POINT)}
             </p>
           </div>
 
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={handleSaveThreshold}
-            className="bg-slate-900 text-white font-black text-xs px-5 rounded-xl border-none"
-          >
-            Save threshold
-          </Button>
+          {caps.canEditReferralSettings ? (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleSaveThreshold}
+              className="bg-slate-900 text-white font-black text-xs px-5 rounded-xl border-none"
+            >
+              Save threshold
+            </Button>
+          ) : (
+            <span className="text-xs font-semibold text-slate-400 pb-2">
+              Head Admin only to edit programme settings
+            </span>
+          )}
         </div>
 
         <p className="text-[11px] text-slate-500 font-medium mt-3 leading-relaxed">
@@ -150,22 +163,28 @@ export function ReferralAdminView() {
               Global kill switch. Agents keep earning points; nobody can withdraw.
             </p>
           </div>
-          <Button
-            variant={settings.isRedemptionPausedGlobally ? 'primary' : 'outline'}
-            size="sm"
-            onClick={() => {
-              void run('pause', () =>
-                updateReferralSettings({
-                  isRedemptionPausedGlobally: !settings.isRedemptionPausedGlobally,
-                }),
-              );
-            }}
-            className={`text-xs font-black rounded-xl shrink-0 ${
-              settings.isRedemptionPausedGlobally ? 'bg-rose-600 text-white border-none' : ''
-            }`}
-          >
-            {settings.isRedemptionPausedGlobally ? 'Paused — resume' : 'Pause'}
-          </Button>
+          {caps.canEditReferralSettings ? (
+            <Button
+              variant={settings.isRedemptionPausedGlobally ? 'primary' : 'outline'}
+              size="sm"
+              onClick={() => {
+                void run('pause', () =>
+                  updateReferralSettings({
+                    isRedemptionPausedGlobally: !settings.isRedemptionPausedGlobally,
+                  }),
+                );
+              }}
+              className={`text-xs font-black rounded-xl shrink-0 ${
+                settings.isRedemptionPausedGlobally ? 'bg-rose-600 text-white border-none' : ''
+              }`}
+            >
+              {settings.isRedemptionPausedGlobally ? 'Paused — resume' : 'Pause'}
+            </Button>
+          ) : (
+            <span className="text-xs font-bold text-slate-500">
+              {settings.isRedemptionPausedGlobally ? 'Paused' : 'Active'}
+            </span>
+          )}
         </div>
       </section>
 
@@ -266,18 +285,20 @@ export function ReferralAdminView() {
                         >
                           {agent.isRedemptionBlocked ? 'Allow redemption' : 'Stop redemption'}
                         </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            void run(`remove-${agent.code}`, () =>
-                              updateReferralAgent(agent.code, { isRemoved: !agent.isRemoved }),
-                            )
-                          }
-                          className="text-[11px] font-bold rounded-lg text-rose-700 border-rose-300"
-                        >
-                          {agent.isRemoved ? 'Reinstate' : 'Remove agent'}
-                        </Button>
+                        {caps.canRemoveReferralAgent && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              void run(`remove-${agent.code}`, () =>
+                                updateReferralAgent(agent.code, { isRemoved: !agent.isRemoved }),
+                              )
+                            }
+                            className="text-[11px] font-bold rounded-lg text-rose-700 border-rose-300"
+                          >
+                            {agent.isRemoved ? 'Reinstate' : 'Remove agent'}
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>

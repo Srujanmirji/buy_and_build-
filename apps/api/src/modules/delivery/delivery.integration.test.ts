@@ -75,7 +75,7 @@ async function setup() {
   const service = new DeliveryService(repository, {
     holdDays: async () => 3,
   });
-  const driver = (id: string) => ({ id, role: 'driver' });
+  const driver = (id: string) => ({ id, role: 'driver', staffRoles: [] });
 
   return { pg, repository, service, placePaidOrders, a: driver(driverA), b: driver(driverB) };
 }

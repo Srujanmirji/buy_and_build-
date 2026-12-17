@@ -120,7 +120,7 @@ export default [
     // Operations staff only. Kept in its own layout so the console's code
     // never reaches an anonymous marketplace visitor.
     layout('app/guards/RequireAdminLayout.tsx', [
-      route('admin', 'features/admin/routes/AdminPage.tsx'),
+      route('admin', 'app/admin/AdminConsoleRoute.tsx'),
       route('admin/services', 'features/services/routes/AdminServicesPage.tsx'),
       // Its address once the console has its own host (shared/lib/admin-host.ts).
       route('service-operations', 'features/services/routes/AdminServicesPage.tsx', {

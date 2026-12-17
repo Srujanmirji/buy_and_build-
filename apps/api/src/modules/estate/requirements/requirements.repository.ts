@@ -5,6 +5,44 @@ import { userBlocks } from '../../blocks/blocks.schema.js';
 import type { Executor } from '../../notifications/notifications.repository.js';
 import { buyerRequirements, listings, requirementResponses } from '../estate.schema.js';
 
+/** Buyers' numbers one lister can be given in any 24 hours, so an account cannot collect them in bulk. */
+export const SHARED_NUMBERS_PER_DAY = 20;
+
+/** Responses older than this predate the cap and have no claim row; they keep showing the number they were given. */
+export const SHARED_NUMBER_CAP_STARTED_AT = new Date('2026-12-18T00:00:00Z');
+
+export type RespondOutcome =
+  | { outcome: 'recorded'; sharesPhone: boolean }
+  | { outcome: 'gone' }
+  | { outcome: 'already_responded' }
+  | { outcome: 'over_limit' };
+
+/** One lister's responses and number claims take turns, so two at once cannot both slip under the cap. */
+const lockResponder = (tx: Executor, userId: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`requirement-responses:${userId}`}, 0))`);
+
+/**
+ * Whether this lister may have this requirement's number, recording it the
+ * first time. The record is an audit entry, not the response row: a buyer
+ * deleting their requirement deletes its responses, which must not hand the
+ * lister their allowance back. Call with the lister's lock held.
+ */
+async function claimNumber(tx: Executor, userId: string, requirementId: string): Promise<boolean> {
+  const { rows } = await tx.execute<{ held: boolean; used: number }>(sql`
+    select coalesce(bool_or(subject_id = ${requirementId}), false) as held,
+           count(*) filter (where created_at > now() - interval '24 hours')::int as used
+    from audit.entries
+    where actor_user_id = ${userId} and action = 'requirement.phone_shared'
+  `);
+  if (rows[0]?.held) return true;
+  if ((rows[0]?.used ?? 0) >= SHARED_NUMBERS_PER_DAY) return false;
+  await tx.execute(sql`
+    insert into audit.entries (actor_user_id, action, subject_type, subject_id)
+    values (${userId}, 'requirement.phone_shared', 'buyer_requirement', ${requirementId})
+  `);
+  return true;
+}
+
 export type RequirementRow = typeof buyerRequirements.$inferSelect;
 export type RequirementFields = Omit<
   typeof buyerRequirements.$inferInsert,
@@ -149,9 +187,27 @@ export class RequirementsRepository {
       this.database
         .select({
           requirement: buyerRequirements,
+          // In the page's own query, not one lookup per row. The service decides whether it is shown.
+          buyerPhone: sql<string | null>`(
+            select u.phone from identity.users u
+            where u.id = estate.buyer_requirements.user_id
+              and estate.buyer_requirements.contact_preference = 'share_phone'
+          )`,
           hasResponded: sql<boolean>`exists (
             select 1 from ${requirementResponses} r
             where r.requirement_id = ${REQUIREMENT_ID} and r.responder_user_id = ${viewerId}
+          )`,
+          mayShowNumber: sql<boolean>`exists (
+            select 1 from ${requirementResponses} r
+            where r.requirement_id = ${REQUIREMENT_ID} and r.responder_user_id = ${viewerId}
+              and (
+                r.created_at < ${SHARED_NUMBER_CAP_STARTED_AT.toISOString()}::timestamptz
+                or exists (
+                  select 1 from audit.entries e
+                  where e.actor_user_id = ${viewerId} and e.action = 'requirement.phone_shared'
+                    and e.subject_id = ${REQUIREMENT_ID}::text
+                )
+              )
           )`,
         })
         .from(buyerRequirements)
@@ -177,22 +233,39 @@ export class RequirementsRepository {
   }
 
   /**
-   * Records a response; null when this responder already answered. The
+   * Records a response, unless this responder already answered or the buyer
+   * shares their number and the responder has had their day's numbers. The
    * buyer's notification is written in the same transaction.
    */
   async respond(
     input: { requirementId: string; responderUserId: string; listingId: string | null; message: string },
     alsoInTransaction?: (tx: Executor) => Promise<unknown>,
-  ) {
+  ): Promise<RespondOutcome> {
     return this.database.transaction(async (tx) => {
-      const [row] = await tx
-        .insert(requirementResponses)
-        .values(input)
-        .onConflictDoNothing()
-        .returning({ id: requirementResponses.id });
-      if (!row) return null;
+      await lockResponder(tx, input.responderUserId);
+      const [requirement] = await tx
+        .select({ contactPreference: buyerRequirements.contactPreference })
+        .from(buyerRequirements)
+        .where(and(eq(buyerRequirements.id, input.requirementId), eq(buyerRequirements.status, 'open')));
+      if (!requirement) return { outcome: 'gone' };
+      const [existing] = await tx
+        .select({ id: requirementResponses.id })
+        .from(requirementResponses)
+        .where(
+          and(
+            eq(requirementResponses.requirementId, input.requirementId),
+            eq(requirementResponses.responderUserId, input.responderUserId),
+          ),
+        );
+      if (existing) return { outcome: 'already_responded' };
+
+      const sharesPhone = requirement.contactPreference === 'share_phone';
+      if (sharesPhone && !(await claimNumber(tx, input.responderUserId, input.requirementId))) {
+        return { outcome: 'over_limit' };
+      }
+      await tx.insert(requirementResponses).values(input);
       await alsoInTransaction?.(tx);
-      return row;
+      return { outcome: 'recorded', sharesPhone };
     });
   }
 

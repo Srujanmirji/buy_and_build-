@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
+
+import { StorageService } from '../../../platform/storage/storage.service.js';
 
 import { parseRange } from './listing-video.routes.js';
 import {
@@ -34,7 +39,12 @@ function build(
     async findVideoUpload() {
       return options.upload === null
         ? null
-        : { listingId: options.upload?.listingId ?? 'lst-1', storageKey: 'uploads/a.mp4', contentType: 'video/mp4', sizeBytes: 5_000_000 };
+        : {
+            listingId: options.upload?.listingId ?? 'lst-1',
+            storageKey: 'uploads/a.mp4',
+            contentType: options.isVoiceOver ? 'audio/webm' : 'video/mp4',
+            sizeBytes: 5_000_000,
+          };
     },
     async finishVideo(...args: unknown[]) {
       calls.finishVideo.push(args);
@@ -51,6 +61,9 @@ function build(
     },
     async sizeOf() {
       return options.arrived ?? 5_000_000;
+    },
+    async headOfPieces() {
+      return options.isVoiceOver ? Buffer.from([0x1a, 0x45, 0xdf, 0xa3]) : Buffer.from('\0\0\0\x18ftypisom', 'latin1');
     },
     async promote() {
       return 'listings/new.mp4';
@@ -129,3 +142,51 @@ test('a finished voice-over is served from its own path', async () => {
   assert.equal(done.url, '/v1/listings/voice-overs/up-1');
   assert.equal((calls.finishVideo[0] as unknown[])[4], 'voice_over');
 });
+
+const CONTENT_CASES = [
+  { contentType: 'video/mp4', bytes: Buffer.alloc(16, 0x01), isReal: false },
+  { contentType: 'audio/mpeg', bytes: Buffer.alloc(16, 0x01), isReal: false },
+  { contentType: 'video/mp4', bytes: Buffer.from('\0\0\0\x18ftypisom0000', 'latin1'), isReal: true },
+  { contentType: 'audio/mpeg', bytes: Buffer.from('ID3\x04rest of a tag', 'latin1'), isReal: true },
+];
+
+for (const { contentType, bytes, isReal } of CONTENT_CASES) {
+  test(`${isReal ? 'a real' : 'a fake'} ${contentType} is ${isReal ? 'kept' : 'refused and cleaned up'}`, async () => {
+    const root = await mkdtemp(path.join(tmpdir(), 'listing-media-'));
+    try {
+      const storage = new StorageService(root);
+      const storageKey = await storage.startPieces(contentType);
+      await storage.appendPiece(storageKey, 0, bytes);
+      const finished: unknown[] = [];
+      const discarded: string[] = [];
+      const repository = {
+        findListingOwner: async () => ({ postedByUserId: 'owner-1', status: 'published' }),
+        findVideoUpload: async () => ({ listingId: 'lst-1', storageKey, contentType, sizeBytes: bytes.length }),
+        finishVideo: async (...args: unknown[]) => {
+          finished.push(args);
+          return [];
+        },
+        discardVideoUpload: async (id: string) => {
+          discarded.push(id);
+        },
+      };
+      const media = contentType.startsWith('audio/') ? LISTING_VOICE_OVER : undefined;
+      const service = new ListingVideoService(repository as never, storage, media);
+      const completing = service.complete('lst-1', 'owner-1', 'up-1');
+
+      if (isReal) {
+        await completing;
+        assert.equal(finished.length, 1);
+        assert.deepEqual(discarded, []);
+        assert.equal((await readdir(path.join(root, 'listings'))).length, 1);
+      } else {
+        await assert.rejects(completing, { code: 'FILE_TYPE_NOT_ALLOWED', message: (media?.typeProblem ?? 'Send the video as MP4 or WebM.') });
+        assert.deepEqual(finished, []);
+        assert.deepEqual(discarded, ['up-1']);
+        assert.deepEqual((await readdir(root, { recursive: true })).sort(), ['uploads']);
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+}

@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lte, min, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { sellers } from '../identity/identity.schema.js';
+import { sellers, users } from '../identity/identity.schema.js';
 import { orders, refunds } from '../orders/orders.schema.js';
 import { ledgerEntries, settings } from './payouts.schema.js';
 
@@ -436,6 +436,68 @@ export class PayoutsRepository {
 
       return { ok: true, replayed: false, batch: (await this.batch(tx, input.payoutId))! };
     });
+  }
+
+  /**
+   * Recorded seller payout batches, newest first, for reconciliation & audit.
+   */
+  async payoutHistory({
+    sellerId,
+    page = 1,
+    limit = 25,
+  }: { sellerId?: string; page?: number; limit?: number } = {}) {
+    const baseWhere = and(
+      isNotNull(ledgerEntries.payoutBatchId),
+      sellerId === undefined ? undefined : eq(ledgerEntries.sellerId, sellerId),
+    );
+
+    const batches = this.database
+      .select({
+        payoutId: sql<string>`${ledgerEntries.payoutBatchId}`.as('payout_id'),
+        sellerId: sql<string>`${ledgerEntries.sellerId}`.as('seller_id'),
+        sellerName: sql<string>`${sellers.businessName}`.as('seller_name'),
+        amountPaise: sql<string>`-sum(${ledgerEntries.amountPaise})`.as('amount_paise'),
+        sampleNote: sql<string>`min(${ledgerEntries.note}) filter (where ${ledgerEntries.entryType} = 'payout')`.as('sample_note'),
+        paidOrderCodes: sql<string[]>`coalesce(array_agg(${orders.orderCode} order by ${orders.orderCode}) filter (where ${ledgerEntries.entryType} = 'payout'), '{}'::text[])`.as('paid_order_codes'),
+        nettedOrderCodes: sql<string[]>`coalesce(array_agg(${orders.orderCode} order by ${orders.orderCode}) filter (where ${ledgerEntries.entryType} = 'adjustment'), '{}'::text[])`.as('netted_order_codes'),
+        recordedByName: sql<string | null>`max(${users.fullName})`.as('recorded_by_name'),
+        recordedAt: sql<Date>`min(${ledgerEntries.createdAt})`.as('recorded_at'),
+      })
+      .from(ledgerEntries)
+      .innerJoin(sellers, eq(sellers.id, ledgerEntries.sellerId))
+      .leftJoin(orders, eq(orders.id, ledgerEntries.orderId))
+      .leftJoin(users, eq(users.id, ledgerEntries.createdBy))
+      .where(baseWhere)
+      .groupBy(ledgerEntries.payoutBatchId, ledgerEntries.sellerId, sellers.businessName)
+      .as('payout_batches');
+
+    const [rows, [counted]] = await Promise.all([
+      this.database
+        .select()
+        .from(batches)
+        .orderBy(desc(batches.recordedAt))
+        .limit(limit)
+        .offset((page - 1) * limit),
+      this.database.select({ total: count() }).from(batches),
+    ]);
+
+    return {
+      items: rows.map((row) => {
+        const refMatch = /reference\s+([^,]+),\s*payout/i.exec(row.sampleNote ?? '');
+        return {
+          payoutId: row.payoutId,
+          sellerId: row.sellerId,
+          sellerName: row.sellerName,
+          amountPaise: Number(row.amountPaise ?? 0),
+          reference: refMatch ? refMatch[1]!.trim() : null,
+          paidOrderCodes: row.paidOrderCodes ?? [],
+          nettedOrderCodes: row.nettedOrderCodes ?? [],
+          recordedByName: row.recordedByName ?? null,
+          recordedAt: new Date(row.recordedAt),
+        };
+      }),
+      total: Number(counted?.total ?? 0),
+    };
   }
 
   /** A recorded batch, read back from its own rows, or null. */

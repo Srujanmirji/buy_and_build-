@@ -1,6 +1,6 @@
 {
-  "id": "c1b89dc1-b8b9-49ff-8157-66d0db3d1941",
-  "prevId": "c1b30e05-e08b-41fe-a768-340ffea6d812",
+  "id": "27cb6a3d-1b8b-4b42-bcba-c5d7d1f1fcd5",
+  "prevId": "efeaceca-b7f7-49c0-8c1c-b0d1d619d2ee",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1891,6 +1891,44 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "buyer_requirements_open_idx": {
+          "name": "buyer_requirements_open_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"estate\".\"buyer_requirements\".\"status\" = 'open'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "buyer_requirements_open_city_idx": {
+          "name": "buyer_requirements_open_city_idx",
+          "columns": [
+            {
+              "expression": "lower(\"city\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"estate\".\"buyer_requirements\".\"status\" = 'open'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -3596,6 +3634,22 @@
           "where": "\"estate\".\"listings\".\"status\" = 'published'",
           "concurrently": false,
           "method": "btree",
+          "with": {}
+        },
+        "listings_amenities_idx": {
+          "name": "listings_amenities_idx",
+          "columns": [
+            {
+              "expression": "amenities",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"estate\".\"listings\".\"status\" = 'published'",
+          "concurrently": false,
+          "method": "gin",
           "with": {}
         },
         "listings_confirmed_idx": {
@@ -6966,6 +7020,102 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "identity.staff_roles": {
+      "name": "staff_roles",
+      "schema": "identity",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "staff_role": {
+          "name": "staff_role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "granted_by": {
+          "name": "granted_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "granted_at": {
+          "name": "granted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "staff_roles_role_idx": {
+          "name": "staff_roles_role_idx",
+          "columns": [
+            {
+              "expression": "staff_role",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "staff_roles_user_id_users_id_fk": {
+          "name": "staff_roles_user_id_users_id_fk",
+          "tableFrom": "staff_roles",
+          "tableTo": "users",
+          "schemaTo": "identity",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "staff_roles_granted_by_users_id_fk": {
+          "name": "staff_roles_granted_by_users_id_fk",
+          "tableFrom": "staff_roles",
+          "tableTo": "users",
+          "schemaTo": "identity",
+          "columnsFrom": [
+            "granted_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "staff_roles_user_id_staff_role_pk": {
+          "name": "staff_roles_user_id_staff_role_pk",
+          "columns": [
+            "user_id",
+            "staff_role"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "staff_roles_role_check": {
+          "name": "staff_roles_role_check",
+          "value": "\"identity\".\"staff_roles\".\"staff_role\" in ('head_admin', 'finance', 'moderator', 'verifier', 'catalogue_ops', 'support')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "identity.users": {
       "name": "users",
       "schema": "identity",
@@ -7093,6 +7243,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "blocked_at": {
+          "name": "blocked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "blocked_reason": {
+          "name": "blocked_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "blocked_by": {
+          "name": "blocked_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -7109,7 +7277,22 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "users_blocked_by_users_id_fk": {
+          "name": "users_blocked_by_users_id_fk",
+          "tableFrom": "users",
+          "tableTo": "users",
+          "schemaTo": "identity",
+          "columnsFrom": [
+            "blocked_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "users_phone_unique": {
@@ -7144,6 +7327,14 @@
         "users_gstin_check": {
           "name": "users_gstin_check",
           "value": "\"identity\".\"users\".\"gstin\" ~ '^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$'"
+        },
+        "users_blocked_pair_check": {
+          "name": "users_blocked_pair_check",
+          "value": "(\"identity\".\"users\".\"blocked_at\" is null) = (\"identity\".\"users\".\"blocked_reason\" is null)"
+        },
+        "users_blocked_reason_check": {
+          "name": "users_blocked_reason_check",
+          "value": "\"identity\".\"users\".\"blocked_reason\" is null or char_length(btrim(\"identity\".\"users\".\"blocked_reason\")) between 3 and 500"
         }
       },
       "isRLSEnabled": false

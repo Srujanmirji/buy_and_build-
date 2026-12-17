@@ -63,3 +63,36 @@ test('a review needs a reason and a listing that exists, and records nothing oth
   await assert.rejects(service.review('missing', 'rejected', 'No such listing here', 'admin-7'), { code: 'LISTING_NOT_FOUND' });
   assert.equal(notices.length + audits.length, 0);
 });
+
+function fileService(audits: unknown[]) {
+  return new ListingDocumentsService(
+    {
+      findFile: async () => ({
+        postedByUserId: 'poster-1',
+        storageKey: 'deed-1',
+        fileName: 'deed.pdf',
+        listingCode: 'PROP-1',
+        kind: 'sale_deed',
+      }),
+    } as never,
+    {} as never,
+    { read: async () => ({ contentType: 'application/pdf', sizeBytes: 0, stream: {} }) } as never,
+    { recordBefore: async (entry: unknown) => void audits.push(entry) } as never,
+  );
+}
+
+test('a moderator whose account role is buyer can open a private deed, logged first', async () => {
+  const audits: unknown[] = [];
+  const viewer = { id: 'mod-1', role: 'buyer', staffRoles: ['moderator' as const] };
+
+  const file = await fileService(audits).file('doc-1', viewer);
+
+  assert.equal(file.fileName, 'deed.pdf');
+  assert.equal((audits[0] as { action: string }).action, 'listing.document_viewed');
+});
+
+test('a deed stays closed to staff without the moderator role', async () => {
+  const viewer = { id: 'fin-1', role: 'buyer', staffRoles: ['finance' as const] };
+
+  await assert.rejects(fileService([]).file('doc-1', viewer), { code: 'DOCUMENT_NOT_FOUND' });
+});

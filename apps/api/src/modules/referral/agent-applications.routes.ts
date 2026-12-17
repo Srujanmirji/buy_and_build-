@@ -8,7 +8,8 @@ import { BadRequestError } from '../../platform/http/app-error.js';
 import type { AgentApplicationsService } from './agent-applications.service.js';
 import { logIdentityAccessFirst } from '../admin/identity-access-log.js';
 
-type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser' | 'requireVerifier'>;
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser' | 'requireVerifier'> &
+  Partial<Pick<IdentityService, 'requireStaffRole'>>;
 type Audit = Pick<AuditRepository, 'record'> & Partial<Pick<AuditRepository, 'recordBefore'>>;
 
 /**
@@ -96,12 +97,16 @@ export function createAgentApplicationsRouter(
   });
 
   router.get('/admin/approved', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await (identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(request), ['moderator'])
+      : identity.requireAdmin(readSessionToken(request)));
     response.status(200).json(await service.listApproved());
   });
 
   router.post('/admin/:id/designation', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await (identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(request), ['moderator'])
+      : identity.requireAdmin(readSessionToken(request)));
     const body = (request.body ?? {}) as Record<string, unknown>;
 
     const { agent, reason } = await service.setDesignation({
@@ -132,7 +137,7 @@ export function createAgentApplicationsRouter(
       reraNumber: body.reraNumber,
       reraState: body.reraState,
       adminUserId: admin.id,
-      reviewerRole: admin.role,
+      reviewerStaffRoles: admin.staffRoles,
     });
 
     await audit.record({
@@ -187,7 +192,7 @@ export function createAgentApplicationsRouter(
       decision: body.decision,
       feedback: body.feedback,
       adminUserId: admin.id,
-      reviewerRole: admin.role,
+      reviewerStaffRoles: admin.staffRoles,
     });
 
     await audit.record({

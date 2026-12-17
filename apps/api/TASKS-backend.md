@@ -112,7 +112,7 @@ Built as the `reveals` module plus enquiries in `estate` and `trades`.
 - [~] 8.2 Contact resolution — owner-public checked for subscribed providers; listings have no owner subscription yet
 - [~] 8.3 Reveal endpoint with the monthly allowance, counted per account; no ledger write
 - [x] 8.4 Re-revealing an already-revealed contact costs nothing
-- [~] 8.5 Allowance exhausted response; reset date not returned
+- [x] 8.5 Allowance exhausted response, with the reset date
 - [x] 8.6 Enquiries and the owner's leads inbox — statuses, notes, date range, CSV. For services, "I'm interested" (`POST /v1/providers/{code}/interest`, `trades.provider_interests`, migration 0052) replaces enquiries: the business sees counts, services and areas, never who
 - [ ] 8.9 BnB Assured purchase for service businesses — the plan is shown at the premium price; no payment path (see 5.3)
 - [~] 8.7 The owner sees who revealed their number (`/received`); a buyer's own reveal history surfaces through My activity — not verified against an endpoint
@@ -146,7 +146,7 @@ being the client's headline feature — recording it so it stops being invisible
 ## 10. Hardening
 
 - [x] 10.1 **Serializer audit: no locked contact number appears in any response payload** — every GET route is called anonymously and as a stranger (`src/modules/reveals/contact-serializer-audit.integration.test.ts`); no GET leak found. A new GET route fails the test until listed. Review also found, and fixed, that a lister a buyer had blocked could still get the number by answering their requirement
-- [ ] 10.2 IDOR sweep — every `/:id` endpoint scoped by owner or capability
+- [x] 10.2 IDOR sweep — every `/:id` endpoint scoped by owner or capability (`src/modules/idor-sweep.integration.test.ts`): every route with a path parameter, every method, is called by a non-owner of the same role and must be refused with nothing changed; public-by-design routes are listed with a reason. A new such route fails the test until listed. Ids sent in a request body are outside this sweep
 - [ ] 10.3 Query-count assertion in tests; fail any endpoint over threshold (N+1 guard)
 - [ ] 10.4 `EXPLAIN ANALYZE` on the ten hottest queries; confirm index usage
 - [ ] 10.5 PgBouncer deployed in transaction mode before a second API replica

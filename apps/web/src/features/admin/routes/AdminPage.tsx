@@ -1,10 +1,17 @@
-import { Link } from 'react-router';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import type { AdminOverview as AdminOverviewData, StaffRole } from '@buybuild/contracts/types';
 import { adminServicesPath } from '../../../shared/lib/admin-host';
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
-import type { AdminOverview as AdminOverviewData } from '@buybuild/contracts/types';
 import { fetchAdminOverview } from '../admin.api';
+import {
+  getStaffCapabilities,
+  resolveAdminTab,
+  STAFF_ROLE_META,
+  visibleNavSections,
+  type AdminTab,
+} from '../staff-permissions';
 import { AdminOverview } from '../components/AdminOverview';
+import { RevenueSheetsView } from '../components/RevenueSheetsView';
 import { ListingModerationQueue } from '../components/ListingModerationQueue';
 import { ReportedListingsQueue } from '../components/ReportedListingsQueue';
 import { ProjectReviewQueue } from '../components/ProjectReviewQueue';
@@ -26,37 +33,29 @@ import { LedgerView } from '../components/LedgerView';
 import { ReferralAdminView } from '../components/ReferralAdminView';
 import { AbuseQueueView } from '../components/AbuseQueueView';
 import { AdsManagerView } from '../components/AdsManagerView';
-import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import {
+  effectiveSessionStaffRoles,
+  useSession,
+} from '../../../shared/stores/session.store';
 
-type AdminTab =
-  | 'overview'
-  | 'kyc'
-  | 'moderation'
-  | 'listings'
-  | 'sellers'
-  | 'products'
-  | 'product-groups'
-  | 'users'
-  | 'ledger'
-  | 'payouts'
-  | 'unapplied'
-  | 'deliveries'
-  | 'brands'
-  | 'ads'
-  | 'abuse'
-  | 'management'
-  | 'audit'
-  | 'premium'
-  | 'support'
-  | 'localities'
-  | 'referrals';
-
-export function AdminPage() {
+export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const rawTab = searchParams.get('tab');
+  const session = useSession();
 
-  // Map legacy 'moderation' tab string if needed
-  const currentTab: AdminTab = (rawTab as AdminTab) || 'overview';
+  // Standalone component tests render <AdminPage /> without seeding a session;
+  // in production RequireAdminLayout guarantees a signed-in staff session.
+  const staffRoles: StaffRole[] = useMemo(() => {
+    if (!session) return ['head_admin'];
+    const roles = effectiveSessionStaffRoles(session);
+    return roles.length > 0 ? roles : ['head_admin'];
+  }, [session]);
+
+  const capabilities = useMemo(() => getStaffCapabilities(staffRoles), [staffRoles]);
+  const sections = useMemo(() => visibleNavSections(staffRoles), [staffRoles]);
+
+  const rawTab = searchParams.get('tab');
+  const currentTab: AdminTab = resolveAdminTab(rawTab, staffRoles);
 
   useEffect(() => {
     document.title = 'Ops Portal v2.0 — Buy N Build Admin Console';
@@ -73,7 +72,6 @@ export function AdminPage() {
       return next;
     });
   };
-
 
   // The same figures the dashboard shows, so a badge and the card behind it can
   // never disagree.
@@ -95,101 +93,95 @@ export function AdminPage() {
     };
   }, []);
 
-  /**
-   * Counts, not decoration.
-   *
-   * These read "84", "45" and "12" — fixed strings against queues that were
-   * empty. A badge is a claim that something needs attention; three permanent
-   * ones train an admin to ignore all of them, including the real one.
-   *
-   * A zero shows no badge at all rather than a "0": nothing waiting is not news.
-   * Abuse Queue has no badge because nothing counts abuse reports yet, and a
-   * number would be invented again.
-   */
-  const badge = (n: number | undefined) => (n && n > 0 ? String(n) : undefined);
-
-  const navMenuItems: { id: AdminTab; label: string; icon: MarketplaceIconName; badge?: string }[] = [
-    { id: 'overview', label: 'Dashboard', icon: 'grid' },
-    { id: 'kyc', label: 'KYC', icon: 'shield', badge: badge(overview?.pendingKycCount) },
-    { id: 'moderation', label: 'Listings', icon: 'file', badge: badge(overview?.awaitingReview) },
-    { id: 'listings', label: 'Find a listing', icon: 'search' },
-    { id: 'products', label: 'Products', icon: 'box' },
-    { id: 'product-groups', label: 'Product options', icon: 'grid' },
-    { id: 'brands', label: 'Brands', icon: 'tag' },
-    { id: 'ads', label: 'Ads', icon: 'monitor' },
-    { id: 'sellers', label: 'Sellers', icon: 'building' },
-    { id: 'users', label: 'Users', icon: 'users' },
-    { id: 'ledger', label: 'Ledger', icon: 'card' },
-    { id: 'deliveries', label: 'Deliveries', icon: 'truck' },
-    { id: 'payouts', label: 'Seller payouts', icon: 'bank' },
-    { id: 'unapplied', label: 'Payments to refund', icon: 'rupee' },
-    { id: 'referrals', label: 'Referrals', icon: 'rupee' },
-    { id: 'abuse', label: 'Abuse Queue', icon: 'alert' },
-    { id: 'localities', label: 'Delivery areas', icon: 'truck' },
-    { id: 'support', label: 'Support', icon: 'headset' },
-    { id: 'premium', label: 'Premium', icon: 'crown' },
-    { id: 'audit', label: 'Audit Log', icon: 'file' },
-  ];
+  const badgeCount = (tabId: AdminTab): string | undefined => {
+    if (!overview) return undefined;
+    let n = 0;
+    if (tabId === 'kyc') n = overview.pendingKycCount;
+    else if (tabId === 'moderation')
+      n = overview.awaitingReview + (overview.pendingProjectsCount ?? 0);
+    else if (tabId === 'abuse') n = overview.openAbuseCount ?? 0;
+    else if (tabId === 'support') n = overview.openSupportCount ?? 0;
+    else if (tabId === 'unapplied') n = overview.openUnappliedPaymentsCount ?? 0;
+    else if (tabId === 'referrals') n = overview.pendingWithdrawalsCount ?? 0;
+    else if (tabId === 'services') n = overview.disputedServiceJobsCount ?? 0;
+    return n > 0 ? String(n) : undefined;
+  };
 
   return (
     <div className="bg-surface min-h-screen flex text-slate-800" data-testid="admin-page">
       <aside className="w-64 bg-white border-r border-slate-200 flex flex-col justify-between shrink-0 hidden md:flex sticky top-0 h-screen z-30">
-        <div className="p-5 space-y-6">
+        <div className="p-5 space-y-5 overflow-y-auto flex-1">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-brand-ink text-white flex items-center justify-center font-black text-lg shadow-sm">
+            <div className="w-9 h-9 rounded-xl bg-brand-ink text-white flex items-center justify-center font-black text-lg shadow-sm shrink-0">
               <MarketplaceIcon name="building" className="h-5 w-5" />
             </div>
-            <div>
-              <Link to={adminServicesPath()} className="text-primary font-bold text-sm">Service operations →</Link><h1 className="font-heading font-black text-base text-brand-ink leading-tight">
+            <div className="min-w-0">
+              <h1 className="font-heading font-black text-base text-brand-ink leading-tight">
                 BuildAdmin
               </h1>
               <p className="text-[11px] font-semibold text-slate-400">Ops Portal v2.0</p>
             </div>
           </div>
 
-          <nav className="space-y-1" aria-label="Admin Navigation">
-            {navMenuItems.map((item) => {
-              const isActive = currentTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleTabChange(item.id)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer border-none ${
-                    isActive
-                      ? 'bg-brand-ink text-white shadow-sm font-black'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-brand-ink'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <MarketplaceIcon name={item.icon} className="h-4 w-4 shrink-0" />
-                    <span>{item.label}</span>
-                  </div>
-                  {item.badge && (
-                    <span
-                      className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
-                        isActive ? 'bg-emerald-800 text-white' : 'bg-slate-100 text-slate-700'
+          <nav className="space-y-4" aria-label="Admin Navigation">
+            {sections.map((section) => (
+              <div key={section.id} className="space-y-1">
+                <p className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                  {section.title}
+                </p>
+                {section.items.map((item) => {
+                  const isActive = currentTab === item.id;
+                  const countText = badgeCount(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleTabChange(item.id)}
+                      className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer border-none ${
+                        isActive
+                          ? 'bg-brand-ink text-white shadow-sm font-black'
+                          : 'text-slate-600 hover:bg-slate-100 hover:text-brand-ink'
                       }`}
                     >
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <MarketplaceIcon name={item.icon} className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </div>
+                      {countText && (
+                        <span
+                          className={`text-[10px] font-black px-2 py-0.5 rounded-full shrink-0 ${
+                            isActive ? 'bg-emerald-800 text-white' : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {countText}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
         </div>
 
-        {/* Opens the support queue, which now has tickets in it. */}
-        <div className="p-4 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={() => handleTabChange('support')}
-            className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-brand-ink font-extrabold text-xs rounded-xl transition-colors cursor-pointer border border-slate-200 flex items-center justify-center gap-2"
-          >
-            <MarketplaceIcon name="headset" className="h-4 w-4" />
-            <span>Support Ticket</span>
-          </button>
+        {/* Active staff roles footer */}
+        <div className="p-4 border-t border-slate-100 space-y-1.5 bg-slate-50/50">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Signed in as
+          </p>
+          <p className="text-xs font-black text-brand-ink truncate">
+            {session?.user.name || 'Operations Staff'}
+          </p>
+          <div className="flex flex-wrap gap-1 pt-0.5">
+            {staffRoles.map((role) => (
+              <span
+                key={role}
+                className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700"
+              >
+                {STAFF_ROLE_META[role].shortLabel}
+              </span>
+            ))}
+          </div>
         </div>
       </aside>
 
@@ -208,10 +200,17 @@ export function AdminPage() {
               onChange={(event) => handleTabChange(event.target.value as AdminTab)}
               className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold text-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-300"
             >
-              {navMenuItems.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.badge ? `${item.label} (${item.badge})` : item.label}
-                </option>
+              {sections.map((section) => (
+                <optgroup key={section.id} label={section.title}>
+                  {section.items.map((item) => {
+                    const countText = badgeCount(item.id);
+                    return (
+                      <option key={item.id} value={item.id}>
+                        {countText ? `${item.label} (${countText})` : item.label}
+                      </option>
+                    );
+                  })}
+                </optgroup>
               ))}
             </select>
           </div>
@@ -221,9 +220,11 @@ export function AdminPage() {
           {currentTab === 'overview' && (
             <AdminOverview
               onNavigateTab={(tab) => handleTabChange(tab as AdminTab)}
+              staffRoles={staffRoles}
             />
           )}
 
+          {currentTab === 'revenue' && <RevenueSheetsView />}
 
           {currentTab === 'kyc' && <SellerKycQueue />}
 
@@ -238,21 +239,38 @@ export function AdminPage() {
 
           {currentTab === 'listings' && <ListingSearch />}
 
-          {currentTab === 'products' && <ProductsView />}
+          {currentTab === 'products' && <ProductsView readOnly={!capabilities.canEditCatalogue} />}
           {currentTab === 'product-groups' && <ProductGroupsView />}
 
-          {currentTab === 'sellers' && <SellersView />}
+          {currentTab === 'sellers' && <SellersView staffRoles={staffRoles} />}
 
-          {currentTab === 'users' && <UsersManager />}
+          {currentTab === 'users' && <UsersManager staffRoles={staffRoles} />}
 
           {currentTab === 'ledger' && <LedgerView />}
           {currentTab === 'deliveries' && <DeliveriesView />}
-          {currentTab === 'payouts' && <PayoutsView />}
+          {currentTab === 'payouts' && <PayoutsView staffRoles={staffRoles} />}
           {currentTab === 'unapplied' && <UnappliedPaymentsView />}
           {currentTab === 'brands' && <BrandsView />}
           {currentTab === 'ads' && <AdsManagerView />}
+          {currentTab === 'services' &&
+            (servicesPanel ?? (
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+                <h2 className="font-heading font-black text-xl text-brand-ink">
+                  Service operations
+                </h2>
+                <p className="text-sm text-slate-600">
+                  Manage service categories, provider enquiries, verification, and disputed jobs.
+                </p>
+                <Link
+                  to={adminServicesPath()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-ink text-white text-xs font-bold no-underline"
+                >
+                  Open Service operations workspace →
+                </Link>
+              </div>
+            ))}
 
-          {currentTab === 'referrals' && <ReferralAdminView />}
+          {currentTab === 'referrals' && <ReferralAdminView staffRoles={staffRoles} />}
 
           {currentTab === 'abuse' && <AbuseQueueView />}
 

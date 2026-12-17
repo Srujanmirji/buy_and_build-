@@ -17,7 +17,8 @@ type Requirements = Pick<
   RequirementsService,
   'adminRemove' | 'browse' | 'create' | 'deleteOwned' | 'listMine' | 'respond' | 'responses' | 'update'
 >;
-type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'> &
+  Partial<Pick<IdentityService, 'requireStaffRole'>>;
 
 const PROPERTY_TYPES = new Set<string>(zBuyerRequirementRequest.shape.propertyTypes.element.options);
 
@@ -70,7 +71,9 @@ export function createRequirementsRouter(requirements: Requirements, identity: I
   });
 
   router.post('/requirements/:requirementId/remove', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await (identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(request), ['moderator'])
+      : identity.requireAdmin(readSessionToken(request)));
     const id = uuidParam(request.params.requirementId);
     const parsed = zRemoveBuyerRequirementRequest.safeParse(request.body);
     if (!parsed.success) throw new BadRequestError('INVALID_REQUEST_BODY', 'Say why the requirement is removed');

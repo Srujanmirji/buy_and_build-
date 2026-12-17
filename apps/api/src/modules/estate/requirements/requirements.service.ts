@@ -1,3 +1,5 @@
+import type { StaffRole } from '@buybuild/contracts/types';
+import { hasAnyStaffRole } from '../../identity/staff-roles.js';
 import { scrubContactDetails } from '@buybuild/contracts/contact-details';
 import type {
   BuyerRequirementForSeller,
@@ -13,13 +15,19 @@ import type {
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { NotificationsService } from '../../notifications/notifications.service.js';
 import { requirementResponded } from '../../notifications/requirement-messages.js';
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../../platform/http/app-error.js';
-import type { BrowseFilters, RequirementFields, RequirementRow, RequirementsRepository } from './requirements.repository.js';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, TooManyRequestsError } from '../../../platform/http/app-error.js';
+import {
+  SHARED_NUMBERS_PER_DAY,
+  type BrowseFilters,
+  type RequirementFields,
+  type RequirementRow,
+  type RequirementsRepository,
+} from './requirements.repository.js';
 
 /** Enough for a buyer looking in a few places at once; more is usually spam. */
 export const MAX_OPEN_REQUIREMENTS = 10;
 
-type Viewer = { id: string; role: string };
+type Viewer = { id: string; staffRoles: readonly StaffRole[] };
 
 /**
  * A buyer's or tenant's requirement (onboarding spec part 1e, decided
@@ -88,15 +96,14 @@ export class RequirementsService {
       limit: filters.limit ?? 20,
       offset: filters.offset ?? 0,
     });
-    const items = await Promise.all(
-      rows.map(async ({ requirement, hasResponded }): Promise<BuyerRequirementForSeller> => ({
-        id: requirement.id,
-        ...publicFields(requirement),
-        hasResponded,
-        buyerPhone: hasResponded ? await this.sharedPhone(requirement) : null,
-        createdAt: requirement.createdAt.toISOString(),
-      })),
-    );
+    // Reading claims nothing: only responding spends the daily allowance, so a buyer's edit cannot.
+    const items = rows.map(({ requirement, buyerPhone, hasResponded, mayShowNumber }): BuyerRequirementForSeller => ({
+      id: requirement.id,
+      ...publicFields(requirement),
+      hasResponded,
+      buyerPhone: mayShowNumber && requirement.contactPreference === 'share_phone' ? buyerPhone : null,
+      createdAt: requirement.createdAt.toISOString(),
+    }));
     return { items, total };
   }
 
@@ -116,22 +123,32 @@ export class RequirementsService {
 
     const notifications = this.notifications;
     const recorded = await this.repository.respond(
-      { requirementId: id, responderUserId: viewer.id, listingId, message: scrubContactDetails(body.message.trim()) },
+      // The row's own id: the path's may be in capitals, and number claims compare ids as text.
+      { requirementId: requirement.id, responderUserId: viewer.id, listingId, message: scrubContactDetails(body.message.trim()) },
       notifications &&
         ((tx) =>
           notifications.record(
             tx,
             requirementResponded({
               buyerUserId: requirement.userId,
-              requirementId: id,
+              requirementId: requirement.id,
               responderUserId: viewer.id,
               city: requirement.city,
             }),
           )),
     );
-    if (!recorded) throw new ConflictError('ALREADY_RESPONDED', 'You have already responded to this requirement');
+    if (recorded.outcome === 'gone') throw new NotFoundError('REQUIREMENT_NOT_FOUND', 'That requirement is no longer open');
+    if (recorded.outcome === 'already_responded') {
+      throw new ConflictError('ALREADY_RESPONDED', 'You have already responded to this requirement');
+    }
+    if (recorded.outcome === 'over_limit') {
+      throw new TooManyRequestsError(
+        'SHARED_NUMBERS_DAILY_LIMIT',
+        `You can get ${SHARED_NUMBERS_PER_DAY} buyers' phone numbers a day, and you have reached that. Please try again tomorrow.`,
+      );
+    }
 
-    return { buyerPhone: await this.sharedPhone(requirement) };
+    return { buyerPhone: recorded.sharesPhone ? await this.phoneOf(requirement.userId) : null };
   }
 
   async responses(userId: string, id: string): Promise<RequirementResponse[]> {
@@ -161,17 +178,13 @@ export class RequirementsService {
   }
 
   private async assertCanRespond(viewer: Viewer): Promise<void> {
-    if (viewer.role === 'admin' || (await this.repository.canRespond(viewer.id))) return;
+    if (hasAnyStaffRole(viewer.staffRoles, ['moderator']) || (await this.repository.canRespond(viewer.id))) return;
     throw new ForbiddenError(
       'REQUIREMENTS_FOR_SELLERS',
       'Requirements are open to approved agents and builders, and to owners with a live listing',
     );
   }
 
-  /** Only to someone who responded (the callers check), and only if the buyer chose to share it. */
-  private async sharedPhone(requirement: RequirementRow): Promise<string | null> {
-    return requirement.contactPreference === 'share_phone' ? this.phoneOf(requirement.userId) : null;
-  }
 }
 
 type Wishes = Partial<BuyerRequirementRequest>;

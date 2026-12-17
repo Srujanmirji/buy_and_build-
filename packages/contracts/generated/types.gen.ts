@@ -388,7 +388,15 @@ export type UserProfile = {
     interestedCategories: Array<string>;
     whatsappNotifications: boolean;
     isOnboarded: boolean;
+    staffRoles?: Array<StaffRole>;
+    blockedAt?: string | null;
+    blockedReason?: string | null;
 };
+
+/**
+ * Console staff roles granted in `identity.staff_roles`. One employee may hold several; `head_admin` grants full platform access and exclusive governance controls.
+ */
+export type StaffRole = 'head_admin' | 'finance' | 'moderator' | 'verifier' | 'catalogue_ops' | 'support';
 
 /**
  * Only the fields sent are changed. Phone, role and onboarding status are absent by design — see the endpoint description.
@@ -423,6 +431,9 @@ export type SessionUser = {
      */
     pincode?: string | null;
     isOnboarded: boolean;
+    staffRoles?: Array<StaffRole>;
+    blockedAt?: string | null;
+    blockedReason?: string | null;
 };
 
 export type ReferralSummary = {
@@ -2906,6 +2917,10 @@ export type AdminUser = {
     listingCount: number;
     providerCount: number;
     orderCount: number;
+    staffRoles?: Array<StaffRole>;
+    isProtectedHeadAdmin?: boolean;
+    blockedAt?: string | null;
+    blockedReason?: string | null;
 };
 
 export type LedgerOrder = {
@@ -3033,6 +3048,10 @@ export type ContactRevealEntry = {
 export type ContactRevealSummary = {
     monthlyQuota: number;
     revealsRemaining: number;
+    /**
+     * When the monthly allowance comes back, the start of the next calendar month in India.
+     */
+    resetsAt?: string;
     items: Array<ContactRevealEntry>;
 };
 
@@ -3316,18 +3335,156 @@ export type AdminOverview = {
     providerCount: number;
     orderCount: number;
     /**
-     * Integer paise, summed from what customers were actually billed.
+     * Integer paise, summed from what customers were actually billed. This and the other money fields are sent to finance and head admins only.
      */
-    revenuePaise: number;
+    revenuePaise?: number;
     agentCount: number;
     /**
-     * The ledger balance owed to agents, in points.
+     * The ledger balance owed to agents, in points. Finance and head admins only.
      */
-    outstandingCommissionPoints: number;
+    outstandingCommissionPoints?: number;
     /**
-     * Agent applications waiting on a decision.
+     * Seller and agent applications waiting on a decision.
      */
     pendingKycCount: number;
+    pendingSellerKycCount?: number;
+    pendingAgentKycCount?: number;
+    pendingProjectsCount?: number;
+    openAbuseCount?: number;
+    openSupportCount?: number;
+    urgentSupportCount?: number;
+    openUnappliedPaymentsCount?: number;
+    pendingWithdrawalsCount?: number;
+    disputedServiceJobsCount?: number;
+    sellersMissingCommissionCount?: number;
+    netRevenuePaise?: number;
+    refundedPaise?: number;
+};
+
+export type RevenueGranularity = 'daily' | 'weekly' | 'monthly' | 'yearly';
+
+export type FiscalMode = 'calendar' | 'indian_fy';
+
+export type GstSlabTotal = {
+    gstRateBp: number;
+    taxablePaise: number;
+    gstPaise: number;
+};
+
+export type RevenueSheetRow = {
+    periodKey: string;
+    periodLabel: string;
+    startDate: string;
+    endDate: string;
+    paidOrders: number;
+    refundCount: number;
+    subtotalPaise: number;
+    gstCollectedPaise: number;
+    deliveryCollectedPaise: number;
+    grossCollectedPaise: number;
+    refundedPaise: number;
+    netCollectedPaise: number;
+    firstPartyGrossPaise: number;
+    firstPartySubtotalPaise: number;
+    firstPartyRefundedExGstPaise: number;
+    sellerShareNetPaise: number;
+    grossCommissionPaise: number;
+    refundedCommissionPaise: number;
+    netCommissionPaise: number;
+    membershipRevenuePaise: number;
+    netPlatformRevenuePaise: number;
+    sellerPayoutsSentPaise: number;
+    referralEarnedPaise: number;
+    referralPaidOutPaise: number;
+};
+
+export type RevenueSheetResponse = {
+    granularity: RevenueGranularity;
+    fiscalMode: FiscalMode;
+    timezone: string;
+    from: string;
+    to: string;
+    unappliedHeldPaise: number;
+    totals: {
+        paidOrders: number;
+        refundCount: number;
+        subtotalPaise: number;
+        gstCollectedPaise: number;
+        deliveryCollectedPaise: number;
+        grossCollectedPaise: number;
+        refundedPaise: number;
+        netCollectedPaise: number;
+        firstPartyGrossPaise: number;
+        firstPartySubtotalPaise: number;
+        firstPartyRefundedExGstPaise: number;
+        sellerShareNetPaise: number;
+        grossCommissionPaise: number;
+        refundedCommissionPaise: number;
+        netCommissionPaise: number;
+        membershipRevenuePaise: number;
+        netPlatformRevenuePaise: number;
+        sellerPayoutsSentPaise: number;
+        referralEarnedPaise: number;
+        referralPaidOutPaise: number;
+    };
+    gstSlabs: Array<GstSlabTotal>;
+    rows: Array<RevenueSheetRow>;
+};
+
+export type PayoutBatchHistoryItem = {
+    payoutId: string;
+    sellerId: string;
+    sellerName: string;
+    amountPaise: number;
+    reference: string | null;
+    paidOrderCodes: Array<string>;
+    nettedOrderCodes: Array<string>;
+    recordedByName: string | null;
+    recordedAt: string;
+};
+
+export type PayoutHistoryPage = {
+    items: Array<PayoutBatchHistoryItem>;
+    total: number;
+    page: number;
+    limit: number;
+};
+
+export type SetStaffRolesRequest = {
+    staffRoles: Array<StaffRole>;
+};
+
+export type SetUserBlockedRequest = {
+    isBlocked: boolean;
+    reason?: string;
+};
+
+export type StaffRolesResult = {
+    id: string;
+    staffRoles: Array<StaffRole>;
+};
+
+export type UserBlockResult = {
+    id: string;
+    blockedAt: string | null;
+    blockedReason: string | null;
+};
+
+export type UserDriverResult = {
+    id: string;
+    role: 'buyer' | 'driver';
+};
+
+export type SellerStatusResult = {
+    id: string;
+    businessName: string;
+    status: 'active' | 'suspended';
+    reason: string;
+};
+
+export type SetSellerStatusRequest = {
+    status: 'active' | 'suspended';
+    reason: string;
 };
 
 export type Place = {
@@ -5974,6 +6131,10 @@ export type RespondToBuyerRequirementErrors = {
      * The requirement is in a state that does not allow this; the code says which.
      */
     409: unknown;
+    /**
+     * The daily cap on buyers' phone numbers is reached (`SHARED_NUMBERS_DAILY_LIMIT`).
+     */
+    429: unknown;
 };
 
 export type RespondToBuyerRequirementError = RespondToBuyerRequirementErrors[keyof RespondToBuyerRequirementErrors];
@@ -7928,7 +8089,26 @@ export type GetAdminOverviewResponse = GetAdminOverviewResponses[keyof GetAdminO
 export type GetAuditLogData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Only actions starting with this, ignoring case.
+         */
+        action?: string;
+        /**
+         * Only entries whose actor's name or phone contains this.
+         */
+        actor?: string;
+        /**
+         * Only entries at or after this date or date-time.
+         */
+        from?: string;
+        /**
+         * Only entries at or before this date or date-time.
+         */
+        to?: string;
+        limit?: number;
+        offset?: number;
+    };
     url: '/v1/admin/audit-log';
 };
 
@@ -10740,7 +10920,14 @@ export type ListAdminUsersData = {
     path?: never;
     query?: {
         q?: string;
-        role?: 'buyer' | 'agent' | 'admin' | 'driver' | 'verifier';
+        /**
+         * An account type, or `staff` for anyone holding a console role, including HEAD_ADMIN_PHONES numbers.
+         */
+        role?: 'buyer' | 'agent' | 'admin' | 'driver' | 'verifier' | 'staff';
+        /**
+         * `blocked` leaves out accounts that are also disabled.
+         */
+        status?: 'blocked' | 'disabled';
     };
     url: '/v1/admin/users';
 };
@@ -10762,6 +10949,306 @@ export type ListAdminUsersResponses = {
 };
 
 export type ListAdminUsersResponse = ListAdminUsersResponses[keyof ListAdminUsersResponses];
+
+export type SetUserStaffRolesData = {
+    body: SetStaffRolesRequest;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/admin/users/{userId}/staff-roles';
+};
+
+export type SetUserStaffRolesErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * Your own head admin role, a protected head admin, or the review number
+     */
+    409: unknown;
+    /**
+     * The change could not be recorded, so it was not made
+     */
+    503: unknown;
+};
+
+export type SetUserStaffRolesError = SetUserStaffRolesErrors[keyof SetUserStaffRolesErrors];
+
+export type SetUserStaffRolesResponses = {
+    /**
+     * The account's staff roles now
+     */
+    200: StaffRolesResult;
+};
+
+export type SetUserStaffRolesResponse = SetUserStaffRolesResponses[keyof SetUserStaffRolesResponses];
+
+export type SetUserBlockedData = {
+    body: SetUserBlockedRequest;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/admin/users/{userId}/blocked';
+};
+
+export type SetUserBlockedErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * A staff account
+     */
+    409: unknown;
+};
+
+export type SetUserBlockedError = SetUserBlockedErrors[keyof SetUserBlockedErrors];
+
+export type SetUserBlockedResponses = {
+    /**
+     * The account's block now
+     */
+    200: UserBlockResult;
+};
+
+export type SetUserBlockedResponse = SetUserBlockedResponses[keyof SetUserBlockedResponses];
+
+export type SetUserDriverData = {
+    body: {
+        driver: boolean;
+    };
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/admin/users/{userId}/driver';
+};
+
+export type SetUserDriverErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * Not a buyer or a driver
+     */
+    409: unknown;
+};
+
+export type SetUserDriverError = SetUserDriverErrors[keyof SetUserDriverErrors];
+
+export type SetUserDriverResponses = {
+    /**
+     * The account's role now
+     */
+    200: UserDriverResult;
+};
+
+export type SetUserDriverResponse = SetUserDriverResponses[keyof SetUserDriverResponses];
+
+export type SetSellerStatusData = {
+    body: SetSellerStatusRequest;
+    path: {
+        sellerId: string;
+    };
+    query?: never;
+    url: '/v1/admin/sellers/{sellerId}/status';
+};
+
+export type SetSellerStatusErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type SetSellerStatusError = SetSellerStatusErrors[keyof SetSellerStatusErrors];
+
+export type SetSellerStatusResponses = {
+    /**
+     * The seller's status now, with the reason recorded
+     */
+    200: SellerStatusResult;
+};
+
+export type SetSellerStatusResponse = SetSellerStatusResponses[keyof SetSellerStatusResponses];
+
+export type ListPayoutHistoryData = {
+    body?: never;
+    path?: never;
+    query?: {
+        sellerId?: string;
+        page?: number;
+        limit?: number;
+    };
+    url: '/v1/admin/payouts/history';
+};
+
+export type ListPayoutHistoryErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListPayoutHistoryError = ListPayoutHistoryErrors[keyof ListPayoutHistoryErrors];
+
+export type ListPayoutHistoryResponses = {
+    /**
+     * One page of payout batches
+     */
+    200: PayoutHistoryPage;
+};
+
+export type ListPayoutHistoryResponse = ListPayoutHistoryResponses[keyof ListPayoutHistoryResponses];
+
+export type GetRevenueSheetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        granularity?: RevenueGranularity;
+        fiscalMode?: FiscalMode;
+        /**
+         * First day, YYYY-MM-DD in Asia/Kolkata.
+         */
+        from?: string;
+        /**
+         * Last day, inclusive, YYYY-MM-DD in Asia/Kolkata.
+         */
+        to?: string;
+    };
+    url: '/v1/admin/revenue-sheets';
+};
+
+export type GetRevenueSheetErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetRevenueSheetError = GetRevenueSheetErrors[keyof GetRevenueSheetErrors];
+
+export type GetRevenueSheetResponses = {
+    /**
+     * The sheet, with totals and GST slabs
+     */
+    200: RevenueSheetResponse;
+};
+
+export type GetRevenueSheetResponse = GetRevenueSheetResponses[keyof GetRevenueSheetResponses];
+
+export type ExportRevenueSheetCsvData = {
+    body?: never;
+    path?: never;
+    query?: {
+        kind?: 'summary' | 'orders';
+        granularity?: RevenueGranularity;
+        fiscalMode?: FiscalMode;
+        /**
+         * First day, YYYY-MM-DD in Asia/Kolkata.
+         */
+        from?: string;
+        /**
+         * Last day, inclusive, YYYY-MM-DD in Asia/Kolkata.
+         */
+        to?: string;
+    };
+    url: '/v1/admin/revenue-sheets/export.csv';
+};
+
+export type ExportRevenueSheetCsvErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ExportRevenueSheetCsvError = ExportRevenueSheetCsvErrors[keyof ExportRevenueSheetCsvErrors];
+
+export type ExportRevenueSheetCsvResponses = {
+    /**
+     * A CSV attachment
+     */
+    200: string;
+};
+
+export type ExportRevenueSheetCsvResponse = ExportRevenueSheetCsvResponses[keyof ExportRevenueSheetCsvResponses];
 
 export type SetUserVerifierData = {
     body: {

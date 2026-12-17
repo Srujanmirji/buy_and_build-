@@ -1,3 +1,5 @@
+import type { StaffRole } from '@buybuild/contracts/types';
+import { hasAnyStaffRole } from '../identity/staff-roles.js';
 import {
   zConfirmPaymentRequest,
   zOrderQuoteRequest,
@@ -48,8 +50,8 @@ type Identity = Pick<IdentityService, 'requireUser'>;
  * refunds and the reconciler are never closed: money already taken still has
  * to be accounted for.
  */
-function requireOrderingOpen(role: string): void {
-  if (process.env.MATERIALS_ORDERING?.trim() === 'true' || role === 'admin') return;
+function requireOrderingOpen(staffRoles: readonly StaffRole[]): void {
+  if (process.env.MATERIALS_ORDERING?.trim() === 'true' || hasAnyStaffRole(staffRoles, [])) return;
   throw new ServiceUnavailableError('ORDERING_CLOSED', 'Online ordering has not opened yet.');
 }
 type Catalogue = Pick<CatalogueService, 'categories'>;
@@ -89,7 +91,7 @@ export function createOrdersRouter(
 
   router.post('/orders', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
-    requireOrderingOpen(user.role);
+    requireOrderingOpen(user.staffRoles);
     const parsed = zPlaceOrderRequest.safeParse(request.body);
 
     if (!parsed.success) {
@@ -138,7 +140,7 @@ export function createOrdersRouter(
 
   router.post('/orders/:orderCode/payment', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
-    requireOrderingOpen(user.role);
+    requireOrderingOpen(user.staffRoles);
 
     response.status(200).json(await orders.startPayment(request.params.orderCode, user.id));
   });

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { effectiveStaffRoles } from '../identity/staff-roles.js';
 import { DeliveryService } from './delivery.service.js';
 
-const DRIVER = { id: 'driver-1', role: 'driver' };
-const BUYER = { id: 'user-1', role: 'buyer' };
+const DRIVER = { id: 'driver-1', role: 'driver', staffRoles: [] };
+const BUYER = { id: 'user-1', role: 'buyer', staffRoles: [] };
 
 function buildService(order: Record<string, unknown> | null = {
   orderCode: 'BNB-1',
@@ -202,7 +203,7 @@ test('an admin can act as a driver, for the times nobody else can', async () => 
     deliveryCode: '123456',
   });
 
-  await service.deliver({ id: 'admin-1', role: 'admin' }, 'BNB-1', { deliveryCode: '123456' });
+  await service.deliver({ id: 'admin-1', role: 'admin', staffRoles: ['head_admin'] }, 'BNB-1', { deliveryCode: '123456' });
 
   assert.equal(delivered()?.confirmation, 'otp');
 });
@@ -214,7 +215,7 @@ test('delivering starts the seller\'s payment clock, from the setting in force',
   // and the window would protect nobody.
   const { service, delivered } = buildService(undefined, 2);
 
-  await service.deliver({ id: 'driver-1', role: 'driver' }, 'BNB-1', {
+  await service.deliver({ id: 'driver-1', role: 'driver', staffRoles: [] }, 'BNB-1', {
     deliveryCode: '123456',
   });
 
@@ -226,7 +227,7 @@ test('the hold period is read per delivery, not captured once at boot', async ()
   // setting has to reach the next delivery without a deploy or a restart.
   const { service, delivered } = buildService(undefined, 7);
 
-  await service.deliver({ id: 'driver-1', role: 'driver' }, 'BNB-1', {
+  await service.deliver({ id: 'driver-1', role: 'driver', staffRoles: [] }, 'BNB-1', {
     deliveryCode: '123456',
   });
 
@@ -251,4 +252,29 @@ test('taking a job never hands the driver the customer\'s code', async () => {
   // ...and none of it came back to the driver.
   assert.equal('deliveryCode' in taken, false);
   assert.doesNotMatch(JSON.stringify(taken), /\d{6}/);
+});
+
+test('a head admin from HEAD_ADMIN_PHONES passes the delivery gate, whatever the account role', async () => {
+  const { service, dispatched } = buildService({
+    orderCode: 'BNB-1',
+    status: 'confirmed',
+    paymentStatus: 'paid',
+    driverId: null,
+    deliveryCode: null,
+  });
+  const account = { phone: '+919999900001', role: 'buyer' as const };
+  const owner = { id: 'owner-1', ...account, staffRoles: effectiveStaffRoles(account, [account.phone]) };
+
+  await service.dispatch(owner, 'BNB-1');
+
+  assert.match(String(dispatched()?.deliveryCode), /^[0-9]{6}$/);
+});
+
+test('a staff role short of head admin does not pass the delivery gate', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    service.myWork({ id: 'staff-1', role: 'buyer', staffRoles: ['catalogue_ops'] }),
+    { code: 'NOT_A_DRIVER' },
+  );
 });

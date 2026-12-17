@@ -1,0 +1,3 @@
+CREATE INDEX "buyer_requirements_open_idx" ON "estate"."buyer_requirements" USING btree ("updated_at" DESC NULLS FIRST) WHERE "estate"."buyer_requirements"."status" = 'open';--> statement-breakpoint
+CREATE INDEX "buyer_requirements_open_city_idx" ON "estate"."buyer_requirements" USING btree (lower("city"),"updated_at" DESC NULLS FIRST) WHERE "estate"."buyer_requirements"."status" = 'open';--> statement-breakpoint
+CREATE INDEX "listings_amenities_idx" ON "estate"."listings" USING gin ("amenities") WHERE "estate"."listings"."status" = 'published';

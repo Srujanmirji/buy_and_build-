@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { useSession, type SessionRole } from '../../shared/stores/session.store';
+import {
+  hasConsoleStaffAccess,
+  useSession,
+  type SessionRole,
+} from '../../shared/stores/session.store';
 import { MarketplaceIcon } from '../../shared/components/MarketplaceIcon';
 
 interface RequireAuthProps {
@@ -26,7 +30,13 @@ export function RequireAuth({ children, role }: RequireAuthProps) {
     return <Navigate to={`/auth?redirect=${redirect}`} replace />;
   }
 
-  if (role && ![role].flat().includes(session.role)) {
+  const allowedRoles = role ? [role].flat() : null;
+  const isPermitted =
+    !allowedRoles ||
+    allowedRoles.includes(session.role) ||
+    (allowedRoles.includes('admin') && hasConsoleStaffAccess(session));
+
+  if (!isPermitted) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center p-4">
         <div

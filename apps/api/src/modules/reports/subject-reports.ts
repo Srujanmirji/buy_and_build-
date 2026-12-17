@@ -133,7 +133,8 @@ export class SubjectReportsService {
 }
 
 type Reports = Pick<SubjectReportsService, 'openReports' | 'report' | 'resolve'>;
-type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'> &
+  Partial<Pick<IdentityService, 'requireStaffRole'>>;
 
 /**
  * `POST {reportPath}` for signed-in people, `/admin/reports` and
@@ -143,12 +144,16 @@ export function createSubjectReportsRouter(reportPath: string, reports: Reports,
   const router = Router();
 
   router.get('/admin/reports', async (request, response) => {
-    await identity.requireAdmin(readSessionToken(request));
+    await (identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(request), ['moderator', 'support'])
+      : identity.requireAdmin(readSessionToken(request)));
     response.status(200).json(await reports.openReports());
   });
 
   router.post('/admin/reports/resolve', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionToken(request));
+    const admin = await (identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(request), ['moderator'])
+      : identity.requireAdmin(readSessionToken(request)));
     const parsed = zResolveSubjectReportsRequest.safeParse(request.body);
     if (!parsed.success) {
       throw new BadRequestError('INVALID_REQUEST_BODY', 'Say which page, and decide dismiss, actioned or take down');

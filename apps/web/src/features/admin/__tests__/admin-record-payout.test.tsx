@@ -37,6 +37,12 @@ function stub(
   pages: Record<string, { items: PayoutDue[]; total: number; owedBackPaise: number | null }>,
 ) {
   vi.spyOn(client, 'fetchPayoutSettings').mockResolvedValue({ holdDays: 3 } as never);
+  vi.spyOn(client, 'fetchPayoutHistory').mockResolvedValue({
+    items: [],
+    total: 0,
+    page: 1,
+    limit: 25,
+  });
   vi.spyOn(client, 'fetchSellerBalances').mockResolvedValue([
     balance(SELLER, 'Sri Balaji Steel'),
     balance(OTHER, 'Dharwad Traders'),
