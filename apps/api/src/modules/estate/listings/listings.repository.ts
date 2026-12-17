@@ -1,6 +1,7 @@
 import type { Executor } from '../../notifications/notifications.repository.js';
 import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
 import {
@@ -631,6 +632,14 @@ function postedByMatch(kinds: ListingSearch['postedBy']): SQL | undefined {
 
 /** Media sent in pieces and played with byte ranges: one of each per listing. */
 export type StreamedMediaKind = 'video' | 'voice_over';
+
+/** True when the patch gives any of these columns a different value. In an UPDATE's SET, a column is the old value. */
+function changesAny(pairs: ReadonlyArray<readonly [AnyPgColumn, unknown]>): SQL {
+  const changed = pairs
+    .filter(([, value]) => value !== undefined)
+    .map(([column, value]) => sql`${column} is distinct from ${value}`);
+  return changed.length === 0 ? sql`false` : sql`(${sql.join(changed, sql` or `)})`;
+}
 
 export class EstateRepository {
   constructor(private readonly database: NodePgDatabase) {}
@@ -1611,10 +1620,31 @@ export class EstateRepository {
   async updateOwned(listingId: string, userId: string, patch: ListingEdit, clear: ReadonlyArray<keyof ListingDetails> = []) {
     const paise = (value: number | undefined) =>
       value === undefined ? undefined : BigInt(value);
+    // Where and what the property is: what an ownership document was checked against.
+    const identity: Array<readonly [AnyPgColumn, unknown]> = [
+      [listings.city, patch.city],
+      [listings.state, patch.state],
+      [listings.localityPublic, patch.localityPublic],
+      [listings.subLocality, patch.subLocality],
+      [listings.pincode, patch.pincode],
+      [listings.latitude, patch.latitude],
+      [listings.longitude, patch.longitude],
+      [listings.exactAddressPrivate, patch.exactAddressPrivate],
+      [listings.unitNoPrivate, patch.unitNoPrivate],
+      [listings.towerName, patch.towerName],
+      [listings.projectName, patch.projectName],
+      [listings.propertyType, patch.propertyType],
+      [listings.carpetAreaSqft, patch.carpetAreaSqft],
+      [listings.builtUpAreaSqft, patch.builtUpAreaSqft],
+      [listings.superBuiltUpAreaSqft, patch.superBuiltUpAreaSqft],
+      [listings.plotAreaSqft, patch.plotAreaSqft],
+      [listings.areaUnit, patch.areaUnit],
+    ];
 
     const [row] = await this.database
       .update(listings)
       .set({
+        isVerified: sql`${listings.isVerified} and not ${changesAny(identity)}`,
         title: patch.title,
         description: patch.description,
         videoUrl: patch.videoUrl,

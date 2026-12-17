@@ -81,6 +81,8 @@ export class ListingDocumentsRepository {
           ),
         )
         .for('update');
+      // A new or replaced document has not been checked: the badge waits for a moderator again.
+      await tx.update(listings).set({ isVerified: false, updatedAt: new Date() }).where(eq(listings.id, input.listingId));
 
       if (existing) {
         const [updated] = await tx
