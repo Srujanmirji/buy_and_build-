@@ -30,6 +30,8 @@ import {
   zPayoutSettings,
   zSellerBalance,
   zAdminProductPage,
+  zAdminSubcategory,
+  zSubcategorySuggestion,
   zCategory,
   zPayoutHistoryPage,
   zRevenueSheetResponse,
@@ -69,6 +71,8 @@ import type {
   AdminProductPage,
   SetGstRequest,
   AdminProduct,
+  AdminSubcategory,
+  SubcategorySuggestion,
   Category,
   SaveProductRequest,
   AdminSeller,
@@ -565,6 +569,77 @@ export async function fetchAdminCategories(): Promise<Category[]> {
   if (!response.ok) throw await problemFrom(response, 'Could not load categories.');
 
   const parsed = zCategory.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export interface SubcategorySuggestionPage {
+  items: SubcategorySuggestion[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+/** Products the sub-category script placed, waiting for the team, a page at a time. */
+export async function fetchSubcategorySuggestions(query: {
+  category?: string;
+  page?: number;
+  limit?: number;
+} = {}): Promise<SubcategorySuggestionPage> {
+  const params = new URLSearchParams();
+  if (query.category) params.set('category', query.category);
+  if (query.page) params.set('page', String(query.page));
+  if (query.limit) params.set('limit', String(query.limit));
+  const suffix = params.toString() === '' ? '' : `?${params}`;
+  const response = await fetch(`/v1/admin/subcategory-suggestions${suffix}`, { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load the suggestions.');
+
+  const json = (await response.json()) as Partial<SubcategorySuggestionPage>;
+  const items = zSubcategorySuggestion.array().safeParse(json.items);
+  if (!items.success || typeof json.total !== 'number') throw new Error('The server returned an unexpected response.');
+  return { items: items.data, total: json.total, page: json.page ?? 1, limit: json.limit ?? 100 };
+}
+
+/** Approve or dismiss up to 200 at once; returns how many were still waiting. */
+export async function decideSubcategorySuggestions(ids: string[], decision: 'approve' | 'dismiss'): Promise<number> {
+  const response = await fetch('/v1/admin/subcategory-suggestions/decide', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids, decision }),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save the decision.');
+  const json = (await response.json()) as { decided?: unknown };
+  return typeof json.decided === 'number' ? json.decided : 0;
+}
+
+/** Every sub-category, retired included, with how many products each has. */
+export async function fetchAdminSubcategories(): Promise<AdminSubcategory[]> {
+  const response = await fetch('/v1/admin/subcategories', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load sub-categories.');
+
+  const parsed = zAdminSubcategory.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** A sub-category inside a category; an existing slug is renamed, reordered or retired. */
+export async function saveSubcategory(input: {
+  slug: string;
+  categorySlug: string;
+  name: string;
+  sortOrder?: number;
+  isActive?: boolean;
+}): Promise<AdminSubcategory> {
+  const response = await fetch('/v1/admin/subcategories', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save the sub-category.');
+
+  const parsed = zAdminSubcategory.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
 }

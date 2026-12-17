@@ -222,6 +222,8 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     [`/v1/admin/seller-applications/${ids.sellerApplicationId}/documents`, 'admin', 'seller.pdf'],
     [`/v1/admin/seller-applications/documents/${ids.sellerDocumentId}/file`, 'admin', FILE],
     ['/v1/admin/categories', 'admin'],
+    ['/v1/admin/subcategories', 'admin'],
+    ['/v1/admin/subcategory-suggestions', 'admin'],
     ['/v1/admin/payouts/settings', 'admin'],
     ['/v1/admin/payouts/balances', 'admin'],
     ['/v1/admin/payouts/due', 'admin'],

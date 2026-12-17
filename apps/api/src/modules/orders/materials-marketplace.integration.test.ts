@@ -466,3 +466,30 @@ test('categories and brands come with how many cards each would show, ignoring t
   const all = await orders.catalogueFacets({ pincode: HERE, category: 'cement', allBrands: 'true' });
   assert.equal(all.brands.find((brand) => brand.slug === 'acme')?.count, 4);
 });
+
+test('the sellers who serve here are a filter, each counted under the other filters', async () => {
+  const { orders, sellers } = await setup();
+
+  // Only sellers open here with a rate: not the suspended one, the unready one or one elsewhere.
+  const facets = await orders.catalogueFacets({ pincode: HERE });
+  assert.deepEqual(
+    facets.sellers.map((seller) => [seller.name, seller.count]),
+    [
+      ['Sri Basaveshwar Traders', 4],
+      ['Hubli Building Mart', 1],
+    ],
+  );
+  // Inside cement both sell one product; ticking one seller keeps the other's count.
+  const ticked = await orders.catalogueFacets({ pincode: HERE, category: 'cement', seller: sellers.hubli.id });
+  assert.deepEqual(
+    ticked.sellers.map((seller) => [seller.name, seller.count]),
+    [
+      ['Hubli Building Mart', 1],
+      ['Sri Basaveshwar Traders', 1],
+    ],
+  );
+  // The shelf keeps only what the ticked seller sells here.
+  const { items } = await orders.catalogue({ pincode: HERE, seller: sellers.hubli.id });
+  assert.deepEqual([...new Set(items.map((item) => item.skuCode))], ['SKU-1']);
+  await assert.rejects(orders.catalogue({ pincode: HERE, seller: 'not-an-id' }), { code: 'INVALID_FILTER' });
+});

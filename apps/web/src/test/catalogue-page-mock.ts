@@ -30,6 +30,10 @@ export function facetsFrom(fetchCatalogue: Mock) {
       categoryName?: string;
       brand: string;
       brandName?: string;
+      subcategory?: string | null;
+      subcategoryName?: string | null;
+      sellerId?: string | null;
+      sellerName?: string | null;
     }[];
     const count = (pick: (item: (typeof items)[number]) => [string, string]) => {
       const seen = new Map<string, { slug: string; name: string; ids: Set<string> }>();
@@ -41,9 +45,31 @@ export function facetsFrom(fetchCatalogue: Mock) {
       }
       return [...seen.values()].map(({ slug, name, ids }) => ({ slug, name, count: ids.size }));
     };
+    const withSub = items.filter((item) => item.subcategory);
     return {
-      categories: count((item) => [item.category, item.categoryName ?? item.category]),
+      categories: count((item) => [item.category, item.categoryName ?? item.category]).map((category) => {
+        const inside = withSub.filter((item) => item.category === category.slug);
+        const subs = new Map<string, { slug: string; name: string; ids: Set<string> }>();
+        for (const item of inside) {
+          const slug = item.subcategory as string;
+          const entry = subs.get(slug) ?? { slug, name: item.subcategoryName ?? slug, ids: new Set<string>() };
+          entry.ids.add(item.id);
+          subs.set(slug, entry);
+        }
+        return { ...category, subcategories: [...subs.values()].map(({ slug, name, ids }) => ({ slug, name, count: ids.size })) };
+      }),
       brands: count((item) => [item.brand, item.brandName ?? item.brand]),
+      // The sellers of the offers, as the server lists who serves the pincode.
+      sellers: (() => {
+        const seen = new Map<string, { id: string; name: string; ids: Set<string> }>();
+        for (const item of items) {
+          if (!item.sellerId) continue;
+          const entry = seen.get(item.sellerId) ?? { id: item.sellerId, name: item.sellerName ?? '', ids: new Set<string>() };
+          entry.ids.add(item.id);
+          seen.set(item.sellerId, entry);
+        }
+        return [...seen.values()].map(({ id, name, ids }) => ({ id, name, count: ids.size }));
+      })(),
     };
   });
 }

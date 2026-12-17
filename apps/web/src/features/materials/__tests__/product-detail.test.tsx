@@ -24,6 +24,17 @@ vi.mock('../../../shared/api/orders.api', async () => {
   };
 });
 
+// The sellers who stock it, for the stock and dispatch tiles by the price.
+vi.mock('../../../shared/api/marketplace.api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../shared/api/marketplace.api')>()),
+  fetchSellersStocking: vi.fn(async () => ({
+    items: [
+      { id: '22222222-2222-4222-8222-222222222222', businessName: 'Pricier Traders', inStock: true, pricePaise: 52000, stockQty: 40, dispatchDays: 3 },
+      { id: '11111111-1111-4111-8111-111111111111', businessName: 'Hubli Building Mart', inStock: true, pricePaise: 47500, stockQty: 993, dispatchDays: 1 },
+    ],
+  })),
+}));
+
 const sku = (skuCode: string, name: string, pricePaise: number) => ({
   id: `uuid-${skuCode}`, skuCode, name, category: 'cement' as const, brand: 'UltraTech',
   specification: '50kg bag', pricePaise, mrpPaise: pricePaise + 4000, unit: 'bag',
@@ -206,6 +217,40 @@ describe('Product detail page', () => {
     ]);
   });
 
+  it('shows every photo as a thumbnail, every level in the breadcrumb, and the particulars under the description', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      {
+        ...sku('mat-101', 'UltraTech Cement', 47500),
+        imageUrl: 'https://cdn.example.com/front.jpg',
+        images: ['https://cdn.example.com/back.jpg', 'https://cdn.example.com/front.jpg'],
+        subcategory: 'opc',
+        subcategoryName: 'Ordinary Portland Cement (OPC)',
+        hsnCode: '2523',
+      },
+    ] as never);
+
+    renderAt('mat-101');
+
+    // The main photo and one more; the repeat is shown once.
+    await screen.findByRole('heading', { level: 1, name: /UltraTech Cement/ });
+    expect(screen.getAllByRole('button', { pressed: false }).concat(screen.getAllByRole('button', { pressed: true }))
+      .filter((button) => button.querySelector('img'))).toHaveLength(2);
+
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(crumbs).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
+    expect(within(crumbs).getByRole('link', { name: 'Ordinary Portland Cement (OPC)' })).toHaveAttribute(
+      'href',
+      '/materials?category=cement&subcategory=opc',
+    );
+    expect(crumbs).toHaveTextContent('UltraTech Cement');
+
+    const particulars = screen.getByTestId('product-particulars');
+    expect(particulars).toHaveTextContent('CodeMAT-101');
+    expect(particulars).toHaveTextContent('Sub-categoryOrdinary Portland Cement (OPC)');
+    expect(particulars).toHaveTextContent('HSN code2523');
+  });
+
   it('shows the details as tabs: key features and dimensions get their own', async () => {
     const { fetchCatalogue } = await import('../../../shared/api/orders.api');
     vi.mocked(fetchCatalogue).mockResolvedValue([
@@ -243,6 +288,35 @@ describe('Product detail page', () => {
     // The weight is not repeated among the specifications.
     fireEvent.click(screen.getByRole('tab', { name: 'Key Specifications' }));
     expect(within(screen.getByRole('tabpanel')).queryByText('Net weight')).toBeNull();
+  });
+
+  it('by the price: the best seller\'s stock and dispatch, then HSN and GST, as GoBuildMart shows them', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([{ ...sku('mat-101', 'UltraTech Cement', 47500), hsnCode: '2523' }] as never);
+
+    renderAt('mat-101');
+
+    const facts = await screen.findByTestId('picked-seller-facts');
+    // The cheapest seller in stock, not the first listed.
+    expect(facts).toHaveTextContent('993 bag');
+    expect(facts).toHaveTextContent('1 Day');
+    expect(screen.getByTestId('tax-strip')).toHaveTextContent('HSN: 2523');
+    expect(screen.getByTestId('tax-strip')).toHaveTextContent('GST: 28%');
+  });
+
+  it('the thumbnails sit in a row under the main photo', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      { ...sku('mat-101', 'UltraTech Cement', 47500), imageUrl: 'https://img.example/a.jpg', images: ['https://img.example/b.jpg'] },
+    ] as never);
+
+    renderAt('mat-101');
+
+    const row = await screen.findByTestId('product-thumbnails');
+    expect(within(row).getAllByRole('button', { name: /Show product image/ })).toHaveLength(2);
+    // After the main photo in the page, so it reads beneath it.
+    const main = screen.getByAltText('UltraTech Cement product view 1');
+    expect(main.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('a product nobody has described shows no empty rows and falls back to its one-line summary', async () => {

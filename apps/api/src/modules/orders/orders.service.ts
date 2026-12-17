@@ -183,7 +183,10 @@ function toSku(row: SkuRow): Sku {
     specs: row.specs,
     description: row.description,
     features: row.features,
+    images: row.images,
     hsnCode: row.hsnCode,
+    subcategory: row.subcategory,
+    subcategoryName: row.subcategoryName,
     // `Number(null)` is 0, and a card reading "₹0" is worse than one saying
     // nobody sells it here — it is a price, and a customer would expect to be
     // charged it. Null has to survive the bigint conversion.
@@ -346,7 +349,9 @@ function toSkuQuery(query: Record<string, unknown>): SkuQuery {
   return {
     ...(q === '' ? {} : { q }),
     ...(category === undefined ? {} : { category: category as string }),
+    ...(query.subcategory === undefined ? {} : { subcategories: listOf(query.subcategory, SLUG, 'subcategory') }),
     ...(query.brand === undefined ? {} : { brands: listOf(query.brand, SLUG, 'brand') }),
+    ...(query.seller === undefined ? {} : { sellers: listOf(query.seller, UUID, 'seller') }),
     ...(query.inStock === 'true' ? { inStock: true } : {}),
     ...(sort === undefined ? {} : { sort: sort as SkuSort }),
     ...(query.code === undefined ? {} : { codes: listOf(query.code, SKU_CODE, 'code') }),

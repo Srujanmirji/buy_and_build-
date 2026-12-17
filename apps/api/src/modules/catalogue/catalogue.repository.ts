@@ -1,7 +1,18 @@
 import { and, asc, count, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { alias } from 'drizzle-orm/pg-core';
 
-import { brands, categories, offers, productGroupSuggestions, productGroups, skus } from './catalogue.schema.js';
+import {
+  brands,
+  categories,
+  offers,
+  productGroupSuggestions,
+  productGroups,
+  skus,
+  subcategories,
+  subcategorySuggestions,
+} from './catalogue.schema.js';
+import type { SubcategoryMatch } from './subcategory-rules.js';
 import type { GroupSuggestion } from './group-suggestions.js';
 
 export interface SaveProductGroup {
@@ -35,7 +46,13 @@ export interface SaveProduct {
   specs: { label: string; value: string }[] | undefined;
   description: string | undefined;
   features: string[] | undefined;
+  images: string[] | undefined;
   hsnCode: string | null | undefined;
+  /**
+   * Null for none. Left out on an edit, it is kept while it still belongs to
+   * the product's category, and cleared when the category moves away from it.
+   */
+  subcategory: string | null | undefined;
   imageUrl: string | null | undefined;
   badge: string | null | undefined;
   deliveryTime: string | null | undefined;
@@ -45,6 +62,7 @@ export interface SaveProduct {
 
 const PRODUCT_COLUMNS = {
   id: skus.id,
+  subcategory: skus.subcategory,
   skuCode: skus.skuCode,
   name: skus.name,
   category: skus.category,
@@ -61,6 +79,7 @@ const PRODUCT_COLUMNS = {
   specs: skus.specs,
   description: skus.description,
   features: skus.features,
+  images: skus.images,
   hsnCode: skus.hsnCode,
 };
 
@@ -163,6 +182,160 @@ export class CatalogueRepository {
         isActive: categories.isActive,
       });
 
+    return row ?? null;
+  }
+
+  /**
+   * Products with no sub-category and no suggestion waiting: what the
+   * sub-category script reads.
+   */
+  async listProductsForSubcategorySuggestions() {
+    return this.database
+      .select({ id: skus.id, name: skus.name, specification: skus.specification, category: skus.category })
+      .from(skus)
+      .where(
+        and(
+          sql`${skus.subcategory} is null`,
+          sql`not exists (select 1 from ${subcategorySuggestions} where ${subcategorySuggestions.skuId} = ${skus.id} and ${subcategorySuggestions.status} = 'pending')`,
+        ),
+      )
+      .orderBy(asc(skus.skuCode));
+  }
+
+  /** Records new suggestions; one already made for that product and sub-category, of any status, is skipped. */
+  async addSubcategorySuggestions(rows: (SubcategoryMatch & { skuId: string })[]) {
+    if (rows.length === 0) return 0;
+    let added = 0;
+    // In batches, so a whole catalogue is not one statement.
+    for (let start = 0; start < rows.length; start += 500) {
+      const saved = await this.database
+        .insert(subcategorySuggestions)
+        .values(
+          rows.slice(start, start + 500).map((row) => ({
+            skuId: row.skuId,
+            categorySlug: row.category,
+            subcategorySlug: row.subcategory,
+            matched: row.matched.slice(0, 80),
+          })),
+        )
+        .onConflictDoNothing({ target: [subcategorySuggestions.skuId, subcategorySuggestions.subcategorySlug] })
+        .returning({ id: subcategorySuggestions.id });
+      added += saved.length;
+    }
+    return added;
+  }
+
+  /** Waiting suggestions, a page at a time, optionally for one current category. */
+  async listPendingSubcategorySuggestions(filter: { category: string | null; page: number; limit: number }) {
+    const current = alias(categories, 'current_category');
+    const where = and(
+      eq(subcategorySuggestions.status, 'pending'),
+      filter.category === null ? undefined : eq(skus.category, filter.category),
+    );
+    const [items, [counted]] = await Promise.all([
+      this.database
+        .select({
+          id: subcategorySuggestions.id,
+          skuId: skus.id,
+          skuCode: skus.skuCode,
+          name: skus.name,
+          currentCategory: skus.category,
+          currentCategoryName: current.name,
+          category: subcategorySuggestions.categorySlug,
+          categoryName: categories.name,
+          subcategory: subcategorySuggestions.subcategorySlug,
+          subcategoryName: subcategories.name,
+          matched: subcategorySuggestions.matched,
+        })
+        .from(subcategorySuggestions)
+        .innerJoin(skus, eq(skus.id, subcategorySuggestions.skuId))
+        .innerJoin(current, eq(current.slug, skus.category))
+        .innerJoin(categories, eq(categories.slug, subcategorySuggestions.categorySlug))
+        .innerJoin(subcategories, eq(subcategories.slug, subcategorySuggestions.subcategorySlug))
+        .where(where)
+        .orderBy(asc(subcategorySuggestions.categorySlug), asc(subcategorySuggestions.subcategorySlug), asc(skus.skuCode))
+        .limit(filter.limit)
+        .offset((filter.page - 1) * filter.limit),
+      this.database
+        .select({ total: count() })
+        .from(subcategorySuggestions)
+        .innerJoin(skus, eq(skus.id, subcategorySuggestions.skuId))
+        .where(where),
+    ]);
+    return { items, total: Number(counted?.total ?? 0) };
+  }
+
+  /**
+   * Approves or dismisses waiting suggestions, all in one transaction. An
+   * approval puts the product in that sub-category, and moves it to the
+   * suggested category when that is another. Returns how many were decided.
+   */
+  async decideSubcategorySuggestions(ids: string[], decision: 'approved' | 'dismissed', by: string) {
+    if (ids.length === 0) return 0;
+    return this.database.transaction(async (tx) => {
+      const decided = await tx
+        .update(subcategorySuggestions)
+        .set({ status: decision, decidedBy: by, decidedAt: new Date() })
+        .where(and(inArray(subcategorySuggestions.id, ids), eq(subcategorySuggestions.status, 'pending')))
+        .returning({
+          skuId: subcategorySuggestions.skuId,
+          category: subcategorySuggestions.categorySlug,
+          subcategory: subcategorySuggestions.subcategorySlug,
+        });
+      if (decision === 'approved') {
+        for (const row of decided) {
+          await tx
+            .update(skus)
+            .set({ category: row.category, subcategory: row.subcategory, updatedAt: new Date() })
+            .where(eq(skus.id, row.skuId));
+        }
+      }
+      return decided.length;
+    });
+  }
+
+  /** Every sub-category, retired included, in each category's order. */
+  async listSubcategories() {
+    return this.database
+      .select({
+        slug: subcategories.slug,
+        categorySlug: subcategories.categorySlug,
+        name: subcategories.name,
+        sortOrder: subcategories.sortOrder,
+        isActive: subcategories.isActive,
+        productCount: sql<number>`(select count(*)::int from ${skus} where ${skus.subcategory} = ${subcategories.slug})`,
+      })
+      .from(subcategories)
+      .orderBy(asc(subcategories.categorySlug), asc(subcategories.sortOrder), asc(subcategories.name));
+  }
+
+  async findSubcategory(slug: string) {
+    const [row] = await this.database
+      .select({ slug: subcategories.slug, categorySlug: subcategories.categorySlug, isActive: subcategories.isActive })
+      .from(subcategories)
+      .where(eq(subcategories.slug, slug));
+    return row ?? null;
+  }
+
+  /**
+   * Adds a sub-category or changes one, by its slug. Its category is set when
+   * it is made and never moved: products in it would silently change shelf.
+   */
+  async saveSubcategory(input: { slug: string; categorySlug: string; name: string; sortOrder: number; isActive: boolean }) {
+    const [row] = await this.database
+      .insert(subcategories)
+      .values(input)
+      .onConflictDoUpdate({
+        target: subcategories.slug,
+        set: { name: input.name, sortOrder: input.sortOrder, isActive: input.isActive, updatedAt: new Date() },
+      })
+      .returning({
+        slug: subcategories.slug,
+        categorySlug: subcategories.categorySlug,
+        name: subcategories.name,
+        sortOrder: subcategories.sortOrder,
+        isActive: subcategories.isActive,
+      });
     return row ?? null;
   }
 
@@ -355,7 +528,13 @@ export class CatalogueRepository {
       specs: input.specs,
       description: input.description,
       features: input.features,
+      images: input.images,
       hsnCode: input.hsnCode,
+      // Kept when left out, unless the product moved to another category.
+      subcategory:
+        input.subcategory === undefined
+          ? sql`case when (select ${subcategories.categorySlug} from ${subcategories} where ${subcategories.slug} = ${skus.subcategory}) = ${input.category} then ${skus.subcategory} else null end`
+          : input.subcategory,
       unit: input.unit,
       gstRateBp: input.gstRateBp,
       imageUrl: input.imageUrl,

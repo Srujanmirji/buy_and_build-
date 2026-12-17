@@ -210,6 +210,32 @@ describe('the shelf laid out as GoBuildMart does', () => {
     expect(within(filters).getByText('No brand matches "zzz".')).toBeInTheDocument();
   });
 
+  test('the sellers who serve here are a filter: ticking one asks the server and shows a chip', async () => {
+    const { fetchCatalogue, fetchCataloguePage } = await import('../../../shared/api/orders.api');
+    const HUBLI = '11111111-1111-4111-8111-111111111111';
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      { ...CATALOGUE[0]!, sellerId: HUBLI, sellerName: 'Hubli Building Mart' },
+      { ...CATALOGUE[1]!, sellerId: HUBLI, sellerName: 'Hubli Building Mart' },
+    ]);
+    shelfAt('/materials?category=cement');
+
+    const sellersBox = await screen.findByTestId('seller-filter');
+    const hubli = await within(sellersBox).findByRole('checkbox', { name: /Hubli Building Mart/ });
+    expect(hubli.closest('label')).toHaveTextContent('Hubli Building Mart(2)');
+    fireEvent.click(hubli);
+
+    await vi.waitFor(() =>
+      expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(expect.objectContaining({ sellers: [HUBLI] })),
+    );
+    expect(await screen.findByRole('button', { name: 'Remove filter Hubli Building Mart' })).toBeInTheDocument();
+  });
+
+  test('inside a category the results come straight after the header, with no banner', async () => {
+    shelfAt('/materials?category=cement');
+    await screen.findByTestId('material-filters');
+    expect(screen.queryByText('Building materials from sellers near you')).toBeNull();
+  });
+
   test('a price range is sent in paise with GST, shown as a chip, and the min may not pass the max', async () => {
     const { fetchCataloguePage } = await import('../../../shared/api/orders.api');
     shelfAt('/materials?view=all');
@@ -247,5 +273,35 @@ describe('the shelf laid out as GoBuildMart does', () => {
         { allBrands: true },
       ),
     );
+  });
+
+  test('a category opens to its sub-categories; ticking one narrows the shelf and names it', async () => {
+    const { fetchCatalogue, fetchCataloguePage } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      { ...CATALOGUE[0]!, subcategory: 'opc', subcategoryName: 'Ordinary Portland Cement (OPC)' },
+      { ...CATALOGUE[1]!, subcategory: 'ppc', subcategoryName: 'Portland Pozzolana Cement (PPC)' },
+      CATALOGUE[2]!,
+    ]);
+    shelfAt('/materials?category=cement');
+
+    // The chosen category is open already, its sub-categories with counts.
+    const subs = await screen.findByTestId('subcategories-cement');
+    const opc = within(subs).getByRole('checkbox', { name: /Ordinary Portland Cement/ });
+    expect(opc.closest('label')).toHaveTextContent('(1)');
+    fireEvent.click(opc);
+
+    await vi.waitFor(() =>
+      expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(
+        expect.objectContaining({ category: 'cement', subcategories: ['opc'] }),
+      ),
+    );
+    expect(await screen.findByTestId('shelf-heading')).toHaveTextContent('Ordinary Portland Cement (OPC)');
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(crumbs).getByRole('link', { name: 'Cement & binders' })).toHaveAttribute('href', '/materials?category=cement');
+    expect(screen.getByRole('button', { name: /Remove filter Ordinary Portland Cement/ })).toBeInTheDocument();
+
+    // The arrow folds it away.
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Cement & binders sub-categories' }));
+    expect(screen.queryByTestId('subcategories-cement')).toBeNull();
   });
 });

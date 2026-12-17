@@ -294,6 +294,10 @@ function makeApp(
       saveProductGroup: async () => { throw new Error('unused'); },
       productGroupSuggestions: async () => ({ items: [] }),
       dismissProductGroupSuggestion: async () => undefined,
+      subcategories: async () => [],
+      saveSubcategory: async () => { throw new Error('unused'); },
+      subcategorySuggestions: async () => ({ items: [], total: 0, page: 1, limit: 100 }),
+      decideSubcategorySuggestions: async () => ({ decided: 0 }),
     },
     {
       balances: async () => [],
@@ -563,5 +567,29 @@ test('products with options and their suggestions are the catalogue team’s, li
       403,
       role,
     );
+  }
+});
+
+test('sub-categories are the catalogue team\u2019s to change; finance may read them', async () => {
+  for (const role of ['catalogue_ops', 'finance', 'head_admin'] as const) {
+    assert.equal((await call(makeApp([role]).app, 'GET', '/v1/admin/subcategories')).status, 200, role);
+  }
+  for (const role of ['moderator', 'support', 'verifier'] as const) {
+    assert.equal((await call(makeApp([role]).app, 'GET', '/v1/admin/subcategories')).status, 403, role);
+  }
+  for (const role of ['finance', 'moderator', 'support', 'verifier'] as const) {
+    const body = { slug: 'opc', categorySlug: 'cement', name: 'OPC' };
+    assert.equal((await call(makeApp([role]).app, 'POST', '/v1/admin/subcategories', body)).status, 403, role);
+  }
+});
+
+test('sub-category suggestions are the catalogue team\u2019s alone', async () => {
+  for (const role of ['catalogue_ops', 'head_admin'] as const) {
+    assert.equal((await call(makeApp([role]).app, 'GET', '/v1/admin/subcategory-suggestions')).status, 200, role);
+  }
+  for (const role of ['finance', 'moderator', 'support', 'verifier'] as const) {
+    assert.equal((await call(makeApp([role]).app, 'GET', '/v1/admin/subcategory-suggestions')).status, 403, role);
+    const body = { ids: ['44444444-4444-4444-8444-444444444444'], decision: 'approve' };
+    assert.equal((await call(makeApp([role]).app, 'POST', '/v1/admin/subcategory-suggestions/decide', body)).status, 403, role);
   }
 });

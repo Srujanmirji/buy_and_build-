@@ -20,7 +20,7 @@ import {
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { brands, categories, offers, productGroups, skus } from '../catalogue/catalogue.schema.js';
+import { brands, categories, offers, productGroups, skus, subcategories } from '../catalogue/catalogue.schema.js';
 import { sellerPincodes, sellers, users } from '../identity/identity.schema.js';
 import { ledgerEntries } from '../payouts/payouts.schema.js';
 import type { Executor } from '../notifications/notifications.repository.js';
@@ -59,6 +59,10 @@ export interface SkuQuery {
   sort?: SkuSort;
   /** Only these products, by sku code: a product page. */
   codes?: string[];
+  /** Only products in one of these sub-categories (OPC, PPC in Cement). */
+  subcategories?: string[];
+  /** Only products one of these sellers, by id, sells here. */
+  sellers?: string[];
   /** Only the products these offers are on: a basket being priced. */
   offerIds?: string[];
   /**
@@ -168,8 +172,12 @@ const SKU_WITH_OFFER = {
   specs: skus.specs,
   description: skus.description,
   features: skus.features,
+  images: skus.images,
   hsnCode: skus.hsnCode,
   groupId: skus.groupId,
+  subcategory: skus.subcategory,
+  // A subquery rather than a join, so every read of these columns gets it.
+  subcategoryName: sql<string | null>`(select ${subcategories.name} from ${subcategories} where ${subcategories.slug} = ${skus.subcategory})`,
   unit: skus.unit,
   gstRateBp: skus.gstRateBp,
   imageUrl: skus.imageUrl,
@@ -411,7 +419,28 @@ export class OrdersRepository {
       if (matches) conditions.push(matches);
     }
     if (query.category) conditions.push(eq(skus.category, query.category));
+    if (query.subcategories && query.subcategories.length > 0) {
+      conditions.push(inArray(skus.subcategory, query.subcategories));
+    }
     if (query.brands && query.brands.length > 0) conditions.push(inArray(skus.brand, query.brands));
+    if (query.sellers && query.sellers.length > 0) {
+      const sold = alias(offers, 'sold');
+      conditions.push(
+        exists(
+          this.database
+            .select({ one: sql`1` })
+            .from(sold)
+            .where(
+              and(
+                eq(sold.skuId, skus.id),
+                eq(sold.isActive, true),
+                inArray(sold.sellerId, query.sellers),
+                this.buyableHere(sold, pincode),
+              ),
+            ),
+        ),
+      );
+    }
     if (query.codes) conditions.push(inArray(skus.skuCode, query.codes.length > 0 ? query.codes : ['']));
     if (query.offerIds) {
       const named = alias(offers, 'named');
@@ -557,27 +586,73 @@ export class OrdersRepository {
   async catalogueFacets(pincode: string | null, query: SkuQuery, { allBrands = false } = {}) {
     const card = sql<number>`count(distinct coalesce(${productGroups.id}::text, ${skus.id}::text))`.mapWith(Number);
     const activeGroup = and(eq(productGroups.id, skus.groupId), eq(productGroups.isActive, true));
-    const { category: _category, brands: _brands, ...rest } = query;
+    const { category: _category, brands: _brands, subcategories: _subcategories, ...rest } = query;
 
-    const [categoryRows, brandRows] = await Promise.all([
+    const categoryFilters = this.productFilter(pincode, { ...rest, ...(query.brands ? { brands: query.brands } : {}) });
+    const [categoryRows, subcategoryRows, brandRows, sellerRows] = await Promise.all([
+      // Every live category, as GoBuildMart lists them all: one with nothing
+      // matching yet reads 0 rather than vanishing. The products join with the
+      // filters in its ON clause, so a category with none still has its row.
       this.database
         .select({ slug: categories.slug, name: categories.name, count: card })
-        .from(skus)
-        .innerJoin(categories, eq(categories.slug, skus.category))
+        .from(categories)
+        .leftJoin(skus, and(eq(skus.category, categories.slug), categoryFilters))
         .leftJoin(productGroups, activeGroup)
-        .where(and(this.productFilter(pincode, { ...rest, ...(query.brands ? { brands: query.brands } : {}) }), eq(categories.isActive, true)))
+        .where(eq(categories.isActive, true))
         .groupBy(categories.slug, categories.name, categories.sortOrder)
         .orderBy(asc(categories.sortOrder), asc(categories.name)),
+      // Every live sub-category the same way, counted under the other filters,
+      // not its own and not the category's.
+      this.database
+        .select({ slug: subcategories.slug, name: subcategories.name, categorySlug: subcategories.categorySlug, count: card })
+        .from(subcategories)
+        .leftJoin(skus, and(eq(skus.subcategory, subcategories.slug), categoryFilters))
+        .leftJoin(productGroups, activeGroup)
+        .where(eq(subcategories.isActive, true))
+        .groupBy(subcategories.slug, subcategories.name, subcategories.categorySlug, subcategories.sortOrder)
+        .orderBy(asc(subcategories.sortOrder), asc(subcategories.name)),
       this.database
         .select({ slug: brands.slug, name: brands.name, count: card })
         .from(skus)
         .innerJoin(brands, eq(brands.slug, skus.brand))
         .leftJoin(productGroups, activeGroup)
-        .where(this.productFilter(pincode, { ...rest, ...(query.category && !allBrands ? { category: query.category } : {}) }))
+        .where(
+          this.productFilter(pincode, {
+            ...rest,
+            ...(query.category && !allBrands ? { category: query.category } : {}),
+            ...(query.subcategories && !allBrands ? { subcategories: query.subcategories } : {}),
+          }),
+        )
         .groupBy(brands.slug, brands.name)
         .orderBy(desc(card), asc(brands.name)),
+      // The sellers who serve here (GoBuildMart's "Vendor" filter), each
+      // counted under every other filter but its own.
+      this.database
+        .select({ id: sellers.id, name: sellers.businessName, count: card })
+        .from(offers)
+        .innerJoin(sellers, eq(sellers.id, offers.sellerId))
+        .innerJoin(skus, eq(skus.id, offers.skuId))
+        .leftJoin(productGroups, activeGroup)
+        .where(
+          and(
+            eq(offers.isActive, true),
+            this.buyableHere(offers, pincode),
+            this.productFilter(pincode, { ...query, sellers: undefined }),
+          ),
+        )
+        .groupBy(sellers.id, sellers.businessName)
+        .orderBy(desc(card), asc(sellers.businessName)),
     ]);
-    return { categories: categoryRows, brands: brandRows };
+    return {
+      categories: categoryRows.map((category) => ({
+        ...category,
+        subcategories: subcategoryRows
+          .filter((sub) => sub.categorySlug === category.slug)
+          .map(({ slug, name, count }) => ({ slug, name, count })),
+      })),
+      brands: brandRows,
+      sellers: sellerRows,
+    };
   }
 
   /**

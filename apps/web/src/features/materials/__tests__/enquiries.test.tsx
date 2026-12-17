@@ -397,11 +397,36 @@ describe('the product page', () => {
     renderAt('/materials/mat-101');
 
     const picker = await screen.findByTestId('product-option-picker');
-    expect(within(picker).getByText('OPC 53', { selector: 'span' })).toBeInTheDocument();
     expect(within(picker).getByRole('link', { name: 'Grade OPC 53' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByTestId('product-code')).toHaveTextContent('Code: mat-101');
     expect(within(picker).getByRole('link', { name: 'Grade PPC' })).toHaveAttribute('href', '/materials/mat-102');
     // Changing the pack keeps the grade.
     expect(within(picker).getByRole('link', { name: 'Pack 25 kg' })).toHaveAttribute('href', '/materials/mat-103');
+    // Every choice here comes with OPC 53, so none is greyed.
+    expect(within(picker).getAllByRole('link').every((link) => link.dataset.available === 'true')).toBe(true);
+  });
+
+  it('greys a choice that does not come with the others chosen, and it still opens the nearest', async () => {
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchProductOptions).mockResolvedValue({
+      group: {
+        name: 'UltraTech Cement',
+        optionNames: ['Grade', 'Pack'],
+        options: [
+          { skuCode: 'mat-101', values: { Grade: 'OPC 53', Pack: '50 kg' } },
+          { skuCode: 'mat-102', values: { Grade: 'PPC', Pack: '50 kg' } },
+          { skuCode: 'mat-103', values: { Grade: 'PPC', Pack: '25 kg' } },
+        ],
+      },
+    });
+    // On OPC 53 50 kg: OPC 53 has no 25 kg; only PPC does.
+    renderAt('/materials/mat-101');
+
+    const picker = await screen.findByTestId('product-option-picker');
+    const pack25 = within(picker).getByRole('link', { name: /Pack 25 kg, not with this choice/ });
+    expect(pack25).toHaveAttribute('data-available', 'false');
+    expect(pack25).toHaveAttribute('href', '/materials/mat-103');
+    expect(within(picker).getByRole('link', { name: 'Grade OPC 53' })).toHaveAttribute('data-available', 'true');
   });
 
   it('shows no picker for a product without options', async () => {

@@ -3713,6 +3713,16 @@ export type SellerEnquiryStatusRequest = {
 export type CatalogueFacets = {
     categories: Array<CatalogueFacet>;
     brands: Array<CatalogueFacet>;
+    /**
+     * The sellers who serve the pincode, each with how many cards it would show.
+     */
+    sellers: Array<CatalogueSellerFacet>;
+};
+
+export type CatalogueSellerFacet = {
+    id: string;
+    name: string;
+    count: number;
 };
 
 export type CatalogueFacet = {
@@ -3722,6 +3732,10 @@ export type CatalogueFacet = {
      * Cards it would show
      */
     count: number;
+    /**
+     * On a category only, its sub-categories with their counts.
+     */
+    subcategories?: Array<CatalogueFacet>;
 };
 
 /**
@@ -3776,9 +3790,21 @@ export type Sku = {
      */
     features?: Array<string>;
     /**
+     * More photos after imageUrl, in the gallery's order.
+     */
+    images?: Array<string>;
+    /**
      * The goods' HSN code for GST invoices, 4 to 8 digits.
      */
     hsnCode?: string | null;
+    /**
+     * The sub-category inside its category (OPC in Cement), if it has one.
+     */
+    subcategory?: string | null;
+    /**
+     * What to show a person, e.g. "Ordinary Portland Cement (OPC)".
+     */
+    subcategoryName?: string | null;
     /**
      * Integer paise. What the server will charge. Null when `offerId` is null — no seller has named a price, so the client must show an enquiry rather than a number of its own.
      */
@@ -3877,6 +3903,38 @@ export type Category = {
     name: string;
     sortOrder: number;
     isActive: boolean;
+};
+
+export type SubcategorySuggestion = {
+    id: string;
+    skuId: string;
+    skuCode: string;
+    name: string;
+    currentCategory: string;
+    currentCategoryName: string;
+    /**
+     * Where it would go; another category than now when it moves.
+     */
+    category: string;
+    categoryName: string;
+    subcategory: string;
+    subcategoryName: string;
+    /**
+     * The words in its name that matched.
+     */
+    matched: string;
+};
+
+export type AdminSubcategory = {
+    slug: string;
+    categorySlug: string;
+    name: string;
+    sortOrder: number;
+    isActive: boolean;
+    /**
+     * Products in it; on the list only.
+     */
+    productCount?: number;
 };
 
 /**
@@ -4298,9 +4356,17 @@ export type AdminProduct = {
      */
     features?: Array<string>;
     /**
+     * More photos after imageUrl, in the gallery's order.
+     */
+    images?: Array<string>;
+    /**
      * The goods' HSN code for GST invoices, 4 to 8 digits.
      */
     hsnCode?: string | null;
+    /**
+     * The sub-category inside its category (OPC in Cement), if it has one.
+     */
+    subcategory?: string | null;
     /**
      * How many sellers are currently pricing it. Retiring a product with live offers takes them off sale, so the count is shown before the decision rather than after.
      */
@@ -4349,9 +4415,17 @@ export type SaveProductRequest = {
      */
     features?: Array<string>;
     /**
+     * More photos after imageUrl, https addresses, replacing what is stored. Blank entries are dropped. Omit on an edit to keep them.
+     */
+    images?: Array<string>;
+    /**
      * Omit on an edit to keep it; null to clear it.
      */
     hsnCode?: string | null;
+    /**
+     * A sub-category of the product's own category, or null for none. Omit on an edit to keep it; it is cleared if the category changes.
+     */
+    subcategory?: string | null;
 };
 
 export type AdminProductGroup = {
@@ -10403,6 +10477,141 @@ export type SaveCategoryResponses = {
 
 export type SaveCategoryResponse = SaveCategoryResponses[keyof SaveCategoryResponses];
 
+export type ListSubcategorySuggestionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Only products now in this category.
+         */
+        category?: string;
+        page?: number;
+        limit?: number;
+    };
+    url: '/v1/admin/subcategory-suggestions';
+};
+
+export type ListSubcategorySuggestionsErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListSubcategorySuggestionsError = ListSubcategorySuggestionsErrors[keyof ListSubcategorySuggestionsErrors];
+
+export type ListSubcategorySuggestionsResponses = {
+    /**
+     * One page of waiting suggestions, grouped by where they would go.
+     */
+    200: {
+        items: Array<SubcategorySuggestion>;
+        total: number;
+        page: number;
+        limit: number;
+    };
+};
+
+export type ListSubcategorySuggestionsResponse = ListSubcategorySuggestionsResponses[keyof ListSubcategorySuggestionsResponses];
+
+export type DecideSubcategorySuggestionsData = {
+    body: {
+        ids: Array<string>;
+        decision: 'approve' | 'dismiss';
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/subcategory-suggestions/decide';
+};
+
+export type DecideSubcategorySuggestionsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type DecideSubcategorySuggestionsError = DecideSubcategorySuggestionsErrors[keyof DecideSubcategorySuggestionsErrors];
+
+export type DecideSubcategorySuggestionsResponses = {
+    /**
+     * How many were still waiting and are now decided.
+     */
+    200: {
+        decided: number;
+    };
+};
+
+export type DecideSubcategorySuggestionsResponse = DecideSubcategorySuggestionsResponses[keyof DecideSubcategorySuggestionsResponses];
+
+export type ListSubcategoriesForAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/subcategories';
+};
+
+export type ListSubcategoriesForAdminErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListSubcategoriesForAdminError = ListSubcategoriesForAdminErrors[keyof ListSubcategoriesForAdminErrors];
+
+export type ListSubcategoriesForAdminResponses = {
+    /**
+     * Every sub-category, grouped by category.
+     */
+    200: Array<AdminSubcategory>;
+};
+
+export type ListSubcategoriesForAdminResponse = ListSubcategoriesForAdminResponses[keyof ListSubcategoriesForAdminResponses];
+
+export type SaveSubcategoryData = {
+    body: {
+        slug: string;
+        categorySlug: string;
+        name: string;
+        sortOrder?: number;
+        isActive?: boolean;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/subcategories';
+};
+
+export type SaveSubcategoryErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The slug is already a sub-category of another category.
+     */
+    409: Problem;
+};
+
+export type SaveSubcategoryError = SaveSubcategoryErrors[keyof SaveSubcategoryErrors];
+
+export type SaveSubcategoryResponses = {
+    /**
+     * The sub-category as stored.
+     */
+    200: AdminSubcategory;
+};
+
+export type SaveSubcategoryResponse = SaveSubcategoryResponses[keyof SaveSubcategoryResponses];
+
 export type ListProductsForAdminData = {
     body?: never;
     path?: never;
@@ -12129,7 +12338,15 @@ export type ListCatalogueFacetsData = {
         pincode?: string;
         q?: string;
         category?: string;
+        /**
+         * Comma-separated sub-category slugs.
+         */
+        subcategory?: string;
         brand?: string;
+        /**
+         * Comma-separated seller ids.
+         */
+        seller?: string;
         inStock?: 'true';
         minPrice?: string;
         maxPrice?: string;
@@ -12183,6 +12400,14 @@ export type ListSkusData = {
          * A category slug, e.g. kitchen_bath.
          */
         category?: string;
+        /**
+         * Comma-separated sub-category slugs, e.g. opc,ppc. Up to 50.
+         */
+        subcategory?: string;
+        /**
+         * Comma-separated seller ids; only products one of them sells here. Up to 50.
+         */
+        seller?: string;
         /**
          * Comma-separated brand slugs, e.g. ultratech,acc. Up to 50.
          */

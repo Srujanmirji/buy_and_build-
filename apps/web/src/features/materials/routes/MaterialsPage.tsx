@@ -13,7 +13,7 @@ import {
 } from '../../../shared/api/orders.api';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { CATEGORY_LABEL, toMaterialSKU } from '../../../shared/lib/catalogue';
-import { MATERIAL_CATEGORIES, categoryPath } from '../categories';
+import { MATERIAL_CATEGORIES } from '../categories';
 import { groupByProduct, mergeOptions } from '../grouping';
 import { groupCartBySeller } from '../pricing';
 import type { BuyableSKU, MaterialSKU } from '../../../shared/types/materials';
@@ -125,8 +125,12 @@ export function MaterialsPage() {
   const searchQuery = searchParams.get('search') || '';
   const categorySlug = searchParams.get('category') || '';
   const selectedCategory: string = CATEGORY_LABEL[categorySlug] ?? 'All';
+  const subcategoryKey = searchParams.get('subcategory') || '';
+  const selectedSubcategories = subcategoryKey.split(',').filter(Boolean);
   const brandKey = searchParams.get('brand') || '';
   const selectedBrands = brandKey.split(',').filter(Boolean);
+  const sellerKey = searchParams.get('seller') || '';
+  const selectedSellers = sellerKey.split(',').filter(Boolean);
   const inStockOnly = searchParams.get('inStock') === 'true';
   const sortParam = searchParams.get('sort') || 'relevance';
   // Whole rupees with GST, as a buyer types them; the server is asked in paise.
@@ -145,6 +149,7 @@ export function MaterialsPage() {
     searchQuery.trim() !== '' ||
     categorySlug !== '' ||
     brandKey !== '' ||
+    sellerKey !== '' ||
     inStockOnly ||
     minPrice !== '' ||
     maxPrice !== '' ||
@@ -177,13 +182,15 @@ export function MaterialsPage() {
       pincode: place.pincode,
       q: searchQuery.trim() || undefined,
       category: categorySlug || undefined,
+      subcategories: categorySlug && subcategoryKey ? subcategoryKey.split(',') : undefined,
       brands: brandKey ? brandKey.split(',') : undefined,
+      sellers: sellerKey ? sellerKey.split(',') : undefined,
       inStock: inStockOnly || undefined,
       minPricePaise: minPrice === '' ? undefined : Number(minPrice) * 100,
       maxPricePaise: maxPrice === '' ? undefined : Number(maxPrice) * 100,
       sort: SORT_PARAM[sortBy],
     }),
-    [place.pincode, searchQuery, categorySlug, brandKey, inStockOnly, minPrice, maxPrice, sortBy],
+    [place.pincode, searchQuery, categorySlug, subcategoryKey, brandKey, sellerKey, inStockOnly, minPrice, maxPrice, sortBy],
   );
 
   /**
@@ -216,7 +223,13 @@ export function MaterialsPage() {
     facets?.brands.find((brand) => brand.slug === slug)?.name ??
     FILTER_BRANDS.find((brand) => brand.slug === slug)?.name ??
     slug;
-  const categoryName = facets?.categories.find((category) => category.slug === categorySlug)?.name ?? selectedCategory;
+  const sellerName = (id: string) => facets?.sellers?.find((seller) => seller.id === id)?.name ?? 'Seller';
+  const categoryFacet = facets?.categories.find((category) => category.slug === categorySlug);
+  const categoryName = categoryFacet?.name ?? selectedCategory;
+  const subcategoryName = (slug: string) =>
+    categoryFacet?.subcategories?.find((sub) => sub.slug === slug)?.name ?? slug;
+  // One sub-category ticked reads as its own page: in the breadcrumb and heading.
+  const onlySubcategory = selectedSubcategories.length === 1 ? subcategoryName(selectedSubcategories[0]!) : null;
   const priceLabel =
     minPrice !== '' && maxPrice !== ''
       ? `${formatINR(Number(minPrice) * 100)} – ${formatINR(Number(maxPrice) * 100)}`
@@ -309,7 +322,9 @@ export function MaterialsPage() {
 
   const activeFilterCount =
     (selectedCategory !== 'All' ? 1 : 0) +
+    (categorySlug ? selectedSubcategories.length : 0) +
     selectedBrands.length +
+    selectedSellers.length +
     (inStockOnly ? 1 : 0) +
     (priceLabel !== '' ? 1 : 0);
 
@@ -438,79 +453,47 @@ export function MaterialsPage() {
         </div>
       </header>
 
-      {isBrowsing ? (
-      <section className="relative bg-slate-900 text-white overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-brand-ink via-emerald-900 to-slate-950 opacity-95" />
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/40 to-transparent pointer-events-none" />
-        <div className="relative z-10 max-w-7xl mx-auto px-4 md:px-8 py-10">
-          <div className="space-y-3 max-w-2xl">
-            <h2 className="font-heading font-black text-2xl md:text-3xl tracking-tight leading-tight">
-              Building materials from sellers near you
-            </h2>
-            <p className="text-slate-300 text-xs md:text-sm font-medium leading-relaxed max-w-xl">
-              Cement, steel, plywood, wiring and fittings, priced by local sellers who serve your
-              pincode.
-            </p>
-            <Link
-              to="/seller"
-              className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs px-5 py-2.5 rounded-xl transition-colors no-underline shadow-sm mt-1"
-            >
-              Become a seller
-              <span aria-hidden="true">→</span>
-            </Link>
-          </div>
-        </div>
-      </section>
-      ) : (
-        <StorefrontHero />
-      )}
+      {/* Inside a category or a search the results come straight after the
+          header, GoBuildMart's way; the banner is for the Materials home. */}
+      {!isBrowsing && <StorefrontHero />}
 
-      <section className="bg-white border-b border-slate-200 py-6 px-4 md:px-8">
-        <div className="max-w-7xl mx-auto space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-heading font-black text-lg md:text-xl text-slate-900">
-              Explore Building Categories
-            </h3>
-            {selectedCategory !== 'All' && (
-              <button
-                type="button"
-                onClick={() => updateFilter('category', null)}
-                className="text-xs font-bold text-emerald-800 hover:underline cursor-pointer"
+      {/* The categories as big cards, GoBuildMart's way, on the Materials home
+          only: inside a category the sidebar lists them instead. */}
+      {!isBrowsing && (
+      <section className="bg-white border-b border-slate-200 py-6 px-4 md:px-8" data-testid="category-grid">
+        <div className="max-w-7xl mx-auto space-y-4">
+          <h3 className="font-heading font-black text-lg md:text-xl text-slate-900">Explore Building Categories</h3>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {visibleCategories.map((cat) => (
+              // Straight to the list of its products, with the filters beside it.
+              <Link
+                key={cat.slug}
+                to={`/materials?category=${encodeURIComponent(cat.slug)}`}
+                aria-label={`${cat.label}: shop now`}
+                className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--color-accent)] hover:shadow-md"
               >
-                View All Categories
-              </button>
-            )}
-          </div>
-
-          {/* One card per category: what it is, then a clear "Shop Now" bar. */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {visibleCategories.map((cat) => {
-              const isSelected = selectedCategory === cat.label;
-              return (
-                // Each card opens the category's own page; the listing below only
-                // shows which one the shelf is currently filtered to.
-                <Link
-                  key={cat.slug}
-                  to={categoryPath(cat.slug)}
-                  aria-current={isSelected ? 'true' : undefined}
-                  className={`group flex items-center gap-3 rounded-2xl border bg-white p-3 text-left no-underline shadow-sm transition cursor-pointer hover:-translate-y-0.5 hover:border-[var(--color-accent)] hover:shadow-md ${
-                    isSelected ? 'border-[var(--color-accent)] ring-2 ring-[var(--color-accent)]' : 'border-slate-200'
-                  }`}
-                >
-                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-50 to-slate-100 transition-colors group-hover:from-primary-fixed group-hover:to-white">
-                    <MaterialArt category={cat.slug} className="h-12 w-12 transition-transform duration-300 group-hover:scale-110" />
+                <span className="relative flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-slate-50 via-white to-slate-100">
+                  <MaterialArt
+                    category={cat.slug}
+                    className="h-24 w-24 transition-transform duration-300 group-hover:scale-110 sm:h-28 sm:w-28"
+                  />
+                </span>
+                <span className="block px-3 pb-2 pt-1">
+                  <span className="block font-heading text-sm font-black leading-tight text-slate-900">{cat.label}</span>
+                  <span className="block truncate text-[11px] font-semibold text-slate-500">{cat.subtitle}</span>
+                </span>
+                <span className="mt-auto flex items-center justify-between bg-[var(--color-accent)] px-3 py-2 text-xs font-black text-white">
+                  Shop now
+                  <span
+                    aria-hidden="true"
+                    className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[var(--color-accent)] transition-transform group-hover:translate-x-0.5"
+                  >
+                    ›
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block hyphens-auto break-words font-black text-sm leading-tight text-slate-900">{cat.label}</span>
-                    <span className="block truncate text-[11px] font-semibold leading-snug text-slate-500">{cat.subtitle}</span>
-                    <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-black text-[var(--color-accent)]">
-                      {isSelected ? 'Showing' : 'Shop now'}
-                      <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
-                    </span>
-                  </span>
-                </Link>
-              );
-            })}
+                </span>
+              </Link>
+            ))}
           </div>
           {materialCategories.length > COLLAPSED_CATEGORY_COUNT && (
             <div className="flex justify-center pt-1">
@@ -526,6 +509,7 @@ export function MaterialsPage() {
           )}
         </div>
       </section>
+      )}
 
       {!isBrowsing ? (
         <>
@@ -603,14 +587,35 @@ export function MaterialsPage() {
             facetsError={facetsError}
             onRetryFacets={() => setFacetsAttempt((n) => n + 1)}
             categorySlug={categorySlug}
+            selectedSubcategories={selectedSubcategories}
             selectedBrands={selectedBrands}
+            selectedSellers={selectedSellers}
             inStockOnly={inStockOnly}
             minPrice={minPrice}
             maxPrice={maxPrice}
             allBrands={allBrands}
             onAllBrandsChange={setAllBrands}
-            onCategoryChange={(slug) => updateFilter('category', slug)}
+            onCategoryChange={(slug) =>
+              setSearchParams((current) => {
+                const next = new URLSearchParams(current);
+                if (slug) next.set('category', slug);
+                else next.delete('category');
+                // Sub-categories belong to the category they were ticked in.
+                next.delete('subcategory');
+                return next;
+              })
+            }
+            onSubcategoriesChange={(slug, subs) =>
+              setSearchParams((current) => {
+                const next = new URLSearchParams(current);
+                next.set('category', slug);
+                if (subs.length > 0) next.set('subcategory', subs.join(','));
+                else next.delete('subcategory');
+                return next;
+              })
+            }
             onBrandsChange={(slugs) => updateFilter('brand', slugs.join(',') || null)}
+            onSellersChange={(ids) => updateFilter('seller', ids.join(',') || null)}
             onInStockChange={(inStock) => updateFilter('inStock', inStock ? 'true' : null)}
             onPriceChange={(min, max) =>
               setSearchParams((current) => {
@@ -633,7 +638,19 @@ export function MaterialsPage() {
             {categorySlug !== '' && (
               <>
                 <span aria-hidden="true">›</span>
-                <span className="text-slate-900">{categoryName}</span>
+                {onlySubcategory ? (
+                  <Link to={`/materials?category=${encodeURIComponent(categorySlug)}`} className="hover:text-[var(--color-accent)]">
+                    {categoryName}
+                  </Link>
+                ) : (
+                  <span className="text-slate-900">{categoryName}</span>
+                )}
+              </>
+            )}
+            {onlySubcategory && (
+              <>
+                <span aria-hidden="true">›</span>
+                <span className="text-slate-900">{onlySubcategory}</span>
               </>
             )}
           </nav>
@@ -641,7 +658,7 @@ export function MaterialsPage() {
             <div>
               <h2 className="font-heading font-black text-lg text-slate-900" data-testid="shelf-heading">
                 {categorySlug !== ''
-                  ? categoryName
+                  ? (onlySubcategory ?? categoryName)
                   : searchQuery.trim() !== ''
                     ? `Results for "${searchQuery.trim()}"`
                     : 'All materials'}
@@ -687,9 +704,30 @@ export function MaterialsPage() {
             <ul aria-label="Active filters" className="flex flex-wrap items-center gap-2">
               {selectedCategory !== 'All' && (
                 <li>
-                  <FilterChip label={categoryName} onRemove={() => updateFilter('category', null)} />
+                  <FilterChip
+                    label={categoryName}
+                    onRemove={() =>
+                      setSearchParams((current) => {
+                        const next = new URLSearchParams(current);
+                        next.delete('category');
+                        next.delete('subcategory');
+                        return next;
+                      })
+                    }
+                  />
                 </li>
               )}
+              {categorySlug !== '' &&
+                selectedSubcategories.map((slug) => (
+                  <li key={`sub-${slug}`}>
+                    <FilterChip
+                      label={subcategoryName(slug)}
+                      onRemove={() =>
+                        updateFilter('subcategory', selectedSubcategories.filter((each) => each !== slug).join(',') || null)
+                      }
+                    />
+                  </li>
+                ))}
               {selectedBrands.map((slug) => (
                 <li key={slug}>
                   <FilterChip
@@ -698,6 +736,14 @@ export function MaterialsPage() {
                       const next = selectedBrands.filter((item) => item !== slug);
                       updateFilter('brand', next.join(',') || null);
                     }}
+                  />
+                </li>
+              ))}
+              {selectedSellers.map((id) => (
+                <li key={id}>
+                  <FilterChip
+                    label={sellerName(id)}
+                    onRemove={() => updateFilter('seller', selectedSellers.filter((item) => item !== id).join(',') || null)}
                   />
                 </li>
               ))}
