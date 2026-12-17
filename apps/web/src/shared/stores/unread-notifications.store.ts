@@ -33,6 +33,10 @@ async function ensureLoaded(userId: string | null): Promise<void> {
   }
   if (state.userId === userId) return;
   setState({ userId, count: null });
+  await refresh(userId);
+}
+
+async function refresh(userId: string): Promise<void> {
   try {
     const { unreadCount } = await fetchNotifications(1, 1);
     if (state.userId === userId) setState({ userId, count: unreadCount });
@@ -48,6 +52,13 @@ export function useUnreadNotifications(): number | null {
 
   useEffect(() => {
     void ensureLoaded(userId);
+    if (userId === null) return;
+    // New notifications arrive while the tab sits in the background: recount on return.
+    const onVisible = () => {
+      if (document.visibilityState !== 'hidden') void refresh(userId);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, [userId]);
 
   return snapshot.userId === userId ? snapshot.count : null;
@@ -56,6 +67,11 @@ export function useUnreadNotifications(): number | null {
 /** What the inbox learned from the server, or after marking some read. */
 export function setUnreadNotifications(userId: string, count: number): void {
   setState({ userId, count: Math.max(0, count) });
+}
+
+/** One notification read: counted from the latest value, so quick clicks each count. */
+export function decrementUnreadNotifications(userId: string): void {
+  if (state.userId === userId && state.count !== null) setState({ userId, count: Math.max(0, state.count - 1) });
 }
 
 export function resetUnreadNotificationsForTests(): void {

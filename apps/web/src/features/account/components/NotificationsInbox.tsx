@@ -9,7 +9,10 @@ import {
 } from '../../../shared/api/notifications.api';
 import { webLinkFor } from '../../../shared/lib/notification-link';
 import { useSession } from '../../../shared/stores/session.store';
-import { setUnreadNotifications } from '../../../shared/stores/unread-notifications.store';
+import {
+  decrementUnreadNotifications,
+  setUnreadNotifications,
+} from '../../../shared/stores/unread-notifications.store';
 
 const PAGE_SIZE = 20;
 
@@ -85,7 +88,8 @@ export function NotificationsInbox() {
     setItems((current) =>
       current?.map((each) => (each.id === item.id ? { ...each, readAt: new Date().toISOString() } : each)) ?? null,
     );
-    shareUnread(unread - 1);
+    setUnread((count) => Math.max(0, count - 1));
+    if (userId) decrementUnreadNotifications(userId);
     // Fire and forget: opening the link never waits on it, and a miss only leaves it unread.
     void markNotificationRead(item.id).catch(() => undefined);
   }

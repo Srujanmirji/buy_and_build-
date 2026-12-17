@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import type { Notification, NotificationPage } from '@buybuild/contracts/types';
@@ -83,6 +83,43 @@ describe('the notifications inbox', () => {
     expect(markRead).toHaveBeenCalledWith(EXPIRING.id);
     await waitFor(() => expect(menu.getByRole('link', { name: 'Notifications' })).toBeInTheDocument());
     expect(screen.queryByText('New')).not.toBeInTheDocument();
+  });
+
+  test('two quick marks in one render each lower the count', async () => {
+    signInAsBuyer();
+    const second = { ...MATCH, readAt: null };
+    vi.spyOn(notificationsApi, 'fetchNotifications').mockResolvedValue(page([EXPIRING, second]));
+    vi.spyOn(notificationsApi, 'markNotificationRead').mockResolvedValue();
+    renderAt('/account/notifications');
+
+    const menu = within(await screen.findByRole('navigation', { name: 'Account' }));
+    expect(await menu.findByRole('link', { name: /^Notifications,\s*2\s*unread$/ })).toBeInTheDocument();
+    const first = await screen.findByRole('button', { name: `Mark as read: ${EXPIRING.title}` });
+    const other = screen.getByRole('button', { name: `Mark as read: ${second.title}` });
+    // Both handlers run before React re-renders, as a fast double tap can.
+    act(() => {
+      first.click();
+      other.click();
+    });
+
+    await waitFor(() => expect(menu.getByRole('link', { name: 'Notifications' })).toBeInTheDocument());
+  });
+
+  test('recounts unread notifications when the tab comes back into view', async () => {
+    signInAsBuyer();
+    vi.spyOn(savedSearchesApi, 'fetchSavedSearches').mockResolvedValue([]);
+    const fetchPage = vi.spyOn(notificationsApi, 'fetchNotifications').mockResolvedValue(page([EXPIRING]));
+    renderAt('/account/searches');
+
+    const menu = within(await screen.findByRole('navigation', { name: 'Account' }));
+    expect(await menu.findByRole('link', { name: /^Notifications,\s*1\s*unread$/ })).toBeInTheDocument();
+
+    fetchPage.mockResolvedValue(page([EXPIRING], { unreadCount: 3 }));
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(await menu.findByRole('link', { name: /^Notifications,\s*3\s*unread$/ })).toBeInTheDocument();
   });
 
   test('marks everything read at once', async () => {
