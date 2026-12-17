@@ -76,9 +76,12 @@ class BoxWalker {
     return this.blanked;
   }
 
-  /** The boxes between `start` and `end`. A malformed one ends the list: nothing past it can be trusted to be a box. */
-  private async children(start: number, end: number): Promise<Box[]> {
-    const boxes: Box[] = [];
+  /**
+   * The boxes between `start` and `end`, read one at a time so the caller can
+   * descend into each before the next sibling is read. A malformed one ends
+   * the list: nothing past it can be trusted to be a box.
+   */
+  private async *children(start: number, end: number): AsyncGenerator<Box> {
     let at = start;
     while (at + 8 <= end && this.seen < MAX_BOXES) {
       this.seen += 1;
@@ -95,18 +98,19 @@ class BoxWalker {
         size = end - at; // runs to the end of its parent
       }
       if (size < headerSize || at + size > end) break;
-      boxes.push({ start: at, end: at + size, type, body: at + headerSize });
+      yield { start: at, end: at + size, type, body: at + headerSize };
       at += size;
     }
-    return boxes;
   }
 
   private async walk(start: number, end: number, depth: number): Promise<void> {
     if (depth > MAX_DEPTH) return;
-    for (const box of await this.children(start, end)) {
+    for await (const box of this.children(start, end)) {
       if (LOCATION_BOXES.has(box.type)) await this.free(box);
       else if (box.type === 'meta') await this.walkMeta(box, depth + 1);
       else if (CONTAINERS.has(box.type)) await this.walk(box.body, box.end, depth + 1);
+      // A fragmented MP4 has thousands of moof/mdat boxes after moov, and they carry no location.
+      if (depth === 0 && box.type === 'moov') return;
     }
   }
 
@@ -118,7 +122,8 @@ class BoxWalker {
   private async walkMeta(meta: Box, depth: number): Promise<void> {
     const peek = await this.media.read(meta.body, 8);
     const first = peek.toString('latin1', 4, 8) === 'hdlr' ? meta.body : meta.body + 4;
-    const boxes = await this.children(first, meta.end);
+    const boxes: Box[] = [];
+    for await (const box of this.children(first, meta.end)) boxes.push(box);
 
     const keys = boxes.find((box) => box.type === 'keys');
     const locationIndexes = keys ? await this.locationKeyIndexes(keys) : new Set<number>();
@@ -154,12 +159,12 @@ class BoxWalker {
    * the list still matches its keys.
    */
   private async walkItems(ilst: Box, locationIndexes: Set<number>): Promise<void> {
-    for (const item of await this.children(ilst.body, ilst.end)) {
+    for await (const item of this.children(ilst.body, ilst.end)) {
       const index = Buffer.from(item.type, 'latin1').readUInt32BE(0);
       if (LOCATION_BOXES.has(item.type)) {
         await this.free(item);
       } else if (locationIndexes.has(index)) {
-        for (const data of await this.children(item.body, item.end)) {
+        for await (const data of this.children(item.body, item.end)) {
           // data: 4 bytes of type, 4 of locale, then the value.
           if (data.type !== 'data') continue;
           const value = Math.min(data.body + 8, data.end);

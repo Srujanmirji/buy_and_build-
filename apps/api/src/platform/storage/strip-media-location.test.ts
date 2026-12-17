@@ -228,3 +228,27 @@ test('a large ID3 tag (cover art) is emptied in a few writes, none spanning two 
   assert.deepEqual(after.subarray(6, 10), syncSafe);
   assertOnePiecePerWrite(writes, after.length);
 });
+
+test('a fragmented MP4 loses its location though thousands of boxes follow moov, and they are not read', async () => {
+  const after = Buffer.concat([
+    box('ftyp', latin('isom')),
+    box('moov', MVHD, box('udta', box('\xa9xyz', latin(GPS)))),
+    ...Array.from({ length: 5000 }, () => box('free')),
+  ]);
+  const inner = inMemory(after);
+  let reads = 0;
+
+  await stripMediaLocation(
+    {
+      ...inner,
+      read: (start, length) => {
+        reads += 1;
+        return inner.read(start, length);
+      },
+    },
+    'video/mp4',
+  );
+
+  assert.equal(after.includes(latin(GPS)), false);
+  assert.ok(reads < 20, `${reads} reads`);
+});
