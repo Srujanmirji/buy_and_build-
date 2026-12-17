@@ -1829,9 +1829,10 @@ export class EstateRepository {
   /**
    * Hands `send` the people who saved a listing and should hear about it, all
    * at once and in one transaction with whatever `send` writes. Never the owner
-   * and never anyone in `blocked`. A price drop claims each saver with one
-   * update, so a saver told in the last 24 hours is left out and two edits
-   * racing cannot tell them twice; if `send` fails the claim rolls back.
+   * and never anyone in `blocked`. Each kind claims each saver with one
+   * update, so a saver told of that kind in the last 24 hours is left out (an
+   * owner toggling sold and back cannot spam them) and two edits racing cannot
+   * tell them twice; if `send` fails the claim rolls back.
    */
   async notifySavers(
     listingId: string,
@@ -1846,22 +1847,13 @@ export class EstateRepository {
       blocked.length > 0 ? notInArray(shortlistedListings.userId, [...blocked]) : undefined,
     );
     return this.database.transaction(async (tx) => {
-      const rows =
-        kind === 'price_drop'
-          ? await tx
-              .update(shortlistedListings)
-              .set({ priceNotifiedAt: sql`now()` })
-              .where(
-                and(
-                  eligible,
-                  or(
-                    isNull(shortlistedListings.priceNotifiedAt),
-                    lte(shortlistedListings.priceNotifiedAt, sql`now() - interval '24 hours'`),
-                  ),
-                ),
-              )
-              .returning({ userId: shortlistedListings.userId })
-          : await tx.select({ userId: shortlistedListings.userId }).from(shortlistedListings).where(eligible);
+      const claimedAt =
+        kind === 'price_drop' ? shortlistedListings.priceNotifiedAt : shortlistedListings.unavailableNotifiedAt;
+      const rows = await tx
+        .update(shortlistedListings)
+        .set(kind === 'price_drop' ? { priceNotifiedAt: sql`now()` } : { unavailableNotifiedAt: sql`now()` })
+        .where(and(eligible, or(isNull(claimedAt), lte(claimedAt, sql`now() - interval '24 hours'`))))
+        .returning({ userId: shortlistedListings.userId });
       if (rows.length > 0) await send(tx as unknown as Executor, rows.map((row) => row.userId));
       return rows.length;
     });
