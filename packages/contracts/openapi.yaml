@@ -677,11 +677,30 @@ paths:
         - Listings
       operationId: listMyListings
       summary: Read the signed-in user's own listings
+      description: >-
+        Newest first, a page at a time. With no limit the first 100 come back,
+        which is what clients already installed ask for; the body stays a bare
+        array and the total rides in X-Total-Count, so a client can tell older
+        listings exist and ask for them with offset.
       security:
         - sessionCookie: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 100 }
+        - name: offset
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, default: 0 }
       responses:
         '200':
           description: The caller's listings, newest first.
+          headers:
+            X-Total-Count:
+              description: Every listing the caller has (not the page), for paging.
+              schema:
+                type: integer
           content:
             application/json:
               schema:
@@ -690,6 +709,8 @@ paths:
                   $ref: '#/components/schemas/Listing'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
 
   /v1/listings/drafts:
     post:
@@ -1880,12 +1901,12 @@ paths:
       tags:
         - Estate
       operationId: getUnavailableListing
-      summary: What a paused listing's page may say
+      summary: What a paused or expired listing's page may say
       description: >-
-        Public. For a paused listing only, the few facts the "no longer
-        available" page shows: no price, address, contact or owner. Every other
-        status and every unknown code is the same 404 as a missing listing.
-        Not cached, so a resumed listing is never served as paused.
+        Public. For a paused or expired listing only, the few facts the "no
+        longer available" page shows: no price, address, contact or owner.
+        Every other status and every unknown code is the same 404 as a missing
+        listing. Not cached, so a resumed or renewed listing is never served as gone.
       parameters:
         - name: listingCode
           in: path
@@ -1893,7 +1914,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
-          description: The paused listing's stub.
+          description: The paused or expired listing's stub.
           content:
             application/json:
               schema:
@@ -11049,8 +11070,8 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        The public stub of a paused listing. Deliberately has no id, price,
-        address, contact or owner.
+        The public stub of a paused or expired listing. Deliberately has no id,
+        price, address, contact or owner.
       required: [listingCode, title, city, localityPublic, propertyType, reason]
       properties:
         listingCode: { type: string }
@@ -11058,7 +11079,7 @@ components:
         city: { type: string }
         localityPublic: { type: string }
         propertyType: { type: string }
-        reason: { type: string, enum: [paused] }
+        reason: { type: string, enum: [paused, expired] }
 
     PublicListing:
       type: object
@@ -12619,6 +12640,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PublicListing'
+        noLongerListed:
+          type: array
+          description: >-
+            Saved listings that are paused or expired, newest save first, as the
+            same stub their page shows: no price, address, contact or owner. So
+            a buyer sees what went rather than it vanishing. Absent from older
+            servers.
+          items:
+            $ref: '#/components/schemas/UnavailableListing'
     ReceivedRevealCounts:
       type: object
       additionalProperties: false

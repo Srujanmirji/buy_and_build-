@@ -23,7 +23,9 @@ const LIVE = {
 } as Listing;
 
 function mockApis() {
-  vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([LIVE, { ...LIVE, id: 'l2', listingCode: 'PROP-2', status: 'unavailable' }]);
+  const mine = [LIVE, { ...LIVE, id: 'l2', listingCode: 'PROP-2', status: 'unavailable' }];
+  vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue(mine);
+  vi.spyOn(listingsApi, 'fetchMyListingsPage').mockResolvedValue({ items: mine, total: mine.length });
   vi.spyOn(revealsApi, 'fetchReceivedRevealCounts').mockResolvedValue({ 'PROP-1': 3 });
   vi.spyOn(shortlistApi, 'fetchShortlist').mockResolvedValue({ items: [] });
   vi.spyOn(revealsApi, 'fetchContactReveals').mockResolvedValue({ monthlyQuota: 5, revealsRemaining: 4, items: [] } as never);

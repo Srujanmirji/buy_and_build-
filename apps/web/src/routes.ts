@@ -99,6 +99,7 @@ export default [
       route('account', 'features/account/routes/AccountLayout.tsx', [
         index('features/account/routes/AccountOverviewPage.tsx'),
         route('listings', 'features/account/routes/AccountListingsPage.tsx'),
+        route('notifications', 'features/account/routes/AccountNotificationsPage.tsx'),
         route('leads', 'features/account/routes/AccountLeadsPage.tsx'),
         route('activity', 'features/account/routes/AccountActivityPage.tsx'),
         route('saved', 'features/account/routes/AccountSavedPage.tsx'),

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import type { Listing } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
-import { fetchMyListings } from '../../../shared/api/listings.api';
 import { fetchReceivedRevealCounts } from '../../../shared/api/reveals.api';
 import { SavedNotice } from '../../../shared/components/SavedNotice';
+import { ShowMoreListings } from '../../../shared/components/ShowMoreListings';
+import { useMyListings } from '../../../shared/hooks/use-my-listings';
 import { LISTING_STATUS } from '../../../shared/lib/listing-status';
 import { MyListingCard } from './MyListingCard';
 import { StatusFilter, countByStatus } from './StatusFilter';
@@ -18,7 +18,7 @@ import { StatusFilter, countByStatus } from './StatusFilter';
  * Verified badge.
  */
 export function YourListings() {
-  const [listings, setListings] = useState<Listing[] | null>(null);
+  const { listings, setListings, total, hasMore, isLoadingMore, moreError, reload, loadMore, remove } = useMyListings();
   // Null when the counts could not be read: the listings still show, without them.
   const [askedCounts, setAskedCounts] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState('');
@@ -41,16 +41,12 @@ export function YourListings() {
   const load = useCallback(async () => {
     setError('');
     try {
-      const [mine, counts] = await Promise.all([
-        fetchMyListings(),
-        fetchReceivedRevealCounts().catch(() => null),
-      ]);
-      setListings(mine);
+      const [, counts] = await Promise.all([reload(), fetchReceivedRevealCounts().catch(() => null)]);
       setAskedCounts(counts);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load your listings.');
     }
-  }, []);
+  }, [reload]);
 
   useEffect(() => {
     void load();
@@ -140,15 +136,20 @@ export function YourListings() {
                     );
                   }}
                   onPhotosChanged={() => void load()}
-                  onDeleted={() =>
-                    setListings(
-                      (current) => current?.filter((item) => item.id !== listing.id) ?? null,
-                    )
-                  }
+                  onDeleted={() => remove(listing.id)}
                 />
               </li>
             ))}
           </ul>
+          {hasMore ? (
+            <ShowMoreListings
+              shown={listings.length}
+              total={total}
+              isLoading={isLoadingMore}
+              error={moreError}
+              onMore={() => void loadMore()}
+            />
+          ) : null}
         </>
       )}
     </section>

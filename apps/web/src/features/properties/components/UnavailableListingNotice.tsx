@@ -4,7 +4,7 @@ import type { PublicListing, UnavailableListing } from '@buybuild/contracts/type
 import { SimilarListings } from './DetailExtras';
 
 /**
- * A paused listing's page: the URL may have been shared, so it says what
+ * A paused or expired listing's page: the URL may have been shared, so it says what
  * happened and where to go next rather than a bare 404. It carries only what
  * the API's stub allows: no price, no contact.
  */
@@ -22,8 +22,10 @@ export function UnavailableListingNotice({
       <div className="property-detail-card">
         <h1>This property is no longer available</h1>
         <p role="status" className="property-detail-closed">
-          {listing.title} in {place} is temporarily unavailable. The poster has paused it and is not
-          taking enquiries right now. <Link to="/properties">Back to search</Link>.
+          {listing.reason === 'expired'
+            ? `${listing.title} in ${place} is no longer listed. The listing has expired, and the poster is not taking enquiries.`
+            : `${listing.title} in ${place} is temporarily unavailable. The poster has paused it and is not taking enquiries right now.`}{' '}
+          <Link to="/properties">Back to search</Link>.
         </p>
       </div>
       {similar.length > 0 && (
