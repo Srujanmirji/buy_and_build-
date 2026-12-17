@@ -1,5 +1,6 @@
-import { and, asc, countDistinct, eq, isNull } from 'drizzle-orm';
+import { and, asc, countDistinct, eq, isNull, notExists } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { alias } from 'drizzle-orm/pg-core';
 
 import type { Executor } from '../../notifications/notifications.repository.js';
 import { freshPeriod } from '../listings/listings.repository.js';
@@ -76,10 +77,31 @@ export class ListingReportsRepository {
 
       if (inserted.length === 0) return { outcome: 'already_reported' };
 
+      // Someone whose earlier report here was dismissed still reaches the admin
+      // queue, but no longer counts toward hiding: otherwise the same accounts
+      // could hide the listing again the moment an admin puts it back.
+      const dismissed = alias(listingReports, 'dismissed');
       const [open] = await tx
         .select({ reporters: countDistinct(listingReports.reporterUserId) })
         .from(listingReports)
-        .where(and(eq(listingReports.listingId, listing.id), isNull(listingReports.resolvedAt)));
+        .where(
+          and(
+            eq(listingReports.listingId, listing.id),
+            isNull(listingReports.resolvedAt),
+            notExists(
+              tx
+                .select({ id: dismissed.id })
+                .from(dismissed)
+                .where(
+                  and(
+                    eq(dismissed.listingId, listingReports.listingId),
+                    eq(dismissed.reporterUserId, listingReports.reporterUserId),
+                    eq(dismissed.resolution, 'dismissed'),
+                  ),
+                ),
+            ),
+          ),
+        );
 
       if ((open?.reporters ?? 0) < hideAt) return { outcome: 'received' };
 
