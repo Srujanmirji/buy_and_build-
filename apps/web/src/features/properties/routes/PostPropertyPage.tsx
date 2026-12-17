@@ -22,6 +22,8 @@ import {
   fromOwnedListing,
   savePatch,
   startRequest,
+  stepPatch,
+  withoutRefusedText,
   type SentText,
 } from '@buybuild/utils/listing-form/post-draft';
 import { ListingDocuments } from '../../../shared/components/ListingDocuments';
@@ -283,7 +285,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         }
         const loaded = fromOwnedListing(owned);
         sentText.current = { title: owned.listing.title, description: owned.listing.description ?? '' };
-        baseline.current = savePatch(loaded, sentText.current);
+        baseline.current = stepPatch(loaded, sentText.current);
         // The confirmation was given when it was posted; it is not asked again to fix a price.
         setDraft({ ...loaded, isOwner: true });
         void loadPhotos(editListingId);
@@ -355,7 +357,8 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         if (!id || draft.serverKey !== draftKey(draft)) {
           throw new Error('Who is posting and rent or sale cannot change on a posted listing.');
         }
-        const changed = changedFields(baseline.current, savePatch(draft, sentText.current));
+        // Compared with refused text still in, so text left alone is not taken for text rubbed out.
+        const changed = withoutRefusedText(changedFields(baseline.current, stepPatch(draft, sentText.current)));
         if (Object.keys(changed).length > 0) await updateListing(id, changed);
         baseline.current = { ...baseline.current, ...changed };
         sentText.current = {

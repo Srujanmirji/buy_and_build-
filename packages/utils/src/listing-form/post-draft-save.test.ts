@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changedFields, savePatch } from './post-draft.ts';
+import { changedFields, savePatch, stepPatch, withoutRefusedText } from './post-draft.ts';
 import { CATEGORIES, EMPTY_DRAFT, FORM_TEXT_FIELDS, stepErrors, type OwnerListingDraft } from './post-property.ts';
 import { LISTING_TEXT_FIELDS } from '@buybuild/contracts/contact-details';
 
@@ -45,6 +45,17 @@ test('any public text with contact details waits on its own step instead of fail
   assert.match(stepErrors('location', draft).landmark ?? '', /from the landmark; buyers reach you/);
   assert.equal(stepErrors('location', draft).projectName, undefined);
   assert.match(stepErrors('details', { ...draft, pgName: 'Sai PG wa.me/919845012345' }).pgName ?? '', /from the PG name/);
+});
+
+test('an edit leaves stored text with a number alone unless the owner changes or empties it', () => {
+  const stored = { ...DRAFT, landmark: 'Call 98450 12345', towerName: 'Tower B' };
+  const before = stepPatch(stored, {});
+  const edit = (draft: OwnerListingDraft) => withoutRefusedText(changedFields(before, stepPatch(draft, {})));
+  // Only the rent changed: the landmark is neither sent nor cleared.
+  assert.deepEqual(edit({ ...stored, price: '16000' }), { monthlyRentPaise: 1_600_000 });
+  // Rubbed out, it is cleared; corrected, the new words are sent.
+  assert.equal(edit({ ...stored, landmark: '' }).landmark, '');
+  assert.equal(edit({ ...stored, landmark: 'Near the temple' }).landmark, 'Near the temple');
 });
 
 test('the form checks every public text field a poster types', () => {
