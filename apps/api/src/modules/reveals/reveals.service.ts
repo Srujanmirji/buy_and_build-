@@ -1,6 +1,7 @@
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../platform/http/app-error.js';
 import { contactRevealed, enquiryReceived } from '../notifications/lead-messages.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
+import { startOfNextMonth } from '../../platform/time/month.js';
 import type { BlocksService } from '../blocks/blocks.service.js';
 import type { LeadStatus, OwnedCodes, RevealsRepository, SubjectType } from './reveals.repository.js';
 
@@ -65,6 +66,7 @@ const SUBJECT_TYPES = new Set<SubjectType>(['listing', 'provider', 'project']);
 export const ENQUIRY_DAILY_CAP = 10;
 export const ENQUIRY_MESSAGE_MIN = 10;
 export const ENQUIRY_MESSAGE_MAX = 1000;
+const RESET_DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
 const DAY_MS = 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -132,7 +134,11 @@ export class RevealsService {
     ]);
 
     // Lowered below what someone already used: none left, nothing taken back.
-    return { monthlyQuota: quota, revealsRemaining: Math.max(0, quota - used) };
+    return {
+      monthlyQuota: quota,
+      revealsRemaining: Math.max(0, quota - used),
+      resetsAt: startOfNextMonth(now).toISOString(),
+    };
   }
 
   async history(userId: string) {
@@ -415,7 +421,7 @@ export class RevealsService {
     if (!spent.ok) {
       throw new ConflictError(
         'REVEAL_QUOTA_REACHED',
-        `You have used all ${quota} contact reveals this month.`,
+        `You have used all ${quota} contact reveals this month. They come back on ${RESET_DATE.format(startOfNextMonth(now))}.`,
       );
     }
 

@@ -3040,6 +3040,10 @@ export type ContactRevealEntry = {
 export type ContactRevealSummary = {
     monthlyQuota: number;
     revealsRemaining: number;
+    /**
+     * When the monthly allowance comes back, the start of the next calendar month in India.
+     */
+    resetsAt?: string;
     items: Array<ContactRevealEntry>;
 };
 

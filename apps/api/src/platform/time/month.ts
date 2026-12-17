@@ -16,3 +16,9 @@ export function startOfMonth(now: Date): Date {
   const india = new Date(now.getTime() + IST_OFFSET_MS);
   return new Date(Date.UTC(india.getUTCFullYear(), india.getUTCMonth(), 1) - IST_OFFSET_MS);
 }
+
+/** The first moment of the next calendar month in India: when a monthly allowance comes back. */
+export function startOfNextMonth(now: Date): Date {
+  const india = new Date(now.getTime() + IST_OFFSET_MS);
+  return new Date(Date.UTC(india.getUTCFullYear(), india.getUTCMonth() + 1, 1) - IST_OFFSET_MS);
+}
