@@ -61,8 +61,6 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
     <form onSubmit={handleSubmit} className="space-y-6" data-testid="step-bank">
       <div className="border-b border-slate-200 pb-4">
         <div className="flex items-center gap-2 text-xs font-bold text-brand-ink mb-1">
-          <span>Step 5 of 6</span>
-          <span>•</span>
           <span>Settlement Account Details</span>
         </div>
         <h2 className="font-heading font-black text-2xl text-slate-900">Bank Account Details</h2>

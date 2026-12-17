@@ -123,6 +123,10 @@ export interface ListedProduct {
   dispatchText?: string;
   /** "JSW Neosteel TMT · 8 mm" when this is an option of a product with options. */
   optionLabel?: string;
+  /** For an option: its product's name ("JSW Neosteel TMT"), to list its options together. */
+  groupName?: string;
+  /** For an option: its values alone ("8 mm / Fe 550D"), one row of that product's table. */
+  optionText?: string;
 }
 
 /** Where a materials applicant delivers and what they sell, live once approved. */

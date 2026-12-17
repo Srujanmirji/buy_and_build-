@@ -138,6 +138,38 @@ describe('Products with options in signup', () => {
     expect(screen.getByRole('button', { name: 'Add every option of JSW Neosteel TMT Fe 550D' })).toBeDisabled();
   });
 
+  test('the options chosen are one table under their product, a row each', async () => {
+    vi.spyOn(client, 'fetchApplicantProducts').mockResolvedValue({ items: [MM8, CEMENT, MM10], total: 3, page: 1, limit: 20, myOfferCount: 0 });
+    render(<ProductsStep onNext={vi.fn()} onBack={vi.fn()} onSaveDraft={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add JSW Neosteel TMT Fe 550D 8 mm' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add UltraTech Super Cement' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add JSW Neosteel TMT Fe 550D 10 mm' }));
+
+    // Added apart, listed together.
+    const group = screen.getByTestId('chosen-group');
+    expect(group).toHaveTextContent('JSW Neosteel TMT Fe 550D · 2 options');
+    expect(within(group).getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual(['8 mm', '10 mm']);
+    expect(within(group).getByLabelText('Your price for JSW Neosteel TMT Fe 550D · 10 mm, per kg, before GST')).toBeInTheDocument();
+  });
+
+  test('a missing price is said by the button, with the cursor put in that box', async () => {
+    vi.spyOn(client, 'fetchApplicantProducts').mockResolvedValue({ items: [MM8, MM10], total: 2, page: 1, limit: 20, myOfferCount: 0 });
+    render(<ProductsStep onNext={vi.fn()} onBack={vi.fn()} onSaveDraft={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add every option of JSW Neosteel TMT Fe 550D' }));
+    fireEvent.change(screen.getByLabelText('Your price for JSW Neosteel TMT Fe 550D · 8 mm, per kg, before GST'), {
+      target: { value: '62' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Save & Continue/ }));
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Enter your price for JSW Neosteel TMT Fe 550D · 10 mm');
+    // Just above the buttons, not at the top of the list.
+    expect(alert.nextElementSibling).toContainElement(screen.getByRole('button', { name: /Save & Continue/ }));
+    expect(screen.getByLabelText('Your price for JSW Neosteel TMT Fe 550D · 10 mm, per kg, before GST')).toHaveFocus();
+  });
+
   test('a dispatch time over 60 days is refused', async () => {
     vi.spyOn(client, 'fetchApplicantProducts').mockResolvedValue({ items: [CEMENT], total: 1, page: 1, limit: 20, myOfferCount: 0 });
     const onNext = vi.fn();
