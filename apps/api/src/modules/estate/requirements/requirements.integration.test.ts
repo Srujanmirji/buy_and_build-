@@ -227,6 +227,29 @@ test('a buyer can keep only so many requirements open', async () => {
   await assert.rejects(requirements.create(buyer, WANT as never), { code: 'TOO_MANY_REQUIREMENTS' });
 });
 
+test('posting or reopening requirements all at once cannot get past the open cap', async () => {
+  const { pg, buyer, requirements } = await setup();
+  const openCount = async () =>
+    (await pg.query(`select 1 from estate.buyer_requirements where user_id = $1 and status = 'open'`, [buyer])).rows.length;
+
+  const created = await Promise.allSettled(Array.from({ length: 15 }, () => requirements.create(buyer, WANT as never)));
+  assert.equal(created.filter((result) => result.status === 'fulfilled').length, 10);
+  assert.equal(await openCount(), 10);
+
+  // Close three, post three more, then try to reopen the three closed ones at once.
+  const mine = await requirements.listMine(buyer);
+  const closed = mine.slice(0, 3);
+  for (const requirement of closed) await requirements.update(buyer, requirement.id, { status: 'closed' } as never);
+  for (let index = 0; index < 3; index += 1) await requirements.create(buyer, WANT as never);
+  await requirements.update(buyer, mine[3]!.id, { status: 'closed' } as never);
+
+  const reopened = await Promise.allSettled(
+    closed.map((requirement) => requirements.update(buyer, requirement.id, { status: 'open' } as never)),
+  );
+  assert.equal(reopened.filter((result) => result.status === 'fulfilled').length, 1);
+  assert.equal(await openCount(), 10);
+});
+
 test('deleting an account removes its requirements and the responses it wrote', async () => {
   const { db, pg, buyer, agent, requirements } = await setup();
   const theirs = await requirements.create(buyer, WANT as never);
