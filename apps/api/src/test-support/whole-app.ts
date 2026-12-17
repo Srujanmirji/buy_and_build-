@@ -755,8 +755,8 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
     notifications,
   });
   const estateRepository = new EstateRepository(db);
-  const estate = new EstateService(estateRepository, audit, notifications, referral, storage, (ownerUserId) => blocks.blockedBy(ownerUserId));
   const applications = new AgentApplicationsRepository(db);
+  const estate = new EstateService(estateRepository, audit, notifications, referral, storage, (ownerUserId) => blocks.blockedBy(ownerUserId), undefined, applications);
   const projects = new ProjectsService(new ProjectsRepository(db), storage, async (userId) => {
     const application = await applications.findForUser(userId);
     return application?.status === 'approved' && application.agentType === 'builder_representative';

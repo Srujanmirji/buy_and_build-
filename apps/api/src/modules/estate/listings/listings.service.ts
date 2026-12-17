@@ -27,7 +27,7 @@ import type {
 import { scrubContactDetails } from '@buybuild/contracts/contact-details';
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { ReferralService } from '../../referral/referral.service.js';
-import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../../platform/http/app-error.js';
 import { AUDIO_EXTENSION_FOR as VOICE_OVER_TYPES, type StorageService } from '../../../platform/storage/storage.service.js';
 import { indianMobileOrRefuse } from '../../identity/identity.service.js';
 import type { PgRoomOption, VisitAvailability } from '../estate.schema.js';
@@ -572,9 +572,20 @@ function staleKindDetails(kind: { propertyType?: string | null; occupancy?: stri
   ];
 }
 
-/** Owners go live at once; an agent's or builder's listing waits for an admin (decided 2026-12-11). */
+/**
+ * Owners go live at once; an agent's or builder's listing waits for an admin
+ * (decided 2026-12-11). A registered agent or builder may not post as one.
+ */
 function goesLiveAs(relationship: string): 'published' | 'pending_review' {
   return relationship === 'owner' ? 'published' : 'pending_review';
+}
+
+/**
+ * Who is registered as an agent or builder, any application status: referral
+ * owns the applications, so it answers, as it does for reveals.
+ */
+export interface Professionals {
+  isRegisteredProfessional(userId: string): Promise<boolean>;
 }
 
 type OwnedListing = NonNullable<Awaited<ReturnType<Repository['findOwned']>>>;
@@ -683,7 +694,23 @@ export class EstateService {
     /** Who the owner has blocked, from the blocks module: they are not told of changes to a listing they saved. */
     private readonly blockedBy?: (ownerUserId: string) => Promise<string[]>,
     private readonly logger?: Pick<Logger, 'warn'>,
+    /** Optional so existing tests construct the service unchanged; the app always passes it. */
+    private readonly professionals?: Professionals,
   ) {}
+
+  /**
+   * A registered agent or builder may not post as the owner: "owner" skips the
+   * review their listings wait for and shows them as no-broker.
+   */
+  private async refuseProfessionalAsOwner(userId: string, relationship: string | undefined): Promise<void> {
+    const isProfessional = (await this.professionals?.isRegisteredProfessional(userId)) ?? false;
+    if (isProfessional && relationship === 'owner') {
+      throw new ForbiddenError(
+        'PROFESSIONAL_CANNOT_POST_AS_OWNER',
+        'Your account is registered as an agent or builder, so post this as an agent or builder. It is checked before it goes live.',
+      );
+    }
+  }
 
   /**
    * The poster deletes their listing permanently: the row and everything that
@@ -742,6 +769,7 @@ export class EstateService {
     assertRera(listing);
     assertKindDetails(listing, listing);
     assertWholePoint(listing.latitude, listing.longitude);
+    await this.refuseProfessionalAsOwner(userId, listing.relationship);
 
     return toListing(
       await this.repository.create({ ...listing, postedByUserId: userId, status: goesLiveAs(listing.relationship) }),
@@ -755,6 +783,7 @@ export class EstateService {
    */
   async startDraft(input: StartListingDraftRequest, userId: string): Promise<Listing> {
     pgRent(input, false);
+    await this.refuseProfessionalAsOwner(userId, input.relationship);
 
     return toListing(
       await this.repository.create({
@@ -788,6 +817,8 @@ export class EstateService {
     const shape = mergedShape(draft, {});
     assertCoherent(shape);
     assertRera(shape);
+    // A draft started before the poster applied as an agent or builder.
+    await this.refuseProfessionalAsOwner(userId, draft.relationship);
 
     const published = await this.repository.publishDraft(listingId, userId, goesLiveAs(draft.relationship));
     // Published or deleted between the read and the write.

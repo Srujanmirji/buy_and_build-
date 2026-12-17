@@ -288,6 +288,7 @@ const referralService = new ReferralService(new ReferralRepository(database), au
 const referralRouter = createReferralRouter(referralService, identityService);
 
 const estateRepository = new EstateRepository(database);
+const builderApplications = new AgentApplicationsRepository(database);
 const estateService = new EstateService(
   estateRepository,
   auditRepository,
@@ -296,10 +297,10 @@ const estateService = new EstateService(
   storage,
   (ownerUserId) => blocksService.blockedBy(ownerUserId),
   logger,
+  builderApplications,
 );
 /** Decided 2026-11-04: only approved builder or developer representatives post projects. */
 const BUILDER_AGENT_TYPES = new Set(['builder_representative', 'developer_representative']);
-const builderApplications = new AgentApplicationsRepository(database);
 const projectsService = new ProjectsService(new ProjectsRepository(database), storage, async (userId) => {
   const application = await builderApplications.findForUser(userId);
   return application?.status === 'approved' && BUILDER_AGENT_TYPES.has(application.agentType);

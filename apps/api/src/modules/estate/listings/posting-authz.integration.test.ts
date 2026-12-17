@@ -10,6 +10,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { NotificationsRepository } from '../../notifications/notifications.repository.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
+import { AgentApplicationsRepository } from '../../referral/agent-applications.repository.js';
 import { ListingDocumentsRepository } from '../documents/listing-documents.repository.js';
 import { EstateRepository } from './listings.repository.js';
 import { EstateService } from './listings.service.js';
@@ -63,12 +64,50 @@ async function setup() {
       },
     },
     { remove: async () => undefined },
+    undefined,
+    undefined,
+    new AgentApplicationsRepository(db as never),
   );
   const status = async (id: string) =>
     (await pg.query<{ status: string; is_verified: boolean }>(`select status, is_verified from estate.listings where id = $1`, [id]))
       .rows[0]!;
   return { pg, db, user, applied, admin, repository, estate, status };
 }
+
+test('M1: an agent or builder, applied, approved or rejected, cannot post or publish as the owner', async () => {
+  const { pg, user, applied, estate } = await setup();
+  const refused = { statusCode: 403, code: 'PROFESSIONAL_CANNOT_POST_AS_OWNER' };
+  const byRole = await user();
+  await pg.query(`update identity.users set role = 'agent' where id = $1`, [byRole]);
+
+  for (const poster of [await applied('submitted'), await applied('approved'), await applied('rejected'), byRole]) {
+    await assert.rejects(estate.submit(FLAT as never, poster), refused);
+    await assert.rejects(estate.startDraft({ purpose: 'sale', propertyType: 'apartment', relationship: 'owner' } as never, poster), refused);
+    // As what they are, it waits for an admin.
+    const listing = await estate.submit({ ...FLAT, relationship: 'authorized_agent' } as never, poster);
+    assert.equal(listing.status, 'pending_review');
+  }
+
+  // A draft started as the owner before applying cannot be published as the owner after.
+  const later = await user();
+  const draft = await estate.startDraft({ purpose: 'sale', propertyType: 'apartment', relationship: 'owner' } as never, later);
+  await estate.update(draft.id, later, { title: 'Flat', localityPublic: 'Vidyanagar', city: 'Hubballi', state: 'Karnataka', salePricePaise: 50_00_000_00 } as never);
+  await pg.query(
+    `insert into identity.agent_applications (user_id, reference_number, agent_type, status) values ($1, 'AG-LATER', 'independent_agent', 'draft')`,
+    [later],
+  );
+  await assert.rejects(estate.publish(draft.id, later), refused);
+});
+
+test('M1: an ordinary owner still posts and publishes live at once', async () => {
+  const { user, estate } = await setup();
+  const owner = await user();
+
+  assert.equal((await estate.submit(FLAT as never, owner)).status, 'published');
+  const draft = await estate.startDraft({ purpose: 'sale', propertyType: 'apartment', relationship: 'owner' } as never, owner);
+  await estate.update(draft.id, owner, { title: 'Flat', localityPublic: 'Vidyanagar', city: 'Hubballi', state: 'Karnataka', salePricePaise: 50_00_000_00 } as never);
+  assert.equal((await estate.publish(draft.id, owner)).status, 'published');
+});
 
 test('M2: an approved agent listing that changes in substance waits for an admin again', async () => {
   const { applied, admin, repository, estate, status } = await setup();
