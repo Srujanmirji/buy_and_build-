@@ -79,6 +79,8 @@ type Repository = Pick<
   | 'findOffersForPricing'
   | 'findSellerTerms'
   | 'countActiveSkus'
+  | 'countActiveCards'
+  | 'findGroupSummaries'
   | 'listActiveSkus'
   | 'listAwaitingPayment'
   | 'listForSeller'
@@ -178,6 +180,7 @@ function toSku(row: SkuRow): Sku {
     specification: row.specification,
     specs: row.specs,
     description: row.description,
+    features: row.features,
     hsnCode: row.hsnCode,
     // `Number(null)` is 0, and a card reading "₹0" is worse than one saying
     // nobody sells it here — it is a price, and a customer would expect to be
@@ -372,7 +375,9 @@ export class OrdersService {
    * none of the sellers who can actually reach them, and nothing on the page
    * would say why.
    */
-  async catalogue(query: Record<string, unknown> = {}): Promise<{ items: Sku[]; total: number }> {
+  async catalogue(
+    query: Record<string, unknown> = {},
+  ): Promise<{ items: Sku[]; total: number; cardTotal: number }> {
     const wanted = typeof query.pincode === 'string' ? query.pincode.trim() : '';
 
     if (wanted !== '' && !/^[1-9][0-9]{5}$/.test(wanted)) {
@@ -384,14 +389,40 @@ export class OrdersService {
     // The total counts products matching the filters, never the page: it is
     // what "Showing 24 of 613" reads.
     const { page: _page, ...matching } = filters;
-    const [rows, total] = await Promise.all([
+    // Cards too: a product with options is one card on the listing, so
+    // "Showing 3 of 3" has to count those, while paging still counts products.
+    const [rows, total, cardTotal] = await Promise.all([
       this.repository.listActiveSkus(pincode, filters),
       this.repository.countActiveSkus(pincode, matching),
+      this.repository.countActiveCards(pincode, matching),
     ]);
 
     // One range per product, with GST, from every offer on it that reaches
     // here: the page holds all of a product's offers, so no second query is
-    // needed.
+    // needed for that. A product with options also gets its group's name,
+    // option count and range across every option: one batched read for the
+    // page, since its other options may not be on it.
+    const groupIds = [...new Set(rows.map((row) => row.groupId).filter((id): id is string => id !== null))];
+    const summaries = await this.repository.findGroupSummaries(groupIds, pincode);
+    const groupPrices = new Map<string, number[]>();
+    for (const price of summaries.prices) {
+      if (price.groupId === null) continue;
+      const list = groupPrices.get(price.groupId) ?? [];
+      list.push(withGst(Number(price.pricePaise), price.gstRateBp));
+      groupPrices.set(price.groupId, list);
+    }
+    const groups = new Map(
+      summaries.groups.map((group) => [
+        group.id,
+        {
+          id: group.id,
+          name: group.name,
+          optionCount: Number(group.optionCount),
+          priceRange: priceRange(groupPrices.get(group.id) ?? []),
+        },
+      ]),
+    );
+
     const pricesByProduct = new Map<string, number[]>();
     for (const row of rows) {
       if (row.offerId === null || row.pricePaise === null) continue;
@@ -404,8 +435,10 @@ export class OrdersService {
       items: rows.map((row) => ({
         ...toSku(row),
         priceRange: priceRange(pricesByProduct.get(row.id) ?? []),
+        group: (row.groupId === null ? undefined : groups.get(row.groupId)) ?? null,
       })),
       total,
+      cardTotal,
     };
   }
 

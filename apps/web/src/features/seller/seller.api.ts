@@ -43,7 +43,17 @@ function withoutCredentials(application: SellerApplication) {
         pincodes: application.listing.pincodes,
         offers: application.listing.products.flatMap((product) => {
           const pricePaise = parseRupeesToPaise(product.priceText);
-          return pricePaise === null ? [] : [{ skuId: product.skuId, pricePaise }];
+          const whole = (text: string | undefined) => (text?.trim() ? Number(text.trim()) : null);
+          return pricePaise === null
+            ? []
+            : [
+                {
+                  skuId: product.skuId,
+                  pricePaise,
+                  stockQty: whole(product.stockText),
+                  dispatchDays: whole(product.dispatchText),
+                },
+              ];
         }),
       }
     : undefined;

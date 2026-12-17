@@ -2,7 +2,7 @@ import type { Executor } from '../notifications/notifications.repository.js';
 import { and, asc, count, desc, eq, ilike, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { categories, offers, skus } from '../catalogue/catalogue.schema.js';
+import { categories, offers, productGroups, skus } from '../catalogue/catalogue.schema.js';
 import {
   sellerApplicationDocuments,
   sellerApplications,
@@ -316,7 +316,10 @@ export class SellerRepository {
         sellerId: seller.id,
         skuId: offer.skuId,
         pricePaise: BigInt(offer.pricePaise),
-        inStock: true,
+        // Counting to zero is out of stock, as on the dashboard.
+        inStock: offer.stockQty === null || offer.stockQty > 0,
+        stockQty: offer.stockQty,
+        dispatchDays: offer.dispatchDays,
         minOrderQty: 1,
         isActive: true,
       }));
@@ -388,7 +391,9 @@ export class SellerRepository {
         pricePaise: offers.pricePaise,
         mrpPaise: offers.mrpPaise,
         inStock: offers.inStock,
+        stockQty: offers.stockQty,
         minOrderQty: offers.minOrderQty,
+        dispatchDays: offers.dispatchDays,
         isActive: offers.isActive,
       })
       .from(offers)
@@ -413,6 +418,8 @@ export class SellerRepository {
     /** Null when this seller does not count units. */
     stockQty: number | null;
     minOrderQty: number;
+    /** Null when the seller has not said. */
+    dispatchDays: number | null;
     isActive: boolean;
   }) {
     const [row] = await this.database
@@ -425,6 +432,7 @@ export class SellerRepository {
         inStock: input.inStock,
         stockQty: input.stockQty,
         minOrderQty: input.minOrderQty,
+        dispatchDays: input.dispatchDays,
         isActive: input.isActive,
       })
       .onConflictDoUpdate({
@@ -435,6 +443,7 @@ export class SellerRepository {
           inStock: input.inStock,
           stockQty: input.stockQty,
           minOrderQty: input.minOrderQty,
+          dispatchDays: input.dispatchDays,
           isActive: input.isActive,
           updatedAt: new Date(),
         },
@@ -494,9 +503,17 @@ export class SellerRepository {
           myPricePaise: offers.pricePaise,
           myInStock: offers.inStock,
           myStockQty: offers.stockQty,
+          myDispatchDays: offers.dispatchDays,
+          // Which product with options this is an option of, so the seller
+          // sees "JSW Neosteel TMT · 8 mm" rather than seven near-identical names.
+          groupId: skus.groupId,
+          groupName: productGroups.name,
+          optionNames: productGroups.optionNames,
+          optionValues: skus.optionValues,
         })
         .from(skus)
         .innerJoin(categories, eq(categories.slug, skus.category))
+        .leftJoin(productGroups, eq(productGroups.id, skus.groupId))
         .leftJoin(offers, mine)
         .where(where)
         // What he already sells first: a seller opening this is usually
@@ -504,7 +521,13 @@ export class SellerRepository {
         // What he already sells first. Written out rather than `desc(offers.id)`
         // because Postgres sorts NULLs first on a descending order, which would
         // have put every product he does not sell at the top.
-        .orderBy(sql`(${offers.id} is not null) desc`, asc(skus.category), asc(skus.skuCode))
+        // Within a category, a product's options sit together under its name.
+        .orderBy(
+          sql`(${offers.id} is not null) desc`,
+          asc(skus.category),
+          sql`coalesce(${productGroups.name}, ${skus.name})`,
+          asc(skus.skuCode),
+        )
         .limit(filter.limit)
         .offset((filter.page - 1) * filter.limit),
       this.database

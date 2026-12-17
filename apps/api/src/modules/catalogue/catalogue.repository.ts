@@ -1,7 +1,17 @@
 import { and, asc, count, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { brands, categories, offers, skus } from './catalogue.schema.js';
+import { brands, categories, offers, productGroups, skus } from './catalogue.schema.js';
+
+export interface SaveProductGroup {
+  id: string | null;
+  name: string;
+  category: string;
+  brand: string;
+  optionNames: string[];
+  isActive: boolean;
+  options: { skuId: string; values: Record<string, string> }[];
+}
 
 export interface SaveProduct {
   id: string | null;
@@ -15,6 +25,7 @@ export interface SaveProduct {
   specification: string | undefined;
   specs: { label: string; value: string }[] | undefined;
   description: string | undefined;
+  features: string[] | undefined;
   hsnCode: string | null | undefined;
   imageUrl: string | null | undefined;
   badge: string | null | undefined;
@@ -40,6 +51,7 @@ const PRODUCT_COLUMNS = {
   isActive: skus.isActive,
   specs: skus.specs,
   description: skus.description,
+  features: skus.features,
   hsnCode: skus.hsnCode,
 };
 
@@ -333,6 +345,7 @@ export class CatalogueRepository {
       specification: input.specification,
       specs: input.specs,
       description: input.description,
+      features: input.features,
       hsnCode: input.hsnCode,
       unit: input.unit,
       gstRateBp: input.gstRateBp,
@@ -365,5 +378,125 @@ export class CatalogueRepository {
       .where(eq(skus.id, id));
 
     return row ?? null;
+  }
+
+  /** Up to 100 products with options, newest first, each with its options in one query. */
+  async listGroups(q: string) {
+    const groups = await this.database
+      .select({
+        id: productGroups.id,
+        name: productGroups.name,
+        category: productGroups.category,
+        categoryName: categories.name,
+        brand: productGroups.brand,
+        optionNames: productGroups.optionNames,
+        isActive: productGroups.isActive,
+      })
+      .from(productGroups)
+      .innerJoin(categories, eq(categories.slug, productGroups.category))
+      .where(q === '' ? undefined : ilike(productGroups.name, `%${q}%`))
+      .orderBy(sql`${productGroups.createdAt} desc`)
+      .limit(100);
+
+    return this.withOptions(groups);
+  }
+
+  async findGroup(id: string) {
+    const [group] = await this.database
+      .select({
+        id: productGroups.id,
+        name: productGroups.name,
+        category: productGroups.category,
+        categoryName: categories.name,
+        brand: productGroups.brand,
+        optionNames: productGroups.optionNames,
+        isActive: productGroups.isActive,
+      })
+      .from(productGroups)
+      .innerJoin(categories, eq(categories.slug, productGroups.category))
+      .where(eq(productGroups.id, id));
+    if (group === undefined) return null;
+
+    const [withOptions] = await this.withOptions([group]);
+    return withOptions ?? null;
+  }
+
+  /** The products named, with the group each already belongs to. */
+  async findSkusForGroup(ids: string[]) {
+    if (ids.length === 0) return [];
+    return this.database
+      .select({ id: skus.id, skuCode: skus.skuCode, groupId: skus.groupId })
+      .from(skus)
+      .where(inArray(skus.id, ids));
+  }
+
+  /**
+   * The group and its whole list of options, in one transaction. Its current
+   * options are released first, so moving "8 mm" and "10 mm" between rows of
+   * the list never trips the one-combination-per-group index halfway.
+   */
+  async saveGroup(input: SaveProductGroup) {
+    const id = await this.database.transaction(async (tx) => {
+      const values = {
+        name: input.name,
+        category: input.category,
+        brand: input.brand,
+        optionNames: input.optionNames,
+        isActive: input.isActive,
+        updatedAt: new Date(),
+      };
+      const saved =
+        input.id === null
+          ? await tx.insert(productGroups).values(values).returning({ id: productGroups.id })
+          : await tx
+              .update(productGroups)
+              .set(values)
+              .where(eq(productGroups.id, input.id))
+              .returning({ id: productGroups.id });
+      const groupId = saved[0]?.id;
+      if (groupId === undefined) return null;
+
+      await tx
+        .update(skus)
+        .set({ groupId: null, optionValues: {}, updatedAt: new Date() })
+        .where(eq(skus.groupId, groupId));
+      for (const option of input.options) {
+        await tx
+          .update(skus)
+          .set({ groupId, optionValues: option.values, updatedAt: new Date() })
+          .where(eq(skus.id, option.skuId));
+      }
+      return groupId;
+    });
+
+    return id === null ? null : this.findGroup(id);
+  }
+
+  private async withOptions<T extends { id: string }>(groups: T[]) {
+    if (groups.length === 0) return [];
+    const rows = await this.database
+      .select({
+        groupId: skus.groupId,
+        skuId: skus.id,
+        skuCode: skus.skuCode,
+        name: skus.name,
+        values: skus.optionValues,
+        isActive: skus.isActive,
+      })
+      .from(skus)
+      .where(
+        inArray(
+          skus.groupId,
+          groups.map((group) => group.id),
+        ),
+      )
+      .orderBy(asc(skus.skuCode));
+
+    return groups.map((group) => ({
+      ...group,
+      options: rows
+        .filter((row) => row.groupId === group.id)
+        .map(({ groupId: _groupId, ...option }) => option),
+    }));
   }
 }

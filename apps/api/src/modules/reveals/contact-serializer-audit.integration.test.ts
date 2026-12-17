@@ -1061,6 +1061,8 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/catalogue/sellers?pincode=580021', null, 'Audit Traders'],
     [`/v1/catalogue/sellers/${ids.sellerId}?pincode=580021`, null, 'Audit Traders'],
     ['/v1/catalogue/skus/SKU-7Q/sellers?pincode=580021', null, 'Audit Traders'],
+    // A product's options for the pickers: catalogue data only.
+    ['/v1/catalogue/skus/SKU-7Q/options', null, 'group'],
     ['/v1/catalogue/admin/reports', 'admin', 'SKU-7Q'],
     // The buyer's own delivery number.
     ['/v1/orders', 'buyer', 'ORD-2026-000901', ['delivery']],
@@ -1140,6 +1142,8 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/admin/payouts/due', 'admin'],
     ['/v1/admin/brands', 'admin'],
     ['/v1/admin/products', 'admin', 'SKU-7Q'],
+    // Products with options: catalogue data only, and none seeded here.
+    ['/v1/admin/product-groups', 'admin'],
     ['/v1/admin/sellers', 'admin', 'Audit Traders'],
     ['/v1/admin/listings', 'admin', L],
     ['/v1/admin/deliveries', 'admin', 'ORD-2026-000901'],

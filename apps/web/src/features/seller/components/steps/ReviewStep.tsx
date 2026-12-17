@@ -179,7 +179,12 @@ export function ReviewStep({
                     const pricePaise = parseRupeesToPaise(product.priceText);
                     return (
                       <li key={product.skuId} className="flex justify-between gap-3">
-                        <span className="text-slate-700">{product.name}</span>
+                        <span className="text-slate-700">
+                          {product.optionLabel ?? product.name}
+                          {product.dispatchText?.trim()
+                            ? ` · dispatch ${product.dispatchText.trim() === '0' ? 'same day' : `in ${product.dispatchText.trim()} days`}`
+                            : ''}
+                        </span>
                         <span className="font-bold text-slate-900">
                           {pricePaise === null ? 'No price' : `${formatINR(pricePaise)} / ${product.unit} + GST`}
                         </span>

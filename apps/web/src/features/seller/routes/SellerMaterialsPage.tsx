@@ -527,8 +527,13 @@ function ProductRow({
   const [stockQty, setStockQty] = useState(
     product.myStockQty == null ? '' : String(product.myStockQty),
   );
+  /** Days to send it out, as typed; blank means not said. */
+  const [dispatchDays, setDispatchDays] = useState(
+    product.myDispatchDays == null ? '' : String(product.myDispatchDays),
+  );
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const label = optionLabel(product);
 
   const save = async () => {
     const pricePaise = toPaise(price);
@@ -551,6 +556,12 @@ function ProductRow({
       return;
     }
 
+    const dispatch = dispatchDays.trim() === '' ? null : Number(dispatchDays);
+    if (dispatch !== null && (!Number.isInteger(dispatch) || dispatch > 60)) {
+      setError('Dispatch time is 0 to 60 days, 0 for the same day.');
+      return;
+    }
+
     setIsSaving(true);
     setError('');
     try {
@@ -559,6 +570,7 @@ function ProductRow({
         pricePaise,
         minOrderQty: minimum,
         stockQty: stock,
+        dispatchDays: dispatch,
       });
       onSaved({
         offerId: offer?.offerId ?? product.id,
@@ -574,6 +586,7 @@ function ProductRow({
         inStock: stock === null ? true : stock > 0,
         stockQty: stock,
         minOrderQty: minimum,
+        dispatchDays: dispatch,
         isActive: true,
       });
     } catch (cause) {
@@ -587,6 +600,11 @@ function ProductRow({
     <li className="py-4 space-y-2">
       <div className="flex items-baseline justify-between gap-4">
         <div>
+          {label && (
+            <p className="text-xs font-bold text-on-surface-variant" data-testid="option-label">
+              {label.group} · <span className="text-on-surface">{label.values}</span>
+            </p>
+          )}
           <p className="text-sm font-bold text-on-surface">
             {product.name}
             {/* Six hundred rows, and the useful question is "which of these am
@@ -613,6 +631,11 @@ function ProductRow({
                   ? 'Sold out'
                   : `${product.myStockQty} ${product.unit} left`}
             </span>
+            {product.myDispatchDays != null && (
+              <span className="block text-xs font-medium text-on-surface-variant">
+                {dispatchLabel(product.myDispatchDays)}
+              </span>
+            )}
           </p>
         )}
       </div>
@@ -648,6 +671,19 @@ function ProductRow({
         </label>
 
         <label className="text-xs text-on-surface-variant">
+          Dispatch in
+          <input
+            aria-label={`Days to dispatch ${product.name}`}
+            placeholder="—"
+            value={dispatchDays}
+            onChange={(event) => setDispatchDays(event.target.value.replace(/\D/g, '').slice(0, 2))}
+            inputMode="numeric"
+            className="ml-2 w-14 rounded-lg border border-outline px-2 py-1 text-sm"
+          />
+          <span className="ml-1">days</span>
+        </label>
+
+        <label className="text-xs text-on-surface-variant">
           Minimum
           <input
             aria-label={`Minimum order for ${product.name}`}
@@ -669,6 +705,25 @@ function ProductRow({
       </div>
     </li>
   );
+}
+
+/**
+ * "JSW Neosteel TMT · 8 mm / Fe 550D" for an option of a product with
+ * options, so a seller pricing seven sizes can tell them apart at a glance.
+ * Null for a product with no options.
+ */
+function optionLabel(product: SellerProduct) {
+  const names = product.optionNames ?? [];
+  if (!product.groupName || names.length === 0) return null;
+  return {
+    group: product.groupName,
+    values: names.map((name) => product.optionValues?.[name] ?? '?').join(' / '),
+  };
+}
+
+function dispatchLabel(days: number) {
+  if (days === 0) return 'Dispatch same day';
+  return `Dispatch in ${days} ${days === 1 ? 'day' : 'days'}`;
 }
 
 // Route module: the framework renders the default export for this path.

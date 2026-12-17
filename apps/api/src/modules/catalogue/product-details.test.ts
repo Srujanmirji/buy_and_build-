@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { parseDescription, parseHsnCode, parseSpecs } from './product-details.js';
+import { parseDescription, parseFeatures, parseHsnCode, parseSpecs } from './product-details.js';
 
 test('specifications keep their order, tidy spacing, and drop a completely blank row', () => {
   assert.deepEqual(
@@ -50,4 +50,17 @@ test('an HSN code is 4 to 8 digits; empty or null clears it', () => {
   assert.equal(parseHsnCode(null), null);
   assert.throws(() => parseHsnCode('252'), { code: 'INVALID_HSN_CODE' });
   assert.throws(() => parseHsnCode('HSN2523'), { code: 'INVALID_HSN_CODE' });
+});
+
+test('key features keep their order, drop blank lines, and have limits', () => {
+  assert.deepEqual(parseFeatures([' Quick  setting ', '', 'Low heat of hydration']), [
+    'Quick setting',
+    'Low heat of hydration',
+  ]);
+  assert.throws(() => parseFeatures('Quick setting'), { code: 'INVALID_FEATURES' });
+  assert.throws(() => parseFeatures(['x'.repeat(121)]), { code: 'FEATURE_TOO_LONG' });
+  assert.throws(() => parseFeatures(Array.from({ length: 11 }, (_, i) => `Feature ${i}`)), {
+    code: 'TOO_MANY_FEATURES',
+  });
+  assert.throws(() => parseFeatures(['Quick setting', 'quick setting']), { code: 'DUPLICATE_FEATURE' });
 });

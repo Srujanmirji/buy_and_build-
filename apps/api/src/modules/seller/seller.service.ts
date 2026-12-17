@@ -353,6 +353,8 @@ export class SellerService {
       items: page.items.map((item) => ({
         ...item,
         myPricePaise: item.myPricePaise === null ? null : Number(item.myPricePaise),
+        // A product with no options has no group to join, so these come back null.
+        optionNames: item.optionNames ?? [],
       })),
       total: page.total,
       page: filter.page,
@@ -652,6 +654,8 @@ export class SellerService {
       items: page.items.map((item) => ({
         ...item,
         myPricePaise: item.myPricePaise === null ? null : Number(item.myPricePaise),
+        // A product with no options has no group to join, so these come back null.
+        optionNames: item.optionNames ?? [],
       })),
       total: page.total,
       page: toProductFilter(query).page,
@@ -812,7 +816,15 @@ export class SellerService {
       );
     }
 
+    /** Days to send it out, 0 the same day; absent or null means not said. */
+    const isDispatchGiven = body.dispatchDays !== undefined && body.dispatchDays !== null;
+    const dispatchDays = isDispatchGiven ? wholePaise(body.dispatchDays) : null;
+    if (isDispatchGiven && (dispatchDays === null || dispatchDays < 0 || dispatchDays > 60)) {
+      throw new BadRequestError('INVALID_DISPATCH_DAYS', 'Dispatch time is 0 to 60 days.');
+    }
+
     return this.repository.saveOffer({
+      dispatchDays,
       sellerId: seller.id,
       skuId: product.id,
       pricePaise,

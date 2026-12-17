@@ -20,7 +20,7 @@ import {
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { brands, categories, offers, skus } from '../catalogue/catalogue.schema.js';
+import { brands, categories, offers, productGroups, skus } from '../catalogue/catalogue.schema.js';
 import { sellerPincodes, sellers, users } from '../identity/identity.schema.js';
 import { ledgerEntries } from '../payouts/payouts.schema.js';
 import type { Executor } from '../notifications/notifications.repository.js';
@@ -161,7 +161,9 @@ const SKU_WITH_OFFER = {
   specification: skus.specification,
   specs: skus.specs,
   description: skus.description,
+  features: skus.features,
   hsnCode: skus.hsnCode,
+  groupId: skus.groupId,
   unit: skus.unit,
   gstRateBp: skus.gstRateBp,
   imageUrl: skus.imageUrl,
@@ -447,7 +449,51 @@ export class OrdersRepository {
     const buyableFirst = sql`(${price}) is null`;
     if (sort === 'price_asc') return [buyableFirst, asc(price), skus.skuCode];
     if (sort === 'price_desc') return [buyableFirst, desc(price), skus.skuCode];
-    return [buyableFirst, skus.category, skus.skuCode];
+    return [buyableFirst, skus.category, this.groupPlace(), skus.skuCode];
+  }
+
+  /**
+   * Where a product sorts on the shelf: an option of a product with options
+   * sorts at its group's first code, so the sizes sit side by side and a
+   * listing can show them as one card. Anything else sorts at its own code,
+   * which is where it always sorted.
+   */
+  private groupPlace() {
+    const sibling = alias(skus, 'sibling');
+    return sql`coalesce((${this.database
+      .select({ code: min(sibling.skuCode) })
+      .from(sibling)
+      .where(and(eq(sibling.groupId, skus.groupId), eq(sibling.isActive, true)))}), ${skus.skuCode})`;
+  }
+
+  /**
+   * For the products with options on a page: each one's name and how many
+   * options it has on sale, and every price a seller who reaches here asks
+   * for any of them. Two queries for the whole page, however many groups.
+   */
+  async findGroupSummaries(groupIds: string[], pincode: string | null) {
+    if (groupIds.length === 0) return { groups: [], prices: [] };
+    const [groups, prices] = await Promise.all([
+      this.database
+        .select({ id: productGroups.id, name: productGroups.name, optionCount: count(skus.id) })
+        .from(productGroups)
+        .innerJoin(skus, and(eq(skus.groupId, productGroups.id), eq(skus.isActive, true)))
+        .where(and(inArray(productGroups.id, groupIds), eq(productGroups.isActive, true)))
+        .groupBy(productGroups.id, productGroups.name),
+      this.database
+        .select({ groupId: skus.groupId, pricePaise: offers.pricePaise, gstRateBp: skus.gstRateBp })
+        .from(offers)
+        .innerJoin(skus, eq(skus.id, offers.skuId))
+        .where(
+          and(
+            inArray(skus.groupId, groupIds),
+            eq(skus.isActive, true),
+            eq(offers.isActive, true),
+            this.buyableHere(offers, pincode),
+          ),
+        ),
+    ]);
+    return { groups, prices };
   }
 
   /**
@@ -470,6 +516,22 @@ export class OrdersRepository {
   /** How many products the query matches, for the total a paged client counts from. */
   async countActiveSkus(pincode: string | null = null, query: SkuQuery = {}) {
     return this.database.$count(skus, this.productFilter(pincode, query));
+  }
+
+  /**
+   * How many cards the matching products make: every option of a product
+   * with options counts once, the way the listing shows them. A group that is
+   * switched off counts its options one by one, as they are then shown.
+   */
+  async countActiveCards(pincode: string | null = null, query: SkuQuery = {}) {
+    const [row] = await this.database
+      .select({
+        cards: sql<number>`count(distinct coalesce(${productGroups.id}::text, ${skus.id}::text))`.mapWith(Number),
+      })
+      .from(skus)
+      .leftJoin(productGroups, and(eq(productGroups.id, skus.groupId), eq(productGroups.isActive, true)))
+      .where(this.productFilter(pincode, query));
+    return row?.cards ?? 0;
   }
 
   /**
@@ -1099,16 +1161,48 @@ export class OrdersRepository {
   }
 
   /** The sellers near this pincode who sell this product, in stock first. Names only. */
+  /**
+   * Each seller here who sells it, with their own price, stock and dispatch
+   * time: in stock first, then cheapest first, as GoBuildMart lists them.
+   */
   async listSellersStocking(skuCode: string, pincode: string, limit = 20) {
     return this.database
-      .select({ id: sellers.id, businessName: sellers.businessName, inStock: offers.inStock })
+      .select({
+        id: sellers.id,
+        businessName: sellers.businessName,
+        inStock: offers.inStock,
+        pricePaise: offers.pricePaise,
+        stockQty: offers.stockQty,
+        dispatchDays: offers.dispatchDays,
+      })
       .from(offers)
       .innerJoin(skus, and(eq(skus.id, offers.skuId), eq(skus.skuCode, skuCode), eq(skus.isActive, true)))
       .innerJoin(sellers, eq(sellers.id, offers.sellerId))
       .innerJoin(users, eq(users.id, sellers.userId))
       .where(and(eq(offers.isActive, true), this.sellerOpenHere(pincode)))
-      .orderBy(desc(offers.inStock), asc(sellers.businessName))
+      .orderBy(desc(offers.inStock), asc(offers.pricePaise), asc(sellers.businessName))
       .limit(limit);
+  }
+
+  /**
+   * The product with options this product is one of, and its live options.
+   * Null when it is not an option of anything, or that product is retired.
+   */
+  async findProductOptions(skuCode: string) {
+    const [own] = await this.database
+      .select({ groupId: skus.groupId, name: productGroups.name, optionNames: productGroups.optionNames })
+      .from(skus)
+      .innerJoin(productGroups, and(eq(productGroups.id, skus.groupId), eq(productGroups.isActive, true)))
+      .where(and(eq(skus.skuCode, skuCode), eq(skus.isActive, true)))
+      .limit(1);
+    if (!own?.groupId) return null;
+
+    const options = await this.database
+      .select({ skuCode: skus.skuCode, values: skus.optionValues })
+      .from(skus)
+      .where(and(eq(skus.groupId, own.groupId), eq(skus.isActive, true)))
+      .orderBy(asc(skus.skuCode));
+    return { name: own.name, optionNames: own.optionNames, options };
   }
 
   /** A live product by code, as an enquiry names it. */

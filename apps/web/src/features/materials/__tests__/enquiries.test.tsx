@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { MaterialsPage } from '../routes/MaterialsPage';
@@ -24,6 +24,7 @@ vi.mock('../../../shared/api/marketplace.api', () => ({
   fetchSellersNearby: vi.fn(),
   fetchSellerShop: vi.fn(),
   fetchSellersStocking: vi.fn(),
+  fetchProductOptions: vi.fn(),
   sendMaterialEnquiry: vi.fn(),
 }));
 
@@ -84,6 +85,7 @@ beforeEach(async () => {
   vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE as never);
   const api = await import('../../../shared/api/marketplace.api');
   vi.mocked(api.fetchSellersNearby).mockResolvedValue({ items: [] });
+  vi.mocked(api.fetchProductOptions).mockResolvedValue({ group: null });
   vi.mocked(api.fetchSellersStocking).mockResolvedValue({
     items: [
       { id: SELLER_B, businessName: 'Hubli Building Mart', inStock: true },
@@ -275,16 +277,128 @@ describe("a seller's page", () => {
 });
 
 describe('the product page', () => {
-  it('shows the range and who sells it, by name only', async () => {
+  it("lists each seller near you with their exact price, stock and dispatch time, cheapest first", async () => {
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchSellersStocking).mockResolvedValue({
+      items: [
+        { id: SELLER_A, businessName: 'Sri Basaveshwar Traders', inStock: true, pricePaise: 36500, stockQty: 1000, dispatchDays: 0 },
+        { id: SELLER_B, businessName: 'Hubli Building Mart', inStock: true, pricePaise: 40500, stockQty: null, dispatchDays: 3 },
+        { id: SELLER_C, businessName: 'Dharwad Cement Depot', inStock: false, pricePaise: 35000, stockQty: 0, dispatchDays: null },
+      ],
+    });
     renderAt('/materials/mat-101');
 
     const panel = await screen.findByTestId('product-enquiry-panel');
-    expect(within(panel).getByText('₹360 – ₹410')).toBeInTheDocument();
-    expect(within(panel).getByText('Hubli Building Mart')).toBeInTheDocument();
-    expect(within(panel).getByText('Sri Basaveshwar Traders')).toBeInTheDocument();
-    expect(screen.queryByText(/₹365|₹405/)).not.toBeInTheDocument();
+    // The cheapest seller who has it is picked to start with: ₹365 with 28% GST is ₹467.20.
+    expect(await within(panel).findByTestId('selected-price')).toHaveTextContent('₹467.20');
+    expect(panel).toHaveTextContent('From Sri Basaveshwar Traders');
+    const facts = within(panel).getByTestId('picked-seller-facts');
+    expect(facts).toHaveTextContent('Stock1,000 bag');
+    expect(facts).toHaveTextContent('DispatchSame day');
+    expect(within(panel).getByTestId('tax-strip')).toHaveTextContent('GST: 28%');
+    const rows = within(within(panel).getByTestId('product-sellers')).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/Sri Basaveshwar Traders.*1,000 bag in stock · Dispatch same day.*₹467\.20/),
+      expect.stringMatching(/Hubli Building Mart.*In stock · Dispatch in 3 days.*₹518\.40/),
+      expect.stringMatching(/Dharwad Cement Depot.*Out of stock now.*₹448/),
+    ]);
+    // Still no way to call them from here: that is an enquiry.
+    expect(panel).not.toHaveTextContent(/\+91|98\d{8}/);
     expect(screen.queryByRole('button', { name: /Add to Order/ })).not.toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: /Enquire now/ })).toBeInTheDocument();
+  });
+
+  it('falls back to the range and seller names when prices cannot be loaded, and tries again', async () => {
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchSellersStocking).mockRejectedValueOnce(new Error('offline'));
+    renderAt('/materials/mat-101');
+
+    const panel = await screen.findByTestId('product-enquiry-panel');
+    expect(await within(panel).findByText('Prices could not be loaded.')).toBeInTheDocument();
+    expect(within(panel).getByText('₹360 – ₹410')).toBeInTheDocument();
+    expect(within(panel).getByText('Hubli Building Mart')).toBeInTheDocument();
+
+    fireEvent.click(within(panel).getByRole('button', { name: 'Try again' }));
+    // The second try answers: the full list, the out-of-stock seller included.
+    expect(await within(panel).findByText('Dharwad Cement Depot')).toBeInTheDocument();
+    expect(within(panel).queryByText('Prices could not be loaded.')).not.toBeInTheDocument();
+  });
+
+  it('picking a seller shows their price, stock and dispatch, and the enquiry starts with them', async () => {
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchSellersStocking).mockResolvedValue({
+      items: [
+        { id: SELLER_A, businessName: 'Sri Basaveshwar Traders', inStock: true, pricePaise: 36500, stockQty: 1000, dispatchDays: 0 },
+        { id: SELLER_B, businessName: 'Hubli Building Mart', inStock: true, pricePaise: 40500, stockQty: 250, dispatchDays: 3 },
+      ],
+    });
+    renderAt('/materials/mat-101');
+
+    const panel = await screen.findByTestId('product-enquiry-panel');
+    fireEvent.click(await within(panel).findByRole('radio', { name: /Hubli Building Mart/ }));
+
+    expect(within(panel).getByTestId('selected-price')).toHaveTextContent('₹518.40');
+    expect(within(panel).getByTestId('picked-seller-facts')).toHaveTextContent('Stock250 bag');
+    expect(within(panel).getByTestId('picked-seller-facts')).toHaveTextContent('Dispatch3 Days');
+
+    fireEvent.click(within(panel).getByRole('button', { name: /Enquire now/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByRole('checkbox', { name: /Hubli Building Mart/ })).toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: /Sri Basaveshwar Traders/ })).not.toBeChecked();
+  });
+
+  it('sorts the sellers from the address, and keeps the choice in it', async () => {
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchSellersStocking).mockResolvedValue({
+      items: [
+        { id: SELLER_A, businessName: 'Sri Basaveshwar Traders', inStock: true, pricePaise: 36500, stockQty: null, dispatchDays: 4 },
+        { id: SELLER_B, businessName: 'Hubli Building Mart', inStock: true, pricePaise: 40500, stockQty: null, dispatchDays: 1 },
+      ],
+    });
+    renderAt('/materials/mat-101?sellers=price_desc');
+
+    const sellers = await screen.findByTestId('product-sellers');
+    const names = () => within(sellers).getAllByRole('radio').map((radio) => radio.closest('label')?.textContent ?? '');
+    await within(sellers).findByRole('radio', { name: /Hubli/ });
+    expect(names()[0]).toMatch(/Hubli Building Mart/);
+
+    fireEvent.change(within(sellers).getByRole('combobox', { name: 'Sort sellers' }), { target: { value: 'dispatch' } });
+    expect(screen.getByTestId('where')).toHaveTextContent('/materials/mat-101?sellers=dispatch');
+    expect(names()[0]).toMatch(/Hubli Building Mart/);
+
+    fireEvent.change(within(sellers).getByRole('combobox', { name: 'Sort sellers' }), { target: { value: 'price_asc' } });
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/materials\/mat-101$/);
+    expect(names()[0]).toMatch(/Sri Basaveshwar Traders/);
+  });
+
+  it('shows a picker for each option, each choice a link to that option', async () => {
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchProductOptions).mockResolvedValue({
+      group: {
+        name: 'UltraTech Cement',
+        optionNames: ['Grade', 'Pack'],
+        options: [
+          { skuCode: 'mat-101', values: { Grade: 'OPC 53', Pack: '50 kg' } },
+          { skuCode: 'mat-102', values: { Grade: 'PPC', Pack: '50 kg' } },
+          { skuCode: 'mat-103', values: { Grade: 'OPC 53', Pack: '25 kg' } },
+        ],
+      },
+    });
+    renderAt('/materials/mat-101');
+
+    const picker = await screen.findByTestId('product-option-picker');
+    expect(within(picker).getByText('OPC 53', { selector: 'span' })).toBeInTheDocument();
+    expect(within(picker).getByRole('link', { name: 'Grade OPC 53' })).toHaveAttribute('aria-current', 'true');
+    expect(within(picker).getByRole('link', { name: 'Grade PPC' })).toHaveAttribute('href', '/materials/mat-102');
+    // Changing the pack keeps the grade.
+    expect(within(picker).getByRole('link', { name: 'Pack 25 kg' })).toHaveAttribute('href', '/materials/mat-103');
+  });
+
+  it('shows no picker for a product without options', async () => {
+    renderAt('/materials/mat-101');
+
+    await screen.findByTestId('product-enquiry-panel');
+    expect(screen.queryByTestId('product-option-picker')).not.toBeInTheDocument();
   });
 });
 

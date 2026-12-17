@@ -12,6 +12,7 @@ import { SellerKycQueue } from '../components/SellerKycQueue';
 import { DeliveryAreasView } from '../components/DeliveryAreasView';
 import { SellersView } from '../components/SellersView';
 import { ProductsView } from '../components/ProductsView';
+import { ProductGroupsView } from '../components/ProductGroupsView';
 import { PremiumSettingsView } from '../components/PremiumSettingsView';
 import { SupportQueueView } from '../components/SupportQueueView';
 import { AuditLogView } from '../components/AuditLogView';
@@ -34,6 +35,7 @@ type AdminTab =
   | 'listings'
   | 'sellers'
   | 'products'
+  | 'product-groups'
   | 'users'
   | 'ledger'
   | 'payouts'
@@ -112,6 +114,7 @@ export function AdminPage() {
     { id: 'moderation', label: 'Listings', icon: 'file', badge: badge(overview?.awaitingReview) },
     { id: 'listings', label: 'Find a listing', icon: 'search' },
     { id: 'products', label: 'Products', icon: 'box' },
+    { id: 'product-groups', label: 'Product options', icon: 'grid' },
     { id: 'brands', label: 'Brands', icon: 'tag' },
     { id: 'ads', label: 'Ads', icon: 'monitor' },
     { id: 'sellers', label: 'Sellers', icon: 'building' },
@@ -236,6 +239,7 @@ export function AdminPage() {
           {currentTab === 'listings' && <ListingSearch />}
 
           {currentTab === 'products' && <ProductsView />}
+          {currentTab === 'product-groups' && <ProductGroupsView />}
 
           {currentTab === 'sellers' && <SellersView />}
 

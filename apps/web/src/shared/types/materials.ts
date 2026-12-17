@@ -27,12 +27,13 @@ export interface MaterialSKU {
   brand: string;
   specification: string;
   /**
-   * The admin's labelled specifications, description and HSN code. Optional
+   * The admin's labelled specifications, description, key features and HSN code. Optional
    * because a basket saved before they existed has none; screens hide what is
    * empty rather than show a blank row.
    */
   specs?: { label: string; value: string }[];
   description?: string;
+  features?: string[];
   hsnCode?: string | null;
   /**
    * Null when nobody sells this here yet.
@@ -52,6 +53,17 @@ export interface MaterialSKU {
    * on the server. Null when nobody sells it here.
    */
   priceRange?: { lowPaise: number; highPaise: number } | null;
+  /**
+   * The product with options this is one option of: its name, how many
+   * options it has on sale and the range across all of them. Null or absent
+   * for a product without options.
+   */
+  group?: {
+    id: string;
+    name: string;
+    optionCount: number;
+    priceRange: { lowPaise: number; highPaise: number } | null;
+  } | null;
   /**
    * Printed on the pack, so GST is already in it. Set only when it is above the
    * price with GST: below that there is no discount, and nothing to strike out.

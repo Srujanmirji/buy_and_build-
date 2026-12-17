@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { MaterialProductDetailPage } from '../routes/MaterialProductDetailPage';
@@ -188,6 +188,8 @@ describe('Product detail page', () => {
 
     renderAt('mat-101');
 
+    // Specifications are their own tab, as on GoBuildMart.
+    fireEvent.click(await screen.findByRole('tab', { name: 'Key Specifications' }));
     const table = within((await screen.findByText('Technical Specifications')).closest('section') as HTMLElement);
     const labels = table.getAllByRole('term').map((term) => term.textContent);
     expect(labels.indexOf('Grade')).toBeGreaterThan(labels.indexOf('Pack / unit'));
@@ -201,6 +203,45 @@ describe('Product detail page', () => {
       'For slabs and columns.',
       'Store off the ground.',
     ]);
+  });
+
+  it('shows the details as tabs: key features and dimensions get their own', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      {
+        ...sku('mat-101', 'UltraTech Cement', 47500),
+        specs: [
+          { label: 'Grade', value: 'OPC 53' },
+          { label: 'Net weight', value: '50 kg' },
+        ],
+        features: ['Quick setting', 'Low heat of hydration'],
+      },
+    ] as never);
+
+    renderAt('mat-101');
+
+    const tabs = await screen.findAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual(
+      expect.arrayContaining(['Description', 'Key Specifications', 'Key Features', 'Dimensions']),
+    );
+    expect(screen.getByRole('tab', { name: 'Description' })).toHaveAttribute('aria-selected', 'true');
+    // Hidden until chosen.
+    expect(screen.queryByRole('heading', { name: 'Key Features' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Key Features' }));
+    expect(within(screen.getByTestId('product-features')).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Quick setting',
+      'Low heat of hydration',
+    ]);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Dimensions' }));
+    const dimensions = within(screen.getByRole('tabpanel'));
+    expect(dimensions.getByText('Net weight')).toBeInTheDocument();
+    expect(dimensions.queryByText('Grade')).toBeNull();
+
+    // The weight is not repeated among the specifications.
+    fireEvent.click(screen.getByRole('tab', { name: 'Key Specifications' }));
+    expect(within(screen.getByRole('tabpanel')).queryByText('Net weight')).toBeNull();
   });
 
   it('a product nobody has described shows no empty rows and falls back to its one-line summary', async () => {

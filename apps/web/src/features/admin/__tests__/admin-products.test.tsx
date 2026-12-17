@@ -303,6 +303,7 @@ describe('The product list in the console', () => {
             { label: 'Weight', value: '50 kg' },
           ],
           description: 'For slabs.',
+          features: ['Quick setting'],
           hsnCode: '2523',
         }),
       ]) as never,
@@ -314,13 +315,21 @@ describe('The product list in the console', () => {
     expect(screen.getByLabelText('Specification 1 value')).toHaveValue('OPC 53');
     expect(screen.getByLabelText('Description')).toHaveValue('For slabs.');
     expect(screen.getByLabelText('HSN code')).toHaveValue('2523');
+    expect(screen.getByLabelText('Key features')).toHaveValue('Quick setting');
+    // One per line.
+    fireEvent.change(screen.getByLabelText('Key features'), { target: { value: 'Quick setting\nLow heat' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove specification 2' }));
     fireEvent.click(screen.getByRole('button', { name: /Save product/i }));
 
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'p1', specs: [{ label: 'Grade', value: 'OPC 53' }], hsnCode: '2523' }),
+        expect.objectContaining({
+          id: 'p1',
+          specs: [{ label: 'Grade', value: 'OPC 53' }],
+          features: ['Quick setting', 'Low heat'],
+          hsnCode: '2523',
+        }),
       ),
     );
   });

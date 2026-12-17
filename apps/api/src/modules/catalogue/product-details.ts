@@ -1,7 +1,7 @@
 import { BadRequestError } from '../../platform/http/app-error.js';
 
 /**
- * A product's specifications, description and HSN code, as the admin types
+ * A product's specifications, description, key features and HSN code, as the admin types
  * them: checked here so a buyer never sees a half-filled row, a label with no
  * value, or a tax code an invoice would reject. The limits match
  * SaveProductRequest in openapi.yaml.
@@ -15,6 +15,8 @@ const MAX_SPECS = 30;
 const MAX_LABEL = 60;
 const MAX_VALUE = 200;
 const MAX_DESCRIPTION = 2000;
+const MAX_FEATURES = 10;
+const MAX_FEATURE = 120;
 
 const trimmed = (value: unknown) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '');
 
@@ -72,6 +74,27 @@ export function parseDescription(raw: unknown): string {
     );
   }
   return description;
+}
+
+/**
+ * Key features: one short line each, in order. Blank lines are dropped (the
+ * console's last empty row); the same line twice is refused.
+ */
+export function parseFeatures(raw: unknown): string[] {
+  if (!Array.isArray(raw)) {
+    throw new BadRequestError('INVALID_FEATURES', 'Key features are a list of short lines.');
+  }
+  const features = raw.map(trimmed).filter((feature) => feature !== '');
+  if (features.some((feature) => feature.length > MAX_FEATURE)) {
+    throw new BadRequestError('FEATURE_TOO_LONG', `Keep each key feature under ${MAX_FEATURE} characters.`);
+  }
+  if (features.length > MAX_FEATURES) {
+    throw new BadRequestError('TOO_MANY_FEATURES', `Up to ${MAX_FEATURES} key features per product.`);
+  }
+  if (new Set(features.map((feature) => feature.toLowerCase())).size !== features.length) {
+    throw new BadRequestError('DUPLICATE_FEATURE', 'Each key feature can appear only once.');
+  }
+  return features;
 }
 
 /** 4, 6 or 8 digits as invoices print them; spaces typed in the middle are ignored. Null or empty clears it. */

@@ -1,26 +1,64 @@
-import { Link } from 'react-router';
-import { formatINRRange } from '@buybuild/utils/formatters';
+import { useEffect, useId, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import type { StockingSellerList } from '@buybuild/contracts/types';
+import { formatINR, formatINRRange } from '@buybuild/utils/formatters';
+import { fetchSellersStocking } from '../../../shared/api/marketplace.api';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { withGstPaise } from '../../../shared/lib/catalogue';
 import type { MaterialSKU } from '../../../shared/types/materials';
 import { sellerPath } from './SellersNearYou';
+
+type StockingSeller = StockingSellerList['items'][number];
 
 interface ProductEnquiryPanelProps {
   /** Every seller's row for this product, as the catalogue returned them. */
   offers: MaterialSKU[];
+  /** The product's code, for its sellers' prices, stock and dispatch times. */
+  skuCode: string;
+  /** The product's GST rate: every seller's price is before GST. */
+  gstRateBp: number;
+  /** The product's HSN code, when the catalogue has one. */
+  hsnCode: string | null;
   unit: string;
   pincode: string;
-  onEnquire: () => void;
+  /** Opens the enquiry, with the seller the buyer picked here already ticked. */
+  onEnquire: (sellerId: string | null) => void;
   onAskTeam: () => void;
 }
 
+/** How the buyer can order the sellers. Kept in the URL, like every other sort. */
+export const SELLER_SORTS = [
+  { value: 'price_asc', label: 'Price: Low to High' },
+  { value: 'price_desc', label: 'Price: High to Low' },
+  { value: 'dispatch', label: 'Fastest dispatch' },
+] as const;
+type SellerSort = (typeof SELLER_SORTS)[number]['value'];
+const SORT_PARAM = 'sellers';
+
 /**
- * The product page's buying box while ordering is off: the price range, who
- * sells it near the buyer (names only, never their prices) and Enquire now.
+ * The product page's buying box while ordering is off, GoBuildMart's way.
+ *
+ * Every seller near the buyer with their own price, stock and dispatch time.
+ * One of them is picked (the cheapest in stock, until the buyer picks another),
+ * and the price, stock and dispatch at the top are that seller's. Enquire now
+ * starts with them ticked. No phone numbers: those come through an enquiry.
  */
-export function ProductEnquiryPanel({ offers, unit, pincode, onEnquire, onAskTeam }: ProductEnquiryPanelProps) {
+export function ProductEnquiryPanel({
+  offers,
+  skuCode,
+  gstRateBp,
+  hsnCode,
+  unit,
+  pincode,
+  onEnquire,
+  onAskTeam,
+}: ProductEnquiryPanelProps) {
+  const radioName = useId();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const sort = toSort(searchParams.get(SORT_PARAM));
   const range = offers.find((offer) => offer.priceRange)?.priceRange ?? null;
   // One line per seller, even if the catalogue ever returns a seller twice.
-  const sellers = [
+  const named = [
     ...new Map(
       offers
         .filter((offer) => offer.offerId !== null && offer.sellerId)
@@ -28,7 +66,37 @@ export function ProductEnquiryPanel({ offers, unit, pincode, onEnquire, onAskTea
     ).values(),
   ];
 
-  if (range === null || sellers.length === 0) {
+  // Each seller's price, stock and dispatch time. Until they arrive (or if
+  // they cannot be loaded) the box still shows the range and the names.
+  const [priced, setPriced] = useState<StockingSeller[] | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  useEffect(() => {
+    let isCurrent = true;
+    setIsLoading(true);
+    setLoadError('');
+    fetchSellersStocking(skuCode, pincode)
+      .then((result) => {
+        if (isCurrent) setPriced(result.items);
+      })
+      .catch((cause: unknown) => {
+        if (isCurrent) {
+          setPriced(null);
+          setLoadError(cause instanceof Error ? cause.message : 'Could not load the sellers’ prices.');
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [skuCode, pincode, attempt]);
+
+  const sellerCount = priced?.length ?? named.length;
+  if (!isLoading && sellerCount === 0) {
     return (
       <div className="space-y-4" data-testid="product-enquiry-panel">
         <p className="font-heading text-2xl font-black text-brand-ink">No seller near {pincode} yet</p>
@@ -46,23 +114,94 @@ export function ProductEnquiryPanel({ offers, unit, pincode, onEnquire, onAskTea
     );
   }
 
+  const sorted = priced === null ? null : sortSellers(priced, sort);
+  // The picked seller, or the cheapest one in stock, or failing that the cheapest.
+  const picked =
+    priced?.find((seller) => seller.id === pickedId) ??
+    sortSellers(priced ?? [], 'price_asc').find((seller) => seller.inStock) ??
+    sortSellers(priced ?? [], 'price_asc')[0] ??
+    null;
+
+  const changeSort = (value: string) => {
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (value === 'price_asc') next.delete(SORT_PARAM);
+        else next.set(SORT_PARAM, value);
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  };
+
   return (
     <div data-testid="product-enquiry-panel">
       <div className="border-b border-outline-variant pb-5">
-        <p className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">Price range near you</p>
-        <p className="mt-1 font-heading text-3xl font-black text-brand-ink">
-          {formatINRRange(range)}
-          <span className="ml-1 whitespace-nowrap text-sm font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
-        </p>
-        <p className="mt-1 text-xs font-medium text-on-surface-variant">
-          An estimate from {sellers.length === 1 ? 'the seller' : `${sellers.length} sellers`} serving {pincode}. The
-          seller confirms the exact price when they call you.
+        {picked !== null && picked.pricePaise != null ? (
+          <>
+            <p className="font-heading text-3xl font-black text-brand-ink" data-testid="selected-price">
+              {formatINR(withGstPaise(picked.pricePaise, gstRateBp))}
+              <span className="ml-1 whitespace-nowrap text-sm font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
+            </p>
+            <p className="mt-1 text-xs font-medium text-on-surface-variant">
+              From <span className="font-bold text-on-surface">{picked.businessName}</span>
+              {sellerCount > 1 ? ` · ${sellerCount} sellers serve ${pincode}` : ` · serves ${pincode}`}
+            </p>
+          </>
+        ) : range !== null ? (
+          <>
+            <p className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">Price range near you</p>
+            <p className="mt-1 font-heading text-3xl font-black text-brand-ink">
+              {formatINRRange(range)}
+              <span className="ml-1 whitespace-nowrap text-sm font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
+            </p>
+          </>
+        ) : (
+          <div className="h-10 w-48 animate-pulse rounded-lg bg-surface-container" aria-hidden="true" />
+        )}
+
+        {/* The picked seller's stock and dispatch, as two tiles. */}
+        {picked !== null && (
+          <dl className="mt-4 grid grid-cols-2 gap-3" data-testid="picked-seller-facts">
+            <div className="flex items-center gap-3 rounded-xl border border-outline-variant bg-white p-3">
+              <MarketplaceIcon name="box" className="h-5 w-5 shrink-0 text-on-surface-variant" />
+              <div>
+                <dt className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Stock</dt>
+                <dd className={`text-sm font-extrabold ${picked.inStock ? 'text-on-surface' : 'text-error'}`}>
+                  {stockTile(picked, unit)}
+                </dd>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 rounded-xl border border-outline-variant bg-white p-3">
+              <MarketplaceIcon name="clock" className="h-5 w-5 shrink-0 text-on-surface-variant" />
+              <div>
+                <dt className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Dispatch</dt>
+                <dd className="text-sm font-extrabold text-on-surface">
+                  {picked.dispatchDays == null ? 'Ask the seller' : dispatchTile(picked.dispatchDays)}
+                </dd>
+              </div>
+            </div>
+          </dl>
+        )}
+
+        <p
+          className="mt-3 flex flex-wrap gap-x-4 gap-y-1 rounded-lg bg-surface-container-low px-3 py-2 text-xs text-on-surface-variant"
+          data-testid="tax-strip"
+        >
+          {hsnCode ? (
+            <span>
+              HSN: <span className="font-bold text-on-surface">{hsnCode}</span>
+            </span>
+          ) : null}
+          <span>
+            GST: <span className="font-bold text-on-surface">{gstRateBp / 100}%</span>
+          </span>
         </p>
       </div>
 
       <button
         type="button"
-        onClick={onEnquire}
+        onClick={() => onEnquire(picked?.id ?? null)}
         className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-accent)] px-6 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-[#C6421B] cursor-pointer"
       >
         <MarketplaceIcon name="message" className="h-4 w-4" />
@@ -72,27 +211,148 @@ export function ProductEnquiryPanel({ offers, unit, pincode, onEnquire, onAskTea
         Pick the sellers. They get your name and number and call you back.
       </p>
 
-      <section className="mt-6 border-t border-outline-variant pt-5">
-        <h2 className="font-heading text-sm font-black text-brand-ink">
-          Sold near you by {sellers.length} {sellers.length === 1 ? 'seller' : 'sellers'}
-        </h2>
-        <ul className="mt-3 divide-y divide-outline-variant">
-          {sellers.map((seller) => (
-            <li key={seller.sellerId} className="flex items-center justify-between gap-3 py-2.5">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-on-surface">{seller.sellerName ?? 'Seller'}</p>
-                <p className="text-xs text-on-surface-variant">{seller.inStock ? 'In stock' : 'Out of stock now'}</p>
-              </div>
-              <Link
-                to={sellerPath(seller.sellerId as string)}
-                className="shrink-0 text-xs font-extrabold text-primary hover:underline"
+      <section className="mt-6 border-t border-outline-variant pt-5" data-testid="product-sellers">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-heading text-sm font-black text-brand-ink">Available sellers ({sellerCount})</h2>
+          {sorted !== null && sorted.length > 1 && (
+            <label className="flex items-center gap-2 text-xs font-bold text-on-surface-variant">
+              <span className="sr-only">Sort sellers</span>
+              <select
+                value={sort}
+                onChange={(event) => changeSort(event.target.value)}
+                className="min-h-[36px] rounded-lg border border-outline-variant bg-white px-2 text-xs font-bold text-on-surface"
               >
-                Their shop →
-              </Link>
-            </li>
-          ))}
-        </ul>
+                {SELLER_SORTS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+
+        {loadError !== '' && (
+          <p role="alert" className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-rose-50 p-2 text-xs text-rose-900">
+            <span>Prices could not be loaded.</span>
+            <button type="button" onClick={() => setAttempt((n) => n + 1)} className="font-bold underline">
+              Try again
+            </button>
+          </p>
+        )}
+
+        {isLoading && priced === null ? (
+          <div className="mt-3 space-y-2" aria-busy="true" aria-label="Loading sellers">
+            {[0, 1].map((key) => (
+              <div key={key} className="h-12 animate-pulse rounded-lg bg-surface-container" />
+            ))}
+          </div>
+        ) : sorted !== null ? (
+          <ul className="mt-3 space-y-2" role="radiogroup" aria-label="Choose a seller">
+            {sorted.map((seller) => {
+              const isPicked = seller.id === picked?.id;
+              return (
+                <li
+                  key={seller.id}
+                  className={`rounded-xl border p-3 transition-colors ${
+                    isPicked ? 'border-primary bg-primary-fixed/40' : 'border-outline-variant bg-white'
+                  }`}
+                >
+                  <label className="flex cursor-pointer items-start gap-3">
+                    <input
+                      type="radio"
+                      name={radioName}
+                      checked={isPicked}
+                      onChange={() => setPickedId(seller.id)}
+                      className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-on-surface">{seller.businessName}</span>
+                      <span className="block text-xs text-on-surface-variant">
+                        {stockText(seller, unit)}
+                        {seller.dispatchDays != null ? ` · ${dispatchText(seller.dispatchDays)}` : ''}
+                      </span>
+                    </span>
+                    {seller.pricePaise != null && (
+                      <span className="shrink-0 text-right font-heading text-base font-black text-brand-ink">
+                        {formatINR(withGstPaise(seller.pricePaise, gstRateBp))}
+                        <span className="block text-[11px] font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
+                      </span>
+                    )}
+                  </label>
+                  <Link
+                    to={sellerPath(seller.id)}
+                    className="ml-7 text-xs font-extrabold text-primary hover:underline"
+                  >
+                    Their shop →
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <ul className="mt-3 divide-y divide-outline-variant">
+            {named.map((seller) => (
+              <li key={seller.sellerId} className="flex items-center justify-between gap-3 py-2.5">
+                <p className="truncate text-sm font-bold text-on-surface">{seller.sellerName ?? 'Seller'}</p>
+                <Link
+                  to={sellerPath(seller.sellerId as string)}
+                  className="shrink-0 text-xs font-extrabold text-primary hover:underline"
+                >
+                  Their shop →
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );
+}
+
+function toSort(value: string | null): SellerSort {
+  return SELLER_SORTS.find((option) => option.value === value)?.value ?? 'price_asc';
+}
+
+/**
+ * In stock always before out of stock: a cheap seller who has none is no
+ * use at the top. Then by the sort asked for, a price or dispatch nobody gave
+ * last, and by name so the order never shuffles between visits.
+ */
+function sortSellers(sellers: StockingSeller[], sort: SellerSort): StockingSeller[] {
+  const last = Number.MAX_SAFE_INTEGER;
+  const key = (seller: StockingSeller) => {
+    if (sort === 'dispatch') return seller.dispatchDays ?? last;
+    const price = seller.pricePaise ?? null;
+    if (price === null) return last;
+    return sort === 'price_desc' ? -price : price;
+  };
+  return [...sellers].sort(
+    (a, b) =>
+      Number(b.inStock) - Number(a.inStock) ||
+      key(a) - key(b) ||
+      a.businessName.localeCompare(b.businessName),
+  );
+}
+
+function stockText(seller: StockingSeller, unit: string) {
+  if (!seller.inStock) return 'Out of stock now';
+  if (seller.stockQty != null && seller.stockQty > 0) return `${seller.stockQty.toLocaleString('en-IN')} ${unit} in stock`;
+  return 'In stock';
+}
+
+function stockTile(seller: StockingSeller, unit: string) {
+  if (!seller.inStock) return 'Out of stock';
+  if (seller.stockQty != null && seller.stockQty > 0) return `${seller.stockQty.toLocaleString('en-IN')} ${unit}`;
+  return 'In stock';
+}
+
+function dispatchText(days: number) {
+  if (days === 0) return 'Dispatch same day';
+  return `Dispatch in ${days} ${days === 1 ? 'day' : 'days'}`;
+}
+
+function dispatchTile(days: number) {
+  if (days === 0) return 'Same day';
+  return `${days} ${days === 1 ? 'Day' : 'Days'}`;
 }

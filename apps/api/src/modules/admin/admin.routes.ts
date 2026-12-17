@@ -24,9 +24,11 @@ type Catalogue = Pick<
   | 'brands'
   | 'mergeBrands'
   | 'products'
+  | 'productGroups'
   | 'saveBrand'
   | 'saveCategory'
   | 'saveProduct'
+  | 'saveProductGroup'
   | 'setGst'
 >;
 
@@ -446,6 +448,27 @@ export function createAdminRouter(
       // The GST rate is here because it decides what every customer is
       // charged, and a change to it should be answerable for later.
       detail: { name: saved.name, gstRateBp: saved.gstRateBp, isActive: saved.isActive },
+    });
+
+    response.status(200).json(saved);
+  });
+
+  router.get('/product-groups', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await catalogue.productGroups(request.query));
+  });
+
+  router.post('/product-groups', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const saved = await catalogue.saveProductGroup(request.body);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.product_group_saved',
+      subjectType: 'product',
+      subjectId: saved.id,
+      detail: { name: saved.name, optionNames: saved.optionNames, options: saved.options.map((option) => option.skuCode) },
     });
 
     response.status(200).json(saved);

@@ -71,20 +71,19 @@ export function ProductsStep({ initialProducts = [], onNext, onBack, onSaveDraft
 
   const chosenIds = new Set(chosen.map((product) => product.skuId));
 
-  const choose = (product: SellerProduct) => {
-    if (chosen.length >= MAX_PRODUCTS) {
+  const chooseAll = (products: SellerProduct[]) => {
+    const fresh = products.filter((product) => !chosenIds.has(product.id));
+    if (chosen.length + fresh.length > MAX_PRODUCTS) {
       setError('That is more than 500 products. You can add more from your dashboard once approved.');
       return;
     }
-    setChosen([
-      ...chosen,
-      { skuId: product.id, name: product.name, brand: product.brand, unit: product.unit, priceText: '' },
-    ]);
+    setChosen([...chosen, ...fresh.map(toListed)]);
     setError('');
   };
+  const choose = (product: SellerProduct) => chooseAll([product]);
 
-  const setPrice = (skuId: string, priceText: string) =>
-    setChosen(chosen.map((product) => (product.skuId === skuId ? { ...product, priceText } : product)));
+  const setField = (skuId: string, field: 'priceText' | 'stockText' | 'dispatchText', text: string) =>
+    setChosen(chosen.map((product) => (product.skuId === skuId ? { ...product, [field]: text } : product)));
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -94,7 +93,12 @@ export function ProductsStep({ initialProducts = [], onNext, onBack, onSaveDraft
     }
     const unpriced = chosen.find((product) => parseRupeesToPaise(product.priceText) === null);
     if (unpriced) {
-      setError(`Enter your price for ${unpriced.name}, in rupees, like 365 or 365.50.`);
+      setError(`Enter your price for ${displayName(unpriced)}, in rupees, like 365 or 365.50.`);
+      return;
+    }
+    const slow = chosen.find((product) => Number(product.dispatchText || 0) > 60);
+    if (slow) {
+      setError(`Dispatch time for ${displayName(slow)} is 0 to 60 days.`);
       return;
     }
     onNext(chosen);
@@ -125,25 +129,50 @@ export function ProductsStep({ initialProducts = [], onNext, onBack, onSaveDraft
               <li key={product.skuId} className="flex flex-wrap items-center gap-3 p-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold uppercase text-slate-500">{product.brand}</p>
-                  <p className="text-sm font-bold text-slate-900">{product.name}</p>
+                  <p className="text-sm font-bold text-slate-900">{product.optionLabel ?? product.name}</p>
                 </div>
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
                   <span>₹</span>
                   <Input
                     value={product.priceText}
                     inputMode="decimal"
-                    aria-label={`Your price for ${product.name}, per ${product.unit}, before GST`}
+                    aria-label={`Your price for ${displayName(product)}, per ${product.unit}, before GST`}
                     placeholder="0"
                     className="w-28"
-                    onChange={(event) => setPrice(product.skuId, event.target.value.replace(/[^\d.,]/g, ''))}
+                    onChange={(event) => setField(product.skuId, 'priceText', event.target.value.replace(/[^\d.,]/g, ''))}
                   />
                   <span>per {product.unit} + GST</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
+                  <span>Stock</span>
+                  <Input
+                    value={product.stockText ?? ''}
+                    inputMode="numeric"
+                    aria-label={`Stock of ${displayName(product)}, in ${product.unit}`}
+                    placeholder="—"
+                    className="w-20"
+                    onChange={(event) => setField(product.skuId, 'stockText', event.target.value.replace(/\D/g, ''))}
+                  />
+                </label>
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
+                  <span>Dispatch</span>
+                  <Input
+                    value={product.dispatchText ?? ''}
+                    inputMode="numeric"
+                    aria-label={`Days to dispatch ${displayName(product)}`}
+                    placeholder="—"
+                    className="w-14"
+                    onChange={(event) =>
+                      setField(product.skuId, 'dispatchText', event.target.value.replace(/\D/g, '').slice(0, 2))
+                    }
+                  />
+                  <span>days</span>
                 </label>
                 <button
                   type="button"
                   onClick={() => setChosen(chosen.filter((each) => each.skuId !== product.skuId))}
                   className="text-xs font-bold text-rose-700 hover:underline"
-                  aria-label={`Remove ${product.name}`}
+                  aria-label={`Remove ${displayName(product)}`}
                 >
                   Remove
                 </button>
@@ -203,32 +232,66 @@ export function ProductsStep({ initialProducts = [], onNext, onBack, onSaveDraft
 
         {results.length > 0 ? (
           <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200">
-            {results.map((product) => {
-              const isChosen = chosenIds.has(product.id);
-              return (
-                <li key={product.id} className="flex items-center gap-3 p-3">
+            {groupResults(results).map((entry) =>
+              entry.kind === 'single' ? (
+                <li key={entry.product.id} className="flex items-center gap-3 p-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold uppercase text-slate-500">
-                      {product.brand}
-                      {product.categoryName ? ` · ${product.categoryName}` : ''}
+                      {entry.product.brand}
+                      {entry.product.categoryName ? ` · ${entry.product.categoryName}` : ''}
                     </p>
-                    <p className="text-sm font-bold text-slate-900">{product.name}</p>
-                    <p className="text-xs text-slate-500">Sold per {product.unit}</p>
+                    <p className="text-sm font-bold text-slate-900">{entry.product.name}</p>
+                    <p className="text-xs text-slate-500">Sold per {entry.product.unit}</p>
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={isChosen}
-                    onClick={() => choose(product)}
-                    className="text-xs font-bold"
-                    aria-label={isChosen ? `${product.name} added` : `Add ${product.name}`}
-                  >
-                    {isChosen ? 'Added' : 'Add'}
-                  </Button>
+                  <AddButton product={entry.product} isChosen={chosenIds.has(entry.product.id)} onAdd={choose} />
                 </li>
-              );
-            })}
+              ) : (
+                <li key={entry.groupId} className="space-y-2 p-3" data-testid="catalogue-group">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold uppercase text-slate-500">
+                        {entry.options[0]?.brand}
+                        {entry.options[0]?.categoryName ? ` · ${entry.options[0].categoryName}` : ''}
+                      </p>
+                      <p className="text-sm font-bold text-slate-900">{entry.name}</p>
+                      <p className="text-xs text-slate-500">
+                        {entry.options.length} options · choose the ones you stock
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={entry.options.every((option) => chosenIds.has(option.id))}
+                      onClick={() => chooseAll(entry.options)}
+                      className="text-xs font-bold"
+                      aria-label={`Add every option of ${entry.name}`}
+                    >
+                      Add all
+                    </Button>
+                  </div>
+                  <ul className="flex flex-wrap gap-2">
+                    {entry.options.map((option) => {
+                      const isChosen = chosenIds.has(option.id);
+                      const values = optionValuesText(option);
+                      return (
+                        <li key={option.id}>
+                          <button
+                            type="button"
+                            disabled={isChosen}
+                            onClick={() => choose(option)}
+                            aria-label={isChosen ? `${entry.name} ${values} added` : `Add ${entry.name} ${values}`}
+                            className="rounded-full border border-slate-300 px-3 py-1 text-xs font-bold text-slate-800 hover:border-amber-500 disabled:border-emerald-300 disabled:bg-emerald-50 disabled:text-emerald-800"
+                          >
+                            {isChosen ? `✓ ${values}` : `+ ${values}`}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </li>
+              ),
+            )}
           </ul>
         ) : null}
 
@@ -271,5 +334,75 @@ export function ProductsStep({ initialProducts = [], onNext, onBack, onSaveDraft
         </div>
       </div>
     </form>
+  );
+}
+
+const optionValuesText = (product: SellerProduct) =>
+  (product.optionNames ?? []).map((name) => product.optionValues?.[name] ?? '?').join(' / ');
+
+/** What the applicant has chosen, with the option's label when it is one. */
+function toListed(product: SellerProduct): ListedProduct {
+  const isOption = Boolean(product.groupName) && (product.optionNames ?? []).length > 0;
+  return {
+    skuId: product.id,
+    name: product.name,
+    brand: product.brand,
+    unit: product.unit,
+    priceText: '',
+    stockText: '',
+    dispatchText: '',
+    ...(isOption ? { optionLabel: `${product.groupName} · ${optionValuesText(product)}` } : {}),
+  };
+}
+
+const displayName = (product: ListedProduct) => product.optionLabel ?? product.name;
+
+type ResultEntry =
+  | { kind: 'single'; product: SellerProduct }
+  | { kind: 'group'; groupId: string; name: string; options: SellerProduct[] };
+
+/**
+ * The options of one product shown together under its name, GoBuildMart's
+ * way: one card, and the sizes or grades to tick. The server sorts a
+ * product's options side by side, so grouping neighbours is enough.
+ */
+function groupResults(products: SellerProduct[]): ResultEntry[] {
+  const entries: ResultEntry[] = [];
+  for (const product of products) {
+    const last = entries[entries.length - 1];
+    if (product.groupId && product.groupName && (product.optionNames ?? []).length > 0) {
+      if (last?.kind === 'group' && last.groupId === product.groupId) {
+        last.options.push(product);
+      } else {
+        entries.push({ kind: 'group', groupId: product.groupId, name: product.groupName, options: [product] });
+      }
+    } else {
+      entries.push({ kind: 'single', product });
+    }
+  }
+  return entries;
+}
+
+function AddButton({
+  product,
+  isChosen,
+  onAdd,
+}: {
+  product: SellerProduct;
+  isChosen: boolean;
+  onAdd: (product: SellerProduct) => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={isChosen}
+      onClick={() => onAdd(product)}
+      className="text-xs font-bold"
+      aria-label={isChosen ? `${product.name} added` : `Add ${product.name}`}
+    >
+      {isChosen ? 'Added' : 'Add'}
+    </Button>
   );
 }

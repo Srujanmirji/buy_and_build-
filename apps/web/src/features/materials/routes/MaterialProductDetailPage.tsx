@@ -15,6 +15,8 @@ import type { MaterialSKU } from '../../../shared/types/materials';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ProductPicture } from '../components/MaterialArt';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
+import { ProductDetailTabs } from '../components/ProductDetailTabs';
+import { ProductOptionPicker } from '../components/ProductOptionPicker';
 import { ProductEnquiryPanel } from '../components/ProductEnquiryPanel';
 import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 
@@ -84,6 +86,29 @@ function getSpecifications(product: MaterialSKU): [string, string][] {
     ['Stock status', product.inStock ? 'In stock' : 'Out of stock'],
   ];
   return rows.filter(([, value]) => value !== '');
+}
+
+/**
+ * Size and weight rows, shown on their own Dimensions tab as GoBuildMart does.
+ * Read from the label the admin typed, so there is nothing extra to fill in.
+ */
+const DIMENSION_LABEL =
+  /^(length|width|breadth|height|depth|thickness|diameter|dia|size|dimensions?|weight|net weight|gross weight|coverage)\b/i;
+function isDimension(label: string) {
+  return DIMENSION_LABEL.test(label.trim());
+}
+
+function SpecTable({ rows }: { rows: [string, string][] }) {
+  return (
+    <dl className="mt-4 divide-y divide-outline-variant">
+      {rows.map(([label, value]) => (
+        <div key={label} className="grid grid-cols-[minmax(120px,0.75fr)_minmax(0,1.25fr)] gap-4 py-2.5 text-sm">
+          <dt className="font-semibold text-on-surface-variant">{label}</dt>
+          <dd className="font-bold text-on-surface">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 /**
@@ -338,6 +363,8 @@ export function MaterialProductDetailPage() {
               {product.name}
             </h1>
 
+            <ProductOptionPicker skuCode={product.id} />
+
             {(hasSeller || !product.inStock) && (
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-bold">
               <span className={`inline-flex items-center gap-2 ${product.inStock ? 'text-brand-green' : 'text-error'}`}>
@@ -353,12 +380,16 @@ export function MaterialProductDetailPage() {
               {!MATERIALS_ORDERING ? (
                 <ProductEnquiryPanel
                   offers={sellersOfThis?.offers ?? [product]}
+                  skuCode={product.id}
+                  gstRateBp={product.gstRateBp}
+                  hsnCode={product.hsnCode ?? null}
                   unit={product.unit}
                   pincode={place.pincode}
-                  onEnquire={() =>
+                  onEnquire={(sellerId) =>
                     setEnquiry({
                       kind: 'product',
                       product: { skuCode: product.id, name: product.name, unit: product.unit },
+                      ...(sellerId ? { preselect: sellerId } : {}),
                     })
                   }
                   onAskTeam={() => navigate(`/support?about=${encodeURIComponent(product.name)}`)}
@@ -540,122 +571,143 @@ export function MaterialProductDetailPage() {
           </div>
         </section>
 
-        <nav aria-label="Product details sections" className="mt-8 flex gap-6 overflow-x-auto border-b border-outline-variant text-sm font-bold text-on-surface-variant">
-          {[
-            { label: 'Overview', target: 'overview' },
-            { label: 'Specifications', target: 'specifications' },
-            { label: 'Applications', target: 'applications' },
-            ...(hasSeller
-              ? [{ label: MATERIALS_ORDERING ? 'Delivery & Returns' : 'How buying works', target: 'delivery-returns' }]
-              : []),
-          ].map(({ label, target }, index) => (
-            <a
-              key={label}
-              href={`#${target}`}
-              className={`shrink-0 border-b-2 px-1 pb-3 transition-colors hover:text-primary ${
-                index === 0 ? 'border-brand-ink text-brand-ink' : 'border-transparent'
-              }`}
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
-
-        <div id="overview" className="mt-6 grid gap-5 lg:grid-cols-2">
-          <section className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6">
-            <h2 className="font-heading text-xl font-extrabold text-brand-ink">Product Description</h2>
-            {/* The admin's own words when there are some, kept in paragraphs. */}
-            {product.description ? (
-              <div className="mt-4 space-y-3 text-sm font-medium leading-7 text-on-surface-variant" data-testid="product-description">
-                {product.description.split(/\n{2,}/).map((paragraph) => (
-                  <p key={paragraph} className="whitespace-pre-line">
-                    {paragraph}
+        <ProductDetailTabs
+          tabs={[
+            {
+              id: 'description',
+              label: 'Description',
+              content: (
+                <section>
+                  <h2 className="font-heading text-xl font-extrabold text-brand-ink">Product Description</h2>
+                  {/* The admin's own words when there are some, kept in paragraphs. */}
+                  {product.description ? (
+                    <div className="mt-4 space-y-3 text-sm font-medium leading-7 text-on-surface-variant" data-testid="product-description">
+                      {product.description.split(/\n{2,}/).map((paragraph) => (
+                        <p key={paragraph} className="whitespace-pre-line">
+                          {paragraph}
+                        </p>
+                      ))}
+                    </div>
+                  ) : null}
+                  <p className="mt-4 text-sm font-medium leading-7 text-on-surface-variant">
+                    {product.description
+                      ? null
+                      : `${[product.name, product.specification.trim().replace(/\.+$/, '')].filter(Boolean).join(', ')}.`}
+                    {/* Only when the list above is there to compare. */}
+                    {comparedCount > 1 && ' Compare the sellers above, each at its own price for your pincode.'}
                   </p>
-                ))}
-              </div>
-            ) : null}
-            <p className="mt-4 text-sm font-medium leading-7 text-on-surface-variant">
-              {product.description
-                ? null
-                : `${[product.name, product.specification.trim().replace(/\.+$/, '')].filter(Boolean).join(', ')}.`}
-              {/* Only when the list above is there to compare. */}
-              {comparedCount > 1 &&
-                ' Compare the sellers above, each at its own price for your pincode.'}
-            </p>
-            <ul className="mt-5 space-y-3">
-              {[
-                'Consistent quality and site performance',
-                'Suitable for professional construction use',
-              ].map((benefit) => (
-                <li key={benefit} className="flex items-center gap-3 text-sm font-semibold text-on-surface">
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary-fixed text-primary">
-                    <CheckIcon className="h-3.5 w-3.5" />
-                  </span>
-                  {benefit}
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section id="specifications" className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6">
-            <h2 className="font-heading text-xl font-extrabold text-brand-ink">Technical Specifications</h2>
-            <dl className="mt-4 divide-y divide-outline-variant">
-              {specifications.map(([label, value]) => (
-                <div key={label} className="grid grid-cols-[minmax(120px,0.75fr)_minmax(0,1.25fr)] gap-4 py-2.5 text-sm">
-                  <dt className="font-semibold text-on-surface-variant">{label}</dt>
-                  <dd className="font-bold text-on-surface">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          {(CATEGORY_APPLICATIONS[product.category] ?? []).length > 0 ? (
-          <section id="applications" className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6">
-            <h2 className="font-heading text-xl font-extrabold text-brand-ink">Ideal Applications</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {(CATEGORY_APPLICATIONS[product.category] ?? []).map((application) => (
-                <div key={application} className="flex items-center gap-3 rounded-xl bg-surface-container-low p-3 text-sm font-bold text-on-surface">
-                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary-fixed text-brand-green">
-                    <CheckIcon />
-                  </span>
-                  {application}
-                </div>
-              ))}
-            </div>
-          </section>
-          ) : null}
-
-          {hasSeller && (
-          <section id="delivery-returns" className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6">
-            <h2 className="font-heading text-xl font-extrabold text-brand-ink">
-              {MATERIALS_ORDERING ? 'Delivery & Returns' : 'How buying works'}
-            </h2>
-            <dl className="mt-4 space-y-4 text-sm">
-              {(MATERIALS_ORDERING
-                ? [
-                    [
-                      'Delivery',
-                      'To your site, at the delivery rate for your pincode. It is added when you place the order.',
-                    ],
-                    ['Delivery area', `Sellers who serve ${place.pincode}`],
-                    ['Problems', 'Damaged or wrong items: contact support with your order number.'],
-                  ]
-                : [
-                    ['Price', 'The range is an estimate. The seller tells you the exact price when they call.'],
-                    ['Delivery', 'Agreed with the seller on that call.'],
-                    ['Sellers', `Verified shops that serve ${place.pincode}`],
-                  ]
-              ).map(([label, value]) => (
-                <div key={label} className="grid grid-cols-[120px_minmax(0,1fr)] gap-4">
-                  <dt className="font-bold text-on-surface">{label}</dt>
-                  <dd className="font-medium text-on-surface-variant">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-          )}
-
-        </div>
+                </section>
+              ),
+            },
+            {
+              id: 'specifications',
+              label: 'Key Specifications',
+              content: (
+                <section>
+                  <h2 className="font-heading text-xl font-extrabold text-brand-ink">Technical Specifications</h2>
+                  <SpecTable rows={specifications.filter(([label]) => !isDimension(label))} />
+                </section>
+              ),
+            },
+            ...((product.features ?? []).length > 0
+              ? [
+                  {
+                    id: 'features',
+                    label: 'Key Features',
+                    content: (
+                      <section>
+                        <h2 className="font-heading text-xl font-extrabold text-brand-ink">Key Features</h2>
+                        <ul className="mt-4 space-y-3" data-testid="product-features">
+                          {(product.features ?? []).map((feature) => (
+                            <li key={feature} className="flex items-center gap-3 text-sm font-semibold text-on-surface">
+                              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-fixed text-primary">
+                                <CheckIcon className="h-3.5 w-3.5" />
+                              </span>
+                              {feature}
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    ),
+                  },
+                ]
+              : []),
+            ...(specifications.some(([label]) => isDimension(label))
+              ? [
+                  {
+                    id: 'dimensions',
+                    label: 'Dimensions',
+                    content: (
+                      <section>
+                        <h2 className="font-heading text-xl font-extrabold text-brand-ink">Dimensions</h2>
+                        <SpecTable rows={specifications.filter(([label]) => isDimension(label))} />
+                      </section>
+                    ),
+                  },
+                ]
+              : []),
+            ...((CATEGORY_APPLICATIONS[product.category] ?? []).length > 0
+              ? [
+                  {
+                    id: 'applications',
+                    label: 'Applications',
+                    content: (
+                      <section>
+                        <h2 className="font-heading text-xl font-extrabold text-brand-ink">Ideal Applications</h2>
+                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                          {(CATEGORY_APPLICATIONS[product.category] ?? []).map((application) => (
+                            <div key={application} className="flex items-center gap-3 rounded-xl bg-surface-container-low p-3 text-sm font-bold text-on-surface">
+                              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary-fixed text-brand-green">
+                                <CheckIcon />
+                              </span>
+                              {application}
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    ),
+                  },
+                ]
+              : []),
+            ...(hasSeller
+              ? [
+                  {
+                    id: 'delivery-returns',
+                    label: MATERIALS_ORDERING ? 'Delivery & Returns' : 'How buying works',
+                    content: (
+                      <section>
+                        <h2 className="font-heading text-xl font-extrabold text-brand-ink">
+                          {MATERIALS_ORDERING ? 'Delivery & Returns' : 'How buying works'}
+                        </h2>
+                        <dl className="mt-4 space-y-4 text-sm">
+                          {(MATERIALS_ORDERING
+                            ? [
+                                [
+                                  'Delivery',
+                                  'To your site, at the delivery rate for your pincode. It is added when you place the order.',
+                                ],
+                                ['Delivery area', `Sellers who serve ${place.pincode}`],
+                                ['Problems', 'Damaged or wrong items: contact support with your order number.'],
+                              ]
+                            : [
+                                ['Price', 'Each seller’s price is shown above. They confirm it when they call you.'],
+                                ['Delivery', 'Agreed with the seller on that call.'],
+                                ['Sellers', `Verified shops that serve ${place.pincode}`],
+                              ]
+                          ).map(([label, value]) => (
+                            <div key={label} className="grid grid-cols-[120px_minmax(0,1fr)] gap-4">
+                              <dt className="font-bold text-on-surface">{label}</dt>
+                              <dd className="font-medium text-on-surface-variant">{value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </section>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
 
         <section className="mt-12" aria-labelledby="related-materials-heading">
           <div className="flex items-end justify-between gap-4">

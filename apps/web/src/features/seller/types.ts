@@ -117,6 +117,12 @@ export interface ListedProduct {
   unit: string;
   /** As typed, in rupees before GST; turned into paise when the application is sent. */
   priceText: string;
+  /** Units in stock as typed; blank means the seller does not count. */
+  stockText?: string;
+  /** Days to dispatch as typed, 0 the same day; blank means not said. */
+  dispatchText?: string;
+  /** "JSW Neosteel TMT · 8 mm" when this is an option of a product with options. */
+  optionLabel?: string;
 }
 
 /** Where a materials applicant delivers and what they sell, live once approved. */

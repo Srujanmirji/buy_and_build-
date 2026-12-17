@@ -11,7 +11,23 @@ import { BadRequestError } from '../../platform/http/app-error.js';
  */
 export interface ApplicationListing {
   pincodes: string[];
-  offers: { skuId: string; pricePaise: number }[];
+  offers: ListedOffer[];
+}
+
+/** One product the applicant sells: price before GST, and stock and dispatch time if given. */
+export interface ListedOffer {
+  skuId: string;
+  pricePaise: number;
+  /** Null when the seller does not count units. */
+  stockQty: number | null;
+  /** Days to send it out, 0 the same day; null when not said. */
+  dispatchDays: number | null;
+}
+
+/** A whole number in range, null when absent, or undefined when it is something else. */
+function optionalWhole(value: unknown, max: number): number | null | undefined {
+  if (value === undefined || value === null) return null;
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max ? value : undefined;
 }
 
 /** The same cap as the dashboard's pincode list; and one for products to match. */
@@ -55,7 +71,7 @@ export function parseListing(raw: unknown): ApplicationListing {
   if (!Array.isArray(source.offers) || source.offers.length === 0) {
     throw new BadRequestError('NO_PRODUCTS', 'Choose at least one product you sell, with your price.');
   }
-  const bySku = new Map<string, number>();
+  const bySku = new Map<string, ListedOffer>();
   for (const entry of source.offers) {
     const offer = (entry ?? {}) as Record<string, unknown>;
     const skuId = typeof offer.skuId === 'string' ? offer.skuId : '';
@@ -66,7 +82,15 @@ export function parseListing(raw: unknown): ApplicationListing {
     if (typeof price !== 'number' || !Number.isInteger(price) || price <= 0) {
       throw new BadRequestError('INVALID_PRICE', 'Every product needs a price above nil.');
     }
-    bySku.set(skuId, price);
+    const stockQty = optionalWhole(offer.stockQty, 100_000_000);
+    if (stockQty === undefined) {
+      throw new BadRequestError('INVALID_STOCK', 'Stock is a whole number of units, or leave it blank.');
+    }
+    const dispatchDays = optionalWhole(offer.dispatchDays, 60);
+    if (dispatchDays === undefined) {
+      throw new BadRequestError('INVALID_DISPATCH_DAYS', 'Dispatch time is 0 to 60 days.');
+    }
+    bySku.set(skuId, { skuId, pricePaise: price, stockQty, dispatchDays });
   }
   if (bySku.size > MAX_OFFERS) {
     throw new BadRequestError('TOO_MANY_PRODUCTS', 'That is more than 500 products at once.');
@@ -74,7 +98,7 @@ export function parseListing(raw: unknown): ApplicationListing {
 
   return {
     pincodes,
-    offers: [...bySku].map(([skuId, pricePaise]) => ({ skuId, pricePaise })),
+    offers: [...bySku.values()],
   };
 }
 
@@ -100,7 +124,15 @@ export function storedListing(wizardData: unknown): ApplicationListing | null {
         typeof offer.pricePaise === 'number' &&
         Number.isInteger(offer.pricePaise) &&
         offer.pricePaise > 0
-        ? [{ skuId: offer.skuId, pricePaise: offer.pricePaise }]
+        ? [
+            {
+              skuId: offer.skuId,
+              pricePaise: offer.pricePaise,
+              // Applications sent before these existed have neither.
+              stockQty: optionalWhole(offer.stockQty, 100_000_000) ?? null,
+              dispatchDays: optionalWhole(offer.dispatchDays, 60) ?? null,
+            },
+          ]
         : [];
     }),
   };

@@ -3407,7 +3407,9 @@ export const zSellerApplicationListing = z.object({
         skuId: z.uuid(),
         pricePaise: z.int().gte(1).register(z.globalRegistry, {
             description: 'Before GST, as every seller price is stored.'
-        })
+        }),
+        stockQty: z.int().gte(0).nullish(),
+        dispatchDays: z.int().gte(0).lte(60).nullish()
     })).min(1).max(500)
 }).register(z.globalRegistry, {
     description: 'A materials applicant\'s pincodes and prices. Products come from the catalogue only (skuId); a seller never adds their own.'
@@ -4075,8 +4077,26 @@ export const zStockingSellerList = z.object({
     items: z.array(z.object({
         id: z.uuid(),
         businessName: z.string(),
-        inStock: z.boolean()
+        inStock: z.boolean(),
+        pricePaise: z.int().register(z.globalRegistry, {
+            description: 'This seller\'s price, before GST. The product\'s GST rate applies.'
+        }).optional(),
+        stockQty: z.int().nullish(),
+        dispatchDays: z.int().nullish()
     })).max(20)
+});
+
+export const zProductOptions = z.object({
+    group: z.object({
+        name: z.string().register(z.globalRegistry, {
+            description: 'e.g. JSW Neosteel TMT Fe 550D'
+        }),
+        optionNames: z.array(z.string()),
+        options: z.array(z.object({
+            skuCode: z.string(),
+            values: z.record(z.string(), z.string())
+        }))
+    }).nullable()
 });
 
 export const zMaterialEnquiryRequest = z.object({
@@ -4353,7 +4373,16 @@ export const zSellerProduct = z.object({
     myOfferId: z.uuid().nullish(),
     myPricePaise: z.int().nullish(),
     myInStock: z.boolean().nullish(),
-    myStockQty: z.int().nullish()
+    myStockQty: z.int().nullish(),
+    myDispatchDays: z.int().nullish(),
+    groupId: z.uuid().nullish(),
+    groupName: z.string().nullish(),
+    optionNames: z.array(z.string()).register(z.globalRegistry, {
+        description: 'That product\'s option names, in order. Empty when it has none.'
+    }).optional(),
+    optionValues: z.record(z.string(), z.string()).register(z.globalRegistry, {
+        description: 'This option\'s values, e.g. {"Diameter":"8 mm"}. Empty when it has none.'
+    }).optional()
 }).register(z.globalRegistry, {
     description: 'A product, and what this seller already charges for it.'
 });
@@ -4499,6 +4528,50 @@ export const zPayoutBatch = z.object({
     recordedAt: z.iso.datetime()
 });
 
+export const zAdminProductOption = z.object({
+    skuId: z.uuid(),
+    skuCode: z.string(),
+    name: z.string().register(z.globalRegistry, {
+        description: 'The product\'s own name.'
+    }),
+    values: z.record(z.string(), z.string()).register(z.globalRegistry, {
+        description: 'This option\'s value for each option name, e.g. {"Diameter":"8 mm"}.'
+    }),
+    isActive: z.boolean()
+});
+
+export const zAdminProductGroup = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    category: z.string(),
+    categoryName: z.string(),
+    brand: z.string().register(z.globalRegistry, {
+        description: 'The brand\'s slug.'
+    }),
+    optionNames: z.array(z.string()).register(z.globalRegistry, {
+        description: 'The option pickers, in order, e.g. Diameter then Grade.'
+    }),
+    isActive: z.boolean(),
+    options: z.array(zAdminProductOption)
+});
+
+export const zSaveProductGroupRequest = z.object({
+    id: z.uuid().register(z.globalRegistry, {
+        description: 'Omit to create; send to change.'
+    }).optional(),
+    name: z.string().min(3).max(200),
+    category: z.string(),
+    brand: z.string().register(z.globalRegistry, {
+        description: 'A brand slug that exists.'
+    }),
+    optionNames: z.array(z.string().min(1).max(40)).min(1).max(3),
+    isActive: z.boolean().optional(),
+    options: z.array(z.object({
+        skuId: z.uuid(),
+        values: z.record(z.string(), z.string().min(1).max(60))
+    })).min(1).max(200)
+});
+
 /**
  * One labelled specification, e.g. Grade, OPC 53.
  */
@@ -4540,6 +4613,9 @@ export const zSku = z.object({
     description: z.string().register(z.globalRegistry, {
         description: 'What it is and what it is used for. Empty when nobody has written one.'
     }).optional(),
+    features: z.array(z.string()).register(z.globalRegistry, {
+        description: 'Short selling points, one line each, in the order the admin set them.'
+    }).optional(),
     hsnCode: z.string().nullish(),
     pricePaise: z.int().nullable(),
     mrpPaise: z.int().nullish(),
@@ -4555,7 +4631,17 @@ export const zSku = z.object({
     isQrVerified: z.boolean(),
     ratingCount: z.int(),
     averageRating: z.number().nullish(),
-    priceRange: zPriceRange.nullish()
+    priceRange: zPriceRange.nullish(),
+    group: z.object({
+        id: z.uuid(),
+        name: z.string().register(z.globalRegistry, {
+            description: 'The product without the option, e.g. "JSW Neosteel TMT".'
+        }),
+        optionCount: z.int().gte(1).register(z.globalRegistry, {
+            description: 'How many options the product has on sale, this one included.'
+        }),
+        priceRange: zPriceRange.nullable()
+    }).nullish()
 }).register(z.globalRegistry, {
     description: 'A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.'
 });
@@ -4585,6 +4671,9 @@ export const zAdminProduct = z.object({
     }).optional(),
     description: z.string().register(z.globalRegistry, {
         description: 'What it is and what it is used for. Empty when nobody has written one.'
+    }).optional(),
+    features: z.array(z.string()).register(z.globalRegistry, {
+        description: 'Short selling points, one line each, in the order the admin set them.'
     }).optional(),
     hsnCode: z.string().nullish(),
     offerCount: z.int().register(z.globalRegistry, {
@@ -4642,6 +4731,9 @@ export const zSaveProductRequest = z.object({
     description: z.string().max(2000).register(z.globalRegistry, {
         description: 'Omit on an edit to keep it; send an empty string to clear it.'
     }).optional(),
+    features: z.array(z.string().max(120)).max(10).register(z.globalRegistry, {
+        description: 'Key features, one short line each (up to 120 characters), replacing what is stored. Blank lines are dropped. Omit on an edit to keep it.'
+    }).optional(),
     hsnCode: z.string().regex(/^[0-9]{4,8}$/).nullish()
 });
 
@@ -4681,6 +4773,7 @@ export const zSellerOffer = z.object({
     inStock: z.boolean(),
     stockQty: z.int().nullish(),
     minOrderQty: z.int(),
+    dispatchDays: z.int().gte(0).lte(60).nullish(),
     isActive: z.boolean()
 });
 
@@ -4709,6 +4802,7 @@ export const zSaveOfferRequest = z.object({
     inStock: z.boolean().optional().default(true),
     stockQty: z.int().gte(0).nullish(),
     minOrderQty: z.int().gte(1).optional().default(1),
+    dispatchDays: z.int().gte(0).lte(60).nullish(),
     isActive: z.boolean().optional().default(true)
 });
 
@@ -7205,6 +7299,28 @@ export const zSaveProductBody = zSaveProductRequest;
  */
 export const zSaveProductResponse = zAdminProduct;
 
+export const zListProductGroupsForAdminQuery = z.object({
+    q: z.string().max(120).register(z.globalRegistry, {
+        description: 'Matches the name, case-insensitively.'
+    }).optional()
+});
+
+/**
+ * Up to 100 products with options, newest first.
+ */
+export const zListProductGroupsForAdminResponse = z.object({
+    items: z.array(zAdminProductGroup)
+}).register(z.globalRegistry, {
+    description: 'Up to 100 products with options, newest first.'
+});
+
+export const zSaveProductGroupBody = zSaveProductGroupRequest;
+
+/**
+ * The product with options as stored.
+ */
+export const zSaveProductGroupResponse = zAdminProductGroup;
+
 /**
  * Every seller, newest first.
  */
@@ -7614,9 +7730,18 @@ export const zListSellersStockingSkuQuery = z.object({
 });
 
 /**
- * The sellers, in stock first. Empty when nobody here sells it.
+ * The sellers, in stock first, then cheapest first. Empty when nobody here sells it.
  */
 export const zListSellersStockingSkuResponse = zStockingSellerList;
+
+export const zListProductOptionsPath = z.object({
+    skuCode: z.string()
+});
+
+/**
+ * The options; `group` is null when this product has none.
+ */
+export const zListProductOptionsResponse = zProductOptions;
 
 export const zSendMaterialEnquiryBody = zMaterialEnquiryRequest;
 

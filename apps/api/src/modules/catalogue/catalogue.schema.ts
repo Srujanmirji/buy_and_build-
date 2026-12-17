@@ -104,6 +104,41 @@ export const brands = catalogueSchema.table(
   ],
 );
 
+/**
+ * One product with options, e.g. "JSW Neosteel TMT Fe 550D" with Diameter and
+ * Grade. Each option combination is still a row in `skus` (8 mm / Fe 550D),
+ * so a seller's price, stock and dispatch time stay on one offer per option
+ * and nothing that names a sku (offers, orders, enquiries) changes.
+ *
+ * `optionNames` sets the order the pickers appear in. Every sku in the group
+ * has a value for each name; the service checks that, and that no two skus in
+ * one group are the same combination.
+ */
+export const productGroups = catalogueSchema.table(
+  'product_groups',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    name: text('name').notNull(),
+    category: text('category')
+      .notNull()
+      .references(() => categories.slug),
+    brand: text('brand')
+      .notNull()
+      .references(() => brands.slug),
+    optionNames: text('option_names').array().notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      'product_groups_option_names_check',
+      sql`cardinality(${table.optionNames}) between 1 and 3`,
+    ),
+    index('product_groups_name_trgm_idx').using('gin', table.name.op('gin_trgm_ops')),
+  ],
+);
+
 export const skus = catalogueSchema.table(
   'skus',
   {
@@ -129,8 +164,24 @@ export const skus = catalogueSchema.table(
     specs: jsonb('specs').$type<{ label: string; value: string }[]>().notNull().default(sql`'[]'::jsonb`),
     /** What it is and what it is used for. Empty until somebody writes it. */
     description: text('description').notNull().default(''),
+    /**
+     * Short selling points, one line each ("Quick setting", "Low heat of
+     * hydration"), in the admin's order. The product page's Key features tab.
+     */
+    features: jsonb('features').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
     /** The goods' HSN code for GST invoices: 4, 6 or 8 digits. */
     hsnCode: text('hsn_code'),
+    /**
+     * The product with options this is one option of, and its values for
+     * that product's option names: {"Diameter": "8 mm", "Grade": "Fe 550D"}.
+     * Null and empty for a product with no options. Leaving a group sets it
+     * back to null rather than deleting anything.
+     */
+    groupId: uuid('group_id').references(() => productGroups.id, { onDelete: 'set null' }),
+    optionValues: jsonb('option_values')
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     unit: text('unit').notNull(),
     /**
      * GST in basis points — 1800 = 18%.
@@ -163,6 +214,12 @@ export const skus = catalogueSchema.table(
     check('skus_gst_rate_bp_check', sql`${table.gstRateBp} between 0 and 10000`),
     check('skus_hsn_code_check', sql`${table.hsnCode} ~ '^[0-9]{4,8}$'`),
     check('skus_specs_is_list', sql`jsonb_typeof(${table.specs}) = 'array'`),
+    check('skus_features_is_list', sql`jsonb_typeof(${table.features}) = 'array'`),
+    check('skus_option_values_is_object', sql`jsonb_typeof(${table.optionValues}) = 'object'`),
+    // One sku per option combination within a group.
+    uniqueIndex('skus_group_options_idx')
+      .on(table.groupId, table.optionValues)
+      .where(sql`${table.groupId} is not null`),
     check('skus_rating_sum_check', sql`${table.ratingSum} >= 0`),
     check('skus_rating_count_check', sql`${table.ratingCount} >= 0`),
     // A rating total with nobody behind it would render as an average of
@@ -220,12 +277,18 @@ export const offers = catalogueSchema.table(
      */
     stockQty: integer('stock_qty'),
     minOrderQty: integer('min_order_qty').notNull().default(1),
+    /**
+     * How many days this seller takes to send it out; 0 is the same day.
+     * Null until the seller says, and shown as nothing rather than guessed.
+     */
+    dispatchDays: smallint('dispatch_days'),
     isActive: boolean('is_active').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     check('offers_price_paise_check', sql`${table.pricePaise} > 0`),
+    check('offers_dispatch_days_check', sql`${table.dispatchDays} between 0 and 60`),
     check('offers_mrp_paise_check', sql`${table.mrpPaise} is null or ${table.mrpPaise} > 0`),
     check('offers_min_order_qty_check', sql`${table.minOrderQty} > 0`),
     // One offer per seller per product. Two would be two prices for the same

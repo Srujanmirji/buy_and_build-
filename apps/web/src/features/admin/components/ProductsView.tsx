@@ -26,6 +26,7 @@ const BLANK: SaveProductRequest = {
   isActive: true,
   specs: [],
   description: '',
+  features: [],
   hsnCode: null,
 };
 
@@ -609,6 +610,7 @@ function ProductTable({
                       isActive: product.isActive,
                       specs: product.specs ?? [],
                       description: product.description ?? '',
+                      features: product.features ?? [],
                       hsnCode: product.hsnCode ?? null,
                     })
                   }
@@ -768,6 +770,17 @@ function ProductForm({
           onChange={(e) => set({ description: e.target.value })}
           rows={4}
           maxLength={2000}
+          className="w-full rounded-lg border border-outline px-2 py-1"
+        />
+      </Field>
+
+      {/* One per line: blank lines are dropped when it is saved. */}
+      <Field label="Key features" hint="One per line, up to 10. Shown on the product page, e.g. Quick setting.">
+        <textarea
+          aria-label="Key features"
+          value={(draft.features ?? []).join('\n')}
+          onChange={(e) => set({ features: e.target.value.split('\n') })}
+          rows={4}
           className="w-full rounded-lg border border-outline px-2 py-1"
         />
       </Field>

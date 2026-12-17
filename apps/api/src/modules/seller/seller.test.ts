@@ -716,7 +716,7 @@ test('keeps the listing as checked: pincodes folded, a product priced twice keep
 
   assert.deepEqual((stored()?.wizardData as Record<string, unknown>).listing, {
     pincodes: ['580020', '580021'],
-    offers: [{ skuId: CEMENT_ID, pricePaise: 36500 }],
+    offers: [{ skuId: CEMENT_ID, pricePaise: 36500, stockQty: null, dispatchDays: null }],
   });
 });
 
@@ -786,4 +786,55 @@ test('the review queue shows the listing by product name, and none for older app
     products: [{ skuId: CEMENT_ID, name: 'OPC 53 Cement', unit: 'bag', pricePaise: 36500 }],
   });
   assert.equal(older?.listing, null);
+});
+
+test('a seller sets a dispatch time from the same day up to 60 days, or leaves it unsaid', async () => {
+  const sameDay = buildService();
+  await sameDay.service.saveOffer('user-1', { skuId: 'sku-cement', pricePaise: 36_500, dispatchDays: 0 });
+  assert.equal(sameDay.savedOffer()?.dispatchDays, 0);
+
+  const unsaid = buildService();
+  await unsaid.service.saveOffer('user-1', { skuId: 'sku-cement', pricePaise: 36_500 });
+  assert.equal(unsaid.savedOffer()?.dispatchDays, null);
+
+  for (const bad of [61, -1, 2.5, '3']) {
+    const { service } = buildService();
+    await assert.rejects(
+      () => service.saveOffer('user-1', { skuId: 'sku-cement', pricePaise: 36_500, dispatchDays: bad }),
+      { code: 'INVALID_DISPATCH_DAYS' },
+    );
+  }
+});
+
+test('an applicant can give stock and dispatch time with each price, checked like the dashboard', async () => {
+  const { service, stored } = buildService();
+
+  await service.submit(
+    {
+      ...FULL_APPLICATION,
+      listing: {
+        pincodes: ['580020'],
+        offers: [{ skuId: CEMENT_ID, pricePaise: 36500, stockQty: 400, dispatchDays: 2 }],
+      },
+    },
+    'user-1',
+    'BNB-SELLER-1',
+  );
+  assert.deepEqual((stored()?.wizardData as { listing: { offers: unknown } }).listing.offers, [
+    { skuId: CEMENT_ID, pricePaise: 36500, stockQty: 400, dispatchDays: 2 },
+  ]);
+
+  const again = buildService();
+  await assert.rejects(
+    () =>
+      again.service.submit(
+        {
+          ...FULL_APPLICATION,
+          listing: { pincodes: ['580020'], offers: [{ skuId: CEMENT_ID, pricePaise: 36500, dispatchDays: 90 }] },
+        },
+        'user-1',
+        'BNB-SELLER-1',
+      ),
+    { code: 'INVALID_DISPATCH_DAYS' },
+  );
 });

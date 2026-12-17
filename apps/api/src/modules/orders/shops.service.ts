@@ -1,6 +1,7 @@
 import type {
   NearbySellerList,
   SellerStorePage,
+  ProductOptions,
   ShopProduct,
   StockingSellerList,
 } from '@buybuild/contracts/types';
@@ -11,7 +12,7 @@ import { priceRange, withGst } from './price-range.js';
 
 type Repository = Pick<
   OrdersRepository,
-  'listSellersNearby' | 'findSellerHere' | 'listSellerShop' | 'listSellersStocking'
+  'listSellersNearby' | 'findSellerHere' | 'listSellerShop' | 'listSellersStocking' | 'findProductOptions'
 >;
 
 const PINCODE = /^[1-9][0-9]{5}$/;
@@ -136,6 +137,26 @@ export class ShopsService {
   /** Who near this pincode sells this product: names for the enquiry form, no prices. */
   async sellersStocking(skuCode: string, query: Record<string, unknown>): Promise<StockingSellerList> {
     const pincode = requirePincode(query.pincode);
-    return { items: await this.repository.listSellersStocking(skuCode, pincode) };
+    const rows = await this.repository.listSellersStocking(skuCode, pincode);
+    // Money leaves as a number of paise; the bigint column arrives as one.
+    return { items: rows.map((row) => ({ ...row, pricePaise: Number(row.pricePaise) })) };
+  }
+
+  /**
+   * The options of the product this one belongs to, for the pickers. Options
+   * are sorted the way a person reads sizes (8 mm before 10 mm), not by code.
+   */
+  async productOptions(skuCode: string): Promise<ProductOptions> {
+    const group = await this.repository.findProductOptions(skuCode);
+    if (group === null) return { group: null };
+    const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+    const options = [...group.options].sort((a, b) => {
+      for (const name of group.optionNames) {
+        const order = collator.compare(a.values[name] ?? '', b.values[name] ?? '');
+        if (order !== 0) return order;
+      }
+      return 0;
+    });
+    return { group: { ...group, options } };
   }
 }

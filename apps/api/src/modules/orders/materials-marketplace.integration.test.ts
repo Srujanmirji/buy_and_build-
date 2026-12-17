@@ -181,16 +181,106 @@ test("a seller's page is not found from a pincode they do not serve, or once the
   await assert.rejects(shops.sellerShop(sellers.basaveshwar.id, {}), { code: 'INVALID_PINCODE' });
 });
 
-test('the enquiry form lists the sellers here who sell a product, by name only', async () => {
-  const { shops, products } = await setup();
+test('the sellers here who sell a product, cheapest first, with price, stock and dispatch time', async () => {
+  const { pg, shops, products, sellers } = await setup();
+  await pg.query(
+    `update catalogue.offers set stock_qty = 400, dispatch_days = 2 where seller_id = $1 and sku_id = $2`,
+    [sellers.hubli.id, products.cement.id],
+  );
 
   const { items } = await shops.sellersStocking(products.cement.skuCode, { pincode: HERE });
 
   assert.deepEqual(
-    items.map((seller) => seller.businessName),
-    ['Hubli Building Mart', 'Sri Basaveshwar Traders'],
+    items.map((seller) => [seller.businessName, seller.pricePaise, seller.stockQty, seller.dispatchDays]),
+    [
+      // Before GST, as stored; the page adds the product's rate.
+      ['Sri Basaveshwar Traders', 36500, null, null],
+      ['Hubli Building Mart', 40500, 400, 2],
+    ],
   );
-  assert.deepEqual(Object.keys(items[0]!).sort(), ['businessName', 'id', 'inStock']);
+  // Still nothing to call them on: that is an enquiry.
+  assert.deepEqual(Object.keys(items[0]!).sort(), [
+    'businessName',
+    'dispatchDays',
+    'id',
+    'inStock',
+    'pricePaise',
+    'stockQty',
+  ]);
+});
+
+test('a product with options lists its live options, sizes in reading order', async () => {
+  const { pg, shops, products } = await setup();
+  const group = (
+    await pg.query<{ id: string }>(
+      `insert into catalogue.product_groups (name, category, brand, option_names)
+       values ('Acme TMT', 'steel', 'acme', '{Diameter}') returning id`,
+    )
+  ).rows[0]!.id;
+  const option = async (code: string, diameter: string, isActive = true) =>
+    pg.query(
+      `insert into catalogue.skus (sku_code, name, brand, category, unit, group_id, option_values, is_active)
+       values ($1, $1, 'acme', 'steel', 'kg', $2, $3, $4)`,
+      [code, group, JSON.stringify({ Diameter: diameter }), isActive],
+    );
+  await option('TMT-12', '12 mm');
+  await option('TMT-8', '8 mm');
+  await option('TMT-10', '10 mm');
+  await option('TMT-32', '32 mm', false);
+
+  const { group: found } = await shops.productOptions('TMT-12');
+
+  assert.equal(found?.name, 'Acme TMT');
+  assert.deepEqual(found?.optionNames, ['Diameter']);
+  assert.deepEqual(
+    found?.options.map((each) => each.values.Diameter),
+    ['8 mm', '10 mm', '12 mm'],
+  );
+  assert.deepEqual(await shops.productOptions(products.cement.skuCode), { group: null });
+});
+
+test('the catalogue names each option’s product, its option count and range, sizes side by side', async () => {
+  const { pg, orders, sellers } = await setup();
+  const group = (
+    await pg.query<{ id: string }>(
+      `insert into catalogue.product_groups (name, category, brand, option_names)
+       values ('Acme TMT', 'steel', 'acme', '{Diameter}') returning id`,
+    )
+  ).rows[0]!.id;
+  const option = async (code: string, diameter: string, isActive = true) =>
+    (
+      await pg.query<{ id: string }>(
+        `insert into catalogue.skus (sku_code, name, brand, category, unit, group_id, option_values, is_active, gst_rate_bp)
+         values ($1, $1, 'acme', 'steel', 'kg', $2, $3, $4, 1800) returning id`,
+        [code, group, JSON.stringify({ Diameter: diameter }), isActive],
+      )
+    ).rows[0]!.id;
+  const eight = await option('SKU-TMT-A8', '8 mm');
+  await option('SKU-TMT-Z12', '12 mm');
+  await option('SKU-TMT-X32', '32 mm', false);
+  await pg.query(
+    `insert into catalogue.offers (sku_id, seller_id, price_paise) values ($1, $2, 8000), ($1, $3, 9000)`,
+    [eight, sellers.basaveshwar.id, sellers.hubli.id],
+  );
+
+  const { items, total, cardTotal } = await orders.catalogue({ pincode: HERE, category: 'steel' });
+
+  // SKU-2 and the two live sizes are three products, but two cards.
+  assert.equal(total, 3);
+  assert.equal(cardTotal, 2);
+  const codes = [...new Set(items.map((item) => item.skuCode))];
+  // The two live options sit next to each other, the one nobody sells too.
+  const at = codes.indexOf('SKU-TMT-A8');
+  assert.equal(codes[at + 1], 'SKU-TMT-Z12');
+  const eightRow = items.find((item) => item.skuCode === 'SKU-TMT-A8');
+  // ₹80 and ₹90 with 18% GST: ₹94.40 to ₹106.20, rounded out to ₹94 – ₹107.
+  assert.deepEqual(eightRow?.group, {
+    id: group,
+    name: 'Acme TMT',
+    optionCount: 2,
+    priceRange: { lowPaise: 9400, highPaise: 10700 },
+  });
+  assert.equal(items.find((item) => item.skuCode === 'SKU-2')?.group, null);
 });
 
 test('the catalogue carries one price range per product across its sellers', async () => {

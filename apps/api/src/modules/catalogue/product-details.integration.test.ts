@@ -45,6 +45,7 @@ test('a new product has no details until the admin writes them', async () => {
 
   assert.deepEqual(saved.specs, []);
   assert.equal(saved.description, '');
+  assert.deepEqual(saved.features, []);
   assert.equal(saved.hsnCode, null);
 });
 
@@ -56,11 +57,19 @@ test('the details are saved, read back in order, and kept by an edit that leaves
     { label: 'Standard', value: 'IS 269' },
   ];
 
-  const created = await service.saveProduct({ ...PRODUCT, specs, description: 'For slabs.', hsnCode: '2523' });
+  const features = ['Quick setting', 'Low heat of hydration'];
+  const created = await service.saveProduct({
+    ...PRODUCT,
+    specs,
+    description: 'For slabs.',
+    features,
+    hsnCode: '2523',
+  });
   const edited = await service.saveProduct({ ...PRODUCT, id: created.id, name: 'UltraTech Cement OPC 53' });
 
   assert.deepEqual(edited.specs, specs);
   assert.equal(edited.description, 'For slabs.');
+  assert.deepEqual(edited.features, features);
   assert.equal(edited.hsnCode, '2523');
   assert.equal(edited.name, 'UltraTech Cement OPC 53');
 });

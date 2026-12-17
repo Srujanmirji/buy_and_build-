@@ -1,6 +1,7 @@
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import type { CatalogueRepository, ProductFilter } from './catalogue.repository.js';
-import { parseDescription, parseHsnCode, parseSpecs } from './product-details.js';
+import { parseDescription, parseFeatures, parseHsnCode, parseSpecs } from './product-details.js';
+import { parseOptionNames, parseOptions } from './product-groups.js';
 
 type Repository = Pick<
   CatalogueRepository,
@@ -18,6 +19,10 @@ type Repository = Pick<
   | 'setGstForProducts'
   | 'saveCategory'
   | 'saveProduct'
+  | 'listGroups'
+  | 'findGroup'
+  | 'findSkusForGroup'
+  | 'saveGroup'
 >;
 
 const MAX_PAGE_SIZE = 200;
@@ -351,6 +356,8 @@ export class CatalogueService {
     const specs = keep('specs') || (id === null && body.specs === undefined) ? undefined : parseSpecs(body.specs);
     const description =
       keep('description') || (id === null && body.description === undefined) ? undefined : parseDescription(body.description);
+    const features =
+      keep('features') || (id === null && body.features === undefined) ? undefined : parseFeatures(body.features);
     const hsnCode = keep('hsnCode') ? undefined : parseHsnCode(body.hsnCode);
 
     const saved = await this.repository.saveProduct({
@@ -362,6 +369,7 @@ export class CatalogueService {
       specification: keep('specification') ? undefined : text(body.specification),
       specs,
       description,
+      features,
       hsnCode,
       unit,
       gstRateBp,
@@ -374,6 +382,69 @@ export class CatalogueService {
 
     if (saved === null) throw new NotFoundError('PRODUCT_NOT_FOUND', 'No such product.');
 
+    return saved;
+  }
+
+  /** Products with options, for the admin. */
+  async productGroups(query: Record<string, unknown>) {
+    return { items: await this.repository.listGroups(text(query.q).slice(0, 120)) };
+  }
+
+  /**
+   * Creates or changes a product with options, with its whole list of options.
+   *
+   * Every option is an existing product, so its code, specifications, GST and
+   * every seller's price stay as they are. A product already an option of
+   * another one is refused with its code: taking it over silently would empty
+   * a picker somebody else set up.
+   */
+  async saveProductGroup(input: unknown) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const id = typeof body.id === 'string' && body.id !== '' ? body.id : null;
+
+    const name = text(body.name).replace(/\s+/g, ' ');
+    if (name.length < 3 || name.length > 200) {
+      throw new BadRequestError('INVALID_NAME', 'Give the product a name, 3 to 200 characters.');
+    }
+
+    const brand = text(body.brand).toLowerCase();
+    if ((await this.repository.findBrand(brand)) === null) {
+      throw new BadRequestError('BRAND_NOT_FOUND', `There is no brand "${brand}". Add it on the Brands tab first.`);
+    }
+    const category = text(body.category).toLowerCase();
+    if ((await this.repository.findCategory(category)) === null) {
+      throw new BadRequestError('CATEGORY_NOT_FOUND', `There is no category "${category}".`);
+    }
+
+    const optionNames = parseOptionNames(body.optionNames);
+    const options = parseOptions(body.options, optionNames);
+
+    if (id !== null && (await this.repository.findGroup(id)) === null) {
+      throw new NotFoundError('PRODUCT_GROUP_NOT_FOUND', 'No such product with options.');
+    }
+
+    const found = await this.repository.findSkusForGroup(options.map((option) => option.skuId));
+    if (found.length !== options.length) {
+      throw new BadRequestError('SKU_NOT_FOUND', 'One of the options is not a product in the catalogue.');
+    }
+    const elsewhere = found.find((sku) => sku.groupId !== null && sku.groupId !== id);
+    if (elsewhere) {
+      throw new ConflictError(
+        'SKU_IN_OTHER_GROUP',
+        `${elsewhere.skuCode} is already an option of another product. Remove it there first.`,
+      );
+    }
+
+    const saved = await this.repository.saveGroup({
+      id,
+      name,
+      category,
+      brand,
+      optionNames,
+      isActive: body.isActive !== false,
+      options,
+    });
+    if (saved === null) throw new NotFoundError('PRODUCT_GROUP_NOT_FOUND', 'No such product with options.');
     return saved;
   }
 }
