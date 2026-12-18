@@ -1,0 +1,1 @@
+ALTER TABLE "estate"."shortlisted_listings" ADD COLUMN "unavailable_notified_at" timestamp with time zone;

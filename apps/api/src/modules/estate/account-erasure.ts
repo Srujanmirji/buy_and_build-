@@ -54,3 +54,19 @@ export async function eraseEstateAccount(tx: Executor, userId: string, phone: st
     .set({ status: 'archived', updatedAt: now })
     .where(and(eq(projects.postedByUserId, userId), notInArray(projects.status, ['draft', 'archived'])));
 }
+
+/**
+ * After the erasure commits: drops the cached public reads of every listing the
+ * account posted, all now archived. Purging one that was archived long ago costs nothing.
+ */
+export async function forgetErasedListings(
+  db: Executor,
+  userId: string,
+  forget: (listingCode: string) => Promise<void>,
+): Promise<void> {
+  const rows = await db
+    .select({ listingCode: listings.listingCode })
+    .from(listings)
+    .where(and(eq(listings.postedByUserId, userId), eq(listings.status, 'archived')));
+  for (const { listingCode } of rows) await forget(listingCode);
+}

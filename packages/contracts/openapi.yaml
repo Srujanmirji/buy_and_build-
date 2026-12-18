@@ -1298,6 +1298,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: The account's listings are at their 2 GiB media storage limit (STORAGE_QUOTA_EXCEEDED).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /v1/listings/admin/{listingId}/documents:
     get:
@@ -1562,13 +1568,15 @@ paths:
       tags:
         - Listings
       operationId: removeListingPhotoByAdmin
-      summary: Remove one photo or floor plan from the public listing, with a reason
+      summary: Remove one photo, floor plan, video or voice-over from the public listing, with a reason
       description: >-
-        Photos go live at once; this is how an admin takes a bad one down. The
-        photo disappears from every public read and the owner sees it as
-        removed, with the reason, and is notified. If it was the cover, the
-        oldest remaining photo becomes the cover. Works on a listing in any
-        status.
+        Media goes live at once; this is how an admin takes a bad one down.
+        `photoId` is the id of a photo, floor plan, finished video or finished
+        voice-over on this listing. It disappears from every public read and
+        its file is served only to the owner and admins; the owner is notified
+        with the reason, and sees a removed photo or floor plan marked as
+        removed. If it was the cover, the oldest remaining photo becomes the
+        cover. Works on a listing in any status; a half-uploaded video is 404.
       security:
         - sessionCookie: []
       parameters:
@@ -2070,7 +2078,10 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: The listing already has 30 photos (or 10 floor plans), or can no longer be edited
+          description: >-
+            The listing already has 30 photos (or 10 floor plans), can no longer
+            be edited, or the account's listings are at their 2 GiB media
+            storage limit (STORAGE_QUOTA_EXCEEDED)
           content:
             application/problem+json:
               schema:
@@ -2169,6 +2180,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VideoUpload'
+        '409':
+          description: The account's listings are at their 2 GiB media storage limit (STORAGE_QUOTA_EXCEEDED).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/listings/{listingId}/video/uploads/{uploadId}/pieces/{index}:
     put:
       operationId: uploadListingVideoPiece
@@ -2245,6 +2262,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VideoUpload'
+        '409':
+          description: The account's listings are at their 2 GiB media storage limit (STORAGE_QUOTA_EXCEEDED).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/listings/{listingId}/voice-over/uploads/{uploadId}/pieces/{index}:
     put:
       operationId: uploadListingVoiceOverPiece

@@ -20,30 +20,39 @@ export class SavedSearchesRepository {
       .orderBy(desc(savedSearches.createdAt));
   }
 
-  async countForUser(userId: string): Promise<number> {
-    const [row] = await this.database
-      .select({ n: sql<number>`count(*)::int` })
-      .from(savedSearches)
-      .where(eq(savedSearches.userId, userId));
-    return row?.n ?? 0;
-  }
-
-  /** Saving the same search twice keeps the first; it is not an error. */
-  async add(input: { userId: string; label: string; url: string; apiQuery: Record<string, string> }) {
-    const [row] = await this.database
-      .insert(savedSearches)
-      .values(input)
-      .onConflictDoUpdate({
-        target: [savedSearches.userId, savedSearches.url],
-        set: { label: input.label },
-      })
-      .returning({
-        id: savedSearches.id,
-        label: savedSearches.label,
-        url: savedSearches.url,
-        createdAt: savedSearches.createdAt,
-      });
-    return row;
+  /**
+   * Saving the same search twice keeps the first; it is not an error. Returns
+   * null, saving nothing, when the user already has `max` searches and this is
+   * a new one: counted
+   * and inserted under their lock, so two saves at once cannot both slip under.
+   */
+  async add(input: { userId: string; label: string; url: string; apiQuery: Record<string, string> }, max: number) {
+    return this.database.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`saved-searches:${input.userId}`}, 0))`);
+      const [saved] = await tx
+        .select({
+          n: sql<number>`count(*)::int`,
+          same: sql<number>`count(*) filter (where ${savedSearches.url} = ${input.url})::int`,
+        })
+        .from(savedSearches)
+        .where(eq(savedSearches.userId, input.userId));
+      // Re-saving a search already kept only renames it, adding no row, so the cap does not apply.
+      if (!saved?.same && (saved?.n ?? 0) >= max) return null;
+      const [row] = await tx
+        .insert(savedSearches)
+        .values(input)
+        .onConflictDoUpdate({
+          target: [savedSearches.userId, savedSearches.url],
+          set: { label: input.label },
+        })
+        .returning({
+          id: savedSearches.id,
+          label: savedSearches.label,
+          url: savedSearches.url,
+          createdAt: savedSearches.createdAt,
+        });
+      return row ?? null;
+    });
   }
 
   async remove(userId: string, id: string): Promise<void> {

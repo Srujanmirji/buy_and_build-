@@ -1,8 +1,9 @@
 import type { Executor } from '../../notifications/notifications.repository.js';
-import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, lt, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
+import { hasRoomForMedia, lockMediaQuota } from './media-quota.js';
 import {
   AWAITING_REVIEW,
   LISTING_PHOTO_TAGS,
@@ -16,15 +17,13 @@ import {
   type PgRoomOption,
   type VisitAvailability,
 } from '../estate.schema.js';
+import { MAX_SEARCH_LIMIT, MAX_SEARCH_OFFSET } from './search-query.js';
 
 /** A saved list long enough for any real search; the read stays bounded. */
 const MAX_SHORTLIST = 200;
 
 /** A row of cards on a listing page, not a second search. */
 const MAX_SIMILAR = 6;
-
-/** 400 pages of 25. Past this, a search should be narrowed, not paged. */
-const MAX_SEARCH_OFFSET = 10_000;
 
 /** What a buyer may still see of a listing they saved: live, or since sold. */
 const SHORTLIST_VISIBLE_STATUSES = ['published', 'unavailable'] as const;
@@ -641,6 +640,8 @@ function postedByMatch(kinds: ListingSearch['postedBy']): SQL | undefined {
 
 /** Media sent in pieces and played with byte ranges: one of each per listing. */
 export type StreamedMediaKind = 'video' | 'voice_over';
+export type MediaKind = ImageKind | StreamedMediaKind;
+const MEDIA_KINDS: MediaKind[] = ['photo', 'floor_plan', 'video', 'voice_over'];
 
 export class EstateRepository {
   constructor(private readonly database: NodePgDatabase) {}
@@ -937,8 +938,9 @@ export class EstateRepository {
         // The id breaks ties, so equal prices come back in one order on every
         // request and a listing cannot fall between two pages.
         .orderBy(orderBy, asc(listings.id))
-        .limit(Math.min(filters.limit ?? 24, 60))
-        .offset(Math.min(filters.offset ?? 0, MAX_SEARCH_OFFSET)),
+        // Clamped again here: a negative LIMIT or OFFSET is a Postgres error, not an empty page.
+        .limit(Math.max(1, Math.min(Math.trunc(filters.limit ?? 24), MAX_SEARCH_LIMIT)))
+        .offset(Math.max(0, Math.min(Math.trunc(filters.offset ?? 0), MAX_SEARCH_OFFSET))),
       this.database.select({ value: count() }).from(listings).where(where),
     ]);
 
@@ -1250,6 +1252,8 @@ export class EstateRepository {
    *
    * A new photo puts a reviewed listing back in the moderation queue, as an
    * edit does: the reviewer approved the photos they saw, not this one.
+   *
+   * `postedByUserId` is the listing's poster, whose media quota it counts against.
    */
   async addPhoto(
     input: {
@@ -1263,8 +1267,11 @@ export class EstateRepository {
       url: string;
     },
     maxPhotos: number,
-  ): Promise<{ added: true; isCover: boolean } | { added: false }> {
+    postedByUserId: string,
+  ): Promise<{ added: true; isCover: boolean } | { added: false; reason: 'full' | 'quota' }> {
     return this.database.transaction(async (tx) => {
+      // The quota lock before the row lock, on every path, so they never deadlock.
+      if (!(await hasRoomForMedia(tx, postedByUserId, input.sizeBytes))) return { added: false, reason: 'quota' };
       await lockListing(tx, input.listingId);
 
       const existing = await tx
@@ -1276,7 +1283,7 @@ export class EstateRepository {
         .from(listingMedia)
         .where(and(eq(listingMedia.listingId, input.listingId), eq(listingMedia.kind, input.kind)));
 
-      if (existing.filter((item) => item.removedAt === null).length >= maxPhotos) return { added: false };
+      if (existing.filter((item) => item.removedAt === null).length >= maxPhotos) return { added: false, reason: 'full' };
 
       const isCover = input.kind === 'photo' && !existing.some((photo) => photo.isCover);
       const sortOrder = existing.reduce((highest, photo) => Math.max(highest, photo.sortOrder), -1) + 1;
@@ -1335,13 +1342,14 @@ export class EstateRepository {
   }
 
   /**
-   * An admin takes one photo or floor plan off the public listing. The row
-   * stays, so its poster sees what went and why; it stops being the cover and
-   * the oldest live photo takes over. `send` runs in the same transaction, so
-   * the poster's notice is written only if the removal is.
+   * An admin takes one photo, floor plan, finished video or voice-over off the
+   * public listing. The row stays, so its poster sees what went and why; it
+   * stops being the cover and the oldest live photo takes over. `send` runs in
+   * the same transaction, so the poster's notice is written only if the
+   * removal is.
    *
-   * 'missing' when there is no such image on the listing; 'already' when it
-   * was removed before.
+   * 'missing' when there is no such media on the listing (a half-uploaded
+   * video included); 'already' when it was removed before.
    */
   async removePhotoByAdmin(
     listingId: string,
@@ -1350,9 +1358,9 @@ export class EstateRepository {
     reason: string,
     send?: (
       tx: Executor,
-      listing: { postedByUserId: string; listingCode: string; title: string; kind: ImageKind },
+      listing: { postedByUserId: string; listingCode: string; title: string; kind: MediaKind },
     ) => Promise<void>,
-  ): Promise<{ listingCode: string; kind: ImageKind } | 'missing' | 'already'> {
+  ): Promise<{ listingCode: string; kind: MediaKind } | 'missing' | 'already'> {
     return this.database.transaction(async (tx) => {
       // Locked first, as addPhoto does, so the cover handover cannot race an upload.
       const [listing] = await tx
@@ -1362,10 +1370,18 @@ export class EstateRepository {
         .for('update');
       if (!listing) return 'missing';
 
+      // Not onListing: that is the poster's photo routes, which must never touch a video.
       const [photo] = await tx
-        .select({ kind: SELECT_IMAGE.kind, isCover: listingMedia.isCover, removedAt: listingMedia.removedAt })
+        .select({ kind: sql<MediaKind>`${listingMedia.kind}`, isCover: listingMedia.isCover, removedAt: listingMedia.removedAt })
         .from(listingMedia)
-        .where(onListing(listingId, photoId));
+        .where(
+          and(
+            eq(listingMedia.id, photoId),
+            eq(listingMedia.listingId, listingId),
+            inArray(listingMedia.kind, MEDIA_KINDS),
+            sql`${listingMedia.url} <> ''`,
+          ),
+        );
       if (!photo) return 'missing';
       if (photo.removedAt !== null) return 'already';
 
@@ -1385,22 +1401,37 @@ export class EstateRepository {
    * A video row is pending while its url is '' and finished once it has one.
    * Starting an upload clears the listing's earlier pending ones; the keys
    * returned are files the caller should delete.
+   *
+   * The declared size is held against the poster's media quota from the
+   * start, since the pieces can never run past it. `id` is null when it does
+   * not fit; the stale uploads are cleared either way.
    */
   async startVideo(
     listingId: string,
     file: { storageKey: string; contentType: string; sizeBytes: number },
-    kind: StreamedMediaKind = 'video',
-  ) {
+    kind: StreamedMediaKind,
+    postedByUserId: string,
+  ): Promise<{ id: string | null; staleKeys: string[] }> {
     return this.database.transaction(async (tx) => {
+      await lockMediaQuota(tx, postedByUserId);
       const stale = await tx
         .delete(listingMedia)
         .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), eq(listingMedia.url, '')))
         .returning({ storageKey: listingMedia.storageKey });
+      const staleKeys = stale.map((item) => item.storageKey).filter((key): key is string => key !== null);
+      // finishVideo drops the live one, so it does not count against its replacement.
+      const [live] = await tx
+        .select({ bytes: sql<string>`coalesce(sum(${listingMedia.sizeBytes}), 0)::float8` })
+        .from(listingMedia)
+        .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), isNull(listingMedia.removedAt)));
+      if (!(await hasRoomForMedia(tx, postedByUserId, file.sizeBytes - Number(live?.bytes ?? 0)))) {
+        return { id: null, staleKeys };
+      }
       const [row] = await tx
         .insert(listingMedia)
         .values({ listingId, kind, url: '', ...file })
         .returning({ id: listingMedia.id });
-      return { id: row.id, staleKeys: stale.map((item) => item.storageKey).filter((key): key is string => key !== null) };
+      return { id: row.id, staleKeys };
     });
   }
 
@@ -1422,6 +1453,10 @@ export class EstateRepository {
    * Marks the upload finished and drops the listing's earlier video; returns
    * its files to delete. The finished video is new to buyers, so a reviewed
    * listing goes back in the moderation queue, as it does for a new photo.
+   *
+   * Null, with nothing changed, when the pending upload is gone (swept as
+   * abandoned, or replaced by a newer start): the live video must not be
+   * dropped for an upload that no longer exists.
    */
   async finishVideo(
     uploadId: string,
@@ -1429,22 +1464,55 @@ export class EstateRepository {
     storageKey: string,
     url: string,
     kind: StreamedMediaKind = 'video',
-  ) {
+  ): Promise<string[] | null> {
     return this.database.transaction(async (tx) => {
+      const finished = await tx
+        .update(listingMedia)
+        .set({ storageKey, url })
+        .where(
+          and(
+            eq(listingMedia.id, uploadId),
+            eq(listingMedia.listingId, listingId),
+            eq(listingMedia.kind, kind),
+            eq(listingMedia.url, ''),
+          ),
+        )
+        .returning({ id: listingMedia.id });
+      if (finished.length === 0) return null;
       const old = await tx
         .delete(listingMedia)
         .where(
           and(
             eq(listingMedia.listingId, listingId),
             eq(listingMedia.kind, kind),
+            ne(listingMedia.id, uploadId),
             sql`${listingMedia.url} <> ''`,
           ),
         )
         .returning({ storageKey: listingMedia.storageKey });
-      await tx.update(listingMedia).set({ storageKey, url }).where(eq(listingMedia.id, uploadId));
       await tx.update(listings).set({ reviewedAt: null }).where(eq(listings.id, listingId));
       return old.map((item) => item.storageKey).filter((key): key is string => key !== null);
     });
+  }
+
+  /** Pending uploads (url '') started before `before`, oldest first: abandoned, for the sweeper. */
+  async findAbandonedUploads(before: Date, limit: number) {
+    return this.database
+      .select({ id: listingMedia.id, storageKey: listingMedia.storageKey })
+      .from(listingMedia)
+      .where(and(eq(listingMedia.url, ''), lt(listingMedia.createdAt, before)))
+      .orderBy(asc(listingMedia.createdAt))
+      .limit(limit);
+  }
+
+  /** Deletes these uploads if they are still pending; one finished meanwhile is left alone. */
+  async deleteAbandonedUploads(ids: string[]): Promise<number> {
+    if (ids.length === 0) return 0;
+    const deleted = await this.database
+      .delete(listingMedia)
+      .where(and(inArray(listingMedia.id, ids), eq(listingMedia.url, '')))
+      .returning({ id: listingMedia.id });
+    return deleted.length;
   }
 
   /** Drops an upload that will never be finished. A finished one is left alone. */
@@ -1853,9 +1921,10 @@ export class EstateRepository {
   /**
    * Hands `send` the people who saved a listing and should hear about it, all
    * at once and in one transaction with whatever `send` writes. Never the owner
-   * and never anyone in `blocked`. A price drop claims each saver with one
-   * update, so a saver told in the last 24 hours is left out and two edits
-   * racing cannot tell them twice; if `send` fails the claim rolls back.
+   * and never anyone in `blocked`. Each kind claims each saver with one
+   * update, so a saver told of that kind in the last 24 hours is left out (an
+   * owner toggling sold and back cannot spam them) and two edits racing cannot
+   * tell them twice; if `send` fails the claim rolls back.
    */
   async notifySavers(
     listingId: string,
@@ -1870,22 +1939,13 @@ export class EstateRepository {
       blocked.length > 0 ? notInArray(shortlistedListings.userId, [...blocked]) : undefined,
     );
     return this.database.transaction(async (tx) => {
-      const rows =
-        kind === 'price_drop'
-          ? await tx
-              .update(shortlistedListings)
-              .set({ priceNotifiedAt: sql`now()` })
-              .where(
-                and(
-                  eligible,
-                  or(
-                    isNull(shortlistedListings.priceNotifiedAt),
-                    lte(shortlistedListings.priceNotifiedAt, sql`now() - interval '24 hours'`),
-                  ),
-                ),
-              )
-              .returning({ userId: shortlistedListings.userId })
-          : await tx.select({ userId: shortlistedListings.userId }).from(shortlistedListings).where(eligible);
+      const claimedAt =
+        kind === 'price_drop' ? shortlistedListings.priceNotifiedAt : shortlistedListings.unavailableNotifiedAt;
+      const rows = await tx
+        .update(shortlistedListings)
+        .set(kind === 'price_drop' ? { priceNotifiedAt: sql`now()` } : { unavailableNotifiedAt: sql`now()` })
+        .where(and(eligible, or(isNull(claimedAt), lte(claimedAt, sql`now() - interval '24 hours'`))))
+        .returning({ userId: shortlistedListings.userId });
       if (rows.length > 0) await send(tx as unknown as Executor, rows.map((row) => row.userId));
       return rows.length;
     });

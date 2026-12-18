@@ -31,6 +31,8 @@ export interface AccountDeletionModules {
   removeFile: (storageKey: string) => Promise<void>;
   /** Told about a file that could not be removed; the account is still deleted. */
   onFileRemovalFailed: (storageKey: string, error: unknown) => void;
+  /** Runs once the erasure has committed, e.g. to drop cached copies of what was taken down. */
+  afterErase?: (userId: string) => Promise<void>;
 }
 
 type Identity = Pick<IdentityService, 'requireUser' | 'verifyFreshOtp'>;
@@ -144,6 +146,7 @@ export class AccountDeletionService {
         this.modules.onFileRemovalFailed(key, error);
       }
     }
+    if (erased !== null) await this.modules.afterErase?.(userId);
     return erased !== null;
   }
 

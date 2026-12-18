@@ -144,10 +144,10 @@ export function listingDocumentsReviewed(review: {
 export function listingPhotoRemoved(listing: {
   postedByUserId: string;
   listingCode: string;
-  kind: 'photo' | 'floor_plan';
+  kind: 'photo' | 'floor_plan' | 'video' | 'voice_over';
   reason: string;
 }): NotificationInput {
-  const what = listing.kind === 'floor_plan' ? 'floor plan' : 'photo';
+  const what = { photo: 'photo', floor_plan: 'floor plan', video: 'video', voice_over: 'voice-over' }[listing.kind];
   return {
     userId: listing.postedByUserId,
     kind: 'listing_photo_removed',

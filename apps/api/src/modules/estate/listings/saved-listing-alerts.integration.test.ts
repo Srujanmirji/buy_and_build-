@@ -135,6 +135,24 @@ test('a failing inbox never fails the owner and rolls back the daily claim', asy
   assert.equal(sold.status, 'unavailable');
   assert.deepEqual(await inbox('saved_listing_price_drop'), []);
   assert.equal(warnings.length, 2);
-  const claimed = await pg.query(`select 1 from estate.shortlisted_listings where price_notified_at is not null`);
+  const claimed = await pg.query(
+    `select 1 from estate.shortlisted_listings where price_notified_at is not null or unavailable_notified_at is not null`,
+  );
   assert.equal(claimed.rows.length, 0);
+});
+
+test('toggling sold and back three times tells each saver once a day, not three times', async () => {
+  const { estate, owner, buyers, pg, post, inbox } = await setup();
+  const id = await post('sale');
+
+  for (let round = 0; round < 3; round += 1) {
+    await estate.setAvailability(id, owner, { isAvailable: false });
+    await estate.setAvailability(id, owner, { isAvailable: true });
+  }
+  assert.deepEqual((await inbox('saved_listing_unavailable')).map((n) => n.user_id).sort(), [...buyers].sort());
+
+  // A day later it is another notice.
+  await pg.query(`update estate.shortlisted_listings set unavailable_notified_at = now() - interval '25 hours'`);
+  await estate.setAvailability(id, owner, { isAvailable: false });
+  assert.equal((await inbox('saved_listing_unavailable')).length, buyers.length * 2);
 });
