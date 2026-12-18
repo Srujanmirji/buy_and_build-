@@ -34,7 +34,8 @@ export function SavedSearches() {
         Saved searches
       </h2>
       <p className="text-sm text-on-surface-variant">
-        We tell you here when new homes match a search, at most once a day. Save a search from any results page.
+        We tell you in <Link to="/account/notifications" className="font-bold text-on-surface underline">Notifications</Link>{' '}
+        when new homes match a search, at most once a day. Save a search from any results page.
       </p>
 
       {error && (

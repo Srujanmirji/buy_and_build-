@@ -15,9 +15,10 @@ vi.mock('../../../shared/api/marketplace.api', () => ({
 }));
 
 vi.mock('../../../shared/api/orders.api', async () => {
-  const { pagedFrom } = await import('../../../test/catalogue-page-mock');
+  const { facetsFrom, pagedFrom } = await import('../../../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();
-  return { fetchCatalogue, fetchCataloguePage: pagedFrom(fetchCatalogue), placeOrder: vi.fn() };
+  return { fetchCatalogue, fetchCataloguePage: pagedFrom(fetchCatalogue),
+    fetchCatalogueFacets: facetsFrom(fetchCatalogue), placeOrder: vi.fn() };
 });
 
 const CEMENT = {

@@ -11,11 +11,12 @@ import { ApiError } from '../../../shared/api/problem';
  * seller's order from the same code that prices it.
  */
 vi.mock('../../../shared/api/orders.api', async () => {
-  const { pagedFrom } = await import('../../../test/catalogue-page-mock');
+  const { facetsFrom, pagedFrom } = await import('../../../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();
   return {
     fetchCatalogue,
     fetchCataloguePage: pagedFrom(fetchCatalogue),
+    fetchCatalogueFacets: facetsFrom(fetchCatalogue),
     placeOrder: vi.fn(),
     quoteOrder: vi.fn(),
   };

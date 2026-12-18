@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import type { PublicListing } from '@buybuild/contracts/types';
+import type { PublicListing, UnavailableListing } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { formatPropertyPrice } from '@buybuild/utils/formatters';
 import { fetchShortlist } from '../../../shared/api/shortlist.api';
@@ -11,18 +11,21 @@ import { placeName } from '../../../shared/lib/place-name';
 /**
  * Properties this buyer saved to come back to, newest first.
  *
- * A saved listing that has since sold stays, saying so — a buyer who saved it
- * would otherwise wonder where it went.
+ * A saved listing that has since sold, expired or been paused stays, saying so
+ * — a buyer who saved it would otherwise wonder where it went.
  */
 export function SavedListings() {
   const [listings, setListings] = useState<PublicListing[] | null>(null);
+  const [gone, setGone] = useState<UnavailableListing[]>([]);
   const [error, setError] = useState('');
   const [removeError, setRemoveError] = useState('');
 
   const load = useCallback(async () => {
     setError('');
     try {
-      setListings((await fetchShortlist()).items);
+      const shortlist = await fetchShortlist();
+      setListings(shortlist.items);
+      setGone(shortlist.noLongerListed ?? []);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load your saved properties.');
     }
@@ -37,6 +40,7 @@ export function SavedListings() {
     try {
       await setSaved(listingCode, false);
       setListings((current) => current?.filter((item) => item.listingCode !== listingCode) ?? null);
+      setGone((current) => current.filter((item) => item.listingCode !== listingCode));
     } catch (cause) {
       setRemoveError(cause instanceof Error ? cause.message : 'Could not remove this property.');
     }
@@ -67,7 +71,7 @@ export function SavedListings() {
             Loading your saved properties…
           </p>
         </Card>
-      ) : listings.length === 0 ? (
+      ) : listings.length + gone.length === 0 ? (
         <Card>
           <p className="text-sm text-on-surface-variant py-6 text-center">
             Nothing saved yet. Tap the heart on any property to keep it here.{' '}
@@ -86,6 +90,9 @@ export function SavedListings() {
           <ul className="space-y-3" data-testid="saved-listings">
             {listings.map((listing) => (
               <SavedRow key={listing.listingCode} listing={listing} onRemove={() => void remove(listing.listingCode)} />
+            ))}
+            {gone.map((listing) => (
+              <GoneRow key={listing.listingCode} listing={listing} onRemove={() => void remove(listing.listingCode)} />
             ))}
           </ul>
         </>
@@ -124,6 +131,38 @@ function SavedRow({ listing, onRemove }: { listing: PublicListing; onRemove: () 
               ? `${formatPropertyPrice(pricePaise)}${listing.purpose === 'rent' ? ' a month' : ''}`
               : 'Price on request'}
           </p>
+        </div>
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Remove ${listing.title} from saved`}
+          className="min-h-[44px] shrink-0 rounded-xl border border-outline-variant px-3 text-xs font-bold text-on-surface cursor-pointer hover:bg-surface-container-low"
+        >
+          Remove
+        </button>
+      </Card>
+    </li>
+  );
+}
+
+/** A saved listing that is paused or expired: only what its public stub says, no price. */
+function GoneRow({ listing, onRemove }: { listing: UnavailableListing; onRemove: () => void }) {
+  return (
+    <li>
+      <Card padding="none" className="p-3 flex items-center gap-3">
+        <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100 flex items-center justify-center">
+          <MarketplaceIcon name="home" className="h-6 w-6 text-slate-400" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+            {listing.reason === 'paused' ? 'Paused' : 'No longer listed'}
+          </span>
+          <p className="font-heading font-black text-sm text-on-surface truncate">
+            <Link to={`/properties/${listing.listingCode}`} className="hover:underline">
+              {listing.title}
+            </Link>
+          </p>
+          <p className="text-xs text-on-surface-variant truncate">{placeName(listing.localityPublic, listing.city)}</p>
         </div>
         <button
           type="button"

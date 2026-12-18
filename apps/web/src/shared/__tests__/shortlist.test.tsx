@@ -145,4 +145,30 @@ describe('saved properties on the account page', () => {
     expect(unsave).toHaveBeenCalledWith('PROP-2026-000001');
     expect(await screen.findByText(/nothing saved yet/i)).toBeInTheDocument();
   });
+
+  test('keeps a saved listing that expired, as no longer listed, with no price, and lets it go', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(shortlist, 'fetchShortlist').mockResolvedValue({
+      items: [],
+      noLongerListed: [
+        {
+          listingCode: 'PROP-3',
+          title: 'Expired flat',
+          city: 'Hubballi',
+          localityPublic: 'Vidyanagar',
+          propertyType: 'apartment',
+          reason: 'expired',
+        },
+      ],
+    });
+    const unsave = vi.spyOn(shortlist, 'unsaveListing').mockResolvedValue();
+
+    renderWithRouter(<SavedListings />);
+
+    expect(await screen.findByRole('link', { name: 'Expired flat' })).toHaveAttribute('href', '/properties/PROP-3');
+    expect(screen.getByText('No longer listed')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove Expired flat from saved' }));
+    expect(unsave).toHaveBeenCalledWith('PROP-3');
+    expect(await screen.findByText(/nothing saved yet/i)).toBeInTheDocument();
+  });
 });

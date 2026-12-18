@@ -105,6 +105,33 @@ export const brands = catalogueSchema.table(
 );
 
 /**
+ * A narrower shelf inside a category: OPC, PPC and White Cement in Cement.
+ * Its own table rather than a category with a parent, so a product's
+ * category stays one of the top-level ones every screen already lists, and a
+ * sub-category is only ever an extra, optional narrowing of it.
+ */
+export const subcategories = catalogueSchema.table(
+  'subcategories',
+  {
+    slug: text('slug').primaryKey(),
+    categorySlug: text('category_slug')
+      .notNull()
+      .references(() => categories.slug),
+    name: text('name').notNull(),
+    sortOrder: integer('sort_order').notNull().default(0),
+    /** Retired rather than deleted, as a category is: products point at it. */
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('subcategories_slug_check', sql`${table.slug} ~ '^[a-z0-9_]{2,40}$'`),
+    check('subcategories_name_check', sql`length(btrim(${table.name})) between 2 and 60`),
+    index('subcategories_category_idx').on(table.categorySlug, table.sortOrder),
+  ],
+);
+
+/**
  * One product with options, e.g. "JSW Neosteel TMT Fe 550D" with Diameter and
  * Grade. Each option combination is still a row in `skus` (8 mm / Fe 550D),
  * so a seller's price, stock and dispatch time stay on one offer per option
@@ -189,6 +216,11 @@ export const skus = catalogueSchema.table(
       .notNull()
       .references(() => categories.slug),
     /**
+     * Optionally, the sub-category inside `category` (OPC in Cement). The
+     * service keeps it inside the product's own category.
+     */
+    subcategory: text('subcategory').references(() => subcategories.slug),
+    /**
      * The brand's slug, not its name — the name is on `brands` and can be
      * corrected there without touching a product.
      */
@@ -209,6 +241,11 @@ export const skus = catalogueSchema.table(
      * hydration"), in the admin's order. The product page's Key features tab.
      */
     features: jsonb('features').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    /**
+     * More photos after `imageUrl`, in the order the product page's gallery
+     * shows them. https addresses only, as `imageUrl` is checked.
+     */
+    images: jsonb('images').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
     /** The goods' HSN code for GST invoices: 4, 6 or 8 digits. */
     hsnCode: text('hsn_code'),
     /**
@@ -255,6 +292,7 @@ export const skus = catalogueSchema.table(
     check('skus_hsn_code_check', sql`${table.hsnCode} ~ '^[0-9]{4,8}$'`),
     check('skus_specs_is_list', sql`jsonb_typeof(${table.specs}) = 'array'`),
     check('skus_features_is_list', sql`jsonb_typeof(${table.features}) = 'array'`),
+    check('skus_images_is_list', sql`jsonb_typeof(${table.images}) = 'array'`),
     check('skus_option_values_is_object', sql`jsonb_typeof(${table.optionValues}) = 'object'`),
     // One sku per option combination within a group.
     uniqueIndex('skus_group_options_idx')
@@ -379,3 +417,37 @@ export const productReports = catalogueSchema.table(
     index('product_reports_open_idx').on(table.createdAt).where(sql`${table.resolvedAt} is null`),
   ],
 );
+
+/**
+ * A product the sub-category script thinks belongs in a sub-category (and
+ * sometimes, for Kitchen & Bath or Hardware, another category), waiting for
+ * the team. Nothing about the product changes until one is approved; a
+ * dismissed one is never suggested again for that product.
+ */
+export const subcategorySuggestions = catalogueSchema.table(
+  'subcategory_suggestions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    skuId: uuid('sku_id')
+      .notNull()
+      .references(() => skus.id, { onDelete: 'cascade' }),
+    categorySlug: text('category_slug')
+      .notNull()
+      .references(() => categories.slug),
+    subcategorySlug: text('subcategory_slug')
+      .notNull()
+      .references(() => subcategories.slug),
+    /** The words in the product's name that matched, for the team to see why. */
+    matched: text('matched').notNull(),
+    status: text('status').notNull().default('pending'),
+    decidedBy: uuid('decided_by').references(() => users.id, { onDelete: 'set null' }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('subcategory_suggestions_product_idx').on(table.skuId, table.subcategorySlug),
+    index('subcategory_suggestions_status_idx').on(table.status, table.categorySlug),
+    check('subcategory_suggestions_status_check', sql`${table.status} in ('pending', 'approved', 'dismissed')`),
+  ],
+);
+

@@ -10,28 +10,29 @@ import type { MaterialSKU } from '../types/materials';
  * silently orphan every basket already saved in someone's browser.
  */
 export const CATEGORY_LABEL: Record<string, string> = {
+  // GoBuildMart's sixteen, in their order, then ours they have no match for.
+  // Keep in step with migration 0101, which named them the same.
+  tools: 'Accessories & Equipment',
+  aggregates: 'Aggregates',
   cement: 'Cement',
-  steel: 'Steel',
-  plywood: 'Plywood',
-  paints: 'Paints',
-  electrical: 'Electrical',
-  plumbing: 'Plumbing',
-  hardware: 'Hardware',
-  kitchen_bath: 'Kitchen & Bath',
-  // Added in migration 0068. Keep the slugs in step with it.
+  concrete: 'Concretes',
+  electrical: 'Electrical & Lighting',
+  modular_kitchen: 'Modular Kitchen & Wardrobes',
+  paints: 'Paints & Finishes',
+  roofing: 'Roofing & Cladding Solutions',
+  plumbing: 'Sanitary & Plumbing',
+  adhesives: 'Special Chemicals & Adhesives',
+  steel: 'Steel & Metal',
   tiles: 'Tiles',
-  waterproofing: 'Waterproofing',
-  adhesives: 'Adhesives',
-  walling: 'Bricks & Blocks',
-  aggregates: 'Sand & Aggregates',
-  concrete: 'Concrete',
-  roofing: 'Roofing',
-  doors_windows: 'Doors & Windows',
-  modular_kitchen: 'Modular Kitchen',
+  walling: 'Walling Solutions',
+  waterproofing: 'Waterproofing & Insulation',
+  doors_windows: 'Windows & Doors',
+  plywood: 'Wooden Materials',
+  kitchen_bath: 'Kitchen & Bath',
+  hardware: 'Hardware & Fittings',
   laminates_decor: 'Laminates & Decor',
-  fans_appliances: 'Fans & Appliances',
+  fans_appliances: 'Fans & Home Appliances',
   cctv_networking: 'CCTV & Networking',
-  tools: 'Tools',
   safety: 'Safety & Workwear',
 };
 
@@ -99,6 +100,9 @@ export function toMaterialSKU(sku: Sku): MaterialSKU {
     reviewCount: sku.ratingCount,
     deliveryTime: sku.deliveryTime ?? undefined,
     imageUrl: sku.imageUrl ?? undefined,
+    images: sku.images ?? [],
+    subcategory: sku.subcategory ?? null,
+    subcategoryName: sku.subcategoryName ?? null,
     badge: sku.badge ?? undefined,
     // Derived, not stored: a saved percentage drifts the moment either price
     // changes, and then the badge advertises a discount nobody is getting.
