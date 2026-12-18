@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Sku } from '@buybuild/contracts/types';
-import { groupByProduct, mergeOptions } from './grouping.ts';
+import { groupByProduct, mergeOptions, nearbyFirst } from './grouping.ts';
 
 const offer = (over: Partial<Sku> = {}): Sku =>
   ({
@@ -149,4 +149,25 @@ test('a product with one option on sale keeps its own card', () => {
   const [card] = mergeOptions(groupByProduct([offer({ group })]));
   assert.equal(card?.name, 'UltraTech Cement 50kg');
   assert.equal(card?.moreOptions, 0);
+});
+
+test('products with a nearby seller come first, the rest stay, order otherwise stable', () => {
+  const cards = mergeOptions(
+    groupByProduct([
+      offer({ id: 'none', offerId: null, sellerId: null, pricePaise: null }),
+      offer({ id: 'out', offerId: 'o1', inStock: false }),
+      offer({ id: 'a', offerId: 'o2' }),
+      offer({ id: 'b', offerId: 'o3' }),
+    ]),
+  );
+
+  assert.deepEqual(
+    nearbyFirst(cards).map((c) => c.group.id),
+    ['a', 'b', 'out', 'none'],
+  );
+  assert.equal(nearbyFirst(cards).length, cards.length);
+  assert.deepEqual(
+    cards.map((c) => c.group.id),
+    ['none', 'out', 'a', 'b'],
+  );
 });

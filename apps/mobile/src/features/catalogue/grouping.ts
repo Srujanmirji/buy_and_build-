@@ -99,3 +99,12 @@ export function mergeOptions(groups: readonly GroupedProduct[]): ShelfCard[] {
   }
   return cards;
 }
+
+/**
+ * Cards a buyer can act on first: in stock near them, then out of stock near
+ * them, then nothing near them yet. Nothing is hidden; ties keep their order.
+ */
+export function nearbyFirst(cards: readonly ShelfCard[]): ShelfCard[] {
+  const rank = ({ group }: ShelfCard) => (group.offerCount === 0 ? 2 : group.isUnavailable ? 1 : 0);
+  return [...cards].sort((a, b) => rank(a) - rank(b));
+}

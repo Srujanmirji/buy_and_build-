@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useCart } from '@/features/cart/cartStore';
-import { groupByProduct, mergeOptions, type GroupedProduct, type ShelfCard } from '@/features/catalogue/grouping';
+import { groupByProduct, mergeOptions, nearbyFirst, type GroupedProduct, type ShelfCard } from '@/features/catalogue/grouping';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
 import { useLocation } from '@/features/location/locationStore';
 import { EnquireSheet, type EnquireTarget } from '@/features/marketplace/EnquireSheet';
@@ -170,11 +170,11 @@ export default function Materials() {
       byCategory.set(category, { ...section, products: [...section.products, card] });
     }
 
-    // Available first: an unavailable row at the top of a section reads as if
-    // the whole category is.
+    // Nearby sellers first, then out of stock, then nothing near you yet: an
+    // empty row at the top of a section reads as if the whole category is.
     return [...byCategory.values()].map((section) => ({
       title: section.title,
-      data: [...section.products].sort((a, b) => Number(a.group.isUnavailable) - Number(b.group.isUnavailable)),
+      data: nearbyFirst(section.products),
     }));
   }, [data]);
 
