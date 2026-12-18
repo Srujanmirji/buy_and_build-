@@ -1,15 +1,17 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { MyListingRow } from '@/features/estate/MyListingRow';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { askedByCode, asListingFilter, filterListings, LISTING_FILTERS, type ListingFilter } from '@/features/estate/myListings';
-import { useMyListings } from '@/features/estate/useListings';
+import { useMyListingPages } from '@/features/estate/useListings';
 import { useReceivedRevealCounts } from '@/features/reveals/useReveals';
+import { Button } from '@/features/ui/Button';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { Segmented } from '@/features/ui/Segmented';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
+import { textStyles } from '@/lib/theme';
 
 /**
  * My listings (screen 10), pushed from Manage on Sell. The filter lives in
@@ -22,10 +24,10 @@ export default function MyListings() {
   const userId = user?.id ?? null;
   const params = useLocalSearchParams<{ filter?: string }>();
   const filter = asListingFilter(params.filter);
-  const listings = useMyListings(userId);
+  const listings = useMyListingPages(userId);
   const counts = useReceivedRevealCounts(userId);
   const asked = askedByCode(counts.data);
-  const shown = listings.data ? filterListings(listings.data, filter) : [];
+  const shown = listings.data ? filterListings(listings.data.items, filter) : [];
   const filterName = LISTING_FILTERS.find((entry) => entry.id === filter)?.label.toLowerCase() ?? '';
 
   const empty = () => {
@@ -89,12 +91,34 @@ export default function MyListings() {
             onSelect={(next) => router.setParams({ filter: next })}
             accessibilityLabel="Show listings"
           />
-          {listings.error && listings.data ? (
+          {listings.error && listings.data && !listings.isFetchNextPageError ? (
             <RefreshError message={listings.error.message} onRetry={() => void listings.refetch()} />
           ) : null}
         </View>
       }
       ListEmptyComponent={empty}
+      ListFooterComponent={
+        listings.data && listings.data.total > 0 ? (
+          <View style={styles.footer}>
+            <Text style={[textStyles.footnote, { color: c.muted }]} accessibilityLiveRegion="polite">
+              {`Showing ${listings.data.items.length} of ${listings.data.total} listings`}
+            </Text>
+            {listings.isFetchNextPageError ? (
+              <Text style={[textStyles.footnote, { color: c.error }]} accessibilityRole="alert">
+                {listings.error?.message ?? 'Could not load more.'}
+              </Text>
+            ) : null}
+            {listings.hasNextPage ? (
+              <Button
+                label={listings.isFetchNextPageError ? 'Try again' : 'Show more'}
+                variant="secondary"
+                isLoading={listings.isFetchingNextPage}
+                onPress={() => void listings.fetchNextPage()}
+              />
+            ) : null}
+          </View>
+        ) : null
+      }
       refreshControl={
         <RefreshControl
           refreshing={listings.isRefetching || counts.isRefetching}
@@ -116,4 +140,5 @@ const styles = StyleSheet.create({
   page: { flexGrow: 1, padding: 20, paddingBottom: 40 },
   header: { marginBottom: 16 },
   gap: { height: 12 },
+  footer: { paddingTop: 16, gap: 10 },
 });
