@@ -34,7 +34,7 @@ Any other instructions (delete the `<!-- OWNER ... -->` line before you paste):
 Browsing needs no account. To sign in: open the Account tab, tap Sign in, enter the 10-digit reviewer number, then the fixed code given here. No SMS is needed. If "A few details" appears, tap Skip for now.
 The app has no payments or in-app purchases. Each account has a free monthly allowance of phone-number reveals (5 at the moment); numbers are locked until used.
 Open: Properties (home), Materials (pincode 580020), Services, and the Sell tab.
-Please do not publish listings: anything you post goes live straight away.
+Please do not publish listings: anything you post may go live straight away.
 Delete account is in the Account tab. It also clears the account's reveal history, so please do not delete the reviewer account between resubmissions.
 <!-- OWNER: confirm true before submitting. Keep the next line only if it is true. -->
 The phone numbers shown belong to real owners and shops who agreed to be listed.

@@ -203,12 +203,12 @@ Phone numbers are locked until the user asks for one. Each account gets a free a
 The numbers shown belong to real owners and shops who agreed to be listed.
 
 PLEASE DO NOT PUBLISH LISTINGS
-Anything you post goes live straight away. Please look at the Sell screens but do not publish. Photos and a video are picked from the photo library; the app does not use the camera or the microphone.
+Anything you post may go live straight away. Please look at the Sell screens but do not publish. Photos and a video are picked from the photo library; the app does not use the camera or the microphone.
 
 USER-GENERATED CONTENT
 - Property listings and business pages both have "Report or block" on their page. Reports go to our team. A blocked person can no longer get the user's number.
 - Blocked people can be managed in the Account tab.
-- Our team reviews listings and can take them down.
+- Our team reviews listings and can take them down. Listings from agents and builders are checked before they appear. Owners' property listings and business pages in Services appear straight away and are checked after.
 - Support: support@buynbuild.in
 
 ACCOUNT DELETION
