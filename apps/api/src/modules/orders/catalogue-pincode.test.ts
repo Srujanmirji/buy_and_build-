@@ -88,6 +88,10 @@ await client.exec(`
 // the test off a developer database.
 const repository = new OrdersRepository(database as unknown as NodePgDatabase);
 
+// These tests describe the shelf once buyers can order, when a seller with no
+// commission rate is hidden. (Each test file runs in its own process.)
+process.env.MATERIALS_ORDERING = 'true';
+
 const sellersVisibleFrom = async (pincode: string | null) =>
   (await repository.listActiveSkus(pincode)).map((row) => row.sellerName ?? 'the platform').sort();
 
@@ -137,6 +141,15 @@ test('a seller nobody has set a rate for is not on the shelf', async () => {
   // Found by seeding a real seller against the live database and being told
   // exactly that after adding his cement to a basket.
   assert.ok(!(await sellersVisibleFrom('580001')).includes('Rateless Traders'));
+});
+
+test('while ordering is off, a seller with no rate is on the shelf', async () => {
+  process.env.MATERIALS_ORDERING = 'false';
+  try {
+    assert.ok((await sellersVisibleFrom('580001')).includes('Rateless Traders'));
+  } finally {
+    process.env.MATERIALS_ORDERING = 'true';
+  }
 });
 
 test('paging is by product, so a page edge never splits one product\'s offers', async () => {
