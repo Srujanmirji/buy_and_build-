@@ -1,12 +1,13 @@
 import { useRef, useState, type ReactElement } from 'react';
 import { router } from 'expo-router';
 import { AccessibilityInfo, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import type { PublicListing } from '@buybuild/contracts/types';
+import type { PublicListing, UnavailableListing } from '@buybuild/contracts/types';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 import { cardHeadline } from './listingDisplay';
+import { goneBadge, goneLabel, savedRows, type SavedRow } from './listingPage';
 import { ListingRowCard } from './ListingRowCard';
 import { RefreshError } from './RefreshError';
 import { useShortlist } from './useShortlist';
@@ -22,9 +23,9 @@ import { useShortlist } from './useShortlist';
  */
 export function SavedHomes({ header }: { header: ReactElement }) {
   const c = useColors();
-  const { query, setSaved, error } = useShortlist();
+  const { query, setSaved, removeGone, error } = useShortlist();
   const [removed, setRemoved] = useState<PublicListing | null>(null);
-  const list = useRef<FlatList<PublicListing>>(null);
+  const list = useRef<FlatList<SavedRow>>(null);
 
   const remove = (listing: PublicListing) => {
     setSaved(listing, false);
@@ -95,9 +96,15 @@ export function SavedHomes({ header }: { header: ReactElement }) {
       ref={list}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.list}
-      data={query.data?.items ?? []}
-      keyExtractor={(listing) => listing.listingCode}
-      renderItem={({ item }) => <ListingRowCard listing={item} onRemove={() => remove(item)} />}
+      data={savedRows(query.data)}
+      keyExtractor={(row) => (row.kind === 'live' ? row.listing.listingCode : `gone-${row.stub.listingCode}`)}
+      renderItem={({ item }) =>
+        item.kind === 'live' ? (
+          <ListingRowCard listing={item.listing} onRemove={() => remove(item.listing)} />
+        ) : (
+          <GoneRow stub={item.stub} onRemove={() => removeGone(item.stub.listingCode)} />
+        )
+      }
       ItemSeparatorComponent={Gap}
       // The switch and the Undo bar stay in view while the list scrolls.
       ListHeaderComponent={top}
@@ -109,6 +116,35 @@ export function SavedHomes({ header }: { header: ReactElement }) {
   );
 }
 
+/** A saved home that was paused or expired: kept, so the buyer sees what happened rather than a silent gap. */
+function GoneRow({ stub, onRemove }: { stub: UnavailableListing; onRemove: () => void }) {
+  const c = useColors();
+  return (
+    <View style={[styles.gone, { borderColor: c.border }]}>
+      <Pressable
+        onPress={() => router.push(`/properties/${stub.listingCode}`)}
+        accessibilityRole="link"
+        accessibilityLabel={goneLabel(stub)}
+        style={styles.goneBody}
+      >
+        <Text style={[textStyles.caption, styles.pill, { color: c.ink, backgroundColor: c.surfaceDim }]}>{goneBadge(stub)}</Text>
+        <Text style={[textStyles.headline, { color: c.ink }]}>{stub.title}</Text>
+        <Text style={[textStyles.footnote, { color: c.muted }]}>
+          {stub.localityPublic}, {stub.city}
+        </Text>
+      </Pressable>
+      <Pressable
+        onPress={onRemove}
+        accessibilityRole="button"
+        accessibilityLabel={`Remove ${stub.title} from saved`}
+        style={styles.goneRemove}
+      >
+        <Text style={[textStyles.headline, { color: c.actionText }]}>Remove</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function Gap() {
   return <View style={styles.gap} />;
 }
@@ -116,6 +152,10 @@ function Gap() {
 const styles = StyleSheet.create({
   list: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 20 },
   gap: { height: 16 },
+  gone: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderWidth: 1, borderRadius: radius.card },
+  goneBody: { flex: 1, gap: 4, minHeight: minTouch, justifyContent: 'center' },
+  pill: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill, overflow: 'hidden' },
+  goneRemove: { minHeight: minTouch, minWidth: minTouch, justifyContent: 'center', alignItems: 'center' },
   undo: {
     flexDirection: 'row',
     alignItems: 'center',

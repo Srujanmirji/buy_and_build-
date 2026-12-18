@@ -1149,6 +1149,9 @@ and, after a failure, Try that file again. Photos and scans only (no PDF picker 
 installed), no preview or link (private), no Remove (the API has none), and "Uploading"
 is a word, not a bar (fetch reports no upload progress). A full storage quota says so
 in plain words everywhere a photo, video or document is sent.
+
+**2026-12-18 — Listing page: visits and papers, floor plans, unavailable stub.** The property page gains an "Ownership verified" line (only when the API says `isVerified`, with what was checked), a "Visits and papers" section of fact tiles (visit days and times, documents the poster says they hold, khata, RERA approved layout, each credited to the poster as the website does), and a "Floor plans" strip kept apart from photos. A plan opens the existing full-screen viewer with `plans=1`; no new viewer. A listing that answers 404 is checked against the "no longer available" stub: paused or expired shows the stub's words with a Search action, anything else keeps the old "no longer listed" answer. Saved keeps homes that dropped out as "Paused" or "No longer listed" rows after the live ones, with Remove. A video that cannot play (a removed one answers 404) shows a one-line note. Voice-over stays website-only.
+
 **2026-12-18 — Refusals and empty filters say only what is true.** A server
 refusal pinned to an answer shows on its own step only. A video the API will
 never accept (storage full, too large) shows the reason and no Try again. A
