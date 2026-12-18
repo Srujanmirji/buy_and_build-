@@ -4,6 +4,7 @@ import type { Readable } from 'node:stream';
 import type { ListingVideo, VideoUpload } from '@buybuild/contracts/types';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import { matchesSignature, SIGNATURE_BYTES } from '../../../platform/storage/media-signature.js';
+import { stripMediaLocation } from '../../../platform/storage/strip-media-location.js';
 import { AUDIO_EXTENSION_FOR, VIDEO_EXTENSION_FOR, type StorageService } from '../../../platform/storage/storage.service.js';
 import type { EstateRepository, StreamedMediaKind } from '../listings/listings.repository.js';
 
@@ -18,7 +19,10 @@ type Repository = Pick<
   | 'removeVideos'
   | 'startVideo'
 >;
-type Storage = Pick<StorageService, 'appendPiece' | 'headOfPieces' | 'promote' | 'read' | 'remove' | 'sizeOf' | 'startPieces'>;
+type Storage = Pick<
+  StorageService,
+  'appendPiece' | 'headOfPieces' | 'patchPieces' | 'promote' | 'read' | 'readPieces' | 'remove' | 'sizeOf' | 'startPieces'
+>;
 
 /** 50MB: a minute or two of phone video, compressed. */
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
@@ -133,6 +137,16 @@ export class ListingVideoService {
       await this.repository.discardVideoUpload(uploadId);
       throw new BadRequestError('FILE_TYPE_NOT_ALLOWED', this.media.typeProblem);
     }
+    // Before it is public: a phone's video can carry where it was filmed.
+    const key = upload.storageKey;
+    await stripMediaLocation(
+      {
+        size: upload.sizeBytes,
+        read: (start, length) => this.storage.readPieces(key, start, length),
+        write: (offset, bytes) => this.storage.patchPieces(key, offset, bytes),
+      },
+      upload.contentType ?? '',
+    );
     const storageKey = await this.storage.promote(upload.storageKey, 'listings');
     const url = this.url(uploadId);
     const oldKeys = await this.repository.finishVideo(uploadId, listingId, storageKey, url, this.media.kind);

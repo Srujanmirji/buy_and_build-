@@ -11,15 +11,18 @@ import {
 
 import { R2Blobs, r2Settings } from './r2-blobs.js';
 import { StorageService } from './storage.service.js';
+import { stripMediaLocation } from './strip-media-location.js';
 
 /** An in-memory bucket answering the five commands R2Blobs sends. */
 function fakeBucket() {
   const objects = new Map<string, { body: Buffer; type?: string }>();
+  const traffic = { putBytes: 0 };
   const client = {
     async send(command: unknown) {
       const input = (command as { input: Record<string, unknown> }).input;
       const key = input.Key as string;
       if (command instanceof PutObjectCommand) {
+        traffic.putBytes += (input.Body as Buffer).length;
         objects.set(key, {
           body: Buffer.from(input.Body as Buffer),
           type: input.ContentType as string,
@@ -63,7 +66,7 @@ function fakeBucket() {
     { accountId: 'a', accessKeyId: 'k', secretAccessKey: 's', bucket: 'b' },
     client,
   );
-  return { objects, storage: new StorageService(blobs) };
+  return { objects, traffic, storage: new StorageService(blobs) };
 }
 
 const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
@@ -155,4 +158,94 @@ test('R2 is on only with all four settings; some of them is a mistake', () => {
     { accountId: 'a', accessKeyId: 'k', secretAccessKey: 's', bucket: 'b' },
   );
   assert.throws(() => r2Settings({ R2_BUCKET: 'b' }), /all four/);
+});
+
+test('an unfinished upload can be read and patched in place across its pieces, never lengthened', async () => {
+  const { storage } = fakeBucket();
+  const key = await storage.startPieces('video/mp4');
+  for (const [offset, piece] of [[0, '0123'], [4, '4567'], [8, '89']] as const)
+    await storage.appendPiece(key, offset, Buffer.from(piece));
+
+  assert.equal((await storage.readPieces(key, 2, 5)).toString(), '23456');
+  assert.equal((await storage.readPieces(key, 8, 10)).toString(), '89');
+  await storage.patchPieces(key, 3, Buffer.from('xxxxxx'));
+  assert.equal((await storage.readPieces(key, 0, 10)).toString(), '012xxxxxx9');
+  await assert.rejects(() => storage.patchPieces(key, 8, Buffer.from('yyy')));
+  assert.equal(await storage.sizeOf(key), 10);
+});
+
+test('replace writes over a stored file under the same key', async () => {
+  const { storage } = fakeBucket();
+  const saved = await storage.save('listings', Buffer.from('89504e470d0a1a0a', 'hex'), 'image/png');
+  await storage.replace(saved.key, Buffer.from('new bytes'));
+  const file = await storage.read(saved.key);
+  const chunks: Buffer[] = [];
+  for await (const chunk of file.stream) chunks.push(Buffer.from(chunk as Uint8Array));
+  assert.equal(Buffer.concat(chunks).toString(), 'new bytes');
+  assert.equal(file.contentType, 'image/png');
+});
+
+test('a video in R2 pieces loses its filming location in place, even where a box straddles two pieces', async () => {
+  const { storage } = fakeBucket();
+  const box = (type: string, body: Buffer) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(body.length + 8, 0);
+    head.write(type, 4, 'latin1');
+    return Buffer.concat([head, body]);
+  };
+  const gps = Buffer.from('+12.9716+077.5946/', 'latin1');
+  const video = Buffer.concat([
+    box('ftyp', Buffer.from('isomisom', 'latin1')),
+    box('moov', box('udta', box('\xa9xyz', gps))),
+    box('mdat', Buffer.alloc(40, 9)),
+  ]);
+  const key = await storage.startPieces('video/mp4');
+  for (let at = 0; at < video.length; at += 7) await storage.appendPiece(key, at, video.subarray(at, at + 7));
+
+  await stripMediaLocation(
+    {
+      size: video.length,
+      read: (start, length) => storage.readPieces(key, start, length),
+      write: (offset, bytes) => storage.patchPieces(key, offset, bytes),
+    },
+    'video/mp4',
+  );
+  const finished = await storage.promote(key, 'listings');
+  const chunks: Buffer[] = [];
+  for await (const chunk of (await storage.read(finished)).stream) chunks.push(Buffer.from(chunk as Uint8Array));
+  const after = Buffer.concat(chunks);
+
+  assert.equal(after.length, video.length);
+  assert.equal(after.includes(gps), false);
+  assert.deepEqual(after.subarray(after.length - 48), video.subarray(video.length - 48));
+});
+
+test('blanking a large location box in R2 puts each stored piece back once, not once per small write', async () => {
+  const { storage, traffic } = fakeBucket();
+  const box = (type: string, body: Buffer) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(body.length + 8, 0);
+    head.write(type, 4, 'latin1');
+    return Buffer.concat([head, body]);
+  };
+  const video = Buffer.concat([
+    box('ftyp', Buffer.from('isomisom', 'latin1')),
+    box('moov', box('udta', box('\xa9xyz', Buffer.alloc(11 * 1024 * 1024, 0x41)))),
+  ]);
+  const piece = 3 * 1024 * 1024; // VIDEO_PIECE_BYTES
+  const key = await storage.startPieces('video/mp4');
+  for (let at = 0; at < video.length; at += piece) await storage.appendPiece(key, at, video.subarray(at, at + piece));
+  traffic.putBytes = 0;
+
+  await stripMediaLocation(
+    {
+      size: video.length,
+      read: (start, length) => storage.readPieces(key, start, length),
+      write: (offset, bytes) => storage.patchPieces(key, offset, bytes),
+    },
+    'video/mp4',
+  );
+
+  assert.ok(traffic.putBytes <= video.length, `put ${traffic.putBytes} bytes to blank a ${video.length}-byte file`);
+  assert.equal(Buffer.concat([await storage.readPieces(key, 0, video.length)]).includes(Buffer.alloc(64, 0x41)), false);
 });

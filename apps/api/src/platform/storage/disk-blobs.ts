@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, open, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -71,13 +72,37 @@ export class DiskBlobs implements Blobs {
   }
 
   async headOfPieces(key: string, length: number): Promise<Buffer> {
+    return this.readPieces(key, 0, length);
+  }
+
+  async readPieces(key: string, start: number, length: number): Promise<Buffer> {
     const file = await open(this.pathFor(key), 'r');
     try {
-      const { bytesRead, buffer } = await file.read(Buffer.alloc(length), 0, length, 0);
+      const { bytesRead, buffer } = await file.read(Buffer.alloc(length), 0, length, start);
       return buffer.subarray(0, bytesRead);
     } finally {
       await file.close();
     }
+  }
+
+  async patchPieces(key: string, offset: number, bytes: Buffer): Promise<void> {
+    const file = await open(this.pathFor(key), 'r+');
+    try {
+      if (offset < 0 || offset + bytes.length > (await file.stat()).size) {
+        throw new BadRequestError('PATCH_OUT_OF_RANGE', 'That change runs past the end of the file.');
+      }
+      await file.write(bytes, 0, bytes.length, offset);
+    } finally {
+      await file.close();
+    }
+  }
+
+  async replace(key: string, bytes: Buffer): Promise<void> {
+    // Written beside it, then renamed over it: a reader never sees half a file.
+    const target = this.pathFor(key);
+    const temp = `${target}.${randomUUID()}.tmp`;
+    await writeFile(temp, bytes, { flag: 'wx' });
+    await rename(temp, target);
   }
 
   async finishPieces(key: string, next: string): Promise<void> {

@@ -181,6 +181,22 @@ export class StorageService {
     return this.blobs.headOfPieces(checked(key), length);
   }
 
+  /** Up to `length` bytes of a piecewise upload from `start`, for walking its structure. */
+  async readPieces(key: string, start: number, length: number): Promise<Buffer> {
+    return this.blobs.readPieces(checked(key), start, length);
+  }
+
+  /** Overwrites bytes inside a piecewise upload, before it is promoted. Never changes its size. */
+  async patchPieces(key: string, offset: number, bytes: Buffer): Promise<void> {
+    await this.blobs.patchPieces(checked(key), offset, bytes);
+  }
+
+  /** Writes new bytes over a stored file, keeping its key and type. For one-off repairs. */
+  async replace(key: string, bytes: Buffer): Promise<void> {
+    const extension = checked(key).slice(key.lastIndexOf('.') + 1);
+    await this.blobs.replace(key, bytes, TYPE_FOR.get(extension) as string);
+  }
+
   /** Moves a finished upload into `folder`, under a fresh name. */
   async promote(key: string, folder: StorageFolder): Promise<string> {
     const extension = checked(key).slice(key.lastIndexOf('.') + 1);
