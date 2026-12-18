@@ -1,6 +1,6 @@
 import type { StaffRole } from '@buybuild/contracts/types';
 import { hasAnyStaffRole } from '../../identity/staff-roles.js';
-import { scrubContactDetails } from '@buybuild/contracts/contact-details';
+import { requirementTextProblem, scrubContactDetails } from '@buybuild/contracts/contact-details';
 import type {
   BuyerRequirementForSeller,
   BuyerRequirementPage,
@@ -182,7 +182,7 @@ export class RequirementsService {
     if (hasAnyStaffRole(viewer.staffRoles, ['moderator']) || (await this.repository.canRespond(viewer.id))) return;
     throw new ForbiddenError(
       'REQUIREMENTS_FOR_SELLERS',
-      'Requirements are open to approved agents and builders, and to owners with a live listing',
+      'Requirements are open to approved agents and builders, and to owners with a live listing our team has checked',
     );
   }
 
@@ -204,8 +204,21 @@ function assertSensible(wishes: Wishes): void {
   }
 }
 
-/** The stored columns for what the request gave; a note loses any phone number, email or link typed into it. */
+/**
+ * The stored columns for what the request gave. Every agent browsing
+ * requirements reads the city and localities, so contact details there are
+ * refused; a note loses any phone number, email or link typed into it.
+ */
 function fields(input: Wishes): Partial<RequirementFields> {
+  const places: Array<['city' | 'localities', ReadonlyArray<string>]> = [
+    ['city', input.city === undefined ? [] : [input.city]],
+    // Together too, as agents read them: a number split across two places is still a number.
+    ['localities', input.localities === undefined ? [] : [...input.localities, input.localities.join(', ')]],
+  ];
+  for (const [field, values] of places) {
+    const problem = values.map((value) => requirementTextProblem(field, value)).find((found) => found !== null);
+    if (problem) throw new BadRequestError(`${field.toUpperCase()}_HAS_CONTACT_DETAILS`, problem);
+  }
   return {
     intent: input.intent,
     propertyTypes: input.propertyTypes,

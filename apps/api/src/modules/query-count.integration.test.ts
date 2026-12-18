@@ -37,6 +37,8 @@ async function seedSize(pg: PGlite, n: number) {
      from generate_series(1, $1::int) i, identity.users u where u.full_name = 'Person owner'`,
     [n, tag],
   );
+  // One checked by a moderator, which is what opens the requirements board to an owner.
+  await pg.query(`update estate.listings set reviewed_at = now() where listing_code = 'PROP-2026-' || lpad(($1 * 1000 + 1)::text, 6, '0')`, [n]);
   await pg.query(
     `insert into trades.providers (listing_code, posted_by_user_id, status, business_name, category,
        locality, city, pincode, published_at)

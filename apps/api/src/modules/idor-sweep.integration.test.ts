@@ -92,9 +92,9 @@ async function seedRivals(pg: PGlite, ids: Awaited<ReturnType<typeof seed>>) {
 
   const listing2 = await one(
     `insert into estate.listings (listing_code, posted_by_user_id, purpose, status, title, locality_public,
-       city, state, pincode, property_type, bedrooms, relationship, monthly_rent_paise, published_at)
+       city, state, pincode, property_type, bedrooms, relationship, monthly_rent_paise, published_at, reviewed_at)
      values ('PROP-2026-000905', $1, 'rent', 'published', 'Rival flat', 'Vidyanagar', 'Hubballi', 'Karnataka',
-       '580021', 'apartment', 2, 'owner', 1500000, now()) returning id`,
+       '580021', 'apartment', 2, 'owner', 1500000, now(), now()) returning id`,
     [owner2],
   );
   await pg.query(

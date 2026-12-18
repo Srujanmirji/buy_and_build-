@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { zListingPhotoTag } from '@buybuild/contracts/schemas';
+import { LISTING_TEXT_FIELDS } from '@buybuild/contracts/contact-details';
+import { zListingPhotoTag, zPublicListing, zSubmitListingRequest, zUpdateListingRequest } from '@buybuild/contracts/schemas';
+import type { z } from 'zod';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 
 import { LISTING_PHOTO_TAGS } from '../estate.schema.js';
@@ -85,9 +87,103 @@ test('the database tag list is the contract tag list', () => {
 });
 
 test('a link or a long digit run is refused with a message that names links', () => {
-  for (const description of ['See www.example.in', 'Possession 31-03-2027']) {
+  // A real date passes (see contact-scrub.test.ts); eight bare digits do not.
+  for (const description of ['See www.example.in', 'Possession 31032027']) {
     assert.throws(() => assertNoContactDetails({ description }), {
       message: /phone numbers, emails and links/,
     });
+  }
+});
+
+/** Text on the public listing a poster cannot type freely, and why. */
+const NOT_POSTER_TEXT: Record<string, string> = {
+  id: 'made by the server',
+  listingCode: 'a platform code',
+  pincode: 'six digits, by the request pattern',
+  propertySubtype: 'one of PROPERTY_SUBTYPES, checked by assertCoherent',
+  gateClosesAt: 'HH:MM, by the request pattern',
+  'visitAvailability.from': 'HH:MM, by the request pattern',
+  'visitAvailability.to': 'HH:MM, by the request pattern',
+  facing: 'a request enum',
+  parking: 'a request enum',
+  amenities: 'the ListingAmenity request enum',
+  videoUrl: 'stored only as a YouTube watch URL',
+  availableFrom: 'a date',
+  // Not checked anywhere yet: the poster's account name or approved agent display name.
+  sellerName: 'set in identity and agent applications, not the post form',
+  sellerSince: 'a timestamp',
+  publishedAt: 'a timestamp',
+  coverImageUrl: 'a storage URL the server makes',
+  'video.id': 'made by the server',
+  'video.url': 'a storage URL the server makes',
+  'voiceOver.id': 'made by the server',
+  'voiceOver.url': 'a storage URL the server makes',
+  'photos.id': 'made by the server',
+  'photos.url': 'a storage URL the server makes',
+  'floorPlans.id': 'made by the server',
+  'floorPlans.url': 'a storage URL the server makes',
+};
+
+/** Every string a public listing carries, as a dotted path; lists and nesting unwrapped. */
+function stringPaths(schema: z.ZodType, path = ''): string[] {
+  const def = schema.def as { type: string; innerType?: z.ZodType; element?: z.ZodType; shape?: Record<string, z.ZodType> };
+  if (def.innerType && ['optional', 'nullable', 'default'].includes(def.type)) return stringPaths(def.innerType, path);
+  if (def.type === 'array' && def.element) return stringPaths(def.element, path);
+  if (def.type === 'object' && def.shape) {
+    return Object.entries(def.shape).flatMap(([key, value]) => stringPaths(value, path ? `${path}.${key}` : key));
+  }
+  return def.type === 'string' ? [path] : [];
+}
+
+test('every text a public listing shows is checked for contact details or has a reason it need not be', () => {
+  const paths = stringPaths(zPublicListing);
+  assert.ok(paths.includes('landmark') && paths.includes('photos.url'), 'the walk reaches fields and nested lists');
+  const unchecked = paths.filter((path) => !(path in LISTING_TEXT_FIELDS) && !(path in NOT_POSTER_TEXT));
+  assert.deepEqual(unchecked, [], 'add each to LISTING_TEXT_FIELDS, or to NOT_POSTER_TEXT with the reason');
+});
+
+test('every public text field is refused with its own code and message', () => {
+  for (const field of Object.keys(LISTING_TEXT_FIELDS) as Array<keyof typeof LISTING_TEXT_FIELDS>) {
+    const value = field === 'idealFor' || field === 'currentBusiness' ? ['Clinic', 'Call 98450 12345'] : 'Call 98450 12345';
+    const code = `${field.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}_HAS_CONTACT_DETAILS`;
+    assert.throws(() => assertNoContactDetails({ [field]: value }), {
+      code,
+      message: `Remove phone numbers, emails and links from the ${LISTING_TEXT_FIELDS[field]}; buyers reach you through Buy N Build.`,
+    });
+  }
+});
+
+test('a number split across two tags is refused', () => {
+  assert.throws(() => assertNoContactDetails({ idealFor: ['98450', '12345'] }), { code: 'IDEAL_FOR_HAS_CONTACT_DETAILS' });
+  assert.doesNotThrow(() => assertNoContactDetails({ idealFor: ['Clinic', 'Bank'], currentBusiness: ['Bakery'] }));
+});
+
+test('a number split across two short fields shown side by side is refused, naming the field that completes it', () => {
+  assert.throws(() => assertNoContactDetails({ landmark: '98450', projectName: '12345' }), {
+    code: 'PROJECT_NAME_HAS_CONTACT_DETAILS',
+  });
+  assert.throws(() => assertNoContactDetails({ subLocality: 'Sector 98450', towerName: '12345' }), {
+    code: 'TOWER_NAME_HAS_CONTACT_DETAILS',
+  });
+  assert.doesNotThrow(() =>
+    assertNoContactDetails({ subLocality: 'Sector 62', landmark: 'Near gate 4', towerName: 'Tower 12', directions: '200 m from the metro' }),
+  );
+});
+
+test('a RERA number is not taken for a phone number, unless it hides one', () => {
+  for (const reraNumber of ['PRM/KA/RERA/1251/309/PR/171015/000123', 'PRM/KA/RERA/1251/446/PR/070119/002293', 'WBRERA/P/KOL/2023/000123', 'P52100012345', 'P51700000001', 'TN/29/Building/0123/2020', 'UPRERAPRJ12345']) {
+    assert.doesNotThrow(() => assertNoContactDetails({ reraNumber }), reraNumber);
+  }
+  // P99000012345 is refused too: its digits start with a mobile number.
+  for (const reraNumber of ['9845012345', 'P9845012345', 'P98450123456', 'P99000012345', 'PRM/KA/RERA/98450/12345', 'A98450B12345', 'RERA 98450 X 12345', 'PRM/KA/RERA/98450/X/12345', 'CALL 9845 O 12345', 'P 98450 Z 12345', 'SMS-9845-B-012345', 'P19845012345', 'rera@example.com', 'www.rahulhomes.in', 't.me/rahul99', 'whatsapp 98450']) {
+    assert.throws(() => assertNoContactDetails({ reraNumber }), { code: 'RERA_NUMBER_HAS_CONTACT_DETAILS' }, reraNumber);
+  }
+});
+
+test('an amenity is one of the known keys, so it cannot carry free text', () => {
+  for (const schema of [zSubmitListingRequest.shape.amenities, zUpdateListingRequest.shape.amenities]) {
+    assert.equal(schema.safeParse(['lift', 'power_backup']).success, true);
+    assert.equal(schema.safeParse(['whatsapp_9845012345']).success, false);
+    assert.equal(schema.safeParse(['Lift']).success, false);
   }
 });

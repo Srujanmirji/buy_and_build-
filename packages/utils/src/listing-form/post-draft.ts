@@ -1,4 +1,4 @@
-import { listingTextProblem } from '@buybuild/contracts/contact-details';
+import { LISTING_TEXT_FIELDS, listingFieldProblem, type ListingTextField } from '@buybuild/contracts/contact-details';
 import type { OwnedListing, StartListingDraftRequest, UpdateListingRequest } from '@buybuild/contracts/types';
 import { toListingRequest } from './listing-request.ts';
 import {
@@ -84,19 +84,34 @@ export interface SentText {
 /**
  * What one step's save sends: the draft's patch, less a title or description
  * that is unchanged from what the server holds (so an old one the server would
- * refuse today does not block every step), and less text it would refuse for
- * holding contact details, which the photos step asks to be fixed.
+ * refuse today does not block every step), and less any text it would refuse
+ * for holding contact details, which that field's step asks to be fixed.
  * An emptied description is sent as empty, so an old one can be cleared.
  */
 export function savePatch(draft: OwnerListingDraft, sent: SentText): UpdateListingRequest {
+  return withoutRefusedText(stepPatch(draft, sent));
+}
+
+/**
+ * savePatch with refused text still in it: what an edit compares with the
+ * server's copy, so text left alone is not mistaken for text rubbed out.
+ */
+export function stepPatch(draft: OwnerListingDraft, sent: SentText): UpdateListingRequest {
   const patch = toDraftPatch(draft);
   if (patch.title !== undefined && patch.title === sent.title) delete patch.title;
   const description = draft.description.trim();
   if (description === (sent.description ?? '')) delete patch.description;
   else patch.description = description;
-  if (patch.title && listingTextProblem('title', patch.title)) delete patch.title;
-  if (patch.description && listingTextProblem('description', patch.description)) delete patch.description;
   return patch;
+}
+
+/** The patch less any text the server would refuse; that field's step says why. */
+export function withoutRefusedText(patch: UpdateListingRequest): UpdateListingRequest {
+  const kept = { ...patch };
+  for (const field of Object.keys(LISTING_TEXT_FIELDS) as ListingTextField[]) {
+    if (listingFieldProblem(field, kept[field])) delete kept[field];
+  }
+  return kept;
 }
 
 /** Free-text fields the server clears when sent empty. */

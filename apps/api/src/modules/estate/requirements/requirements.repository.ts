@@ -55,13 +55,15 @@ export type RequirementFields = Omit<
 
 /**
  * Who may browse requirements and respond: an approved agent or builder, or an
- * owner with a live listing. Reads one status column of
+ * owner with a live listing a moderator has checked: an unchecked one is
+ * typed by the poster and proves nothing. A listing posted as an agent does
+ * not count: approving it checks the listing, not the poster. Reads one status column of
  * identity.agent_applications by user id, the same read-only exception
  * listings.repository makes for APPROVED_AGENT; never the phone.
  */
 const canRespond = (userId: string) => sql<boolean>`(
   exists (select 1 from identity.agent_applications aa where aa.user_id = ${userId} and aa.status = 'approved')
-  or exists (select 1 from estate.listings l where l.posted_by_user_id = ${userId} and l.status = 'published')
+  or exists (select 1 from estate.listings l where l.posted_by_user_id = ${userId} and l.status = 'published' and l.reviewed_at is not null and l.relationship = 'owner')
 )`;
 
 /** A buyer who blocked this lister is not shown to them: the block promises their number stays private. */

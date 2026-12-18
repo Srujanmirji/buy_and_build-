@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { MetaFunction } from 'react-router';
 import { readPostAgainNotice } from '../../../shared/lib/post-again';
+import { contactDetailsCode } from '@buybuild/contracts/contact-details';
 import type { Listing, UpdateListingRequest } from '@buybuild/contracts/types';
 import {
   deleteListing,
@@ -21,6 +22,8 @@ import {
   fromOwnedListing,
   savePatch,
   startRequest,
+  stepPatch,
+  withoutRefusedText,
   type SentText,
 } from '@buybuild/utils/listing-form/post-draft';
 import { ListingDocuments } from '../../../shared/components/ListingDocuments';
@@ -42,6 +45,7 @@ import { ReviewStep } from '../components/post/ReviewStep';
 import { postedHealth } from '@buybuild/utils/listing-form/post-health';
 import {
   EMPTY_DRAFT,
+  FORM_TEXT_FIELDS,
   postSteps,
   stepErrors,
   type OwnerListingDraft,
@@ -104,10 +108,10 @@ type Submission =
 type FailedMedia = { media: StreamedMedia; file: File }[];
 
 /** Fields the server refuses by code, and the step each is on; its message goes on the field. */
-type RefusedField = 'title' | 'description' | 'videoUrl' | 'visitFrom' | 'secondaryPhone' | 'shownBy';
+type RefusedField = (typeof FORM_TEXT_FIELDS)[number]['key'] | 'videoUrl' | 'visitFrom' | 'secondaryPhone' | 'shownBy';
 const FIELD_FOR_CODE: Partial<Record<string, { field: RefusedField; step: PostStep }>> = {
-  TITLE_HAS_CONTACT_DETAILS: { field: 'title', step: 'photos' },
-  DESCRIPTION_HAS_CONTACT_DETAILS: { field: 'description', step: 'photos' },
+  // TITLE_HAS_CONTACT_DETAILS, LANDMARK_HAS_CONTACT_DETAILS...: each public text field on its own step.
+  ...Object.fromEntries(FORM_TEXT_FIELDS.map(({ key, field, step }) => [contactDetailsCode(field), { field: key, step }])),
   VIDEO_URL_INVALID: { field: 'videoUrl', step: 'photos' },
   INVALID_VISIT_TIMES: { field: 'visitFrom', step: 'review' },
   SECONDARY_PHONE_IS_YOURS: { field: 'secondaryPhone', step: 'review' },
@@ -162,6 +166,8 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
    * details were refused does not block every step; publishing still checks.
    */
   const sentText = useRef<SentText>({});
+  /** An agent's or builder's edit that changed something material sends the listing back for a check. */
+  const isAwaitingCheck = useRef(false);
   const [photoProblem, setPhotoProblem] = useState('');
   // Photos go to the server draft as they are picked, so a reload keeps them.
   const draftPhotos = useDraftPhotos(draft.serverId, setPhotoProblem);
@@ -281,7 +287,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         }
         const loaded = fromOwnedListing(owned);
         sentText.current = { title: owned.listing.title, description: owned.listing.description ?? '' };
-        baseline.current = savePatch(loaded, sentText.current);
+        baseline.current = stepPatch(loaded, sentText.current);
         // The confirmation was given when it was posted; it is not asked again to fix a price.
         setDraft({ ...loaded, isOwner: true });
         void loadPhotos(editListingId);
@@ -353,8 +359,11 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         if (!id || draft.serverKey !== draftKey(draft)) {
           throw new Error('Who is posting and rent or sale cannot change on a posted listing.');
         }
-        const changed = changedFields(baseline.current, savePatch(draft, sentText.current));
-        if (Object.keys(changed).length > 0) await updateListing(id, changed);
+        // Compared with refused text still in, so text left alone is not taken for text rubbed out.
+        const changed = withoutRefusedText(changedFields(baseline.current, stepPatch(draft, sentText.current)));
+        if (Object.keys(changed).length > 0) {
+          isAwaitingCheck.current = (await updateListing(id, changed)).status === 'pending_review';
+        }
         baseline.current = { ...baseline.current, ...changed };
         sentText.current = {
           title: changed.title ?? sentText.current.title,
@@ -448,7 +457,10 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
 
   /** Everything is saved already, step by step: back to the list with the news. */
   const finishEditing = async () => {
-    await navigate(returnPath ?? RETURN_PATHS[0]!, { state: { notice: 'Your changes are saved.' } });
+    const notice = isAwaitingCheck.current
+      ? 'Your changes are saved. Our team checks them before your listing shows again.'
+      : 'Your changes are saved.';
+    await navigate(returnPath ?? RETURN_PATHS[0]!, { state: { notice } });
   };
 
   const publish = async (id: string) => {

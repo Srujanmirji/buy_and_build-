@@ -135,6 +135,14 @@ describe('saving', () => {
     assert.equal(patch.propertySubtype, 'ready_to_move');
   });
 
+  test('a landmark with a phone number is held back from the save, and the location step says why', () => {
+    const draft = { ...BASICS, pincode: '580020', city: 'Dharwad', state: 'Karnataka', locality: 'Vidyanagar', landmark: 'Call 98450 12345', towerName: 'Tower B' };
+    const patch = draftPatch(draft, 'location');
+    assert.equal(patch.landmark, undefined);
+    assert.equal(patch.towerName, 'Tower B');
+    assert.match(errorsFor('location', draft).landmark ?? '', /from the landmark/);
+  });
+
   test('leaving step 2 only patches the same draft, with the place', async () => {
     const { api, calls } = fakeApi();
     const first = await saveDraft(BASICS, api);

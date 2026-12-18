@@ -5,7 +5,7 @@ import { searchProjects } from '../../../../shared/api/projects.api';
 import { LocationPin } from '../../../../shared/components/LocationPin';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import type { StepProps } from './BasicsStep';
-import { TextField } from './PostFields';
+import { TextArea, TextField } from './PostFields';
 
 /**
  * Where it is: the pincode fills in the city, a project fills in the locality,
@@ -84,6 +84,7 @@ export function LocationStep({ draft, errors, update }: StepProps) {
             ? `Projects on Buy N Build in ${draft.city} appear as you type. Any other name is fine too.`
             : 'Enter the pincode first to see projects near it.'
         }
+        error={errors.projectName}
       />
       {projects.length > 0 && (
         <datalist id={PROJECT_OPTIONS_ID}>
@@ -104,6 +105,7 @@ export function LocationStep({ draft, errors, update }: StepProps) {
           placeholder="e.g. Shirur Park"
           value={draft.subLocality}
           onChange={(subLocality) => update({ subLocality })}
+          error={errors.subLocality}
         />
         {isLand ? (
           <TextField
@@ -114,6 +116,7 @@ export function LocationStep({ draft, errors, update }: StepProps) {
             placeholder="e.g. Opposite the water tank"
             value={draft.landmark}
             onChange={(landmark) => update({ landmark })}
+            error={errors.landmark}
           />
         ) : (
           <TextField
@@ -124,6 +127,7 @@ export function LocationStep({ draft, errors, update }: StepProps) {
             placeholder="e.g. Tower B"
             value={draft.towerName}
             onChange={(towerName) => update({ towerName })}
+            error={errors.towerName}
           />
         )}
       </div>
@@ -137,22 +141,21 @@ export function LocationStep({ draft, errors, update }: StepProps) {
           placeholder="e.g. Near Unkal Lake"
           value={draft.landmark}
           onChange={(landmark) => update({ landmark })}
+          error={errors.landmark}
         />
       )}
 
-      <div className="property-post-field">
-        <label htmlFor="post-directions">
-          Directions for visitors <span className="property-post-optional">(optional)</span>
-        </label>
-        <textarea
-          id="post-directions"
-          rows={3}
-          maxLength={500}
-          value={draft.directions}
-          onChange={(event) => update({ directions: event.target.value })}
-          placeholder="e.g. Second left after the bus stop, the blue gate."
-        />
-      </div>
+      <TextArea
+        id="post-directions"
+        label="Directions for visitors"
+        optional
+        rows={3}
+        maxLength={500}
+        value={draft.directions}
+        onChange={(directions) => update({ directions })}
+        placeholder="e.g. Second left after the bus stop, the blue gate."
+        error={errors.directions}
+      />
 
       <fieldset className="property-post-private">
         <legend>

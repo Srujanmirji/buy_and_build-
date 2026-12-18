@@ -11,13 +11,15 @@ interface TagPickerProps {
   suggestions: readonly string[];
   values: string[];
   onChange: (values: string[]) => void;
+  /** Shown on the field that adds a tag, where the poster types their own. */
+  error?: string;
 }
 
 /**
  * Suggestions to tick, and a field for anything else. A tag of the poster's
  * own shows as a chip that removes it; each tag counts once whatever its case.
  */
-export function TagPicker({ name, legend, addLabel, suggestions, values, onChange }: TagPickerProps) {
+export function TagPicker({ name, legend, addLabel, suggestions, values, onChange, error }: TagPickerProps) {
   const [typed, setTyped] = useState('');
   const inputId = `post-${name}-own`;
   // "office" restored from a server draft or the agent portal ticks "Office".
@@ -70,6 +72,7 @@ export function TagPicker({ name, legend, addLabel, suggestions, values, onChang
           }}
           // Kept enabled at the limit so a keyboard user still reaches this.
           hint={limit}
+          error={error}
           optional
         />
         <button type="button" className="property-post-textlink" onClick={add} disabled={typed.trim() === ''}>

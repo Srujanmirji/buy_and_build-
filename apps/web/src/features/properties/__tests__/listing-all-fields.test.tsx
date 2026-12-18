@@ -441,3 +441,11 @@ describe('the compare table', () => {
     expect(rows.find((row) => row.label === 'On a main road')?.values[1]).toBe('Yes');
   });
 });
+
+describe('amenities', () => {
+  it('shows known amenities only, so free text stored before the list was enforced stays off the page', () => {
+    page({ ...BASE, amenities: ['lift', 'whatsapp_9845012345'] });
+    expect(screen.getByText('Lift')).toBeTruthy();
+    expect(screen.queryByText(/9845012345/)).toBeNull();
+  });
+});
