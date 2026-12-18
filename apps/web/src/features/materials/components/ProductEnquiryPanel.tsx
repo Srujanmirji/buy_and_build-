@@ -167,43 +167,7 @@ export function ProductEnquiryPanel({
           <div className="h-10 w-48 animate-pulse rounded-lg bg-surface-container" aria-hidden="true" />
         )}
 
-        {/* The picked seller's stock and dispatch, as two tiles. */}
-        {picked !== null && (
-          <dl className="mt-4 grid grid-cols-2 gap-3" data-testid="picked-seller-facts">
-            <div className="flex items-center gap-3 rounded-xl border border-outline-variant bg-white p-3">
-              <MarketplaceIcon name="box" className="h-5 w-5 shrink-0 text-on-surface-variant" />
-              <div>
-                <dt className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Stock</dt>
-                <dd className={`text-sm font-extrabold ${picked.inStock ? 'text-on-surface' : 'text-error'}`}>
-                  {stockTile(picked, unit)}
-                </dd>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 rounded-xl border border-outline-variant bg-white p-3">
-              <MarketplaceIcon name="clock" className="h-5 w-5 shrink-0 text-on-surface-variant" />
-              <div>
-                <dt className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Dispatch</dt>
-                <dd className="text-sm font-extrabold text-on-surface">
-                  {picked.dispatchDays == null ? 'Ask the seller' : dispatchTile(picked.dispatchDays)}
-                </dd>
-              </div>
-            </div>
-          </dl>
-        )}
-
-        <p
-          className="mt-3 flex flex-wrap gap-x-4 gap-y-1 rounded-lg bg-surface-container-low px-3 py-2 text-xs text-on-surface-variant"
-          data-testid="tax-strip"
-        >
-          {hsnCode ? (
-            <span>
-              HSN: <span className="font-bold text-on-surface">{hsnCode}</span>
-            </span>
-          ) : null}
-          <span>
-            GST: <span className="font-bold text-on-surface">{gstRateBp / 100}%</span>
-          </span>
-        </p>
+        <SellerFacts seller={picked} unit={unit} hsnCode={hsnCode} gstRateBp={gstRateBp} />
       </div>
 
       <button
@@ -349,6 +313,64 @@ function sortSellers(sellers: StockingSeller[], sort: SellerSort): StockingSelle
       Number(b.inStock) - Number(a.inStock) ||
       key(a) - key(b) ||
       a.businessName.localeCompare(b.businessName),
+  );
+}
+
+/**
+ * A seller's stock and dispatch as two tiles, then the HSN code and GST, the
+ * way GoBuildMart shows them under the price. Used by the enquiry panel and by
+ * the cart view, so both read the same.
+ */
+export function SellerFacts({
+  seller,
+  unit,
+  hsnCode,
+  gstRateBp,
+}: {
+  seller: StockingSeller | null;
+  unit: string;
+  hsnCode: string | null;
+  gstRateBp: number;
+}) {
+  return (
+    <>
+      {seller !== null && (
+        <dl className="mt-4 grid grid-cols-2 gap-3" data-testid="picked-seller-facts">
+          <div className="flex items-center gap-3 rounded-xl border border-outline-variant bg-white p-3">
+            <MarketplaceIcon name="box" className="h-5 w-5 shrink-0 text-on-surface-variant" />
+            <div>
+              <dt className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Stock</dt>
+              <dd className={`text-sm font-extrabold ${seller.inStock ? 'text-on-surface' : 'text-error'}`}>
+                {stockTile(seller, unit)}
+              </dd>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-xl border border-outline-variant bg-white p-3">
+            <MarketplaceIcon name="clock" className="h-5 w-5 shrink-0 text-on-surface-variant" />
+            <div>
+              <dt className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Dispatch</dt>
+              <dd className="text-sm font-extrabold text-on-surface">
+                {seller.dispatchDays == null ? 'Ask the seller' : dispatchTile(seller.dispatchDays)}
+              </dd>
+            </div>
+          </div>
+        </dl>
+      )}
+
+      <p
+        className="mt-3 flex flex-wrap gap-x-4 gap-y-1 rounded-lg bg-surface-container-low px-3 py-2 text-xs text-on-surface-variant"
+        data-testid="tax-strip"
+      >
+        {hsnCode ? (
+          <span>
+            HSN: <span className="font-bold text-on-surface">{hsnCode}</span>
+          </span>
+        ) : null}
+        <span>
+          GST: <span className="font-bold text-on-surface">{gstRateBp / 100}%</span>
+        </span>
+      </p>
+    </>
   );
 }
 

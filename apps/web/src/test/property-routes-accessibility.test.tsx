@@ -9,6 +9,7 @@ import { PublicListingDetail } from '../features/properties/components/PublicLis
 import { saveDraft } from '../features/properties/post-draft-storage';
 import * as geoApi from '../shared/api/geo.api';
 import * as listingsApi from '../shared/api/listings.api';
+import * as notificationsApi from '../shared/api/notifications.api';
 import * as search from '../shared/api/listings-search.api';
 import * as revealsApi from '../shared/api/reveals.api';
 import * as shortlistApi from '../shared/api/shortlist.api';
@@ -208,10 +209,32 @@ describe('my listings (axe)', () => {
   it('/account/listings has no violations with listings in it', async () => {
     signInAsBuyer();
     const live = { id: 'l1', listingCode: 'PROP-1', title: '2 BHK in Vidyanagar', status: 'published', isVerified: false, purpose: 'rent', localityPublic: 'Vidyanagar', city: 'Hubballi', createdAt: '2026-10-30T00:00:00.000Z' } as Listing;
-    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([live, { ...live, id: 'l2', listingCode: 'PROP-2', title: 'Sold flat', status: 'unavailable' }]);
+    const mine = [live, { ...live, id: 'l2', listingCode: 'PROP-2', title: 'Sold flat', status: 'unavailable' }];
+    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue(mine);
+    vi.spyOn(listingsApi, 'fetchMyListingsPage').mockResolvedValue({ items: mine, total: mine.length });
     vi.spyOn(revealsApi, 'fetchReceivedRevealCounts').mockResolvedValue({ 'PROP-1': 3 });
     renderRoute('/account/listings');
     await screen.findByText('2 BHK in Vidyanagar');
+    await expectNoViolations(screen.getByRole('main'));
+  });
+});
+
+describe('the notifications inbox (axe)', () => {
+  it('/account/notifications has no violations with read and unread notifications', async () => {
+    signInAsBuyer();
+    const unread = {
+      id: '00000000-0000-4000-8000-000000000001',
+      kind: 'listing_expiry_reminder',
+      title: 'Your listing expires in 7 days',
+      body: '2 BHK in Vidyanagar comes down soon unless you keep it live.',
+      link: '/sell/listed',
+      createdAt: '2026-12-17T09:30:00.000Z',
+      readAt: null,
+    };
+    const read = { ...unread, id: '00000000-0000-4000-8000-000000000002', title: 'A photo was removed', link: null, readAt: unread.createdAt };
+    vi.spyOn(notificationsApi, 'fetchNotifications').mockResolvedValue({ items: [unread, read], page: 1, limit: 20, hasMore: true, unreadCount: 1 });
+    renderRoute('/account/notifications');
+    await screen.findByText('A photo was removed');
     await expectNoViolations(screen.getByRole('main'));
   });
 });

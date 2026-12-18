@@ -24,6 +24,7 @@ type Estate = Pick<
   | 'findUnavailable'
   | 'recordView'
   | 'listMine'
+  | 'countMine'
   | 'findOwn'
   | 'publish'
   | 'startDraft'
@@ -163,10 +164,14 @@ export function createEstateRouter(
     response.status(200).json(await estate.publish(uuidParam(request.params.listingId), user.id));
   });
 
+  // The body stays a bare array so builds already installed keep working; the
+  // total rides in a header so a client can tell older listings exist.
   router.get('/', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
+    const page = myListingsPage(request.query.limit, request.query.offset);
+    const [items, total] = await Promise.all([estate.listMine(user.id, page), estate.countMine(user.id)]);
 
-    response.status(200).json(await estate.listMine(user.id));
+    response.status(200).setHeader('X-Total-Count', String(total)).json(items);
   });
 
   /**
@@ -273,4 +278,21 @@ export function createEstateRouter(
   });
 
   return router;
+}
+
+export const MY_LISTINGS_PAGE_SIZE = 100;
+
+/** limit 1-100 (default 100) and offset from 0; anything else is refused, not silently ignored. */
+export function myListingsPage(limit: unknown, offset: unknown): { limit: number; offset: number } {
+  const size = limit === undefined ? MY_LISTINGS_PAGE_SIZE : wholeNumber(limit);
+  const skip = offset === undefined ? 0 : wholeNumber(offset);
+  if (size === null || size < 1 || size > MY_LISTINGS_PAGE_SIZE || skip === null) {
+    throw new BadRequestError('INVALID_PAGE', 'limit must be a whole number from 1 to 100, and offset a whole number from 0.');
+  }
+  return { limit: size, offset: skip };
+}
+
+function wholeNumber(value: unknown): number | null {
+  if (typeof value !== 'string' || !/^\d{1,9}$/.test(value)) return null;
+  return Number(value);
 }

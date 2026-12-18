@@ -1,7 +1,8 @@
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import type { CatalogueRepository, ProductFilter } from './catalogue.repository.js';
 import { suggestGroups } from './group-suggestions.js';
-import { parseDescription, parseFeatures, parseHsnCode, parseSpecs } from './product-details.js';
+import { suggestSubcategory } from './subcategory-rules.js';
+import { parseDescription, parseFeatures, parseHsnCode, parseImages, parseSpecs } from './product-details.js';
 import { parseOptionNames, parseOptions } from './product-groups.js';
 
 type Repository = Pick<
@@ -19,6 +20,13 @@ type Repository = Pick<
   | 'countProductsNeedingAttention'
   | 'setGstForProducts'
   | 'saveCategory'
+  | 'listSubcategories'
+  | 'listProductsForSubcategorySuggestions'
+  | 'addSubcategorySuggestions'
+  | 'listPendingSubcategorySuggestions'
+  | 'decideSubcategorySuggestions'
+  | 'findSubcategory'
+  | 'saveSubcategory'
   | 'saveProduct'
   | 'listGroups'
   | 'findGroup'
@@ -120,6 +128,97 @@ export class CatalogueService {
     });
     if (saved === null) throw new NotFoundError('CATEGORY_NOT_SAVED', 'Could not save it.');
 
+    return saved;
+  }
+
+  /**
+   * Looks through every product with no sub-category for the one its name
+   * points to (subcategory-rules.ts), and, with `commit`, records the ones the
+   * team has not seen. No product changes here; approving one does.
+   */
+  async findSubcategorySuggestions({ commit }: { commit: boolean }) {
+    const products = await this.repository.listProductsForSubcategorySuggestions();
+    const suggestions = products.flatMap((product) => {
+      const match = suggestSubcategory({ ...product, specification: product.specification ?? '' });
+      return match ? [{ ...match, skuId: product.id }] : [];
+    });
+    const added = commit ? await this.repository.addSubcategorySuggestions(suggestions) : 0;
+    return { products: products.length, suggestions, added };
+  }
+
+  /** Waiting sub-category suggestions, a page at a time. */
+  async subcategorySuggestions(query: Record<string, unknown>) {
+    const page = Math.max(1, Math.trunc(Number(query.page)) || 1);
+    const limit = Math.min(200, Math.max(1, Math.trunc(Number(query.limit)) || 100));
+    const category = typeof query.category === 'string' && /^[a-z0-9_]{1,40}$/.test(query.category) ? query.category : null;
+    const { items, total } = await this.repository.listPendingSubcategorySuggestions({ category, page, limit });
+    return { items, total, page, limit };
+  }
+
+  /** Approves or dismisses up to 200 waiting suggestions at once. */
+  async decideSubcategorySuggestions(input: unknown, actorId: string) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const ids = Array.isArray(body.ids) ? body.ids : [];
+    const isUuid = (value: unknown): value is string =>
+      typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+    if (ids.length === 0 || ids.length > 200 || !ids.every(isUuid)) {
+      throw new BadRequestError('INVALID_IDS', 'Send 1 to 200 suggestion ids.');
+    }
+    if (body.decision !== 'approve' && body.decision !== 'dismiss') {
+      throw new BadRequestError('INVALID_DECISION', 'The decision is approve or dismiss.');
+    }
+    const decided = await this.repository.decideSubcategorySuggestions(
+      ids,
+      body.decision === 'approve' ? 'approved' : 'dismissed',
+      actorId,
+    );
+    return { decided };
+  }
+
+  /** Every sub-category, with how many products are in each. */
+  async subcategories() {
+    return this.repository.listSubcategories();
+  }
+
+  /**
+   * Adds a sub-category inside a category (OPC in Cement), or renames,
+   * reorders or retires one. Its category cannot change once it is made.
+   */
+  async saveSubcategory(input: unknown) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const slug = text(body.slug).toLowerCase();
+    const name = text(body.name);
+    const categorySlug = text(body.categorySlug).toLowerCase();
+
+    if (!/^[a-z0-9_]{2,40}$/.test(slug)) {
+      throw new BadRequestError(
+        'INVALID_SLUG',
+        'A sub-category key is 2 to 40 characters of lowercase letters, numbers and underscores.',
+      );
+    }
+    if (name.length < 2 || name.length > 60) {
+      throw new BadRequestError('INVALID_NAME', 'A sub-category needs a name people will read.');
+    }
+    if ((await this.repository.findCategory(categorySlug)) === null) {
+      throw new BadRequestError('CATEGORY_NOT_FOUND', `There is no category "${categorySlug}".`);
+    }
+    const existing = await this.repository.findSubcategory(slug);
+    if (existing !== null && existing.categorySlug !== categorySlug) {
+      throw new ConflictError(
+        'SUBCATEGORY_IN_OTHER_CATEGORY',
+        `"${slug}" is already a sub-category of ${existing.categorySlug}. Make a new one instead of moving it.`,
+      );
+    }
+
+    const sortOrder = typeof body.sortOrder === 'number' && Number.isInteger(body.sortOrder) ? body.sortOrder : 0;
+    const saved = await this.repository.saveSubcategory({
+      slug,
+      categorySlug,
+      name,
+      sortOrder,
+      isActive: body.isActive !== false,
+    });
+    if (saved === null) throw new NotFoundError('SUBCATEGORY_NOT_SAVED', 'Could not save it.');
     return saved;
   }
 
@@ -317,6 +416,25 @@ export class CatalogueService {
       throw new BadRequestError('CATEGORY_NOT_FOUND', `There is no category "${category}".`);
     }
 
+    // A sub-category only inside the product's own category: Cement's OPC
+    // cannot hold a tile. Null or empty takes it out of any.
+    let subcategory: string | null | undefined;
+    if (body.subcategory === undefined) {
+      subcategory = id === null ? null : undefined;
+    } else if (body.subcategory === null || text(body.subcategory) === '') {
+      subcategory = null;
+    } else {
+      const wanted = text(body.subcategory).toLowerCase();
+      const sub = await this.repository.findSubcategory(wanted);
+      if (sub === null) {
+        throw new BadRequestError('SUBCATEGORY_NOT_FOUND', `There is no sub-category "${wanted}".`);
+      }
+      if (sub.categorySlug !== category) {
+        throw new BadRequestError('SUBCATEGORY_NOT_IN_CATEGORY', `"${wanted}" is not a sub-category of ${category}.`);
+      }
+      subcategory = wanted;
+    }
+
     /**
      * GST is a property of the goods, which is why it lives on the product and
      * not on a seller's offer: cement is taxed at 28% and steel at 18%
@@ -364,6 +482,8 @@ export class CatalogueService {
       keep('description') || (id === null && body.description === undefined) ? undefined : parseDescription(body.description);
     const features =
       keep('features') || (id === null && body.features === undefined) ? undefined : parseFeatures(body.features);
+    const images =
+      keep('images') || (id === null && body.images === undefined) ? undefined : parseImages(body.images);
     const hsnCode = keep('hsnCode') ? undefined : parseHsnCode(body.hsnCode);
 
     const saved = await this.repository.saveProduct({
@@ -376,7 +496,9 @@ export class CatalogueService {
       specs,
       description,
       features,
+      images,
       hsnCode,
+      subcategory,
       unit,
       gstRateBp,
       imageUrl: keep('imageUrl') ? undefined : imageUrl,

@@ -37,6 +37,10 @@ type Catalogue = Pick<
   | 'productGroups'
   | 'saveBrand'
   | 'saveCategory'
+  | 'subcategories'
+  | 'saveSubcategory'
+  | 'subcategorySuggestions'
+  | 'decideSubcategorySuggestions'
   | 'saveProduct'
   | 'saveProductGroup'
   | 'productGroupSuggestions'
@@ -353,6 +357,50 @@ export function createAdminRouter(
       subjectType: 'category',
       subjectId: saved.slug,
       detail: { name: saved.name, isActive: saved.isActive },
+    });
+
+    response.status(200).json(saved);
+  });
+
+  // Products the sub-category script placed, for the catalogue team to check.
+  router.get('/subcategory-suggestions', async (request, response) => {
+    await requireRoles(identity, readSessionToken(request), ['catalogue_ops']);
+
+    response.status(200).json(await catalogue.subcategorySuggestions(request.query));
+  });
+
+  router.post('/subcategory-suggestions/decide', async (request, response) => {
+    const admin = await requireRoles(identity, readSessionToken(request), ['catalogue_ops']);
+    const result = await catalogue.decideSubcategorySuggestions(request.body, admin.id);
+    const body = (request.body ?? {}) as { decision?: unknown; ids?: unknown };
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.subcategory_suggestions_decided',
+      subjectType: 'category',
+      subjectId: 'subcategory_suggestions',
+      detail: { decision: body.decision, decided: result.decided, ids: body.ids },
+    });
+
+    response.status(200).json(result);
+  });
+
+  router.get('/subcategories', async (request, response) => {
+    await requireRoles(identity, readSessionToken(request), ['catalogue_ops', 'finance']);
+
+    response.status(200).json(await catalogue.subcategories());
+  });
+
+  router.post('/subcategories', async (request, response) => {
+    const admin = await requireRoles(identity, readSessionToken(request), ['catalogue_ops']);
+    const saved = await catalogue.saveSubcategory(request.body);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.subcategory_saved',
+      subjectType: 'category',
+      subjectId: saved.slug,
+      detail: { categorySlug: saved.categorySlug, name: saved.name, isActive: saved.isActive },
     });
 
     response.status(200).json(saved);

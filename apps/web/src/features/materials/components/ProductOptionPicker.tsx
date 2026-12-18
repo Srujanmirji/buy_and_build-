@@ -45,13 +45,14 @@ export function ProductOptionPicker({ skuCode }: ProductOptionPickerProps) {
         const values = [...new Set(group.options.map((option) => option.values[name] ?? ''))].filter(Boolean);
         return (
           <fieldset key={name}>
-            <legend className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">
-              {name}: <span className="text-brand-ink">{current.values[name]}</span>
-            </legend>
+            <legend className="text-sm font-bold text-brand-ink">{name}</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {values.map((value) => {
                 const target = optionFor(group, current.values, name, value);
                 const isSelected = current.values[name] === value;
+                // Comes with what is chosen for the other options? If not, it
+                // is greyed, as on GoBuildMart, and still opens the nearest one.
+                const isAvailable = isExactly(group, { ...current.values, [name]: value });
                 return (
                   <Link
                     key={value}
@@ -59,11 +60,14 @@ export function ProductOptionPicker({ skuCode }: ProductOptionPickerProps) {
                     replace
                     preventScrollReset
                     aria-current={isSelected ? 'true' : undefined}
-                    aria-label={`${name} ${value}`}
-                    className={`min-h-[40px] rounded-lg border px-3 py-2 text-sm font-bold transition-colors ${
+                    aria-label={`${name} ${value}${isAvailable ? '' : ', not with this choice: opens the nearest'}`}
+                    data-available={isAvailable ? 'true' : 'false'}
+                    className={`min-h-[36px] rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
                       isSelected
-                        ? 'border-brand-ink bg-brand-ink text-white'
-                        : 'border-outline-variant bg-white text-on-surface hover:border-primary'
+                        ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/10 text-[var(--color-accent)]'
+                        : isAvailable
+                          ? 'border-outline-variant bg-white text-on-surface hover:border-[var(--color-accent)]'
+                          : 'border-dashed border-outline-variant bg-white text-on-surface-variant/60 hover:border-outline'
                     }`}
                   >
                     {value}
@@ -90,4 +94,9 @@ function optionFor(group: Group, chosen: Record<string, string>, name: string, v
     group.options.find((option) => option.values[name] === value) ??
     group.options[0]!
   );
+}
+
+/** Whether one option has exactly these values for every option name. */
+function isExactly(group: Group, values: Record<string, string>) {
+  return group.options.some((option) => group.optionNames.every((name) => option.values[name] === values[name]));
 }
