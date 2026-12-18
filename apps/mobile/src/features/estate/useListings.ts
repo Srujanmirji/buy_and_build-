@@ -21,7 +21,7 @@ import {
   setListingPaused,
   type ListingPurpose,
 } from './estate.client';
-import type { SearchFilters } from './searchFilters';
+import { nextSearchOffset, type SearchFilters } from './searchFilters';
 
 const singleKey = (purpose: ListingPurpose, filters: SearchFilters) => ['listings', purpose, filters];
 const pagesKey = (purpose: ListingPurpose, filters: SearchFilters) => ['listings', 'pages', purpose, filters];
@@ -57,7 +57,7 @@ export function useListingPages(purpose: ListingPurpose, filters: SearchFilters)
     queryKey: pagesKey(purpose, filters),
     queryFn: ({ pageParam }) => searchListings(purpose, filters, pageParam),
     initialPageParam: 0,
-    getNextPageParam: (_last, pages) => mergePages(pages).nextOffset ?? undefined,
+    getNextPageParam: (_last, pages) => nextSearchOffset(mergePages(pages).nextOffset) ?? undefined,
     select: (data) => mergePages(data.pages),
     initialData: () => {
       const first = queryClient.getQueryData<ListingSearchResult>(singleKey(purpose, filters));
