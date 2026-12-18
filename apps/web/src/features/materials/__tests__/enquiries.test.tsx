@@ -15,9 +15,9 @@ import { signInAsBuyer } from '../../../test/sessionTestUtils';
  * a cart.
  */
 vi.mock('../../../shared/api/orders.api', async () => {
-  const { pagedFrom } = await import('../../../test/catalogue-page-mock');
+  const { facetsFrom, pagedFrom } = await import('../../../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();
-  return { fetchCatalogue, fetchCataloguePage: pagedFrom(fetchCatalogue) };
+  return { fetchCatalogue, fetchCataloguePage: pagedFrom(fetchCatalogue), fetchCatalogueFacets: facetsFrom(fetchCatalogue) };
 });
 
 vi.mock('../../../shared/api/marketplace.api', () => ({
@@ -106,7 +106,7 @@ afterEach(() => clearSession());
 
 describe('the materials listing', () => {
   it('shows one row per product with a range and Enquire, and no cart or exact price', async () => {
-    renderAt('/materials?view=all');
+    renderAt('/materials?view=all&layout=list');
 
     const rows = await screen.findAllByTestId('product-row');
     expect(rows).toHaveLength(1);
@@ -122,7 +122,7 @@ describe('the materials listing', () => {
     signInAsBuyer();
     const user = userEvent.setup();
     const { sendMaterialEnquiry } = await import('../../../shared/api/marketplace.api');
-    renderAt('/materials?view=all');
+    renderAt('/materials?view=all&layout=list');
 
     await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
     const dialog = await screen.findByRole('dialog');
@@ -149,7 +149,7 @@ describe('the materials listing', () => {
   it('asks a signed-out buyer to sign in before anything is sent', async () => {
     const user = userEvent.setup();
     const { sendMaterialEnquiry } = await import('../../../shared/api/marketplace.api');
-    renderAt('/materials?view=all');
+    renderAt('/materials?view=all&layout=list');
 
     await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
     const dialog = await screen.findByRole('dialog');
@@ -397,11 +397,36 @@ describe('the product page', () => {
     renderAt('/materials/mat-101');
 
     const picker = await screen.findByTestId('product-option-picker');
-    expect(within(picker).getByText('OPC 53', { selector: 'span' })).toBeInTheDocument();
     expect(within(picker).getByRole('link', { name: 'Grade OPC 53' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByTestId('product-code')).toHaveTextContent('Code: mat-101');
     expect(within(picker).getByRole('link', { name: 'Grade PPC' })).toHaveAttribute('href', '/materials/mat-102');
     // Changing the pack keeps the grade.
     expect(within(picker).getByRole('link', { name: 'Pack 25 kg' })).toHaveAttribute('href', '/materials/mat-103');
+    // Every choice here comes with OPC 53, so none is greyed.
+    expect(within(picker).getAllByRole('link').every((link) => link.dataset.available === 'true')).toBe(true);
+  });
+
+  it('greys a choice that does not come with the others chosen, and it still opens the nearest', async () => {
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchProductOptions).mockResolvedValue({
+      group: {
+        name: 'UltraTech Cement',
+        optionNames: ['Grade', 'Pack'],
+        options: [
+          { skuCode: 'mat-101', values: { Grade: 'OPC 53', Pack: '50 kg' } },
+          { skuCode: 'mat-102', values: { Grade: 'PPC', Pack: '50 kg' } },
+          { skuCode: 'mat-103', values: { Grade: 'PPC', Pack: '25 kg' } },
+        ],
+      },
+    });
+    // On OPC 53 50 kg: OPC 53 has no 25 kg; only PPC does.
+    renderAt('/materials/mat-101');
+
+    const picker = await screen.findByTestId('product-option-picker');
+    const pack25 = within(picker).getByRole('link', { name: /Pack 25 kg, not with this choice/ });
+    expect(pack25).toHaveAttribute('data-available', 'false');
+    expect(pack25).toHaveAttribute('href', '/materials/mat-103');
+    expect(within(picker).getByRole('link', { name: 'Grade OPC 53' })).toHaveAttribute('data-available', 'true');
   });
 
   it('shows no picker for a product without options', async () => {
@@ -423,7 +448,7 @@ describe('a product at our own price, with no seller', () => {
   });
 
   it('is listed with its range and "Estimated price", and no seller count', async () => {
-    renderAt('/materials?view=all');
+    renderAt('/materials?view=all&layout=list');
 
     const row = await screen.findByTestId('product-row');
     expect(row).toHaveTextContent('₹360 – ₹410');
@@ -451,7 +476,7 @@ describe('a product at our own price, with no seller', () => {
 
   it('promises no call in the enquiry form once nobody turns out to sell it', async () => {
     const user = userEvent.setup();
-    renderAt('/materials?view=all');
+    renderAt('/materials?view=all&layout=list');
 
     await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
     const dialog = await screen.findByRole('dialog');

@@ -191,7 +191,7 @@ export function AgentDashboardPage() {
                 <span className="font-heading font-black text-2xl text-amber-600">3</span>
                 <h4 className="font-bold text-xs text-slate-900">Contact Preferences</h4>
                 <p className="text-[11px] text-slate-600">
-                  Configure phone reveal, email alerts, and preferred contact hours.
+                  Configure phone reveal and preferred contact hours.
                 </p>
                 <Button
                   size="sm"

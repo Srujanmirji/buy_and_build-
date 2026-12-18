@@ -13,11 +13,12 @@ import { CHECKOUT_ATTEMPT_KEY } from '../../../shared/stores/checkout-attempt.st
  * before the request goes, and the page holds until it hears back.
  */
 vi.mock('../../../shared/api/orders.api', async () => {
-  const { pagedFrom } = await import('../../../test/catalogue-page-mock');
+  const { facetsFrom, pagedFrom } = await import('../../../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();
   return {
     fetchCatalogue,
     fetchCataloguePage: pagedFrom(fetchCatalogue),
+    fetchCatalogueFacets: facetsFrom(fetchCatalogue),
     placeOrder: vi.fn(),
     quoteOrder: vi.fn(() => new Promise(() => {})),
     fetchMyOrders: vi.fn(),

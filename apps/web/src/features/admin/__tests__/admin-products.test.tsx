@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { ProductsView } from '../components/ProductsView';
 import * as client from '../admin.api';
 
@@ -45,6 +45,7 @@ describe('The product list in the console', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(client, 'fetchAdminCategories').mockResolvedValue(CATEGORIES as never);
+    vi.spyOn(client, 'fetchAdminSubcategories').mockResolvedValue([]);
   });
 
   test('an empty catalogue says so rather than looking broken', async () => {
@@ -331,6 +332,62 @@ describe('The product list in the console', () => {
           hsnCode: '2523',
         }),
       ),
+    );
+  });
+});
+
+describe('Sub-categories in the console', () => {
+  const OPC = { slug: 'opc', categorySlug: 'cement', name: 'OPC', sortOrder: 0, isActive: true, productCount: 3 };
+  const TMT = { slug: 'tmt', categorySlug: 'steel', name: 'TMT bars', sortOrder: 0, isActive: true, productCount: 1 };
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(client, 'fetchAdminCategories').mockResolvedValue(CATEGORIES as never);
+    vi.spyOn(client, 'fetchAdminSubcategories').mockResolvedValue([OPC, TMT]);
+  });
+
+  test('are listed under their categories with counts, and one is added inside a chosen category', async () => {
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(page([]) as never);
+    const save = vi
+      .spyOn(client, 'saveSubcategory')
+      .mockResolvedValue({ slug: 'ppc', categorySlug: 'cement', name: 'PPC', sortOrder: 10, isActive: true });
+    render(<ProductsView />);
+
+    const manager = await screen.findByTestId('subcategory-manager');
+    await waitFor(() => expect(manager).toHaveTextContent('Cement & binders: OPC (3)'));
+    expect(manager).toHaveTextContent('Steel & reinforcement: TMT bars (1)');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add a sub-category' }));
+    fireEvent.change(screen.getByLabelText('Category of the new sub-category'), { target: { value: 'cement' } });
+    fireEvent.change(screen.getByLabelText('New sub-category name'), { target: { value: 'PPC' } });
+    expect(manager).toHaveTextContent('key: ppc');
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith({ slug: 'ppc', categorySlug: 'cement', name: 'PPC', sortOrder: 10 }),
+    );
+    expect(await screen.findByText(/OPC \(3\) · PPC \(0\)/)).toBeInTheDocument();
+  });
+
+  test('a product offers only its own category\'s sub-categories, and changing category clears it', async () => {
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(page([product({ subcategory: 'opc' })]) as never);
+    const save = vi.spyOn(client, 'saveProduct').mockResolvedValue(product() as never);
+    render(<ProductsView />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    const select = screen.getByLabelText('Sub-category');
+    await waitFor(() => expect(select).toHaveValue('opc'));
+    expect([...select.querySelectorAll('option')].map((option) => option.textContent)).toEqual(['None', 'OPC']);
+
+    const form = select.closest('form') as HTMLElement;
+    fireEvent.change(within(form).getByLabelText('Category'), { target: { value: 'steel' } });
+    expect(select).toHaveValue('');
+    expect([...select.querySelectorAll('option')].map((option) => option.textContent)).toEqual(['None', 'TMT bars']);
+    fireEvent.change(select, { target: { value: 'tmt' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save product/i }));
+
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ category: 'steel', subcategory: 'tmt' })),
     );
   });
 });
