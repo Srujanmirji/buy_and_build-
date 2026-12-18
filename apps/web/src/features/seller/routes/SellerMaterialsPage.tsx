@@ -169,8 +169,15 @@ function ReadinessNotice({ workspace, isOrdering }: { workspace: SellerWorkspace
   }
 
   // While buyers send enquiries instead of ordering, nothing is sold through
-  // us, so there is no commission to set and no sale to be "on".
-  if (!isOrdering) return null;
+  // us, so there is no commission to set. Buyers still need a pincode match.
+  if (!isOrdering) {
+    if (workspace.pincodes.length > 0) return null;
+    return (
+      <p role="status" data-testid="seller-notice" className="text-sm font-bold text-amber-800">
+        Buyers can't see your prices until you add the pincodes you deliver to.
+      </p>
+    );
+  }
 
   const missing: string[] = [];
   if (workspace.commissionBp === null || workspace.commissionBp === undefined) {

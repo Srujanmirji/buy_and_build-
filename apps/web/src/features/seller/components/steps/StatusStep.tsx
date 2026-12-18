@@ -141,7 +141,7 @@ export function StatusStep({ application, onUpdateInfo }: StatusStepProps) {
                 </>
               ) : (
                 <>
-                  <li>Your prices are already live. Update them any time.</li>
+                  <li>Set your prices. Buyers see them once you say where you deliver.</li>
                   <li>
                     Read the enquiries buyers send you, at{' '}
                     <Link to="/seller/enquiries" className="underline">

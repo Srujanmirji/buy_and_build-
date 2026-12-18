@@ -492,12 +492,22 @@ describe('A seller while ordering is off', () => {
 
   test('sees nothing about orders, commission or delivery charges', async () => {
     vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(
-      workspace({ commissionBp: null, pincodes: [] }) as never,
+      workspace({ commissionBp: null, pincodes: ['580020'] }) as never,
     );
     renderPage();
     await screen.findByRole('link', { name: /enquiries/i });
     expect(screen.queryByText(/We keep|Your orders|commission rate|on sale yet|delivery charge/i)).toBeNull();
     expect(screen.queryByTestId('seller-notice')).toBeNull();
+  });
+
+  test('with no delivery pincodes is still told buyers cannot see the prices', async () => {
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(
+      workspace({ commissionBp: null, pincodes: [] }) as never,
+    );
+    renderPage();
+    const notice = await screen.findByTestId('seller-notice');
+    expect(notice).toHaveTextContent(/buyers can't see your prices until you add the pincodes you deliver to/i);
+    expect(notice).not.toHaveTextContent(/commission/i);
   });
 
   test('is told the price goes in without GST, and what buyers will see', async () => {
@@ -508,14 +518,15 @@ describe('A seller while ordering is off', () => {
     expect(screen.getByTestId('gst-hint')).toHaveTextContent(/about ₹\s?128 with GST/);
   });
 
-  test('an approved applicant is told prices are live and where enquiries are', async () => {
+  test('an approved applicant is not told prices are live, and is told where enquiries are', async () => {
     const { StatusStep } = await import('../components/steps/StatusStep');
     render(
       <MemoryRouter>
         <StatusStep application={{ status: 'approved', referenceId: 'REF-1' } as never} />
       </MemoryRouter>,
     );
-    expect(screen.getByText(/prices are already live/i)).toBeInTheDocument();
+    expect(screen.queryByText(/already live/i)).toBeNull();
+    expect(screen.getByText(/buyers see them once you say where you deliver/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^enquiries$/i })).toHaveAttribute('href', '/seller/enquiries');
     expect(screen.queryByText(/Add the materials you sell/i)).toBeNull();
   });
