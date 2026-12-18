@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -65,6 +65,10 @@ function build(
     async headOfPieces() {
       return options.isVoiceOver ? Buffer.from([0x1a, 0x45, 0xdf, 0xa3]) : Buffer.from('\0\0\0\x18ftypisom', 'latin1');
     },
+    async readPieces() {
+      return Buffer.alloc(0);
+    },
+    async patchPieces() {},
     async promote() {
       return 'listings/new.mp4';
     },
@@ -190,3 +194,35 @@ for (const { contentType, bytes, isReal } of CONTENT_CASES) {
     }
   });
 }
+
+test('a finished video on disk is served without the place it was filmed', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'listing-media-'));
+  try {
+    const storage = new StorageService(root);
+    const gps = Buffer.from('+12.9716+077.5946/', 'latin1');
+    const xyz = Buffer.concat([Buffer.from([0, 0, 0, 8 + gps.length]), Buffer.from('\xa9xyz', 'latin1'), gps]);
+    const udta = Buffer.concat([Buffer.from([0, 0, 0, 8 + xyz.length]), Buffer.from('udta', 'latin1'), xyz]);
+    const moov = Buffer.concat([Buffer.from([0, 0, 0, 8 + udta.length]), Buffer.from('moov', 'latin1'), udta]);
+    const video = Buffer.concat([Buffer.from('\0\0\0\x10ftypisomisom', 'latin1'), moov, Buffer.from('\0\0\0\x0cmdat\x01\x02\x03\x04', 'latin1')]);
+    const storageKey = await storage.startPieces('video/mp4');
+    await storage.appendPiece(storageKey, 0, video);
+    let servedKey = '';
+    const repository = {
+      findListingOwner: async () => ({ postedByUserId: 'owner-1', status: 'published' }),
+      findVideoUpload: async () => ({ listingId: 'lst-1', storageKey, contentType: 'video/mp4', sizeBytes: video.length }),
+      finishVideo: async (_id: string, _listing: string, key: string) => {
+        servedKey = key;
+        return [];
+      },
+    };
+
+    await new ListingVideoService(repository as never, storage).complete('lst-1', 'owner-1', 'up-1');
+
+    const served = await readFile(path.join(root, servedKey));
+    assert.equal(served.length, video.length);
+    assert.equal(served.includes(gps), false);
+    assert.deepEqual(served.subarray(served.length - 12), video.subarray(video.length - 12));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

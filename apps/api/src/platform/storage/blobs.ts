@@ -31,6 +31,15 @@ export interface Blobs {
   /** Up to `length` bytes from the start of an unfinished upload; empty when nothing has arrived. */
   headOfPieces(key: string, length: number): Promise<Buffer>;
 
+  /** Up to `length` bytes of an unfinished upload from `start`; short at its end. */
+  readPieces(key: string, start: number, length: number): Promise<Buffer>;
+
+  /** Overwrites bytes already in an unfinished upload at `offset`. Never makes it longer. */
+  patchPieces(key: string, offset: number, bytes: Buffer): Promise<void>;
+
+  /** Writes over a finished file that is already there. */
+  replace(key: string, bytes: Buffer, contentType: string): Promise<void>;
+
   /** Turns the pieces under `key` into one file at `next`, and forgets `key`. */
   finishPieces(key: string, next: string, contentType: string): Promise<void>;
 }
