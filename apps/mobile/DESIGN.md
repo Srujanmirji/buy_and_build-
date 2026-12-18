@@ -1119,8 +1119,10 @@ wording, the reviewer's note as written) as a card above the stats, so the exist
 Card/StatusPill pattern is reused and nothing new is introduced. The form itself stays
 on the website; steps that need it open it in the browser. "Owner" is refused before
 the first save for any account that has an application, in any status, because the API
-does (PROFESSIONAL_CANNOT_POST_AS_OWNER). Verification documents sit on the review
-step of an agent's or builder's draft, as on the website: a bordered card per kind
+does (PROFESSIONAL_CANNOT_POST_AS_OWNER), and also for a session role of agent.
+An approved application offers "Open your agent dashboard", as the website does. Verification documents sit on the review
+step of any saved draft (the website only offers them later, from My listings, so this
+is earlier than the site, not a copy of it): a bordered card per kind
 (proof of ownership, authorisation letter) listing what is on file, with Add or Replace
 and, after a failure, Try that file again. Photos and scans only (no PDF picker is
 installed), no preview or link (private), no Remove (the API has none), and "Uploading"
