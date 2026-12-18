@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { parseDescription, parseFeatures, parseHsnCode, parseSpecs } from './product-details.js';
+import { parseDescription, parseFeatures, parseHsnCode, parseImages, parseSpecs } from './product-details.js';
 
 test('specifications keep their order, tidy spacing, and drop a completely blank row', () => {
   assert.deepEqual(
@@ -63,4 +63,17 @@ test('key features keep their order, drop blank lines, and have limits', () => {
     code: 'TOO_MANY_FEATURES',
   });
   assert.throws(() => parseFeatures(['Quick setting', 'quick setting']), { code: 'DUPLICATE_FEATURE' });
+});
+
+test('more photos are https addresses, once each, up to eight', () => {
+  assert.deepEqual(parseImages([' https://cdn.example.com/a.jpg ', '', 'https://cdn.example.com/a.jpg', 'https://cdn.example.com/b.jpg']), [
+    'https://cdn.example.com/a.jpg',
+    'https://cdn.example.com/b.jpg',
+  ]);
+  assert.throws(() => parseImages(['http://cdn.example.com/a.jpg']), { code: 'INVALID_IMAGE_URL' });
+  assert.throws(() => parseImages(['/a.jpg']), { code: 'INVALID_IMAGE_URL' });
+  assert.throws(() => parseImages('https://cdn.example.com/a.jpg'), { code: 'INVALID_IMAGES' });
+  assert.throws(() => parseImages(Array.from({ length: 9 }, (_, i) => `https://cdn.example.com/${i}.jpg`)), {
+    code: 'TOO_MANY_IMAGES',
+  });
 });

@@ -80,6 +80,11 @@ export interface MaterialSKU {
   reviewCount?: number;
   deliveryTime?: string;
   imageUrl?: string;
+  /** More photos after imageUrl, for the product page's gallery. */
+  images?: string[];
+  /** The sub-category inside the category (OPC in Cement), when it has one. */
+  subcategory?: string | null;
+  subcategoryName?: string | null;
   badge?: string;
   discountPercent?: number;
   /**

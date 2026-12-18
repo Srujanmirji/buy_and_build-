@@ -303,3 +303,23 @@ describe('similar properties', () => {
     expect(screen.getByRole('region', { name: 'Still available nearby' })).toBeInTheDocument();
   });
 });
+
+describe('the voice-over', () => {
+  it('plays the poster\'s voice-over, labelled, and fetches nothing until asked', () => {
+    const { container } = renderPage({
+      ...FLAT,
+      voiceOver: { id: 'v1', url: '/v1/listings/videos/v1', contentType: 'audio/mp4' },
+    });
+    const player = container.querySelector('audio');
+    expect(player).not.toBeNull();
+    expect(player).toHaveAttribute('controls');
+    expect(player).toHaveAttribute('preload', 'none');
+    expect(player).toHaveAccessibleName('Hear the owner describe this property');
+    expect(player?.querySelector('source')).toHaveAttribute('src', '/v1/listings/videos/v1');
+  });
+
+  it('shows no player when there is no voice-over', () => {
+    const { container } = renderPage({ ...FLAT, voiceOver: null });
+    expect(container.querySelector('audio')).toBeNull();
+  });
+});
