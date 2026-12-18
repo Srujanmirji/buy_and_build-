@@ -141,6 +141,7 @@ describe('sitemap.xml', () => {
         '<loc>https://buynbuild.app/properties/projects/PRJ-2026-000002</loc>',
       );
       expect(body).toContain('<loc>https://buynbuild.app/properties/builders/sai-builders</loc>');
+      expect(body).toContain('<loc>https://buynbuild.app/properties/builders</loc>');
       expect(body).toContain('/properties/PROP-2026-000001');
     });
 
@@ -173,6 +174,9 @@ describe('sitemap.xml', () => {
 
         expect(body).toMatch(/<\/urlset>\n$/);
         expect(body).not.toMatch(/\/properties\/projects\/|\/properties\/builders\//);
+        // Both index pages are noindex when empty, so they must not be submitted.
+        expect(body).not.toContain('/properties/projects</loc>');
+        expect(body).not.toContain('/properties/builders</loc>');
         expect(body).toContain('/properties/PROP-2026-000001');
       }
     });
