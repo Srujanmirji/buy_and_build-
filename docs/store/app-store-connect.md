@@ -172,7 +172,7 @@ Check when you fill this in: Apple changed this questionnaire in 2025 and the ex
 | Contact phone | OWNER: a phone number that will be answered, starting +91 |
 | Contact email | OWNER: an email that will be read the same day |
 
-### Review notes (limit 4000 bytes, now about 3100 with the OWNER lines as written; re-check if you add much)
+### Review notes (limit 4000 bytes, now about 2700 with the OWNER lines as written; re-check if you add much)
 
 Replace the `OWNER:` line with the number before you paste. Put the code only in the Password field above. Delete the `<!-- OWNER ... -->` comment line before you paste.
 
@@ -198,7 +198,7 @@ WHAT TO OPEN
 - Sell: Properties, then the Sell tab.
 
 PHONE NUMBERS
-Phone numbers are locked until the user asks for one. Each account gets a free allowance of reveals every month (5 at the moment). The user is told first that the owner will receive their name and number.
+Phone numbers are locked until the user asks for one. Each account gets a free allowance of reveals every month (5 at the moment <!-- OWNER: confirm the live "Free monthly reveals" value in admin before pasting; or drop the number -->). The user is told first that the owner will receive their name and number.
 <!-- OWNER: confirm true before submitting. Keep the next line only if it is true. -->
 The numbers shown belong to real owners and shops who agreed to be listed.
 
@@ -212,7 +212,7 @@ USER-GENERATED CONTENT
 - Support: support@buynbuild.in
 
 ACCOUNT DELETION
-Account tab, then "Delete account" at the bottom. It asks for a code sent to the account's number; for the reviewer login, enter the same fixed code as in the Password field. Deleting an account also clears its reveal history, so please do not delete the reviewer account between resubmissions.
+Account tab, then "Delete account" at the bottom. It asks for a code sent to the account's number; for the reviewer login, enter the same fixed code as in the Password field. Deleting an account cannot be undone, and signing in again starts a new, empty account, so please do not delete the reviewer account between resubmissions.
 
 PERMISSIONS
 - Photos: only to attach photos or a video to a listing.
