@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import sharp from 'sharp';
+
 import { stripImageMetadata } from './strip-metadata.js';
 
 /** A marker that stands in for coordinates: if it survives, the address leaks. */
@@ -72,6 +74,52 @@ test('an upright photo gets no EXIF back at all', () => {
   const out = stripImageMetadata(jpeg(exifPayload(1, false)), 'image/jpeg');
 
   assert.equal(out.includes(Buffer.from('Exif', 'latin1')), false);
+});
+
+/** What a Pixel or Samsung puts after the picture: an MPF second JPEG with its own EXIF, then a motion-photo MP4. */
+function phoneTrailer(): Buffer {
+  const second = Buffer.concat([
+    Buffer.from([0xff, 0xd8]),
+    segment(0xe1, Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), SECRET])),
+    segment(0xda, Buffer.from([1, 1, 0, 0, 63, 0])),
+    Buffer.from([0x55, 0xff, 0xd9]),
+  ]);
+  const xyz = Buffer.from('\xa9xyz+12.9716+077.5946/', 'latin1');
+  return Buffer.concat([second, xyz]);
+}
+
+test('a JPEG loses what a phone appends after the picture, and its MPF index', () => {
+  const mpf = segment(0xe2, Buffer.concat([Buffer.from('MPF\0', 'latin1'), SECRET]));
+  const icc = segment(0xe2, Buffer.concat([Buffer.from('ICC_PROFILE\0', 'latin1'), Buffer.alloc(20, 7)]));
+  const base = jpeg(null);
+  const sofAt = base.indexOf(Buffer.from([0xff, 0xdb]));
+  const input = Buffer.concat([base.subarray(0, sofAt), icc, mpf, base.subarray(sofAt), phoneTrailer()]);
+
+  const out = stripImageMetadata(input, 'image/jpeg');
+
+  assert.equal(out.includes(SECRET), false);
+  assert.equal(out.includes(Buffer.from('MPF\0', 'latin1')), false);
+  assert.equal(out.includes(Buffer.from('xyz', 'latin1')), false);
+  assert.equal(out.includes(icc), true, 'the colour profile is needed to draw the picture');
+  assert.deepEqual(out.subarray(out.length - SCAN_DATA.length), SCAN_DATA);
+});
+
+test('a real baseline and progressive JPEG still decode the same after a trailer is cut', async () => {
+  for (const progressive of [false, true]) {
+    const photo = await sharp({ create: { width: 64, height: 48, channels: 3, background: '#a83' } })
+      .withMetadata({ exif: { IFD0: { ImageDescription: SECRET.toString('latin1') } } })
+      .jpeg({ progressive })
+      .toBuffer();
+
+    const out = stripImageMetadata(Buffer.concat([photo, phoneTrailer()]), 'image/jpeg');
+
+    assert.equal(out.includes(SECRET), false);
+    assert.deepEqual(out.subarray(out.length - 2), Buffer.from([0xff, 0xd9]));
+    const decoded = await sharp(out).raw().toBuffer({ resolveWithObject: true });
+    const original = await sharp(photo).raw().toBuffer();
+    assert.equal(decoded.info.width, 64);
+    assert.deepEqual(decoded.data, original);
+  }
 });
 
 function pngChunk(type: string, data: Buffer): Buffer {

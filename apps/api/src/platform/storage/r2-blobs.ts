@@ -169,6 +169,52 @@ export class R2Blobs implements Blobs {
     return Buffer.concat(chunks).subarray(0, length);
   }
 
+  async readPieces(key: string, start: number, length: number): Promise<Buffer> {
+    const chunks: Buffer[] = [];
+    for (const part of await this.partsAround(key, start, length)) {
+      const from = Math.max(start, part.start) - part.start;
+      const to = Math.min(start + length, part.start + part.size) - part.start;
+      const file = await this.get(part.key, { start: from, end: to - 1 });
+      for await (const chunk of file?.stream ?? []) chunks.push(Buffer.from(chunk as Uint8Array));
+    }
+    return Buffer.concat(chunks).subarray(0, length);
+  }
+
+  /** Each piece the change touches is fetched (3MB at most), changed and put back. */
+  async patchPieces(key: string, offset: number, bytes: Buffer): Promise<void> {
+    const parts = await this.partsAround(key, offset, bytes.length);
+    const covered = parts.reduce((sum, part) => sum + part.size, 0);
+    const first = parts[0];
+    if (offset < 0 || !first || offset + bytes.length > first.start + covered) {
+      throw new ConflictError('PATCH_OUT_OF_RANGE', 'That change runs past the end of the file.');
+    }
+    for (const part of parts) {
+      const file = await this.get(part.key);
+      const chunks: Buffer[] = [];
+      for await (const chunk of file?.stream ?? []) chunks.push(Buffer.from(chunk as Uint8Array));
+      const body = Buffer.concat(chunks);
+      const from = Math.max(offset, part.start);
+      const to = Math.min(offset + bytes.length, part.start + part.size);
+      bytes.copy(body, from - part.start, from - offset, to - offset);
+      await this.client.send(new PutObjectCommand({ Bucket: this.bucket, Key: part.key, Body: body }));
+    }
+  }
+
+  async replace(key: string, bytes: Buffer, contentType: string): Promise<void> {
+    await this.put(key, bytes, contentType);
+  }
+
+  /** The pieces overlapping `start` to `start + length`, with where each begins in the whole. */
+  private async partsAround(key: string, start: number, length: number) {
+    let at = 0;
+    const placed = (await this.listParts(key)).map((part) => {
+      const placedPart = { ...part, start: at };
+      at += part.size;
+      return placedPart;
+    });
+    return placed.filter((part) => part.start < start + length && part.start + part.size > start);
+  }
+
   async finishPieces(key: string, next: string, contentType: string): Promise<void> {
     const parts = await this.listParts(key);
     const chunks: Buffer[] = [];
