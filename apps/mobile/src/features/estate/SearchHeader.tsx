@@ -7,7 +7,7 @@ import { minTouch, radius, textStyles } from '@/lib/theme';
 import { LISTING_DEALS, dealOf, dealSearch, resultCount, type ListingDeal } from './deals';
 import type { ListingPurpose } from './estate.client';
 import { SaveSearchButton } from './SaveSearchButton';
-import { BUDGETS, activeFilterCount, type SearchFilters } from './searchFilters';
+import { BUDGETS, MAX_SEARCH_TEXT, activeFilterCount, type SearchFilters } from './searchFilters';
 import { SORT_LABELS } from './SortSheet';
 
 export interface SearchHeaderProps {
@@ -66,6 +66,7 @@ export function SearchHeader({ purpose, filters, total, onChange, onOpenFilters,
           placeholder="Locality, project or landmark"
           placeholderTextColor={c.placeholder}
           accessibilityLabel="Search"
+          maxLength={MAX_SEARCH_TEXT}
           returnKeyType="search"
           enterKeyHint="search"
           autoCorrect={false}

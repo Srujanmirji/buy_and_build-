@@ -58,6 +58,17 @@ export const EMPTY_FILTERS: SearchFilters = {
   sort: 'recent',
 };
 
+/** The API's ceilings on free text, city and paging; past them it ignores the value or the page. */
+export const MAX_SEARCH_TEXT = 120;
+export const MAX_SEARCH_OFFSET = 10_000;
+
+/** The next page's offset, or null when the API would no longer serve it (it would repeat page one). */
+export function nextSearchOffset(next: number | null): number | null {
+  return next !== null && next <= MAX_SEARCH_OFFSET ? next : null;
+}
+
+const clampText = (text: string): string => text.trim().slice(0, MAX_SEARCH_TEXT).trim();
+
 const RUPEE = 100;
 const LAKH = 100_000 * RUPEE;
 const CRORE = 100 * LAKH;
@@ -99,11 +110,11 @@ const VERIFIED_POSTERS = ['owner_verified', 'agent_verified', 'bnb_verified_agen
  */
 export function searchParams(purpose: Purpose, filters: SearchFilters): Record<string, string> {
   const budget = BUDGETS[purpose].find((option) => option.id === filters.budget);
-  const city = filters.city.trim();
+  const city = clampText(filters.city);
   const params: [string, string | number | undefined][] = [
     ['purpose', purpose],
     ['city', city || undefined],
-    ['q', filters.q.trim() || undefined],
+    ['q', clampText(filters.q) || undefined],
     ['propertyType', filters.propertyTypes.join(',') || undefined],
     ['bedrooms', filters.bedrooms.join(',') || undefined],
     ['minPricePaise', budget?.minPaise],

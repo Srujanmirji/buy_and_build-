@@ -1,7 +1,8 @@
 import type { Listing } from '@buybuild/contracts/types';
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { saveDraft, type DraftApi } from './draftFlow.ts';
-import { mediaRefusal, refusalFor, type Refusal } from './postErrors.ts';
+import { advisedRefusal } from './postingErrors.ts';
+import { mediaRefusal, type Refusal } from './postErrors.ts';
 
 /**
  * Posting the draft (mobile posting M5), as the website does: the review's
@@ -35,7 +36,7 @@ export type PublishResult =
   | { kind: 'failed'; message: string; refusal: Refusal; saved: OwnerListingDraft };
 
 const failed = (cause: unknown, saved: OwnerListingDraft): PublishResult => {
-  const refusal = refusalFor(cause, 'Could not post your listing. Try again.');
+  const refusal = advisedRefusal(cause, 'Could not post your listing. Try again.');
   return { kind: 'failed', message: refusal.message, refusal, saved };
 };
 

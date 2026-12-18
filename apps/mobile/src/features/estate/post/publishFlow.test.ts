@@ -120,6 +120,14 @@ test('a post whose reply was lost but went through counts as posted, and the vid
   assert.deepEqual(calls.video, ['draft-1']);
 });
 
+test('a refused post says what to do about a registered professional posting as owner', async () => {
+  const refused = Object.assign(new Error('raw server words'), { code: 'PROFESSIONAL_CANNOT_POST_AS_OWNER' });
+  const { api } = fakeApi();
+  const result = await publishDraft(DRAFT, null, { ...api, publish: () => Promise.reject(refused) });
+  assert.equal(result.kind, 'failed');
+  if (result.kind === 'failed') assert.match(result.message, /post this as an agent or builder/);
+});
+
 test('a video refused for storage says why and is not offered a retry', async () => {
   const { api } = fakeApi();
   const full = Object.assign(new Error('Storage is full.'), { code: 'STORAGE_QUOTA_EXCEEDED' });

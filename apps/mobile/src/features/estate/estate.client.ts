@@ -3,9 +3,11 @@ import {
   zGetShortlistResponse,
   zGetSimilarListingsResponse,
   zListing,
+  zListingDocument,
   zListingPhoto,
   zListingVideo,
   zListListingPhotosResponse,
+  zListMyListingDocumentsResponse,
   zListingSearchResult,
   zListPlacesResponse,
   zOwnedListing,
@@ -16,6 +18,7 @@ import {
 } from '@buybuild/contracts/schemas';
 import type {
   Listing,
+  ListingDocument,
   ListingPhoto,
   ListingPhotoTag,
   ListingSearchResult,
@@ -34,6 +37,7 @@ import type {
   UpdateListingRequest,
 } from '@buybuild/contracts/types';
 import { apiRequest, apiUpload, parsedWith } from '@/lib/api';
+import { MAX_DOCUMENT_BYTES } from './post/documents';
 import { fireAndForget, nullWhenNotFound } from './listingPage';
 import { MY_LISTINGS_PAGE_SIZE, MY_LISTINGS_WALK_SIZE, totalCount, walkAll, type ListingsPage } from './myListingsPaging';
 import { searchQuery, type SearchFilters } from './searchFilters';
@@ -273,6 +277,32 @@ export async function listListingPhotos(listingId: string): Promise<OwnListingPh
     fallbackError: 'Could not load the photos.',
   });
   return media.filter((item) => item.removedReason === null);
+}
+
+/** What the poster has on file against their listing: private to them and a reviewer, newest first. */
+export function listMyListingDocuments(listingId: string): Promise<ListingDocument[]> {
+  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/documents`, parsedWith(zListMyListingDocumentsResponse), {
+    fallbackError: 'Could not load your documents.',
+  });
+}
+
+/** Proof of ownership or authorisation, one per kind: sending again replaces what was there. */
+export async function uploadListingDocument(
+  listingId: string,
+  kind: ListingDocument['kind'],
+  file: { uri: string; mimeType: string; name: string },
+): Promise<ListingDocument> {
+  // A local file: or content: URI read into a Blob; the API's 8MB is checked against its real size.
+  const blob = await (await fetch(file.uri)).blob();
+  if (blob.size > MAX_DOCUMENT_BYTES) throw new Error('That file is over 8MB. Send a smaller scan or photo.');
+  return apiUpload(
+    `/v1/listings/${encodeURIComponent(listingId)}/documents/${encodeURIComponent(kind)}?${new URLSearchParams({ name: file.name })}`,
+    blob,
+    file.mimeType,
+    'Could not upload that file.',
+    parsedWith(zListingDocument),
+    'PUT',
+  );
 }
 
 /** Makes a photo the cover (only ever true), or sets or clears what it shows. */

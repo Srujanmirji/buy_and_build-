@@ -10,6 +10,9 @@ import { EMPTY_DRAFT, postSteps, stepSummary, type OwnerListingDraft } from '@bu
 import { Button } from '@/features/ui/Button';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { ownerRoleProblem } from '@/features/professional/applicationState';
+import { useMyAgentApplication } from '@/features/professional/useMyAgentApplication';
+import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
 import {
@@ -47,16 +50,18 @@ import {
   type EditSession,
   type PostAgainNotice,
 } from './editFlow';
-import { refusalErrorsOn, refusalFor, type HeldRefusal, type Refusal } from './postErrors';
+import { refusalErrorsOn, type HeldRefusal, type Refusal } from './postErrors';
 import { useDraftPhotos } from './useDraftPhotos';
 import { usePincodeLookup } from './usePincodeLookup';
 import { AmenitiesStep } from './steps/AmenitiesStep';
+import { advisedRefusal } from './postingErrors';
 import { BasicsFields } from './steps/BasicsStep';
 import { LocationFields } from './steps/LocationStep';
 import { DetailsStep } from './steps/DetailsStep';
 import { PhotosStep } from './steps/PhotosStep';
 import { PricingStep } from './steps/PricingStep';
 import { ReviewStep } from './steps/ReviewStep';
+import { ListingDocuments } from './steps/review/ListingDocuments';
 import { ListingPreview } from './steps/review/ListingPreview';
 import { PostAgainBanner } from './PostAgainBanner';
 
@@ -139,6 +144,9 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
   const c = useColors();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
+  const { user } = useSession();
+  // A registered agent or builder cannot post as Owner; known here so it is said before a save, not after.
+  const application = useMyAgentApplication(user?.id ?? null);
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [draft, setDraft] = useState<OwnerListingDraft>(EMPTY_DRAFT);
   const [step, setStep] = useState<WizardStep>('basics');
@@ -285,7 +293,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
       setHoldShown(false);
       setStep(to);
     } catch (cause) {
-      showRefusal(refusalFor(cause, 'Could not save your answers. Try again.'));
+      showRefusal(advisedRefusal(cause, 'Could not save your answers. Try again.'));
     } finally {
       inFlight.current = false;
       setSaving(false);
@@ -299,7 +307,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
       baseline.current = result.baseline;
       isAwaitingCheck.current ||= result.isAwaitingCheck;
     } catch (cause) {
-      showRefusal(refusalFor(cause, 'Could not save your changes. Try again.'));
+      showRefusal(advisedRefusal(cause, 'Could not save your changes. Try again.'));
       return;
     }
     const failedVideo = video ? await sendVideo(draft.serverId, video, API) : null;
@@ -364,6 +372,12 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
     if (errors.length > 0) {
       setShowErrors(true);
       AccessibilityInfo.announceForAccessibility(errors[0] ?? '');
+      return;
+    }
+    const notOwner = from === 'basics' ? ownerRoleProblem(draft.role, application.data, user?.role) : null;
+    if (notOwner) {
+      setSaveError(notOwner);
+      AccessibilityInfo.announceForAccessibility(notOwner);
       return;
     }
     // The review holds too, as on the website: nothing is posted while a photo is still going up.
@@ -483,6 +497,8 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
                 }))}
                 onEdit={(to) => goBack('review', to)}
               />
+              {/* Once the draft is saved, proof of ownership can go up for any role before posting (the website offers it later, from My listings). */}
+              {draft.serverId ? <ListingDocuments listingId={draft.serverId} /> : null}
               <ListingPreview draft={draft} photos={photos.photos} token={photos.token} />
             </>
           ) : null}
