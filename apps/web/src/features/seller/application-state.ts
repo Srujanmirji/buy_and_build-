@@ -42,7 +42,7 @@ const STATES: Record<string, ApplicationState> = {
   professional_review: {
     icon: 'clock',
     title: 'Checking your business',
-    body: 'Your identity is verified. We are now checking your business and bank details.',
+    body: 'Your identity is verified. We are now checking your business details.',
     stage: 3,
     isDecided: false,
   },

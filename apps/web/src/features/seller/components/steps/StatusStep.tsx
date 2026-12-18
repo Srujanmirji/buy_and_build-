@@ -4,6 +4,7 @@ import { Button } from '@buybuild/ui/Button';
 import { SELLER_SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../../shared/lib/contact-details';
 import type { SellerApplication } from '../../types';
 import { describeApplication } from '../../application-state';
+import { useMaterialsOrdering } from '../../../../shared/hooks/use-materials-ordering';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface StatusStepProps {
@@ -27,6 +28,7 @@ const TIMELINE = ['Submitted', 'Identity review', 'Business review', 'Decision']
  */
 export function StatusStep({ application, onUpdateInfo }: StatusStepProps) {
   const state = describeApplication(application.status);
+  const isOrdering = useMaterialsOrdering();
 
   const submittedDate =
     application.submittedAt === undefined
@@ -132,8 +134,22 @@ export function StatusStep({ application, onUpdateInfo }: StatusStepProps) {
           <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-3">
             <p className="text-sm font-bold text-emerald-900">What you can do now</p>
             <ul className="space-y-1 text-xs font-medium text-emerald-900">
-              <li>Set your prices and say where you deliver</li>
-              <li>Add the materials you sell</li>
+              {isOrdering ? (
+                <>
+                  <li>Set your prices and say where you deliver</li>
+                  <li>Add the materials you sell</li>
+                </>
+              ) : (
+                <>
+                  <li>Set your prices. Buyers see them once you say where you deliver.</li>
+                  <li>
+                    Read the enquiries buyers send you, at{' '}
+                    <Link to="/seller/enquiries" className="underline">
+                      Enquiries
+                    </Link>
+                  </li>
+                </>
+              )}
             </ul>
             <Link to="/seller/materials">
               <Button
@@ -141,7 +157,7 @@ export function StatusStep({ application, onUpdateInfo }: StatusStepProps) {
                 size="sm"
                 className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs border-none"
               >
-                Set your prices and delivery areas →
+                {isOrdering ? 'Set your prices and delivery areas →' : 'Update your prices →'}
               </Button>
             </Link>
           </div>

@@ -127,6 +127,8 @@ export interface ListedProduct {
   groupName?: string;
   /** For an option: its values alone ("8 mm / Fe 550D"), one row of that product's table. */
   optionText?: string;
+  /** The product's GST rate in basis points, to show buyers' price with GST next to the price typed. */
+  gstRateBp?: number;
 }
 
 /** Where a materials applicant delivers and what they sell, live once approved. */
