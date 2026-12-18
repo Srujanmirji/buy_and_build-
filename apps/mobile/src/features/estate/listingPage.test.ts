@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { PublicListing } from '@buybuild/contracts/types';
+import {
+  floorPlanUrls,
+  goneBadge,
+  goneLabel,
+  listingPapers,
+  mediaUrls,
+  savedRows,
+  missingView,
+  shouldRecordView,
+  unavailableCopy,
+} from './listingPage.ts';
+
+const stub = { listingCode: 'BNB-1', title: '2 BHK in Indiranagar', city: 'Bengaluru', localityPublic: 'Indiranagar', propertyType: 'apartment' } as const;
+
+test('a view counts only for a live listing the viewer does not own', () => {
+  assert.equal(shouldRecordView({ isAvailable: true }, false), true);
+  assert.equal(shouldRecordView({ isAvailable: true }, true), false);
+  assert.equal(shouldRecordView({ isAvailable: false }, false), false);
+  assert.equal(shouldRecordView(undefined, false), false);
+});
+
+test('the stub says expired and paused differently, and names the place', () => {
+  const expired = unavailableCopy({ ...stub, reason: 'expired' });
+  const paused = unavailableCopy({ ...stub, reason: 'paused' });
+  assert.match(expired.message, /has expired/);
+  assert.match(paused.message, /paused it/);
+  assert.match(paused.message, /Indiranagar, Bengaluru/);
+  assert.equal(paused.title, 'This property is no longer available');
+});
+
+test('a saved row that dropped out is badged by why', () => {
+  assert.equal(goneBadge({ reason: 'paused' }), 'Paused');
+  assert.equal(goneBadge({ reason: 'expired' }), 'No longer listed');
+});
+
+test('papers and visit times read as the website does, credited to the poster', () => {
+  const rows = listingPapers({
+    listedBy: 'agent',
+    visitAvailability: { days: 'weekdays', allDay: false, from: '10:00', to: '18:00' },
+    legalDocs: { saleDeed: true, occupancyCertificate: true, khata: 'a_khata' },
+    reraApproved: true,
+  });
+  assert.deepEqual(rows, [
+    { label: 'Visits', value: 'Weekdays, 10:00–18:00' },
+    { label: 'Agent says they have', value: 'Sale deed, Occupancy certificate' },
+    { label: 'Khata', value: 'A khata (as stated by the agent)' },
+    { label: 'RERA approved layout', value: 'Yes (as stated by the agent)' },
+  ]);
+});
+
+test('nothing is shown for papers the poster left out, or a khata of none', () => {
+  assert.deepEqual(listingPapers({ legalDocs: { khata: 'none' } }), []);
+  const rows = listingPapers({ visitAvailability: { days: 'everyday', allDay: true }, reraApproved: false });
+  assert.deepEqual(rows[0], { label: 'Visits', value: 'Every day, any time' });
+  assert.equal(rows[1]?.value, 'No (as stated by the poster)');
+});
+
+test('floor plans are separate from photos', () => {
+  const listing = {
+    coverImageUrl: '/v1/listings/photos/p1',
+    photos: [{ id: 'p1', url: '/v1/listings/photos/p1', isCover: true, kind: 'photo', tag: null }],
+    floorPlans: [{ id: 'f1', url: '/v1/listings/photos/f1', isCover: false, kind: 'floor_plan', tag: null }],
+  } as Pick<PublicListing, 'photos' | 'coverImageUrl' | 'floorPlans'>;
+  assert.deepEqual(floorPlanUrls(listing, 'https://api.test'), ['https://api.test/v1/listings/photos/f1']);
+  assert.deepEqual(mediaUrls(listing, 'https://api.test', false), ['https://api.test/v1/listings/photos/p1']);
+  assert.deepEqual(mediaUrls(listing, 'https://api.test', true), ['https://api.test/v1/listings/photos/f1']);
+  assert.deepEqual(floorPlanUrls({}, 'https://api.test'), []);
+});
+
+test('a 404 asks for the stub before it says gone; other failures stay errors', () => {
+  const none = { isPending: false, isError: false, data: null };
+  assert.equal(missingView(false, none), 'error');
+  assert.equal(missingView(true, { isPending: true, isError: false, data: undefined }), 'checking');
+  assert.equal(missingView(true, { isPending: false, isError: true, data: undefined }), 'error');
+  assert.equal(missingView(true, none), 'gone');
+  assert.equal(missingView(true, { ...none, data: { ...stub, reason: 'paused' } }), 'stub');
+});
+
+test('the Saved tab keeps homes that dropped out, after the live ones', () => {
+  const live = { listingCode: 'BNB-2' } as PublicListing;
+  const rows = savedRows({ items: [live], noLongerListed: [{ ...stub, reason: 'expired' }] });
+  assert.deepEqual(rows.map((row) => row.kind), ['live', 'gone']);
+  assert.deepEqual(savedRows(undefined), []);
+  assert.equal(savedRows({ items: [] })[0], undefined);
+  assert.equal(goneLabel({ ...stub, reason: 'paused' }), 'Paused. 2 BHK in Indiranagar, Indiranagar, Bengaluru');
+});
