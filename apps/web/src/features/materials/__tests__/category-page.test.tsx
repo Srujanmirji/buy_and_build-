@@ -103,7 +103,7 @@ describe('Material category page', () => {
 });
 
 describe('Materials home cards', () => {
-  test('each card opens its category page', async () => {
+  test('each card opens the list of its products, with the filters beside it', async () => {
     vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 0, cardTotal: 0 });
     render(
       <MemoryRouter initialEntries={['/materials']}>
@@ -111,7 +111,19 @@ describe('Materials home cards', () => {
       </MemoryRouter>,
     );
 
-    const card = await screen.findByRole('link', { name: /Cement.*OPC 53 & PPC/ });
-    expect(card).toHaveAttribute('href', '/materials/category/cement');
+    const card = await screen.findByRole('link', { name: /Cement: shop now/ });
+    expect(card).toHaveAttribute('href', '/materials?category=cement');
+  });
+
+  test('inside a category the big cards give way to the sidebar list', async () => {
+    vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 0, cardTotal: 0 });
+    render(
+      <MemoryRouter initialEntries={['/materials?category=cement']}>
+        <MaterialsPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByTestId('material-filters');
+    expect(screen.queryByTestId('category-grid')).toBeNull();
   });
 });

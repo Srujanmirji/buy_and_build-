@@ -16,7 +16,7 @@ export function requirementResponded(response: {
     kind: 'requirement_response',
     title: 'New response to your requirement',
     body: `Someone responded to what you are looking for in ${response.city}.`,
-    link: '/account/requirements',
+    link: '/properties/requirements/mine',
     dedupeKey: `requirement:${response.requirementId}:${response.responderUserId}`,
   };
 }

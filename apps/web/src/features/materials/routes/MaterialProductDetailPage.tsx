@@ -17,7 +17,9 @@ import { ProductPicture } from '../components/MaterialArt';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { ProductDetailTabs } from '../components/ProductDetailTabs';
 import { ProductOptionPicker } from '../components/ProductOptionPicker';
-import { ProductEnquiryPanel } from '../components/ProductEnquiryPanel';
+import { ProductEnquiryPanel, SellerFacts } from '../components/ProductEnquiryPanel';
+import { fetchSellersStocking } from '../../../shared/api/marketplace.api';
+import type { StockingSellerList } from '@buybuild/contracts/types';
 import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 
 interface IconProps {
@@ -38,9 +40,9 @@ function CheckIcon({ className = 'h-4 w-4' }: IconProps) {
   );
 }
 
-/** Keyed by the label the screen shows. A category with no entry shows no list. */
+/** Keyed by the category's key, which never changes when it is renamed. None, no list. */
 const CATEGORY_APPLICATIONS: Record<string, string[]> = {
-  Cement: [
+  cement: [
     'Residential and commercial buildings',
     'Foundations and footings',
     'RCC structures and columns',
@@ -48,23 +50,23 @@ const CATEGORY_APPLICATIONS: Record<string, string[]> = {
     'Precast concrete',
     'Bridges and flyovers',
   ],
-  Steel: ['RCC reinforcement', 'Foundations', 'Columns and beams', 'Infrastructure works'],
-  Plywood: ['Kitchen cabinetry', 'Wardrobes', 'Furniture', 'Moisture-prone interiors'],
-  Paints: ['Exterior walls', 'Weather protection', 'Concrete surfaces', 'Masonry finishes'],
-  Electrical: ['Residential wiring', 'Commercial wiring', 'Concealed conduits', 'Panel connections'],
-  Plumbing: ['Underground drainage', 'Waste-water lines', 'Residential plumbing', 'Commercial sites'],
-  Hardware: ['Metal fabrication', 'Tile cutting', 'Site maintenance', 'Workshop use'],
-  'Kitchen & Bath': ['Modular kitchens', 'Utility areas', 'Renovations', 'New construction'],
-  Tiles: ['Floors', 'Wall cladding', 'Bathrooms', 'Outdoor paving'],
-  Waterproofing: ['Terraces and roofs', 'Bathrooms', 'Basements', 'Water tanks'],
-  Adhesives: ['Wood and laminate bonding', 'Tile fixing', 'Sealing joints', 'Repairs'],
-  'Bricks & Blocks': ['Load-bearing walls', 'Partition walls', 'Boundary walls', 'Infill masonry'],
-  'Sand & Aggregates': ['Concrete mixing', 'Plastering', 'Road base', 'Backfilling'],
-  Concrete: ['Slabs and columns', 'Drainage', 'Precast elements', 'Foundations'],
-  Roofing: ['Industrial sheds', 'Residential roofs', 'Facade cladding', 'Warehouses'],
-  'Doors & Windows': ['Main entrances', 'Interior rooms', 'Balconies', 'Ventilation'],
-  'Modular Kitchen': ['Kitchens', 'Wardrobes', 'Storage units', 'Renovations'],
-  'Laminates & Decor': ['Furniture surfaces', 'Wall panels', 'Cabinet finishes', 'Interior decor'],
+  steel: ['RCC reinforcement', 'Foundations', 'Columns and beams', 'Infrastructure works'],
+  plywood: ['Kitchen cabinetry', 'Wardrobes', 'Furniture', 'Moisture-prone interiors'],
+  paints: ['Exterior walls', 'Weather protection', 'Concrete surfaces', 'Masonry finishes'],
+  electrical: ['Residential wiring', 'Commercial wiring', 'Concealed conduits', 'Panel connections'],
+  plumbing: ['Underground drainage', 'Waste-water lines', 'Residential plumbing', 'Commercial sites'],
+  hardware: ['Metal fabrication', 'Tile cutting', 'Site maintenance', 'Workshop use'],
+  kitchen_bath: ['Modular kitchens', 'Utility areas', 'Renovations', 'New construction'],
+  tiles: ['Floors', 'Wall cladding', 'Bathrooms', 'Outdoor paving'],
+  waterproofing: ['Terraces and roofs', 'Bathrooms', 'Basements', 'Water tanks'],
+  adhesives: ['Wood and laminate bonding', 'Tile fixing', 'Sealing joints', 'Repairs'],
+  walling: ['Load-bearing walls', 'Partition walls', 'Boundary walls', 'Infill masonry'],
+  aggregates: ['Concrete mixing', 'Plastering', 'Road base', 'Backfilling'],
+  concrete: ['Slabs and columns', 'Drainage', 'Precast elements', 'Foundations'],
+  roofing: ['Industrial sheds', 'Residential roofs', 'Facade cladding', 'Warehouses'],
+  doors_windows: ['Main entrances', 'Interior rooms', 'Balconies', 'Ventilation'],
+  modular_kitchen: ['Kitchens', 'Wardrobes', 'Storage units', 'Renovations'],
+  laminates_decor: ['Furniture surfaces', 'Wall panels', 'Cabinet finishes', 'Interior decor'],
 };
 
 /**
@@ -234,6 +236,30 @@ export function MaterialProductDetailPage() {
   /** Which seller's line was just added, so only that row says so. */
   const [addedOfferId, setAddedOfferId] = useState<string | null>(null);
   const [enquiry, setEnquiry] = useState<EnquiryTarget | null>(null);
+  /**
+   * With the cart on, the best seller's stock and dispatch for the tiles by
+   * the price: in stock first, then cheapest. The enquiry panel loads its own.
+   */
+  const [bestStocking, setBestStocking] = useState<StockingSellerList['items'][number] | null>(null);
+  useEffect(() => {
+    if (!MATERIALS_ORDERING || !productId) return;
+    let isCurrent = true;
+    setBestStocking(null);
+    fetchSellersStocking(productId, place.pincode)
+      .then((result) => {
+        if (!isCurrent) return;
+        const best = [...result.items].sort(
+          (a, b) => Number(b.inStock) - Number(a.inStock) || (a.pricePaise ?? Infinity) - (b.pricePaise ?? Infinity),
+        )[0];
+        setBestStocking(best ?? null);
+      })
+      .catch(() => {
+        if (isCurrent) setBestStocking(null);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [MATERIALS_ORDERING, productId, place.pincode]);
 
   useEffect(() => {
     if (product) {
@@ -298,7 +324,9 @@ export function MaterialProductDetailPage() {
   const comparedCount = (MATERIALS_ORDERING ? sellersOfThis?.offerCount : sellersOfThis?.sellerCount) ?? 0;
   // This product's own photo only: another product's picture would show a
   // buyer something they are not ordering.
-  const galleryImages = product.imageUrl ? [product.imageUrl] : [];
+  // The main photo, then the rest the admin added, each once.
+  const galleryImages = [...new Set([product.imageUrl, ...(product.images ?? [])].filter((url): url is string => Boolean(url)))];
+  const categorySlug = CATEGORY_SLUG[product.category] ?? product.category;
   const specifications = getSpecifications(product);
   // GST worked on the whole line, as the server bills it, not per unit.
   const totalPaise =
@@ -307,21 +335,51 @@ export function MaterialProductDetailPage() {
   return (
     <div className="min-h-screen bg-surface pb-20 md:pb-0" data-testid="material-product-detail-page">
       <div className="mx-auto min-w-0 max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+        {/* Every level, as GoBuildMart shows it: each one a filtered list. */}
         <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-xs font-semibold text-on-surface-variant">
+          <Link className="transition-colors hover:text-primary" to="/">
+            Home
+          </Link>
+          <span aria-hidden="true">›</span>
           <Link className="transition-colors hover:text-primary" to="/materials">
             Materials
           </Link>
-          <span aria-hidden="true">/</span>
-          <Link className="transition-colors hover:text-primary" to={`/materials?category=${product.category}`}>
+          <span aria-hidden="true">›</span>
+          <Link
+            className="transition-colors hover:text-primary"
+            to={`/materials?category=${encodeURIComponent(categorySlug)}`}
+          >
             {product.category}
           </Link>
-          <span aria-hidden="true">/</span>
-          <span className="text-on-surface">{product.brand}</span>
+          {product.subcategory && product.subcategoryName ? (
+            <>
+              <span aria-hidden="true">›</span>
+              <Link
+                className="transition-colors hover:text-primary"
+                to={`/materials?category=${encodeURIComponent(categorySlug)}&subcategory=${encodeURIComponent(product.subcategory)}`}
+              >
+                {product.subcategoryName}
+              </Link>
+            </>
+          ) : null}
+          <span aria-hidden="true">›</span>
+          <span className="line-clamp-1 text-on-surface">{product.name}</span>
         </nav>
 
         <section className="grid min-w-0 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.95fr)]">
-          <div className="grid min-w-0 gap-3 sm:grid-cols-[74px_minmax(0,1fr)]">
-            <div className="order-2 flex gap-2 overflow-x-auto sm:order-1 sm:flex-col sm:overflow-visible">
+          {/* The photo, with its thumbnails in a row underneath, GoBuildMart's way. */}
+          <div className="flex min-w-0 flex-col gap-3">
+            <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low p-8 shadow-sm">
+              <ProductPicture
+                src={galleryImages[activeImage]}
+                category={product.category}
+                alt={`${product.name} product view ${activeImage + 1}`}
+                className="max-h-full max-w-full object-contain drop-shadow-xl"
+                artClassName="h-3/4 w-3/4 drop-shadow-xl"
+                priority
+              />
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-1" data-testid="product-thumbnails">
               {galleryImages.map((image, index) => (
                 <button
                   key={image}
@@ -329,7 +387,7 @@ export function MaterialProductDetailPage() {
                   aria-label={`Show product image ${index + 1}`}
                   aria-pressed={activeImage === index}
                   onClick={() => setActiveImage(index)}
-                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-surface-container-lowest p-1.5 transition sm:h-[74px] sm:w-[74px] ${
+                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-surface-container-lowest p-1.5 transition sm:h-20 sm:w-20 ${
                     activeImage === index
                       ? 'border-primary shadow-sm'
                       : 'border-outline-variant opacity-75 hover:opacity-100'
@@ -345,16 +403,6 @@ export function MaterialProductDetailPage() {
               ))}
             </div>
 
-            <div className="order-1 relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low p-8 shadow-sm sm:order-2">
-              <ProductPicture
-                src={galleryImages[activeImage]}
-                category={product.category}
-                alt={`${product.name} product view ${activeImage + 1}`}
-                className="max-h-full max-w-full object-contain drop-shadow-xl"
-                artClassName="h-3/4 w-3/4 drop-shadow-xl"
-                priority
-              />
-            </div>
           </div>
 
           <div className="min-w-0 lg:sticky lg:top-24">
@@ -362,13 +410,22 @@ export function MaterialProductDetailPage() {
             <h1 className="mt-2 break-words font-heading text-3xl font-extrabold leading-tight tracking-[-0.035em] text-brand-ink sm:text-4xl">
               {product.name}
             </h1>
+            {/* The product's own code, what an enquiry or the team names it by. */}
+            <p className="mt-1 text-sm font-medium text-on-surface-variant" data-testid="product-code">
+              Code: <span className="uppercase">{product.id}</span>
+            </p>
 
             <ProductOptionPicker skuCode={product.id} />
 
             {(hasSeller || !product.inStock) && (
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-bold">
-              <span className={`inline-flex items-center gap-2 ${product.inStock ? 'text-brand-green' : 'text-error'}`}>
-                <span className="h-2 w-2 rounded-full bg-current" />
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-bold">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 ${
+                  product.inStock ? 'bg-emerald-50 text-brand-green' : 'bg-rose-50 text-error'
+                }`}
+                data-testid="stock-badge"
+              >
+                <MarketplaceIcon name={product.inStock ? 'box' : 'alert'} className="h-3.5 w-3.5" />
                 {product.inStock ? (MATERIALS_ORDERING ? 'In Stock · Ready to ship' : 'In stock near you') : 'Out of Stock'}
               </span>
             </div>
@@ -427,22 +484,20 @@ export function MaterialProductDetailPage() {
                 </p>
               </div>
 
-              <dl className="grid grid-cols-3 gap-3 border-b border-outline-variant py-5 text-xs">
-                <div>
-                  <dt className="font-medium text-on-surface-variant">Minimum order</dt>
-                  <dd className="mt-1 font-extrabold text-on-surface">
-                    {product.minOrderQty} {product.unit}s
-                  </dd>
-                </div>
-                <div>
-                  <dt className="font-medium text-on-surface-variant">Prices for</dt>
-                  <dd className="mt-1 font-extrabold text-on-surface">{place.pincode}</dd>
-                </div>
-                <div>
-                  <dt className="font-medium text-on-surface-variant">Delivery</dt>
-                  <dd className="mt-1 font-extrabold text-primary">To your site</dd>
-                </div>
-              </dl>
+              {/* The best seller's stock and dispatch, then HSN and GST, as the
+                  enquiry panel shows them. */}
+              <div className="border-b border-outline-variant pb-5">
+                <SellerFacts
+                  seller={bestStocking}
+                  unit={product.unit}
+                  hsnCode={product.hsnCode ?? null}
+                  gstRateBp={product.gstRateBp}
+                />
+                <p className="mt-3 text-xs text-on-surface-variant">
+                  Minimum order <span className="font-bold text-on-surface">{product.minOrderQty} {product.unit}s</span> · prices for{' '}
+                  <span className="font-bold text-on-surface">{place.pincode}</span>
+                </p>
+              </div>
 
               <div className="mt-5 grid gap-3 sm:grid-cols-[122px_minmax(0,1fr)]">
                 <div className="flex min-h-[48px] items-center justify-between rounded-xl border border-outline-variant bg-white p-1">
@@ -596,6 +651,23 @@ export function MaterialProductDetailPage() {
                     {/* Only when the list above is there to compare. */}
                     {comparedCount > 1 && ' Compare the sellers above, each at its own price for your pincode.'}
                   </p>
+                  {/* The product's particulars under its description, as GoBuildMart lists them. */}
+                  <div className="mt-5 overflow-hidden rounded-xl border border-outline-variant" data-testid="product-particulars">
+                    <SpecTable
+                      rows={(
+                        [
+                          ['Name', product.name],
+                          ['Code', product.id.toUpperCase()],
+                          ['Brand', product.brand],
+                          ['Category', product.category],
+                          ['Sub-category', product.subcategoryName ?? '—'],
+                          ['Sold per', product.unit],
+                          ['HSN code', product.hsnCode ?? '—'],
+                          ['GST rate', `${product.gstRateBp / 100}%`],
+                        ] satisfies [string, string][]
+                      )}
+                    />
+                  </div>
                 </section>
               ),
             },
@@ -646,7 +718,7 @@ export function MaterialProductDetailPage() {
                   },
                 ]
               : []),
-            ...((CATEGORY_APPLICATIONS[product.category] ?? []).length > 0
+            ...((CATEGORY_APPLICATIONS[categorySlug] ?? []).length > 0
               ? [
                   {
                     id: 'applications',
@@ -655,7 +727,7 @@ export function MaterialProductDetailPage() {
                       <section>
                         <h2 className="font-heading text-xl font-extrabold text-brand-ink">Ideal Applications</h2>
                         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                          {(CATEGORY_APPLICATIONS[product.category] ?? []).map((application) => (
+                          {(CATEGORY_APPLICATIONS[categorySlug] ?? []).map((application) => (
                             <div key={application} className="flex items-center gap-3 rounded-xl bg-surface-container-low p-3 text-sm font-bold text-on-surface">
                               <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary-fixed text-brand-green">
                                 <CheckIcon />

@@ -21,11 +21,12 @@ import {
 vi.mock('../shared/lib/materials-ordering', () => ({ MATERIALS_ORDERING: true }));
 
 vi.mock('../shared/api/orders.api', async () => {
-  const { pagedFrom } = await import('./catalogue-page-mock');
+  const { facetsFrom, pagedFrom } = await import('./catalogue-page-mock');
   const fetchCatalogue = vi.fn();
   return {
     fetchCatalogue,
     fetchCataloguePage: pagedFrom(fetchCatalogue),
+    fetchCatalogueFacets: facetsFrom(fetchCatalogue),
   };
 });
 

@@ -63,6 +63,7 @@ test('the details are saved, read back in order, and kept by an edit that leaves
     specs,
     description: 'For slabs.',
     features,
+    images: ['https://cdn.example.com/front.jpg', 'https://cdn.example.com/back.jpg'],
     hsnCode: '2523',
   });
   const edited = await service.saveProduct({ ...PRODUCT, id: created.id, name: 'UltraTech Cement OPC 53' });
@@ -70,6 +71,7 @@ test('the details are saved, read back in order, and kept by an edit that leaves
   assert.deepEqual(edited.specs, specs);
   assert.equal(edited.description, 'For slabs.');
   assert.deepEqual(edited.features, features);
+  assert.deepEqual(edited.images, ['https://cdn.example.com/front.jpg', 'https://cdn.example.com/back.jpg']);
   assert.equal(edited.hsnCode, '2523');
   assert.equal(edited.name, 'UltraTech Cement OPC 53');
 });

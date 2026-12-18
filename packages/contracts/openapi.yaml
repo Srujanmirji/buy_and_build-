@@ -677,11 +677,30 @@ paths:
         - Listings
       operationId: listMyListings
       summary: Read the signed-in user's own listings
+      description: >-
+        Newest first, a page at a time. With no limit the first 100 come back,
+        which is what clients already installed ask for; the body stays a bare
+        array and the total rides in X-Total-Count, so a client can tell older
+        listings exist and ask for them with offset.
       security:
         - sessionCookie: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 100 }
+        - name: offset
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, default: 0 }
       responses:
         '200':
           description: The caller's listings, newest first.
+          headers:
+            X-Total-Count:
+              description: Every listing the caller has (not the page), for paging.
+              schema:
+                type: integer
           content:
             application/json:
               schema:
@@ -690,6 +709,8 @@ paths:
                   $ref: '#/components/schemas/Listing'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
 
   /v1/listings/drafts:
     post:
@@ -1880,12 +1901,12 @@ paths:
       tags:
         - Estate
       operationId: getUnavailableListing
-      summary: What a paused listing's page may say
+      summary: What a paused or expired listing's page may say
       description: >-
-        Public. For a paused listing only, the few facts the "no longer
-        available" page shows: no price, address, contact or owner. Every other
-        status and every unknown code is the same 404 as a missing listing.
-        Not cached, so a resumed listing is never served as paused.
+        Public. For a paused or expired listing only, the few facts the "no
+        longer available" page shows: no price, address, contact or owner.
+        Every other status and every unknown code is the same 404 as a missing
+        listing. Not cached, so a resumed or renewed listing is never served as gone.
       parameters:
         - name: listingCode
           in: path
@@ -1893,7 +1914,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
-          description: The paused listing's stub.
+          description: The paused or expired listing's stub.
           content:
             application/json:
               schema:
@@ -4847,6 +4868,144 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/admin/subcategory-suggestions:
+    get:
+      operationId: listSubcategorySuggestions
+      summary: Products the sub-category script placed, waiting for review
+      description: >-
+        Found by scripts/suggest-subcategories.ts from product names. Nothing
+        about a product changes until a suggestion is approved.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - { in: query, name: category, schema: { type: string }, description: Only products now in this category. }
+        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200':
+          description: One page of waiting suggestions, grouped by where they would go.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, total, page, limit]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/SubcategorySuggestion' }
+                  total: { type: integer }
+                  page: { type: integer }
+                  limit: { type: integer }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/admin/subcategory-suggestions/decide:
+    post:
+      operationId: decideSubcategorySuggestions
+      summary: Approve or dismiss sub-category suggestions, up to 200 at once
+      description: >-
+        Approving puts each product in its suggested sub-category, and moves it
+        to the suggested category when that is another. A dismissed suggestion
+        is not made again for that product.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [ids, decision]
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items: { type: string, format: uuid }
+                decision: { type: string, enum: [approve, dismiss] }
+      responses:
+        '200':
+          description: How many were still waiting and are now decided.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [decided]
+                properties:
+                  decided: { type: integer }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/admin/subcategories:
+    get:
+      operationId: listSubcategoriesForAdmin
+      summary: Every sub-category, retired ones included, with how many products each has
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Every sub-category, grouped by category.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminSubcategory'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: saveSubcategory
+      summary: Add a sub-category inside a category, or change one
+      description: >-
+        Sending a slug that already exists updates it. Its category is fixed
+        once it is made (409 to move it); retire one with `isActive`.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [slug, categorySlug, name]
+              properties:
+                slug: { type: string, pattern: '^[a-z0-9_]{2,40}$' }
+                categorySlug: { type: string }
+                name: { type: string, minLength: 2, maxLength: 60 }
+                sortOrder: { type: integer }
+                isActive: { type: boolean }
+      responses:
+        '200':
+          description: The sub-category as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSubcategory'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: The slug is already a sub-category of another category.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /v1/admin/products:
     get:
       operationId: listProductsForAdmin
@@ -6473,6 +6632,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /v1/catalogue/facets:
+    get:
+      tags:
+        - Orders
+      operationId: listCatalogueFacets
+      summary: The categories and brands to filter the shelf by, with counts
+      description: >-
+        Public. Each with how many cards it would show under the same filters
+        as /v1/catalogue/skus. Each list is counted with every other filter
+        applied and its own left out, so ticking one brand never makes the
+        others read zero.
+      parameters:
+        - { name: pincode, in: query, required: false, schema: { type: string, pattern: '^[1-9][0-9]{5}$' } }
+        - { name: q, in: query, required: false, schema: { type: string, maxLength: 120 } }
+        - { name: category, in: query, required: false, schema: { type: string, pattern: '^[a-z0-9_]{1,40}$' } }
+        - { name: subcategory, in: query, required: false, schema: { type: string }, description: 'Comma-separated sub-category slugs.' }
+        - { name: brand, in: query, required: false, schema: { type: string } }
+        - { name: seller, in: query, required: false, schema: { type: string }, description: 'Comma-separated seller ids.' }
+        - { name: inStock, in: query, required: false, schema: { type: string, enum: ['true'] } }
+        - { name: minPrice, in: query, required: false, schema: { type: string, pattern: '^[0-9]{1,12}$' } }
+        - { name: maxPrice, in: query, required: false, schema: { type: string, pattern: '^[0-9]{1,12}$' } }
+        - name: allBrands
+          in: query
+          required: false
+          schema: { type: string, enum: ['true'] }
+          description: Brands across every category, not only the one chosen.
+      responses:
+        '200':
+          description: Categories in the shelf's order; brands with the most products first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueFacets'
+        '400':
+          description: The pincode or a filter is malformed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /v1/catalogue/skus:
     get:
       tags:
@@ -6534,6 +6733,18 @@ paths:
             type: string
             pattern: '^[a-z0-9_]{1,40}$'
           description: A category slug, e.g. kitchen_bath.
+        - name: subcategory
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated sub-category slugs, e.g. opc,ppc. Up to 50.
+        - name: seller
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated seller ids; only products one of them sells here. Up to 50.
         - name: brand
           in: query
           required: false
@@ -6547,6 +6758,18 @@ paths:
             type: string
             enum: ['true']
           description: Only products some seller who reaches this pincode has in stock.
+        - name: minPrice
+          in: query
+          required: false
+          schema: { type: string, pattern: '^[0-9]{1,12}$' }
+          description: >-
+            Only products some seller who reaches this pincode prices at or above
+            this, in paise with GST, as the card shows it.
+        - name: maxPrice
+          in: query
+          required: false
+          schema: { type: string, pattern: '^[0-9]{1,12}$' }
+          description: Only products priced at or below this, in paise with GST.
         - name: sort
           in: query
           required: false
@@ -11051,8 +11274,8 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        The public stub of a paused listing. Deliberately has no id, price,
-        address, contact or owner.
+        The public stub of a paused or expired listing. Deliberately has no id,
+        price, address, contact or owner.
       required: [listingCode, title, city, localityPublic, propertyType, reason]
       properties:
         listingCode: { type: string }
@@ -11060,7 +11283,7 @@ components:
         city: { type: string }
         localityPublic: { type: string }
         propertyType: { type: string }
-        reason: { type: string, enum: [paused] }
+        reason: { type: string, enum: [paused, expired] }
 
     PublicListing:
       type: object
@@ -12716,6 +12939,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PublicListing'
+        noLongerListed:
+          type: array
+          description: >-
+            Saved listings that are paused or expired, newest save first, as the
+            same stub their page shows: no price, address, contact or owner. So
+            a buyer sees what went rather than it vanishing. Absent from older
+            servers.
+          items:
+            $ref: '#/components/schemas/UnavailableListing'
     ReceivedRevealCounts:
       type: object
       additionalProperties: false
@@ -13704,6 +13936,44 @@ components:
           type: string
           enum: [new, called, closed]
 
+    CatalogueFacets:
+      type: object
+      additionalProperties: false
+      required: [categories, brands, sellers]
+      properties:
+        categories:
+          type: array
+          items: { $ref: '#/components/schemas/CatalogueFacet' }
+        brands:
+          type: array
+          items: { $ref: '#/components/schemas/CatalogueFacet' }
+        sellers:
+          type: array
+          description: The sellers who serve the pincode, each with how many cards it would show.
+          items: { $ref: '#/components/schemas/CatalogueSellerFacet' }
+
+    CatalogueSellerFacet:
+      type: object
+      additionalProperties: false
+      required: [id, name, count]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        count: { type: integer, minimum: 0 }
+
+    CatalogueFacet:
+      type: object
+      additionalProperties: false
+      required: [slug, name, count]
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        count: { type: integer, minimum: 0, description: Cards it would show, a product with options counted once. }
+        subcategories:
+          type: array
+          description: On a category only, its sub-categories with their counts.
+          items: { $ref: '#/components/schemas/CatalogueFacet' }
+
     Sku:
       type: object
       additionalProperties: false
@@ -13785,10 +14055,22 @@ components:
           type: array
           description: Short selling points, one line each, in the order the admin set them.
           items: { type: string }
+        images:
+          type: array
+          description: More photos after imageUrl, in the gallery's order.
+          items: { type: string }
         hsnCode:
           type: string
           nullable: true
           description: The goods' HSN code for GST invoices, 4 to 8 digits.
+        subcategory:
+          type: string
+          nullable: true
+          description: The sub-category inside its category (OPC in Cement), if it has one.
+        subcategoryName:
+          type: string
+          nullable: true
+          description: What to show a person, e.g. "Ordinary Portland Cement (OPC)".
         pricePaise:
           type: integer
           nullable: true
@@ -13921,6 +14203,35 @@ components:
         name: { type: string }
         sortOrder: { type: integer }
         isActive: { type: boolean }
+
+    SubcategorySuggestion:
+      type: object
+      additionalProperties: false
+      required: [id, skuId, skuCode, name, currentCategory, currentCategoryName, category, categoryName, subcategory, subcategoryName, matched]
+      properties:
+        id: { type: string, format: uuid }
+        skuId: { type: string, format: uuid }
+        skuCode: { type: string }
+        name: { type: string }
+        currentCategory: { type: string }
+        currentCategoryName: { type: string }
+        category: { type: string, description: Where it would go; another category than now when it moves. }
+        categoryName: { type: string }
+        subcategory: { type: string }
+        subcategoryName: { type: string }
+        matched: { type: string, description: The words in its name that matched. }
+
+    AdminSubcategory:
+      type: object
+      additionalProperties: false
+      required: [slug, categorySlug, name, sortOrder, isActive]
+      properties:
+        slug: { type: string }
+        categorySlug: { type: string }
+        name: { type: string }
+        sortOrder: { type: integer }
+        isActive: { type: boolean }
+        productCount: { type: integer, description: Products in it; on the list only. }
 
     SetGstRequest:
       type: object
@@ -14448,10 +14759,18 @@ components:
           type: array
           description: Short selling points, one line each, in the order the admin set them.
           items: { type: string }
+        images:
+          type: array
+          description: More photos after imageUrl, in the gallery's order.
+          items: { type: string }
         hsnCode:
           type: string
           nullable: true
           description: The goods' HSN code for GST invoices, 4 to 8 digits.
+        subcategory:
+          type: string
+          nullable: true
+          description: The sub-category inside its category (OPC in Cement), if it has one.
         offerCount:
           type: integer
           description: >-
@@ -14508,11 +14827,24 @@ components:
             Key features, one short line each (up to 120 characters), replacing
             what is stored. Blank lines are dropped. Omit on an edit to keep it.
           items: { type: string, maxLength: 120 }
+        images:
+          type: array
+          maxItems: 8
+          description: >-
+            More photos after imageUrl, https addresses, replacing what is
+            stored. Blank entries are dropped. Omit on an edit to keep them.
+          items: { type: string, maxLength: 500 }
         hsnCode:
           type: string
           nullable: true
           pattern: '^[0-9]{4,8}$'
           description: Omit on an edit to keep it; null to clear it.
+        subcategory:
+          type: string
+          nullable: true
+          description: >-
+            A sub-category of the product's own category, or null for none.
+            Omit on an edit to keep it; it is cleared if the category changes.
 
     AdminProductGroup:
       type: object

@@ -2139,7 +2139,7 @@ export type VideoUpload = {
 };
 
 /**
- * The public stub of a paused listing. Deliberately has no id, price, address, contact or owner.
+ * The public stub of a paused or expired listing. Deliberately has no id, price, address, contact or owner.
  */
 export type UnavailableListing = {
     listingCode: string;
@@ -2147,7 +2147,7 @@ export type UnavailableListing = {
     city: string;
     localityPublic: string;
     propertyType: string;
-    reason: 'paused';
+    reason: 'paused' | 'expired';
 };
 
 /**
@@ -3082,6 +3082,10 @@ export type SimilarListings = {
 
 export type Shortlist = {
     items: Array<PublicListing>;
+    /**
+     * Saved listings that are paused or expired, newest save first, as the same stub their page shows: no price, address, contact or owner. So a buyer sees what went rather than it vanishing. Absent from older servers.
+     */
+    noLongerListed?: Array<UnavailableListing>;
 };
 
 export type ReceivedRevealCounts = {
@@ -3715,6 +3719,34 @@ export type SellerEnquiryStatusRequest = {
     status: 'new' | 'called' | 'closed';
 };
 
+export type CatalogueFacets = {
+    categories: Array<CatalogueFacet>;
+    brands: Array<CatalogueFacet>;
+    /**
+     * The sellers who serve the pincode, each with how many cards it would show.
+     */
+    sellers: Array<CatalogueSellerFacet>;
+};
+
+export type CatalogueSellerFacet = {
+    id: string;
+    name: string;
+    count: number;
+};
+
+export type CatalogueFacet = {
+    slug: string;
+    name: string;
+    /**
+     * Cards it would show
+     */
+    count: number;
+    /**
+     * On a category only, its sub-categories with their counts.
+     */
+    subcategories?: Array<CatalogueFacet>;
+};
+
 /**
  * A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.
  */
@@ -3767,9 +3799,21 @@ export type Sku = {
      */
     features?: Array<string>;
     /**
+     * More photos after imageUrl, in the gallery's order.
+     */
+    images?: Array<string>;
+    /**
      * The goods' HSN code for GST invoices, 4 to 8 digits.
      */
     hsnCode?: string | null;
+    /**
+     * The sub-category inside its category (OPC in Cement), if it has one.
+     */
+    subcategory?: string | null;
+    /**
+     * What to show a person, e.g. "Ordinary Portland Cement (OPC)".
+     */
+    subcategoryName?: string | null;
     /**
      * Integer paise. What the server will charge. Null when `offerId` is null — no seller has named a price, so the client must show an enquiry rather than a number of its own.
      */
@@ -3868,6 +3912,38 @@ export type Category = {
     name: string;
     sortOrder: number;
     isActive: boolean;
+};
+
+export type SubcategorySuggestion = {
+    id: string;
+    skuId: string;
+    skuCode: string;
+    name: string;
+    currentCategory: string;
+    currentCategoryName: string;
+    /**
+     * Where it would go; another category than now when it moves.
+     */
+    category: string;
+    categoryName: string;
+    subcategory: string;
+    subcategoryName: string;
+    /**
+     * The words in its name that matched.
+     */
+    matched: string;
+};
+
+export type AdminSubcategory = {
+    slug: string;
+    categorySlug: string;
+    name: string;
+    sortOrder: number;
+    isActive: boolean;
+    /**
+     * Products in it; on the list only.
+     */
+    productCount?: number;
 };
 
 /**
@@ -4289,9 +4365,17 @@ export type AdminProduct = {
      */
     features?: Array<string>;
     /**
+     * More photos after imageUrl, in the gallery's order.
+     */
+    images?: Array<string>;
+    /**
      * The goods' HSN code for GST invoices, 4 to 8 digits.
      */
     hsnCode?: string | null;
+    /**
+     * The sub-category inside its category (OPC in Cement), if it has one.
+     */
+    subcategory?: string | null;
     /**
      * How many sellers are currently pricing it. Retiring a product with live offers takes them off sale, so the count is shown before the decision rather than after.
      */
@@ -4340,9 +4424,17 @@ export type SaveProductRequest = {
      */
     features?: Array<string>;
     /**
+     * More photos after imageUrl, https addresses, replacing what is stored. Blank entries are dropped. Omit on an edit to keep them.
+     */
+    images?: Array<string>;
+    /**
      * Omit on an edit to keep it; null to clear it.
      */
     hsnCode?: string | null;
+    /**
+     * A sub-category of the product's own category, or null for none. Omit on an edit to keep it; it is cleared if the category changes.
+     */
+    subcategory?: string | null;
 };
 
 export type AdminProductGroup = {
@@ -5774,11 +5866,18 @@ export type SettleWithdrawalResponse = SettleWithdrawalResponses[keyof SettleWit
 export type ListMyListingsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        limit?: number;
+        offset?: number;
+    };
     url: '/v1/listings';
 };
 
 export type ListMyListingsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
     /**
      * No valid Buy & Build session was provided.
      */
@@ -7052,7 +7151,7 @@ export type GetUnavailableListingError = GetUnavailableListingErrors[keyof GetUn
 
 export type GetUnavailableListingResponses = {
     /**
-     * The paused listing's stub.
+     * The paused or expired listing's stub.
      */
     200: UnavailableListing;
 };
@@ -10394,6 +10493,141 @@ export type SaveCategoryResponses = {
 
 export type SaveCategoryResponse = SaveCategoryResponses[keyof SaveCategoryResponses];
 
+export type ListSubcategorySuggestionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Only products now in this category.
+         */
+        category?: string;
+        page?: number;
+        limit?: number;
+    };
+    url: '/v1/admin/subcategory-suggestions';
+};
+
+export type ListSubcategorySuggestionsErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListSubcategorySuggestionsError = ListSubcategorySuggestionsErrors[keyof ListSubcategorySuggestionsErrors];
+
+export type ListSubcategorySuggestionsResponses = {
+    /**
+     * One page of waiting suggestions, grouped by where they would go.
+     */
+    200: {
+        items: Array<SubcategorySuggestion>;
+        total: number;
+        page: number;
+        limit: number;
+    };
+};
+
+export type ListSubcategorySuggestionsResponse = ListSubcategorySuggestionsResponses[keyof ListSubcategorySuggestionsResponses];
+
+export type DecideSubcategorySuggestionsData = {
+    body: {
+        ids: Array<string>;
+        decision: 'approve' | 'dismiss';
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/subcategory-suggestions/decide';
+};
+
+export type DecideSubcategorySuggestionsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type DecideSubcategorySuggestionsError = DecideSubcategorySuggestionsErrors[keyof DecideSubcategorySuggestionsErrors];
+
+export type DecideSubcategorySuggestionsResponses = {
+    /**
+     * How many were still waiting and are now decided.
+     */
+    200: {
+        decided: number;
+    };
+};
+
+export type DecideSubcategorySuggestionsResponse = DecideSubcategorySuggestionsResponses[keyof DecideSubcategorySuggestionsResponses];
+
+export type ListSubcategoriesForAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/subcategories';
+};
+
+export type ListSubcategoriesForAdminErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListSubcategoriesForAdminError = ListSubcategoriesForAdminErrors[keyof ListSubcategoriesForAdminErrors];
+
+export type ListSubcategoriesForAdminResponses = {
+    /**
+     * Every sub-category, grouped by category.
+     */
+    200: Array<AdminSubcategory>;
+};
+
+export type ListSubcategoriesForAdminResponse = ListSubcategoriesForAdminResponses[keyof ListSubcategoriesForAdminResponses];
+
+export type SaveSubcategoryData = {
+    body: {
+        slug: string;
+        categorySlug: string;
+        name: string;
+        sortOrder?: number;
+        isActive?: boolean;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/subcategories';
+};
+
+export type SaveSubcategoryErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The slug is already a sub-category of another category.
+     */
+    409: Problem;
+};
+
+export type SaveSubcategoryError = SaveSubcategoryErrors[keyof SaveSubcategoryErrors];
+
+export type SaveSubcategoryResponses = {
+    /**
+     * The sub-category as stored.
+     */
+    200: AdminSubcategory;
+};
+
+export type SaveSubcategoryResponse = SaveSubcategoryResponses[keyof SaveSubcategoryResponses];
+
 export type ListProductsForAdminData = {
     body?: never;
     path?: never;
@@ -12113,6 +12347,51 @@ export type SendMaterialEnquiryResponses = {
 
 export type SendMaterialEnquiryResponse = SendMaterialEnquiryResponses[keyof SendMaterialEnquiryResponses];
 
+export type ListCatalogueFacetsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        pincode?: string;
+        q?: string;
+        category?: string;
+        /**
+         * Comma-separated sub-category slugs.
+         */
+        subcategory?: string;
+        brand?: string;
+        /**
+         * Comma-separated seller ids.
+         */
+        seller?: string;
+        inStock?: 'true';
+        minPrice?: string;
+        maxPrice?: string;
+        /**
+         * Brands across every category, not only the one chosen.
+         */
+        allBrands?: 'true';
+    };
+    url: '/v1/catalogue/facets';
+};
+
+export type ListCatalogueFacetsErrors = {
+    /**
+     * The pincode or a filter is malformed.
+     */
+    400: Problem;
+};
+
+export type ListCatalogueFacetsError = ListCatalogueFacetsErrors[keyof ListCatalogueFacetsErrors];
+
+export type ListCatalogueFacetsResponses = {
+    /**
+     * Categories in the shelf's order; brands with the most products first.
+     */
+    200: CatalogueFacets;
+};
+
+export type ListCatalogueFacetsResponse = ListCatalogueFacetsResponses[keyof ListCatalogueFacetsResponses];
+
 export type ListSkusData = {
     body?: never;
     path?: never;
@@ -12138,6 +12417,14 @@ export type ListSkusData = {
          */
         category?: string;
         /**
+         * Comma-separated sub-category slugs, e.g. opc,ppc. Up to 50.
+         */
+        subcategory?: string;
+        /**
+         * Comma-separated seller ids; only products one of them sells here. Up to 50.
+         */
+        seller?: string;
+        /**
          * Comma-separated brand slugs, e.g. ultratech,acc. Up to 50.
          */
         brand?: string;
@@ -12145,6 +12432,14 @@ export type ListSkusData = {
          * Only products some seller who reaches this pincode has in stock.
          */
         inStock?: 'true';
+        /**
+         * Only products some seller who reaches this pincode prices at or above this, in paise with GST, as the card shows it.
+         */
+        minPrice?: string;
+        /**
+         * Only products priced at or below this, in paise with GST.
+         */
+        maxPrice?: string;
         /**
          * Buyable products always come before enquiry-only ones; within each, by the cheapest price that reaches this pincode, or by category and code.
          */
