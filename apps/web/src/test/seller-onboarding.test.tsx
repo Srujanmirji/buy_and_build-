@@ -310,4 +310,21 @@ describe('Checking for an existing application', () => {
     await waitFor(() => expect(screen.getByTestId('seller-landing')).toBeInTheDocument());
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
+
+  test('a draft that held only services is sent back to choose a selling type', async () => {
+    setSession({ id: 'u1', name: 'Srujan', isOnboarded: true } as never, 'buyer');
+    vi.spyOn(sellerClient, 'fetchMySellerApplication').mockResolvedValue(null);
+    localStorage.setItem(
+      'buybuild_seller_application_draft_v1',
+      JSON.stringify({ userId: 'u1', selling: { selectedTypes: ['services'] } }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/seller?view=wizard&step=review']}>
+        <SellerPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('step-selling-type')).toBeInTheDocument());
+  });
 });
