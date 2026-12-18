@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { AgentApplicationStatus } from '@buybuild/contracts/types';
+import { applicationState, isRegisteredProfessional } from './applicationState.ts';
+
+const application = (status: string): AgentApplicationStatus => ({
+  referenceNumber: 'AG-1',
+  status,
+  agentType: 'independent_agent',
+  primaryCity: null,
+  submittedAt: null,
+  reviewerFeedback: null,
+});
+
+test('each status has the website’s title, and only the ones the applicant can act on have an action', () => {
+  assert.equal(applicationState({ status: 'approved' }).title, 'You are a Buy N Build agent');
+  assert.equal(applicationState({ status: 'rejected' }).action?.label, 'Apply again');
+  assert.equal(applicationState({ status: 'more_info_required' }).action?.path, '/agent/onboarding');
+  assert.equal(applicationState({ status: 'submitted' }).action, undefined);
+  assert.equal(applicationState({ status: 'approved' }).action, undefined);
+});
+
+test('a status the app does not know reads as under review, not as approved', () => {
+  const state = applicationState({ status: 'something_new' });
+  assert.equal(state.title, 'Under review');
+  assert.equal(state.tone, 'progress');
+});
+
+test('any application, in any status, makes the account a registered professional', () => {
+  for (const status of ['draft', 'rejected', 'approved']) assert.equal(isRegisteredProfessional(application(status)), true);
+  assert.equal(isRegisteredProfessional(null), false);
+  assert.equal(isRegisteredProfessional(undefined), false);
+});
+
+test('a registered professional cannot go on as Owner, but can as agent or builder', async () => {
+  const { ownerRoleProblem } = await import('./applicationState.ts');
+  assert.match(ownerRoleProblem('owner', application('rejected')) ?? '', /agent or builder/);
+  assert.equal(ownerRoleProblem('agent', application('rejected')), null);
+  assert.equal(ownerRoleProblem('builder', application('approved')), null);
+  assert.equal(ownerRoleProblem('owner', null), null);
+  assert.equal(ownerRoleProblem('owner', undefined), null);
+});

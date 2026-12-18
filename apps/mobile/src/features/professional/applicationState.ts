@@ -1,0 +1,94 @@
+import type { AgentApplicationStatus } from '@buybuild/contracts/types';
+
+export type ApplicationTone = 'neutral' | 'progress' | 'success' | 'warning' | 'error';
+
+export interface ApplicationState {
+  /** The pill's word; the colour only repeats it. */
+  pill: string;
+  tone: ApplicationTone;
+  title: string;
+  copy: string;
+  /** What the poster can do about it, on the website (the application form lives there). */
+  action?: { label: string; path: string };
+}
+
+const ONBOARDING = '/agent/onboarding';
+
+/** The website's wording for each status (AgentStatusPage), so the two read the same. */
+const STATES: Record<string, ApplicationState> = {
+  draft: {
+    pill: 'Not sent',
+    tone: 'neutral',
+    title: 'Not sent yet',
+    copy: 'Your application is started but has not been submitted.',
+    action: { label: 'Continue your application', path: ONBOARDING },
+  },
+  submitted: {
+    pill: 'In review',
+    tone: 'progress',
+    title: 'With our verification team',
+    copy: 'We are checking your details against your PAN scan. You will get a notification with the decision.',
+  },
+  identity_review: {
+    pill: 'In review',
+    tone: 'progress',
+    title: 'Identity being checked',
+    copy: 'Your documents are open with a reviewer. They cannot be changed until the review is done.',
+  },
+  professional_review: {
+    pill: 'In review',
+    tone: 'progress',
+    title: 'Final checks',
+    copy: 'Your identity is verified. A reviewer is finishing the last checks.',
+  },
+  more_info_required: {
+    pill: 'Needs more',
+    tone: 'warning',
+    title: 'We need a little more',
+    copy: 'Read the note from our team below, fix what it asks, and submit again.',
+    action: { label: 'Update your application', path: ONBOARDING },
+  },
+  approved: {
+    pill: 'Approved',
+    tone: 'success',
+    title: 'You are a Buy N Build agent',
+    copy: 'Post properties and earn on every listing that passes review.',
+  },
+  rejected: {
+    pill: 'Not approved',
+    tone: 'error',
+    title: 'Not approved',
+    copy: 'Read the reason below. You can correct your details and apply again.',
+    action: { label: 'Apply again', path: ONBOARDING },
+  },
+};
+
+const UNKNOWN: ApplicationState = {
+  pill: 'In review',
+  tone: 'progress',
+  title: 'Under review',
+  copy: 'Our team is looking at your application.',
+};
+
+/** What an application's status means for the person, and what they can do about it. */
+export function applicationState(application: Pick<AgentApplicationStatus, 'status'>): ApplicationState {
+  return STATES[application.status] ?? UNKNOWN;
+}
+
+/**
+ * Whether the API will refuse "Owner" on this account's listings: any
+ * application in any status makes the account a registered professional
+ * (draft and rejected included), not only an approved one.
+ */
+export function isRegisteredProfessional(application: AgentApplicationStatus | null | undefined): boolean {
+  return Boolean(application);
+}
+
+/** Said before the first save when a registered professional picks "Owner"; the API would refuse it. */
+export const OWNER_BLOCKED =
+  'Your account is registered as an agent or builder, so post this as an agent or builder. Change “I am” above. It is checked before it goes live.';
+
+/** The reason a draft's "I am" cannot be Owner for this account, or null; the API refuses it with PROFESSIONAL_CANNOT_POST_AS_OWNER. */
+export function ownerRoleProblem(role: string, application: AgentApplicationStatus | null | undefined): string | null {
+  return role === 'owner' && isRegisteredProfessional(application) ? OWNER_BLOCKED : null;
+}

@@ -1113,6 +1113,20 @@ Chosen by the client after seeing mocks that showed booking and a time promise.
 
 **2026-11-19 — Listing "Call" becomes "Reveal number".** Contact gating rule.
 
+**2026-12-18 — Application state on the Sell tab; documents on the review step.**
+An agent or builder sees their application (reference, status pill, the website's
+wording, the reviewer's note as written) as a card above the stats, so the existing
+Card/StatusPill pattern is reused and nothing new is introduced. The form itself stays
+on the website; steps that need it open it in the browser. "Owner" is refused before
+the first save for any account that has an application, in any status, because the API
+does (PROFESSIONAL_CANNOT_POST_AS_OWNER). Verification documents sit on the review
+step of an agent's or builder's draft, as on the website: a bordered card per kind
+(proof of ownership, authorisation letter) listing what is on file, with Add or Replace
+and, after a failure, Try that file again. Photos and scans only (no PDF picker is
+installed), no preview or link (private), no Remove (the API has none), and "Uploading"
+is a word, not a bar (fetch reports no upload progress). A full storage quota says so
+in plain words everywhere a photo, video or document is sent.
+
 ---
 
 ## Open
