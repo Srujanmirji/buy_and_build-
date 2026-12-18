@@ -96,6 +96,7 @@ const LISTING_STATUS: Record<string, string> = {
   paused: 'Paused',
   unavailable: 'No longer available',
   rejected: 'Taken down',
+  archived: 'Archived',
 };
 
 export function listingStatusLabel(status: string): string {

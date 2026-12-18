@@ -120,6 +120,19 @@ export function ownerStatus(listing: Pick<Listing, 'status' | 'purpose'>): { lab
 }
 
 /**
+ * What our team wrote about a listing, and what to call it. A taken-down
+ * listing always says why, even when no reason was recorded, because the
+ * poster has no other way to learn it.
+ */
+export function reviewNote(listing: Pick<Listing, 'status' | 'reviewerFeedback'>): { title: string; text: string } | null {
+  const feedback = listing.reviewerFeedback?.trim() ?? '';
+  if (listing.status === 'rejected') {
+    return { title: 'Why it was taken down', text: feedback || 'Our team took this listing down and did not record a reason.' };
+  }
+  return feedback ? { title: 'Reviewer’s note', text: feedback } : null;
+}
+
+/**
  * How many people asked about each listing, from one request for all of
  * them (no request per row). A listing nobody asked about has no row, so
  * it reads 0; null while the counts haven't arrived, so nothing is claimed.
@@ -235,4 +248,11 @@ export function listingStrength(listing: Listing): { percent: number; tip: strin
     percent: Math.round((done / total) * 100),
     tip: checks.find((check) => !check.isDone)?.tip ?? null,
   };
+}
+
+/** What an empty filter says: while more pages exist, "none" is only true of the rows loaded so far. */
+export function emptyFilterCopy(filterName: string, hasMore: boolean): { title: string; message: string } {
+  return hasMore
+    ? { title: `No ${filterName} listings in the ones shown so far`, message: 'Tap Show more below to look through the rest.' }
+    : { title: `No ${filterName} listings`, message: 'Listings move here when their state changes.' };
 }

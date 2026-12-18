@@ -29,6 +29,29 @@ test('a link the app has no screen for opens the website instead', () => {
   }
 });
 
+test('every link a listing notification can carry goes somewhere the app has, or the website, never nowhere', () => {
+  const links: [string, { app: string } | { site: string }][] = [
+    // listing approved or restored, saved-listing price drop or "no longer available": the page says if it is gone.
+    ['/properties/PROP-2026-000123', { app: '/properties/PROP-2026-000123' }],
+    // not approved, taken down, a photo removed, paused, expiring or expired: the owner's list.
+    ['/sell/listed', { app: '/sell/listings' }],
+    ['/sell', { app: '/sell' }],
+    ['/account/leads', { app: '/sell/leads' }],
+    ['/account/searches', { app: '/saved' }],
+    // a response to a buyer requirement: the app has no requirements screen yet.
+    ['/properties/requirements/mine', { site: '/properties/requirements/mine' }],
+    ['/properties/projects/PRJ-2026-000001', { site: '/properties/projects/PRJ-2026-000001' }],
+    ['/agent/projects/9b2f', { site: '/agent/projects/9b2f' }],
+  ];
+  for (const [link, expected] of links) assert.deepEqual(destinationFor(link), expected, link);
+});
+
+test('a website page under /properties that is not a listing opens the website, not a listing screen that would say "no longer listed"', () => {
+  for (const link of ['/properties/post', '/properties/requirements', '/properties/compare']) {
+    assert.deepEqual(destinationFor(link), { site: link }, link);
+  }
+});
+
 test('no link, or one that is not an in-app path, goes nowhere', () => {
   assert.equal(destinationFor(null), null);
   assert.equal(destinationFor('https://evil.example/phish'), null);
