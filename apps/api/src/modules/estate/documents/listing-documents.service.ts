@@ -10,11 +10,12 @@ import type {
 
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import { logIdentityAccessFirst } from '../../admin/identity-access-log.js';
-import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
+import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
 import type { NotificationsService } from '../../notifications/notifications.service.js';
 import { listingDocumentsReviewed } from '../../notifications/review-messages.js';
 import type { EstateRepository } from '../listings/listings.repository.js';
+import { STORAGE_QUOTA_PROBLEM } from '../listings/media-quota.js';
 import {
   isDocumentKind,
   type DocumentKind,
@@ -107,12 +108,24 @@ export class ListingDocumentsService {
     await this.ownListing(listingId, userId);
 
     const stored = await this.storage.save('listings', bytes, contentType);
-    const { document, replacedKey } = await this.documents.put({
-      listingId,
-      kind: kind as DocumentKind,
-      storageKey: stored.key,
-      fileName: fileName.slice(0, 160),
-    });
+    const result = await this.documents
+      .put({
+        listingId,
+        postedByUserId: userId,
+        kind: kind as DocumentKind,
+        storageKey: stored.key,
+        sizeBytes: stored.sizeBytes,
+        fileName: fileName.slice(0, 160),
+      })
+      .catch(async (error: unknown) => {
+        await this.storage.remove(stored.key);
+        throw error;
+      });
+    if (result === 'over_quota') {
+      await this.storage.remove(stored.key);
+      throw new ConflictError('STORAGE_QUOTA_EXCEEDED', STORAGE_QUOTA_PROBLEM);
+    }
+    const { document, replacedKey } = result;
 
     if (replacedKey) await this.storage.remove(replacedKey).catch(() => undefined);
 

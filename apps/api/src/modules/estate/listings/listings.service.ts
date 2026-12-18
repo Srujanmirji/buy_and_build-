@@ -29,7 +29,7 @@ import { zListingAmenity } from '@buybuild/contracts/schemas';
 
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { ReferralService } from '../../referral/referral.service.js';
-import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../../platform/http/app-error.js';
 import { AUDIO_EXTENSION_FOR as VOICE_OVER_TYPES, type StorageService } from '../../../platform/storage/storage.service.js';
 import { indianMobileOrRefuse } from '../../identity/identity.service.js';
 import type { PgRoomOption, VisitAvailability } from '../estate.schema.js';
@@ -593,9 +593,25 @@ function staleKindDetails(kind: { propertyType?: string | null; occupancy?: stri
   ];
 }
 
-/** Owners go live at once; an agent's or builder's listing waits for an admin (decided 2026-12-11). */
+/**
+ * Owners go live at once; an agent's or builder's listing waits for an admin
+ * (decided 2026-12-11). The repository also holds back an owner who had a
+ * listing taken down lately.
+ */
 function goesLiveAs(relationship: string): 'published' | 'pending_review' {
   return relationship === 'owner' ? 'published' : 'pending_review';
+}
+
+/** Listings and drafts one account may hold at once. A professional lists for many owners. */
+export const OWNER_LISTING_CAP = 20;
+export const PROFESSIONAL_LISTING_CAP = 200;
+
+/**
+ * Who is registered as an agent or builder, any application status: referral
+ * owns the applications, so it answers, as it does for reveals.
+ */
+export interface Professionals {
+  isRegisteredProfessional(userId: string): Promise<boolean>;
 }
 
 type OwnedListing = NonNullable<Awaited<ReturnType<Repository['findOwned']>>>;
@@ -704,7 +720,27 @@ export class EstateService {
     /** Who the owner has blocked, from the blocks module: they are not told of changes to a listing they saved. */
     private readonly blockedBy?: (ownerUserId: string) => Promise<string[]>,
     private readonly logger?: Pick<Logger, 'warn'>,
+    /** Optional so existing tests construct the service unchanged; the app always passes it. */
+    private readonly professionals?: Professionals,
+    /** Drops cached public copies of a listing once it changes state; never throws. */
+    private readonly forgetPublic?: (listingCode: string) => Promise<void>,
   ) {}
+
+  /**
+   * A registered agent or builder may not post as the owner: "owner" skips the
+   * review their listings wait for and shows them as no-broker. Returns the
+   * cap on what they may hold.
+   */
+  private async capFor(userId: string, relationship: string | undefined): Promise<number> {
+    const isProfessional = (await this.professionals?.isRegisteredProfessional(userId)) ?? false;
+    if (isProfessional && relationship === 'owner') {
+      throw new ForbiddenError(
+        'PROFESSIONAL_CANNOT_POST_AS_OWNER',
+        'Your account is registered as an agent or builder, so post this as an agent or builder. It is checked before it goes live.',
+      );
+    }
+    return isProfessional ? PROFESSIONAL_LISTING_CAP : OWNER_LISTING_CAP;
+  }
 
   /**
    * The poster deletes their listing permanently: the row and everything that
@@ -715,7 +751,14 @@ export class EstateService {
   async deleteOwned(listingId: string, userId: string): Promise<void> {
     const deleted = await this.repository.deleteOwned(listingId, userId);
     if (!deleted) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+    if (deleted === 'kept') {
+      throw new ConflictError(
+        'LISTING_KEPT_AFTER_TAKE_DOWN',
+        'Our team took this listing down, so it stays on your account as the record. Nobody else can see it.',
+      );
+    }
     // ponytail: a file whose removal fails is left behind unreferenced; a sweep of unreferenced keys if that ever matters.
+    await this.forgetPublic?.(deleted.listingCode);
     const results = await Promise.allSettled(deleted.storageKeys.map((key) => this.files?.remove(key)));
     await this.audit?.record({
       action: 'listing.deleted_by_poster',
@@ -763,9 +806,10 @@ export class EstateService {
     assertRera(listing);
     assertKindDetails(listing, listing);
     assertWholePoint(listing.latitude, listing.longitude);
+    const cap = await this.capFor(userId, listing.relationship);
 
     return toListing(
-      await this.repository.create({ ...listing, postedByUserId: userId, status: goesLiveAs(listing.relationship) }),
+      await this.repository.create({ ...listing, postedByUserId: userId, status: goesLiveAs(listing.relationship) }, cap),
     );
   }
 
@@ -777,6 +821,7 @@ export class EstateService {
   async startDraft(input: StartListingDraftRequest, userId: string): Promise<Listing> {
     assertNoContactDetails(input);
     pgRent(input, false);
+    const cap = await this.capFor(userId, input.relationship);
 
     return toListing(
       await this.repository.create({
@@ -787,7 +832,7 @@ export class EstateService {
         state: input.state ?? '',
         postedByUserId: userId,
         status: 'draft',
-      }),
+      }, cap),
     );
   }
 
@@ -810,6 +855,8 @@ export class EstateService {
     const shape = mergedShape(draft, {});
     assertCoherent(shape);
     assertRera(shape);
+    // A draft started before the poster applied as an agent or builder.
+    await this.capFor(userId, draft.relationship);
 
     const published = await this.repository.publishDraft(listingId, userId, goesLiveAs(draft.relationship));
     // Published or deleted between the read and the write.
@@ -960,7 +1007,10 @@ export class EstateService {
     const retyped = kind.propertyType !== current.propertyType || kind.occupancy !== current.occupancy;
     const stale = retyped ? staleKindDetails(kind) : [];
 
-    const updated = await this.repository.updateOwned(listingId, userId, patch, stale);
+    // Posted as the owner before the account applied as an agent or builder: its changes are checked like theirs.
+    const reviewAsAgent =
+      current.relationship === 'owner' && ((await this.professionals?.isRegisteredProfessional(userId)) ?? false);
+    const updated = await this.repository.updateOwned(listingId, userId, patch, stale, reviewAsAgent);
     if (!updated) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
 
     if (updated.status === 'published') {
@@ -1039,7 +1089,10 @@ export class EstateService {
               }),
           );
           if (done && step === 'remind') reminded += 1;
-          if (done && step === 'expire') expired += 1;
+          if (done && step === 'expire') {
+            expired += 1;
+            await this.forgetPublic?.(listingCode);
+          }
         } catch (error) {
           failures.push({ id: listingCode, error });
         }
@@ -1070,6 +1123,7 @@ export class EstateService {
     // Changed between the read and the write: the same answer, as the state no longer fits.
     if (!updated) throw new ConflictError('LISTING_STATE', refusal);
 
+    await this.forgetPublic?.(updated.listingCode);
     await after?.(updated);
     return toListing(updated);
   }
@@ -1246,6 +1300,7 @@ export class EstateService {
         'No live, paused, hidden or expired listing with that id. It may already be down.',
       );
     }
+    await this.forgetPublic?.(result.listing.listingCode);
 
     // The previous status is what an undo would restore.
     await this.audit?.record({
@@ -1265,9 +1320,11 @@ export class EstateService {
   }
 
   /**
-   * Takes one photo or floor plan off a listing, whatever its status. Photos
-   * go live at once (no "hidden until approved"); this is the check after.
-   * The poster still sees it, marked removed with the reason, and is told.
+   * Takes one photo, floor plan, video or voice-over off a listing, whatever
+   * its status. Media goes live at once (no "hidden until approved"); this is
+   * the check after. The poster still sees a removed photo, marked with the
+   * reason, and is told; a removed video or voice-over is replaced by the
+   * next one they upload.
    */
   async removePhoto(
     listingId: string,
@@ -1293,6 +1350,7 @@ export class EstateService {
     );
     if (result === 'missing') throw new NotFoundError('PHOTO_NOT_FOUND', 'No such photo on this listing.');
     if (result === 'already') throw new ConflictError('PHOTO_ALREADY_REMOVED', 'This photo was already removed.');
+    await this.forgetPublic?.(result.listingCode);
 
     await this.audit?.record({
       action: 'listing.photo_removed_by_admin',
@@ -1356,6 +1414,7 @@ export class EstateService {
         'That listing is no longer waiting for review. Refresh the queue.',
       );
     }
+    await this.forgetPublic?.(updated.listingCode);
 
     const award =
       body.decision === 'approve'

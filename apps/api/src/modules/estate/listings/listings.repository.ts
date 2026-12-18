@@ -1,8 +1,11 @@
 import type { Executor } from '../../notifications/notifications.repository.js';
-import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, lt, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
+import { ConflictError } from '../../../platform/http/app-error.js';
+import { hasRoomForMedia, lockMediaQuota } from './media-quota.js';
 import {
   AWAITING_REVIEW,
   LISTING_PHOTO_TAGS,
@@ -16,15 +19,13 @@ import {
   type PgRoomOption,
   type VisitAvailability,
 } from '../estate.schema.js';
+import { MAX_SEARCH_LIMIT, MAX_SEARCH_OFFSET } from './search-query.js';
 
 /** A saved list long enough for any real search; the read stays bounded. */
 const MAX_SHORTLIST = 200;
 
 /** A row of cards on a listing page, not a second search. */
 const MAX_SIMILAR = 6;
-
-/** 400 pages of 25. Past this, a search should be narrowed, not paged. */
-const MAX_SEARCH_OFFSET = 10_000;
 
 /** What a buyer may still see of a listing they saved: live, or since sold. */
 const SHORTLIST_VISIBLE_STATUSES = ['published', 'unavailable'] as const;
@@ -641,13 +642,88 @@ function postedByMatch(kinds: ListingSearch['postedBy']): SQL | undefined {
 
 /** Media sent in pieces and played with byte ranges: one of each per listing. */
 export type StreamedMediaKind = 'video' | 'voice_over';
+export type MediaKind = ImageKind | StreamedMediaKind;
+const MEDIA_KINDS: MediaKind[] = ['photo', 'floor_plan', 'video', 'voice_over'];
+
+/** What counts towards a poster's cap: anything still theirs to finish or show. Taken down, expired and archived do not. */
+const CAPPED_STATUSES = ['draft', 'pending_review', 'under_review', 'published', 'changes_required', 'paused', 'unavailable'] as const;
+
+/** For this long after a take-down, or after deleting a listing hidden by reports, the poster's next listing is checked first. */
+export const TAKE_DOWN_LOOKBACK_DAYS = 30;
+
+/** Written when a poster deletes a listing hidden by reports, so delete-and-repost does not skip the review. */
+const DELETED_WHILE_HIDDEN = 'listing.deleted_while_hidden';
+
+/** Reads the audit log as requirements' number cap does; estate writes this entry itself, in deleteOwned. */
+const recentlyTakenDown = (userId: string) => sql<boolean>`(
+  exists (
+    select 1 from estate.listings l
+    where l.posted_by_user_id = ${userId} and l.status = 'rejected'
+      and l.reviewed_at > now() - make_interval(days => ${TAKE_DOWN_LOOKBACK_DAYS})
+  )
+  or exists (
+    select 1 from audit.entries e
+    where e.actor_user_id = ${userId} and e.action = ${DELETED_WHILE_HIDDEN}
+      and e.created_at > now() - make_interval(days => ${TAKE_DOWN_LOOKBACK_DAYS})
+  )
+)`;
+
+/** True when the patch gives any of these columns a different value. In an UPDATE's SET, a column is the old value. */
+function changesAny(pairs: ReadonlyArray<readonly [AnyPgColumn, unknown]>): SQL {
+  const changed = pairs
+    .filter(([, value]) => value !== undefined)
+    .map(([column, value]) => sql`${column} is distinct from ${value}`);
+  return changed.length === 0 ? sql`false` : sql`(${sql.join(changed, sql` or `)})`;
+}
+
+/**
+ * An agent's or builder's live listing that changes in substance waits for an
+ * admin again, as it did when first posted; an owner's stays live and is
+ * reviewed afterwards (decided 2026-12-11). `anyRelationship` reviews an
+ * owner's too: one posted as the owner by an account now an agent or builder. One paused, sold or expired keeps
+ * its state: any change clears `reviewed_at`, and moveStatus sends it to review
+ * rather than back live.
+ */
+const backToReviewIf = (changed: SQL, anyRelationship = false) => sql`case
+  when ${anyRelationship ? sql`true` : sql`${listings.relationship} <> 'owner'`} and ${listings.status} = 'published' and ${changed}
+  then 'pending_review'::estate.listing_status else ${listings.status} end`;
 
 export class EstateRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
-  async create(input: NewListing) {
+  /**
+   * With a cap, the poster's listings are counted and the new one written
+   * under one per-poster lock, so two posts at once cannot both slip under it.
+   * A listing meant to go live waits for review instead when the poster had
+   * one taken down lately.
+   */
+  async create(input: NewListing, cap?: number) {
+    return this.database.transaction(async (tx) => {
+      if (cap !== undefined) {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`listings:${input.postedByUserId}`}, 0))`);
+        const [held] = await tx
+          .select({ value: count() })
+          .from(listings)
+          .where(and(eq(listings.postedByUserId, input.postedByUserId), inArray(listings.status, CAPPED_STATUSES)));
+        if ((held?.value ?? 0) >= cap) {
+          throw new ConflictError(
+            'LISTING_LIMIT_REACHED',
+            `You can have up to ${cap} listings and drafts at once. Delete one you no longer need first.`,
+          );
+        }
+      }
+      let status = input.status ?? 'published';
+      if (status === 'published') {
+        const { rows } = await tx.execute<{ held: boolean }>(sql`select ${recentlyTakenDown(input.postedByUserId)} as held`);
+        if (rows[0]?.held) status = 'pending_review';
+      }
+      return this.insertListing(tx, { ...input, status });
+    });
+  }
+
+  private async insertListing(tx: Pick<NodePgDatabase, 'insert'>, input: NewListing) {
     return withFreshCode('PROP', async (listingCode) => {
-      const [row] = await this.database
+      const [row] = await tx
         .insert(listings)
         .values({
           title: input.title,
@@ -937,8 +1013,9 @@ export class EstateRepository {
         // The id breaks ties, so equal prices come back in one order on every
         // request and a listing cannot fall between two pages.
         .orderBy(orderBy, asc(listings.id))
-        .limit(Math.min(filters.limit ?? 24, 60))
-        .offset(Math.min(filters.offset ?? 0, MAX_SEARCH_OFFSET)),
+        // Clamped again here: a negative LIMIT or OFFSET is a Postgres error, not an empty page.
+        .limit(Math.max(1, Math.min(Math.trunc(filters.limit ?? 24), MAX_SEARCH_LIMIT)))
+        .offset(Math.max(0, Math.min(Math.trunc(filters.offset ?? 0), MAX_SEARCH_OFFSET))),
       this.database.select({ value: count() }).from(listings).where(where),
     ]);
 
@@ -1250,6 +1327,8 @@ export class EstateRepository {
    *
    * A new photo puts a reviewed listing back in the moderation queue, as an
    * edit does: the reviewer approved the photos they saw, not this one.
+   *
+   * `postedByUserId` is the listing's poster, whose media quota it counts against.
    */
   async addPhoto(
     input: {
@@ -1263,8 +1342,11 @@ export class EstateRepository {
       url: string;
     },
     maxPhotos: number,
-  ): Promise<{ added: true; isCover: boolean } | { added: false }> {
+    postedByUserId: string,
+  ): Promise<{ added: true; isCover: boolean } | { added: false; reason: 'full' | 'quota' }> {
     return this.database.transaction(async (tx) => {
+      // The quota lock before the row lock, on every path, so they never deadlock.
+      if (!(await hasRoomForMedia(tx, postedByUserId, input.sizeBytes))) return { added: false, reason: 'quota' };
       await lockListing(tx, input.listingId);
 
       const existing = await tx
@@ -1276,13 +1358,13 @@ export class EstateRepository {
         .from(listingMedia)
         .where(and(eq(listingMedia.listingId, input.listingId), eq(listingMedia.kind, input.kind)));
 
-      if (existing.filter((item) => item.removedAt === null).length >= maxPhotos) return { added: false };
+      if (existing.filter((item) => item.removedAt === null).length >= maxPhotos) return { added: false, reason: 'full' };
 
       const isCover = input.kind === 'photo' && !existing.some((photo) => photo.isCover);
       const sortOrder = existing.reduce((highest, photo) => Math.max(highest, photo.sortOrder), -1) + 1;
 
       await tx.insert(listingMedia).values({ ...input, isCover, sortOrder });
-      await tx.update(listings).set({ reviewedAt: null }).where(eq(listings.id, input.listingId));
+      await tx.update(listings).set({ reviewedAt: null, status: backToReviewIf(sql`true`) }).where(eq(listings.id, input.listingId));
 
       return { added: true, isCover };
     });
@@ -1325,8 +1407,16 @@ export class EstateRepository {
       const [removed] = await tx
         .delete(listingMedia)
         .where(onListing(listingId, photoId))
-        .returning({ storageKey: listingMedia.storageKey, isCover: listingMedia.isCover });
+        .returning({ storageKey: listingMedia.storageKey, isCover: listingMedia.isCover, removedAt: listingMedia.removedAt });
       if (!removed) return null;
+      // Only an agent's or builder's: removing shows nothing new on an owner's, so its review stands.
+      // One an admin already took off changes nothing the public sees.
+      if (removed.removedAt === null) {
+        await tx
+          .update(listings)
+          .set({ reviewedAt: null, status: backToReviewIf(sql`true`) })
+          .where(and(eq(listings.id, listingId), ne(listings.relationship, 'owner')));
+      }
 
       if (removed.isCover) await handCoverOn(tx, listingId);
 
@@ -1335,13 +1425,14 @@ export class EstateRepository {
   }
 
   /**
-   * An admin takes one photo or floor plan off the public listing. The row
-   * stays, so its poster sees what went and why; it stops being the cover and
-   * the oldest live photo takes over. `send` runs in the same transaction, so
-   * the poster's notice is written only if the removal is.
+   * An admin takes one photo, floor plan, finished video or voice-over off the
+   * public listing. The row stays, so its poster sees what went and why; it
+   * stops being the cover and the oldest live photo takes over. `send` runs in
+   * the same transaction, so the poster's notice is written only if the
+   * removal is.
    *
-   * 'missing' when there is no such image on the listing; 'already' when it
-   * was removed before.
+   * 'missing' when there is no such media on the listing (a half-uploaded
+   * video included); 'already' when it was removed before.
    */
   async removePhotoByAdmin(
     listingId: string,
@@ -1350,9 +1441,9 @@ export class EstateRepository {
     reason: string,
     send?: (
       tx: Executor,
-      listing: { postedByUserId: string; listingCode: string; title: string; kind: ImageKind },
+      listing: { postedByUserId: string; listingCode: string; title: string; kind: MediaKind },
     ) => Promise<void>,
-  ): Promise<{ listingCode: string; kind: ImageKind } | 'missing' | 'already'> {
+  ): Promise<{ listingCode: string; kind: MediaKind } | 'missing' | 'already'> {
     return this.database.transaction(async (tx) => {
       // Locked first, as addPhoto does, so the cover handover cannot race an upload.
       const [listing] = await tx
@@ -1362,10 +1453,18 @@ export class EstateRepository {
         .for('update');
       if (!listing) return 'missing';
 
+      // Not onListing: that is the poster's photo routes, which must never touch a video.
       const [photo] = await tx
-        .select({ kind: SELECT_IMAGE.kind, isCover: listingMedia.isCover, removedAt: listingMedia.removedAt })
+        .select({ kind: sql<MediaKind>`${listingMedia.kind}`, isCover: listingMedia.isCover, removedAt: listingMedia.removedAt })
         .from(listingMedia)
-        .where(onListing(listingId, photoId));
+        .where(
+          and(
+            eq(listingMedia.id, photoId),
+            eq(listingMedia.listingId, listingId),
+            inArray(listingMedia.kind, MEDIA_KINDS),
+            sql`${listingMedia.url} <> ''`,
+          ),
+        );
       if (!photo) return 'missing';
       if (photo.removedAt !== null) return 'already';
 
@@ -1385,22 +1484,37 @@ export class EstateRepository {
    * A video row is pending while its url is '' and finished once it has one.
    * Starting an upload clears the listing's earlier pending ones; the keys
    * returned are files the caller should delete.
+   *
+   * The declared size is held against the poster's media quota from the
+   * start, since the pieces can never run past it. `id` is null when it does
+   * not fit; the stale uploads are cleared either way.
    */
   async startVideo(
     listingId: string,
     file: { storageKey: string; contentType: string; sizeBytes: number },
-    kind: StreamedMediaKind = 'video',
-  ) {
+    kind: StreamedMediaKind,
+    postedByUserId: string,
+  ): Promise<{ id: string | null; staleKeys: string[] }> {
     return this.database.transaction(async (tx) => {
+      await lockMediaQuota(tx, postedByUserId);
       const stale = await tx
         .delete(listingMedia)
         .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), eq(listingMedia.url, '')))
         .returning({ storageKey: listingMedia.storageKey });
+      const staleKeys = stale.map((item) => item.storageKey).filter((key): key is string => key !== null);
+      // finishVideo drops the live one, so it does not count against its replacement.
+      const [live] = await tx
+        .select({ bytes: sql<string>`coalesce(sum(${listingMedia.sizeBytes}), 0)::float8` })
+        .from(listingMedia)
+        .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), isNull(listingMedia.removedAt)));
+      if (!(await hasRoomForMedia(tx, postedByUserId, file.sizeBytes - Number(live?.bytes ?? 0)))) {
+        return { id: null, staleKeys };
+      }
       const [row] = await tx
         .insert(listingMedia)
         .values({ listingId, kind, url: '', ...file })
         .returning({ id: listingMedia.id });
-      return { id: row.id, staleKeys: stale.map((item) => item.storageKey).filter((key): key is string => key !== null) };
+      return { id: row.id, staleKeys };
     });
   }
 
@@ -1422,6 +1536,10 @@ export class EstateRepository {
    * Marks the upload finished and drops the listing's earlier video; returns
    * its files to delete. The finished video is new to buyers, so a reviewed
    * listing goes back in the moderation queue, as it does for a new photo.
+   *
+   * Null, with nothing changed, when the pending upload is gone (swept as
+   * abandoned, or replaced by a newer start): the live video must not be
+   * dropped for an upload that no longer exists.
    */
   async finishVideo(
     uploadId: string,
@@ -1429,22 +1547,55 @@ export class EstateRepository {
     storageKey: string,
     url: string,
     kind: StreamedMediaKind = 'video',
-  ) {
+  ): Promise<string[] | null> {
     return this.database.transaction(async (tx) => {
+      const finished = await tx
+        .update(listingMedia)
+        .set({ storageKey, url })
+        .where(
+          and(
+            eq(listingMedia.id, uploadId),
+            eq(listingMedia.listingId, listingId),
+            eq(listingMedia.kind, kind),
+            eq(listingMedia.url, ''),
+          ),
+        )
+        .returning({ id: listingMedia.id });
+      if (finished.length === 0) return null;
       const old = await tx
         .delete(listingMedia)
         .where(
           and(
             eq(listingMedia.listingId, listingId),
             eq(listingMedia.kind, kind),
+            ne(listingMedia.id, uploadId),
             sql`${listingMedia.url} <> ''`,
           ),
         )
         .returning({ storageKey: listingMedia.storageKey });
-      await tx.update(listingMedia).set({ storageKey, url }).where(eq(listingMedia.id, uploadId));
-      await tx.update(listings).set({ reviewedAt: null }).where(eq(listings.id, listingId));
+      await tx.update(listings).set({ reviewedAt: null, status: backToReviewIf(sql`true`) }).where(eq(listings.id, listingId));
       return old.map((item) => item.storageKey).filter((key): key is string => key !== null);
     });
+  }
+
+  /** Pending uploads (url '') started before `before`, oldest first: abandoned, for the sweeper. */
+  async findAbandonedUploads(before: Date, limit: number) {
+    return this.database
+      .select({ id: listingMedia.id, storageKey: listingMedia.storageKey })
+      .from(listingMedia)
+      .where(and(eq(listingMedia.url, ''), lt(listingMedia.createdAt, before)))
+      .orderBy(asc(listingMedia.createdAt))
+      .limit(limit);
+  }
+
+  /** Deletes these uploads if they are still pending; one finished meanwhile is left alone. */
+  async deleteAbandonedUploads(ids: string[]): Promise<number> {
+    if (ids.length === 0) return 0;
+    const deleted = await this.database
+      .delete(listingMedia)
+      .where(and(inArray(listingMedia.id, ids), eq(listingMedia.url, '')))
+      .returning({ id: listingMedia.id });
+    return deleted.length;
   }
 
   /** Drops an upload that will never be finished. A finished one is left alone. */
@@ -1503,6 +1654,12 @@ export class EstateRepository {
       .delete(listingMedia)
       .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind)))
       .returning({ storageKey: listingMedia.storageKey });
+    if (removed.length > 0) {
+      await this.database
+        .update(listings)
+        .set({ reviewedAt: null, status: backToReviewIf(sql`true`) })
+        .where(and(eq(listings.id, listingId), ne(listings.relationship, 'owner')));
+    }
     return removed.map((item) => item.storageKey).filter((key): key is string => key !== null);
   }
 
@@ -1550,16 +1707,25 @@ export class EstateRepository {
    * Deletes the poster's own listing for good. Its photos, video, documents,
    * reports and shortlist entries go with it (each cascades); the files they
    * point at are returned for the caller to remove from storage. Null when the
-   * listing is not this user's.
+   * listing is not this user's; 'kept' when our team took it down, because it
+   * and its reports stay as the record.
    */
   async deleteOwned(listingId: string, userId: string) {
     return this.database.transaction(async (tx) => {
       const [listing] = await tx
-        .select({ listingCode: listings.listingCode })
+        .select({ listingCode: listings.listingCode, status: listings.status })
         .from(listings)
         .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
         .for('update');
       if (!listing) return null;
+      if (listing.status === 'rejected') return 'kept' as const;
+      if (listing.status === 'under_review') {
+        // In this transaction, unlike the caller's optional audit record: the next post depends on it.
+        await tx.execute(sql`
+          insert into audit.entries (actor_user_id, action, subject_type, subject_id)
+          values (${userId}, ${DELETED_WHILE_HIDDEN}, 'listing', ${listing.listingCode})
+        `);
+      }
       const [media, documents] = await Promise.all([
         tx.select({ key: listingMedia.storageKey }).from(listingMedia).where(eq(listingMedia.listingId, listingId)),
         tx.select({ key: listingDocuments.storageKey }).from(listingDocuments).where(eq(listingDocuments.listingId, listingId)),
@@ -1640,14 +1806,72 @@ export class EstateRepository {
    * photos and video do the same, in addPhoto and finishVideo). The
    * referral award is paid at most once per listing, so this cannot pay twice.
    */
-  /** `clear` names details to blank, such as the old kind's after the type changes. */
-  async updateOwned(listingId: string, userId: string, patch: ListingEdit, clear: ReadonlyArray<keyof ListingDetails> = []) {
+  /**
+   * `clear` names details to blank, such as the old kind's after the type changes.
+   * `reviewAsAgent` sends even an owner listing back for review on a material change.
+   */
+  async updateOwned(
+    listingId: string,
+    userId: string,
+    patch: ListingEdit,
+    clear: ReadonlyArray<keyof ListingDetails> = [],
+    reviewAsAgent = false,
+  ) {
     const paise = (value: number | undefined) =>
       value === undefined ? undefined : BigInt(value);
+    // Where and what the property is: what an ownership document was checked against.
+    const identity: Array<readonly [AnyPgColumn, unknown]> = [
+      [listings.city, patch.city],
+      [listings.state, patch.state],
+      [listings.localityPublic, patch.localityPublic],
+      [listings.subLocality, patch.subLocality],
+      [listings.pincode, patch.pincode],
+      [listings.latitude, patch.latitude],
+      [listings.longitude, patch.longitude],
+      [listings.exactAddressPrivate, patch.exactAddressPrivate],
+      [listings.unitNoPrivate, patch.unitNoPrivate],
+      [listings.towerName, patch.towerName],
+      [listings.projectName, patch.projectName],
+      [listings.propertyType, patch.propertyType],
+      [listings.carpetAreaSqft, patch.carpetAreaSqft],
+      [listings.builtUpAreaSqft, patch.builtUpAreaSqft],
+      [listings.superBuiltUpAreaSqft, patch.superBuiltUpAreaSqft],
+      [listings.plotAreaSqft, patch.plotAreaSqft],
+      [listings.areaUnit, patch.areaUnit],
+    ];
+    // What a buyer decides on: an approved agent's listing that changes any of it is checked again.
+    const material = changesAny([
+      ...identity,
+      [listings.title, patch.title],
+      [listings.description, patch.description],
+      [listings.videoUrl, patch.videoUrl],
+      [listings.propertySubtype, patch.propertySubtype],
+      [listings.bedrooms, patch.bedrooms],
+      [listings.salePricePaise, paise(patch.salePricePaise)],
+      [listings.monthlyRentPaise, paise(patch.monthlyRentPaise)],
+      [listings.maintenancePaise, paise(patch.maintenancePaise)],
+      [listings.securityDepositPaise, paise(patch.securityDepositPaise)],
+      [listings.expectedRentalPaise, patch.expectedRentalPaise],
+      [listings.bookingAmountPaise, patch.bookingAmountPaise],
+      [listings.annualDuesPaise, patch.annualDuesPaise],
+      [listings.membershipChargePaise, patch.membershipChargePaise],
+      [listings.moveInChargePaise, patch.moveInChargePaise],
+      [listings.electricityChargePaise, patch.electricityChargePaise],
+      [listings.foodChargePaise, patch.foodChargePaise],
+      [listings.currentLeaseRentPaise, patch.currentLeaseRentPaise],
+      [listings.priceDisplay, patch.priceDisplay],
+      [listings.pgName, patch.pgName],
+      // A JS array would bind as a Postgres array, so the rooms are compared as jsonb text.
+      [listings.pgRoomOptions, patch.pgRoomOptions === undefined ? undefined : sql`${JSON.stringify(patch.pgRoomOptions)}::jsonb`],
+      [listings.directions, patch.directions],
+      [listings.landmark, patch.landmark],
+    ]);
 
     const [row] = await this.database
       .update(listings)
       .set({
+        status: backToReviewIf(material, reviewAsAgent),
+        isVerified: sql`${listings.isVerified} and not ${changesAny(identity)}`,
         title: patch.title,
         description: patch.description,
         videoUrl: patch.videoUrl,
@@ -1820,7 +2044,9 @@ export class EstateRepository {
    * click made on a page loaded before. Null when it was not in `from`.
    */
   /** A draft becomes a listing: live at once, or waiting for an admin. Null if it is no longer a draft. */
-  async publishDraft(listingId: string, userId: string, to: 'published' | 'pending_review') {
+  async publishDraft(listingId: string, userId: string, asked: 'published' | 'pending_review') {
+    const { rows } = await this.database.execute<{ held: boolean }>(sql`select ${recentlyTakenDown(userId)} as held`);
+    const to = asked === 'published' && rows[0]?.held ? 'pending_review' : asked;
     const [row] = await this.database
       .update(listings)
       .set({
@@ -1846,7 +2072,17 @@ export class EstateRepository {
   ) {
     const [row] = await this.database
       .update(listings)
-      .set({ status: to, updatedAt: new Date(), ...(to === 'published' ? freshPeriod() : {}) })
+      .set({
+        // Resumed, put back or renewed after a change nobody has checked: an agent's or builder's waits for an admin.
+        status:
+          to === 'published'
+            ? sql`case
+                when ${listings.relationship} <> 'owner' and ${listings.status} <> 'published' and ${listings.reviewedAt} is null
+                then 'pending_review'::estate.listing_status else 'published'::estate.listing_status end`
+            : to,
+        updatedAt: new Date(),
+        ...(to === 'published' ? freshPeriod() : {}),
+      })
       .where(
         and(
           eq(listings.id, listingId),
@@ -1862,9 +2098,10 @@ export class EstateRepository {
   /**
    * Hands `send` the people who saved a listing and should hear about it, all
    * at once and in one transaction with whatever `send` writes. Never the owner
-   * and never anyone in `blocked`. A price drop claims each saver with one
-   * update, so a saver told in the last 24 hours is left out and two edits
-   * racing cannot tell them twice; if `send` fails the claim rolls back.
+   * and never anyone in `blocked`. Each kind claims each saver with one
+   * update, so a saver told of that kind in the last 24 hours is left out (an
+   * owner toggling sold and back cannot spam them) and two edits racing cannot
+   * tell them twice; if `send` fails the claim rolls back.
    */
   async notifySavers(
     listingId: string,
@@ -1879,22 +2116,13 @@ export class EstateRepository {
       blocked.length > 0 ? notInArray(shortlistedListings.userId, [...blocked]) : undefined,
     );
     return this.database.transaction(async (tx) => {
-      const rows =
-        kind === 'price_drop'
-          ? await tx
-              .update(shortlistedListings)
-              .set({ priceNotifiedAt: sql`now()` })
-              .where(
-                and(
-                  eligible,
-                  or(
-                    isNull(shortlistedListings.priceNotifiedAt),
-                    lte(shortlistedListings.priceNotifiedAt, sql`now() - interval '24 hours'`),
-                  ),
-                ),
-              )
-              .returning({ userId: shortlistedListings.userId })
-          : await tx.select({ userId: shortlistedListings.userId }).from(shortlistedListings).where(eligible);
+      const claimedAt =
+        kind === 'price_drop' ? shortlistedListings.priceNotifiedAt : shortlistedListings.unavailableNotifiedAt;
+      const rows = await tx
+        .update(shortlistedListings)
+        .set(kind === 'price_drop' ? { priceNotifiedAt: sql`now()` } : { unavailableNotifiedAt: sql`now()` })
+        .where(and(eligible, or(isNull(claimedAt), lte(claimedAt, sql`now() - interval '24 hours'`))))
+        .returning({ userId: shortlistedListings.userId });
       if (rows.length > 0) await send(tx as unknown as Executor, rows.map((row) => row.userId));
       return rows.length;
     });

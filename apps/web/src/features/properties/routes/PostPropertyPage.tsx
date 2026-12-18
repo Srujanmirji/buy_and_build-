@@ -166,6 +166,8 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
    * details were refused does not block every step; publishing still checks.
    */
   const sentText = useRef<SentText>({});
+  /** An agent's or builder's edit that changed something material sends the listing back for a check. */
+  const isAwaitingCheck = useRef(false);
   const [photoProblem, setPhotoProblem] = useState('');
   // Photos go to the server draft as they are picked, so a reload keeps them.
   const draftPhotos = useDraftPhotos(draft.serverId, setPhotoProblem);
@@ -359,7 +361,9 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         }
         // Compared with refused text still in, so text left alone is not taken for text rubbed out.
         const changed = withoutRefusedText(changedFields(baseline.current, stepPatch(draft, sentText.current)));
-        if (Object.keys(changed).length > 0) await updateListing(id, changed);
+        if (Object.keys(changed).length > 0) {
+          isAwaitingCheck.current = (await updateListing(id, changed)).status === 'pending_review';
+        }
         baseline.current = { ...baseline.current, ...changed };
         sentText.current = {
           title: changed.title ?? sentText.current.title,
@@ -453,7 +457,10 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
 
   /** Everything is saved already, step by step: back to the list with the news. */
   const finishEditing = async () => {
-    await navigate(returnPath ?? RETURN_PATHS[0]!, { state: { notice: 'Your changes are saved.' } });
+    const notice = isAwaitingCheck.current
+      ? 'Your changes are saved. Our team checks them before your listing shows again.'
+      : 'Your changes are saved.';
+    await navigate(returnPath ?? RETURN_PATHS[0]!, { state: { notice } });
   };
 
   const publish = async (id: string) => {

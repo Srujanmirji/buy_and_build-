@@ -78,6 +78,8 @@ async function setup() {
     } as never,
     owner,
   );
+  // A moderator has checked it: only a checked listing opens the board.
+  await pg.query(`update estate.listings set reviewed_at = now() where id = $1`, [listing.id]);
   const phones = new Map<string, string>([[buyer, '+919800000701']]);
   const requirements = new RequirementsService(
     new RequirementsRepository(db as never),
@@ -141,13 +143,23 @@ test('a number in the city or a locality is refused on post and on edit', async 
 });
 
 test('only approved agents and owners with a live listing can browse, and never see who the buyer is', async () => {
-  const { buyer, agent, owner, stranger, requirements, estate } = await setup();
+  const { pg, buyer, agent, owner, stranger, requirements, estate } = await setup();
   await requirements.create(buyer, WANT as never);
   const draft = await estate.startDraft({ purpose: 'rent', propertyType: 'apartment', relationship: 'owner' } as never, stranger);
   assert.equal(draft.status, 'draft');
 
   await assert.rejects(requirements.browse(as(stranger), {}), { code: 'REQUIREMENTS_FOR_SELLERS' });
   await assert.rejects(requirements.browse(as(buyer), {}), { code: 'REQUIREMENTS_FOR_SELLERS' });
+  // Live but not yet checked: anyone can post one, so it opens nothing.
+  const unchecked = await estate.submit(
+    { title: 'Two bedroom flat', purpose: 'sale', propertyType: 'apartment', localityPublic: 'Gokul Road', city: 'Hubballi', state: 'Karnataka', relationship: 'owner', salePricePaise: 40_00_000_00 } as never,
+    stranger,
+  );
+  assert.equal(unchecked.status, 'published');
+  await assert.rejects(requirements.browse(as(stranger), {}), { code: 'REQUIREMENTS_FOR_SELLERS' });
+  // A checked listing posted as an agent vets the listing, not the poster: only an approved application does that.
+  await pg.query(`update estate.listings set relationship = 'authorized_agent', reviewed_at = now() where id = $1`, [unchecked.id]);
+  await assert.rejects(requirements.browse(as(stranger), {}), { code: 'REQUIREMENTS_FOR_SELLERS' });
   for (const viewer of [agent, owner]) {
     const { items, total } = await requirements.browse(as(viewer), { city: 'Hubballi' });
     assert.equal(total, 1);
@@ -243,6 +255,29 @@ test('a buyer can keep only so many requirements open', async () => {
   for (let index = 0; index < 10; index += 1) await requirements.create(buyer, WANT as never);
 
   await assert.rejects(requirements.create(buyer, WANT as never), { code: 'TOO_MANY_REQUIREMENTS' });
+});
+
+test('posting or reopening requirements all at once cannot get past the open cap', async () => {
+  const { pg, buyer, requirements } = await setup();
+  const openCount = async () =>
+    (await pg.query(`select 1 from estate.buyer_requirements where user_id = $1 and status = 'open'`, [buyer])).rows.length;
+
+  const created = await Promise.allSettled(Array.from({ length: 15 }, () => requirements.create(buyer, WANT as never)));
+  assert.equal(created.filter((result) => result.status === 'fulfilled').length, 10);
+  assert.equal(await openCount(), 10);
+
+  // Close three, post three more, then try to reopen the three closed ones at once.
+  const mine = await requirements.listMine(buyer);
+  const closed = mine.slice(0, 3);
+  for (const requirement of closed) await requirements.update(buyer, requirement.id, { status: 'closed' } as never);
+  for (let index = 0; index < 3; index += 1) await requirements.create(buyer, WANT as never);
+  await requirements.update(buyer, mine[3]!.id, { status: 'closed' } as never);
+
+  const reopened = await Promise.allSettled(
+    closed.map((requirement) => requirements.update(buyer, requirement.id, { status: 'open' } as never)),
+  );
+  assert.equal(reopened.filter((result) => result.status === 'fulfilled').length, 1);
+  assert.equal(await openCount(), 10);
 });
 
 test('deleting an account removes its requirements and the responses it wrote', async () => {

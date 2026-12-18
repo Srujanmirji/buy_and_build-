@@ -101,6 +101,7 @@ async function setup() {
         tag: null,
       },
       20,
+      poster,
     );
     return id;
   };
@@ -112,7 +113,8 @@ async function setup() {
     kind: 'video' | 'voice_over' = 'video',
   ) => {
     const file = { storageKey: `listing-${kind}/${randomUUID()}`, contentType, sizeBytes: 1000 };
-    const upload = await repository.startVideo(listingId, file, kind);
+    const upload = await repository.startVideo(listingId, file, kind, poster);
+    assert.ok(upload.id);
     const url = `/v1/listings/${kind}s/${upload.id}`;
     if (isFinished) await repository.finishVideo(upload.id, listingId, file.storageKey, url, kind);
     return { id: upload.id, url };

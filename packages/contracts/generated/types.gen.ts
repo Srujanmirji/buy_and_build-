@@ -5911,6 +5911,14 @@ export type SubmitListingErrors = {
      * No valid Buy & Build session was provided.
      */
     401: Problem;
+    /**
+     * `PROFESSIONAL_CANNOT_POST_AS_OWNER`: the account is registered as an agent or builder (an application in any status, or the agent role), so it may not post as the owner.
+     */
+    403: Problem;
+    /**
+     * `LISTING_LIMIT_REACHED`: the account already holds as many listings and drafts as it may (20, or 200 for an agent or builder); taken-down, expired and archived ones do not count.
+     */
+    409: Problem;
 };
 
 export type SubmitListingError = SubmitListingErrors[keyof SubmitListingErrors];
@@ -5940,6 +5948,14 @@ export type StartListingDraftErrors = {
      * No valid Buy & Build session was provided.
      */
     401: Problem;
+    /**
+     * `PROFESSIONAL_CANNOT_POST_AS_OWNER`: the account is registered as an agent or builder (an application in any status, or the agent role), so it may not post as the owner.
+     */
+    403: Problem;
+    /**
+     * `LISTING_LIMIT_REACHED`: the account already holds as many listings and drafts as it may (20, or 200 for an agent or builder); taken-down, expired and archived ones do not count.
+     */
+    409: Problem;
 };
 
 export type StartListingDraftError = StartListingDraftErrors[keyof StartListingDraftErrors];
@@ -6002,6 +6018,10 @@ export type PublishListingDraftErrors = {
      * No valid Buy & Build session was provided.
      */
     401: Problem;
+    /**
+     * `PROFESSIONAL_CANNOT_POST_AS_OWNER`: the account is registered as an agent or builder (an application in any status, or the agent role), so it may not post as the owner.
+     */
+    403: Problem;
     /**
      * The requested resource does not exist for this user.
      */
@@ -6321,7 +6341,13 @@ export type DeleteListingErrors = {
      * No such listing on this account.
      */
     404: unknown;
+    /**
+     * `LISTING_KEPT_AFTER_TAKE_DOWN`: taken down by our team, so it stays.
+     */
+    409: Problem;
 };
+
+export type DeleteListingError = DeleteListingErrors[keyof DeleteListingErrors];
 
 export type DeleteListingResponses = {
     /**
@@ -6574,6 +6600,10 @@ export type UploadListingDocumentErrors = {
      * The requested resource does not exist for this user.
      */
     404: Problem;
+    /**
+     * The account's listings are at their 2 GiB media storage limit (STORAGE_QUOTA_EXCEEDED).
+     */
+    409: Problem;
 };
 
 export type UploadListingDocumentError = UploadListingDocumentErrors[keyof UploadListingDocumentErrors];
@@ -7319,7 +7349,7 @@ export type AddListingPhotoErrors = {
      */
     404: Problem;
     /**
-     * The listing already has 30 photos (or 10 floor plans), or can no longer be edited
+     * The listing already has 30 photos (or 10 floor plans), can no longer be edited, or the account's listings are at their 2 GiB media storage limit (STORAGE_QUOTA_EXCEEDED)
      */
     409: Problem;
 };
@@ -7437,6 +7467,15 @@ export type StartListingVideoUploadData = {
     url: '/v1/listings/{listingId}/video/uploads';
 };
 
+export type StartListingVideoUploadErrors = {
+    /**
+     * The account's listings are at their 2 GiB media storage limit (STORAGE_QUOTA_EXCEEDED).
+     */
+    409: Problem;
+};
+
+export type StartListingVideoUploadError = StartListingVideoUploadErrors[keyof StartListingVideoUploadErrors];
+
 export type StartListingVideoUploadResponses = {
     /**
      * Where to send the pieces, and how big each must be.
@@ -7529,6 +7568,15 @@ export type StartListingVoiceOverUploadData = {
     query?: never;
     url: '/v1/listings/{listingId}/voice-over/uploads';
 };
+
+export type StartListingVoiceOverUploadErrors = {
+    /**
+     * The account's listings are at their 2 GiB media storage limit (STORAGE_QUOTA_EXCEEDED).
+     */
+    409: Problem;
+};
+
+export type StartListingVoiceOverUploadError = StartListingVoiceOverUploadErrors[keyof StartListingVoiceOverUploadErrors];
 
 export type StartListingVoiceOverUploadResponses = {
     /**

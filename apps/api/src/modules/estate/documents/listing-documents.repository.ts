@@ -3,6 +3,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import type { Executor } from '../../notifications/notifications.repository.js';
 import { listingDocuments, listings } from '../estate.schema.js';
+import { hasRoomForMedia, lockMediaQuota } from '../listings/media-quota.js';
 
 /** What a poster can be asked to show. Mirrors the table's check constraint. */
 export const DOCUMENT_KINDS = ['ownership_proof', 'agent_authorization'] as const;
@@ -68,11 +69,18 @@ export class ListingDocumentsRepository {
     fileName: string;
     kind: DocumentKind;
     listingId: string;
+    postedByUserId: string;
+    sizeBytes: number;
     storageKey: string;
-  }): Promise<{ document: Awaited<ReturnType<ListingDocumentsRepository['listForListing']>>[number]; replacedKey: string | null }> {
+  }): Promise<
+    | { document: Awaited<ReturnType<ListingDocumentsRepository['listForListing']>>[number]; replacedKey: string | null }
+    | 'over_quota'
+  > {
+    const { postedByUserId, ...row } = input;
     return this.database.transaction(async (tx) => {
+      await lockMediaQuota(tx, postedByUserId);
       const [existing] = await tx
-        .select({ id: listingDocuments.id, storageKey: listingDocuments.storageKey })
+        .select({ id: listingDocuments.id, storageKey: listingDocuments.storageKey, sizeBytes: listingDocuments.sizeBytes })
         .from(listingDocuments)
         .where(
           and(
@@ -81,12 +89,18 @@ export class ListingDocumentsRepository {
           ),
         )
         .for('update');
+      // A new or replaced document has not been checked: the badge waits for a moderator again.
+      await tx.update(listings).set({ isVerified: false, updatedAt: new Date() }).where(eq(listings.id, input.listingId));
+
+      // A replaced file's bytes go, so they do not count against the new one.
+      if (!(await hasRoomForMedia(tx, postedByUserId, row.sizeBytes - (existing?.sizeBytes ?? 0)))) return 'over_quota';
 
       if (existing) {
         const [updated] = await tx
           .update(listingDocuments)
           .set({
             storageKey: input.storageKey,
+            sizeBytes: input.sizeBytes,
             fileName: input.fileName,
             uploadedAt: new Date(),
           })
@@ -102,6 +116,7 @@ export class ListingDocumentsRepository {
           listingId: input.listingId,
           kind: input.kind,
           storageKey: input.storageKey,
+          sizeBytes: input.sizeBytes,
           fileName: input.fileName,
         })
         .returning(SELECT_DOCUMENT);
