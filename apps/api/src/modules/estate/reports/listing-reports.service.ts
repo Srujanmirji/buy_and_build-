@@ -28,6 +28,8 @@ export class ListingReportsService {
     private readonly repository: Repository,
     private readonly audit?: Pick<AuditRepository, 'record'>,
     private readonly notifications?: Pick<NotificationsService, 'record'>,
+    /** Drops the listing's cached public reads once a hide or take-down has committed. */
+    private readonly forgetPublic?: (listingCode: string) => Promise<void>,
   ) {}
 
   async report(
@@ -47,6 +49,8 @@ export class ListingReportsService {
         await this.notifications?.record(tx, listingPaused(listing));
       },
     );
+
+    if (result.outcome === 'hidden') await this.forgetPublic?.(listingCode);
 
     switch (result.outcome) {
       case 'not_found':
@@ -104,6 +108,7 @@ export class ListingReportsService {
     if (result === null) {
       throw new NotFoundError('NO_OPEN_REPORTS', 'That listing has no open reports');
     }
+    await this.forgetPublic?.(result.listingCode);
 
     await this.audit?.record({
       action: body.decision === 'dismiss' ? 'listing.reports_dismissed' : 'listing.taken_down_after_reports',

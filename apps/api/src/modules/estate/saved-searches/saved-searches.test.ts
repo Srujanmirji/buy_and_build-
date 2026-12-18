@@ -152,8 +152,32 @@ test('every filter the search understands can be saved, so alerts mean what the 
   await service.add('u1', {
     label: 'everything',
     url: '/properties/search',
-    query: Object.fromEntries(filters.map((key) => [key, 'x'])),
+    query: Object.fromEntries(filters.map((key) => [key, VALID_SAMPLE[key] ?? 'missing sample'])),
   });
 
   assert.deepEqual(Object.keys((calls.add[0] as { apiQuery: object }).apiQuery).sort(), [...filters].sort());
+});
+
+/** One value the search accepts for each filter. */
+const VALID_SAMPLE: Record<string, string> = {
+  city: 'Dharwad', q: 'lake view', purpose: 'sale', propertyType: 'apartment', sort: 'recent',
+  minPricePaise: '100', maxPricePaise: '200', bedrooms: '2', furnishing: 'unfurnished',
+  minBathrooms: '2', facing: 'north', transactionType: 'new', ownership: 'freehold',
+  amenities: 'lift', amenitiesMatch: 'all', minFloor: '0', maxFloor: '5', maxAgeYears: '10',
+  reraApproved: 'true', possession: 'ready', parking: 'four_wheeler', listedBy: 'owner',
+  verified: 'true', postedBy: 'owner_verified', tenant: 'family', pets: 'true', nonVeg: 'true',
+  pgFor: 'women', food: 'true', sharing: '2', availableBy: '2027-01-01', minAreaSqft: '500',
+  maxAreaSqft: '900', hasPhotos: 'true',
+};
+
+test('a filter the search would drop is not saved, so it cannot fail every alert run', async () => {
+  const { service, calls } = build();
+
+  await service.add('u1', {
+    label: 'broken',
+    url: '/properties/search',
+    query: { city: 'Dharwad', minPricePaise: '1e21', maxPricePaise: '-5', minAreaSqft: '0.5', purpose: 'lease' },
+  });
+
+  assert.deepEqual((calls.add[0] as { apiQuery: unknown }).apiQuery, { city: 'Dharwad' });
 });

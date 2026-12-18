@@ -19,6 +19,15 @@ const ABORT_AFTER_MS = 10_000;
  * This replaces the static policy that used to live in vercel.json. Two
  * Content-Security-Policy headers are intersected by the browser, so the
  * policy must come from exactly one place.
+ *
+ * Known trade-off: public pages are edge-cached (public-page-cache.ts), so one
+ * render's nonce, in its header and its HTML, is served to every visitor until
+ * the edge refreshes. On those pages the nonce is public and script-src gives
+ * no more than 'self' plus the hosts listed. That is accepted because React
+ * escapes all listing text and nothing renders user HTML; an HTML injection
+ * found later would get no help from the nonce there. A hash- or
+ * strict-dynamic-based policy is not a drop-in fix, as the inline hydration
+ * data differs per page. See docs/engineering/SECURITY.md.
  */
 const CASHFREE_SCRIPT = 'https://sdk.cashfree.com';
 const CASHFREE_API = 'https://sandbox.cashfree.com https://api.cashfree.com';

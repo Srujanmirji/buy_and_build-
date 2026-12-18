@@ -17,15 +17,13 @@ import {
   type PgRoomOption,
   type VisitAvailability,
 } from '../estate.schema.js';
+import { MAX_SEARCH_LIMIT, MAX_SEARCH_OFFSET } from './search-query.js';
 
 /** A saved list long enough for any real search; the read stays bounded. */
 const MAX_SHORTLIST = 200;
 
 /** A row of cards on a listing page, not a second search. */
 const MAX_SIMILAR = 6;
-
-/** 400 pages of 25. Past this, a search should be narrowed, not paged. */
-const MAX_SEARCH_OFFSET = 10_000;
 
 /** What a buyer may still see of a listing they saved: live, or since sold. */
 const SHORTLIST_VISIBLE_STATUSES = ['published', 'unavailable'] as const;
@@ -940,8 +938,9 @@ export class EstateRepository {
         // The id breaks ties, so equal prices come back in one order on every
         // request and a listing cannot fall between two pages.
         .orderBy(orderBy, asc(listings.id))
-        .limit(Math.min(filters.limit ?? 24, 60))
-        .offset(Math.min(filters.offset ?? 0, MAX_SEARCH_OFFSET)),
+        // Clamped again here: a negative LIMIT or OFFSET is a Postgres error, not an empty page.
+        .limit(Math.max(1, Math.min(Math.trunc(filters.limit ?? 24), MAX_SEARCH_LIMIT)))
+        .offset(Math.max(0, Math.min(Math.trunc(filters.offset ?? 0), MAX_SEARCH_OFFSET))),
       this.database.select({ value: count() }).from(listings).where(where),
     ]);
 

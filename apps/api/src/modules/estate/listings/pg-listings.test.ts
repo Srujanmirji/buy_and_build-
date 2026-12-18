@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { parseSearchQuery } from './search-query.js';
+import { MAX_SEARCH_LIMIT, MAX_SEARCH_OFFSET, parseSearchQuery } from './search-query.js';
 import { pgRent } from './listings.service.js';
 
 const TWIN = { sharing: 2, rentPaise: 6_500_00 };
@@ -59,4 +59,18 @@ test('PG search filters read from the query, dropping what they do not know', ()
   assert.equal(filters.food, true);
   assert.deepEqual(filters.sharing, [2, 3]);
   assert.equal(parseSearchQuery({ pgFor: 'anyone' }).pgFor, undefined);
+});
+
+test('search paging and bounds are clamped, so a bad query string cannot become a 500', () => {
+  assert.equal(parseSearchQuery({ limit: '-5' }).limit, undefined);
+  assert.equal(parseSearchQuery({ limit: '0' }).limit, undefined);
+  assert.equal(parseSearchQuery({ limit: '0.5' }).limit, undefined);
+  assert.equal(parseSearchQuery({ limit: '500' }).limit, MAX_SEARCH_LIMIT);
+  assert.equal(parseSearchQuery({ limit: '12' }).limit, 12);
+  assert.equal(parseSearchQuery({ offset: '-1' }).offset, undefined);
+  assert.equal(parseSearchQuery({ offset: '1e21' }).offset, undefined);
+  assert.equal(parseSearchQuery({ offset: '99999' }).offset, MAX_SEARCH_OFFSET);
+  assert.equal(parseSearchQuery({ minPricePaise: '1e21' }).minPricePaise, undefined);
+  assert.equal(parseSearchQuery({ maxAreaSqft: '9007199254740993' }).maxAreaSqft, undefined);
+  assert.equal(parseSearchQuery({ minPricePaise: '2500000' }).minPricePaise, 2_500_000);
 });
