@@ -23,7 +23,7 @@ const WORDS: Record<string, string> = {
   OWN_REQUIREMENT: 'This is your own requirement. You cannot respond to it.',
   LISTING_NOT_YOURS: 'That listing is not one of your live listings. Check the code, or leave it out.',
   SHARED_NUMBERS_DAILY_LIMIT:
-    'You have reached today’s limit on buyers’ phone numbers. Nothing was sent. Try again tomorrow, or answer requirements where the buyer keeps their number private.',
+    'You have reached today’s limit on buyers’ phone numbers. Nothing was sent. Try again tomorrow.',
   REQUIREMENTS_FOR_SELLERS: 'Buyer requirements open once you have an approved agent or builder account, or a live listing a moderator has checked.',
 };
 
