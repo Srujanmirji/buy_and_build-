@@ -94,7 +94,7 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
           {listing.isVerified ? (
             // A badge that does not say what it checked is decoration.
             <Text style={[textStyles.footnote, { color: c.ink }]}>
-              Ownership verified: our team has seen a document showing who owns this property.
+              Ownership checked: our team has seen a document showing who owns this property.
             </Text>
           ) : null}
           <Text style={[textStyles.footnote, { color: c.muted }]}>{postedLine(listing, now)}</Text>
