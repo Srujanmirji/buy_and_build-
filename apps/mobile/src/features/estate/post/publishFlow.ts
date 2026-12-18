@@ -1,6 +1,7 @@
 import type { Listing } from '@buybuild/contracts/types';
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { saveDraft, type DraftApi } from './draftFlow.ts';
+import { refusalFor, type Refusal } from './postErrors.ts';
 
 /**
  * Posting the draft (mobile posting M5), as the website does: the review's
@@ -25,9 +26,12 @@ export interface PublishApi extends DraftApi {
 export type PublishResult =
   | { kind: 'posted'; listing: Listing; saved: OwnerListingDraft; failedVideo: PickedVideo | null }
   /** Nothing went live: the draft is kept as it was saved, to post again. */
-  | { kind: 'failed'; message: string; saved: OwnerListingDraft };
+  | { kind: 'failed'; message: string; refusal: Refusal; saved: OwnerListingDraft };
 
-const messageOf = (cause: unknown, fallback: string) => (cause instanceof Error && cause.message ? cause.message : fallback);
+const failed = (cause: unknown, saved: OwnerListingDraft): PublishResult => {
+  const refusal = refusalFor(cause, 'Could not post your listing. Try again.');
+  return { kind: 'failed', message: refusal.message, refusal, saved };
+};
 
 /**
  * Saves the review, posts the draft, then sends the video. A refused save or
@@ -49,13 +53,13 @@ export async function publishDraft(
       onStarted?.(started);
     }, 'review');
   } catch (cause) {
-    return { kind: 'failed', message: messageOf(cause, 'Could not post your listing. Try again.'), saved };
+    return failed(cause, saved);
   }
   try {
     listing = await api.publish(saved.serverId);
   } catch (cause) {
     const live = await postedAnyway(saved.serverId, api);
-    if (!live) return { kind: 'failed', message: messageOf(cause, 'Could not post your listing. Try again.'), saved };
+    if (!live) return failed(cause, saved);
     listing = live;
   }
   const failedVideo = video ? await sendVideo(listing.id, video, api) : null;
