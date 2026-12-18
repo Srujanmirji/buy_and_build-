@@ -49,6 +49,9 @@ export class DiskBlobs implements Blobs {
     }
     // Written at its offset, not appended: pieces racing for the same offset
     // overwrite one another, so the file never outgrows what piece() allowed.
+    // shortcut: a delayed racer can still rewrite bytes complete() already
+    // checked, the same as R2's same-index part overwrite; a per-upload lock
+    // would close both if a second instance or untrusted uploader appears.
     const file = await open(target, 'r+');
     try {
       let written = 0;
