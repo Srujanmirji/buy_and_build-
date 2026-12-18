@@ -11,9 +11,10 @@ import { CheckoutPage } from '../routes/CheckoutPage';
 vi.mock('../../../shared/lib/materials-ordering', () => ({ MATERIALS_ORDERING: true }));
 
 vi.mock('../../../shared/api/orders.api', async () => {
-  const { pagedFrom } = await import('../../../test/catalogue-page-mock');
+  const { facetsFrom, pagedFrom } = await import('../../../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();
-  return { fetchCatalogue, fetchCataloguePage: pagedFrom(fetchCatalogue), placeOrder: vi.fn(), quoteOrder: vi.fn(() => new Promise(() => {})) };
+  return { fetchCatalogue, fetchCataloguePage: pagedFrom(fetchCatalogue),
+    fetchCatalogueFacets: facetsFrom(fetchCatalogue), placeOrder: vi.fn(), quoteOrder: vi.fn(() => new Promise(() => {})) };
 });
 
 const BASE = {
@@ -49,7 +50,7 @@ describe('cart drawer', () => {
     await stubCatalogue();
     seedTwoSellers();
     const user = userEvent.setup();
-    render(<MemoryRouter initialEntries={['/materials?view=all']}><MaterialsPage /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/materials?view=all&layout=list']}><MaterialsPage /></MemoryRouter>);
 
     await user.click(await screen.findByRole('button', { name: /^Cart/i }));
 
@@ -80,7 +81,7 @@ describe('cart drawer', () => {
       ]),
     );
     const user = userEvent.setup();
-    render(<MemoryRouter initialEntries={['/materials?view=all']}><MaterialsPage /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/materials?view=all&layout=list']}><MaterialsPage /></MemoryRouter>);
 
     await user.click(await screen.findByRole('button', { name: /^Cart/i }));
 
@@ -94,7 +95,7 @@ describe('cart drawer', () => {
     await stubCatalogue();
     seedTwoSellers();
     const user = userEvent.setup();
-    render(<MemoryRouter initialEntries={['/materials?view=all']}><MaterialsPage /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/materials?view=all&layout=list']}><MaterialsPage /></MemoryRouter>);
 
     await user.click(await screen.findByRole('button', { name: /^Cart/i }));
     await user.click(await screen.findByRole('button', { name: 'More UltraTech Cement' }));
@@ -108,7 +109,7 @@ describe('cart drawer', () => {
     await stubCatalogue();
     seedTwoSellers();
     const user = userEvent.setup();
-    render(<MemoryRouter initialEntries={['/materials?view=all']}><MaterialsPage /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/materials?view=all&layout=list']}><MaterialsPage /></MemoryRouter>);
 
     // The shelf shows ranges, never an exact price.
     expect((await screen.findAllByTestId('product-row')).length).toBeGreaterThan(0);
@@ -141,7 +142,7 @@ describe('shelf prices', () => {
       // discount would quote one seller's exact price, so none is shown.
       { ...CEMENT, pricePaise: 30000, gstRateBp: 1800, mrpPaise: 40000, priceRange: { lowPaise: 33000, highPaise: 38000 } },
     ] as never);
-    render(<MemoryRouter initialEntries={['/materials?view=all']}><MaterialsPage /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/materials?view=all&layout=list']}><MaterialsPage /></MemoryRouter>);
 
     expect(await screen.findByText('₹330 – ₹380')).toBeInTheDocument();
     expect(screen.getByText(/incl\. GST/)).toBeInTheDocument();

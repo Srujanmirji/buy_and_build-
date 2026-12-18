@@ -139,6 +139,24 @@ export function responseCache(
   };
 }
 
+/**
+ * Drops the stored copies of these paths (as requested, e.g. `/v1/listings/public/AB12`)
+ * at once, so a take-down or pause is not served from Redis for the rest of the TTL.
+ * Never throws: a Redis that is away has nothing to serve either.
+ */
+export async function forgetCached(
+  store: { del(...keys: string[]): Promise<unknown> } | undefined,
+  logger: Pick<Logger, 'warn'>,
+  paths: readonly string[],
+): Promise<void> {
+  if (!store || paths.length === 0) return;
+  try {
+    await store.del(...paths.map((path) => `${KEY_PREFIX}${path}`));
+  } catch (error) {
+    logger.warn({ err: error, paths }, 'cache purge failed');
+  }
+}
+
 function keptHeaders(response: { getHeader(name: string): unknown }): Record<string, string> {
   const kept: Record<string, string> = {};
   for (const name of KEPT_HEADERS) {

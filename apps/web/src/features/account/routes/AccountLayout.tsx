@@ -1,9 +1,11 @@
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { signOut, useSession } from '../../../shared/stores/session.store';
+import { useUnreadNotifications } from '../../../shared/stores/unread-notifications.store';
 
 const SECTIONS: ReadonlyArray<{ to: string; label: string; icon: MarketplaceIconName; end?: boolean }> = [
   { to: '/account', label: 'Overview', icon: 'grid', end: true },
+  { to: '/account/notifications', label: 'Notifications', icon: 'mail' },
   { to: '/account/listings', label: 'My listings', icon: 'home' },
   { to: '/account/leads', label: 'Leads', icon: 'phone' },
   { to: '/account/activity', label: 'My activity', icon: 'clock' },
@@ -30,6 +32,7 @@ export function AccountLayout() {
   const session = useSession();
   const navigate = useNavigate();
   const name = session?.user.name?.trim();
+  const unread = useUnreadNotifications();
 
   return (
     <div className="py-8 px-4 md:px-8 max-w-container-max mx-auto">
@@ -68,6 +71,13 @@ export function AccountLayout() {
                 >
                   <MarketplaceIcon name={section.icon} className="h-4 w-4" />
                   {section.label}
+                  {section.to === '/account/notifications' && unread ? (
+                    <span className="ml-auto rounded-full bg-amber-400 px-2 py-0.5 text-xs font-black text-brand-ink">
+                      <span className="sr-only">, </span>
+                      {unread}
+                      <span className="sr-only"> unread</span>
+                    </span>
+                  ) : null}
                 </NavLink>
               </li>
             ))}

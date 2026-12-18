@@ -1,6 +1,6 @@
 import type { StaffRole } from '@buybuild/contracts/types';
 import { hasAnyStaffRole } from '../../identity/staff-roles.js';
-import { scrubContactDetails } from '@buybuild/contracts/contact-details';
+import { requirementTextProblem, scrubContactDetails } from '@buybuild/contracts/contact-details';
 import type {
   BuyerRequirementForSeller,
   BuyerRequirementPage,
@@ -44,14 +44,15 @@ export class RequirementsService {
 
   async create(userId: string, input: BuyerRequirementRequest): Promise<MyBuyerRequirement> {
     assertSensible(input);
-    if ((await this.repository.countOpen(userId)) >= MAX_OPEN_REQUIREMENTS) {
+    // The contract has already required intent, types, city and contact preference.
+    const row = await this.repository.create(userId, fields(input) as RequirementFields, MAX_OPEN_REQUIREMENTS);
+    if (!row) {
       throw new ConflictError(
         'TOO_MANY_REQUIREMENTS',
         `You can keep ${MAX_OPEN_REQUIREMENTS} requirements open. Close one to post another.`,
       );
     }
-    // The contract has already required intent, types, city and contact preference.
-    return toMine(await this.repository.create(userId, fields(input) as RequirementFields), 0);
+    return toMine(row, 0);
   }
 
   async listMine(userId: string): Promise<MyBuyerRequirement[]> {
@@ -67,16 +68,16 @@ export class RequirementsService {
     // Switching to renting drops a possession wish that only made sense for buying.
     const dropsPossession = patch.intent === 'rent' && patch.possession === undefined;
     assertSensible({ ...fromRow(current), ...(dropsPossession ? { possession: undefined } : {}), ...patch });
-    if (patch.status === 'open' && current.status !== 'open' && (await this.repository.countOpen(userId)) >= MAX_OPEN_REQUIREMENTS) {
+    const { status, ...rest } = patch;
+    const updated = await this.repository.update(
+      id,
+      userId,
+      { ...fields(rest), ...(dropsPossession ? { possession: null } : {}), status },
+      MAX_OPEN_REQUIREMENTS,
+    );
+    if (updated === 'over_limit') {
       throw new ConflictError('TOO_MANY_REQUIREMENTS', `You can keep ${MAX_OPEN_REQUIREMENTS} requirements open.`);
     }
-
-    const { status, ...rest } = patch;
-    const updated = await this.repository.update(id, userId, {
-      ...fields(rest),
-      ...(dropsPossession ? { possession: null } : {}),
-      status,
-    });
     // Removed between the read and the write.
     if (!updated) throw new ConflictError('REQUIREMENT_REMOVED', 'Our team removed this requirement.');
     const mine = await this.repository.listMine(userId);
@@ -181,7 +182,7 @@ export class RequirementsService {
     if (hasAnyStaffRole(viewer.staffRoles, ['moderator']) || (await this.repository.canRespond(viewer.id))) return;
     throw new ForbiddenError(
       'REQUIREMENTS_FOR_SELLERS',
-      'Requirements are open to approved agents and builders, and to owners with a live listing',
+      'Requirements are open to approved agents and builders, and to owners with a live listing our team has checked',
     );
   }
 
@@ -203,8 +204,21 @@ function assertSensible(wishes: Wishes): void {
   }
 }
 
-/** The stored columns for what the request gave; a note loses any phone number, email or link typed into it. */
+/**
+ * The stored columns for what the request gave. Every agent browsing
+ * requirements reads the city and localities, so contact details there are
+ * refused; a note loses any phone number, email or link typed into it.
+ */
 function fields(input: Wishes): Partial<RequirementFields> {
+  const places: Array<['city' | 'localities', ReadonlyArray<string>]> = [
+    ['city', input.city === undefined ? [] : [input.city]],
+    // Together too, as agents read them: a number split across two places is still a number.
+    ['localities', input.localities === undefined ? [] : [...input.localities, input.localities.join(', ')]],
+  ];
+  for (const [field, values] of places) {
+    const problem = values.map((value) => requirementTextProblem(field, value)).find((found) => found !== null);
+    if (problem) throw new BadRequestError(`${field.toUpperCase()}_HAS_CONTACT_DETAILS`, problem);
+  }
   return {
     intent: input.intent,
     propertyTypes: input.propertyTypes,

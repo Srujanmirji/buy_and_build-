@@ -249,6 +249,47 @@ describe('What a moderator sees before keeping a listing', () => {
     await waitFor(() => expect(status).toHaveFocus());
     expect(within(card).queryByRole('button', { name: 'Remove floor plan 1' })).not.toBeInTheDocument();
   });
+
+  it('removes the video and the voice-over, each with a reason the owner will see', async () => {
+    const user = userEvent.setup();
+    const { removeListingPhotoByAdmin } = await import('../../../shared/api/listings.api');
+    vi.mocked(removeListingPhotoByAdmin).mockResolvedValue();
+    const card = await renderQueue();
+
+    await user.click(within(card).getByRole('button', { name: 'Remove video' }));
+    await user.type(within(card).getByLabelText(/Reason the owner will see/), 'Shows another property');
+    await user.click(within(card).getByRole('button', { name: 'Confirm removal' }));
+
+    expect(removeListingPhotoByAdmin).toHaveBeenCalledWith('listing-1', 'video-1', 'Shows another property');
+    expect(await within(card).findByText('Video removed.')).toHaveAttribute('role', 'status');
+    expect(within(card).queryByLabelText('3 BHK near Gokul Road, video')).not.toBeInTheDocument();
+
+    await user.click(within(card).getByRole('button', { name: 'Remove voice-over' }));
+    await user.type(within(card).getByLabelText(/Reason the owner will see/), 'Reads out a phone number');
+    await user.click(within(card).getByRole('button', { name: 'Confirm removal' }));
+
+    expect(removeListingPhotoByAdmin).toHaveBeenCalledWith('listing-1', 'voice-1', 'Reads out a phone number');
+    expect(within(card).queryByLabelText('3 BHK near Gokul Road, voice-over')).not.toBeInTheDocument();
+    // The photos are untouched.
+    expect(within(card).getAllByRole('img')).toHaveLength(2);
+  });
+
+  it('keeps the video and says why when removing it fails', async () => {
+    const user = userEvent.setup();
+    const { removeListingPhotoByAdmin } = await import('../../../shared/api/listings.api');
+    vi.mocked(removeListingPhotoByAdmin).mockRejectedValue(new Error('Could not remove that video.'));
+    const card = await renderQueue();
+
+    const toggle = within(card).getByRole('button', { name: 'Remove video' });
+    await user.click(toggle);
+    await user.type(within(card).getByLabelText(/Reason the owner will see/), 'Blurry');
+    await user.click(within(card).getByRole('button', { name: 'Confirm removal' }));
+
+    expect(await within(card).findByRole('alert')).toHaveTextContent('Could not remove that video.');
+    expect(within(card).getByLabelText('3 BHK near Gokul Road, video')).toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: 'Cancel' }));
+    expect(toggle).toHaveFocus();
+  });
 });
 
 describe('A listing that is hidden until it is approved', () => {

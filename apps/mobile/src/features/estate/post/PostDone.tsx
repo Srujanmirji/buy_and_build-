@@ -16,6 +16,8 @@ interface PostDoneProps {
   health: ListingHealth;
   /** The video did not go up with the listing. */
   isVideoFailed: boolean;
+  /** Why the video can never go up (storage full, too large); the Try again button is not offered then. */
+  videoRefusal?: string | null;
   isRetrying: boolean;
   onRetry: () => void;
 }
@@ -25,7 +27,7 @@ interface PostDoneProps {
  * owner's listing is live now and checked after; an agent's or builder's
  * waits for approval, so it says that and offers no page buyers cannot see yet.
  */
-export function PostDone({ headingRef, listing, health, isVideoFailed, isRetrying, onRetry }: PostDoneProps) {
+export function PostDone({ headingRef, listing, health, isVideoFailed, videoRefusal = null, isRetrying, onRetry }: PostDoneProps) {
   const c = useColors();
   const isWaiting = listing.status === 'pending_review';
   const actions = nextActions(health, listing);
@@ -45,9 +47,11 @@ export function PostDone({ headingRef, listing, health, isVideoFailed, isRetryin
       {isVideoFailed ? (
         <View style={[styles.warning, { backgroundColor: c.warningPale }]}>
           <Text style={[textStyles.subheadline, { color: c.ink }]} accessibilityRole="alert">
-            {notUploaded({ photos: 0, floorPlans: 0, media: ['video'] })}
+            {videoRefusal ?? notUploaded({ photos: 0, floorPlans: 0, media: ['video'] })}
           </Text>
-          <Button label={isRetrying ? 'Uploading the video' : 'Try again'} variant="secondary" onPress={onRetry} isLoading={isRetrying} disabled={isRetrying} />
+          {videoRefusal ? null : (
+            <Button label={isRetrying ? 'Uploading the video' : 'Try again'} variant="secondary" onPress={onRetry} isLoading={isRetrying} disabled={isRetrying} />
+          )}
         </View>
       ) : null}
 

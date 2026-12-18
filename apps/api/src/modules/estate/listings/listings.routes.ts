@@ -24,6 +24,7 @@ type Estate = Pick<
   | 'findUnavailable'
   | 'recordView'
   | 'listMine'
+  | 'countMine'
   | 'findOwn'
   | 'publish'
   | 'startDraft'
@@ -50,6 +51,17 @@ type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'> &
  * phone is ever in them — so browsers and any CDN may reuse them briefly.
  */
 const PUBLIC_CACHE = 'public, max-age=30, s-maxage=60';
+
+/**
+ * The cached public reads of one listing, as the Redis cache keys them (the
+ * router is mounted at /v1/listings). Purged when the listing stops being public.
+ * shortcut: the same path with a query string is a separate key and waits out its
+ * 60 s TTL; key these routes by path alone if that ever matters.
+ */
+export function publicListingPaths(listingCode: string): string[] {
+  const base = `/v1/listings/public/${listingCode}`;
+  return [base, `${base}/similar`];
+}
 
 const passThrough: RequestHandler = (_request, _response, next) => next();
 
@@ -82,7 +94,7 @@ export function createEstateRouter(
    * below never shadows it.
    */
   router.get('/search', async (request, response) => {
-    response.status(200).json(await estate.search(parseSearchQuery(request.query as Record<string, string | undefined>)));
+    response.status(200).json(await estate.search(parseSearchQuery(request.query)));
   });
 
   router.get('/public/:listingCode', async (request, response) => {
@@ -163,10 +175,14 @@ export function createEstateRouter(
     response.status(200).json(await estate.publish(uuidParam(request.params.listingId), user.id));
   });
 
+  // The body stays a bare array so builds already installed keep working; the
+  // total rides in a header so a client can tell older listings exist.
   router.get('/', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
+    const page = myListingsPage(request.query.limit, request.query.offset);
+    const [items, total] = await Promise.all([estate.listMine(user.id, page), estate.countMine(user.id)]);
 
-    response.status(200).json(await estate.listMine(user.id));
+    response.status(200).setHeader('X-Total-Count', String(total)).json(items);
   });
 
   /**
@@ -273,4 +289,21 @@ export function createEstateRouter(
   });
 
   return router;
+}
+
+export const MY_LISTINGS_PAGE_SIZE = 100;
+
+/** limit 1-100 (default 100) and offset from 0; anything else is refused, not silently ignored. */
+export function myListingsPage(limit: unknown, offset: unknown): { limit: number; offset: number } {
+  const size = limit === undefined ? MY_LISTINGS_PAGE_SIZE : wholeNumber(limit);
+  const skip = offset === undefined ? 0 : wholeNumber(offset);
+  if (size === null || size < 1 || size > MY_LISTINGS_PAGE_SIZE || skip === null) {
+    throw new BadRequestError('INVALID_PAGE', 'limit must be a whole number from 1 to 100, and offset a whole number from 0.');
+  }
+  return { limit: size, offset: skip };
+}
+
+function wholeNumber(value: unknown): number | null {
+  if (typeof value !== 'string' || !/^\d{1,9}$/.test(value)) return null;
+  return Number(value);
 }

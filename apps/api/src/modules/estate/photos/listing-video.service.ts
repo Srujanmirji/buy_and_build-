@@ -4,8 +4,10 @@ import type { Readable } from 'node:stream';
 import type { ListingVideo, VideoUpload } from '@buybuild/contracts/types';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import { matchesSignature, SIGNATURE_BYTES } from '../../../platform/storage/media-signature.js';
+import { stripMediaLocation } from '../../../platform/storage/strip-media-location.js';
 import { AUDIO_EXTENSION_FOR, VIDEO_EXTENSION_FOR, type StorageService } from '../../../platform/storage/storage.service.js';
 import type { EstateRepository, StreamedMediaKind } from '../listings/listings.repository.js';
+import { STORAGE_QUOTA_PROBLEM } from '../listings/media-quota.js';
 
 type Repository = Pick<
   EstateRepository,
@@ -18,7 +20,10 @@ type Repository = Pick<
   | 'removeVideos'
   | 'startVideo'
 >;
-type Storage = Pick<StorageService, 'appendPiece' | 'headOfPieces' | 'promote' | 'read' | 'remove' | 'sizeOf' | 'startPieces'>;
+type Storage = Pick<
+  StorageService,
+  'appendPiece' | 'headOfPieces' | 'patchPieces' | 'promote' | 'read' | 'readPieces' | 'remove' | 'sizeOf' | 'startPieces'
+>;
 
 /** 50MB: a minute or two of phone video, compressed. */
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
@@ -58,6 +63,41 @@ export const LISTING_VOICE_OVER: StreamedMedia = {
   typeProblem: 'Send the voice-over as MP3, M4A or WebM audio.',
   sizeProblem: 'A voice-over can be up to 10MB.',
 };
+
+/** A pending upload untouched this long was abandoned; its pieces are deleted. */
+export const ABANDONED_UPLOAD_AGE_MS = 24 * 60 * 60 * 1000;
+const SWEEP_BATCH = 100;
+
+/**
+ * Deletes abandoned video and voice-over uploads, pieces first and then the
+ * row, so a failure leaves the row to be tried again; removing a missing file
+ * is not an error, so running it twice, or on two instances, is harmless.
+ */
+export async function sweepAbandonedUploads(
+  repository: Pick<EstateRepository, 'deleteAbandonedUploads' | 'findAbandonedUploads'>,
+  storage: Pick<StorageService, 'remove'>,
+  now = new Date(),
+): Promise<{ swept: number; failures: { id: string; error: unknown }[] }> {
+  const before = new Date(now.getTime() - ABANDONED_UPLOAD_AGE_MS);
+  const failures: { id: string; error: unknown }[] = [];
+  let swept = 0;
+  for (;;) {
+    const batch = await repository.findAbandonedUploads(before, SWEEP_BATCH);
+    const cleared: string[] = [];
+    for (const upload of batch) {
+      try {
+        if (upload.storageKey !== null) await storage.remove(upload.storageKey);
+        cleared.push(upload.id);
+      } catch (error) {
+        failures.push({ id: upload.id, error });
+      }
+    }
+    const deleted = await repository.deleteAbandonedUploads(cleared);
+    swept += deleted;
+    // A short batch was the last; one that cleared nothing would only come back the same.
+    if (batch.length < SWEEP_BATCH || deleted === 0) return { swept, failures };
+  }
+}
 
 interface Viewer {
   id: string;
@@ -104,8 +144,16 @@ export class ListingVideoService {
       listingId,
       { storageKey, contentType, sizeBytes },
       this.media.kind,
-    );
+      userId,
+    ).catch(async (error: unknown) => {
+      await this.storage.remove(storageKey);
+      throw error;
+    });
     await Promise.all(staleKeys.map((key) => this.storage.remove(key)));
+    if (id === null) {
+      await this.storage.remove(storageKey);
+      throw new ConflictError('STORAGE_QUOTA_EXCEEDED', STORAGE_QUOTA_PROBLEM);
+    }
     return { uploadId: id, pieceBytes: VIDEO_PIECE_BYTES };
   }
 
@@ -133,9 +181,23 @@ export class ListingVideoService {
       await this.repository.discardVideoUpload(uploadId);
       throw new BadRequestError('FILE_TYPE_NOT_ALLOWED', this.media.typeProblem);
     }
+    // Before it is public: a phone's video can carry where it was filmed.
+    const key = upload.storageKey;
+    await stripMediaLocation(
+      {
+        size: upload.sizeBytes,
+        read: (start, length) => this.storage.readPieces(key, start, length),
+        write: (offset, bytes) => this.storage.patchPieces(key, offset, bytes),
+      },
+      upload.contentType ?? '',
+    );
     const storageKey = await this.storage.promote(upload.storageKey, 'listings');
     const url = this.url(uploadId);
     const oldKeys = await this.repository.finishVideo(uploadId, listingId, storageKey, url, this.media.kind);
+    if (oldKeys === null) {
+      await this.storage.remove(storageKey);
+      throw new NotFoundError('UPLOAD_NOT_FOUND', 'That upload is not here. Start again.');
+    }
     await Promise.all(oldKeys.map((key) => this.storage.remove(key)));
     return { id: uploadId, url, contentType: upload.contentType as ListingVideo['contentType'] };
   }
@@ -146,7 +208,10 @@ export class ListingVideoService {
     await Promise.all(keys.map((key) => this.storage.remove(key)));
   }
 
-  /** Public on a listing whose page is public; otherwise its poster or an admin. Same 404 either way. */
+  /**
+   * Public on a listing whose page is public, unless an admin removed it;
+   * otherwise its poster or an admin. Same 404 either way.
+   */
   async file(
     videoId: string,
     viewer: Viewer | null,
@@ -156,8 +221,8 @@ export class ListingVideoService {
     const visible =
       video !== null &&
       video.storageKey !== null &&
-      (video.listingStatus === 'published' ||
-        video.listingStatus === 'unavailable' ||
+      // Like a photo: once a moderator removes it, only its poster and moderators can still play it.
+      ((video.removedAt === null && (video.listingStatus === 'published' || video.listingStatus === 'unavailable')) ||
         (viewer !== null && hasAnyStaffRole(viewer.staffRoles, ['moderator'])) ||
         viewer?.id === video.postedByUserId);
     if (!visible || video.storageKey === null) {

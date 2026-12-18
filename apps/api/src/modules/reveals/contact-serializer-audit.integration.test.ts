@@ -141,6 +141,7 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
 
     // Materials, orders, delivery, seller.
     ['/v1/catalogue/skus', null, 'SKU-7Q'],
+    ['/v1/catalogue/facets?pincode=580021', null, 'categories'],
     ['/v1/catalogue/categories', null],
     ['/v1/catalogue/sellers?pincode=580021', null, 'Audit Traders'],
     [`/v1/catalogue/sellers/${ids.sellerId}?pincode=580021`, null, 'Audit Traders'],
@@ -221,6 +222,8 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     [`/v1/admin/seller-applications/${ids.sellerApplicationId}/documents`, 'admin', 'seller.pdf'],
     [`/v1/admin/seller-applications/documents/${ids.sellerDocumentId}/file`, 'admin', FILE],
     ['/v1/admin/categories', 'admin'],
+    ['/v1/admin/subcategories', 'admin'],
+    ['/v1/admin/subcategory-suggestions', 'admin'],
     ['/v1/admin/payouts/settings', 'admin'],
     ['/v1/admin/payouts/balances', 'admin'],
     ['/v1/admin/payouts/due', 'admin'],

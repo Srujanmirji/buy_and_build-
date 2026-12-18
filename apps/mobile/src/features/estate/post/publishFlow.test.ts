@@ -58,11 +58,31 @@ test('posting saves the review answers, publishes the draft, then sends the vide
   assert.deepEqual(calls.video, ['draft-1']);
 });
 
+test('a post refused for contact details names the field and its step, and keeps the draft', async () => {
+  const { api, calls } = fakeApi();
+  const refused = Object.assign(new Error('Remove the phone number from the title.'), { code: 'TITLE_HAS_CONTACT_DETAILS' });
+  api.publish = () => Promise.reject(refused);
+  const result = await publishDraft(DRAFT, VIDEO, api);
+
+  assert.equal(result.kind, 'failed');
+  assert.deepEqual(result.kind === 'failed' && result.refusal, {
+    message: 'Remove the phone number from the title.',
+    field: 'title',
+    step: 'photos',
+  });
+  assert.deepEqual(calls.video, []);
+});
+
 test('a refused post keeps the draft, says why, and sends no video', async () => {
   const { api, calls } = fakeApi({ publish: true });
   const result = await publishDraft(DRAFT, VIDEO, api);
 
-  assert.deepEqual(result, { kind: 'failed', message: 'Add a price before posting.', saved: DRAFT });
+  assert.deepEqual(result, {
+    kind: 'failed',
+    message: 'Add a price before posting.',
+    refusal: { message: 'Add a price before posting.' },
+    saved: DRAFT,
+  });
   assert.deepEqual(calls.remove, []);
   assert.deepEqual(calls.video, []);
   // Trying again posts the same draft.
@@ -75,7 +95,7 @@ test('a video that does not go up is handed back; the listing is live anyway', a
   const result = await publishDraft(DRAFT, VIDEO, api);
 
   assert.equal(result.kind, 'posted');
-  assert.equal(result.kind === 'posted' && result.failedVideo, VIDEO);
+  assert.deepEqual(result.kind === 'posted' && result.failedVideo, { video: VIDEO, refusal: null });
 
   // Retry sends only the video: nothing is saved or posted a second time.
   assert.equal(await sendVideo(LIVE.id, VIDEO, api), null);
@@ -98,4 +118,20 @@ test('a post whose reply was lost but went through counts as posted, and the vid
   assert.equal(result.kind, 'posted');
   assert.equal(result.kind === 'posted' && result.listing, LIVE);
   assert.deepEqual(calls.video, ['draft-1']);
+});
+
+test('a refused post says what to do about a registered professional posting as owner', async () => {
+  const refused = Object.assign(new Error('raw server words'), { code: 'PROFESSIONAL_CANNOT_POST_AS_OWNER' });
+  const { api } = fakeApi();
+  const result = await publishDraft(DRAFT, null, { ...api, publish: () => Promise.reject(refused) });
+  assert.equal(result.kind, 'failed');
+  if (result.kind === 'failed') assert.match(result.message, /post this as an agent or builder/);
+});
+
+test('a video refused for storage says why and is not offered a retry', async () => {
+  const { api } = fakeApi();
+  const full = Object.assign(new Error('Storage is full.'), { code: 'STORAGE_QUOTA_EXCEEDED' });
+  const refused = await sendVideo(LIVE.id, VIDEO, { uploadVideo: async () => { throw full; } });
+  assert.deepEqual(refused, { video: VIDEO, refusal: 'Storage is full.' });
+  assert.equal(await sendVideo(LIVE.id, VIDEO, api), null);
 });

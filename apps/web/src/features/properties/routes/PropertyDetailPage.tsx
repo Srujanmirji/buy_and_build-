@@ -3,7 +3,7 @@ import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { useEffect } from 'react';
 import type { PlaceSummary, PublicListing, UnavailableListing } from '@buybuild/contracts/types';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
-import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
+import { LISTING_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { breadcrumbs } from '../../../shared/lib/breadcrumbs';
 import { listingMeta } from '../../../shared/lib/listing-structured-data';
 import { formatArea, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
@@ -33,7 +33,7 @@ import { fetchPlace, placeSlug } from '../places.api';
  * rich half could only ever render those two invented properties.
  */
 interface PropertyDetailLoaderData {
-  /** Null only when `unavailable` is set: a paused listing has no public page, just a stub. */
+  /** Null only when `unavailable` is set: a paused or expired listing has no public page, just a stub. */
   listing: PublicListing | null;
   unavailable: UnavailableListing | null;
   similar: PublicListing[];
@@ -74,7 +74,7 @@ export async function loader({
   const url = publicUrl(request);
 
   if (!listing) {
-    // Paused is the one status with a stub; anything else stays a plain 404.
+    // Paused and expired have a stub; anything else stays a plain 404.
     const unavailable = await fetchUnavailableListing(code).catch((): null => null);
     if (!unavailable) throw new Response('No such listing', { status: 404 });
     return { listing: null, unavailable, similar, place: null, canonicalUrl: `${url.origin}/properties/${unavailable.listingCode}` };
@@ -90,7 +90,7 @@ export async function loader({
 }
 
 export function headers() {
-  return { 'Cache-Control': PUBLIC_PAGE_CACHE };
+  return { 'Cache-Control': LISTING_PAGE_CACHE };
 }
 
 /** What the listing says about itself, in a search result or a shared link. */

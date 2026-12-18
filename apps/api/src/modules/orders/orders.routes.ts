@@ -23,6 +23,7 @@ import type { RefundsService } from './refunds.service.js';
 type Orders = Pick<
   OrdersService,
   | 'catalogue'
+  | 'catalogueFacets'
   | 'cancel'
   | 'confirmPayment'
   | 'findMine'
@@ -73,6 +74,11 @@ export function createOrdersRouter(
   // Public: the catalogue is what the materials page browses, signed in or not.
   // The body stays a bare array so builds already installed keep working; the
   // total rides in a header for clients that page with limit/offset.
+  // Public, like the shelf: what each category and brand would show.
+  router.get('/catalogue/facets', publicReadCache, async (request, response) => {
+    response.status(200).json(await orders.catalogueFacets(request.query));
+  });
+
   router.get('/catalogue/skus', publicReadCache, async (request, response) => {
     const { items, total, cardTotal } = await orders.catalogue(request.query);
 

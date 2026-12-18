@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import type { Listing } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
-import { fetchMyListings } from '../../../shared/api/listings.api';
 import { SavedNotice } from '../../../shared/components/SavedNotice';
+import { ShowMoreListings } from '../../../shared/components/ShowMoreListings';
+import { useMyListings } from '../../../shared/hooks/use-my-listings';
 import { ListingEditor } from '../../../shared/components/ListingEditor';
 import { PostAgainButton } from '../../../shared/components/PostAgainButton';
 import { formatINR } from '@buybuild/utils/formatters';
@@ -20,17 +20,17 @@ import { LISTING_STATUS } from '../../../shared/lib/listing-status';
  * held was never on the server.
  */
 export function AgentListingsPage() {
-  const [listings, setListings] = useState<Listing[] | null>(null);
+  const { listings, setListings, total, hasMore, isLoadingMore, moreError, reload, loadMore, remove } = useMyListings();
   const [loadError, setLoadError] = useState('');
 
   const load = useCallback(async () => {
     try {
-      setListings(await fetchMyListings());
+      await reload();
       setLoadError('');
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'Could not load your listings.');
     }
-  }, []);
+  }, [reload]);
 
   useEffect(() => {
     document.title = 'My Property Listings — Buy N Build';
@@ -46,7 +46,7 @@ export function AgentListingsPage() {
           <div>
             <h2 className="font-heading font-black text-lg text-slate-900">Your listings</h2>
             <p className="text-xs text-slate-500 font-semibold mt-0.5">
-              {listings === null ? 'Loading…' : `${listings.length} total`} · our team approves
+              {listings === null ? 'Loading…' : `${total} total`} · our team approves
               each new listing before buyers see it
             </p>
           </div>
@@ -188,11 +188,7 @@ export function AgentListingsPage() {
                               current?.map((item) => (item.id === saved.id ? saved : item)) ?? null,
                           )
                         }
-                        onDeleted={() =>
-                          setListings(
-                            (current) => current?.filter((item) => item.id !== listing.id) ?? null,
-                          )
-                        }
+                        onDeleted={() => remove(listing.id)}
                       />
                     )}
                 </li>
@@ -200,6 +196,16 @@ export function AgentListingsPage() {
             })}
           </ul>
         )}
+
+        {hasMore && listings ? (
+          <ShowMoreListings
+            shown={listings.length}
+            total={total}
+            isLoading={isLoadingMore}
+            error={moreError}
+            onMore={() => void loadMore()}
+          />
+        ) : null}
       </div>
     </AgentWorkspaceShell>
   );

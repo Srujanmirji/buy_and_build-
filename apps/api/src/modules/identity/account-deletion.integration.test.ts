@@ -75,6 +75,7 @@ async function setup(
   );
 
   const removed: string[] = [];
+  const forgotten: string[] = [];
   const modules = accountDeletionModules(
     db as never,
     {
@@ -84,6 +85,7 @@ async function setup(
       onFileRemovalFailed: () => {},
     },
     new NotificationsService(new NotificationsRepository()),
+    async (listingCode) => void forgotten.push(listingCode),
   );
   const deletion = new AccountDeletionService(identity, identityRepository, {
     ...modules,
@@ -109,11 +111,21 @@ async function setup(
     return listing;
   };
 
-  return { db, pg, identity, identityRepository, signIn, reveals, deletion, post, removed };
+  return { db, pg, identity, identityRepository, signIn, reveals, deletion, post, removed, forgotten };
 }
 
 const OWNER = '+919800000101';
 const BUYER = '+919800000102';
+
+test('the deleted owner’s archived listings are purged from the public-read cache after the commit', async () => {
+  const { signIn, deletion, post, forgotten } = await setup();
+  const owner = await signIn(OWNER);
+  const listing = await post(owner.id);
+
+  await deletion.deleteAccount(owner.token, { accessToken: OWNER });
+
+  assert.deepEqual(forgotten, [listing.listingCode]);
+});
 
 test('a deleted owner’s number leaves the reveals other people hold, and the listing comes down', async () => {
   const { pg, signIn, reveals, deletion, post } = await setup();

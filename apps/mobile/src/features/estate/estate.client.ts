@@ -3,18 +3,22 @@ import {
   zGetShortlistResponse,
   zGetSimilarListingsResponse,
   zListing,
+  zListingDocument,
   zListingPhoto,
   zListingVideo,
   zListListingPhotosResponse,
+  zListMyListingDocumentsResponse,
   zListingSearchResult,
   zListPlacesResponse,
   zOwnedListing,
   zPincodePlace,
   zPublicListing,
+  zUnavailableListing,
   zVideoUpload,
 } from '@buybuild/contracts/schemas';
 import type {
   Listing,
+  ListingDocument,
   ListingPhoto,
   ListingPhotoTag,
   ListingSearchResult,
@@ -29,9 +33,13 @@ import type {
   UpdateListingPhotoRequest,
   PublicListing,
   StartListingDraftRequest,
+  UnavailableListing,
   UpdateListingRequest,
 } from '@buybuild/contracts/types';
 import { apiRequest, apiUpload, parsedWith } from '@/lib/api';
+import { MAX_DOCUMENT_BYTES } from './post/documents';
+import { fireAndForget, nullWhenNotFound } from './listingPage';
+import { MY_LISTINGS_PAGE_SIZE, MY_LISTINGS_WALK_SIZE, totalCount, walkAll, type ListingsPage } from './myListingsPaging';
 import { searchQuery, type SearchFilters } from './searchFilters';
 
 /** Starts a server draft from the first step's answers; nobody but the poster sees it. */
@@ -115,15 +123,48 @@ export function getPublicListing(listingCode: string): Promise<PublicListing> {
 }
 
 /**
+ * The stub of a paused or expired listing, for its "no longer available" page.
+ * Null for any other code: a 404 here means there is no such stub.
+ */
+export async function getUnavailableListing(listingCode: string): Promise<UnavailableListing | null> {
+  return nullWhenNotFound(() =>
+    apiRequest(
+      `/v1/listings/public/${encodeURIComponent(listingCode)}/unavailable`,
+      parsedWith(zUnavailableListing),
+      { anonymous: true, fallbackError: 'Could not load this property.' },
+    ),
+  );
+}
+
+/**
+ * Counts one view. Fire and forget: the answer is ignored and a failure is
+ * silent. Signed in, so the server can leave the owner's own opens out.
+ */
+export function recordListingView(listingCode: string): void {
+  fireAndForget(() =>
+    apiRequest(`/v1/listings/public/${encodeURIComponent(listingCode)}/views`, noContent, {
+      method: 'POST',
+      fallbackError: 'Could not count this view.',
+    }),
+  );
+}
+
+/**
  * This account's own listings, in every state — including the reviewer's note
  * when one was taken down, which until now a poster had no way to read.
  */
 export function listMyListings(): Promise<Listing[]> {
+  return walkAll((offset) => listMyListingsPage(offset, MY_LISTINGS_WALK_SIZE));
+}
+
+/** One page of the owner's listings, newest first, and how many there are in all (X-Total-Count). */
+export function listMyListingsPage(offset = 0, limit = MY_LISTINGS_PAGE_SIZE): Promise<ListingsPage> {
   return apiRequest(
-    '/v1/listings',
-    (json) => {
+    `/v1/listings?limit=${limit}&offset=${offset}`,
+    (json, response) => {
       if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
-      return json.map((row) => parsedWith(zListing)(row));
+      const items = json.map((row) => parsedWith(zListing)(row));
+      return { items, total: totalCount(response.headers.get('X-Total-Count'), offset, items.length) };
     },
     { fallbackError: 'Could not load your listings.' },
   );
@@ -236,6 +277,32 @@ export async function listListingPhotos(listingId: string): Promise<OwnListingPh
     fallbackError: 'Could not load the photos.',
   });
   return media.filter((item) => item.removedReason === null);
+}
+
+/** What the poster has on file against their listing: private to them and a reviewer, newest first. */
+export function listMyListingDocuments(listingId: string): Promise<ListingDocument[]> {
+  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/documents`, parsedWith(zListMyListingDocumentsResponse), {
+    fallbackError: 'Could not load your documents.',
+  });
+}
+
+/** Proof of ownership or authorisation, one per kind: sending again replaces what was there. */
+export async function uploadListingDocument(
+  listingId: string,
+  kind: ListingDocument['kind'],
+  file: { uri: string; mimeType: string; name: string },
+): Promise<ListingDocument> {
+  // A local file: or content: URI read into a Blob; the API's 8MB is checked against its real size.
+  const blob = await (await fetch(file.uri)).blob();
+  if (blob.size > MAX_DOCUMENT_BYTES) throw new Error('That file is over 8MB. Send a smaller scan or photo.');
+  return apiUpload(
+    `/v1/listings/${encodeURIComponent(listingId)}/documents/${encodeURIComponent(kind)}?${new URLSearchParams({ name: file.name })}`,
+    blob,
+    file.mimeType,
+    'Could not upload that file.',
+    parsedWith(zListingDocument),
+    'PUT',
+  );
 }
 
 /** Makes a photo the cover (only ever true), or sets or clears what it shows. */

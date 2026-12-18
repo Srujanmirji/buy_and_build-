@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
-import { mkdtemp, readdir, readFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,12 +12,15 @@ import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
+import { PHOTO_WIDTHS } from '../../../platform/storage/photo-sizes.js';
 import { StorageService } from '../../../platform/storage/storage.service.js';
+import { claimedPng } from '../../../test-support/claimed-png.js';
 import { EstateRepository } from '../listings/listings.repository.js';
 import { EstateService } from '../listings/listings.service.js';
 import { NotificationsRepository } from '../../notifications/notifications.repository.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { ListingPhotosService, MAX_FLOOR_PLANS, MAX_PHOTOS } from './listing-photos.service.js';
+import { LISTING_VOICE_OVER, ListingVideoService } from './listing-video.service.js';
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
 
 /**
@@ -29,17 +32,17 @@ const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../..
 
 const GPS = Buffer.from('GPS 15.4589N 75.0078E', 'latin1');
 
-/** A small JPEG whose EXIF carries a location. */
+const SMALL_JPEG = await sharp({ create: { width: 64, height: 48, channels: 3, background: '#7a9' } }).jpeg().toBuffer();
+
+/** Every file one photo leaves on disk: the original and a copy per width. */
+const FILES_PER_PHOTO = 1 + PHOTO_WIDTHS.length;
+
+/** A small, real JPEG whose EXIF carries a location. */
 function phonePhoto(): Buffer {
   const exif = Buffer.concat([Buffer.from('Exif\0\0MM\0*\0\0\0\x08\0\0', 'latin1'), GPS]);
   const app1 = Buffer.concat([Buffer.from([0xff, 0xe1, 0, 0]), exif]);
   app1.writeUInt16BE(exif.length + 2, 2);
-  return Buffer.concat([
-    Buffer.from([0xff, 0xd8]),
-    app1,
-    Buffer.from([0xff, 0xda, 0, 8, 1, 1, 0, 0, 63, 0]),
-    Buffer.from([0x11, 0x22, 0xff, 0xd9]),
-  ]);
+  return Buffer.concat([SMALL_JPEG.subarray(0, 2), app1, SMALL_JPEG.subarray(2)]);
 }
 
 const track = closeAfterEach();
@@ -61,6 +64,7 @@ async function setup() {
   const admin = await user('+919800000023', true);
 
   const root = await mkdtemp(join(tmpdir(), 'bnb-photos-'));
+  const storage = new StorageService(root);
   const repository = new EstateRepository(db as never);
   const listing = await repository.create({
     title: '2 BHK near Vidyanagar',
@@ -81,7 +85,8 @@ async function setup() {
     owner,
     stranger,
     admin,
-    photos: new ListingPhotosService(repository, new StorageService(root)),
+    photos: new ListingPhotosService(repository, storage),
+    storage,
     filesOnDisk: async () => (await readdir(join(root, 'listings')).catch(() => [])).length,
     readStored: async (id: string) => {
       const { stream } = await new ListingPhotosService(repository, new StorageService(root)).file(id, {
@@ -119,17 +124,38 @@ test("someone else's listing is not found, for every photo action", async () => 
   await assert.rejects(photos.remove(listing.id, mine.id, stranger), notFound);
 });
 
-test('the photo after the limit is refused and leaves no file behind', async () => {
-  const { photos, listing, owner, filesOnDisk } = await setup();
+test('the photo after the limit is refused before it is read or stored', async () => {
+  const { photos, listing, owner, filesOnDisk, storage } = await setup();
 
   for (let index = 0; index < MAX_PHOTOS; index += 1) {
     await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
   }
+  let saves = 0;
+  const save = storage.save.bind(storage);
+  storage.save = async (...args) => {
+    saves += 1;
+    return save(...args);
+  };
 
-  await assert.rejects(photos.add(listing.id, owner, phonePhoto(), 'image/jpeg'), {
-    code: 'TOO_MANY_PHOTOS',
+  // Even one too large to decode: the full listing is the answer, and it costs nothing.
+  for (const [bytes, type] of [[phonePhoto(), 'image/jpeg'], [claimedPng(20_000, 20_000), 'image/png']] as const) {
+    await assert.rejects(photos.add(listing.id, owner, bytes, type), {
+      code: 'TOO_MANY_PHOTOS',
+    });
+  }
+  assert.equal(saves, 0);
+  assert.equal(await filesOnDisk(), MAX_PHOTOS * FILES_PER_PHOTO);
+});
+
+test('a photo too large to decode safely is refused, and nothing is kept', async () => {
+  const { photos, listing, owner, filesOnDisk } = await setup();
+
+  // 20000x20000 in under a kilobyte: a decompression bomb, for this server and a buyer's phone.
+  await assert.rejects(photos.add(listing.id, owner, claimedPng(20_000, 20_000), 'image/png'), {
+    code: 'PHOTO_TOO_LARGE',
   });
-  assert.equal(await filesOnDisk(), MAX_PHOTOS);
+  assert.equal(await filesOnDisk(), 0);
+  assert.deepEqual(await photos.list(listing.id, owner), []);
 });
 
 test('uploads arriving together still leave exactly one cover', async () => {
@@ -163,7 +189,7 @@ test('choosing a cover moves it; removing the cover hands it to the next photo',
     afterRemoval.map((photo) => [photo.id, photo.isCover]),
     [[first.id, true], [second.id, false]],
   );
-  assert.equal(await filesOnDisk(), 2);
+  assert.equal(await filesOnDisk(), 2 * FILES_PER_PHOTO);
 });
 
 test("a photo from another listing cannot be made this listing's cover", async () => {
@@ -232,6 +258,18 @@ test('a file that is not really a photo is refused before anything is stored', a
   assert.equal(await filesOnDisk(), 0);
 });
 
+test('a photo that passes the metadata check but cannot be decoded is refused, not kept', async () => {
+  const { photos, listing, owner, filesOnDisk } = await setup();
+  // Well-formed segments around no real image: it would be served whole, as a broken picture.
+  const hollow = Buffer.concat([
+    Buffer.from([0xff, 0xd8, 0xff, 0xda, 0, 8, 1, 1, 0, 0, 63, 0]),
+    Buffer.from([0x11, 0x22, 0xff, 0xd9]),
+  ]);
+
+  await assert.rejects(photos.add(listing.id, owner, hollow, 'image/jpeg'), { code: 'PHOTO_UNREADABLE' });
+  assert.equal(await filesOnDisk(), 0);
+});
+
 test('the public listing page carries every photo, cover first', async () => {
   const { photos, repository, listing, owner } = await setup();
   const first = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
@@ -250,7 +288,7 @@ test('the stored bytes are exactly what the stripper produced', async () => {
   const { photos, listing, owner, root } = await setup();
   await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
 
-  const [name] = await readdir(join(root, 'listings'));
+  const name = (await readdir(join(root, 'listings'))).find((file) => !/\.w\d+\.webp$/.test(file));
   const onDisk = await readFile(join(root, 'listings', name!));
 
   assert.equal(onDisk.includes(GPS), false);
@@ -283,10 +321,12 @@ test('a photo is served at a smaller width as WebP, and its copies go with it', 
 });
 
 test('a photo with no copies yet is served whole when a width is asked for', async () => {
-  const { photos, listing, owner } = await setup();
-  // The phone-photo fixture is too small for an image library to decode, as
-  // photos stored before copies existed have none: both fall back.
+  const { photos, listing, owner, root } = await setup();
   const added = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
+  // As photos stored before copies existed have none.
+  for (const file of await readdir(join(root, 'listings'))) {
+    if (/\.w\d+\.webp$/.test(file)) await rm(join(root, 'listings', file));
+  }
 
   const served = await photos.file(added.id, null, 1600);
   assert.equal(served.contentType, 'image/jpeg');
@@ -320,14 +360,16 @@ test('a photo added after review puts the listing back in the review queue', asy
 
 test('a video or voice-over finished after review puts the listing back in the queue', async () => {
   for (const kind of ['video', 'voice_over'] as const) {
-    const { pg, repository, listing } = await setup();
+    const { pg, repository, listing, owner } = await setup();
     await approve(pg, listing.id);
 
     const upload = await repository.startVideo(
       listing.id,
       { storageKey: `uploads/${kind}.part`, contentType: kind === 'video' ? 'video/mp4' : 'audio/mpeg', sizeBytes: 1_000 },
       kind,
+      owner,
     );
+    assert.ok(upload.id);
     // Half an upload shows nothing to buyers, so nothing new needs reviewing yet.
     assert.notEqual(await reviewedAt(pg, listing.id), null, kind);
 
@@ -517,4 +559,74 @@ test('removal needs a real reason and a photo on that listing', async () => {
   const page = await service.findPublic(listing.listingCode);
   assert.equal(page.coverImageUrl, null);
   assert.deepEqual(page.photos, []);
+});
+
+test('an admin removes a video or a voice-over on its own: off the public page and its file, the poster told', async () => {
+  const { repository, listing, owner, stranger, admin, pg, root } = await setup();
+  const { service, audited } = moderation(repository);
+  const storage = new StorageService(root);
+  const cases = [
+    { kind: 'video', media: new ListingVideoService(repository, storage), type: 'video/mp4', head: Buffer.from('\0\0\0\x18ftypisom', 'latin1') },
+    {
+      kind: 'voice_over',
+      media: new ListingVideoService(repository, storage, LISTING_VOICE_OVER),
+      type: 'audio/webm',
+      head: Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0]),
+    },
+  ] as const;
+  const ids: Record<string, string> = {};
+  for (const { kind, media, type, head } of cases) {
+    const upload = await media.start(listing.id, owner, { contentType: type, sizeBytes: head.length });
+    await media.piece(listing.id, owner, upload.uploadId, 0, head);
+    ids[kind] = (await media.complete(listing.id, owner, upload.uploadId)).id;
+  }
+  const before = await service.findPublic(listing.listingCode);
+  assert.equal(before.video?.id, ids.video);
+  assert.equal(before.voiceOver?.id, ids.voice_over);
+
+  for (const { kind, media } of cases) {
+    await service.removePhoto(listing.id, ids[kind]!, { reason: 'Shows the owner’s phone number' }, admin);
+
+    // The public page and an anonymous or stranger's request no longer get it.
+    await assert.rejects(media.file(ids[kind]!, null), { code: 'VIDEO_NOT_FOUND' });
+    await assert.rejects(media.file(ids[kind]!, { id: stranger, staffRoles: [] }), { code: 'VIDEO_NOT_FOUND' });
+    // Its poster and admins still can.
+    (await media.file(ids[kind]!, { id: owner, staffRoles: [] })).stream.destroy();
+    (await media.file(ids[kind]!, { id: admin, staffRoles: ['head_admin'] })).stream.destroy();
+    assert.equal(await media.mine(listing.id, owner), null);
+  }
+  const after = await service.findPublic(listing.listingCode);
+  assert.equal(after.video, null);
+  assert.equal(after.voiceOver, null);
+  const queued = (await service.moderationQueue()).find((item) => item.id === listing.id);
+  assert.equal(queued?.video ?? null, null);
+  assert.equal(queued?.voiceOver ?? null, null);
+
+  const notices = await pg.query<{ title: string; body: string }>(
+    `select title, body from notifications.notifications where user_id = $1 order by created_at`,
+    [owner],
+  );
+  assert.deepEqual(
+    notices.rows.map((row) => row.title),
+    ['A video was removed', 'A voice-over was removed'],
+  );
+  assert.deepEqual(
+    audited.map((entry) => (entry as { detail: { kind: string } }).detail.kind),
+    ['video', 'voice_over'],
+  );
+  await assert.rejects(service.removePhoto(listing.id, ids.video!, { reason: 'Again' }, admin), {
+    code: 'PHOTO_ALREADY_REMOVED',
+  });
+});
+
+test('an admin cannot remove a half-uploaded video, and the poster photo routes never touch a video', async () => {
+  const { repository, listing, owner, admin, photos, root } = await setup();
+  const { service } = moderation(repository);
+  const videos = new ListingVideoService(repository, new StorageService(root));
+  const upload = await videos.start(listing.id, owner, { contentType: 'video/mp4', sizeBytes: 12 });
+
+  await assert.rejects(service.removePhoto(listing.id, upload.uploadId, { reason: 'Blurred' }, admin), {
+    code: 'PHOTO_NOT_FOUND',
+  });
+  await assert.rejects(photos.update(listing.id, upload.uploadId, owner, { isCover: true }));
 });

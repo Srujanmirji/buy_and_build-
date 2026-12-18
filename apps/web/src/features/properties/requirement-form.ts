@@ -3,6 +3,7 @@ import type {
   MyBuyerRequirement,
   UpdateBuyerRequirementRequest,
 } from '@buybuild/contracts/types';
+import { requirementTextProblem } from '@buybuild/contracts/contact-details';
 import { FURNISHING_OPTIONS, POSSESSION_OPTIONS, SEARCH_BEDROOM_OPTIONS } from '@buybuild/utils/listing-form/post-inputs';
 import { CATEGORIES } from '@buybuild/utils/listing-form/post-property';
 import { budgetsFor, findBand, type BudgetBand } from './budget-bands';
@@ -121,9 +122,18 @@ export function requirementErrors(draft: RequirementDraft, saved?: MyBuyerRequir
   const city = draft.city.trim();
   if (!city) errors.city = 'Tell us which city.';
   else if (city.length > 120) errors.city = 'The city name is too long.';
+  else {
+    const problem = requirementTextProblem('city', city);
+    if (problem) errors.city = problem;
+  }
   const places = splitLocalities(draft.localities);
   if (places.length > MAX_LOCALITIES) errors.localities = `Name up to ${MAX_LOCALITIES} localities.`;
   else if (places.some((place) => place.length > 160)) errors.localities = 'A locality name is too long.';
+  else {
+    // As typed too: a number split across two "localities" is still a number.
+    const problem = requirementTextProblem('localities', draft.localities);
+    if (problem) errors.localities = problem;
+  }
 
   const min = draft.areaMin.trim() ? areaNumber(draft.areaMin) : undefined;
   const max = draft.areaMax.trim() ? areaNumber(draft.areaMax) : undefined;

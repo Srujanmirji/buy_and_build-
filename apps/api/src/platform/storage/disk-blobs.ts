@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { appendFile, mkdir, open, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, open, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { BadRequestError, ConflictError, NotFoundError } from '../http/app-error.js';
@@ -47,8 +48,21 @@ export class DiskBlobs implements Blobs {
         `Expected the piece starting at byte ${info.size}.`,
       );
     }
-    await appendFile(target, bytes);
-    return info.size + bytes.length;
+    // Written at its offset, not appended: pieces racing for the same offset
+    // overwrite one another, so the file never outgrows what piece() allowed.
+    // shortcut: a delayed racer can still rewrite bytes complete() already
+    // checked, the same as R2's same-index part overwrite; a per-upload lock
+    // would close both if a second instance or untrusted uploader appears.
+    const file = await open(target, 'r+');
+    try {
+      let written = 0;
+      while (written < bytes.length) {
+        written += (await file.write(bytes, written, bytes.length - written, offset + written)).bytesWritten;
+      }
+    } finally {
+      await file.close();
+    }
+    return offset + bytes.length;
   }
 
   async sizeOf(key: string): Promise<number> {
@@ -58,13 +72,37 @@ export class DiskBlobs implements Blobs {
   }
 
   async headOfPieces(key: string, length: number): Promise<Buffer> {
+    return this.readPieces(key, 0, length);
+  }
+
+  async readPieces(key: string, start: number, length: number): Promise<Buffer> {
     const file = await open(this.pathFor(key), 'r');
     try {
-      const { bytesRead, buffer } = await file.read(Buffer.alloc(length), 0, length, 0);
+      const { bytesRead, buffer } = await file.read(Buffer.alloc(length), 0, length, start);
       return buffer.subarray(0, bytesRead);
     } finally {
       await file.close();
     }
+  }
+
+  async patchPieces(key: string, offset: number, bytes: Buffer): Promise<void> {
+    const file = await open(this.pathFor(key), 'r+');
+    try {
+      if (offset < 0 || offset + bytes.length > (await file.stat()).size) {
+        throw new BadRequestError('PATCH_OUT_OF_RANGE', 'That change runs past the end of the file.');
+      }
+      await file.write(bytes, 0, bytes.length, offset);
+    } finally {
+      await file.close();
+    }
+  }
+
+  async replace(key: string, bytes: Buffer): Promise<void> {
+    // Written beside it, then renamed over it: a reader never sees half a file.
+    const target = this.pathFor(key);
+    const temp = `${target}.${randomUUID()}.tmp`;
+    await writeFile(temp, bytes, { flag: 'wx' });
+    await rename(temp, target);
   }
 
   async finishPieces(key: string, next: string): Promise<void> {

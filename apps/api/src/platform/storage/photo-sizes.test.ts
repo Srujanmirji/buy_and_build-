@@ -3,7 +3,8 @@ import test from 'node:test';
 
 import sharp from 'sharp';
 
-import { PHOTO_WIDTHS, makePhotoSizes } from './photo-sizes.js';
+import { claimedPng } from '../../test-support/claimed-png.js';
+import { MAX_PHOTO_PIXELS, MAX_PHOTO_SIDE, PHOTO_WIDTHS, makePhotoSizes } from './photo-sizes.js';
 
 const photo = (width: number, height: number) =>
   sharp({ create: { width, height, channels: 3, background: '#7a9' } }).jpeg().toBuffer();
@@ -40,4 +41,18 @@ test('the copies carry no metadata, GPS above all', async () => {
 
 test('bytes that are not a picture are refused', async () => {
   await assert.rejects(() => makePhotoSizes(Buffer.from('not an image')), { code: 'PHOTO_UNREADABLE' });
+});
+
+test('a photo over the pixel limit is refused before it is decoded', async () => {
+  const side = Math.ceil(Math.sqrt(MAX_PHOTO_PIXELS)) + 1;
+  const started = Date.now();
+  await assert.rejects(() => makePhotoSizes(claimedPng(side, side)), { code: 'PHOTO_TOO_LARGE', statusCode: 400 });
+  // Far beyond sharp's own default limit too, where it used to fail as "unreadable".
+  await assert.rejects(() => makePhotoSizes(claimedPng(20_000, 20_000)), { code: 'PHOTO_TOO_LARGE' });
+  assert.ok(Date.now() - started < 2_000, 'refused from the header, not after decoding');
+});
+
+test('a photo too long on one side is refused, however few pixels it has', async () => {
+  await assert.rejects(() => makePhotoSizes(claimedPng(MAX_PHOTO_SIDE + 1, 10)), { code: 'PHOTO_TOO_LARGE' });
+  await assert.rejects(() => makePhotoSizes(claimedPng(10, MAX_PHOTO_SIDE + 1)), { code: 'PHOTO_TOO_LARGE' });
 });

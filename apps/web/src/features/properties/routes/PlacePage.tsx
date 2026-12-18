@@ -4,7 +4,7 @@ import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import type { PlaceSummary } from '@buybuild/contracts/types';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { formatINR } from '@buybuild/utils/formatters';
-import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
+import { LISTING_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { breadcrumbs } from '../../../shared/lib/breadcrumbs';
 import { PropertyCard } from '../components/PropertyCard';
 import { loaded } from '../../../shared/api/problem';
@@ -37,7 +37,7 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<P
 }
 
 export function headers() {
-  return { 'Cache-Control': PUBLIC_PAGE_CACHE };
+  return { 'Cache-Control': LISTING_PAGE_CACHE };
 }
 
 /** "Vidyanagar, Hubballi" or "Hubballi". */

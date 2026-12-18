@@ -13,7 +13,9 @@ import {
   getCityPlace,
   getPublicListing,
   getSimilarListings,
+  getUnavailableListing,
   listMyListings,
+  listMyListingsPage,
   listPlaces,
   renewListing,
   searchListings,
@@ -21,7 +23,8 @@ import {
   setListingPaused,
   type ListingPurpose,
 } from './estate.client';
-import type { SearchFilters } from './searchFilters';
+import { nextSearchOffset, type SearchFilters } from './searchFilters';
+import { mergePages as mergeMyPages, nextOffset } from './myListingsPaging';
 
 const singleKey = (purpose: ListingPurpose, filters: SearchFilters) => ['listings', purpose, filters];
 const pagesKey = (purpose: ListingPurpose, filters: SearchFilters) => ['listings', 'pages', purpose, filters];
@@ -57,7 +60,7 @@ export function useListingPages(purpose: ListingPurpose, filters: SearchFilters)
     queryKey: pagesKey(purpose, filters),
     queryFn: ({ pageParam }) => searchListings(purpose, filters, pageParam),
     initialPageParam: 0,
-    getNextPageParam: (_last, pages) => mergePages(pages).nextOffset ?? undefined,
+    getNextPageParam: (_last, pages) => nextSearchOffset(mergePages(pages).nextOffset) ?? undefined,
     select: (data) => mergePages(data.pages),
     initialData: () => {
       const first = queryClient.getQueryData<ListingSearchResult>(singleKey(purpose, filters));
@@ -75,10 +78,34 @@ export function useListing(listingCode: string) {
   });
 }
 
+/** The stub of a paused or expired listing; asked for only once the public page answered 404. */
+export function useUnavailableListing(listingCode: string, isEnabled: boolean) {
+  return useQuery({
+    queryKey: ['listing-unavailable', listingCode],
+    queryFn: () => getUnavailableListing(listingCode),
+    enabled: isEnabled && listingCode !== '',
+  });
+}
+
 export function useMyListings(userId: string | null) {
   return useQuery({
     queryKey: ['my-listings', userId],
     queryFn: listMyListings,
+    enabled: userId !== null,
+  });
+}
+
+/**
+ * My listings (the full screen) a page at a time. Its key sits under
+ * 'my-listings', so an owner's action refreshes it with the rest.
+ */
+export function useMyListingPages(userId: string | null) {
+  return useInfiniteQuery({
+    queryKey: ['my-listings', 'pages', userId],
+    queryFn: ({ pageParam }) => listMyListingsPage(pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (_last, pages) => nextOffset(pages),
+    select: (data) => mergeMyPages(data.pages),
     enabled: userId !== null,
   });
 }

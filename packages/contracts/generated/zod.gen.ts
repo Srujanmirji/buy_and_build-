@@ -1301,6 +1301,121 @@ export const zPgRoomOption = z.object({
     ])).max(8).optional()
 });
 
+export const zVideoUpload = z.object({
+    uploadId: z.uuid(),
+    pieceBytes: z.int().register(z.globalRegistry, {
+        description: 'Every piece is exactly this size except the last.'
+    })
+});
+
+/**
+ * The public stub of a paused or expired listing. Deliberately has no id, price, address, contact or owner.
+ */
+export const zUnavailableListing = z.object({
+    listingCode: z.string(),
+    title: z.string(),
+    city: z.string(),
+    localityPublic: z.string(),
+    propertyType: z.string(),
+    reason: z.enum(['paused', 'expired'])
+}).register(z.globalRegistry, {
+    description: 'The public stub of a paused or expired listing. Deliberately has no id, price, address, contact or owner.'
+});
+
+/**
+ * An amenity a poster may tick, as the post form stores it; the same keys as AMENITIES in @buybuild/utils listing-form, which a test holds to this list. A fixed list, so free text (a phone number) cannot be posted as one. Listings read back as plain strings, so older keys still show.
+ */
+export const zListingAmenity = z.enum([
+    'lift',
+    'power_backup',
+    'security',
+    'cctv',
+    'gym',
+    'swimming_pool',
+    'park',
+    'children_play_area',
+    'club_house',
+    'intercom',
+    'gas_pipeline',
+    'rain_water_harvesting',
+    'visitor_parking',
+    'internet',
+    'car_parking',
+    'garden',
+    'terrace',
+    'borewell',
+    'well',
+    'solar',
+    'servant_room',
+    'caretaker_room',
+    'fencing',
+    'central_ac',
+    'conference_room',
+    'pantry',
+    'private_washroom',
+    'washroom',
+    'reception',
+    'fire_safety',
+    'wifi',
+    'main_road_facing',
+    'glass_front',
+    'high_footfall',
+    'food_business_allowed',
+    'truck_access',
+    'loading_dock',
+    'three_phase_power',
+    'high_ceiling',
+    'fire_noc',
+    'water_connection',
+    'kitchen',
+    'restaurant',
+    'air_conditioning',
+    'corner_plot',
+    'boundary_wall',
+    'gated_layout',
+    'approved_layout',
+    'electricity',
+    'wide_road',
+    'irrigation',
+    'trees_crops',
+    'road_access',
+    'laundry',
+    'housekeeping',
+    'ro_water',
+    'tv',
+    'fridge',
+    'power_backup_partial',
+    'power_backup_full',
+    'shopping_centre',
+    'sewage_treatment',
+    'sports_facility',
+    'community_hall',
+    'recently_renovated',
+    'vaastu_compliant',
+    'false_ceiling',
+    'servant_entry',
+    'private_garden',
+    'corner_property',
+    'ups',
+    'dg_backup',
+    'oxygen_duct',
+    'fire_sensors',
+    'security_personnel',
+    'water_storage',
+    'cafeteria',
+    'near_metro',
+    'near_school',
+    'near_hospital',
+    'near_market',
+    'near_railway_station',
+    'near_bus_stop',
+    'near_highway',
+    'near_mall',
+    'internal_roads'
+]).register(z.globalRegistry, {
+    description: 'An amenity a poster may tick, as the post form stores it; the same keys as AMENITIES in @buybuild/utils listing-form, which a test holds to this list. A fixed list, so free text (a phone number) cannot be posted as one. Listings read back as plain strings, so older keys still show.'
+});
+
 export const zSubmitListingRequest = z.object({
     relationship: z.enum([
         'owner',
@@ -1829,7 +1944,7 @@ export const zSubmitListingRequest = z.object({
         'four_wheeler',
         'both'
     ]).optional(),
-    amenities: z.array(z.string().min(1).max(60)).max(40).optional(),
+    amenities: z.array(zListingAmenity).max(40).optional(),
     furnishingItems: zFurnishingItems.optional(),
     maintenancePaise: z.int().gte(0).register(z.globalRegistry, {
         description: 'Per month.'
@@ -2406,7 +2521,7 @@ export const zUpdateListingRequest = z.object({
         'four_wheeler',
         'both'
     ]).optional(),
-    amenities: z.array(z.string().min(1).max(60)).max(40).optional(),
+    amenities: z.array(zListingAmenity).max(40).optional(),
     furnishingItems: zFurnishingItems.optional(),
     maintenancePaise: z.int().gte(0).register(z.globalRegistry, {
         description: 'Per month.'
@@ -2462,27 +2577,6 @@ export const zUpdateListingRequest = z.object({
     reraApproved: z.boolean().nullish()
 }).register(z.globalRegistry, {
     description: 'Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.'
-});
-
-export const zVideoUpload = z.object({
-    uploadId: z.uuid(),
-    pieceBytes: z.int().register(z.globalRegistry, {
-        description: 'Every piece is exactly this size except the last.'
-    })
-});
-
-/**
- * The public stub of a paused listing. Deliberately has no id, price, address, contact or owner.
- */
-export const zUnavailableListing = z.object({
-    listingCode: z.string(),
-    title: z.string(),
-    city: z.string(),
-    localityPublic: z.string(),
-    propertyType: z.string(),
-    reason: z.enum(['paused'])
-}).register(z.globalRegistry, {
-    description: 'The public stub of a paused listing. Deliberately has no id, price, address, contact or owner.'
 });
 
 /**
@@ -3726,7 +3820,10 @@ export const zSimilarListings = z.object({
 });
 
 export const zShortlist = z.object({
-    items: z.array(zPublicListing)
+    items: z.array(zPublicListing),
+    noLongerListed: z.array(zUnavailableListing).register(z.globalRegistry, {
+        description: 'Saved listings that are paused or expired, newest save first, as the same stub their page shows: no price, address, contact or owner. So a buyer sees what went rather than it vanishing. Absent from older servers.'
+    }).optional()
 });
 
 export const zReceivedRevealCounts = z.object({
@@ -4350,6 +4447,31 @@ export const zSellerEnquiryStatusRequest = z.object({
     ])
 });
 
+export const zCatalogueSellerFacet = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    count: z.int().gte(0)
+});
+
+export const zCatalogueFacet = z.object({
+    slug: z.string(),
+    name: z.string(),
+    count: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Cards it would show'
+    }),
+    subcategories: z.array(z.lazy((): any => zCatalogueFacet)).register(z.globalRegistry, {
+        description: 'On a category only, its sub-categories with their counts.'
+    }).optional()
+});
+
+export const zCatalogueFacets = z.object({
+    categories: z.array(zCatalogueFacet),
+    brands: z.array(zCatalogueFacet),
+    sellers: z.array(zCatalogueSellerFacet).register(z.globalRegistry, {
+        description: 'The sellers who serve the pincode, each with how many cards it would show.'
+    })
+});
+
 export const zAdminSeller = z.object({
     id: z.uuid(),
     businessName: z.string(),
@@ -4391,6 +4513,35 @@ export const zCategory = z.object({
     name: z.string(),
     sortOrder: z.int(),
     isActive: z.boolean()
+});
+
+export const zSubcategorySuggestion = z.object({
+    id: z.uuid(),
+    skuId: z.uuid(),
+    skuCode: z.string(),
+    name: z.string(),
+    currentCategory: z.string(),
+    currentCategoryName: z.string(),
+    category: z.string().register(z.globalRegistry, {
+        description: 'Where it would go; another category than now when it moves.'
+    }),
+    categoryName: z.string(),
+    subcategory: z.string(),
+    subcategoryName: z.string(),
+    matched: z.string().register(z.globalRegistry, {
+        description: 'The words in its name that matched.'
+    })
+});
+
+export const zAdminSubcategory = z.object({
+    slug: z.string(),
+    categorySlug: z.string(),
+    name: z.string(),
+    sortOrder: z.int(),
+    isActive: z.boolean(),
+    productCount: z.int().register(z.globalRegistry, {
+        description: 'Products in it; on the list only.'
+    }).optional()
 });
 
 /**
@@ -4834,7 +4985,12 @@ export const zSku = z.object({
     features: z.array(z.string()).register(z.globalRegistry, {
         description: 'Short selling points, one line each, in the order the admin set them.'
     }).optional(),
+    images: z.array(z.string()).register(z.globalRegistry, {
+        description: 'More photos after imageUrl, in the gallery\'s order.'
+    }).optional(),
     hsnCode: z.string().nullish(),
+    subcategory: z.string().nullish(),
+    subcategoryName: z.string().nullish(),
     pricePaise: z.int().nullable(),
     mrpPaise: z.int().nullish(),
     unit: z.string(),
@@ -4893,7 +5049,11 @@ export const zAdminProduct = z.object({
     features: z.array(z.string()).register(z.globalRegistry, {
         description: 'Short selling points, one line each, in the order the admin set them.'
     }).optional(),
+    images: z.array(z.string()).register(z.globalRegistry, {
+        description: 'More photos after imageUrl, in the gallery\'s order.'
+    }).optional(),
     hsnCode: z.string().nullish(),
+    subcategory: z.string().nullish(),
     offerCount: z.int().register(z.globalRegistry, {
         description: 'How many sellers are currently pricing it. Retiring a product with live offers takes them off sale, so the count is shown before the decision rather than after.'
     })
@@ -4952,7 +5112,11 @@ export const zSaveProductRequest = z.object({
     features: z.array(z.string().max(120)).max(10).register(z.globalRegistry, {
         description: 'Key features, one short line each (up to 120 characters), replacing what is stored. Blank lines are dropped. Omit on an edit to keep it.'
     }).optional(),
-    hsnCode: z.string().regex(/^[0-9]{4,8}$/).nullish()
+    images: z.array(z.string().max(500)).max(8).register(z.globalRegistry, {
+        description: 'More photos after imageUrl, https addresses, replacing what is stored. Blank entries are dropped. Omit on an edit to keep them.'
+    }).optional(),
+    hsnCode: z.string().regex(/^[0-9]{4,8}$/).nullish(),
+    subcategory: z.string().nullish()
 });
 
 /**
@@ -5867,6 +6031,11 @@ export const zSettleWithdrawalPath = z.object({
  */
 export const zSettleWithdrawalResponse = zWithdrawalRequest;
 
+export const zListMyListingsQuery = z.object({
+    limit: z.int().gte(1).lte(100).optional().default(100),
+    offset: z.int().gte(0).optional().default(0)
+});
+
 /**
  * The caller's listings, newest first.
  */
@@ -6352,7 +6521,7 @@ export const zGetUnavailableListingPath = z.object({
 });
 
 /**
- * The paused listing's stub.
+ * The paused or expired listing's stub.
  */
 export const zGetUnavailableListingResponse = zUnavailableListing;
 
@@ -7523,6 +7692,60 @@ export const zSaveCategoryBody = z.object({
  */
 export const zSaveCategoryResponse = zCategory;
 
+export const zListSubcategorySuggestionsQuery = z.object({
+    category: z.string().register(z.globalRegistry, {
+        description: 'Only products now in this category.'
+    }).optional(),
+    page: z.int().gte(1).optional(),
+    limit: z.int().gte(1).lte(200).optional()
+});
+
+/**
+ * One page of waiting suggestions, grouped by where they would go.
+ */
+export const zListSubcategorySuggestionsResponse = z.object({
+    items: z.array(zSubcategorySuggestion),
+    total: z.int(),
+    page: z.int(),
+    limit: z.int()
+}).register(z.globalRegistry, {
+    description: 'One page of waiting suggestions, grouped by where they would go.'
+});
+
+export const zDecideSubcategorySuggestionsBody = z.object({
+    ids: z.array(z.uuid()).min(1).max(200),
+    decision: z.enum(['approve', 'dismiss'])
+});
+
+/**
+ * How many were still waiting and are now decided.
+ */
+export const zDecideSubcategorySuggestionsResponse = z.object({
+    decided: z.int()
+}).register(z.globalRegistry, {
+    description: 'How many were still waiting and are now decided.'
+});
+
+/**
+ * Every sub-category, grouped by category.
+ */
+export const zListSubcategoriesForAdminResponse = z.array(zAdminSubcategory).register(z.globalRegistry, {
+    description: 'Every sub-category, grouped by category.'
+});
+
+export const zSaveSubcategoryBody = z.object({
+    slug: z.string().regex(/^[a-z0-9_]{2,40}$/),
+    categorySlug: z.string(),
+    name: z.string().min(2).max(60),
+    sortOrder: z.int().optional(),
+    isActive: z.boolean().optional()
+});
+
+/**
+ * The sub-category as stored.
+ */
+export const zSaveSubcategoryResponse = zAdminSubcategory;
+
 export const zListProductsForAdminQuery = z.object({
     q: z.string().max(120).register(z.globalRegistry, {
         description: 'Matches name, brand or product code, case-insensitively.'
@@ -8123,6 +8346,30 @@ export const zSendMaterialEnquiryBody = zMaterialEnquiryRequest;
  */
 export const zSendMaterialEnquiryResponse = zMaterialEnquiryResult;
 
+export const zListCatalogueFacetsQuery = z.object({
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    q: z.string().max(120).optional(),
+    category: z.string().regex(/^[a-z0-9_]{1,40}$/).optional(),
+    subcategory: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated sub-category slugs.'
+    }).optional(),
+    brand: z.string().optional(),
+    seller: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated seller ids.'
+    }).optional(),
+    inStock: z.enum(['true']).optional(),
+    minPrice: z.string().regex(/^[0-9]{1,12}$/).optional(),
+    maxPrice: z.string().regex(/^[0-9]{1,12}$/).optional(),
+    allBrands: z.enum(['true']).register(z.globalRegistry, {
+        description: 'Brands across every category, not only the one chosen.'
+    }).optional()
+});
+
+/**
+ * Categories in the shelf's order; brands with the most products first.
+ */
+export const zListCatalogueFacetsResponse = zCatalogueFacets;
+
 export const zListSkusQuery = z.object({
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {
         description: 'The buyer\'s delivery pincode.'
@@ -8139,11 +8386,23 @@ export const zListSkusQuery = z.object({
     category: z.string().regex(/^[a-z0-9_]{1,40}$/).register(z.globalRegistry, {
         description: 'A category slug, e.g. kitchen_bath.'
     }).optional(),
+    subcategory: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated sub-category slugs, e.g. opc,ppc. Up to 50.'
+    }).optional(),
+    seller: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated seller ids; only products one of them sells here. Up to 50.'
+    }).optional(),
     brand: z.string().register(z.globalRegistry, {
         description: 'Comma-separated brand slugs, e.g. ultratech,acc. Up to 50.'
     }).optional(),
     inStock: z.enum(['true']).register(z.globalRegistry, {
         description: 'Only products some seller who reaches this pincode has in stock.'
+    }).optional(),
+    minPrice: z.string().regex(/^[0-9]{1,12}$/).register(z.globalRegistry, {
+        description: 'Only products some seller who reaches this pincode prices at or above this, in paise with GST, as the card shows it.'
+    }).optional(),
+    maxPrice: z.string().regex(/^[0-9]{1,12}$/).register(z.globalRegistry, {
+        description: 'Only products priced at or below this, in paise with GST.'
     }).optional(),
     sort: z.enum([
         'relevance',

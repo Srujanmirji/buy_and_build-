@@ -1,5 +1,7 @@
 import type { ListingPhoto, ListingPhotoTag, OwnListingPhoto } from '@buybuild/contracts/types';
 import { photoHold, type PhotoStatus } from '@buybuild/utils/listing-form/post-photos';
+import { postingFailureMessage } from './postingErrors.ts';
+import { mediaRefusal } from './postErrors.ts';
 
 /**
  * Photos and floor plans sent to the server draft as soon as they are picked,
@@ -59,7 +61,7 @@ export interface PhotoQueueListener {
 export const PHOTO_LOADING_HOLD = 'The photos already on this listing are still loading.';
 export const PHOTO_LOAD_HOLD = 'The photos already on this listing did not load. Load them again to go on.';
 
-const reason = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback);
+const reason = postingFailureMessage;
 
 export type PhotoQueue = ReturnType<typeof createPhotoQueue>;
 
@@ -125,8 +127,13 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener) {
       let uploaded: Pick<ListingPhoto, 'id' | 'isCover' | 'tag'>;
       try {
         uploaded = await api.upload(draftId, { uri: item.uri, mimeType: item.mimeType }, { kind: item.kind, tag: item.tag });
-      } catch {
-        if (started === generation) patch(item.id, { status: 'failed' });
+      } catch (cause) {
+        if (started === generation) {
+          patch(item.id, { status: 'failed' });
+          // A full storage quota or an oversize photo fails the same way every time: say why, once.
+          const why = mediaRefusal(cause);
+          if (why) listener.onProblem(why);
+        }
         continue;
       }
       // The draft was replaced meanwhile: this copy went with the old one, and the photo waits again.

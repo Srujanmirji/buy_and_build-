@@ -1,6 +1,28 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EMPTY_FILTERS, activeFilterCount, searchQuery, toggled } from './searchFilters.ts';
+import {
+  EMPTY_FILTERS,
+  MAX_SEARCH_OFFSET,
+  MAX_SEARCH_TEXT,
+  activeFilterCount,
+  nextSearchOffset,
+  searchQuery,
+  toggled,
+} from './searchFilters.ts';
+
+test('free text and city are cut to the 120 characters the API accepts', () => {
+  const long = 'a'.repeat(MAX_SEARCH_TEXT + 40);
+  const query = new URLSearchParams(searchQuery('sale', { ...EMPTY_FILTERS, q: long, city: long }));
+  assert.equal(query.get('q'), 'a'.repeat(MAX_SEARCH_TEXT));
+  assert.equal(query.get('city'), 'a'.repeat(MAX_SEARCH_TEXT));
+});
+
+test('paging stops where the API would no longer serve the offset', () => {
+  assert.equal(nextSearchOffset(60), 60);
+  assert.equal(nextSearchOffset(MAX_SEARCH_OFFSET), MAX_SEARCH_OFFSET);
+  assert.equal(nextSearchOffset(MAX_SEARCH_OFFSET + 60), null);
+  assert.equal(nextSearchOffset(null), null);
+});
 
 test('no filters asks for the purpose alone', () => {
   assert.equal(searchQuery('sale', EMPTY_FILTERS), 'purpose=sale&limit=60');

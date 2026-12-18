@@ -101,6 +101,7 @@ async function setup() {
         tag: null,
       },
       20,
+      poster,
     );
     return id;
   };
@@ -112,7 +113,8 @@ async function setup() {
     kind: 'video' | 'voice_over' = 'video',
   ) => {
     const file = { storageKey: `listing-${kind}/${randomUUID()}`, contentType, sizeBytes: 1000 };
-    const upload = await repository.startVideo(listingId, file, kind);
+    const upload = await repository.startVideo(listingId, file, kind, poster);
+    assert.ok(upload.id);
     const url = `/v1/listings/${kind}s/${upload.id}`;
     if (isFinished) await repository.finishVideo(upload.id, listingId, file.storageKey, url, kind);
     return { id: upload.id, url };
@@ -153,13 +155,14 @@ test('the queue shows the description, the photos cover first, the video and the
   assert.equal(item?.hasContactDetails, false);
 });
 
-test('a phone number in the description or title is flagged, a platform code is not', async () => {
+test('a phone number in the title, description or any public text field is flagged, a platform code is not', async () => {
   const { estate, repository, poster, submit } = await setup();
   // Submit now refuses these; listings from before that rule are written directly.
-  const legacy = (title: string, description: string) =>
+  const legacy = (title: string, description: string, landmark?: string) =>
     repository.create({
       title,
       description,
+      landmark,
       purpose: 'sale',
       propertyType: 'apartment',
       localityPublic: 'Vidyanagar',
@@ -172,6 +175,7 @@ test('a phone number in the description or title is flagged, a platform code is 
     });
   await legacy('3 BHK on Gokul Road', 'Genuine buyers call 98450 12345.');
   await legacy('Call 98450 12345 for this plot', 'Corner plot.');
+  await legacy('Villa near the temple', 'Quiet street.', 'Opp. temple, WhatsApp 98450 12345');
   await submit('2 BHK in Vidyanagar', 'Shop No 12. Same building as PROP-2026-000001.');
 
   const flags = Object.fromEntries(
@@ -181,6 +185,8 @@ test('a phone number in the description or title is flagged, a platform code is 
   assert.deepEqual(flags, {
     '3 BHK on Gokul Road': true,
     'Call 98450 12345 for this plot': true,
+    // Every public text field, not only the title and description.
+    'Villa near the temple': true,
     '2 BHK in Vidyanagar': false,
   });
 });

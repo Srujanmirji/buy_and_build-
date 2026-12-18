@@ -7,6 +7,8 @@ import { askedByCode, askedThisMonth } from '@/features/estate/myListings';
 import { useMyListings } from '@/features/estate/useListings';
 import { LeadRow } from '@/features/reveals/LeadRow';
 import { useReceivedRevealCounts, useReceivedReveals } from '@/features/reveals/useReveals';
+import { AgentApplicationCard } from '@/features/professional/AgentApplicationCard';
+import { useMyAgentApplication } from '@/features/professional/useMyAgentApplication';
 import { MyBusinessRow } from '@/features/trades/MyBusinessRow';
 import { useMyProviders } from '@/features/trades/useProviders';
 import { Button } from '@/features/ui/Button';
@@ -35,6 +37,7 @@ export default function Sell() {
   const leads = useReceivedReveals(userId);
   const counts = useReceivedRevealCounts(userId);
   const providers = useMyProviders(userId);
+  const application = useMyAgentApplication(userId);
 
   if (isRestoring) return null;
 
@@ -53,12 +56,13 @@ export default function Sell() {
 
   const asked = askedByCode(counts.data);
   const liveCount = listings.data?.filter((listing) => listing.status === 'published').length;
-  const isRefreshing = listings.isRefetching || leads.isRefetching || counts.isRefetching || providers.isRefetching;
+  const isRefreshing = listings.isRefetching || leads.isRefetching || counts.isRefetching || providers.isRefetching || application.isRefetching;
   const refresh = () => {
     void listings.refetch();
     void leads.refetch();
     void counts.refetch();
     void providers.refetch();
+    void application.refetch();
   };
 
   return (
@@ -71,9 +75,16 @@ export default function Sell() {
       <View style={styles.post}>
         <Button label="Post a property" onPress={() => router.push('/sell/property')} />
         <Text style={[textStyles.footnote, { color: c.muted }]}>
-          For sale or rent. Owners’ listings go live straight away. Agents’ and builders’ wait for our approval.
+          {application.data
+            ? 'For sale or rent. Agents’ and builders’ listings wait for our approval before they go live.'
+            : 'For sale or rent. Owners’ listings go live straight away. Agents’ and builders’ wait for our approval.'}
         </Text>
       </View>
+
+      {application.data ? <AgentApplicationCard application={application.data} /> : null}
+      {application.error && !application.data ? (
+        <RefreshError message={application.error.message} onRetry={() => void application.refetch()} />
+      ) : null}
 
       <View style={styles.stats}>
         <Stat
@@ -125,6 +136,12 @@ export default function Sell() {
         {listings.data?.slice(0, PREVIEW).map((listing) => (
           <MyListingRow key={listing.id} listing={listing} askedCount={asked(listing.listingCode)} />
         ))}
+      </Section>
+
+      <Section title="Buyer requirements" link={{ label: 'Open board', onPress: () => router.push('/requirements/board') }}>
+        <Text style={[textStyles.subheadline, { color: c.muted }]}>
+          Buyers and tenants post what they are looking for. Respond with a message, and a listing of yours if one fits.
+        </Text>
       </Section>
 
       <Section title="Your business">
