@@ -8,7 +8,7 @@ import {
 import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
 import { useSession } from '../../../shared/stores/session.store';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
-import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
+import { LISTING_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { DEFAULT_PLACE, placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
 import {
   activeFilterCount,
@@ -60,7 +60,7 @@ export async function loader({ request }: LoaderFunctionArgs): Promise<ListingSe
 export { shouldRevalidateOnPathOnly as shouldRevalidate };
 
 export function headers() {
-  return { 'Cache-Control': PUBLIC_PAGE_CACHE };
+  return { 'Cache-Control': LISTING_PAGE_CACHE };
 }
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
