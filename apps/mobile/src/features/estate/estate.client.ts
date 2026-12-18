@@ -32,6 +32,7 @@ import type {
   UpdateListingRequest,
 } from '@buybuild/contracts/types';
 import { apiRequest, apiUpload, parsedWith } from '@/lib/api';
+import { MY_LISTINGS_PAGE_SIZE, MY_LISTINGS_WALK_SIZE, totalCount, walkAll, type ListingsPage } from './myListingsPaging';
 import { searchQuery, type SearchFilters } from './searchFilters';
 
 /** Starts a server draft from the first step's answers; nobody but the poster sees it. */
@@ -119,11 +120,17 @@ export function getPublicListing(listingCode: string): Promise<PublicListing> {
  * when one was taken down, which until now a poster had no way to read.
  */
 export function listMyListings(): Promise<Listing[]> {
+  return walkAll((offset) => listMyListingsPage(offset, MY_LISTINGS_WALK_SIZE));
+}
+
+/** One page of the owner's listings, newest first, and how many there are in all (X-Total-Count). */
+export function listMyListingsPage(offset = 0, limit = MY_LISTINGS_PAGE_SIZE): Promise<ListingsPage> {
   return apiRequest(
-    '/v1/listings',
-    (json) => {
+    `/v1/listings?limit=${limit}&offset=${offset}`,
+    (json, response) => {
       if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
-      return json.map((row) => parsedWith(zListing)(row));
+      const items = json.map((row) => parsedWith(zListing)(row));
+      return { items, total: totalCount(response.headers.get('X-Total-Count'), offset, items.length) };
     },
     { fallbackError: 'Could not load your listings.' },
   );
