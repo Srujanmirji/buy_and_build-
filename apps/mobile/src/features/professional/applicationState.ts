@@ -53,6 +53,7 @@ const STATES: Record<string, ApplicationState> = {
     tone: 'success',
     title: 'You are a Buy N Build agent',
     copy: 'Post properties and earn on every listing that passes review.',
+    action: { label: 'Open your agent dashboard', path: '/agent/dashboard' },
   },
   rejected: {
     pill: 'Not approved',
@@ -80,8 +81,12 @@ export function applicationState(application: Pick<AgentApplicationStatus, 'stat
  * application in any status makes the account a registered professional
  * (draft and rejected included), not only an approved one.
  */
-export function isRegisteredProfessional(application: AgentApplicationStatus | null | undefined): boolean {
-  return Boolean(application);
+export function isRegisteredProfessional(
+  application: AgentApplicationStatus | null | undefined,
+  accountRole?: string | null,
+): boolean {
+  // The API also counts an account whose role is agent, with or without an application.
+  return Boolean(application) || accountRole === 'agent';
 }
 
 /** Said before the first save when a registered professional picks "Owner"; the API would refuse it. */
@@ -89,6 +94,10 @@ export const OWNER_BLOCKED =
   'Your account is registered as an agent or builder, so post this as an agent or builder. Change “I am” above. It is checked before it goes live.';
 
 /** The reason a draft's "I am" cannot be Owner for this account, or null; the API refuses it with PROFESSIONAL_CANNOT_POST_AS_OWNER. */
-export function ownerRoleProblem(role: string, application: AgentApplicationStatus | null | undefined): string | null {
-  return role === 'owner' && isRegisteredProfessional(application) ? OWNER_BLOCKED : null;
+export function ownerRoleProblem(
+  role: string,
+  application: AgentApplicationStatus | null | undefined,
+  accountRole?: string | null,
+): string | null {
+  return role === 'owner' && isRegisteredProfessional(application, accountRole) ? OWNER_BLOCKED : null;
 }

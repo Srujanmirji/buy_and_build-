@@ -17,7 +17,7 @@ test('each status has the website’s title, and only the ones the applicant can
   assert.equal(applicationState({ status: 'rejected' }).action?.label, 'Apply again');
   assert.equal(applicationState({ status: 'more_info_required' }).action?.path, '/agent/onboarding');
   assert.equal(applicationState({ status: 'submitted' }).action, undefined);
-  assert.equal(applicationState({ status: 'approved' }).action, undefined);
+  assert.equal(applicationState({ status: 'approved' }).action?.path, '/agent/dashboard');
 });
 
 test('a status the app does not know reads as under review, not as approved', () => {
@@ -39,4 +39,7 @@ test('a registered professional cannot go on as Owner, but can as agent or build
   assert.equal(ownerRoleProblem('builder', application('approved')), null);
   assert.equal(ownerRoleProblem('owner', null), null);
   assert.equal(ownerRoleProblem('owner', undefined), null);
+  assert.match(ownerRoleProblem('owner', null, 'agent') ?? '', /agent or builder/);
+  assert.equal(ownerRoleProblem('owner', null, 'buyer'), null);
+  assert.equal(ownerRoleProblem('agent', null, 'agent'), null);
 });

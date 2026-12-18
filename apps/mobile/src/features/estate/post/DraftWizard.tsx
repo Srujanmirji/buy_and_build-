@@ -258,7 +258,7 @@ export function DraftWizard({ draftId, accountPhone }: DraftWizardProps) {
       AccessibilityInfo.announceForAccessibility(errors[0] ?? '');
       return;
     }
-    const notOwner = from === 'basics' ? ownerRoleProblem(draft.role, application.data) : null;
+    const notOwner = from === 'basics' ? ownerRoleProblem(draft.role, application.data, user?.role) : null;
     if (notOwner) {
       setSaveError(notOwner);
       AccessibilityInfo.announceForAccessibility(notOwner);
@@ -364,8 +364,8 @@ export function DraftWizard({ draftId, accountPhone }: DraftWizardProps) {
                 }))}
                 onEdit={(to) => goBack('review', to)}
               />
-              {/* An agent's or builder's draft already exists here, so the owner's letter can go up before posting. */}
-              {draft.serverId && (draft.role === 'agent' || draft.role === 'builder') ? <ListingDocuments listingId={draft.serverId} /> : null}
+              {/* Once the draft is saved, proof of ownership can go up for any role before posting (the website offers it later, from My listings). */}
+              {draft.serverId ? <ListingDocuments listingId={draft.serverId} /> : null}
               <ListingPreview draft={draft} photos={photos.photos} token={photos.token} />
             </>
           ) : null}
