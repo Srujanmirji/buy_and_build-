@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { postingFailureMessage } from './postingErrors.ts';
+import { advisedRefusal, postingFailureMessage } from './postingErrors.ts';
 
 class CodedError extends Error {
   code?: string;
@@ -23,4 +23,19 @@ test('a full account is told to free storage', () => {
 test('other errors keep the server sentence, and unknown ones the fallback', () => {
   assert.equal(postingFailureMessage(new CodedError('Nope', 'BAD'), 'x'), 'Nope');
   assert.equal(postingFailureMessage('weird', 'fallback'), 'fallback');
+});
+
+test('advice replaces the server sentence only for the two advised codes', () => {
+  assert.match(advisedRefusal(new CodedError('raw', 'STORAGE_QUOTA_EXCEEDED'), 'x').message, /storage/);
+  assert.match(advisedRefusal(new CodedError('raw', 'PROFESSIONAL_CANNOT_POST_AS_OWNER'), 'x').message, /agent or builder/);
+  assert.equal(advisedRefusal(new CodedError('Server words', 'LISTING_LIMIT_REACHED'), 'x').message, 'Server words');
+});
+
+test('a coded refusal with a blank sentence keeps its own default and its field, not the fallback', () => {
+  const limit = advisedRefusal(new CodedError('  ', 'LISTING_LIMIT_REACHED'), 'FB');
+  assert.notEqual(limit.message, 'FB');
+  assert.match(limit.message, /listings and drafts/);
+  const contact = advisedRefusal(new CodedError('', 'TITLE_HAS_CONTACT_DETAILS'), 'FB');
+  assert.notEqual(contact.message, 'FB');
+  assert.ok(contact.field);
 });

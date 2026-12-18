@@ -16,7 +16,12 @@ export function postingFailureMessage(cause: unknown, fallback: string): string 
   return cause instanceof Error && cause.message ? cause.message : fallback;
 }
 
-/** refusalFor, with the sentence postingFailureMessage gives (it overrides the server's words for two codes). */
+/** The two codes whose words say what to do next, instead of the server's sentence. */
+const ADVISED_CODES = new Set(['PROFESSIONAL_CANNOT_POST_AS_OWNER', 'STORAGE_QUOTA_EXCEEDED']);
+
+/** refusalFor, with advice for the two codes above; every other refusal keeps its own sentence or default. */
 export function advisedRefusal(cause: unknown, fallback: string): Refusal {
-  return { ...refusalFor(cause, fallback), message: postingFailureMessage(cause, fallback) };
+  const refusal = refusalFor(cause, fallback);
+  const code = cause instanceof Error ? (cause as Error & { code?: string }).code : undefined;
+  return code && ADVISED_CODES.has(code) ? { ...refusal, message: postingFailureMessage(cause, fallback) } : refusal;
 }
