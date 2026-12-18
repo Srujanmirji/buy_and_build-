@@ -717,8 +717,9 @@ these code-led decisions:
 - **No bell yet.** The notifications inbox has no API (2.3); a bell that opens
   nothing fails App Review 2.1. It returns with screen 20. *(Done 2026-12-06.)*
 - **Projects chip kept** (the user's choice): it shows the newest projects from
-  `/v1/projects/search`. Project cards aren't tappable and there is no See all
-  until project screens exist.
+  `/v1/projects/search`. Project cards open the project's page on the website
+  (`/properties/projects/<code>`, 2026-12-18); there is no See all until project
+  screens exist.
 - **Deals map to the website's searches:** Buy = sale, Rent = rent, PG = rent
   + PG type, Commercial = sale + the commercial types. Typed search with
   Projects selected searches homes for sale, since there is no project search
