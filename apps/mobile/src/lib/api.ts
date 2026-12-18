@@ -49,7 +49,8 @@ interface RequestOptions {
 
 export async function apiRequest<T>(
   path: string,
-  parse: (json: unknown) => T,
+  /** `response` is there for a header the body does not carry, such as X-Total-Count. */
+  parse: (json: unknown, response: Response) => T,
   options: RequestOptions = {},
 ): Promise<T> {
   const {
@@ -88,7 +89,7 @@ export async function apiRequest<T>(
     throw problemFrom(json, response.status, fallbackError);
   }
 
-  return parse(json);
+  return parse(json, response);
 }
 
 /**

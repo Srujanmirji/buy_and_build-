@@ -20,7 +20,8 @@ const MOVED: Record<string, string> = {
 };
 
 /** Screens the app has, by the website path that names them. */
-const APP_SCREENS = [/^\/properties\/[A-Za-z0-9-]+$/, /^\/order\/[A-Za-z0-9-]+$/, /^\/sell$/, /^\/account$/];
+// A listing page is a listing code (PROP-2026-000001), so website pages such as /properties/post open the website, not a "no longer listed" screen.
+const APP_SCREENS = [/^\/properties\/PROP-\d{4}-\d+$/, /^\/order\/[A-Za-z0-9-]+$/, /^\/sell$/, /^\/account$/];
 
 /**
  * Notifications are written once for both clients, with the website's paths.

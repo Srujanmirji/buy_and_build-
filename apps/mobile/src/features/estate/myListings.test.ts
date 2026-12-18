@@ -8,8 +8,10 @@ import {
   asListingFilter,
   actionLabel,
   expiryNote,
+  emptyFilterCopy,
   filterListings,
   listingActions,
+  reviewNote,
   listingStrength,
   ownerStatus,
 } from './myListings.ts';
@@ -134,4 +136,31 @@ test('strength matches the website: complete is 100, and the first gap is the ti
 test('no strength nudge on a listing that is sold, rented or taken down', () => {
   assert.equal(listingStrength(listing({ status: 'unavailable' })), null);
   assert.equal(listingStrength(listing({ status: 'rejected' })), null);
+});
+
+test('a taken-down listing says why it was taken down, and says so plainly when no reason was kept', () => {
+  assert.deepEqual(reviewNote({ status: 'rejected', reviewerFeedback: ' Photos are of another flat. ' }), {
+    title: 'Why it was taken down',
+    text: 'Photos are of another flat.',
+  });
+  for (const reviewerFeedback of [null, undefined, '', '   ']) {
+    const note = reviewNote({ status: 'rejected', reviewerFeedback });
+    assert.equal(note?.title, 'Why it was taken down');
+    assert.match(note?.text ?? '', /did not record a reason/);
+  }
+});
+
+test('other listings show a reviewer note only when there is one', () => {
+  assert.deepEqual(reviewNote({ status: 'changes_required', reviewerFeedback: 'Add a floor plan.' }), {
+    title: 'Reviewer’s note',
+    text: 'Add a floor plan.',
+  });
+  assert.equal(reviewNote({ status: 'published', reviewerFeedback: null }), null);
+  assert.equal(reviewNote({ status: 'archived', reviewerFeedback: '  ' }), null);
+});
+
+test('an empty filter with more pages to load does not claim there are none', () => {
+  assert.equal(emptyFilterCopy('paused', false).title, 'No paused listings');
+  assert.match(emptyFilterCopy('paused', true).title, /shown so far/);
+  assert.match(emptyFilterCopy('paused', true).message, /Show more/);
 });

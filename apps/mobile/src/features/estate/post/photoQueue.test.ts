@@ -100,6 +100,33 @@ describe('photo queue', () => {
     assert.equal(queue.hold(), '');
   });
 
+  test('a full storage quota or an oversize photo says why instead of leaving a silent failed tile', async () => {
+    const refused = (code: string, message: string) => Object.assign(new Error(message), { code });
+    for (const [code, message] of [
+      ['STORAGE_QUOTA_EXCEEDED', 'Your listings have reached their storage limit.'],
+      ['PHOTO_TOO_LARGE', 'That photo is too large.'],
+    ] as const) {
+      const server = fakeServer();
+      server.api.upload = async () => {
+        throw refused(code, message);
+      };
+      const { queue, state, problems } = setUp(server);
+      await queue.load('draft-1');
+      await queue.add(picked('a'), 'photo');
+      assert.deepEqual(state().items.map((item) => item.status), ['failed'], code);
+      assert.deepEqual(problems, [message], code);
+    }
+  });
+
+  test('a passing upload fault stays a quiet Retry with no message', async () => {
+    const server = fakeServer();
+    server.failing.add('file:///a.jpg');
+    const { queue, problems } = setUp(server);
+    await queue.load('draft-1');
+    await queue.add(picked('a'), 'photo');
+    assert.deepEqual(problems, []);
+  });
+
   test('a failure becomes failed and holds the step; Retry sends only it again', async () => {
     const server = fakeServer();
     server.failing.add('file:///b.jpg');
