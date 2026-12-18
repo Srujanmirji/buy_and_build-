@@ -94,7 +94,7 @@ export function editExplainer(role: OwnerListingDraft['role'], status: string): 
     return 'Changes are saved as you go. Changing what buyers decide on, such as the price, area, location, title or description, sends a live listing back to our team to check before it shows again.';
   }
   return status === 'published'
-    ? 'Your listing stays live while you edit. Changes are saved as you go.'
+    ? 'Your listing usually stays live while you edit. If your account is registered as an agent or builder, a change to the price, area, location, title or description sends it back to our team first. Changes are saved as you go.'
     : 'Changes are saved as you go.';
 }
 

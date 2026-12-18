@@ -164,6 +164,7 @@ describe('what an edit does, said from the server\'s own answer', () => {
 
   test('the explainer tells an owner it stays live and an agent or builder what sends it back', () => {
     assert.match(editExplainer('owner', 'published'), /stays live/);
+    assert.match(editExplainer('owner', 'published'), /registered as an agent or builder/);
     assert.doesNotMatch(editExplainer('owner', 'paused'), /stays live/);
     for (const role of ['agent', 'builder'] as const) assert.match(editExplainer(role, 'published'), /back to our team/);
     assert.match(editExplainer('agent', 'pending_review'), /waiting for our team/);

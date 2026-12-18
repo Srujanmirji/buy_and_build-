@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { codeOf, mediaRefusal, refusalFor } from './postErrors.ts';
+import { codeOf, mediaRefusal, refusalErrorsOn, refusalFor } from './postErrors.ts';
 
 /** The shape of lib/api's ApiError, without its React Native imports. */
 class Refused extends Error {
@@ -69,4 +69,11 @@ test('codeOf reads a code from anything that has one', () => {
   assert.equal(codeOf(new Error('x')), null);
   assert.equal(codeOf(undefined), null);
   assert.equal(codeOf({ code: 4 }), null);
+});
+
+test('a refusal pinned to one step shows only on that step', () => {
+  const held = { step: 'photos' as const, errors: { title: 'Remove the phone number.' } };
+  assert.deepEqual(refusalErrorsOn(held, 'photos'), held.errors);
+  assert.deepEqual(refusalErrorsOn(held, 'basics'), {});
+  assert.deepEqual(refusalErrorsOn(null, 'photos'), {});
 });

@@ -249,3 +249,10 @@ export function listingStrength(listing: Listing): { percent: number; tip: strin
     tip: checks.find((check) => !check.isDone)?.tip ?? null,
   };
 }
+
+/** What an empty filter says: while more pages exist, "none" is only true of the rows loaded so far. */
+export function emptyFilterCopy(filterName: string, hasMore: boolean): { title: string; message: string } {
+  return hasMore
+    ? { title: `No ${filterName} listings in the ones shown so far`, message: 'Tap Show more below to look through the rest.' }
+    : { title: `No ${filterName} listings`, message: 'Listings move here when their state changes.' };
+}

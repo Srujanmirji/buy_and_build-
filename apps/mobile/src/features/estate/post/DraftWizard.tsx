@@ -36,7 +36,7 @@ import {
 } from './draftFlow';
 import { EditDone } from './EditDone';
 import { PostDone } from './PostDone';
-import { publishDraft, sendVideo, type PickedVideo, type PublishApi } from './publishFlow';
+import { publishDraft, sendVideo, type FailedVideo, type PickedVideo, type PublishApi } from './publishFlow';
 import {
   canEdit,
   editedNotice,
@@ -47,7 +47,7 @@ import {
   type EditSession,
   type PostAgainNotice,
 } from './editFlow';
-import { refusalFor, type Refusal } from './postErrors';
+import { refusalErrorsOn, refusalFor, type HeldRefusal, type Refusal } from './postErrors';
 import { useDraftPhotos } from './useDraftPhotos';
 import { usePincodeLookup } from './usePincodeLookup';
 import { AmenitiesStep } from './steps/AmenitiesStep';
@@ -107,14 +107,14 @@ async function loadForEdit(id: string): Promise<{ kind: 'edit'; session: EditSes
 /** Saved edits to a posted listing, and a video picked on the way that may still have to go up. */
 interface Edited {
   notice: string;
-  failedVideo: PickedVideo | null;
+  failedVideo: FailedVideo | null;
   isRetrying: boolean;
 }
 
 /** The listing once posted, and whether its video still has to go up. */
 interface Posted {
   listing: Listing;
-  failedVideo: PickedVideo | null;
+  failedVideo: FailedVideo | null;
   isRetrying: boolean;
 }
 
@@ -158,14 +158,16 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
   /** An edit that the server sent back to our team: said when the edit is done. */
   const isAwaitingCheck = useRef(false);
   /** The server's refusal of an answer, shown on it until it is changed. */
-  const [serverErrors, setServerErrors] = useState<StepErrors>({});
+  const [serverErrors, setServerErrors] = useState<HeldRefusal | null>(null);
   // Set before the first await, so a second tap before the re-render cannot start a second draft.
   const inFlight = useRef(false);
   const heading = useRef<Text>(null);
 
   const update = useCallback((patch: Partial<OwnerListingDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
-    setServerErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in patch))));
+    setServerErrors((current) =>
+      current && { ...current, errors: Object.fromEntries(Object.entries(current.errors).filter(([field]) => !(field in patch))) },
+    );
   }, []);
 
   const [attempt, setAttempt] = useState(0);
@@ -256,7 +258,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
     AccessibilityInfo.announceForAccessibility(refusal.message);
     const named = refusal.step ? DRAFT_STEPS.find((each) => each === refusal.step) : undefined;
     if (!refusal.field || !named) return;
-    setServerErrors({ [refusal.field]: refusal.message });
+    setServerErrors({ step: named, errors: { [refusal.field]: refusal.message } });
     setStep(named);
     setShowErrors(true);
   };
@@ -339,7 +341,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
     inFlight.current = true;
     const { listing, failedVideo } = posted;
     setPosted({ ...posted, isRetrying: true });
-    const still = await sendVideo(listing.id, failedVideo, API);
+    const still = await sendVideo(listing.id, failedVideo.video, API);
     inFlight.current = false;
     setPosted({ listing, failedVideo: still, isRetrying: false });
     AccessibilityInfo.announceForAccessibility(still ? 'The video did not upload.' : 'The video is on your listing.');
@@ -350,7 +352,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
     if (!edited?.failedVideo || inFlight.current) return;
     inFlight.current = true;
     setEdited({ ...edited, isRetrying: true });
-    const still = await sendVideo(draft.serverId, edited.failedVideo, API);
+    const still = await sendVideo(draft.serverId, edited.failedVideo.video, API);
     inFlight.current = false;
     setEdited({ ...edited, failedVideo: still, isRetrying: false });
     AccessibilityInfo.announceForAccessibility(still ? 'The video did not upload.' : 'The video is on your listing.');
@@ -399,6 +401,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
         headingRef={heading}
         notice={edited.notice}
         isVideoFailed={edited.failedVideo !== null}
+        videoRefusal={edited.failedVideo?.refusal}
         isRetrying={edited.isRetrying}
         onRetry={() => void retryEditVideo()}
       />
@@ -411,6 +414,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
         listing={posted.listing}
         health={postedHealth(draft, photos.photos.filter((photo) => photo.status === 'uploaded').length)}
         isVideoFailed={posted.failedVideo !== null}
+        videoRefusal={posted.failedVideo?.refusal}
         isRetrying={posted.isRetrying}
         onRetry={() => void retryVideo()}
       />
@@ -419,7 +423,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
   // 'done' is reached only by posting; anything else is the review again.
   if (step === 'done') return null;
 
-  const errors: StepErrors = { ...serverErrors, ...(showErrors ? errorsFor(step, draft, accountPhone) : {}) };
+  const errors: StepErrors = { ...refusalErrorsOn(serverErrors, step), ...(showErrors ? errorsFor(step, draft, accountPhone) : {}) };
   const isLooking = place.isLooking;
   const steps = postSteps(draft);
   const stepNumber = steps.indexOf(step) + 1;

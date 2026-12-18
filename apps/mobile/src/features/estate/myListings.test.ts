@@ -8,6 +8,7 @@ import {
   asListingFilter,
   actionLabel,
   expiryNote,
+  emptyFilterCopy,
   filterListings,
   listingActions,
   reviewNote,
@@ -156,4 +157,10 @@ test('other listings show a reviewer note only when there is one', () => {
   });
   assert.equal(reviewNote({ status: 'published', reviewerFeedback: null }), null);
   assert.equal(reviewNote({ status: 'archived', reviewerFeedback: '  ' }), null);
+});
+
+test('an empty filter with more pages to load does not claim there are none', () => {
+  assert.equal(emptyFilterCopy('paused', false).title, 'No paused listings');
+  assert.match(emptyFilterCopy('paused', true).title, /shown so far/);
+  assert.match(emptyFilterCopy('paused', true).message, /Show more/);
 });

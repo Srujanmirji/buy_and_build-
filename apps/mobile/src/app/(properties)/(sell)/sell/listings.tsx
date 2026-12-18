@@ -2,7 +2,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { MyListingRow } from '@/features/estate/MyListingRow';
 import { RefreshError } from '@/features/estate/RefreshError';
-import { askedByCode, asListingFilter, filterListings, LISTING_FILTERS, type ListingFilter } from '@/features/estate/myListings';
+import { askedByCode, asListingFilter, emptyFilterCopy, filterListings, LISTING_FILTERS, type ListingFilter } from '@/features/estate/myListings';
 import { useMyListingPages } from '@/features/estate/useListings';
 import { useReceivedRevealCounts } from '@/features/reveals/useReveals';
 import { Button } from '@/features/ui/Button';
@@ -57,8 +57,7 @@ export default function MyListings() {
       return (
         <ScreenState
           kind="empty"
-          title={`No ${filterName} listings`}
-          message="Listings move here when their state changes."
+          {...emptyFilterCopy(filterName, listings.hasNextPage)}
           action={{ label: 'Show all', onPress: () => router.setParams({ filter: 'all' }) }}
         />
       );

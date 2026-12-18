@@ -12,12 +12,14 @@ interface EditDoneProps {
   notice: string;
   /** A video picked while editing did not go up. */
   isVideoFailed: boolean;
+  /** Why the video can never go up (storage full, too large); the Try again button is not offered then. */
+  videoRefusal?: string | null;
   isRetrying: boolean;
   onRetry: () => void;
 }
 
 /** After the last step of an edit: what was saved, and the way back to My listings. */
-export function EditDone({ headingRef, notice, isVideoFailed, isRetrying, onRetry }: EditDoneProps) {
+export function EditDone({ headingRef, notice, isVideoFailed, videoRefusal = null, isRetrying, onRetry }: EditDoneProps) {
   const c = useColors();
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.page }} contentContainerStyle={styles.page}>
@@ -30,9 +32,11 @@ export function EditDone({ headingRef, notice, isVideoFailed, isRetrying, onRetr
       {isVideoFailed ? (
         <View style={[styles.warning, { backgroundColor: c.warningPale }]}>
           <Text style={[textStyles.subheadline, { color: c.ink }]} accessibilityRole="alert">
-            {notUploaded({ photos: 0, floorPlans: 0, media: ['video'] })}
+            {videoRefusal ?? notUploaded({ photos: 0, floorPlans: 0, media: ['video'] })}
           </Text>
-          <Button label={isRetrying ? 'Uploading the video' : 'Try again'} variant="secondary" onPress={onRetry} isLoading={isRetrying} disabled={isRetrying} />
+          {videoRefusal ? null : (
+            <Button label={isRetrying ? 'Uploading the video' : 'Try again'} variant="secondary" onPress={onRetry} isLoading={isRetrying} disabled={isRetrying} />
+          )}
         </View>
       ) : null}
       <Button label="Back to my listings" onPress={() => router.dismissTo('/sell/listings')} />

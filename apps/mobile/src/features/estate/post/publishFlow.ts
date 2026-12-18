@@ -1,7 +1,7 @@
 import type { Listing } from '@buybuild/contracts/types';
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { saveDraft, type DraftApi } from './draftFlow.ts';
-import { refusalFor, type Refusal } from './postErrors.ts';
+import { mediaRefusal, refusalFor, type Refusal } from './postErrors.ts';
 
 /**
  * Posting the draft (mobile posting M5), as the website does: the review's
@@ -16,6 +16,12 @@ export interface PickedVideo {
   size: number;
 }
 
+/** A video that did not go up, and why when retrying cannot help (storage full, file too large). */
+export interface FailedVideo {
+  video: PickedVideo;
+  refusal: string | null;
+}
+
 export interface PublishApi extends DraftApi {
   publish: (id: string) => Promise<Listing>;
   /** The account's listings: says whether a post whose reply was lost went through. */
@@ -24,7 +30,7 @@ export interface PublishApi extends DraftApi {
 }
 
 export type PublishResult =
-  | { kind: 'posted'; listing: Listing; saved: OwnerListingDraft; failedVideo: PickedVideo | null }
+  | { kind: 'posted'; listing: Listing; saved: OwnerListingDraft; failedVideo: FailedVideo | null }
   /** Nothing went live: the draft is kept as it was saved, to post again. */
   | { kind: 'failed'; message: string; refusal: Refusal; saved: OwnerListingDraft };
 
@@ -76,16 +82,16 @@ async function postedAnyway(id: string, api: Pick<PublishApi, 'listMine'>): Prom
   }
 }
 
-/** Sends only the video; returns it again when it still did not go up. */
+/** Sends only the video; returns it again, with the API's reason when it is one retrying cannot fix, if it did not go up. */
 export async function sendVideo(
   listingId: string,
   video: PickedVideo,
   api: Pick<PublishApi, 'uploadVideo'>,
-): Promise<PickedVideo | null> {
+): Promise<FailedVideo | null> {
   try {
     await api.uploadVideo(listingId, video);
     return null;
-  } catch {
-    return video;
+  } catch (cause) {
+    return { video, refusal: mediaRefusal(cause) };
   }
 }

@@ -95,7 +95,7 @@ test('a video that does not go up is handed back; the listing is live anyway', a
   const result = await publishDraft(DRAFT, VIDEO, api);
 
   assert.equal(result.kind, 'posted');
-  assert.equal(result.kind === 'posted' && result.failedVideo, VIDEO);
+  assert.deepEqual(result.kind === 'posted' && result.failedVideo, { video: VIDEO, refusal: null });
 
   // Retry sends only the video: nothing is saved or posted a second time.
   assert.equal(await sendVideo(LIVE.id, VIDEO, api), null);
@@ -118,4 +118,12 @@ test('a post whose reply was lost but went through counts as posted, and the vid
   assert.equal(result.kind, 'posted');
   assert.equal(result.kind === 'posted' && result.listing, LIVE);
   assert.deepEqual(calls.video, ['draft-1']);
+});
+
+test('a video refused for storage says why and is not offered a retry', async () => {
+  const { api } = fakeApi();
+  const full = Object.assign(new Error('Storage is full.'), { code: 'STORAGE_QUOTA_EXCEEDED' });
+  const refused = await sendVideo(LIVE.id, VIDEO, { uploadVideo: async () => { throw full; } });
+  assert.deepEqual(refused, { video: VIDEO, refusal: 'Storage is full.' });
+  assert.equal(await sendVideo(LIVE.id, VIDEO, api), null);
 });

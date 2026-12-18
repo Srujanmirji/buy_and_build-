@@ -67,3 +67,14 @@ export function mediaRefusal(cause: unknown): string | null {
   if (!code || !MEDIA_CODES.has(code)) return null;
   return sentenceOf(cause) || DEFAULT_MESSAGE[code] || null;
 }
+
+/** A refusal pinned to an answer, with the step it was pinned on. */
+export interface HeldRefusal {
+  step: PostStep;
+  errors: Partial<Record<keyof OwnerListingDraft, string>>;
+}
+
+/** The held refusal's errors, only on the step they belong to: going back to another step must not carry them there. */
+export function refusalErrorsOn(held: HeldRefusal | null, step: PostStep): HeldRefusal['errors'] {
+  return held && held.step === step ? held.errors : {};
+}

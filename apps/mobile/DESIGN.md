@@ -1134,6 +1134,13 @@ Chosen by the client after seeing mocks that showed booking and a time promise.
 
 **2026-11-19 — Listing "Call" becomes "Reveal number".** Contact gating rule.
 
+**2026-12-18 — Refusals and empty filters say only what is true.** A server
+refusal pinned to an answer shows on its own step only. A video the API will
+never accept (storage full, too large) shows the reason and no Try again. A
+filtered My listings view with more pages to load says "none in the ones shown
+so far", not "none". The owner edit note says "usually stays live", since a
+registered agent or builder's edit can still go back to review.
+
 ---
 
 ## Open
