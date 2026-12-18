@@ -16,6 +16,7 @@ const MOVED: Record<string, string> = {
   '/sell/listed': '/sell/listings',
   '/account/leads': '/sell/leads',
   '/account/searches': '/saved',
+  '/properties/requirements/mine': '/requirements',
 };
 
 /** Screens the app has, by the website path that names them. */

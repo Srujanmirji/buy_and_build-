@@ -21,6 +21,7 @@ test('website paths are translated to where the app keeps the same thing', () =>
   assert.deepEqual(destinationFor('/sell/listed'), { app: '/sell/listings' });
   assert.deepEqual(destinationFor('/account/leads'), { app: '/sell/leads' });
   assert.deepEqual(destinationFor('/account/searches'), { app: '/saved' });
+  assert.deepEqual(destinationFor('/properties/requirements/mine'), { app: '/requirements' });
 });
 
 test('a link the app has no screen for opens the website instead', () => {
@@ -38,8 +39,8 @@ test('every link a listing notification can carry goes somewhere the app has, or
     ['/sell', { app: '/sell' }],
     ['/account/leads', { app: '/sell/leads' }],
     ['/account/searches', { app: '/saved' }],
-    // a response to a buyer requirement: the app has no requirements screen yet.
-    ['/properties/requirements/mine', { site: '/properties/requirements/mine' }],
+    // a response to a buyer requirement: the app's My requirements screen.
+    ['/properties/requirements/mine', { app: '/requirements' }],
     ['/properties/projects/PRJ-2026-000001', { site: '/properties/projects/PRJ-2026-000001' }],
     ['/agent/projects/9b2f', { site: '/agent/projects/9b2f' }],
   ];
