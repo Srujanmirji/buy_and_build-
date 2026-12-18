@@ -4009,7 +4009,7 @@ paths:
           description: No Aadhaar card image; the number's last four digits are all that is kept.
           schema:
             type: string
-            enum: [pan, address_proof, rera_certificate]
+            enum: [pan, address_proof, rera_certificate, authorization_letter]
         - name: name
           in: query
           required: false
@@ -12301,7 +12301,7 @@ components:
           format: uuid
         kind:
           type: string
-          enum: [aadhaar, pan, address_proof, gst_certificate, business_proof, bank_proof, rera_certificate]
+          enum: [aadhaar, pan, address_proof, gst_certificate, business_proof, bank_proof, rera_certificate, authorization_letter]
         contentType:
           type: string
           example: application/pdf

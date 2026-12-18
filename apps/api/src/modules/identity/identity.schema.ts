@@ -380,7 +380,7 @@ export const agentApplicationDocuments = identitySchema.table(
   (table) => [
     check(
       'agent_application_documents_kind_check',
-      sql`${table.kind} in ('aadhaar','pan','address_proof','rera_certificate')`,
+      sql`${table.kind} in ('aadhaar','pan','address_proof','rera_certificate','authorization_letter')`,
     ),
     check('agent_application_documents_size_check', sql`${table.sizeBytes} between 1 and 8388608`),
     uniqueIndex('agent_application_documents_one_per_kind').on(table.applicationId, table.kind),

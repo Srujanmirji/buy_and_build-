@@ -1,0 +1,2 @@
+ALTER TABLE "identity"."agent_application_documents" DROP CONSTRAINT "agent_application_documents_kind_check";--> statement-breakpoint
+ALTER TABLE "identity"."agent_application_documents" ADD CONSTRAINT "agent_application_documents_kind_check" CHECK ("identity"."agent_application_documents"."kind" in ('aadhaar','pan','address_proof','rera_certificate','authorization_letter'));

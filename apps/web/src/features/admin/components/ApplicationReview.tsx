@@ -12,6 +12,7 @@ const DOCUMENT_LABELS: Record<string, string> = {
   business_proof: 'Business proof',
   bank_proof: 'Cancelled cheque',
   rera_certificate: 'RERA certificate',
+  authorization_letter: 'Authorization letter',
 };
 
 export const DECIDED: Record<string, string> = {
