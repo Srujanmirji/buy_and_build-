@@ -182,7 +182,9 @@ test('a voice-over a moderator removed is not offered on the public page', async
   await setStatus('published');
   const repository = new EstateRepository(drizzle(pg) as never);
   const file = { storageKey: 'listing-voice_over/test', contentType: 'audio/mp4', sizeBytes: 1000 };
-  const upload = await repository.startVideo(listing.id, file, 'voice_over');
+  const started = await repository.startVideo(listing.id, file, 'voice_over', owner);
+  assert.ok(started.id);
+  const upload = { id: started.id };
   const url = `/v1/listings/voice_overs/${upload.id}`;
   await repository.finishVideo(upload.id, listing.id, file.storageKey, url, 'voice_over');
   assert.equal((await estate.findPublic(listing.listingCode)).voiceOver?.url, url);
