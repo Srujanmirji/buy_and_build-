@@ -149,7 +149,7 @@ export default function Board() {
               {notice}
             </Text>
           ) : null}
-          {board.error && merged ? <RefreshError message={describeFailure(board.error, 'Could not refresh.')} onRetry={() => void board.refetch()} /> : null}
+          {board.error && merged && !board.isFetchNextPageError ? <RefreshError message={describeFailure(board.error, 'Could not refresh.')} onRetry={() => void board.refetch()} /> : null}
         </View>
       }
       ListEmptyComponent={empty}
