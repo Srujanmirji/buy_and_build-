@@ -1,5 +1,6 @@
 import type { ListingPhoto, ListingPhotoTag, OwnListingPhoto } from '@buybuild/contracts/types';
 import { photoHold, type PhotoStatus } from '@buybuild/utils/listing-form/post-photos';
+import { postingFailureMessage } from './postingErrors.ts';
 
 /**
  * Photos and floor plans sent to the server draft as soon as they are picked,
@@ -59,7 +60,7 @@ export interface PhotoQueueListener {
 export const PHOTO_LOADING_HOLD = 'The photos already on this listing are still loading.';
 export const PHOTO_LOAD_HOLD = 'The photos already on this listing did not load. Load them again to go on.';
 
-const reason = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback);
+const reason = postingFailureMessage;
 
 export type PhotoQueue = ReturnType<typeof createPhotoQueue>;
 

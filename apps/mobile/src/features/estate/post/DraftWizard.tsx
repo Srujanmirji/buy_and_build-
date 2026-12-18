@@ -37,6 +37,7 @@ import { publishDraft, sendVideo, type PickedVideo, type PublishApi } from './pu
 import { useDraftPhotos } from './useDraftPhotos';
 import { usePincodeLookup } from './usePincodeLookup';
 import { AmenitiesStep } from './steps/AmenitiesStep';
+import { postingFailureMessage } from './postingErrors';
 import { BasicsFields } from './steps/BasicsStep';
 import { LocationFields } from './steps/LocationStep';
 import { DetailsStep } from './steps/DetailsStep';
@@ -196,7 +197,7 @@ export function DraftWizard({ draftId, accountPhone }: DraftWizardProps) {
       setHoldShown(false);
       setStep(to);
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'Could not save your answers. Try again.';
+      const message = postingFailureMessage(cause, 'Could not save your answers. Try again.');
       setSaveError(message);
       AccessibilityInfo.announceForAccessibility(message);
     } finally {

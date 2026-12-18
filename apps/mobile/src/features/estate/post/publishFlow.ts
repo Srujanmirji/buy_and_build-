@@ -1,6 +1,7 @@
 import type { Listing } from '@buybuild/contracts/types';
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { saveDraft, type DraftApi } from './draftFlow.ts';
+import { postingFailureMessage } from './postingErrors.ts';
 
 /**
  * Posting the draft (mobile posting M5), as the website does: the review's
@@ -27,7 +28,7 @@ export type PublishResult =
   /** Nothing went live: the draft is kept as it was saved, to post again. */
   | { kind: 'failed'; message: string; saved: OwnerListingDraft };
 
-const messageOf = (cause: unknown, fallback: string) => (cause instanceof Error && cause.message ? cause.message : fallback);
+const messageOf = postingFailureMessage;
 
 /**
  * Saves the review, posts the draft, then sends the video. A refused save or
