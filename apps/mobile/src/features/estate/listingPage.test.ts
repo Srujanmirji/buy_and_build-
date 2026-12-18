@@ -9,6 +9,8 @@ import {
   mediaUrls,
   savedRows,
   missingView,
+  fireAndForget,
+  nullWhenNotFound,
   shouldRecordView,
   unavailableCopy,
 } from './listingPage.ts';
@@ -86,4 +88,19 @@ test('the Saved tab keeps homes that dropped out, after the live ones', () => {
   assert.deepEqual(savedRows(undefined), []);
   assert.equal(savedRows({ items: [] })[0], undefined);
   assert.equal(goneLabel({ ...stub, reason: 'paused' }), 'Paused. 2 BHK in Indiranagar, Indiranagar, Bengaluru');
+});
+
+test('a 404 from the stub endpoint is null; other failures still throw', async () => {
+  assert.equal(await nullWhenNotFound(() => Promise.reject(Object.assign(new Error('x'), { status: 404 }))), null);
+  assert.deepEqual(await nullWhenNotFound(() => Promise.resolve(stub)), stub);
+  await assert.rejects(nullWhenNotFound(() => Promise.reject(Object.assign(new Error('x'), { status: 500 }))));
+  await assert.rejects(nullWhenNotFound(() => Promise.reject(new Error('offline'))));
+});
+
+test('a view that fails, 5xx or throws outright, never reaches the caller', async () => {
+  let calls = 0;
+  fireAndForget(() => { calls += 1; return Promise.reject(Object.assign(new Error('x'), { status: 503 })); });
+  fireAndForget(() => { calls += 1; throw new Error('offline'); });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls, 2);
 });

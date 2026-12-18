@@ -101,3 +101,22 @@ export function savedRows(shortlist: Pick<Shortlist, 'items' | 'noLongerListed'>
 export function goneLabel(stub: UnavailableListing): string {
   return `${goneBadge(stub)}. ${stub.title}, ${stub.localityPublic}, ${stub.city}`;
 }
+
+/** Null when the server says 404 (no such stub); any other failure is still a failure. */
+export async function nullWhenNotFound<T>(request: () => Promise<T>): Promise<T | null> {
+  try {
+    return await request();
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'status' in error && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** Starts a request nobody waits for: a throw or a rejection (a 5xx, no signal) never reaches the page. */
+export function fireAndForget(request: () => Promise<unknown>): void {
+  try {
+    request().catch((): null => null);
+  } catch {
+    // Nothing to tell the viewer: a missed view count is not their problem.
+  }
+}

@@ -33,7 +33,8 @@ import type {
   UnavailableListing,
   UpdateListingRequest,
 } from '@buybuild/contracts/types';
-import { ApiError, apiRequest, apiUpload, parsedWith } from '@/lib/api';
+import { apiRequest, apiUpload, parsedWith } from '@/lib/api';
+import { fireAndForget, nullWhenNotFound } from './listingPage';
 import { searchQuery, type SearchFilters } from './searchFilters';
 
 /** Starts a server draft from the first step's answers; nobody but the poster sees it. */
@@ -121,16 +122,13 @@ export function getPublicListing(listingCode: string): Promise<PublicListing> {
  * Null for any other code: a 404 here means there is no such stub.
  */
 export async function getUnavailableListing(listingCode: string): Promise<UnavailableListing | null> {
-  try {
-    return await apiRequest(
+  return nullWhenNotFound(() =>
+    apiRequest(
       `/v1/listings/public/${encodeURIComponent(listingCode)}/unavailable`,
       parsedWith(zUnavailableListing),
       { anonymous: true, fallbackError: 'Could not load this property.' },
-    );
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
-    throw error;
-  }
+    ),
+  );
 }
 
 /**
@@ -138,10 +136,12 @@ export async function getUnavailableListing(listingCode: string): Promise<Unavai
  * silent. Signed in, so the server can leave the owner's own opens out.
  */
 export function recordListingView(listingCode: string): void {
-  void apiRequest(`/v1/listings/public/${encodeURIComponent(listingCode)}/views`, noContent, {
-    method: 'POST',
-    fallbackError: 'Could not count this view.',
-  }).catch((): null => null);
+  fireAndForget(() =>
+    apiRequest(`/v1/listings/public/${encodeURIComponent(listingCode)}/views`, noContent, {
+      method: 'POST',
+      fallbackError: 'Could not count this view.',
+    }),
+  );
 }
 
 /**
