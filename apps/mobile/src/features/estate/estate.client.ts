@@ -11,6 +11,7 @@ import {
   zOwnedListing,
   zPincodePlace,
   zPublicListing,
+  zUnavailableListing,
   zVideoUpload,
 } from '@buybuild/contracts/schemas';
 import type {
@@ -29,9 +30,11 @@ import type {
   UpdateListingPhotoRequest,
   PublicListing,
   StartListingDraftRequest,
+  UnavailableListing,
   UpdateListingRequest,
 } from '@buybuild/contracts/types';
 import { apiRequest, apiUpload, parsedWith } from '@/lib/api';
+import { fireAndForget, nullWhenNotFound } from './listingPage';
 import { MY_LISTINGS_PAGE_SIZE, MY_LISTINGS_WALK_SIZE, totalCount, walkAll, type ListingsPage } from './myListingsPaging';
 import { searchQuery, type SearchFilters } from './searchFilters';
 
@@ -112,6 +115,33 @@ export function getPublicListing(listingCode: string): Promise<PublicListing> {
     `/v1/listings/public/${encodeURIComponent(listingCode)}`,
     parsedWith(zPublicListing),
     { anonymous: true, fallbackError: 'Could not load this property.' },
+  );
+}
+
+/**
+ * The stub of a paused or expired listing, for its "no longer available" page.
+ * Null for any other code: a 404 here means there is no such stub.
+ */
+export async function getUnavailableListing(listingCode: string): Promise<UnavailableListing | null> {
+  return nullWhenNotFound(() =>
+    apiRequest(
+      `/v1/listings/public/${encodeURIComponent(listingCode)}/unavailable`,
+      parsedWith(zUnavailableListing),
+      { anonymous: true, fallbackError: 'Could not load this property.' },
+    ),
+  );
+}
+
+/**
+ * Counts one view. Fire and forget: the answer is ignored and a failure is
+ * silent. Signed in, so the server can leave the owner's own opens out.
+ */
+export function recordListingView(listingCode: string): void {
+  fireAndForget(() =>
+    apiRequest(`/v1/listings/public/${encodeURIComponent(listingCode)}/views`, noContent, {
+      method: 'POST',
+      fallbackError: 'Could not count this view.',
+    }),
   );
 }
 

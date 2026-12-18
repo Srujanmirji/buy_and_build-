@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { photoUrls } from '@/features/estate/listingDisplay';
+import { mediaUrls } from '@/features/estate/listingPage';
 import { useListing } from '@/features/estate/useListings';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { API_BASE_URL } from '@/lib/config';
@@ -21,9 +21,10 @@ const EDGE = 16;
  * use Previous and Next: the buttons are for VoiceOver and one hand.
  */
 export default function PhotoViewer() {
-  const { code, index } = useLocalSearchParams<{ code: string; index?: string }>();
+  const { code, index, plans } = useLocalSearchParams<{ code: string; index?: string; plans?: string }>();
+  const noun = plans === '1' ? 'Floor plan' : 'Photo';
   const listing = useListing(code ?? '');
-  const photos = listing.data ? photoUrls(listing.data, API_BASE_URL) : [];
+  const photos = listing.data ? mediaUrls(listing.data, API_BASE_URL, plans === '1') : [];
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const start = Math.min(Math.max(Number(index) || 0, 0), Math.max(photos.length - 1, 0));
@@ -53,7 +54,7 @@ export default function PhotoViewer() {
     <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <StatusBar style="light" />
       <View style={[styles.bar, { paddingLeft: EDGE + insets.left, paddingRight: EDGE + insets.right }]}>
-        <Round icon="close" label="Close photos" onPress={() => router.back()} />
+        <Round icon="close" label={`Close ${noun.toLowerCase()}s`} onPress={() => router.back()} />
         <Text style={[textStyles.headline, { color: VIEWER.ink }]} accessibilityLiveRegion="polite">
           {photos.length > 0 ? `${current + 1} of ${photos.length}` : ''}
         </Text>
@@ -77,24 +78,24 @@ export default function PhotoViewer() {
               source={{ uri: item }}
               style={{ width, height: height * 0.6 }}
               resizeMode="contain"
-              accessibilityLabel={`Photo ${i + 1} of ${photos.length}`}
+              accessibilityLabel={`${noun} ${i + 1} of ${photos.length}`}
             />
           </ScrollView>
         )}
       />
 
       <View style={styles.steps}>
-        <Round icon="chevronLeft" label="Previous photo" onPress={() => go(current - 1)} isDisabled={current === 0} />
-        <Round icon="chevronRight" label="Next photo" onPress={() => go(current + 1)} isDisabled={current >= photos.length - 1} />
+        <Round icon="chevronLeft" label={`Previous ${noun.toLowerCase()}`} onPress={() => go(current - 1)} isDisabled={current === 0} />
+        <Round icon="chevronRight" label={`Next ${noun.toLowerCase()}`} onPress={() => go(current + 1)} isDisabled={current >= photos.length - 1} />
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs} accessibilityLabel="All photos">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs} accessibilityLabel={`All ${noun.toLowerCase()}s`}>
         {photos.map((uri, i) => (
           <Pressable
             key={uri}
             onPress={() => go(i)}
             accessibilityRole="button"
-            accessibilityLabel={`Photo ${i + 1} of ${photos.length}`}
+            accessibilityLabel={`${noun} ${i + 1} of ${photos.length}`}
             accessibilityState={{ selected: i === current }}
             style={[styles.thumb, i === current ? styles.thumbOn : styles.thumbOff]}
           >

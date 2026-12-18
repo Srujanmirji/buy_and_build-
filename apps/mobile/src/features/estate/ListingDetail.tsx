@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { ContactPanel } from '@/features/reveals/ContactPanel';
@@ -24,6 +25,7 @@ import {
   unavailableLabel,
 } from './listingDisplay';
 import { ListingMap } from './ListingMap';
+import { floorPlanUrls, listingPapers } from './listingPage';
 import { ListingRowCard } from './ListingRowCard';
 import { ListingVideo } from './ListingVideo';
 import { PhotoBadge } from './PhotoBadge';
@@ -60,6 +62,8 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
   const items = listing.furnishing !== 'unfurnished' ? furnishedItems(listing) : [];
   const amenities = [...(listing.amenities ?? []), ...items];
   const mapLink = mapsUrl(listing);
+  const papers = listingPapers(listing);
+  const plans = floorPlanUrls(listing, API_BASE_URL);
   const videoUri = listing.video ? imageUri(listing.video.url, API_BASE_URL) : null;
 
   return (
@@ -87,6 +91,12 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
           </Text>
           {terms ? <Text style={[textStyles.subheadline, { color: c.muted }]}>{terms}</Text> : null}
           <Text style={[textStyles.headline, { color: c.ink }]}>{listing.title}</Text>
+          {listing.isVerified ? (
+            // A badge that does not say what it checked is decoration.
+            <Text style={[textStyles.footnote, { color: c.ink }]}>
+              Ownership checked: our team has seen a document showing who owns this property.
+            </Text>
+          ) : null}
           <Text style={[textStyles.footnote, { color: c.muted }]}>{postedLine(listing, now)}</Text>
 
           {isOwn ? (
@@ -110,6 +120,39 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
         ) : null}
 
         {listing.description ? <About text={listing.description} /> : null}
+
+        {papers.length > 0 ? (
+          <Section title="Visits and papers">
+            <View style={styles.facts}>
+              {papers.map((paper) => (
+                <View key={paper.label} style={[styles.paper, { backgroundColor: c.surfaceDim }]} accessible>
+                  <Text style={[textStyles.caption, { color: c.muted }]}>{paper.label}</Text>
+                  <Text style={[textStyles.headline, { color: c.ink }]}>{paper.value}</Text>
+                </View>
+              ))}
+            </View>
+          </Section>
+        ) : null}
+
+        {plans.length > 0 ? (
+          <Section title="Floor plans">
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.plans}>
+              {plans.map((uri, index) => (
+                <Pressable
+                  key={uri}
+                  onPress={() =>
+                    router.push({ pathname: '/photos/[code]', params: { code: listing.listingCode, index: String(index), plans: '1' } })
+                  }
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel={`Floor plan ${index + 1} of ${plans.length}. Opens full screen`}
+                  style={[styles.plan, { backgroundColor: c.surfaceDim }]}
+                >
+                  <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="contain" />
+                </Pressable>
+              ))}
+            </ScrollView>
+          </Section>
+        ) : null}
 
         {amenities.length > 0 ? (
           <Section title="Amenities">
@@ -236,6 +279,9 @@ const styles = StyleSheet.create({
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   fact: { flexGrow: 1, flexBasis: '30%', gap: 2, padding: 12, borderRadius: radius.control },
   section: { gap: 10 },
+  paper: { flexBasis: '100%', gap: 2, padding: 12, borderRadius: radius.control },
+  plans: { gap: 8 },
+  plan: { width: 220, height: 160, borderRadius: radius.control, overflow: 'hidden' },
   amenities: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   amenity: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1 },
   more: { minHeight: minTouch, justifyContent: 'center', alignSelf: 'flex-start' },
