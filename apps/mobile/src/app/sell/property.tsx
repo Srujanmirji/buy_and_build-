@@ -1,29 +1,40 @@
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { DraftWizard } from '@/features/estate/post/DraftWizard';
+import { readPostAgainNotice } from '@/features/estate/post/editFlow';
 import { useSession } from '@/lib/sessionContext';
 
 /** A listing id as the server makes them; anything else in the link is ignored. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const idFrom = (value: unknown) => (typeof value === 'string' && UUID.test(value) ? value : undefined);
 
 /**
  * Post a property (screen 8): a full-screen modal; Close is the root stack's.
  * The listing is a draft on the account from the first step, so sign in
- * first. `?draft=<id>` (a draft row in My listings) carries on that draft.
+ * first. `?draft=<id>` (a draft row in My listings) carries on that draft;
+ * `?edit=<id>` edits a posted listing; `?again=<code>&reason=…` marks a draft
+ * started from a taken-down listing (Post again).
  */
 export default function PostProperty() {
   const { user, isRestoring } = useSession();
-  const { draft } = useLocalSearchParams<{ draft?: string }>();
+  const params = useLocalSearchParams<{ draft?: string; edit?: string; again?: string; reason?: string }>();
   if (isRestoring) return null;
-  const draftId = typeof draft === 'string' && UUID.test(draft) ? draft : undefined;
+  const editId = idFrom(params.edit);
+  const draftId = editId ? undefined : idFrom(params.draft);
   if (!user) {
-    const next = draftId ? `/sell/property?draft=${draftId}` : '/sell/property';
+    const next = editId ? `/sell/property?edit=${editId}` : draftId ? `/sell/property?draft=${draftId}` : '/sell/property';
     return <Redirect href={`/auth?next=${encodeURIComponent(next)}`} />;
   }
   return (
     <>
-      <Stack.Screen options={{ title: 'Post your property' }} />
+      <Stack.Screen options={{ title: editId ? 'Edit your listing' : 'Post your property' }} />
       {/* Keyed by the draft, so opening another one starts the wizard afresh. */}
-      <DraftWizard key={draftId ?? 'newest'} draftId={draftId} accountPhone={user.phone} />
+      <DraftWizard
+        key={editId ? `edit-${editId}` : (draftId ?? 'newest')}
+        draftId={draftId}
+        editId={editId}
+        postAgain={draftId ? readPostAgainNotice(params.again, params.reason) : null}
+        accountPhone={user.phone}
+      />
     </>
   );
 }
