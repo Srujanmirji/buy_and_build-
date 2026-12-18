@@ -14,6 +14,7 @@ import {
   getPublicListing,
   getSimilarListings,
   listMyListings,
+  listMyListingsPage,
   listPlaces,
   renewListing,
   searchListings,
@@ -22,6 +23,7 @@ import {
   type ListingPurpose,
 } from './estate.client';
 import { nextSearchOffset, type SearchFilters } from './searchFilters';
+import { mergePages as mergeMyPages, nextOffset } from './myListingsPaging';
 
 const singleKey = (purpose: ListingPurpose, filters: SearchFilters) => ['listings', purpose, filters];
 const pagesKey = (purpose: ListingPurpose, filters: SearchFilters) => ['listings', 'pages', purpose, filters];
@@ -79,6 +81,21 @@ export function useMyListings(userId: string | null) {
   return useQuery({
     queryKey: ['my-listings', userId],
     queryFn: listMyListings,
+    enabled: userId !== null,
+  });
+}
+
+/**
+ * My listings (the full screen) a page at a time. Its key sits under
+ * 'my-listings', so an owner's action refreshes it with the rest.
+ */
+export function useMyListingPages(userId: string | null) {
+  return useInfiniteQuery({
+    queryKey: ['my-listings', 'pages', userId],
+    queryFn: ({ pageParam }) => listMyListingsPage(pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (_last, pages) => nextOffset(pages),
+    select: (data) => mergeMyPages(data.pages),
     enabled: userId !== null,
   });
 }

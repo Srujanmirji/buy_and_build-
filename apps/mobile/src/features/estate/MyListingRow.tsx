@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Listing } from '@buybuild/contracts/types';
 import { ActionMenu } from '@/features/ui/ActionMenu';
+import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { StatusPill } from '@/features/ui/StatusPill';
 import { API_BASE_URL } from '@/lib/config';
@@ -9,7 +10,9 @@ import { imageUri } from '@/lib/images';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { listingPrice, listingStatusLabel } from './listingDisplay';
-import { actionLabel, askedLabel, expiryNote, listingActions, listingStrength, ownerStatus, type ListingAction } from './myListings';
+import { actionLabel, askedLabel, expiryNote, listingActions, listingStrength, ownerStatus, reviewNote, type ListingAction } from './myListings';
+import { canEdit, canPostAgain, postAgainNote } from './post/editFlow';
+import { usePostAgain } from './post/usePostAgain';
 import { useListingAction } from './useListings';
 
 const PHOTO_SIZE = 72;
@@ -33,6 +36,7 @@ export interface MyListingRowProps {
 export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListingRowProps) {
   const c = useColors();
   const action = useListingAction();
+  const postAgain = usePostAgain();
   const uri = imageUri(listing.coverImageUrl, API_BASE_URL);
   const status = ownerStatus(listing) ?? { label: listingStatusLabel(listing.status), tone: 'warning' as const };
   const strength = listingStrength(listing);
@@ -42,6 +46,8 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
   const title = listing.title.trim() || 'Untitled draft';
   const price = isDraft ? null : listingPrice(listing);
   const expiry = expiryNote(listing);
+  const note = reviewNote(listing);
+  const isPostAgain = canPostAgain(listing.status);
 
   const run = (chosen: ListingAction) =>
     action.mutate(
@@ -62,14 +68,22 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
       ],
     );
 
-  const menuItems = listingActions(listing).map((each) => ({
-    label: actionLabel(each, listing.purpose),
-    isDestructive: each === 'delete',
-    onPress: () => (each === 'delete' ? confirmDelete() : run(each)),
-  }));
+  const menuItems = [
+    // A draft is carried on by tapping its row; a taken-down listing is posted again, not edited.
+    ...(canEdit(listing.status)
+      ? [{ label: 'Edit listing', isDestructive: false, onPress: () => router.push(`/sell/property?edit=${listing.id}`) }]
+      : []),
+    ...(isPostAgain ? [{ label: 'Post again', isDestructive: false, onPress: () => postAgain.mutate(listing) }] : []),
+    ...listingActions(listing).map((each) => ({
+      label: actionLabel(each, listing.purpose),
+      isDestructive: each === 'delete',
+      onPress: () => (each === 'delete' ? confirmDelete() : run(each)),
+    })),
+  ];
 
   const asked = askedCount === null ? null : askedLabel(askedCount);
   const summary = [title, status.label, price, asked, expiry].filter(Boolean).join(', ');
+  const postAgainError = postAgain.error ? postAgain.error.message : '';
 
   const body = (
     <>
@@ -122,7 +136,7 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
             title={title}
             accessibilityLabel={`Actions for ${title}`}
             items={menuItems}
-            isDisabled={action.isPending}
+            isDisabled={action.isPending || postAgain.isPending}
           />
         ) : null}
       </View>
@@ -134,12 +148,31 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
         </Text>
       ) : null}
 
-      {listing.reviewerFeedback ? (
+      {note ? (
         <View style={[styles.note, { backgroundColor: c.warningPale }]}>
-          <Text style={[textStyles.caption, { color: c.warning }]}>Reviewer’s note</Text>
+          <Text style={[textStyles.caption, { color: c.warning }]}>{note.title}</Text>
           <Text style={[textStyles.footnote, { color: c.ink }]} selectable>
-            {listing.reviewerFeedback}
+            {note.text}
           </Text>
+        </View>
+      ) : null}
+
+      {isPostAgain ? (
+        <View style={styles.again}>
+          <Button
+            label={postAgain.isPending ? 'Starting' : 'Post again with these details'}
+            variant="secondary"
+            onPress={() => postAgain.mutate(listing)}
+            isLoading={postAgain.isPending}
+            disabled={postAgain.isPending}
+            accessibilityHint={`Starts a new listing from ${title}`}
+          />
+          <Text style={[textStyles.footnote, { color: c.muted }]}>{postAgainNote(listing.status)}</Text>
+          {postAgainError ? (
+            <Text style={[textStyles.footnote, { color: c.error }]} accessibilityRole="alert">
+              {postAgainError}
+            </Text>
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -155,4 +188,5 @@ const styles = StyleSheet.create({
   words: { flex: 1, gap: 4 },
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   note: { borderRadius: radius.control, padding: 10, gap: 2 },
+  again: { gap: 8 },
 });

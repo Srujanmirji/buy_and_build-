@@ -188,6 +188,27 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-18 — Managing a posted listing in the app (parity with the website).** No new
+visual pattern: every piece reuses one the app has.
+- **Edit** is the posting wizard opened on the posted listing (`/sell/property?edit=<id>`), from
+  "Edit listing" in a row's ⋯ menu for any listing but a draft, a taken-down one or an archived one
+  (the website's rule). "I am" and rent or sale are shown read-only under "Fixed once posted"
+  rather than as controls, as on the website. Each step saves only the answers that changed. The
+  review's button reads "Save changes", and a one-line note under the heading says what an edit does:
+  an owner's live listing stays live; an agent's or builder's goes back to our team when the price,
+  area, location, title or description change. After the last save the app uses the server's own
+  answer (`pending_review`), not its guess, to say "Our team checks them before your listing shows again."
+- **Taken down:** the row always says why ("Why it was taken down", or that no reason was kept) and
+  offers a secondary "Post again with these details", which starts a new draft from the old answers.
+  Photos are not copied, and the line beside the button says so, with the 30-day rule for a take-down.
+- **My listings** loads 25 at a time with a quiet "Showing N of total" and a "Show more" button; no
+  infinite scroll, so the list never jumps under the thumb.
+- **Refusals** (agent posting as owner, listing cap, storage quota, oversize photo, contact details)
+  use the server's sentence, under the step and on the exact answer; a photo that can never upload
+  says why instead of a silent failed tile.
+- Notification links: only a real listing code opens the in-app listing screen; any other website
+  page opens the website, never a "no longer listed" stand-in.
+
 **2026-12-16 — iPhone Duo: the phone layout, kept clear of the side bars.** No new
 layout and no new visuals. On the Duo iOS stands the tab bar and the status bar down
 the right edge, so every stack screen keeps clear of the left and right safe area
@@ -1128,6 +1149,12 @@ and, after a failure, Try that file again. Photos and scans only (no PDF picker 
 installed), no preview or link (private), no Remove (the API has none), and "Uploading"
 is a word, not a bar (fetch reports no upload progress). A full storage quota says so
 in plain words everywhere a photo, video or document is sent.
+**2026-12-18 — Refusals and empty filters say only what is true.** A server
+refusal pinned to an answer shows on its own step only. A video the API will
+never accept (storage full, too large) shows the reason and no Try again. A
+filtered My listings view with more pages to load says "none in the ones shown
+so far", not "none". The owner edit note says "usually stays live", since a
+registered agent or builder's edit can still go back to review.
 
 ---
 

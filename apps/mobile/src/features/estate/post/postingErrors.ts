@@ -1,3 +1,5 @@
+import { refusalFor, type Refusal } from './postErrors.ts';
+
 /**
  * What a failed save, post or upload says to the poster. The server's own
  * sentence is kept; these two codes get words that say what to do next.
@@ -12,4 +14,9 @@ export function postingFailureMessage(cause: unknown, fallback: string): string 
     return 'Your account has used all of its storage for photos, video and documents. Remove some from your other listings, then try again.';
   }
   return cause instanceof Error && cause.message ? cause.message : fallback;
+}
+
+/** refusalFor, with the sentence postingFailureMessage gives (it overrides the server's words for two codes). */
+export function advisedRefusal(cause: unknown, fallback: string): Refusal {
+  return { ...refusalFor(cause, fallback), message: postingFailureMessage(cause, fallback) };
 }
