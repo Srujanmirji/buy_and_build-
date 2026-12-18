@@ -84,6 +84,7 @@ export default function Account() {
         <Row label="My listings" href="/sell/listings" />
         <Row label="Leads" detail="People who asked for your number" href="/sell/leads" />
         <Row label="Saved" detail="Homes and searches" href="/saved" />
+        <Row label="My requirements" detail="What you are looking for" href="/requirements" />
         {isTabShown('(orders)', { isOrdering: MATERIALS_ORDERING }) ? (
           <Row label="Orders" detail="Building materials" href="/orders" />
         ) : null}

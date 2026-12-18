@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  CAP_MESSAGE,
+  answeredLine,
+  boardFailure,
+  canOpenAnother,
+  failureMessage,
+  isStale,
+  openCount,
+  requirementActions,
+  respondProblem,
+  responseCountText,
+} from './requirementState.ts';
+
+const failure = (status: number, code: string | undefined, message = 'server words') => ({ status, code, message });
+
+test('the board 403 is a state to explain, anything else is a failure with a message', () => {
+  assert.deepEqual(boardFailure(failure(403, 'REQUIREMENTS_FOR_SELLERS')), { kind: 'ineligible' });
+  assert.deepEqual(boardFailure(failure(500, undefined, 'Boom')), { kind: 'failed', message: 'Boom' });
+  assert.deepEqual(boardFailure(failure(500, undefined, '  ')), { kind: 'failed', message: 'Could not load requirements.' });
+  // Another 403 (a suspended account, say) is not "not eligible yet": it keeps the server's sentence.
+  assert.deepEqual(boardFailure(failure(403, 'ACCOUNT_SUSPENDED', 'Suspended.')), { kind: 'failed', message: 'Suspended.' });
+});
+
+test('every refusal the requirements API gives has a clear sentence', () => {
+  for (const code of [
+    'TOO_MANY_REQUIREMENTS',
+    'REQUIREMENT_REMOVED',
+    'REQUIREMENT_NOT_FOUND',
+    'ALREADY_RESPONDED',
+    'OWN_REQUIREMENT',
+    'LISTING_NOT_YOURS',
+    'SHARED_NUMBERS_DAILY_LIMIT',
+  ]) {
+    const text = failureMessage(failure(409, code, 'raw'), 'fallback');
+    assert.notEqual(text, 'raw', code);
+    assert.ok(text.length > 20, code);
+  }
+  assert.match(failureMessage(failure(429, 'SHARED_NUMBERS_DAILY_LIMIT'), ''), /Nothing was sent/);
+  assert.match(failureMessage(failure(409, 'TOO_MANY_REQUIREMENTS'), ''), /10 open/);
+  assert.match(failureMessage(failure(429, undefined), ''), /Too many tries/);
+  assert.match(failureMessage(failure(401, undefined), ''), /Sign in/);
+  assert.equal(failureMessage(failure(400, 'BUDGET_RANGE', 'The top budget is below the bottom.'), 'x'), 'The top budget is below the bottom.');
+  assert.equal(failureMessage(failure(500, undefined, ''), 'fallback'), 'fallback');
+});
+
+test('only an answered or vanished requirement makes the list stale', () => {
+  assert.ok(isStale(failure(409, 'ALREADY_RESPONDED')));
+  assert.ok(isStale(failure(404, 'REQUIREMENT_NOT_FOUND')));
+  assert.ok(!isStale(failure(429, 'SHARED_NUMBERS_DAILY_LIMIT')));
+  assert.ok(!isStale(failure(400, undefined)));
+});
+
+test('ten open requirements is the cap, and closed or removed ones do not count', () => {
+  const open = Array.from({ length: 9 }, () => ({ status: 'open' as const }));
+  assert.ok(canOpenAnother(open));
+  assert.ok(!canOpenAnother([...open, { status: 'open' }]));
+  assert.ok(canOpenAnother([...open, { status: 'closed' }, { status: 'removed' }]));
+  assert.equal(openCount([...open, { status: 'closed' }]), 9);
+  assert.match(CAP_MESSAGE, /10/);
+});
+
+test('what a buyer can do depends on the status', () => {
+  assert.deepEqual(requirementActions('open').toggle, { label: 'Close', next: 'closed' });
+  assert.deepEqual(requirementActions('closed').toggle, { label: 'Reopen', next: 'open' });
+  assert.deepEqual(requirementActions('removed'), { canChange: false, toggle: null, canDelete: true });
+});
+
+test('a response needs a message of at most 1000 characters and a listing code of at most 40', () => {
+  assert.deepEqual(respondProblem('Hello', ''), {});
+  assert.ok(respondProblem('   ', '').message);
+  assert.ok(respondProblem('x'.repeat(1001), '').message);
+  assert.deepEqual(respondProblem('x'.repeat(1000), 'BNB-1'), {});
+  assert.ok(respondProblem('Hi', 'x'.repeat(41)).listingCode);
+});
+
+test('an answered requirement mentions a number only if the API returned one', () => {
+  assert.match(answeredLine('+919845012345'), /shared their number/);
+  assert.ok(!answeredLine('+919845012345').includes('9845'));
+  assert.match(answeredLine(null), /no number to show/);
+  assert.equal(responseCountText(1), '1 response');
+  assert.equal(responseCountText(0), '0 responses');
+});

@@ -188,6 +188,25 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-18 — Buyer requirements.** The website's board and the buyer's own list,
+with no new visual pattern: the cards, chips, choice groups, sheet and states are
+the ones Leads and the post wizard already use. Navigation: one stack over the tabs,
+`/requirements` (My requirements), `/requirements/board` (the board) and
+`/requirements/form` (post, or change with `?id=`), all behind sign-in. Entry points
+follow the website's: **Account → Your activity → My requirements** (the website's
+account menu), the **Sell** hub's "Buyer requirements" section with Open board (the
+website's For Owners and For Agents menus), and "Post what you are looking for" on
+the empty My requirements list and its header (the website's For Buyers menu). Not
+on the tab bar: it is not an everyday action. A notification that links to
+`/properties/requirements/mine` opens My requirements. Who may open the board is the
+API's answer (403 `REQUIREMENTS_FOR_SELLERS`), shown as "Not open to you yet" with what
+is needed, never as an error and never decided in the app. The responder does not
+choose whether the buyer's number is shared: the buyer does, and the API returns the
+number only with the response, so the board shows a Call button only when it came
+back, and says plainly when it did not. The daily cap on shared numbers (429
+`SHARED_NUMBERS_DAILY_LIMIT`) says that nothing was sent. Deleting a requirement asks
+first (it takes its responses with it); closing is the gentle alternative.
+
 **2026-12-18 — Managing a posted listing in the app (parity with the website).** No new
 visual pattern: every piece reuses one the app has.
 - **Edit** is the posting wizard opened on the posted listing (`/sell/property?edit=<id>`), from

@@ -127,6 +127,12 @@ export default function Sell() {
         ))}
       </Section>
 
+      <Section title="Buyer requirements" link={{ label: 'Open board', onPress: () => router.push('/requirements/board') }}>
+        <Text style={[textStyles.subheadline, { color: c.muted }]}>
+          Buyers and tenants post what they are looking for. Respond with a message, and a listing of yours if one fits.
+        </Text>
+      </Section>
+
       <Section title="Your business">
         {providers.isPending ? <LoadingSkeleton label="Loading your businesses" variant="row" count={1} /> : null}
         {providers.error && !providers.data ? (
