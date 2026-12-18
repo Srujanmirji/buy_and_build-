@@ -78,6 +78,8 @@ async function setup() {
     } as never,
     owner,
   );
+  // A moderator has checked it: only a checked listing opens the board.
+  await pg.query(`update estate.listings set reviewed_at = now() where id = $1`, [listing.id]);
   const phones = new Map<string, string>([[buyer, '+919800000701']]);
   const requirements = new RequirementsService(
     new RequirementsRepository(db as never),
@@ -122,14 +124,42 @@ test('a phone number typed into the note does not reach agents', async () => {
   assert.doesNotMatch(items[0]!.note ?? '', /98450|12345/);
 });
 
+test('a number in the city or a locality is refused on post and on edit', async () => {
+  const { buyer, requirements } = await setup();
+  const city = { code: 'CITY_HAS_CONTACT_DETAILS', message: /from the city/ };
+  const localities = { code: 'LOCALITIES_HAS_CONTACT_DETAILS', message: /from the localities/ };
+
+  await assert.rejects(requirements.create(buyer, { ...WANT, city: 'Hubballi 98450/12345' } as never), city);
+  await assert.rejects(
+    requirements.create(buyer, { ...WANT, localities: ['Vidyanagar', 'rahul at gmail dot com'] } as never),
+    localities,
+  );
+  // Split across two places, agents still read one number.
+  await assert.rejects(requirements.create(buyer, { ...WANT, localities: ['98450', '12345'] } as never), localities);
+  const posted = await requirements.create(buyer, { ...WANT, localities: ['Vidyanagar', 'Gokul Road 2nd cross'] } as never);
+  await assert.rejects(requirements.update(buyer, posted.id, { localities: ['t.me/rahul99'] } as never), localities);
+  await assert.rejects(requirements.update(buyer, posted.id, { city: 'WhatsApp 9845012345' } as never), city);
+  assert.deepEqual((await requirements.listMine(buyer)).map((item) => item.localities), [['Vidyanagar', 'Gokul Road 2nd cross']]);
+});
+
 test('only approved agents and owners with a live listing can browse, and never see who the buyer is', async () => {
-  const { buyer, agent, owner, stranger, requirements, estate } = await setup();
+  const { pg, buyer, agent, owner, stranger, requirements, estate } = await setup();
   await requirements.create(buyer, WANT as never);
   const draft = await estate.startDraft({ purpose: 'rent', propertyType: 'apartment', relationship: 'owner' } as never, stranger);
   assert.equal(draft.status, 'draft');
 
   await assert.rejects(requirements.browse(as(stranger), {}), { code: 'REQUIREMENTS_FOR_SELLERS' });
   await assert.rejects(requirements.browse(as(buyer), {}), { code: 'REQUIREMENTS_FOR_SELLERS' });
+  // Live but not yet checked: anyone can post one, so it opens nothing.
+  const unchecked = await estate.submit(
+    { title: 'Two bedroom flat', purpose: 'sale', propertyType: 'apartment', localityPublic: 'Gokul Road', city: 'Hubballi', state: 'Karnataka', relationship: 'owner', salePricePaise: 40_00_000_00 } as never,
+    stranger,
+  );
+  assert.equal(unchecked.status, 'published');
+  await assert.rejects(requirements.browse(as(stranger), {}), { code: 'REQUIREMENTS_FOR_SELLERS' });
+  // A checked listing posted as an agent vets the listing, not the poster: only an approved application does that.
+  await pg.query(`update estate.listings set relationship = 'authorized_agent', reviewed_at = now() where id = $1`, [unchecked.id]);
+  await assert.rejects(requirements.browse(as(stranger), {}), { code: 'REQUIREMENTS_FOR_SELLERS' });
   for (const viewer of [agent, owner]) {
     const { items, total } = await requirements.browse(as(viewer), { city: 'Hubballi' });
     assert.equal(total, 1);

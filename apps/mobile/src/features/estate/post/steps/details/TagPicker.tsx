@@ -13,6 +13,8 @@ interface TagPickerProps {
   suggestions: readonly string[];
   values: string[];
   onChange: (values: string[]) => void;
+  /** Shown on the field that adds a tag of the poster's own. */
+  error?: string;
 }
 
 /**
@@ -20,7 +22,7 @@ interface TagPickerProps {
  * TagPicker). A tag of the poster's own shows as a chip that removes it;
  * each tag counts once whatever its case.
  */
-export function TagPicker({ legend, addLabel, suggestions, values, onChange }: TagPickerProps) {
+export function TagPicker({ legend, addLabel, suggestions, values, onChange, error }: TagPickerProps) {
   const c = useColors();
   const [typed, setTyped] = useState('');
   const { shown, custom, isFull, limit } = tagView(values, suggestions);
@@ -72,6 +74,7 @@ export function TagPicker({ legend, addLabel, suggestions, values, onChange }: T
         returnKeyType="done"
         onSubmitEditing={add}
         hint={limit}
+        error={error}
         isOptional
       />
       <Button label="Add" variant="secondary" onPress={add} disabled={typed.trim() === ''} accessibilityHint={`Adds it to ${legend}`} />

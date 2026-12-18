@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { amenityGroups, groupPatch, groupTicks, lockInDigits, powerBackupValue, rulesHeading, ruleChoices, waterOptions } from './amenities.ts';
+import { zListingAmenity } from '@buybuild/contracts/schemas';
+import { AMENITIES, amenityGroups, groupPatch, groupTicks, lockInDigits, powerBackupValue, rulesHeading, ruleChoices, waterOptions } from './amenities.ts';
 import { alsoAllowedPatch, alsoAllowedTicks } from './post-living.ts';
 import { EMPTY_DRAFT, stepErrors, type OwnerListingDraft } from './post-property.ts';
 import { timeText } from './post-inputs.ts';
@@ -47,4 +48,9 @@ test('a group changes only its own ticks, and power backup None is remembered wi
   assert.deepEqual(groupPatch(group, [own, other], []), [other]);
   assert.equal(powerBackupValue([], true), 'none');
   assert.equal(powerBackupValue([], false), '');
+});
+
+test('the amenity keys the form offers are the keys the API takes', () => {
+  // The API refuses any other, so free text cannot be posted as an amenity.
+  assert.deepEqual(Object.keys(AMENITIES), zListingAmenity.options);
 });

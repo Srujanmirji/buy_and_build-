@@ -182,6 +182,21 @@ describe('editing a posted listing in the post form', () => {
     expect(listingsApi.startListingDraft).not.toHaveBeenCalled();
   });
 
+  test('an edit the server sends back for a check says so on the way back to the list', async () => {
+    const user = userEvent.setup();
+    vi.mocked(listingsApi.updateListing).mockResolvedValue({ id: 'l-1', status: 'pending_review' } as Listing);
+    renderEdit('photos');
+    const title = await screen.findByLabelText('Listing title');
+    await user.clear(title);
+    await user.type(title, 'Bright three bedroom flat near the park');
+    await continueTo(user, /Amenities and rules/);
+    await continueTo(user, /Review and save/);
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Our team checks them before your listing shows again.');
+  });
+
   test('a live PG rent edit is sent as its room options, which is where the server prices it', async () => {
     const user = userEvent.setup();
     vi.mocked(listingsApi.fetchOwnListing).mockResolvedValue(owned(PG));

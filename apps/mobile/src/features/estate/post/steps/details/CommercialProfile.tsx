@@ -116,6 +116,7 @@ export function CommercialProfile({ draft, errors, update }: FieldsProps) {
         suggestions={IDEAL_FOR_SUGGESTIONS}
         values={draft.idealFor}
         onChange={(idealFor) => update({ idealFor })}
+        error={errors.idealFor}
       />
       {ask.currentBusiness ? (
         <TagPicker
@@ -124,6 +125,7 @@ export function CommercialProfile({ draft, errors, update }: FieldsProps) {
           suggestions={CURRENT_BUSINESS_SUGGESTIONS}
           values={draft.currentBusiness}
           onChange={(currentBusiness) => update({ currentBusiness })}
+          error={errors.currentBusiness}
         />
       ) : null}
 

@@ -36,6 +36,7 @@ async function setup() {
     { remove: async () => undefined },
     undefined,
     undefined,
+    undefined,
     async (listingCode) => void forgotten.push(listingCode),
   );
   const listing = await estate.submit(

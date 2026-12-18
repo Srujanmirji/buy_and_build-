@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changedFields, savePatch } from './post-draft.ts';
-import { CATEGORIES, EMPTY_DRAFT, type OwnerListingDraft } from './post-property.ts';
+import { changedFields, savePatch, stepPatch, withoutRefusedText } from './post-draft.ts';
+import { CATEGORIES, EMPTY_DRAFT, FORM_TEXT_FIELDS, stepErrors, type OwnerListingDraft } from './post-property.ts';
+import { LISTING_TEXT_FIELDS } from '@buybuild/contracts/contact-details';
 
 const DRAFT: OwnerListingDraft = {
   ...EMPTY_DRAFT,
@@ -33,6 +34,35 @@ test('a changed title is sent, and an emptied description is sent as empty to cl
 test('text with contact details waits for the photos step instead of failing every save', () => {
   const patch = savePatch({ ...DRAFT, description: 'Call me on 9845012345' }, { title: DRAFT.title, description: DRAFT.description });
   assert.equal('description' in patch, false);
+});
+
+test('any public text with contact details waits on its own step instead of failing every save', () => {
+  const draft = { ...DRAFT, landmark: 'Call 98450 12345', projectName: 'Sai Residency' };
+  const patch = savePatch(draft, {});
+  assert.equal('landmark' in patch, false);
+  assert.equal(savePatch({ ...draft, category: 'commercial', propertyType: 'commercial_office', idealFor: ['98450', '12345'] }, {}).idealFor, undefined);
+  assert.equal(patch.projectName, 'Sai Residency');
+  assert.match(stepErrors('location', draft).landmark ?? '', /from the landmark; buyers reach you/);
+  assert.equal(stepErrors('location', draft).projectName, undefined);
+  assert.match(stepErrors('details', { ...draft, pgName: 'Sai PG wa.me/919845012345' }).pgName ?? '', /from the PG name/);
+});
+
+test('an edit leaves stored text with a number alone unless the owner changes or empties it', () => {
+  const stored = { ...DRAFT, landmark: 'Call 98450 12345', towerName: 'Tower B' };
+  const before = stepPatch(stored, {});
+  const edit = (draft: OwnerListingDraft) => withoutRefusedText(changedFields(before, stepPatch(draft, {})));
+  // Only the rent changed: the landmark is neither sent nor cleared.
+  assert.deepEqual(edit({ ...stored, price: '16000' }), { monthlyRentPaise: 1_600_000 });
+  // Rubbed out, it is cleared; corrected, the new words are sent.
+  assert.equal(edit({ ...stored, landmark: '' }).landmark, '');
+  assert.equal(edit({ ...stored, landmark: 'Near the temple' }).landmark, 'Near the temple');
+});
+
+test('the form checks every public text field a poster types', () => {
+  const asked = new Set(FORM_TEXT_FIELDS.map(({ field }) => field));
+  // The city and state come from the pincode, not typing.
+  const typed = Object.keys(LISTING_TEXT_FIELDS).filter((field) => field !== 'city' && field !== 'state');
+  assert.deepEqual(typed.filter((field) => !asked.has(field as keyof typeof LISTING_TEXT_FIELDS)), []);
 });
 
 test('an edit sends only the fields that differ from what the server holds', () => {

@@ -78,7 +78,8 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
   const nearby = localityFacts(listing);
   const badges = houseRuleBadges(listing);
   const terms = houseRules(listing).filter((rule) => !BADGE_RULES.has(rule.label));
-  const amenities = listing.amenities ?? [];
+  // Only known keys: a listing from before the list was enforced may hold free text.
+  const amenities = (listing.amenities ?? []).filter((amenity) => amenity in AMENITIES);
   const furnishing = furnishingLabel(listing.furnishing);
   // In the post form's order; only items the poster said come with it.
   const furnishingItems = FURNISHING_ITEMS.filter((item) => (listing.furnishingItems?.[item.value] ?? 0) > 0).map(
@@ -260,7 +261,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
                 {amenities.map((amenity) => (
                   <li key={amenity}>
                     <MarketplaceIcon name={AMENITIES[amenity]?.icon ?? 'check'} className="h-5 w-5" />
-                    {AMENITIES[amenity]?.label ?? humanise(amenity)}
+                    {AMENITIES[amenity]?.label}
                   </li>
                 ))}
               </ul>
