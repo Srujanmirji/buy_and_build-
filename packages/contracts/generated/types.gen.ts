@@ -6569,6 +6569,10 @@ export type UploadListingDocumentErrors = {
      * The requested resource does not exist for this user.
      */
     404: Problem;
+    /**
+     * The account's listings are at their 2 GiB media storage limit (STORAGE_QUOTA_EXCEEDED).
+     */
+    409: Problem;
 };
 
 export type UploadListingDocumentError = UploadListingDocumentErrors[keyof UploadListingDocumentErrors];
@@ -7314,7 +7318,7 @@ export type AddListingPhotoErrors = {
      */
     404: Problem;
     /**
-     * The listing already has 30 photos (or 10 floor plans), or can no longer be edited
+     * The listing already has 30 photos (or 10 floor plans), can no longer be edited, or the account's listings are at their 2 GiB media storage limit (STORAGE_QUOTA_EXCEEDED)
      */
     409: Problem;
 };
@@ -7432,6 +7436,15 @@ export type StartListingVideoUploadData = {
     url: '/v1/listings/{listingId}/video/uploads';
 };
 
+export type StartListingVideoUploadErrors = {
+    /**
+     * The account's listings are at their 2 GiB media storage limit (STORAGE_QUOTA_EXCEEDED).
+     */
+    409: Problem;
+};
+
+export type StartListingVideoUploadError = StartListingVideoUploadErrors[keyof StartListingVideoUploadErrors];
+
 export type StartListingVideoUploadResponses = {
     /**
      * Where to send the pieces, and how big each must be.
@@ -7524,6 +7537,15 @@ export type StartListingVoiceOverUploadData = {
     query?: never;
     url: '/v1/listings/{listingId}/voice-over/uploads';
 };
+
+export type StartListingVoiceOverUploadErrors = {
+    /**
+     * The account's listings are at their 2 GiB media storage limit (STORAGE_QUOTA_EXCEEDED).
+     */
+    409: Problem;
+};
+
+export type StartListingVoiceOverUploadError = StartListingVoiceOverUploadErrors[keyof StartListingVoiceOverUploadErrors];
 
 export type StartListingVoiceOverUploadResponses = {
     /**

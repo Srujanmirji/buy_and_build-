@@ -42,7 +42,7 @@ import { RequirementsService } from './modules/estate/requirements/requirements.
 import { SavedSearchesRepository } from './modules/estate/saved-searches/saved-searches.repository.js';
 import { SavedSearchesService } from './modules/estate/saved-searches/saved-searches.service.js';
 import { createListingVideoRouter } from './modules/estate/photos/listing-video.routes.js';
-import { LISTING_VOICE_OVER, ListingVideoService } from './modules/estate/photos/listing-video.service.js';
+import { LISTING_VOICE_OVER, ListingVideoService, sweepAbandonedUploads } from './modules/estate/photos/listing-video.service.js';
 import { ListingReportsRepository } from './modules/estate/reports/listing-reports.repository.js';
 import { createPlacesRouter } from './modules/estate/places/places.routes.js';
 import { ProjectsRepository } from './modules/estate/projects/projects.repository.js';
@@ -688,6 +688,26 @@ if (process.env.NODE_ENV === 'production') {
       .catch((error: unknown) => logger.error({ err: error }, 'sign-in purge failed'));
   setTimeout(purge, 5 * 60 * 1000).unref();
   setInterval(purge, DAY_MS).unref();
+}
+
+/**
+ * Abandoned video and voice-over uploads, hourly: a pending upload untouched
+ * for a day is deleted with its pieces, so half-sent files never pile up in
+ * storage. Production only, like the jobs above; deleting is idempotent, so
+ * every instance may run it.
+ */
+if (process.env.NODE_ENV === 'production') {
+  const sweepUploads = () =>
+    sweepAbandonedUploads(estateRepository, storage)
+      .then(({ failures, ...result }) => {
+        logger.info(result, 'abandoned uploads swept');
+        for (const { error, id } of failures) {
+          logger.error({ err: error, uploadId: id }, 'abandoned upload sweep failed for one upload');
+        }
+      })
+      .catch((error: unknown) => logger.error({ err: error }, 'abandoned upload sweep failed'));
+  setTimeout(sweepUploads, 15 * 60 * 1000).unref();
+  setInterval(sweepUploads, 60 * 60 * 1000).unref();
 }
 
 /**

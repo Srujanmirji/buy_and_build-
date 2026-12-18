@@ -18,6 +18,7 @@ import { EstateService } from '../listings/listings.service.js';
 import { NotificationsRepository } from '../../notifications/notifications.repository.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { ListingPhotosService, MAX_FLOOR_PLANS, MAX_PHOTOS } from './listing-photos.service.js';
+import { LISTING_VOICE_OVER, ListingVideoService } from './listing-video.service.js';
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
 
 /**
@@ -320,14 +321,16 @@ test('a photo added after review puts the listing back in the review queue', asy
 
 test('a video or voice-over finished after review puts the listing back in the queue', async () => {
   for (const kind of ['video', 'voice_over'] as const) {
-    const { pg, repository, listing } = await setup();
+    const { pg, repository, listing, owner } = await setup();
     await approve(pg, listing.id);
 
     const upload = await repository.startVideo(
       listing.id,
       { storageKey: `uploads/${kind}.part`, contentType: kind === 'video' ? 'video/mp4' : 'audio/mpeg', sizeBytes: 1_000 },
       kind,
+      owner,
     );
+    assert.ok(upload.id);
     // Half an upload shows nothing to buyers, so nothing new needs reviewing yet.
     assert.notEqual(await reviewedAt(pg, listing.id), null, kind);
 
@@ -517,4 +520,74 @@ test('removal needs a real reason and a photo on that listing', async () => {
   const page = await service.findPublic(listing.listingCode);
   assert.equal(page.coverImageUrl, null);
   assert.deepEqual(page.photos, []);
+});
+
+test('an admin removes a video or a voice-over on its own: off the public page and its file, the poster told', async () => {
+  const { repository, listing, owner, stranger, admin, pg, root } = await setup();
+  const { service, audited } = moderation(repository);
+  const storage = new StorageService(root);
+  const cases = [
+    { kind: 'video', media: new ListingVideoService(repository, storage), type: 'video/mp4', head: Buffer.from('\0\0\0\x18ftypisom', 'latin1') },
+    {
+      kind: 'voice_over',
+      media: new ListingVideoService(repository, storage, LISTING_VOICE_OVER),
+      type: 'audio/webm',
+      head: Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0]),
+    },
+  ] as const;
+  const ids: Record<string, string> = {};
+  for (const { kind, media, type, head } of cases) {
+    const upload = await media.start(listing.id, owner, { contentType: type, sizeBytes: head.length });
+    await media.piece(listing.id, owner, upload.uploadId, 0, head);
+    ids[kind] = (await media.complete(listing.id, owner, upload.uploadId)).id;
+  }
+  const before = await service.findPublic(listing.listingCode);
+  assert.equal(before.video?.id, ids.video);
+  assert.equal(before.voiceOver?.id, ids.voice_over);
+
+  for (const { kind, media } of cases) {
+    await service.removePhoto(listing.id, ids[kind]!, { reason: 'Shows the owner’s phone number' }, admin);
+
+    // The public page and an anonymous or stranger's request no longer get it.
+    await assert.rejects(media.file(ids[kind]!, null), { code: 'VIDEO_NOT_FOUND' });
+    await assert.rejects(media.file(ids[kind]!, { id: stranger, staffRoles: [] }), { code: 'VIDEO_NOT_FOUND' });
+    // Its poster and admins still can.
+    (await media.file(ids[kind]!, { id: owner, staffRoles: [] })).stream.destroy();
+    (await media.file(ids[kind]!, { id: admin, staffRoles: ['head_admin'] })).stream.destroy();
+    assert.equal(await media.mine(listing.id, owner), null);
+  }
+  const after = await service.findPublic(listing.listingCode);
+  assert.equal(after.video, null);
+  assert.equal(after.voiceOver, null);
+  const queued = (await service.moderationQueue()).find((item) => item.id === listing.id);
+  assert.equal(queued?.video ?? null, null);
+  assert.equal(queued?.voiceOver ?? null, null);
+
+  const notices = await pg.query<{ title: string; body: string }>(
+    `select title, body from notifications.notifications where user_id = $1 order by created_at`,
+    [owner],
+  );
+  assert.deepEqual(
+    notices.rows.map((row) => row.title),
+    ['A video was removed', 'A voice-over was removed'],
+  );
+  assert.deepEqual(
+    audited.map((entry) => (entry as { detail: { kind: string } }).detail.kind),
+    ['video', 'voice_over'],
+  );
+  await assert.rejects(service.removePhoto(listing.id, ids.video!, { reason: 'Again' }, admin), {
+    code: 'PHOTO_ALREADY_REMOVED',
+  });
+});
+
+test('an admin cannot remove a half-uploaded video, and the poster photo routes never touch a video', async () => {
+  const { repository, listing, owner, admin, photos, root } = await setup();
+  const { service } = moderation(repository);
+  const videos = new ListingVideoService(repository, new StorageService(root));
+  const upload = await videos.start(listing.id, owner, { contentType: 'video/mp4', sizeBytes: 12 });
+
+  await assert.rejects(service.removePhoto(listing.id, upload.uploadId, { reason: 'Blurred' }, admin), {
+    code: 'PHOTO_NOT_FOUND',
+  });
+  await assert.rejects(photos.update(listing.id, upload.uploadId, owner, { isCover: true }));
 });

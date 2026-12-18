@@ -587,6 +587,8 @@ export const listingDocuments = estateSchema.table(
     kind: text('kind').notNull(),
     storageKey: text('storage_key').notNull(),
     fileName: text('file_name').notNull(),
+    /** Bytes stored, for the per-account media quota; null on rows from before it was kept. */
+    sizeBytes: integer('size_bytes'),
     uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -666,6 +668,8 @@ export const shortlistedListings = estateSchema.table(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     /** When this saver was last told of a price drop: at most one notice a day. */
     priceNotifiedAt: timestamp('price_notified_at', { withTimezone: true }),
+    /** When this saver was last told the listing was sold or let: at most one notice a day. */
+    unavailableNotifiedAt: timestamp('unavailable_notified_at', { withTimezone: true }),
   },
   (table) => [
     primaryKey({ name: 'shortlisted_listings_pk', columns: [table.userId, table.listingId] }),
