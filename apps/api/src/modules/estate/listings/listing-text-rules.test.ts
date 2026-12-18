@@ -158,12 +158,24 @@ test('a number split across two tags is refused', () => {
   assert.doesNotThrow(() => assertNoContactDetails({ idealFor: ['Clinic', 'Bank'], currentBusiness: ['Bakery'] }));
 });
 
+test('a number split across two short fields shown side by side is refused, naming the field that completes it', () => {
+  assert.throws(() => assertNoContactDetails({ landmark: '98450', projectName: '12345' }), {
+    code: 'PROJECT_NAME_HAS_CONTACT_DETAILS',
+  });
+  assert.throws(() => assertNoContactDetails({ subLocality: 'Sector 98450', towerName: '12345' }), {
+    code: 'TOWER_NAME_HAS_CONTACT_DETAILS',
+  });
+  assert.doesNotThrow(() =>
+    assertNoContactDetails({ subLocality: 'Sector 62', landmark: 'Near gate 4', towerName: 'Tower 12', directions: '200 m from the metro' }),
+  );
+});
+
 test('a RERA number is not taken for a phone number, unless it hides one', () => {
-  for (const reraNumber of ['PRM/KA/RERA/1251/309/PR/171015/000123', 'P52100012345', 'P51700000001', 'TN/29/Building/0123/2020', 'UPRERAPRJ12345']) {
+  for (const reraNumber of ['PRM/KA/RERA/1251/309/PR/171015/000123', 'PRM/KA/RERA/1251/446/PR/070119/002293', 'WBRERA/P/KOL/2023/000123', 'P52100012345', 'P51700000001', 'TN/29/Building/0123/2020', 'UPRERAPRJ12345']) {
     assert.doesNotThrow(() => assertNoContactDetails({ reraNumber }), reraNumber);
   }
   // P99000012345 is refused too: its digits start with a mobile number.
-  for (const reraNumber of ['9845012345', 'P9845012345', 'P98450123456', 'P99000012345', 'PRM/KA/RERA/98450/12345', 'rera@example.com', 'www.rahulhomes.in', 't.me/rahul99', 'whatsapp 98450']) {
+  for (const reraNumber of ['9845012345', 'P9845012345', 'P98450123456', 'P99000012345', 'PRM/KA/RERA/98450/12345', 'A98450B12345', 'RERA 98450 X 12345', 'PRM/KA/RERA/98450/X/12345', 'CALL 9845 O 12345', 'P 98450 Z 12345', 'SMS-9845-B-012345', 'P19845012345', 'rera@example.com', 'www.rahulhomes.in', 't.me/rahul99', 'whatsapp 98450']) {
     assert.throws(() => assertNoContactDetails({ reraNumber }), { code: 'RERA_NUMBER_HAS_CONTACT_DETAILS' }, reraNumber);
   }
 });
