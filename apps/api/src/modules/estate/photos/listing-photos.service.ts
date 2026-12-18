@@ -10,6 +10,7 @@ import { makePhotoSizes, type PhotoWidth } from '../../../platform/storage/photo
 import type { StorageService } from '../../../platform/storage/storage.service.js';
 import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
 import type { EstateRepository, ImageKind, PhotoTag } from '../listings/listings.repository.js';
+import { STORAGE_QUOTA_PROBLEM } from '../listings/media-quota.js';
 
 type Repository = Pick<
   EstateRepository,
@@ -122,8 +123,12 @@ export class ListingPhotosService {
           sizeBytes: stored.sizeBytes,
         },
         max,
+        userId,
       );
 
+      if (!result.added && result.reason === 'quota') {
+        throw new ConflictError('STORAGE_QUOTA_EXCEEDED', STORAGE_QUOTA_PROBLEM);
+      }
       if (!result.added) throw tooMany(kind);
 
       return { id, url: photoUrl(id), isCover: result.isCover, kind, tag };

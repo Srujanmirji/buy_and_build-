@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { ListingPhoto, ModerationQueueItem } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { removeListingPhotoByAdmin } from '../../../shared/api/listings.api';
@@ -9,7 +9,7 @@ import { reviewFactGroups } from '../listing-review-facts';
 /** Longer than about three lines of the card; shorter text is shown whole. */
 const CLAMP_AFTER_CHARS = 280;
 
-/** What the API takes as the reason a photo was removed. */
+/** What the API takes as the reason a photo, video or voice-over was removed. */
 const REASON_MIN = 3;
 const REASON_MAX = 300;
 
@@ -113,27 +113,36 @@ export function ListingReviewContent({
         {announcement}
       </p>
 
-      {video && (
-        <video
-          controls
-          preload="metadata"
-          aria-label={`${title}, video`}
-          className="w-full max-w-sm rounded-lg bg-slate-900"
-        >
-          <source src={video.url} type={video.contentType} />
-          <track kind="captions" />
-        </video>
+      {video && !removed.has(video.id) && (
+        <RemovableClip listingId={listingId} mediaId={video.id} noun="Video" onRemoved={removedFrom('Video')}>
+          <video
+            controls
+            preload="metadata"
+            aria-label={`${title}, video`}
+            className="w-full max-w-sm rounded-lg bg-slate-900"
+          >
+            <source src={video.url} type={video.contentType} />
+            <track kind="captions" />
+          </video>
+        </RemovableClip>
       )}
 
-      {voiceOver && (
-        <audio
-          controls
-          preload="none"
-          aria-label={`${title}, voice-over`}
-          className="w-full max-w-sm"
+      {voiceOver && !removed.has(voiceOver.id) && (
+        <RemovableClip
+          listingId={listingId}
+          mediaId={voiceOver.id}
+          noun="Voice-over"
+          onRemoved={removedFrom('Voice-over')}
         >
-          <source src={voiceOver.url} type={voiceOver.contentType} />
-        </audio>
+          <audio
+            controls
+            preload="none"
+            aria-label={`${title}, voice-over`}
+            className="w-full max-w-sm"
+          >
+            <source src={voiceOver.url} type={voiceOver.contentType} />
+          </audio>
+        </RemovableClip>
       )}
 
       {videoUrl && (
@@ -219,43 +228,25 @@ function MediaStrip({
 }) {
   const baseId = useId();
   const formId = `${baseId}-form`;
-  const reasonId = `${baseId}-reason`;
-  const hintId = `${baseId}-hint`;
-  const errorId = `${baseId}-error`;
   const toggleId = (id: string) => `${baseId}-toggle-${id}`;
   const [openId, setOpenId] = useState<string | null>(null);
-  const [reason, setReason] = useState('');
   const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState('');
   const open = items.find((item) => item.id === openId);
   const openAt = open ? items.indexOf(open) + 1 : 0;
-  const trimmed = reason.trim();
 
   const close = (focusId: string | null = openId) => {
     setOpenId(null);
-    setReason('');
-    setError('');
     if (focusId) document.getElementById(toggleId(focusId))?.focus();
   };
 
-  const confirm = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!open || trimmed.length < REASON_MIN) return;
-    setIsBusy(true);
-    setError('');
-    try {
-      await removeListingPhotoByAdmin(listingId, open.id, trimmed);
-      // Its button goes with it; the reader lands on the one beside it.
-      const beside = items[items.indexOf(open) + 1] ?? items[items.indexOf(open) - 1];
-      setOpenId(null);
-      setReason('');
-      onRemoved(open.id, Boolean(beside));
-      if (beside) requestAnimationFrame(() => document.getElementById(toggleId(beside.id))?.focus());
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not remove that photo.');
-    } finally {
-      setIsBusy(false);
-    }
+  const confirm = async (reason: string) => {
+    if (!open) return;
+    await removeListingPhotoByAdmin(listingId, open.id, reason);
+    // Its button goes with it; the reader lands on the one beside it.
+    const beside = items[items.indexOf(open) + 1] ?? items[items.indexOf(open) - 1];
+    setOpenId(null);
+    onRemoved(open.id, Boolean(beside));
+    if (beside) requestAnimationFrame(() => document.getElementById(toggleId(beside.id))?.focus());
   };
 
   return (
@@ -287,12 +278,7 @@ function MediaStrip({
               aria-controls={formId}
               aria-label={`Remove ${noun.toLowerCase()} ${at + 1}`}
               disabled={isBusy}
-              onClick={() => {
-                if (openId === item.id) return close();
-                setOpenId(item.id);
-                setReason('');
-                setError('');
-              }}
+              onClick={() => (openId === item.id ? close() : setOpenId(item.id))}
               className="min-h-11 w-full rounded-lg border border-slate-300 text-xs font-bold text-rose-800 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
             >
               Remove
@@ -302,44 +288,161 @@ function MediaStrip({
       </ul>
 
       {open && (
-        <form id={formId} onSubmit={(event) => void confirm(event)} className="space-y-3 border-t border-slate-100 pt-3">
-          <label htmlFor={reasonId} className="block text-sm font-bold text-slate-800">
-            Reason the owner will see<span className="sr-only">{`, ${noun.toLowerCase()} ${openAt}`}</span>
-          </label>
-          <textarea
-            id={reasonId}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            minLength={REASON_MIN}
-            maxLength={REASON_MAX}
-            required
-            autoFocus
-            aria-describedby={error ? `${hintId} ${errorId}` : hintId}
-            className="w-full min-h-20 rounded-xl border border-slate-300 px-3 py-2 text-sm"
-          />
-          <p id={hintId} className="text-xs text-slate-600">
-            {REASON_MIN} to {REASON_MAX} characters. {noun} {openAt} leaves the listing at once.
-          </p>
-          {error && (
-            <p id={errorId} role="alert" className="text-sm font-bold text-rose-800">
-              {error}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="submit"
-              isLoading={isBusy}
-              disabled={trimmed.length < REASON_MIN}
-              className="font-black bg-rose-700 text-white hover:bg-rose-800"
-            >
-              Confirm removal
-            </Button>
-            <Button variant="ghost" disabled={isBusy} onClick={() => close()}>
-              Cancel
-            </Button>
-          </div>
-        </form>
+        <RemovalForm
+          key={open.id}
+          id={formId}
+          what={`${noun} ${openAt}`}
+          failure={`Could not remove that ${noun.toLowerCase()}.`}
+          onBusy={setIsBusy}
+          onConfirm={confirm}
+          onCancel={() => close()}
+        />
       )}
     </div>
+  );
+}
+
+/** A video or voice-over, with a Remove that asks for the reason the owner will read. */
+function RemovableClip({
+  listingId,
+  mediaId,
+  noun,
+  onRemoved,
+  children,
+}: {
+  listingId: string;
+  mediaId: string;
+  noun: 'Video' | 'Voice-over';
+  onRemoved: (id: string, hasNeighbour: boolean) => void;
+  children: ReactNode;
+}) {
+  const baseId = useId();
+  const formId = `${baseId}-form`;
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+
+  const close = () => {
+    setIsOpen(false);
+    toggleRef.current?.focus();
+  };
+
+  const confirm = async (reason: string) => {
+    await removeListingPhotoByAdmin(listingId, mediaId, reason);
+    onRemoved(mediaId, false);
+  };
+
+  return (
+    <div className="space-y-2">
+      {children}
+      <button
+        ref={toggleRef}
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={formId}
+        aria-label={`Remove ${noun.toLowerCase()}`}
+        disabled={isBusy}
+        onClick={() => (isOpen ? close() : setIsOpen(true))}
+        className="min-h-11 rounded-lg border border-slate-300 px-4 text-xs font-bold text-rose-800 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+      >
+        Remove
+      </button>
+      {isOpen && (
+        <RemovalForm
+          id={formId}
+          what={noun}
+          failure={`Could not remove that ${noun.toLowerCase()}.`}
+          onBusy={setIsBusy}
+          onConfirm={confirm}
+          onCancel={close}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The reason the owner will read, and the confirm that removes the item. */
+function RemovalForm({
+  id,
+  what,
+  failure,
+  onBusy,
+  onConfirm,
+  onCancel,
+}: {
+  id: string;
+  /** What goes, as the hint says it: "Photo 2", "Video". */
+  what: string;
+  failure: string;
+  onBusy: (isBusy: boolean) => void;
+  onConfirm: (reason: string) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const baseId = useId();
+  const reasonId = `${baseId}-reason`;
+  const hintId = `${baseId}-hint`;
+  const errorId = `${baseId}-error`;
+  const [reason, setReason] = useState('');
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState('');
+  const trimmed = reason.trim();
+
+  const busy = (is: boolean) => {
+    setIsBusy(is);
+    onBusy(is);
+  };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (trimmed.length < REASON_MIN) return;
+    busy(true);
+    setError('');
+    try {
+      await onConfirm(trimmed);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : failure);
+    } finally {
+      busy(false);
+    }
+  };
+
+  return (
+    <form id={id} onSubmit={(event) => void submit(event)} className="space-y-3 border-t border-slate-100 pt-3">
+      <label htmlFor={reasonId} className="block text-sm font-bold text-slate-800">
+        Reason the owner will see<span className="sr-only">{`, ${what.toLowerCase()}`}</span>
+      </label>
+      <textarea
+        id={reasonId}
+        value={reason}
+        onChange={(event) => setReason(event.target.value)}
+        minLength={REASON_MIN}
+        maxLength={REASON_MAX}
+        required
+        autoFocus
+        aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+        className="w-full min-h-20 rounded-xl border border-slate-300 px-3 py-2 text-sm"
+      />
+      <p id={hintId} className="text-xs text-slate-600">
+        {REASON_MIN} to {REASON_MAX} characters. {what} leaves the listing at once.
+      </p>
+      {error && (
+        <p id={errorId} role="alert" className="text-sm font-bold text-rose-800">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="submit"
+          isLoading={isBusy}
+          disabled={trimmed.length < REASON_MIN}
+          className="font-black bg-rose-700 text-white hover:bg-rose-800"
+        >
+          Confirm removal
+        </Button>
+        <Button variant="ghost" disabled={isBusy} onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
   );
 }

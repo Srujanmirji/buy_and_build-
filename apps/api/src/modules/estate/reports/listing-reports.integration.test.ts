@@ -230,3 +230,28 @@ test('after a dismissal, the same person may report the listing again', async ()
     status: 'received',
   });
 });
+
+test('people whose reports were dismissed cannot hide the listing again, though the admin still sees them', async () => {
+  const { user, admin, listing, reports, isPublic } = await setup();
+  const reporters = [];
+  for (let index = 0; index < REPORTS_TO_HIDE; index += 1) reporters.push(await user());
+  for (const reporter of reporters) await reports.report(listing.listingCode, reporter, { reason: 'wrong_info' });
+  assert.equal(await isPublic(), false);
+  await reports.resolve(listing.id, { decision: 'dismiss' }, admin);
+
+  for (const reporter of reporters) {
+    assert.deepEqual(await reports.report(listing.listingCode, reporter, { reason: 'wrong_info' }), {
+      status: 'received',
+    });
+  }
+
+  assert.equal(await isPublic(), true, 'the same accounts cannot hide it again');
+  const [summary] = await reports.openReports();
+  assert.equal(summary?.openReports, REPORTS_TO_HIDE, 'their new reports still reach the admin');
+
+  // New people still count, and together with nobody else they can hide it.
+  for (let index = 0; index < REPORTS_TO_HIDE; index += 1) {
+    await reports.report(listing.listingCode, await user(), { reason: 'wrong_info' });
+  }
+  assert.equal(await isPublic(), false);
+});

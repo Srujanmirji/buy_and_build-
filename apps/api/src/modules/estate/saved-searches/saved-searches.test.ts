@@ -13,10 +13,8 @@ function build(options: {
 } = {}) {
   const calls = { add: [] as unknown[], searched: [] as unknown[], recorded: [] as unknown[], touched: [] as string[] };
   const repository = {
-    async countForUser() {
-      return options.count ?? 0;
-    },
-    async add(input: unknown) {
+    async add(input: unknown, max: number) {
+      if ((options.count ?? 0) >= max) return null;
       calls.add.push(input);
       return { id: 's1', label: 'x', url: '/properties/search', createdAt: NOW };
     },

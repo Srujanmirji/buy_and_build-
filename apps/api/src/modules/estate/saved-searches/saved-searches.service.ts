@@ -9,7 +9,7 @@ import type { SavedSearchesRepository } from './saved-searches.repository.js';
 
 type Repository = Pick<
   SavedSearchesRepository,
-  'add' | 'countForUser' | 'due' | 'listForUser' | 'markNotified' | 'remove' | 'touchChecked'
+  'add' | 'due' | 'listForUser' | 'markNotified' | 'remove' | 'touchChecked'
 >;
 
 export const MAX_SAVED_SEARCHES = 10;
@@ -64,13 +64,14 @@ export class SavedSearchesService {
     }
     const apiQuery = cleanQuery(body.query);
 
-    if ((await this.repository.countForUser(userId)) >= MAX_SAVED_SEARCHES) {
+    const saved = await this.repository.add({ userId, label, url, apiQuery }, MAX_SAVED_SEARCHES);
+    if (!saved) {
       throw new ConflictError(
         'SAVED_SEARCH_LIMIT',
         `You can save ${MAX_SAVED_SEARCHES} searches. Remove one to save another.`,
       );
     }
-    return this.repository.add({ userId, label, url, apiQuery });
+    return saved;
   }
 
   remove(userId: string, id: string) {

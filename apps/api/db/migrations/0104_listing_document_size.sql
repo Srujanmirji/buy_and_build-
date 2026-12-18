@@ -1,0 +1,1 @@
+ALTER TABLE "estate"."listing_documents" ADD COLUMN "size_bytes" integer;
