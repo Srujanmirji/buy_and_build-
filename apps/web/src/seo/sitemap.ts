@@ -2,6 +2,7 @@ import { publicUrl } from '../shared/lib/public-url';
 import { zSitemap } from '@buybuild/contracts/schemas';
 import type { LoaderFunctionArgs } from 'react-router';
 import { apiUrl } from '../shared/api/api-origin';
+import { listBuilders, searchProjects } from '../shared/api/projects.api';
 
 /**
  * Every page worth a crawler's time, generated from the database.
@@ -14,6 +15,8 @@ const STATIC_PATHS = [
   '/',
   '/properties',
   '/properties/in',
+  '/properties/projects',
+  '/properties/builders',
   '/materials',
   '/services',
   '/about',
@@ -43,6 +46,28 @@ function entry(location: string, lastModified?: string): string {
     : `  <url><loc>${xml(location)}</loc></url>`;
 }
 
+const PAGE_SIZE = 60; // the API's maximum
+const MAX_PAGES = 20; // 1,200 projects or builders; past that, split into a sitemap index
+
+/**
+ * Published projects and builders, a page at a time. These are extras: if the
+ * fetch fails the sitemap still lists everything else, so a project outage
+ * does not hide listings from crawlers.
+ */
+async function collect<T>(page: (offset: number) => Promise<{ items: T[]; total: number }>): Promise<T[]> {
+  const found: T[] = [];
+  try {
+    for (let pageNumber = 0; pageNumber < MAX_PAGES; pageNumber += 1) {
+      const { items, total } = await page(pageNumber * PAGE_SIZE);
+      found.push(...items);
+      if (items.length === 0 || found.length >= total) break;
+    }
+  } catch {
+    // Keep what was read; a partial list is true, just short.
+  }
+  return found;
+}
+
 export async function loader({ request }: LoaderFunctionArgs) {
   const origin = publicUrl(request).origin;
 
@@ -54,6 +79,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (!response.ok || !parsed.success) {
     throw new Response('Sitemap unavailable', { status: 503 });
   }
+
+  const [projects, builders] = await Promise.all([
+    collect((offset) => searchProjects({ limit: PAGE_SIZE, offset })),
+    collect((offset) => listBuilders({ limit: PAGE_SIZE, offset })),
+  ]);
 
   const urls = [
     ...STATIC_PATHS.map((path) => entry(`${origin}${path}`)),
@@ -68,6 +98,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
     ...parsed.data.listings.map((listing) =>
       entry(`${origin}/properties/${encodeURIComponent(listing.listingCode)}`, listing.updatedAt),
     ),
+    ...projects.map((project) => entry(`${origin}/properties/projects/${encodeURIComponent(project.projectCode)}`)),
+    ...builders.map((builder) => entry(`${origin}/properties/builders/${encodeURIComponent(builder.slug)}`)),
   ];
 
   const body = [
