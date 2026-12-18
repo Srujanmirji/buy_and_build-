@@ -75,8 +75,8 @@ jobs:
         working-directory: apps/api
         shell: bash # -e and pipefail, so a failing test run fails the step even through `tee`
         run: |
-          # Node 24's V8 sometimes frees a Wasm import wrapper twice when it collects the
-          # code of a closed PGlite (nodejs/node#66366, fixed in V8 but in no Node 24 yet).
+          # Node's V8 sometimes frees a Wasm import wrapper twice when it collects the
+          # code of a closed PGlite (nodejs/node#66366, fixed in V8; kept as a precaution on 26.15.1).
           # The process then dies in a random test file, with "Check failed:
           # jit_page.has_value()" here or "end > addr" on a Mac. --no-wasm-code-gc stops V8
           # collecting Wasm code, which is that crash's only path; memory and run time are
