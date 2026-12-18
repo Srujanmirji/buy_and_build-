@@ -55,7 +55,7 @@ export function RespondSheet({ requirementId, title, onClose, onResponded, onSta
     <Sheet
       isVisible
       title="Respond"
-      onClose={onClose}
+      onClose={() => { if (!respond.isPending) onClose(); }}
       footer={<Button label={respond.isPending ? 'Sending…' : 'Send response'} isLoading={respond.isPending} onPress={send} />}
     >
       <View style={styles.body}>
