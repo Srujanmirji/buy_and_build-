@@ -1,12 +1,14 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ProjectCard } from '@buybuild/contracts/types';
 import { formatPropertyPrice } from '@buybuild/utils/formatters';
 import { SMALL_CARD_WIDTH } from '@/features/estate/ListingSmallCard';
+import { openSitePage } from '@/features/account/legalLinks';
 import { Icon } from '@/features/ui/Icon';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
+import { openProjectOnSite } from './projectLink';
 
 const PHOTO_HEIGHT = 150;
 
@@ -27,8 +29,8 @@ function priceRange(from?: number | null, to?: number | null): string {
  * range, BHK mix, construction status and place, plus RERA when the team
  * has checked it.
  *
- * Not tappable yet: the app has no project screen. It becomes a button when
- * project details are built (logged in DESIGN.md, 2026-11-20).
+ * A tap opens the project's page on the website: the app has no project
+ * screen yet (DESIGN.md).
  */
 export function ProjectSmallCard({ project }: { project: ProjectCard }) {
   const c = useColors();
@@ -40,9 +42,11 @@ export function ProjectSmallCard({ project }: { project: ProjectCard }) {
   const price = priceRange(project.pricePaiseFrom, project.pricePaiseTo);
 
   return (
-    <View
-      accessible
-      accessibilityLabel={[project.name, price, facts, place, project.isReraVerified ? 'RERA registered' : null]
+    <Pressable
+      onPress={() => openProjectOnSite(project.projectCode, openSitePage)}
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${project.name} on the website`}
+      accessibilityHint={[price, facts, place, project.isReraVerified ? 'RERA registered' : null]
         .filter(Boolean)
         .join(', ')}
       style={styles.card}
@@ -69,7 +73,7 @@ export function ProjectSmallCard({ project }: { project: ProjectCard }) {
         {facts ? <Text style={[textStyles.footnote, { color: c.ink }]}>{facts}</Text> : null}
         {place ? <Text style={[textStyles.footnote, { color: c.muted }]}>{place}</Text> : null}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
