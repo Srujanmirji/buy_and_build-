@@ -6,6 +6,9 @@ import { SupportPage } from '../features/support/routes/SupportPage';
 import { LoginForm } from '../features/auth/components/LoginForm';
 import { ProfileForm } from '../features/account/components/ProfileForm';
 import { MaterialProductDetailPage } from '../features/materials/routes/MaterialProductDetailPage';
+import { SellerOnboardingLanding } from '../features/seller/components/SellerOnboardingLanding';
+import { AgentIntroPage } from '../features/agent/routes/AgentIntroPage';
+import { PRIVACY_POLICY, TERMS_OF_SERVICE } from '../features/legal/legal-content';
 
 /**
  * Cashfree's review checks that the site matches its refund and shipping
@@ -108,5 +111,39 @@ describe('claims the site cannot back', () => {
 
     expect(await screen.findByRole('heading', { name: 'OPC 53' })).toBeInTheDocument();
     expect(screen.queryByText(/by the seller|sellers who deliver/i)).toBeNull();
+  });
+
+  it('agent sign-in does not say listings go live on submit', () => {
+    render(<LoginForm onLoginSuccess={vi.fn()} audience="agent" />);
+
+    expect(screen.queryByText(/go live as soon as you submit/i)).toBeNull();
+  });
+
+  it('the seller landing makes no identity, Aadhaar or 24-hour promise for services', () => {
+    render(
+      <MemoryRouter>
+        <SellerOnboardingLanding onStartSelling={vi.fn()} onContinueApplication={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText(/Skill Verification|Aadhaar number|within 24/i)).toBeNull();
+    expect(screen.getAllByText(/goes live as soon as you list/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/goes live as soon as you post/i)).toBeNull();
+  });
+
+  it('the agent intro does not call buyers verified', () => {
+    render(
+      <MemoryRouter>
+        <AgentIntroPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText(/verified home buyers/i)).toBeNull();
+  });
+
+  it('the terms do not promise identity checks before every listing', () => {
+    expect(JSON.stringify([PRIVACY_POLICY, TERMS_OF_SERVICE])).not.toMatch(
+      /identity verification before listings are published/,
+    );
   });
 });

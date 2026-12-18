@@ -76,8 +76,8 @@ export default function Sell() {
         <Button label="Post a property" onPress={() => router.push('/sell/property')} />
         <Text style={[textStyles.footnote, { color: c.muted }]}>
           {application.data
-            ? 'For sale or rent. Agent and builder listings are checked before they go live.'
-            : 'For sale or rent. It goes live straight away, and is reviewed after.'}
+            ? 'For sale or rent. Agents’ and builders’ listings wait for our approval before they go live.'
+            : 'For sale or rent. Owners’ listings go live straight away. Agents’ and builders’ wait for our approval.'}
         </Text>
       </View>
 

@@ -34,15 +34,15 @@ export function SellerOnboardingLanding({
     },
     {
       q: 'How do I list a property?',
-      a: 'Not through this application. Anyone signed in can post a property for free from Post Property in the properties section; it goes live straight away and our team checks every listing. Real estate agents apply through the agent portal.',
+      a: 'Not through this application. Anyone signed in can post a property for free from Post Property in the properties section; an owner’s listing goes live straight away and our team checks it after. Agents’ and builders’ listings wait for our approval. Real estate agents apply through the agent portal.',
     },
     {
       q: 'Are property and service leads contact-only?',
-      a: 'Yes. Buy & Build enforces strict contact-only leads for Properties and Services. Verified buyers can request phone reveals. We never take online bookings or service payments.',
+      a: 'Yes. Buy & Build enforces strict contact-only leads for Properties and Services. Signed-in buyers can ask to see your number. We never take online bookings or service payments.',
     },
     {
       q: 'How long does the verification review process take?',
-      a: 'Personal verification is usually completed within 24 hours. Full seller/business verification for materials takes 1–2 business days after document submission.',
+      a: 'Material seller applications are reviewed after you send your documents; you see the decision on your application page. Service businesses do not wait for a review.',
     },
   ];
 
@@ -267,7 +267,7 @@ export function SellerOnboardingLanding({
               <h3 className="font-heading font-black text-lg text-slate-900">Listing a property?</h3>
               <p className="text-xs text-slate-600 leading-relaxed font-medium">
                 You do not need this application. Post your flat, house, shop or plot for free; it
-                goes live as soon as you post, and our team checks every listing.
+                goes live straight away and our team checks it after. Agents' and builders' listings wait for our approval.
               </p>
             </div>
             <div className="pt-4 mt-4 flex flex-wrap gap-2">
@@ -315,7 +315,7 @@ export function SellerOnboardingLanding({
                   variant="neutral"
                   className="bg-slate-100 text-slate-800 text-[10px] font-bold uppercase mb-2"
                 >
-                  Personal Verification Required
+                  List from Services
                 </Badge>
                 <p className="text-xs text-slate-600 leading-relaxed font-medium">
                   Promote specialized trade labor, architectural design, contracting, electrical,
@@ -341,7 +341,7 @@ export function SellerOnboardingLanding({
 
             <div className="pt-4 border-t border-slate-200/60 mt-4">
               <span className="text-[11px] font-extrabold text-slate-700 block">
-                Requires: Identity &amp; Skill Verification
+                List your business from Services; no documents needed. Verified badge optional.
               </span>
             </div>
           </Card>
@@ -351,8 +351,8 @@ export function SellerOnboardingLanding({
           <span className="text-base shrink-0">ℹ️</span>
           <p>
             {isMaterialsSelected
-              ? 'Selling Materials requires full business verification (GSTIN, Business PAN, & Bank Details). Service listings require personal identity verification and review approval.'
-              : 'Service listings require personal identity verification (Aadhaar number & PAN card). Submitting verification documents enables review but does not guarantee automatic approval.'}
+              ? 'Selling materials needs GSTIN and business PAN, checked by our team before you list. A service business goes live as soon as you list it.'
+              : 'A service business goes live as soon as you list it. For the Verified badge, send your PAN and a GSTIN or trade licence; our team checks each one.'}
           </p>
         </div>
 
@@ -389,17 +389,17 @@ export function SellerOnboardingLanding({
               {
                 step: '2',
                 title: 'Complete Verification',
-                desc: 'Upload your PAN card or full business documents based on selected selling paths.',
+                desc: 'Send your GSTIN, business PAN and business proof.',
               },
               {
                 step: '3',
                 title: 'Wait for Review',
-                desc: 'Our compliance team reviews credentials within 24–48 hours to ensure marketplace trust.',
+                desc: 'Our team checks your documents before your products go live.',
               },
               {
                 step: '4',
                 title: 'Publish Listings',
-                desc: 'Publish service profiles, or start receiving construction material enquiries.',
+                desc: 'Your products go live in the pincodes you chose.',
               },
             ].map((item) => (
               <div key={item.step} className="flex flex-col items-center text-center space-y-3">

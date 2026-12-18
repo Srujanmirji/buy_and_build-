@@ -54,7 +54,7 @@ const COPY: Record<
     heading: 'Sign in to Buy N Build',
     points: [
       { icon: 'crane', title: 'Materials to your site', copy: 'Cement, steel and fittings to your site.' },
-      { icon: 'home', title: 'Property from owners and agents', copy: 'Agents are checked. Look for the Verified badge.' },
+      { icon: 'home', title: 'Property from owners and agents', copy: 'Agents’ listings are approved by our team before they go live.' },
       { icon: 'tool', title: 'Trusted local trades', copy: 'Plumbers, electricians, contractors near you.' },
     ],
     switchPrompt: 'Agent or promoter?',
@@ -66,7 +66,7 @@ const COPY: Record<
     pitch: 'Post properties. Earn on every approved listing.',
     heading: 'Agent / promoter login',
     points: [
-      { icon: 'building', title: 'Post properties', copy: 'Listings go live as soon as you submit.' },
+      { icon: 'building', title: 'Post properties', copy: 'Your listings go live once our team approves them.' },
       { icon: 'rupee', title: 'Earn per approved listing', copy: 'Rewards are credited once a listing passes review.' },
       { icon: 'bank', title: 'Withdraw to your bank', copy: 'Track your balance and request payouts.' },
     ],
