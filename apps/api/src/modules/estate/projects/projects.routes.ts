@@ -113,7 +113,7 @@ export function createProjectsRouter(
   router.get('/media/:mediaId', async (request, response) => {
     const token = readSessionToken(request);
     const viewer = token ? await identity.requireUser(token).catch(() => null) : null;
-    const file = await projects.mediaFile(uuidParam(request.params.mediaId), viewer?.id ?? null);
+    const file = await projects.mediaFile(uuidParam(request.params.mediaId), viewer);
 
     response
       .status(200)

@@ -44,8 +44,8 @@ test('public project reads are cached; the signed-in routes and the media route 
       return { items: [], owner: userId };
     },
     // Reads the session when there is one, so it must never be cached.
-    mediaFile: async (_id: string, viewerId: string | null) => {
-      calls.push(`media:${viewerId}`);
+    mediaFile: async (_id: string, viewer: { id: string } | null) => {
+      calls.push(`media:${viewer?.id ?? null}`);
       return { contentType: 'image/png', sizeBytes: 1, stream: Readable.from([Buffer.from('x')]) };
     },
   };

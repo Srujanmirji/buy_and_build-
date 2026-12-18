@@ -170,8 +170,23 @@ test('a live project cannot be edited around review', async () => {
 test('a draft’s images are its poster’s alone', async () => {
   const { service } = build();
   await assert.rejects(() => service.mediaFile('m1', null), /Not found/);
-  await assert.rejects(() => service.mediaFile('m1', 'someone-else'), /Not found/);
-  assert.equal((await service.mediaFile('m1', 'u1')).contentType, 'image/jpeg');
+  await assert.rejects(() => service.mediaFile('m1', { id: 'someone-else', staffRoles: [] }), /Not found/);
+  assert.equal((await service.mediaFile('m1', { id: 'u1', staffRoles: [] })).contentType, 'image/jpeg');
+});
+
+test('staff can load the images of a project in review, others still cannot', async () => {
+  const { service } = build({ project: { status: 'pending_review' } as never });
+  const moderator = { id: 'mod', staffRoles: ['moderator'] as const };
+  const headAdmin = { id: 'boss', staffRoles: ['head_admin'] as const };
+  assert.equal((await service.mediaFile('m1', moderator)).contentType, 'image/jpeg');
+  assert.equal((await service.mediaFile('m1', headAdmin)).contentType, 'image/jpeg');
+  await assert.rejects(() => service.mediaFile('m1', null), /Not found/);
+  await assert.rejects(() => service.mediaFile('m1', { id: 'owner-of-another', staffRoles: [] }), /Not found/);
+});
+
+test('a published project’s images stay public', async () => {
+  const { service } = build({ project: { status: 'published' } as never });
+  assert.equal((await service.mediaFile('m1', null)).contentType, 'image/jpeg');
 });
 
 test('builder slugs are lowercase words joined by hyphens', () => {
