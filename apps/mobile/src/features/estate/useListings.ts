@@ -13,6 +13,7 @@ import {
   getCityPlace,
   getPublicListing,
   getSimilarListings,
+  getUnavailableListing,
   listMyListings,
   listPlaces,
   renewListing,
@@ -72,6 +73,15 @@ export function useListing(listingCode: string) {
     queryKey: ['listing', listingCode],
     queryFn: () => getPublicListing(listingCode),
     enabled: listingCode !== '',
+  });
+}
+
+/** The stub of a paused or expired listing; asked for only once the public page answered 404. */
+export function useUnavailableListing(listingCode: string, isEnabled: boolean) {
+  return useQuery({
+    queryKey: ['listing-unavailable', listingCode],
+    queryFn: () => getUnavailableListing(listingCode),
+    enabled: isEnabled && listingCode !== '',
   });
 }
 

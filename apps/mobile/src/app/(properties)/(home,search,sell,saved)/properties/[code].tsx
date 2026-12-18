@@ -1,7 +1,10 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { ListingDetail } from '@/features/estate/ListingDetail';
-import { useListing, useMyListings } from '@/features/estate/useListings';
+import { recordListingView } from '@/features/estate/estate.client';
+import { missingView, shouldRecordView, unavailableCopy } from '@/features/estate/listingPage';
+import { useListing, useMyListings, useUnavailableListing } from '@/features/estate/useListings';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { ApiError } from '@/lib/api';
@@ -19,9 +22,19 @@ export default function PropertyDetail() {
   const { user } = useSession();
   // The public listing never says who posted it, so ask the viewer's own
   // listings. A failed check leaves contact offered, as it always was.
-  const { data: mine } = useMyListings(user?.id ?? null);
+  const ownCheck = useMyListings(user?.id ?? null);
+  const mine = ownCheck.data;
   const isOwn = mine?.some((own) => own.listingCode === code) ?? false;
-  const isGone = listing.error instanceof ApiError && listing.error.status === 404;
+  const isNotFound = listing.error instanceof ApiError && listing.error.status === 404;
+  const stub = useUnavailableListing(code ?? '', isNotFound);
+  const missing = missingView(isNotFound, stub);
+  // Once per open of a live page that is not the viewer's own; never waits on, or fails, the page.
+  // isOwn settles after the page does, so wait for the owner check before counting.
+  const isChecked = !user || mine !== undefined || ownCheck.isError;
+  const isCountable = shouldRecordView(listing.data, isOwn) && isChecked;
+  useEffect(() => {
+    if (isCountable && code) recordListingView(code);
+  }, [isCountable, code]);
 
   return (
     <ScrollView
@@ -37,13 +50,29 @@ export default function PropertyDetail() {
         </View>
       ) : listing.data ? (
         <ListingDetail listing={listing.data} isOwn={isOwn} now={new Date()} />
+      ) : missing === 'checking' ? (
+        <View style={styles.state}>
+          <LoadingSkeleton label="Loading this home" variant="full" count={1} />
+        </View>
+      ) : missing === 'stub' && stub.data ? (
+        // Paused or expired: the link was good once, so say what happened and where to go.
+        <ScreenState
+          kind="empty"
+          title={unavailableCopy(stub.data).title}
+          message={unavailableCopy(stub.data).message}
+          action={{ label: 'Search homes', onPress: () => router.push('/properties') }}
+        />
       ) : (
         // A home that was taken down and a server nobody reached are different answers.
         <ScreenState
-          kind={isGone ? 'empty' : 'error'}
-          title={isGone ? 'This home is no longer listed' : "Couldn't load this home"}
-          message={isGone ? 'The owner took it down. Search has more like it.' : 'Check your connection, then try again.'}
-          action={isGone ? undefined : { label: 'Try again', onPress: () => void listing.refetch() }}
+          kind={missing === 'gone' ? 'empty' : 'error'}
+          title={missing === 'gone' ? 'This home is no longer listed' : "Couldn't load this home"}
+          message={missing === 'gone' ? 'The owner took it down. Search has more like it.' : 'Check your connection, then try again.'}
+          action={
+            missing === 'gone'
+              ? undefined
+              : { label: 'Try again', onPress: () => void (isNotFound ? stub.refetch() : listing.refetch()) }
+          }
         />
       )}
     </ScrollView>
