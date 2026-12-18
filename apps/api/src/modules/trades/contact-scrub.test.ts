@@ -111,7 +111,29 @@ const REFUSED = [
   '984501 2345',
   '984501/2345',
   '98450-12345 sq ft',
-  'Rent 15000 + 2000 maintenance',
+  // Any number of separators, and the dashes, dots and keycaps autocorrect makes.
+  '98450     12345',
+  '98450-----12345',
+  '98450 - - - - - 12345',
+  '98450 .  .  . 12345',
+  '98450\n\n\n\n\n12345',
+  '98450\u201312345',
+  '98450 \u2014 12345',
+  '98450\u00B712345',
+  '98450\u202212345',
+  '9\uFE0F\u20E38\uFE0F\u20E34\uFE0F\u20E35\uFE0F\u20E30\uFE0F\u20E31\uFE0F\u20E32\uFE0F\u20E33\uFE0F\u20E34\uFE0F\u20E35\uFE0F\u20E3',
+  '98450\u000112345',
+  'Call 9845 O 12345',
+  'nine, eight, four, five, zero, one, two, three, four, five',
+  'Units 101, 98450, 12345',
+  // Addresses written out with spaces, and the links that hide one.
+  'rahul @ gmail . com',
+  'rahul @ gmail',
+  'rahul at the rate gmail dot com',
+  'rahulhomes dot in',
+  'rahulhomes (dot) com',
+  'see bit.ly/rahulhomes',
+  'linktr.ee/rahulhomes',
 ];
 
 /** What listings and profiles say that only looks like a number. */
@@ -140,6 +162,23 @@ const KEPT = [
   'Koramangala 560034, HSR Layout 560102',
   '1200-1500 sq ft',
   '1200/1500 sq ft plots',
+  // Lists of numbers, which a number's separators also join.
+  'Survey No. 123/4, 125/6',
+  'Sy. No. 45/2A, 46/1, 47',
+  'Plot 1234/5678 sy no 45',
+  'Rs 12,000 / 15,000 / 18,000',
+  'Rent 65,000 / 70,000',
+  'Sizes 1200, 1350, 1500 sq ft',
+  'Units: 101, 102, 103, 104, 105',
+  'Flats 1, 2, 3, 4, 5, 6, 7 available',
+  'Rent 15000 + 2000 maintenance',
+  'Rent 18,000 + 2,000 maintenance',
+  'RERA No. PRM/KA/RERA/1251/446/PR/070119/002293',
+  // Words around an "at" or an "@" that are not an address.
+  '2 BHK flat at Koramangala. In the heart of the city',
+  'Flat @ Live Oak Apartments',
+  '3 BHK @ 85 L',
+  'ABC Builders Pvt. Co. Ltd',
 ];
 
 test('every way of hiding a number, an address or a handle is refused', () => {
@@ -162,6 +201,14 @@ test('the check stays fast on long hostile text', () => {
     `${'9'.padEnd(6)}`.repeat(16_000),
     'one one one one one x '.repeat(4_500),
     '\u0967'.repeat(6).concat(' x ').repeat(11_000),
+    '1'.concat(' -'.repeat(50_000)),
+    '1, '.repeat(33_000),
+    '9 o '.repeat(25_000),
+    '@ '.repeat(50_000),
+    ' at '.repeat(25_000),
+    'x dot '.repeat(16_000),
+    '\uFE0F'.repeat(100_000),
+    '1\u20131'.repeat(33_000),
   ]) {
     const started = performance.now();
     hasContactDetails(text);

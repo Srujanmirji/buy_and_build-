@@ -74,13 +74,19 @@ export type ListingTextField = keyof typeof LISTING_TEXT_FIELDS;
  * ask this, so they agree and the wording lives once.
  */
 export function listingTextProblem(field: ListingTextField, text: string): string | null {
-  // A registration number is a long run of digits by nature; it is still
-  // refused for an address, a link or an invitation.
-  const patterns = field === 'reraNumber' && isRegistrationCode(text) ? NOT_DIGITS : CONTACT_PATTERNS;
-  const found = contactSpans(text, patterns).length > 0;
-  return found
-    ? `Remove phone numbers, emails and links from the ${LISTING_TEXT_FIELDS[field]}; buyers reach you through Buy N Build.`
-    : null;
+  // A registration number is a long run of digits by nature, so its digits are
+  // judged together, across its letters; it is still refused for an address, a
+  // link or an invitation.
+  const found =
+    field === 'reraNumber' && isRegistrationCode(text)
+      ? hidesPhone(text) || contactSpans(text, NOT_DIGITS).length > 0
+      : contactSpans(text).length > 0;
+  return found ? listingContactMessage(field) : null;
+}
+
+/** What is said when a listing field is refused for contact details. */
+export function listingContactMessage(field: ListingTextField): string {
+  return `Remove phone numbers, emails and links from the ${LISTING_TEXT_FIELDS[field]}; buyers reach you through Buy N Build.`;
 }
 
 /**
@@ -121,22 +127,38 @@ export const CONTACT_DETAILS_MESSAGE =
 
 // --- How it is found -------------------------------------------------------
 
-// What people put between the digits of a number. At most four in a row, so
-// "98450 / 12345" is one number and a page of punctuation costs nothing.
-const SEP = String.raw`[\s().\/_,:;+*#=|~\[\]{}'"-]`;
+// What people put between the digits of a number: anything but a letter or a
+// digit (U+0001 marks a kept number). normalise cuts every run of them to four,
+// so "98450 - - - - 12345" is one number and a page of punctuation costs nothing.
+const SEP = String.raw`[^\p{L}\p{N}\u0001]`;
 const NUMBER_WORD = '(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)';
 // A digit, or a number spelled out as its own word.
 const TOKEN = String.raw`(?:\d|(?<![a-z])${NUMBER_WORD}(?![a-z]))`;
 const DIGITS = new RegExp(String.raw`(?:\+\s{0,2})?${TOKEN}(?:${SEP}{0,4}${TOKEN}){6,}`, 'giu');
+const TLD = '(?:com|in|net|org|co|io|me|info|biz)';
 // Emails and domains are found from their "@" or ".com", not from every
 // letter that might start one; the name before is added in contactSpans.
-const EMAIL =
-  /(?<=[^\s@])@(?:[^\s@]{1,253}\.[a-z]{2,}|(?:gmail|googlemail|yahoo|ymail|hotmail|outlook|live|rediffmail|rediff|icloud|protonmail|proton|aol|zoho)\b)/giu;
-const SPELLED_EMAIL =
-  /(?<=[a-z0-9._%+-]\s{0,3})(?:[([{<]\s{0,2}at\s{0,2}[)\]}>]|\sat\s)\s{0,3}[a-z0-9-]{1,63}\s{0,3}(?:[([{<]\s{0,2}dot\s{0,2}[)\]}>]|\sdot\s|\.)\s{0,3}(?:com|in|net|org|co|io|me|info|biz)\b/giu;
-// A domain label of two or more characters, so B.Com and M.Com are degrees.
-const DOMAIN = /(?<=[a-z0-9][a-z0-9-])\.(?:com|in|net|org|co|io|biz|info|me|link)\b/giu;
-const LINK = /\bhttps?:\/\/|\bwww\.|\b(?:wa|t|ig|m)\.me\b/giu;
+// "rahul@gmail.com", "rahul @ gmail . com", "rahul @ gmail". Spaced out, only
+// the mail hosts nobody names otherwise ("Flat @ Live Oak" is an address).
+const EMAIL = new RegExp(
+  String.raw`(?<=[^\s@]\s{0,2})@(?:[^\s@]{1,253}\.[a-z]{2,}|\s{0,2}[a-z0-9-]{1,63}\s{1,2}\.\s{1,2}${TLD}\b|(?:gmail|googlemail|yahoo|ymail|hotmail|outlook|live|rediffmail|rediff|icloud|protonmail|proton|aol|zoho)\b|\s{1,2}(?:gmail|googlemail|yahoo|ymail|hotmail|rediffmail|icloud|protonmail)\b)`,
+  'giu',
+);
+// "rahul at gmail dot com", "rahul (at) gmail [dot] com", "at the rate". The dot
+// is spelled, written tight or spaced on both sides, so "flat at Koramangala.
+// In the heart of..." is a sentence.
+const SPELLED_EMAIL = new RegExp(
+  String.raw`(?<=[a-z0-9._%+-]\s{0,3})(?:[([{<]\s{0,2}at\s{0,2}[)\]}>]|\sat\s{1,2}the\s{1,2}rate\s|\sat\s|\s{0,2}@\s{0,2})\s{0,3}[a-z0-9-]{1,63}(?:\s{0,3}(?:[([{<]\s{0,2}dot\s{0,2}[)\]}>]|\sdot\s)\s{0,3}|\.|\s{1,3}\.\s{1,3})${TLD}\b`,
+  'giu',
+);
+// A domain label of two or more characters, so B.Com and M.Com are degrees;
+// also "rahulhomes dot in".
+const DOMAIN = new RegExp(
+  String.raw`(?<=[a-z0-9][a-z0-9-])(?:\.(?:com|in|net|org|co|io|biz|info|me|link)\b|\s{0,2}[([{<]\s{0,2}dot\s{0,2}[)\]}>]\s{0,2}${TLD}\b|\sdot\s{1,2}${TLD}\b)`,
+  'giu',
+);
+// Links, messaging links, and the shorteners and link-in-bio pages that hide one.
+const LINK = /\bhttps?:\/\/|\bwww\.|\b(?:wa|t|ig|m)\.me\b|\b(?:bit\.ly|tinyurl\.com|linktr\.ee|wa\.link|cutt\.ly|rb\.gy|goo\.gl)\b/giu;
 // "Ph:" or "Phone no." but not the "Ph." of Ph.D.
 const INVITE =
   /\bwh?ats?\s{0,2}app?\b|\btele\s{0,2}gram\b|\bcall\s{1,3}(?:me|us)\b|\bph(?:one)?\s{0,3}(?:no|number)?\s{0,3}[:.-](?![a-z])/giu;
@@ -194,51 +216,108 @@ function startsWithMobile(digits: string): boolean {
   return /^(?:91|0)?[6-9]\d{9}/u.test(digits);
 }
 
-/**
- * A run of the code's digits, separators allowed, that starts with a mobile
- * number (whatever digits follow it) or is a landline with its STD code.
- * shortcut: a mobile after a stray leading digit (P19845012345) passes in a
- * RERA number; a per-state RERA format list would close it.
- */
-function hidesPhone(code: string): boolean {
-  return code
-    .split(/[^\d\s().\/_,:;+*#=|~\[\]{}'"-]+/u)
-    .map((part) => part.replace(/\D/gu, ''))
-    .some((digits) => startsWithMobile(digits) || /^0\d{9,10}$/u.test(digits));
+/** Digits that start with a mobile number, or with a landline and its STD code. */
+function startsWithPhone(digits: string): boolean {
+  return startsWithMobile(digits) || /^0\d{9}/u.test(digits);
 }
 
 /**
- * A registration number such as PRM/KA/RERA/1251/309/PR/171015/000123,
- * P52100012345 or TN/29/Building/0123/2020: letters, digits and separators
- * only, and no run of its digits is a phone number.
- * shortcut: a 7- or 8-digit landline with no STD code passes in this field; a
- * per-state RERA format list would close it.
+ * Whether a run of digits found in the text is a number to refuse. One number
+ * (digits with spaces, dots or dashes between) of seven digits or more is. A
+ * list of numbers ("Survey No. 123/4, 125/6", "Units 101, 102, 103", "Rent
+ * 15000 + 2000") is only when its digits read on into a phone number from the
+ * start of one of them, so "98450, 12345" is still refused.
+ * shortcut: a list of round thousands ("65,000 / 70,000") is a price list even
+ * if its digits make a mobile; a 7- or 8-digit landline split by a comma or
+ * slash passes.
+ */
+function isNumberRun(run: string): boolean {
+  const text = run.toLowerCase().replace(NUMBER_WORDS, (word) => String(NUMBER_VALUE[word] ?? ''));
+  const groups = text
+    .split(/[,\/+;&|]/u)
+    .map((group) => group.replace(/\D/gu, ''))
+    .filter((group) => group !== '');
+  if (groups.length < 2 || groups.some((group) => group.length >= 7)) return true;
+  const amounts = text
+    .split(/[\/+;&|]|,\s/u)
+    .map((amount) => amount.replace(/\D/gu, ''))
+    .filter((amount) => amount !== '');
+  if (amounts.length > 1 && amounts.every((amount) => amount.endsWith('000'))) return false;
+  const digits = groups.join('');
+  let at = 0;
+  for (const group of groups) {
+    if (startsWithPhone(digits.slice(at, at + 12))) return true;
+    at += group.length;
+  }
+  return false;
+}
+
+const NUMBER_WORDS = new RegExp(String.raw`(?<![a-z])${NUMBER_WORD}(?![a-z])`, 'gu');
+const NUMBER_VALUE: Readonly<Record<string, number>> = {
+  zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+};
+
+// Karnataka's registration number, PRM/KA/RERA/1251/309/PR/171015/000123,
+// whose date part (DDMMYY) can make a mobile number out of its digits.
+const KARNATAKA_RERA =
+  /^PRM\/KA\/RERA\/\d{4}\/\d{3}\/(?:PR|AG)\/(?:0[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-2])\d\d\/\d{6}$/iu;
+
+/**
+ * Whether a code's digits, read together across its letters and separators,
+ * hold a mobile number anywhere, or a part of it between letters is a landline
+ * with its STD code. "A98450B12345" and "PRM/KA/RERA/98450/X/12345" do.
+ * shortcut: a 7- or 8-digit landline with no STD code passes.
+ */
+function hidesPhone(code: string): boolean {
+  if (KARNATAKA_RERA.test(code.trim())) return false;
+  const plain = normalise(code).plain;
+  return (
+    /[6-9]\d{9}/u.test(plain.replace(/\D/gu, '')) ||
+    plain.split(/\p{L}+/u).some((part) => /^0\d{9,10}$/u.test(part.replace(/\D/gu, '')))
+  );
+}
+
+/**
+ * Shaped like a registration number such as PRM/KA/RERA/1251/309/PR/171015/000123,
+ * P52100012345 or TN/29/Building/0123/2020: letters, digits and separators only.
  */
 function isRegistrationCode(text: string): boolean {
   const code = text.trim();
-  return /^[a-z0-9\/ .-]{4,60}$/iu.test(code) && /[a-z]/iu.test(code) && !hidesPhone(code);
+  return /^[a-z0-9\/ .-]{4,60}$/iu.test(code) && /[a-z]/iu.test(code);
 }
 
 /** The text with each code point in its plain form, and where each came from. */
 function normalise(text: string): { plain: string; origin: number[] } {
   let plain = '';
   const origin: number[] = [];
+  // How many separators in a row have been kept: at most four.
+  let separators = 0;
   for (let index = 0; index < text.length; ) {
     const char = String.fromCodePoint(text.codePointAt(index) ?? 0);
-    if (char < '\u0080') {
+    // Zero-width spaces, joiners and soft hyphens (Cf) split nothing a reader
+    // sees. Other marks, dashes, dots and symbols (keycaps, en dashes, middle
+    // dots, bullets) become a space.
+    const form =
+      char < '\u0080'
+        ? char.replace('\u0001', ' ')
+        : /\p{Cf}/u.test(char)
+          ? ''
+          : /\p{Nd}/u.test(char)
+            ? String(digitValue(char))
+            : char.normalize('NFKC').replace(/[^\0-\u007F\p{L}\p{N}]/gu, ' ');
+    for (const unit of form) {
+      separators = /[\p{L}\p{N}\u0001]/u.test(unit) ? 0 : separators + 1;
+      if (separators > 4) continue;
       origin.push(index);
-      plain += char;
-    } else if (!/\p{Cf}/u.test(char)) {
-      // Zero-width spaces, joiners and soft hyphens (Cf) split nothing a reader sees.
-      const form = /\p{Nd}/u.test(char) ? String(digitValue(char)) : char.normalize('NFKC');
-      for (let unit = 0; unit < form.length; unit += 1) origin.push(index);
-      plain += form;
+      plain += unit;
     }
     index += char.length;
   }
   origin.push(text.length);
-  // O and l typed for 0 and 1 inside a number: 9845O12345.
-  plain = plain.replace(/(?<=\d)[oOlI|]{1,2}(?=\d)/gu, (letters) => letters.replace(/[oO]/gu, '0').replace(/[lI|]/gu, '1'));
+  // O and l typed for 0 and 1 inside a number: 9845O12345, 9845 O 12345.
+  plain = plain
+    .replace(/(?<=\d)[oOlI|]{1,2}(?=\d)/gu, (letters) => letters.replace(/[oO]/gu, '0').replace(/[lI|]/gu, '1'))
+    .replace(/(?<=\d[^\p{L}\p{N}]{1,2})[oO](?=[^\p{L}\p{N}]{1,2}\d)/gu, '0');
   return { plain, origin };
 }
 
@@ -279,6 +358,7 @@ function contactSpans(text: string, patterns: readonly RegExp[] = CONTACT_PATTER
     // name is walked once however many addresses follow it.
     let floor = 0;
     for (const match of searched.matchAll(pattern)) {
+      if (pattern === DIGITS && !isNumberRun(match[0])) continue;
       let start = match.index;
       while (back && start > floor && back.test(searched[start - 1] ?? '')) start -= 1;
       floor = match.index + match[0].length;
