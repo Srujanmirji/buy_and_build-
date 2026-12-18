@@ -28,6 +28,16 @@ const track = closeAfterEach();
 const HERE = '580020';
 const GSTIN = '29ABCDE1234F1Z5';
 
+function ordering(t: test.TestContext, value: string | undefined) {
+  const saved = process.env.MATERIALS_ORDERING;
+  t.after(() => {
+    if (saved === undefined) delete process.env.MATERIALS_ORDERING;
+    else process.env.MATERIALS_ORDERING = saved;
+  });
+  if (value === undefined) delete process.env.MATERIALS_ORDERING;
+  else process.env.MATERIALS_ORDERING = value;
+}
+
 async function setup() {
   const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
@@ -117,7 +127,8 @@ async function setup() {
   };
 }
 
-test('sellers near a pincode: only those who can sell here, most products first', async () => {
+test('sellers near a pincode: only those who can sell here, most products first', async (t) => {
+  ordering(t, 'true');
   const { shops } = await setup();
 
   const { items } = await shops.sellersNearby({ pincode: HERE });
@@ -171,7 +182,8 @@ test("a seller's page lists everything they sell here, filterable by category", 
   assert.equal(steelOnly.seller.categories.length, 4, 'the filters still list every category');
 });
 
-test("a seller's page is not found from a pincode they do not serve, or once they cannot sell", async () => {
+test("a seller's page is not found from a pincode they do not serve, or once they cannot sell", async (t) => {
+  ordering(t, 'true');
   const { shops, sellers } = await setup();
 
   await assert.rejects(shops.sellerShop(sellers.basaveshwar.id, { pincode: '580001' }), { code: 'SELLER_NOT_HERE' });
@@ -181,7 +193,8 @@ test("a seller's page is not found from a pincode they do not serve, or once the
   await assert.rejects(shops.sellerShop(sellers.basaveshwar.id, {}), { code: 'INVALID_PINCODE' });
 });
 
-test('the sellers here who sell a product, cheapest first, with price, stock and dispatch time', async () => {
+test('the sellers here who sell a product, cheapest first, with price, stock and dispatch time', async (t) => {
+  ordering(t, 'true');
   const { pg, shops, products, sellers } = await setup();
   await pg.query(
     `update catalogue.offers set stock_qty = 400, dispatch_days = 2 where seller_id = $1 and sku_id = $2`,
@@ -467,7 +480,8 @@ test('categories and brands come with how many cards each would show, ignoring t
   assert.equal(all.brands.find((brand) => brand.slug === 'acme')?.count, 4);
 });
 
-test('the sellers who serve here are a filter, each counted under the other filters', async () => {
+test('the sellers who serve here are a filter, each counted under the other filters', async (t) => {
+  ordering(t, 'true');
   const { orders, sellers } = await setup();
 
   // Only sellers open here with a rate: not the suspended one, the unready one or one elsewhere.
@@ -492,4 +506,65 @@ test('the sellers who serve here are a filter, each counted under the other filt
   const { items } = await orders.catalogue({ pincode: HERE, seller: sellers.hubli.id });
   assert.deepEqual([...new Set(items.map((item) => item.skuCode))], ['SKU-1']);
   await assert.rejects(orders.catalogue({ pincode: HERE, seller: 'not-an-id' }), { code: 'INVALID_FILTER' });
+});
+
+test('while ordering is off, an approved shop with no commission is listed, searched and reachable', async (t) => {
+  ordering(t, undefined);
+  const { shops, orders, sellers, products } = await setup();
+
+  const near = (await shops.sellersNearby({ pincode: HERE })).items.map((seller) => seller.businessName);
+  assert.deepEqual(near.sort(), ['Hubli Building Mart', 'No Rate Yet', 'Sri Basaveshwar Traders']);
+
+  assert.equal((await shops.sellerShop(sellers.unready.id, { pincode: HERE })).seller.businessName, 'No Rate Yet');
+  const stocking = (await shops.sellersStocking(products.cement.skuCode, { pincode: HERE })).items;
+  assert.ok(stocking.some((seller) => seller.businessName === 'No Rate Yet'));
+  const facets = await orders.catalogueFacets({ pincode: HERE });
+  assert.ok(facets.sellers.some((seller) => seller.name === 'No Rate Yet'));
+
+  await assert.rejects(shops.sellerShop(sellers.suspended.id, { pincode: HERE }), { code: 'SELLER_NOT_HERE' });
+  await assert.rejects(shops.sellerShop(sellers.elsewhere.id, { pincode: HERE }), { code: 'SELLER_NOT_HERE' });
+  assert.equal(near.includes('Suspended Supplies'), false);
+  assert.equal(near.includes('Elsewhere Traders'), false);
+});
+
+test('while ordering is on, a shop with no commission is still hidden', async (t) => {
+  ordering(t, 'true');
+  const { shops, sellers, products } = await setup();
+
+  const near = (await shops.sellersNearby({ pincode: HERE })).items.map((seller) => seller.businessName);
+  assert.equal(near.includes('No Rate Yet'), false);
+  await assert.rejects(shops.sellerShop(sellers.unready.id, { pincode: HERE }), { code: 'SELLER_NOT_HERE' });
+  const stocking = (await shops.sellersStocking(products.cement.skuCode, { pincode: HERE })).items;
+  assert.equal(stocking.some((seller) => seller.businessName === 'No Rate Yet'), false);
+});
+
+test('an order against a shop with no commission is refused, whatever the switch says', async (t) => {
+  ordering(t, undefined);
+  const { pg, orders, sellers, products } = await setup();
+  const [row] = (
+    await pg.query<{ id: string }>(`select id from catalogue.offers where seller_id = $1 and sku_id = $2`, [
+      sellers.unready.id,
+      products.cement.id,
+    ])
+  ).rows;
+  const buyer = (
+    await pg.query<{ id: string }>(`insert into identity.users (phone) values ('+919800099999') returning id`)
+  ).rows[0]!.id;
+
+  await assert.rejects(
+    orders.place(
+      {
+        items: [{ offerId: row!.id, quantity: 1 }],
+        deliveryName: 'Asha Rao',
+        deliveryPhone: '9800000001',
+        deliveryPincode: HERE,
+        deliveryAddress: 'Plot 4, Vidyanagar, Dharwad',
+        deliverySlot: 'Tomorrow 9am-12pm',
+      },
+      buyer,
+    ),
+    { code: 'SELLER_NOT_READY' },
+  );
+  const placed = await pg.query(`select 1 from orders.orders`);
+  assert.equal(placed.rows.length, 0);
 });
