@@ -76,6 +76,27 @@ export function parseDescription(raw: unknown): string {
   return description;
 }
 
+const MAX_IMAGES = 8;
+
+/**
+ * More photos for the gallery: https addresses, one per line in the admin,
+ * blank lines dropped, the same address once, up to eight.
+ */
+export function parseImages(raw: unknown): string[] {
+  if (!Array.isArray(raw)) {
+    throw new BadRequestError('INVALID_IMAGES', 'More photos are a list of addresses.');
+  }
+  const images = raw.map((entry) => (typeof entry === 'string' ? entry.trim() : '')).filter((url) => url !== '');
+  const bad = images.find((url) => !/^https:\/\/\S{1,490}$/i.test(url));
+  if (bad !== undefined) {
+    throw new BadRequestError('INVALID_IMAGE_URL', `A photo address has to start with https:// ("${bad.slice(0, 60)}").`);
+  }
+  if (images.length > MAX_IMAGES) {
+    throw new BadRequestError('TOO_MANY_IMAGES', `Up to ${MAX_IMAGES} more photos per product.`);
+  }
+  return [...new Set(images)];
+}
+
 /**
  * Key features: one short line each, in order. Blank lines are dropped (the
  * console's last empty row); the same line twice is refused.

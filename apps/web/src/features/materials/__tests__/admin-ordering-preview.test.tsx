@@ -15,11 +15,12 @@ import { signInAsAdmin, signInAsBuyer } from '../../../test/sessionTestUtils';
 vi.mock('../../../shared/lib/materials-ordering', () => ({ MATERIALS_ORDERING: false }));
 
 vi.mock('../../../shared/api/orders.api', async () => {
-  const { pagedFrom } = await import('../../../test/catalogue-page-mock');
+  const { facetsFrom, pagedFrom } = await import('../../../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();
   return {
     fetchCatalogue,
     fetchCataloguePage: pagedFrom(fetchCatalogue),
+    fetchCatalogueFacets: facetsFrom(fetchCatalogue),
   };
 });
 

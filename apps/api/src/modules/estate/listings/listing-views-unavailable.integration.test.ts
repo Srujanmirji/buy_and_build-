@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dirname, join } from 'node:path';
+import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
 import { PGlite } from '@electric-sql/pglite';
@@ -12,6 +13,7 @@ import { NotFoundError } from '../../../platform/http/app-error.js';
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
 import { EstateRepository } from './listings.repository.js';
 import { EstateService } from './listings.service.js';
+import { LISTING_VOICE_OVER, ListingVideoService } from '../photos/listing-video.service.js';
 
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../../db/migrations');
 const track = closeAfterEach();
@@ -132,4 +134,68 @@ test('a paused listing still gets similar listings', async () => {
   await setStatus('paused');
 
   assert.deepEqual(await estate.similar(listing.listingCode), { items: [] });
+});
+
+test('an expired listing yields the same stub, saying it expired, and still gets similar listings', async () => {
+  const { estate, listing, setStatus } = await setup();
+  await setStatus('expired');
+
+  assert.deepEqual(await estate.findUnavailable(listing.listingCode), {
+    listingCode: listing.listingCode,
+    title: 'Corner flat',
+    city: 'Hubballi',
+    localityPublic: 'Vidyanagar',
+    propertyType: 'apartment',
+    reason: 'expired',
+  });
+  assert.deepEqual(await estate.similar(listing.listingCode), { items: [] });
+});
+
+test('a saved listing that expires or is paused stays saved as a stub; one taken down drops out', async () => {
+  const { estate, listing, stranger, setStatus } = await setup();
+  await setStatus('published');
+  await estate.addToShortlist(stranger, listing.listingCode);
+
+  await setStatus('expired');
+  const expired = await estate.shortlist(stranger);
+  assert.deepEqual(expired.items, []);
+  assert.deepEqual(expired.noLongerListed, [
+    {
+      listingCode: listing.listingCode,
+      title: 'Corner flat',
+      city: 'Hubballi',
+      localityPublic: 'Vidyanagar',
+      propertyType: 'apartment',
+      reason: 'expired',
+    },
+  ]);
+
+  await setStatus('paused');
+  assert.equal((await estate.shortlist(stranger)).noLongerListed?.[0]?.reason, 'paused');
+
+  await setStatus('rejected');
+  assert.deepEqual(await estate.shortlist(stranger), { items: [], noLongerListed: [] });
+});
+
+test('a voice-over a moderator removed is not offered on the public page', async () => {
+  const { estate, listing, owner, stranger, setStatus, pg } = await setup();
+  await setStatus('published');
+  const repository = new EstateRepository(drizzle(pg) as never);
+  const file = { storageKey: 'listing-voice_over/test', contentType: 'audio/mp4', sizeBytes: 1000 };
+  const upload = await repository.startVideo(listing.id, file, 'voice_over');
+  const url = `/v1/listings/voice_overs/${upload.id}`;
+  await repository.finishVideo(upload.id, listing.id, file.storageKey, url, 'voice_over');
+  assert.equal((await estate.findPublic(listing.listingCode)).voiceOver?.url, url);
+
+  await pg.query(`update estate.listing_media set removed_at = now(), removed_reason = 'Shows a phone number' where id = $1`, [
+    upload.id,
+  ]);
+  assert.equal((await estate.findPublic(listing.listingCode)).voiceOver, null);
+
+  // A saved file URL must not keep playing it either; its poster still can.
+  const storage = { read: async () => ({ contentType: 'audio/mp4', sizeBytes: 1000, stream: Readable.from([]) }) };
+  const voiceOvers = new ListingVideoService(repository as never, storage as never, LISTING_VOICE_OVER);
+  await assert.rejects(voiceOvers.file(upload.id, null), NotFoundError);
+  await assert.rejects(voiceOvers.file(upload.id, { id: stranger, staffRoles: [] }), NotFoundError);
+  assert.equal((await voiceOvers.file(upload.id, { id: owner, staffRoles: [] })).sizeBytes, 1000);
 });

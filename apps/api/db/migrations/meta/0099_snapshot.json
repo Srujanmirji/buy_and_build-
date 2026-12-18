@@ -1,5 +1,5 @@
 {
-  "id": "1e6d3d8a-c0ef-4154-ba67-c83ff1bf805b",
+  "id": "fd0d48d6-3c6a-4c18-852a-db708e8fb106",
   "prevId": "1ed3fb6a-17de-4eef-bf16-45506913245f",
   "version": "7",
   "dialect": "postgresql",
@@ -1285,6 +1285,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "subcategory": {
+          "name": "subcategory",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "brand": {
           "name": "brand",
           "type": "text",
@@ -1520,6 +1526,20 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
+        "skus_subcategory_subcategories_slug_fk": {
+          "name": "skus_subcategory_subcategories_slug_fk",
+          "tableFrom": "skus",
+          "tableTo": "subcategories",
+          "schemaTo": "catalogue",
+          "columnsFrom": [
+            "subcategory"
+          ],
+          "columnsTo": [
+            "slug"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "skus_brand_brands_slug_fk": {
           "name": "skus_brand_brands_slug_fk",
           "tableFrom": "skus",
@@ -1592,6 +1612,111 @@
         "skus_rating_needs_raters": {
           "name": "skus_rating_needs_raters",
           "value": "\"catalogue\".\"skus\".\"rating_count\" > 0 or \"catalogue\".\"skus\".\"rating_sum\" = 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "catalogue.subcategories": {
+      "name": "subcategories",
+      "schema": "catalogue",
+      "columns": {
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "category_slug": {
+          "name": "category_slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "subcategories_category_idx": {
+          "name": "subcategories_category_idx",
+          "columns": [
+            {
+              "expression": "category_slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sort_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "subcategories_category_slug_categories_slug_fk": {
+          "name": "subcategories_category_slug_categories_slug_fk",
+          "tableFrom": "subcategories",
+          "tableTo": "categories",
+          "schemaTo": "catalogue",
+          "columnsFrom": [
+            "category_slug"
+          ],
+          "columnsTo": [
+            "slug"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "subcategories_slug_check": {
+          "name": "subcategories_slug_check",
+          "value": "\"catalogue\".\"subcategories\".\"slug\" ~ '^[a-z0-9_]{2,40}$'"
+        },
+        "subcategories_name_check": {
+          "name": "subcategories_name_check",
+          "value": "length(btrim(\"catalogue\".\"subcategories\".\"name\")) between 2 and 60"
         }
       },
       "isRLSEnabled": false
@@ -2036,12 +2161,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "size_bytes": {
-          "name": "size_bytes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         },
         "uploaded_at": {
           "name": "uploaded_at",

@@ -2140,6 +2140,18 @@
   gap: 8px;
   margin-top: 16px;
 }
+.property-voice-over {
+  margin: 16px 0 0;
+}
+.property-voice-over figcaption {
+  margin-bottom: 8px;
+  color: var(--property-muted);
+}
+.property-voice-over audio {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+}
 
 /* Filters: the desktop sidebar and the phone drawer share one component. */
 .property-filters-head {

@@ -207,6 +207,7 @@ export class ListingVideoService {
     const visible =
       video !== null &&
       video.storageKey !== null &&
+      // Like a photo: once a moderator removes it, only its poster and moderators can still play it.
       ((video.removedAt === null && (video.listingStatus === 'published' || video.listingStatus === 'unavailable')) ||
         (viewer !== null && hasAnyStaffRole(viewer.staffRoles, ['moderator'])) ||
         viewer?.id === video.postedByUserId);

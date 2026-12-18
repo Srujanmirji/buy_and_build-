@@ -22,6 +22,10 @@ const LIVE = {
   createdAt: '2026-10-22T10:00:00.000Z',
 } as unknown as Listing;
 
+function mockMine(items: Listing[]) {
+  return vi.spyOn(listingsApi, 'fetchMyListingsPage').mockResolvedValue({ items, total: items.length });
+}
+
 function renderSection(url = '/account/listings') {
   render(
     <MemoryRouter initialEntries={[url]}>
@@ -34,7 +38,7 @@ describe('your listings', () => {
   afterEach(() => vi.restoreAllMocks());
 
   test('a live listing links to its page, with its price', async () => {
-    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([LIVE]);
+    mockMine([LIVE]);
     vi.spyOn(listingsApi, 'fetchMyListingDocuments').mockResolvedValue([]);
     renderSection();
 
@@ -47,7 +51,7 @@ describe('your listings', () => {
   });
 
   test('a listing taken down shows the reviewer’s note', async () => {
-    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([
+    mockMine([
       { ...LIVE, status: 'rejected', reviewerFeedback: 'Photos are of a different flat.' } as Listing,
     ]);
     renderSection();
@@ -57,7 +61,7 @@ describe('your listings', () => {
   });
 
   test('no listings yet points to posting one', async () => {
-    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([]);
+    mockMine([]);
     renderSection();
 
     expect(await screen.findByText(/You have not posted a property yet/)).toBeInTheDocument();
@@ -65,7 +69,7 @@ describe('your listings', () => {
   });
 
   test('a failed load says so, and can be tried again', async () => {
-    vi.spyOn(listingsApi, 'fetchMyListings').mockRejectedValue(new Error('Server down'));
+    vi.spyOn(listingsApi, 'fetchMyListingsPage').mockRejectedValue(new Error('Server down'));
     renderSection();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Server down');
@@ -73,7 +77,7 @@ describe('your listings', () => {
   });
 
   test('tabs narrow the list by status, offering only statuses that have listings', async () => {
-    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([
+    mockMine([
       LIVE,
       { ...LIVE, id: 'l-2', listingCode: 'PROP-2', title: 'Flat that went', status: 'unavailable' } as Listing,
       { ...LIVE, id: 'l-3', listingCode: 'PROP-3', title: 'Another live flat' } as Listing,
@@ -97,7 +101,7 @@ describe('your listings', () => {
   });
 
   test('the status in the URL is the one shown, and one status alone needs no tabs', async () => {
-    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([LIVE]);
+    mockMine([LIVE]);
     vi.spyOn(listingsApi, 'fetchMyListingDocuments').mockResolvedValue([]);
     renderSection('/account/listings?status=unavailable');
 
@@ -110,7 +114,7 @@ describe('your listings', () => {
 
   test('renewing under “Expired” keeps the card, now Live, and says it worked', async () => {
     const expired = { ...LIVE, status: 'expired', expiresAt: null } as unknown as Listing;
-    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([expired]);
+    mockMine([expired]);
     vi.spyOn(listingsApi, 'renewListing').mockResolvedValue({
       ...LIVE,
       expiresAt: new Date(Date.now() + 60 * 86_400_000).toISOString(),
@@ -127,7 +131,7 @@ describe('your listings', () => {
 
   test('a listing kept after it changed leaves once the filter changes', async () => {
     const other = { ...LIVE, id: 'l-2', listingCode: 'PROP-2026-000010', title: 'Shop on Station Road' } as Listing;
-    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([LIVE, other]);
+    mockMine([LIVE, other]);
     vi.spyOn(listingsApi, 'setListingAvailability').mockResolvedValue({ ...LIVE, status: 'unavailable' } as Listing);
     renderSection('/account/listings?status=published');
 
@@ -146,7 +150,7 @@ describe('your listings', () => {
   test('two renewals in flight at once both keep their cards', async () => {
     const first = { ...LIVE, status: 'expired', expiresAt: null } as unknown as Listing;
     const second = { ...first, id: 'l-2', listingCode: 'PROP-2026-000010', title: 'Shop on Station Road' } as Listing;
-    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([first, second]);
+    mockMine([first, second]);
     const finish: Array<() => void> = [];
     vi.spyOn(listingsApi, 'renewListing').mockImplementation(
       (id) =>
@@ -171,7 +175,7 @@ describe('your listings', () => {
     const expired = { ...LIVE, status: 'expired', expiresAt: null } as unknown as Listing;
     const live = { ...LIVE, id: 'l-2', listingCode: 'PROP-2026-000010', title: 'Shop on Station Road' } as Listing;
     const live2 = { ...live, id: 'l-3', listingCode: 'PROP-2026-000011', title: 'Plot in Keshwapur' } as Listing;
-    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([expired, live, live2]);
+    mockMine([expired, live, live2]);
     let finishRenew: () => void = () => undefined;
     vi.spyOn(listingsApi, 'renewListing').mockReturnValue(
       new Promise((done) => (finishRenew = () => done({ ...expired, status: 'published' } as Listing))),
@@ -190,5 +194,25 @@ describe('your listings', () => {
     await new Promise((settle) => setTimeout(settle, 0));
 
     expect(screen.getByText('Shop on Station Road')).toBeInTheDocument();
+  });
+
+  test('an owner with more than a page of listings can reach the older ones', async () => {
+    // The API pages at 100; the oldest listing, nearest expiry, sits past the first page.
+    const newer = Array.from({ length: 2 }, (_, index) => ({ ...LIVE, id: `new-${index}`, title: `Newer flat ${index}` }));
+    const oldest = { ...LIVE, id: 'old-1', listingCode: 'PROP-2026-000001', title: 'Oldest flat' } as Listing;
+    const page = vi
+      .spyOn(listingsApi, 'fetchMyListingsPage')
+      .mockResolvedValueOnce({ items: newer, total: 3 })
+      .mockResolvedValueOnce({ items: [oldest], total: 3 });
+    vi.spyOn(listingsApi, 'fetchMyListingDocuments').mockResolvedValue([]);
+    renderSection();
+
+    expect(await screen.findByText('Showing 2 of 3 listings')).toBeInTheDocument();
+    expect(screen.queryByText('Oldest flat')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show more listings' }));
+
+    expect(await screen.findByText('Oldest flat')).toBeInTheDocument();
+    expect(page).toHaveBeenLastCalledWith(2);
+    expect(screen.queryByRole('button', { name: 'Show more listings' })).not.toBeInTheDocument();
   });
 });
