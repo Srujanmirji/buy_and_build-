@@ -2711,7 +2711,7 @@ export type SupportTicket = {
  */
 export type ApplicationDocument = {
     id: string;
-    kind: 'aadhaar' | 'pan' | 'address_proof' | 'gst_certificate' | 'business_proof' | 'bank_proof' | 'rera_certificate';
+    kind: 'aadhaar' | 'pan' | 'address_proof' | 'gst_certificate' | 'business_proof' | 'bank_proof' | 'rera_certificate' | 'authorization_letter';
     contentType: string;
     sizeBytes: number;
     /**
@@ -9540,7 +9540,7 @@ export type UploadAgentApplicationDocumentData = {
         /**
          * No Aadhaar card image; the number's last four digits are all that is kept.
          */
-        kind: 'pan' | 'address_proof' | 'rera_certificate';
+        kind: 'pan' | 'address_proof' | 'rera_certificate' | 'authorization_letter';
     };
     query?: {
         /**

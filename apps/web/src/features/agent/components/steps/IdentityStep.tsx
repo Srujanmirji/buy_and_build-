@@ -16,6 +16,9 @@ const DOCUMENT_KINDS = [
   { kind: 'rera_certificate', label: 'RERA certificate (optional)' },
 ];
 
+const AUTHORIZATION_LETTER = { kind: 'authorization_letter', label: 'Authorization letter (optional)' };
+const COMPANY_TYPES = new Set(['builder_representative', 'developer_representative']);
+
 const REQUIRED_KINDS = ['pan'];
 
 interface IdentityStepProps {
@@ -42,6 +45,7 @@ export function IdentityStep({ form, onChange, onNext, onBack }: IdentityStepPro
     [],
   );
 
+  const kinds = COMPANY_TYPES.has(form.agentType) ? [...DOCUMENT_KINDS, AUTHORIZATION_LETTER] : DOCUMENT_KINDS;
   const aadhaar = hasTried ? aadhaarError(form.aadhaarNumber) : undefined;
   const pan = hasTried ? panError(form.panNumber) : undefined;
   const missingDocuments = REQUIRED_KINDS.filter((kind) => !uploadedKinds.has(kind));
@@ -91,7 +95,12 @@ export function IdentityStep({ form, onChange, onNext, onBack }: IdentityStepPro
         />
       </div>
 
-      <DocumentUpload kinds={DOCUMENT_KINDS} api={AGENT_DOCUMENTS} onDocumentsChange={handleDocuments} />
+      {kinds !== DOCUMENT_KINDS && (
+        <p className="text-xs text-slate-600 font-medium">
+          A letter on the company letterhead saying you represent the builder
+        </p>
+      )}
+      <DocumentUpload kinds={kinds} api={AGENT_DOCUMENTS} onDocumentsChange={handleDocuments} />
 
       {hasTried && missingDocuments.length > 0 && (
         <p role="alert" className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl">

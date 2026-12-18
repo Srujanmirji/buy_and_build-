@@ -3433,7 +3433,8 @@ export const zApplicationDocument = z.object({
         'gst_certificate',
         'business_proof',
         'bank_proof',
-        'rera_certificate'
+        'rera_certificate',
+        'authorization_letter'
     ]),
     contentType: z.string(),
     sizeBytes: z.int(),
@@ -7366,7 +7367,8 @@ export const zUploadAgentApplicationDocumentPath = z.object({
     kind: z.enum([
         'pan',
         'address_proof',
-        'rera_certificate'
+        'rera_certificate',
+        'authorization_letter'
     ]).register(z.globalRegistry, {
         description: 'No Aadhaar card image; the number\'s last four digits are all that is kept.'
     })

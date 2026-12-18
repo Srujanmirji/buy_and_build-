@@ -356,6 +356,30 @@ test('a RERA certificate uploads on a draft and is refused once approved', async
   });
 });
 
+test('a builder representative can upload an authorization letter; unknown kinds are refused', async () => {
+  const app = await serve();
+  const builder = await app.user();
+  await app.call('PUT', '/draft', builder, { agentType: 'builder_representative' });
+
+  const document = await app.service.saveDocument(
+    builder,
+    'authorization_letter',
+    PDF,
+    'application/pdf',
+    'letter.pdf',
+  );
+  assert.equal(document.kind, 'authorization_letter');
+  const listed = await app.call('GET', '/documents', builder);
+  assert.deepEqual(
+    (listed.body as unknown as { kind: string }[]).map((d) => d.kind),
+    ['authorization_letter'],
+  );
+
+  await assert.rejects(app.service.saveDocument(builder, 'passport', PDF, 'application/pdf', 'x.pdf'), {
+    code: 'DOCUMENT_KIND_UNKNOWN',
+  });
+});
+
 test('the certificate is optional: submitting needs only the PAN scan', async () => {
   const app = await serve();
   const agent = await app.user();

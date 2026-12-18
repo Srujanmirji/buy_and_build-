@@ -251,3 +251,24 @@ it('labels a RERA certificate for the reviewer', async () => {
 
   expect(await screen.findByRole('link', { name: 'RERA certificate' })).toBeInTheDocument();
 });
+
+it('labels an authorization letter for the reviewer', async () => {
+  render(
+    <ApplicationDocuments
+      applicationId="app-1"
+      load={async () => [
+        {
+          id: 'doc-2',
+          kind: 'authorization_letter',
+          contentType: 'application/pdf',
+          sizeBytes: 8,
+          originalName: 'letter.pdf',
+          uploadedAt: '2026-12-13T00:00:00.000Z',
+        },
+      ]}
+      fileUrl={(id) => `/files/${id}`}
+    />,
+  );
+
+  expect(await screen.findByRole('link', { name: 'Authorization letter' })).toBeInTheDocument();
+});

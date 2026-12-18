@@ -189,6 +189,27 @@ describe('RERA in the application wizard', () => {
       '/v1/agent-applications/documents/rera_certificate',
     );
   });
+
+  it.each(['builder_representative', 'developer_representative'] as const)(
+    'offers an optional authorization letter to a %s',
+    async (agentType) => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('[]', { status: 200 }));
+      render(
+        <IdentityStep form={form({ agentType })} onChange={vi.fn()} onNext={vi.fn()} onBack={vi.fn()} />,
+      );
+      expect(await screen.findByLabelText('Authorization letter (optional)')).toBeInTheDocument();
+      expect(
+        screen.getByText('A letter on the company letterhead saying you represent the builder'),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it('does not offer it to an independent agent', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('[]', { status: 200 }));
+    render(<IdentityStep form={form({})} onChange={vi.fn()} onNext={vi.fn()} onBack={vi.fn()} />);
+    await screen.findByLabelText('RERA certificate (optional)');
+    expect(screen.queryByLabelText('Authorization letter (optional)')).not.toBeInTheDocument();
+  });
 });
 
 describe('an approved agent adding their RERA number', () => {
