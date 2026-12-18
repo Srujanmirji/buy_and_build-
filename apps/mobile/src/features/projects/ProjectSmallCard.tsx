@@ -2,7 +2,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ProjectCard } from '@buybuild/contracts/types';
 import { formatPropertyPrice } from '@buybuild/utils/formatters';
 import { SMALL_CARD_WIDTH } from '@/features/estate/ListingSmallCard';
-import { openSitePage } from '@/features/account/legalLinks';
+import { OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
 import { Icon } from '@/features/ui/Icon';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
@@ -41,14 +41,14 @@ export function ProjectSmallCard({ project }: { project: ProjectCard }) {
   const place = [project.localityPublic, project.city].filter((part) => part.trim() !== '').join(', ');
   const price = priceRange(project.pricePaiseFrom, project.pricePaiseTo);
 
+  const spoken = [price, facts, place, project.isReraVerified ? 'RERA registered' : null].filter(Boolean).join(', ');
+
   return (
     <Pressable
       onPress={() => openProjectOnSite(project.projectCode, openSitePage)}
       accessibilityRole="button"
-      accessibilityLabel={`Open ${project.name} on the website`}
-      accessibilityHint={[price, facts, place, project.isReraVerified ? 'RERA registered' : null]
-        .filter(Boolean)
-        .join(', ')}
+      accessibilityLabel={`Open ${project.name} on the website, ${spoken}`}
+      accessibilityHint={OPENS_IN_BROWSER}
       style={styles.card}
     >
       <View>
