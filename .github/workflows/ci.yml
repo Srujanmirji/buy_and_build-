@@ -6,9 +6,12 @@ on:
   pull_request:
     branches: [main]
 
+# Pull requests: a new push cancels the old run. main: one group per commit, so a
+# later merge never cancels (or replaces the queued run of) an earlier one, and
+# Railway, which waits on each commit's CI, can deploy every merge.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The backend suite was 8½ of CI's 12 minutes: on a 2-core runner node:test runs
 # its files one at a time. It is split across three runners here, beside a job
