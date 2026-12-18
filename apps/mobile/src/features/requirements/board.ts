@@ -32,8 +32,8 @@ export function boardQuery(filters: BoardFilters, offset: number): string {
  * The loaded pages as one list. A requirement posted between two pages pushes
  * the rest down, so the next page can begin with one already shown: it is
  * dropped, not listed twice. `nextOffset` counts what the server handed out;
- * null means all is loaded, or the last page brought nothing new (stop rather
- * than loop at the server's offset cap).
+ * null means all is loaded or the server returned an empty page. A page of
+ * only repeats still advances the offset by what was handed out, so paging goes on.
  */
 export function mergeBoardPages(pages: readonly { items: readonly BuyerRequirementForSeller[]; total: number }[]): {
   items: BuyerRequirementForSeller[];
@@ -44,7 +44,7 @@ export function mergeBoardPages(pages: readonly { items: readonly BuyerRequireme
   const fresh = pages.map((page) => page.items.filter((item) => !seen.has(item.id) && seen.add(item.id)));
   const fetched = pages.reduce((sum, page) => sum + page.items.length, 0);
   const total = pages.at(-1)?.total ?? 0;
-  const hasMore = (fresh.at(-1)?.length ?? 0) > 0 && fetched < total && fetched <= MAX_OFFSET;
+  const hasMore = (pages.at(-1)?.items.length ?? 0) > 0 && fetched < total && fetched <= MAX_OFFSET;
   return { items: fresh.flat(), total, nextOffset: hasMore ? fetched : null };
 }
 

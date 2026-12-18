@@ -36,15 +36,17 @@ test('pages merge in order, drop a repeat, and say where the next page starts', 
   assert.equal(merged.nextOffset, 4);
 });
 
-test('there is no next page when all are loaded, or the last page brought nothing new', () => {
+test('paging goes on past a page of only repeats, and stops on an empty page', () => {
+  const repeats = mergeBoardPages([
+    { items: [item('a'), item('b')], total: 9 },
+    { items: [item('a'), item('b')], total: 9 },
+  ]);
+  assert.equal(repeats.nextOffset, 4);
+  assert.equal(mergeBoardPages([{ items: [item('a')], total: 9 }, { items: [], total: 9 }]).nextOffset, null);
+});
+
+test('there is no next page when all are loaded', () => {
   assert.equal(mergeBoardPages([{ items: [item('a')], total: 1 }]).nextOffset, null);
-  assert.equal(
-    mergeBoardPages([
-      { items: [item('a')], total: 9 },
-      { items: [item('a')], total: 9 },
-    ]).nextOffset,
-    null,
-  );
   assert.deepEqual(mergeBoardPages([]), { items: [], total: 0, nextOffset: null });
 });
 
