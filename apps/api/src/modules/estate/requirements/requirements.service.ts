@@ -44,14 +44,15 @@ export class RequirementsService {
 
   async create(userId: string, input: BuyerRequirementRequest): Promise<MyBuyerRequirement> {
     assertSensible(input);
-    if ((await this.repository.countOpen(userId)) >= MAX_OPEN_REQUIREMENTS) {
+    // The contract has already required intent, types, city and contact preference.
+    const row = await this.repository.create(userId, fields(input) as RequirementFields, MAX_OPEN_REQUIREMENTS);
+    if (!row) {
       throw new ConflictError(
         'TOO_MANY_REQUIREMENTS',
         `You can keep ${MAX_OPEN_REQUIREMENTS} requirements open. Close one to post another.`,
       );
     }
-    // The contract has already required intent, types, city and contact preference.
-    return toMine(await this.repository.create(userId, fields(input) as RequirementFields), 0);
+    return toMine(row, 0);
   }
 
   async listMine(userId: string): Promise<MyBuyerRequirement[]> {
@@ -67,16 +68,16 @@ export class RequirementsService {
     // Switching to renting drops a possession wish that only made sense for buying.
     const dropsPossession = patch.intent === 'rent' && patch.possession === undefined;
     assertSensible({ ...fromRow(current), ...(dropsPossession ? { possession: undefined } : {}), ...patch });
-    if (patch.status === 'open' && current.status !== 'open' && (await this.repository.countOpen(userId)) >= MAX_OPEN_REQUIREMENTS) {
+    const { status, ...rest } = patch;
+    const updated = await this.repository.update(
+      id,
+      userId,
+      { ...fields(rest), ...(dropsPossession ? { possession: null } : {}), status },
+      MAX_OPEN_REQUIREMENTS,
+    );
+    if (updated === 'over_limit') {
       throw new ConflictError('TOO_MANY_REQUIREMENTS', `You can keep ${MAX_OPEN_REQUIREMENTS} requirements open.`);
     }
-
-    const { status, ...rest } = patch;
-    const updated = await this.repository.update(id, userId, {
-      ...fields(rest),
-      ...(dropsPossession ? { possession: null } : {}),
-      status,
-    });
     // Removed between the read and the write.
     if (!updated) throw new ConflictError('REQUIREMENT_REMOVED', 'Our team removed this requirement.');
     const mine = await this.repository.listMine(userId);

@@ -164,11 +164,13 @@ test('M2: an approved agent listing that changes in substance waits for an admin
     repository.addPhoto(
       { id: photoId, contentType: 'image/jpeg', kind: 'photo', listingId: listing.id, sizeBytes: 10, storageKey: 'listings/p.jpg', tag: null, url: '/p' },
       30,
+      agent,
     ),
   );
   await media(() => repository.removePhoto(listing.id, photoId));
   await estate.moderate(listing.id, { decision: 'approve' }, admin);
-  const { id: uploadId } = await repository.startVideo(listing.id, { storageKey: 'listings/v.mp4', contentType: 'video/mp4', sizeBytes: 10 });
+  const { id: uploadId } = await repository.startVideo(listing.id, { storageKey: 'listings/v.mp4', contentType: 'video/mp4', sizeBytes: 10 }, 'video', agent);
+  assert.ok(uploadId);
   await repository.finishVideo(uploadId, listing.id, 'listings/v.mp4', '/v');
   assert.equal((await status(listing.id)).status, 'pending_review');
   await media(() => repository.removeVideos(listing.id));
@@ -251,7 +253,7 @@ test('M3: the verified badge goes when where or what the property is changes, or
   const documents = new ListingDocumentsRepository(db as never);
   for (const key of ['listings/deed-1.pdf', 'listings/deed-2.pdf']) {
     await verify();
-    await documents.put({ listingId: listing.id, kind: 'ownership_proof', storageKey: key, fileName: 'deed.pdf' });
+    await documents.put({ listingId: listing.id, kind: 'ownership_proof', storageKey: key, fileName: 'deed.pdf', postedByUserId: owner, sizeBytes: 10 });
     assert.equal((await status(listing.id)).is_verified, false);
   }
 });

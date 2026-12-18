@@ -1314,9 +1314,11 @@ export class EstateService {
   }
 
   /**
-   * Takes one photo or floor plan off a listing, whatever its status. Photos
-   * go live at once (no "hidden until approved"); this is the check after.
-   * The poster still sees it, marked removed with the reason, and is told.
+   * Takes one photo, floor plan, video or voice-over off a listing, whatever
+   * its status. Media goes live at once (no "hidden until approved"); this is
+   * the check after. The poster still sees a removed photo, marked with the
+   * reason, and is told; a removed video or voice-over is replaced by the
+   * next one they upload.
    */
   async removePhoto(
     listingId: string,

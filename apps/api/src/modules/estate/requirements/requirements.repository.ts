@@ -1,4 +1,4 @@
-import { and, count, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, ne, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { userBlocks } from '../../blocks/blocks.schema.js';
@@ -20,6 +20,10 @@ export type RespondOutcome =
 /** One lister's responses and number claims take turns, so two at once cannot both slip under the cap. */
 const lockResponder = (tx: Executor, userId: string) =>
   tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`requirement-responses:${userId}`}, 0))`);
+
+/** One buyer's creates and reopens take turns, so two at once cannot both slip under the open cap. */
+const lockOpener = (tx: Executor, userId: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`requirements-open:${userId}`}, 0))`);
 
 /**
  * Whether this lister may have this requirement's number, recording it the
@@ -109,17 +113,21 @@ export class RequirementsRepository {
     return Boolean(result.rows[0]?.ok);
   }
 
-  async countOpen(userId: string): Promise<number> {
-    const [row] = await this.database
-      .select({ value: count() })
-      .from(buyerRequirements)
-      .where(and(eq(buyerRequirements.userId, userId), eq(buyerRequirements.status, 'open')));
-    return row?.value ?? 0;
-  }
-
-  async create(userId: string, fields: RequirementFields): Promise<RequirementRow> {
-    const [row] = await this.database.insert(buyerRequirements).values({ ...fields, userId }).returning();
-    return row!;
+  /**
+   * Saves a new open requirement, or returns null when the buyer already has
+   * `maxOpen` open. Counted and inserted under the buyer's lock.
+   */
+  async create(userId: string, fields: RequirementFields, maxOpen: number): Promise<RequirementRow | null> {
+    return this.database.transaction(async (tx) => {
+      await lockOpener(tx, userId);
+      const [open] = await tx
+        .select({ value: count() })
+        .from(buyerRequirements)
+        .where(and(eq(buyerRequirements.userId, userId), eq(buyerRequirements.status, 'open')));
+      if ((open?.value ?? 0) >= maxOpen) return null;
+      const [row] = await tx.insert(buyerRequirements).values({ ...fields, userId }).returning();
+      return row!;
+    });
   }
 
   async findOwned(id: string, userId: string): Promise<RequirementRow | null> {
@@ -151,13 +159,35 @@ export class RequirementsRepository {
       .orderBy(desc(buyerRequirements.createdAt));
   }
 
-  async update(id: string, userId: string, patch: Partial<RequirementFields> & { status?: 'open' | 'closed' }) {
-    const [row] = await this.database
-      .update(buyerRequirements)
-      .set({ ...patch, updatedAt: new Date() })
-      .where(and(eq(buyerRequirements.id, id), eq(buyerRequirements.userId, userId), sql`${buyerRequirements.status} <> 'removed'`))
-      .returning();
-    return row ?? null;
+  /**
+   * Changes the buyer's own requirement; null when it is gone or removed.
+   * Reopening one counts the buyer's other open requirements under their
+   * lock and answers 'over_limit' at `maxOpen`.
+   */
+  async update(
+    id: string,
+    userId: string,
+    patch: Partial<RequirementFields> & { status?: 'open' | 'closed' },
+    maxOpen: number,
+  ): Promise<RequirementRow | null | 'over_limit'> {
+    return this.database.transaction(async (tx) => {
+      if (patch.status === 'open') {
+        await lockOpener(tx, userId);
+        const [open] = await tx
+          .select({ value: count() })
+          .from(buyerRequirements)
+          .where(
+            and(eq(buyerRequirements.userId, userId), eq(buyerRequirements.status, 'open'), ne(buyerRequirements.id, id)),
+          );
+        if ((open?.value ?? 0) >= maxOpen) return 'over_limit';
+      }
+      const [row] = await tx
+        .update(buyerRequirements)
+        .set({ ...patch, updatedAt: new Date() })
+        .where(and(eq(buyerRequirements.id, id), eq(buyerRequirements.userId, userId), sql`${buyerRequirements.status} <> 'removed'`))
+        .returning();
+      return row ?? null;
+    });
   }
 
   async deleteOwned(id: string, userId: string): Promise<boolean> {
