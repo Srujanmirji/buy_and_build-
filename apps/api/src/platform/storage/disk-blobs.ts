@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { appendFile, mkdir, open, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, open, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { BadRequestError, ConflictError, NotFoundError } from '../http/app-error.js';
@@ -48,8 +48,21 @@ export class DiskBlobs implements Blobs {
         `Expected the piece starting at byte ${info.size}.`,
       );
     }
-    await appendFile(target, bytes);
-    return info.size + bytes.length;
+    // Written at its offset, not appended: pieces racing for the same offset
+    // overwrite one another, so the file never outgrows what piece() allowed.
+    // shortcut: a delayed racer can still rewrite bytes complete() already
+    // checked, the same as R2's same-index part overwrite; a per-upload lock
+    // would close both if a second instance or untrusted uploader appears.
+    const file = await open(target, 'r+');
+    try {
+      let written = 0;
+      while (written < bytes.length) {
+        written += (await file.write(bytes, written, bytes.length - written, offset + written)).bytesWritten;
+      }
+    } finally {
+      await file.close();
+    }
+    return offset + bytes.length;
   }
 
   async sizeOf(key: string): Promise<number> {

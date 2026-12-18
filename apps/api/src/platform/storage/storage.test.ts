@@ -147,7 +147,7 @@ test('a photo keeps its smaller copies beside it, and loses them with it', async
   for await (const chunk of copy.stream) chunks.push(chunk as Buffer);
   assert.deepEqual(Buffer.concat(chunks), webp);
 
-  await storage.removeSized(saved.key);
+  await storage.remove(saved.key);
   assert.equal(await storage.readSized(saved.key, 480), null);
 });
 
@@ -155,6 +155,21 @@ test('a sized copy is only ever made from a key this module made', async () => {
   const { storage } = await build();
 
   await assert.rejects(() => storage.saveSized('listings/../kyc/x.png', 480, PNG), { code: 'FILE_KEY_INVALID' });
+});
+
+test('pieces sent twice at once do not grow an upload past its size', async () => {
+  // Each racer saw the file at the offset it named; appended, all of them would land.
+  const { storage } = await build();
+  const key = await storage.startPieces('video/mp4');
+  const piece = Buffer.alloc(1024, 7);
+
+  const results = await Promise.allSettled(Array.from({ length: 20 }, () => storage.appendPiece(key, 0, piece)));
+
+  assert.ok(results.some((result) => result.status === 'fulfilled'));
+  assert.equal(await storage.sizeOf(key), piece.length);
+  await storage.appendPiece(key, piece.length, piece);
+  assert.equal(await storage.sizeOf(key), 2 * piece.length);
+  await assert.rejects(() => storage.appendPiece(key, 0, piece), { code: 'PIECE_OUT_OF_ORDER' });
 });
 
 test('an unfinished upload can be read and patched in place across its pieces, never lengthened', async () => {

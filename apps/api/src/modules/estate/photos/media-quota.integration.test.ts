@@ -9,6 +9,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import sharp from 'sharp';
 
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
 import { StorageService } from '../../../platform/storage/storage.service.js';
@@ -26,8 +27,8 @@ import { ABANDONED_UPLOAD_AGE_MS, LISTING_VOICE_OVER, ListingVideoService, sweep
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../../db/migrations');
 const track = closeAfterEach();
 
-/** The smallest JPEG the photo path accepts. */
-const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xda, 0, 8, 1, 1, 0, 0, 63, 0, 0x11, 0x22, 0xff, 0xd9]);
+/** A small real JPEG: the photo path refuses images it cannot decode. */
+const JPEG = await sharp({ create: { width: 64, height: 48, channels: 3, background: '#7a9' } }).jpeg().toBuffer();
 const PDF = Buffer.from('%PDF-1.4\n%%EOF\n', 'latin1');
 
 async function setup() {

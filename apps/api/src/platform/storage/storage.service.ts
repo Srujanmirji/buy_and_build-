@@ -220,9 +220,13 @@ export class StorageService {
     };
   }
 
-  /** Deleting something already gone is not an error — the caller wanted it gone. */
+  /**
+   * Deleting something already gone is not an error — the caller wanted it gone.
+   * A photo's smaller copies go with it: nothing else points at them.
+   */
   async remove(key: string): Promise<void> {
     await this.blobs.remove(checked(key));
+    if (contentTypeOf(key)?.startsWith('image/')) await this.removeSized(key);
   }
 
   /** Stores a smaller WebP copy of the photo under `key`. */
@@ -243,7 +247,7 @@ export class StorageService {
   }
 
   /** Every copy of the photo under `key`; missing ones are not an error. */
-  async removeSized(key: string): Promise<void> {
+  private async removeSized(key: string): Promise<void> {
     await Promise.all(PHOTO_WIDTHS.map((width) => this.blobs.remove(sizedKey(key, width))));
   }
 }
