@@ -1,5 +1,5 @@
 import type { SubmitListingRequest } from '@buybuild/contracts/types';
-import { listingTextProblem } from '@buybuild/contracts/contact-details';
+import { listingFieldProblem, type ListingTextField } from '@buybuild/contracts/contact-details';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from './furnishing-items.ts';
 import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
@@ -560,17 +560,61 @@ function wholeNumber(text: string): number | undefined {
 /** The longest notice in months the contract takes. */
 const MAX_NOTICE_MONTHS = 12;
 
-/** What is still missing on a step, as words the owner can act on. Empty means done. */
 /** The API refuses a longer one. */
 export const RERA_MAX = 60;
 
 /** The shape the API takes for a referral code (the contract's pattern). */
 const REFERRAL_CODE_FORMAT = /^[A-Z0-9]{4,16}$/;
 
+/** The draft fields that hold typed text. */
+type DraftTextKey = {
+  [K in keyof OwnerListingDraft]: OwnerListingDraft[K] extends string | string[] ? K : never;
+}[keyof OwnerListingDraft];
+
+/**
+ * Each text a buyer reads, the draft field it is typed in and the step that
+ * asks it, so the form refuses contact details where the API would. The city
+ * and state come from the pincode, not typing; the API still checks them.
+ */
+export const FORM_TEXT_FIELDS: ReadonlyArray<{ key: DraftTextKey; field: ListingTextField; step: PostStep }> = [
+  { key: 'locality', field: 'localityPublic', step: 'location' },
+  { key: 'projectName', field: 'projectName', step: 'location' },
+  { key: 'subLocality', field: 'subLocality', step: 'location' },
+  { key: 'towerName', field: 'towerName', step: 'location' },
+  { key: 'landmark', field: 'landmark', step: 'location' },
+  { key: 'directions', field: 'directions', step: 'location' },
+  { key: 'pgName', field: 'pgName', step: 'details' },
+  { key: 'reraNumber', field: 'reraNumber', step: 'details' },
+  { key: 'idealFor', field: 'idealFor', step: 'details' },
+  { key: 'currentBusiness', field: 'currentBusiness', step: 'details' },
+  { key: 'title', field: 'title', step: 'photos' },
+  { key: 'description', field: 'description', step: 'photos' },
+];
+
+/** What is still missing on a step, as words the owner can act on. Empty means done. */
 export function stepErrors(
   step: PostStep,
   draft: OwnerListingDraft,
   /** The signed-in number, when known: a second number may not be the same one. */
+  accountPhone?: string,
+): Partial<Record<keyof OwnerListingDraft, string>> {
+  // A field's own rule (a title's length, say) is said before contact details.
+  return { ...contactErrors(step, draft), ...fieldErrors(step, draft, accountPhone) };
+}
+
+/** The step's text fields that hold a phone number, email or link, with the API's words. */
+function contactErrors(step: PostStep, draft: OwnerListingDraft): Partial<Record<keyof OwnerListingDraft, string>> {
+  const errors: Partial<Record<keyof OwnerListingDraft, string>> = {};
+  for (const { key, field, step: on } of FORM_TEXT_FIELDS) {
+    const problem = on === step ? listingFieldProblem(field, draft[key]) : null;
+    if (problem) errors[key] = problem;
+  }
+  return errors;
+}
+
+function fieldErrors(
+  step: PostStep,
+  draft: OwnerListingDraft,
   accountPhone?: string,
 ): Partial<Record<keyof OwnerListingDraft, string>> {
   const errors: Partial<Record<keyof OwnerListingDraft, string>> = {};
@@ -666,12 +710,6 @@ export function stepErrors(
   if (step === 'photos') {
     const title = draft.title.trim();
     if (title.length < 3 || title.length > 200) errors.title = 'Give the listing a title of 3 to 200 characters.';
-    else {
-      const titleProblem = listingTextProblem('title', draft.title);
-      if (titleProblem) errors.title = titleProblem;
-    }
-    const descriptionProblem = listingTextProblem('description', draft.description);
-    if (descriptionProblem) errors.description = descriptionProblem;
     if (draft.videoUrl.trim() !== '' && normaliseYouTubeUrl(draft.videoUrl) === null) {
       errors.videoUrl = 'Paste a YouTube link.';
     }

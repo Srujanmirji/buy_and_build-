@@ -231,6 +231,8 @@ export async function seed(pg: PGlite, storageDir: string) {
   await listing('PROP-2026-000902', 'published');
   await listing('PROP-2026-000903', 'pending_review');
   await listing('PROP-2026-000904', 'published');
+  // Checked by a moderator, which is what opens the requirements board to the owner.
+  await pg.query(`update estate.listings set reviewed_at = now() where listing_code = 'PROP-2026-000904'`);
   await listing('PROP-2026-000906', 'paused');
   const media = async (kind: string, extension: string, contentType: string) =>
     insert('estate.listing_media', {
@@ -753,8 +755,8 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
     notifications,
   });
   const estateRepository = new EstateRepository(db);
-  const estate = new EstateService(estateRepository, audit, notifications, referral, storage, (ownerUserId) => blocks.blockedBy(ownerUserId));
   const applications = new AgentApplicationsRepository(db);
+  const estate = new EstateService(estateRepository, audit, notifications, referral, storage, (ownerUserId) => blocks.blockedBy(ownerUserId), undefined, applications);
   const projects = new ProjectsService(new ProjectsRepository(db), storage, async (userId) => {
     const application = await applications.findForUser(userId);
     return application?.status === 'approved' && application.agentType === 'builder_representative';

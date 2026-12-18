@@ -38,6 +38,7 @@ export function PgProfile({ draft, errors, update }: StepProps) {
         placeholder="e.g. Sri Sai Ladies PG"
         value={draft.pgName}
         onChange={(pgName) => update({ pgName })}
+        error={errors.pgName}
         optional
       />
 

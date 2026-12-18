@@ -89,6 +89,8 @@ export class ListingDocumentsRepository {
           ),
         )
         .for('update');
+      // A new or replaced document has not been checked: the badge waits for a moderator again.
+      await tx.update(listings).set({ isVerified: false, updatedAt: new Date() }).where(eq(listings.id, input.listingId));
 
       // A replaced file's bytes go, so they do not count against the new one.
       if (!(await hasRoomForMedia(tx, postedByUserId, row.sizeBytes - (existing?.sizeBytes ?? 0)))) return 'over_quota';

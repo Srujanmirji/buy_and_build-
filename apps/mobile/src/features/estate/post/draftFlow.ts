@@ -1,6 +1,6 @@
 import type { Listing, StartListingDraftRequest, UpdateListingRequest } from '@buybuild/contracts/types';
 import { draftKey, startRequest, toDraftPatch } from '@buybuild/utils/listing-form/post-draft';
-import { listingTextProblem } from '@buybuild/contracts/contact-details';
+import { LISTING_TEXT_FIELDS, listingFieldProblem, listingTextProblem, type ListingTextField } from '@buybuild/contracts/contact-details';
 import { stepErrors, type OwnerListingDraft, type PostStep } from '@buybuild/utils/listing-form/post-property';
 
 /**
@@ -91,6 +91,10 @@ export function draftPatch(draft: OwnerListingDraft, from: DraftStep = 'basics')
   const patch: UpdateListingRequest = { ...toDraftPatch(draft) };
   delete patch.title;
   delete patch.description;
+  // Other text the server would refuse waits on its step, which says why.
+  for (const field of Object.keys(LISTING_TEXT_FIELDS) as ListingTextField[]) {
+    if (listingFieldProblem(field, patch[field])) delete patch[field];
+  }
   if (!asksText(from)) return patch;
   const title = draft.title.trim();
   if (title.length >= 3 && title.length <= 200 && !listingTextProblem('title', title)) patch.title = title;

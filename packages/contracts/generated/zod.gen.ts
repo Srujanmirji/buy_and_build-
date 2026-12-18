@@ -1301,6 +1301,121 @@ export const zPgRoomOption = z.object({
     ])).max(8).optional()
 });
 
+export const zVideoUpload = z.object({
+    uploadId: z.uuid(),
+    pieceBytes: z.int().register(z.globalRegistry, {
+        description: 'Every piece is exactly this size except the last.'
+    })
+});
+
+/**
+ * The public stub of a paused or expired listing. Deliberately has no id, price, address, contact or owner.
+ */
+export const zUnavailableListing = z.object({
+    listingCode: z.string(),
+    title: z.string(),
+    city: z.string(),
+    localityPublic: z.string(),
+    propertyType: z.string(),
+    reason: z.enum(['paused', 'expired'])
+}).register(z.globalRegistry, {
+    description: 'The public stub of a paused or expired listing. Deliberately has no id, price, address, contact or owner.'
+});
+
+/**
+ * An amenity a poster may tick, as the post form stores it; the same keys as AMENITIES in @buybuild/utils listing-form, which a test holds to this list. A fixed list, so free text (a phone number) cannot be posted as one. Listings read back as plain strings, so older keys still show.
+ */
+export const zListingAmenity = z.enum([
+    'lift',
+    'power_backup',
+    'security',
+    'cctv',
+    'gym',
+    'swimming_pool',
+    'park',
+    'children_play_area',
+    'club_house',
+    'intercom',
+    'gas_pipeline',
+    'rain_water_harvesting',
+    'visitor_parking',
+    'internet',
+    'car_parking',
+    'garden',
+    'terrace',
+    'borewell',
+    'well',
+    'solar',
+    'servant_room',
+    'caretaker_room',
+    'fencing',
+    'central_ac',
+    'conference_room',
+    'pantry',
+    'private_washroom',
+    'washroom',
+    'reception',
+    'fire_safety',
+    'wifi',
+    'main_road_facing',
+    'glass_front',
+    'high_footfall',
+    'food_business_allowed',
+    'truck_access',
+    'loading_dock',
+    'three_phase_power',
+    'high_ceiling',
+    'fire_noc',
+    'water_connection',
+    'kitchen',
+    'restaurant',
+    'air_conditioning',
+    'corner_plot',
+    'boundary_wall',
+    'gated_layout',
+    'approved_layout',
+    'electricity',
+    'wide_road',
+    'irrigation',
+    'trees_crops',
+    'road_access',
+    'laundry',
+    'housekeeping',
+    'ro_water',
+    'tv',
+    'fridge',
+    'power_backup_partial',
+    'power_backup_full',
+    'shopping_centre',
+    'sewage_treatment',
+    'sports_facility',
+    'community_hall',
+    'recently_renovated',
+    'vaastu_compliant',
+    'false_ceiling',
+    'servant_entry',
+    'private_garden',
+    'corner_property',
+    'ups',
+    'dg_backup',
+    'oxygen_duct',
+    'fire_sensors',
+    'security_personnel',
+    'water_storage',
+    'cafeteria',
+    'near_metro',
+    'near_school',
+    'near_hospital',
+    'near_market',
+    'near_railway_station',
+    'near_bus_stop',
+    'near_highway',
+    'near_mall',
+    'internal_roads'
+]).register(z.globalRegistry, {
+    description: 'An amenity a poster may tick, as the post form stores it; the same keys as AMENITIES in @buybuild/utils listing-form, which a test holds to this list. A fixed list, so free text (a phone number) cannot be posted as one. Listings read back as plain strings, so older keys still show.'
+});
+
 export const zSubmitListingRequest = z.object({
     relationship: z.enum([
         'owner',
@@ -1829,7 +1944,7 @@ export const zSubmitListingRequest = z.object({
         'four_wheeler',
         'both'
     ]).optional(),
-    amenities: z.array(z.string().min(1).max(60)).max(40).optional(),
+    amenities: z.array(zListingAmenity).max(40).optional(),
     furnishingItems: zFurnishingItems.optional(),
     maintenancePaise: z.int().gte(0).register(z.globalRegistry, {
         description: 'Per month.'
@@ -2406,7 +2521,7 @@ export const zUpdateListingRequest = z.object({
         'four_wheeler',
         'both'
     ]).optional(),
-    amenities: z.array(z.string().min(1).max(60)).max(40).optional(),
+    amenities: z.array(zListingAmenity).max(40).optional(),
     furnishingItems: zFurnishingItems.optional(),
     maintenancePaise: z.int().gte(0).register(z.globalRegistry, {
         description: 'Per month.'
@@ -2462,27 +2577,6 @@ export const zUpdateListingRequest = z.object({
     reraApproved: z.boolean().nullish()
 }).register(z.globalRegistry, {
     description: 'Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.'
-});
-
-export const zVideoUpload = z.object({
-    uploadId: z.uuid(),
-    pieceBytes: z.int().register(z.globalRegistry, {
-        description: 'Every piece is exactly this size except the last.'
-    })
-});
-
-/**
- * The public stub of a paused or expired listing. Deliberately has no id, price, address, contact or owner.
- */
-export const zUnavailableListing = z.object({
-    listingCode: z.string(),
-    title: z.string(),
-    city: z.string(),
-    localityPublic: z.string(),
-    propertyType: z.string(),
-    reason: z.enum(['paused', 'expired'])
-}).register(z.globalRegistry, {
-    description: 'The public stub of a paused or expired listing. Deliberately has no id, price, address, contact or owner.'
 });
 
 /**

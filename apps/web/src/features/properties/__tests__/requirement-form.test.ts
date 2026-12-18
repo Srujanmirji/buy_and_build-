@@ -42,6 +42,16 @@ const SAVED: MyBuyerRequirement = {
 };
 
 describe('requirement form', () => {
+  test('a number or address in the city or the localities is refused with the API\'s words', () => {
+    expect(requirementErrors({ ...RENT, city: 'Pune 98450/12345' }).city).toBe(
+      'Remove phone numbers, emails and links from the city; sellers reach you through Buy N Build.',
+    );
+    expect(requirementErrors({ ...RENT, localities: '98450, 12345' }).localities).toMatch(/from the localities/);
+    expect(requirementErrors({ ...RENT, localities: 'Baner, rahul at gmail dot com' }).localities).toMatch(/from the localities/);
+    expect(requirementErrors({ ...RENT, localities: 'Baner, Aundh Phase 2' }).localities).toBeUndefined();
+    expect(requirementErrors({ ...RENT, localities: 'Baner 411045, Aundh 411007' }).localities).toBeUndefined();
+  });
+
   test('a rent requirement is sent in paise, trimmed, with no blanks and no possession', () => {
     expect(requirementErrors(RENT)).toEqual({});
     expect(toRequest({ ...RENT, possession: 'ready' })).toEqual({

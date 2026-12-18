@@ -5,7 +5,7 @@ import type { Readable } from 'node:stream';
 
 import type { ListingPhoto, OwnListingPhoto, UpdateListingPhotoRequest } from '@buybuild/contracts/types';
 
-import { AppError, BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
+import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import { makePhotoSizes, type PhotoWidth } from '../../../platform/storage/photo-sizes.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
 import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
@@ -26,7 +26,7 @@ type Repository = Pick<
 
 type Storage = Pick<
   StorageService,
-  'read' | 'readSized' | 'remove' | 'removeSized' | 'save' | 'saveSized'
+  'read' | 'readSized' | 'remove' | 'save' | 'saveSized'
 >;
 
 /** Enough for every room and the outside; beyond it, nobody scrolls. */
@@ -37,6 +37,15 @@ export const MAX_FLOOR_PLANS = 10;
 
 /** Taken down or archived listings are finished with; nothing more goes on them. */
 const LOCKED_STATUSES = new Set(['rejected', 'archived']);
+
+function tooMany(kind: ImageKind): ConflictError {
+  return new ConflictError(
+    'TOO_MANY_PHOTOS',
+    kind === 'photo'
+      ? `A listing can have ${MAX_PHOTOS} photos. Remove one to add another.`
+      : `A listing can have ${MAX_FLOOR_PLANS} floor plans. Remove one to add another.`,
+  );
+}
 
 /** Photos are served from this API; the website reaches it on the same origin. */
 function photoUrl(id: string): string {
@@ -85,14 +94,23 @@ export class ListingPhotosService {
       throw new ConflictError('LISTING_LOCKED', 'This listing was taken down and can no longer be edited.');
     }
 
+    // Before anything is decoded or stored: a full listing costs nothing more.
+    // addPhoto checks again under a lock, for uploads that arrive together.
+    const live = (await this.repository.listOwnPhotos(listingId)).filter(
+      (image) => image.kind === kind && image.removedReason === null,
+    );
+    if (live.length >= max) throw tooMany(kind);
+
     const type = contentType.split(';')[0]?.trim().toLowerCase() ?? '';
     // Before storage: the stripped bytes are the only ones ever written.
     const clean = stripImageMetadata(bytes, type);
+    // Also before storage: a photo too large or broken to resize is refused, not kept.
+    const sizes = await makePhotoSizes(clean);
     const stored = await this.storage.save('listings', clean, type);
     const id = randomUUID();
 
     try {
-      await this.saveSizes(stored.key, clean);
+      await Promise.all(sizes.map((size) => this.storage.saveSized(stored.key, size.width, size.bytes)));
       const result = await this.repository.addPhoto(
         {
           id,
@@ -111,21 +129,13 @@ export class ListingPhotosService {
       if (!result.added && result.reason === 'quota') {
         throw new ConflictError('STORAGE_QUOTA_EXCEEDED', STORAGE_QUOTA_PROBLEM);
       }
-      if (!result.added) {
-        throw new ConflictError(
-          'TOO_MANY_PHOTOS',
-          kind === 'photo'
-            ? `A listing can have ${MAX_PHOTOS} photos. Remove one to add another.`
-            : `A listing can have ${MAX_FLOOR_PLANS} floor plans. Remove one to add another.`,
-        );
-      }
+      if (!result.added) throw tooMany(kind);
 
       return { id, url: photoUrl(id), isCover: result.isCover, kind, tag };
     } catch (error) {
       // A row that never got written — full listing or failed insert — must
       // not leave its file behind.
       await this.storage.remove(stored.key);
-      await this.storage.removeSized(stored.key);
       throw error;
     }
   }
@@ -172,7 +182,6 @@ export class ListingPhotosService {
 
     if (removed.storageKey !== null) {
       await this.storage.remove(removed.storageKey);
-      await this.storage.removeSized(removed.storageKey);
     }
   }
 
@@ -212,24 +221,6 @@ export class ListingPhotosService {
       if (sized !== null) return { ...sized, isSized: true };
     }
     return { ...(await this.storage.read(photo.storageKey)), isSized: false };
-  }
-
-  /**
-   * The smaller copies a page shows instead of the original.
-   *
-   * A photo the image library cannot decode is still kept, as it always was:
-   * the stripper has already checked its structure, and without copies it is
-   * simply served whole.
-   */
-  private async saveSizes(key: string, clean: Buffer): Promise<void> {
-    let sizes: Awaited<ReturnType<typeof makePhotoSizes>>;
-    try {
-      sizes = await makePhotoSizes(clean);
-    } catch (error) {
-      if (error instanceof AppError && error.code === 'PHOTO_UNREADABLE') return;
-      throw error;
-    }
-    await Promise.all(sizes.map((size) => this.storage.saveSized(key, size.width, size.bytes)));
   }
 
   /** Someone else's listing is "not found", never "forbidden". */

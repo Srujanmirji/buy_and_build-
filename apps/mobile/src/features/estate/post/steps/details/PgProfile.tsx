@@ -61,6 +61,7 @@ export function PgProfile({ draft, errors, update }: FieldsProps) {
         placeholder="e.g. Sri Sai Ladies PG"
         value={draft.pgName}
         onChangeText={(pgName) => update({ pgName })}
+        error={errors.pgName}
         isOptional
       />
       <ChoiceGroup legend="The PG is for" options={PG_FOR_OPTIONS} value={draft.pgFor} onChange={(pgFor) => update({ pgFor })} error={errors.pgFor} />

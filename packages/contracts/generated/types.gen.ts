@@ -1163,7 +1163,7 @@ export type SubmitListingRequest = {
      */
     ownershipType?: 'freehold' | 'leasehold' | 'cooperative_society' | 'power_of_attorney';
     parking?: 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
-    amenities?: Array<string>;
+    amenities?: Array<ListingAmenity>;
     furnishingItems?: FurnishingItems;
     /**
      * Per month.
@@ -1670,7 +1670,7 @@ export type UpdateListingRequest = {
      */
     ownershipType?: 'freehold' | 'leasehold' | 'cooperative_society' | 'power_of_attorney';
     parking?: 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
-    amenities?: Array<string>;
+    amenities?: Array<ListingAmenity>;
     furnishingItems?: FurnishingItems;
     /**
      * Per month.
@@ -2399,6 +2399,11 @@ export type PublicListing = {
      */
     floorPlans?: Array<ListingPhoto>;
 };
+
+/**
+ * An amenity a poster may tick, as the post form stores it; the same keys as AMENITIES in @buybuild/utils listing-form, which a test holds to this list. A fixed list, so free text (a phone number) cannot be posted as one. Listings read back as plain strings, so older keys still show.
+ */
+export type ListingAmenity = 'lift' | 'power_backup' | 'security' | 'cctv' | 'gym' | 'swimming_pool' | 'park' | 'children_play_area' | 'club_house' | 'intercom' | 'gas_pipeline' | 'rain_water_harvesting' | 'visitor_parking' | 'internet' | 'car_parking' | 'garden' | 'terrace' | 'borewell' | 'well' | 'solar' | 'servant_room' | 'caretaker_room' | 'fencing' | 'central_ac' | 'conference_room' | 'pantry' | 'private_washroom' | 'washroom' | 'reception' | 'fire_safety' | 'wifi' | 'main_road_facing' | 'glass_front' | 'high_footfall' | 'food_business_allowed' | 'truck_access' | 'loading_dock' | 'three_phase_power' | 'high_ceiling' | 'fire_noc' | 'water_connection' | 'kitchen' | 'restaurant' | 'air_conditioning' | 'corner_plot' | 'boundary_wall' | 'gated_layout' | 'approved_layout' | 'electricity' | 'wide_road' | 'irrigation' | 'trees_crops' | 'road_access' | 'laundry' | 'housekeeping' | 'ro_water' | 'tv' | 'fridge' | 'power_backup_partial' | 'power_backup_full' | 'shopping_centre' | 'sewage_treatment' | 'sports_facility' | 'community_hall' | 'recently_renovated' | 'vaastu_compliant' | 'false_ceiling' | 'servant_entry' | 'private_garden' | 'corner_property' | 'ups' | 'dg_backup' | 'oxygen_duct' | 'fire_sensors' | 'security_personnel' | 'water_storage' | 'cafeteria' | 'near_metro' | 'near_school' | 'near_hospital' | 'near_market' | 'near_railway_station' | 'near_bus_stop' | 'near_highway' | 'near_mall' | 'internal_roads';
 
 /**
  * What a photo shows. One list for every property type; the form offers the subset that fits. Floor plans carry no tag.
@@ -5906,6 +5911,14 @@ export type SubmitListingErrors = {
      * No valid Buy & Build session was provided.
      */
     401: Problem;
+    /**
+     * `PROFESSIONAL_CANNOT_POST_AS_OWNER`: the account is registered as an agent or builder (an application in any status, or the agent role), so it may not post as the owner.
+     */
+    403: Problem;
+    /**
+     * `LISTING_LIMIT_REACHED`: the account already holds as many listings and drafts as it may (20, or 200 for an agent or builder); taken-down, expired and archived ones do not count.
+     */
+    409: Problem;
 };
 
 export type SubmitListingError = SubmitListingErrors[keyof SubmitListingErrors];
@@ -5935,6 +5948,14 @@ export type StartListingDraftErrors = {
      * No valid Buy & Build session was provided.
      */
     401: Problem;
+    /**
+     * `PROFESSIONAL_CANNOT_POST_AS_OWNER`: the account is registered as an agent or builder (an application in any status, or the agent role), so it may not post as the owner.
+     */
+    403: Problem;
+    /**
+     * `LISTING_LIMIT_REACHED`: the account already holds as many listings and drafts as it may (20, or 200 for an agent or builder); taken-down, expired and archived ones do not count.
+     */
+    409: Problem;
 };
 
 export type StartListingDraftError = StartListingDraftErrors[keyof StartListingDraftErrors];
@@ -5997,6 +6018,10 @@ export type PublishListingDraftErrors = {
      * No valid Buy & Build session was provided.
      */
     401: Problem;
+    /**
+     * `PROFESSIONAL_CANNOT_POST_AS_OWNER`: the account is registered as an agent or builder (an application in any status, or the agent role), so it may not post as the owner.
+     */
+    403: Problem;
     /**
      * The requested resource does not exist for this user.
      */
@@ -6316,7 +6341,13 @@ export type DeleteListingErrors = {
      * No such listing on this account.
      */
     404: unknown;
+    /**
+     * `LISTING_KEPT_AFTER_TAKE_DOWN`: taken down by our team, so it stays.
+     */
+    409: Problem;
 };
+
+export type DeleteListingError = DeleteListingErrors[keyof DeleteListingErrors];
 
 export type DeleteListingResponses = {
     /**

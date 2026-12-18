@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { mkdtemp, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,6 +13,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { EstateRepository } from './listings.repository.js';
 import { EstateService } from './listings.service.js';
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
+import { StorageService } from '../../../platform/storage/storage.service.js';
 
 /** A poster deletes their listing: everything about it goes, files included. */
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../../db/migrations');
@@ -94,4 +97,29 @@ test('nobody else can delete it, and it stays untouched', async () => {
     1,
   );
   assert.deepEqual(removed, []);
+});
+
+test('deleting a listing leaves none of its files on disk, smaller photo copies included', async () => {
+  const { pg, listing, owner } = await setup();
+  const root = await mkdtemp(join(tmpdir(), 'bnb-delete-'));
+  const storage = new StorageService(root);
+  const estate = new EstateService(
+    new EstateRepository(drizzle(pg) as never),
+    { record: async () => {} } as never,
+    undefined,
+    undefined,
+    storage,
+  );
+  const photo = await storage.save('listings', Buffer.from('89504e470d0a1a0a', 'hex'), 'image/png');
+  await storage.saveSized(photo.key, 480, Buffer.from('RIFF....WEBP'));
+  await storage.saveSized(photo.key, 1600, Buffer.from('RIFF....WEBP'));
+  await pg.query(
+    `insert into estate.listing_media (listing_id, kind, url, storage_key) values ($1, 'photo', '/p2', $2)`,
+    [listing.id, photo.key],
+  );
+  assert.equal((await readdir(join(root, 'listings'))).length, 3);
+
+  await estate.deleteOwned(listing.id, owner);
+
+  assert.deepEqual(await readdir(join(root, 'listings')), []);
 });
