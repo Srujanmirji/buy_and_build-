@@ -44,7 +44,7 @@ describe('the steps', () => {
     expect(names.slice(4, 8)).toEqual(['areas', 'products', 'bank', 'review']);
   });
 
-  test('a services applicant skips the materials steps', () => {
+  test('an applicant who is not selling materials skips the materials steps', () => {
     const steps = wizardSteps({ isMaterials: false, isOrdering: false });
     expect(steps.map((step) => step.name)).toEqual(['account', 'selling-type', 'identity', 'review', 'status']);
     expect(stepAfter(steps, 'identity')).toBe('review');

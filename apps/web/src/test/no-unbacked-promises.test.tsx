@@ -131,6 +131,20 @@ describe('claims the site cannot back', () => {
     expect(screen.queryByText(/goes live as soon as you post/i)).toBeNull();
   });
 
+  it('the seller landing and step state only what the form asks, and send services to Services', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <SellerOnboardingLanding onStartSelling={vi.fn()} onContinueApplication={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(container.textContent).not.toMatch(/cancelled cheque|Bank Proof|Professional Services|business PAN/i);
+    expect(screen.getAllByRole('link', { name: /List it from Services/i })[0]).toHaveAttribute(
+      'href',
+      '/services/list-your-business',
+    );
+    expect(screen.getAllByText(/goes live as soon as you list/i).length).toBeGreaterThan(0);
+  });
+
   it('the agent intro does not call buyers verified', () => {
     render(
       <MemoryRouter>
