@@ -13,8 +13,8 @@ import { Subhead } from '../../fields';
 type Kind = ListingDocument['kind'];
 
 /**
- * Proof of ownership on the review step of an agent's or builder's draft, as on
- * the website. Private: only the poster and a reviewer ever open a file, so the
+ * Proof of ownership on the review step of a saved draft, for any poster (the
+ * website offers it from My listings). Private: only the poster and a reviewer ever open a file, so the
  * app lists what is on file and never previews or links it. The API has no way
  * to take a document off, so a new one replaces the old.
  */
