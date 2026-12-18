@@ -1,6 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { photoUrls } from '@/features/estate/listingDisplay';
+import { mediaUrls } from '@/features/estate/listingPage';
 import { useListing } from '@/features/estate/useListings';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
@@ -20,17 +20,19 @@ const PATTERN = 3;
  */
 export default function Photos() {
   const c = useColors();
-  const { code } = useLocalSearchParams<{ code: string }>();
+  const { code, plans } = useLocalSearchParams<{ code: string; plans?: string }>();
+  const isPlans = plans === '1';
+  const noun = isPlans ? 'floor plan' : 'photo';
   const listing = useListing(code ?? '');
-  const photos = listing.data ? photoUrls(listing.data, API_BASE_URL) : [];
+  const photos = listing.data ? mediaUrls(listing.data, API_BASE_URL, isPlans) : [];
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.page }} contentContainerStyle={styles.page}>
-      <Stack.Screen options={{ title: 'Photos' }} />
+      <Stack.Screen options={{ title: isPlans ? 'Floor plans' : 'Photos' }} />
       {listing.isPending ? (
-        <LoadingSkeleton label="Loading photos" variant="full" count={2} />
+        <LoadingSkeleton label={`Loading ${noun}s`} variant="full" count={2} />
       ) : photos.length === 0 ? (
-        <ScreenState kind={listing.isError ? 'error' : 'empty'} title={listing.isError ? "Couldn't load photos" : 'No photos yet'} message={listing.isError ? 'Check your connection, then try again.' : 'The owner hasn’t added photos of this home.'} action={listing.isError ? { label: 'Try again', onPress: () => void listing.refetch() } : undefined} />
+        <ScreenState kind={listing.isError ? 'error' : 'empty'} title={listing.isError ? `Couldn't load ${noun}s` : `No ${noun}s yet`} message={listing.isError ? 'Check your connection, then try again.' : `The owner hasn’t added ${noun}s for this home.`} action={listing.isError ? { label: 'Try again', onPress: () => void listing.refetch() } : undefined} />
       ) : (
         <View style={styles.grid}>
           {photos.map((uri, index) => {
@@ -38,9 +40,9 @@ export default function Photos() {
             return (
               <Pressable
                 key={uri}
-                onPress={() => router.push({ pathname: '/photos/[code]', params: { code: code ?? '', index: String(index) } })}
+                onPress={() => router.push({ pathname: '/photos/[code]', params: { code: code ?? '', index: String(index), ...(isPlans ? { plans: '1' } : {}) } })}
                 accessibilityRole="button"
-                accessibilityLabel={`Photo ${index + 1} of ${photos.length}. Opens full screen`}
+                accessibilityLabel={`${isPlans ? 'Floor plan' : 'Photo'} ${index + 1} of ${photos.length}. Opens full screen`}
                 style={[styles.cell, isLarge ? styles.large : styles.half, { backgroundColor: c.surfaceDim }]}
               >
                 <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />

@@ -24,10 +24,27 @@ export function useShortlist() {
       await queryClient.cancelQueries({ queryKey: keyFor(userId) });
       const before = queryClient.getQueryData<Shortlist>(keyFor(userId));
       const items = (before?.items ?? []).filter((item) => item.listingCode !== listing.listingCode);
-      queryClient.setQueryData<Shortlist>(keyFor(userId), { items: save ? [listing, ...items] : items });
+      // The homes no longer listed are not this toggle's to change: keep them.
+      queryClient.setQueryData<Shortlist>(keyFor(userId), { ...before, items: save ? [listing, ...items] : items });
       return { before };
     },
     onError: (_error, _vars, context) => queryClient.setQueryData(keyFor(userId), context?.before),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keyFor(userId) }),
+  });
+
+  // A home that dropped out has no card to toggle: removing it is a plain unsave.
+  const removeGone = useMutation({
+    mutationFn: (listingCode: string) => unsaveListing(listingCode),
+    onMutate: async (listingCode) => {
+      await queryClient.cancelQueries({ queryKey: keyFor(userId) });
+      const before = queryClient.getQueryData<Shortlist>(keyFor(userId));
+      if (before) {
+        const noLongerListed = (before.noLongerListed ?? []).filter((stub) => stub.listingCode !== listingCode);
+        queryClient.setQueryData<Shortlist>(keyFor(userId), { ...before, noLongerListed });
+      }
+      return { before };
+    },
+    onError: (_error, _code, context) => queryClient.setQueryData(keyFor(userId), context?.before),
     onSettled: () => queryClient.invalidateQueries({ queryKey: keyFor(userId) }),
   });
 
@@ -39,6 +56,7 @@ export function useShortlist() {
     toggle: (listing: PublicListing) => toggle.mutate({ listing, save: !savedCodes.has(listing.listingCode) }),
     /** Remove, or put back for Undo: saving again lands it at the top, as the server orders it. */
     setSaved: (listing: PublicListing, save: boolean) => toggle.mutate({ listing, save }),
-    error: toggle.error,
+    removeGone: (listingCode: string) => removeGone.mutate(listingCode),
+    error: toggle.error ?? removeGone.error,
   };
 }
