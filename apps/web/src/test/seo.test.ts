@@ -82,6 +82,117 @@ describe('sitemap.xml', () => {
     expect(body).not.toContain('/account');
   });
 
+  describe('projects and builders', () => {
+    const sitemapBody = {
+      listings: [{ listingCode: 'PROP-2026-000001', updatedAt: '2026-10-19T10:00:00.000Z' }],
+      places: [],
+    };
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    const project = (projectCode: string) => ({
+      projectCode,
+      name: 'Sai Heights',
+      constructionStatus: 'under_construction',
+      localityPublic: 'Vidyanagar',
+      city: 'Hubballi',
+      bedrooms: [2, 3],
+      builderName: 'Sai Builders',
+      builderSlug: 'sai-builders',
+      isReraVerified: false,
+    });
+    const builder = (slug: string) => ({
+      id: '8f14e45f-ceea-467a-9575-0a2f1e3a9c11',
+      slug,
+      name: 'Sai Builders',
+      description: '',
+      isVerified: false,
+      projectCount: 1,
+      cities: ['Hubballi'],
+    });
+    const run = async () =>
+      (
+        await sitemap.loader({ request: request('https://buynbuild.app/sitemap.xml') } as never)
+      ).text();
+
+    function serveAll(projects: () => Response, builders: () => Response) {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.includes('/v1/projects/search')) return projects();
+        if (url.includes('/v1/projects/builders')) return builders();
+        return json(sitemapBody);
+      });
+    }
+
+    it('lists the projects index, published projects and builders', async () => {
+      serveAll(
+        () => json({ items: [project('PRJ-2026-000001'), project('PRJ-2026-000002')], total: 2 }),
+        () => json({ items: [builder('sai-builders')], total: 1 }),
+      );
+      const body = await run();
+
+      expect(body).toContain('<loc>https://buynbuild.app/properties/projects</loc>');
+      expect(body).toContain(
+        '<loc>https://buynbuild.app/properties/projects/PRJ-2026-000001</loc>',
+      );
+      expect(body).toContain(
+        '<loc>https://buynbuild.app/properties/projects/PRJ-2026-000002</loc>',
+      );
+      expect(body).toContain('<loc>https://buynbuild.app/properties/builders/sai-builders</loc>');
+      expect(body).toContain('<loc>https://buynbuild.app/properties/builders</loc>');
+      expect(body).toContain('/properties/PROP-2026-000001');
+    });
+
+    it('reads every page of projects', async () => {
+      const offsets: string[] = [];
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const url = new URL(String(input), 'https://api.test');
+        if (url.pathname === '/v1/projects/search') {
+          offsets.push(url.searchParams.get('offset') ?? '');
+          const offset = Number(url.searchParams.get('offset'));
+          return json({ items: [project(offset === 0 ? 'PRJ-A' : 'PRJ-B')], total: 2 });
+        }
+        if (url.pathname === '/v1/projects/builders') return json({ items: [], total: 0 });
+        return json(sitemapBody);
+      });
+      const body = await run();
+
+      expect(offsets).toEqual(['0', '60']);
+      expect(body).toContain('/properties/projects/PRJ-A');
+      expect(body).toContain('/properties/projects/PRJ-B');
+    });
+
+    it('still renders, with no project entries, when both fetches fail or come back empty', async () => {
+      for (const respond of [
+        () => json({ error: 'down' }, 500),
+        () => json({ items: [], total: 0 }),
+      ]) {
+        serveAll(respond, respond);
+        const body = await run();
+
+        expect(body).toMatch(/<\/urlset>\n$/);
+        expect(body).not.toMatch(/\/properties\/projects\/|\/properties\/builders\//);
+        // Both index pages are noindex when empty, so they must not be submitted.
+        expect(body).not.toContain('/properties/projects</loc>');
+        expect(body).not.toContain('/properties/builders</loc>');
+        expect(body).toContain('/properties/PROP-2026-000001');
+      }
+    });
+
+    it('escapes a project code that would break the XML', async () => {
+      serveAll(
+        () => json({ items: [project('A&B<1>')], total: 1 }),
+        () => json({ items: [], total: 0 }),
+      );
+      const body = await run();
+
+      expect(body).not.toContain('A&B');
+      expect(body).toContain('A%26B%3C1%3E');
+    });
+  });
+
   it('answers 503 rather than an empty sitemap when the API is down', async () => {
     // An empty sitemap reads to a crawler as "these pages are gone".
     serve({ error: 'down' }, 500);
