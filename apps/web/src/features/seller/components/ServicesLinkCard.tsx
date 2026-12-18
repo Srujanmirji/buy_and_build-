@@ -17,7 +17,7 @@ export function ServicesLinkCard() {
       </div>
       <Link
         to="/services/list-your-business"
-        className="mt-4 inline-flex min-h-[44px] items-center self-start rounded-lg bg-slate-900 px-4 text-xs font-black text-white hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
+        className="mt-4 inline-flex min-h-[44px] items-center self-start rounded-lg bg-slate-900 px-4 text-xs font-black text-white hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
       >
         List it from Services
       </Link>

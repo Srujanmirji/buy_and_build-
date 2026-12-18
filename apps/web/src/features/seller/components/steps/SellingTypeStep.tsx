@@ -2,11 +2,7 @@ import { useState } from 'react';
 import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
-import type {
-  SellerSellingTypeForm,
-  SellingType,
-  MaterialSubRole,
-} from '../../types';
+import type { SellerSellingTypeForm, SellingType, MaterialSubRole } from '../../types';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import { ServicesLinkCard } from '../ServicesLinkCard';
 

@@ -21,7 +21,6 @@ export function SellerOnboardingLanding({
 }: SellerOnboardingLandingProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-
   const faqs = [
     {
       q: 'What verification documents are required to start selling materials?',
