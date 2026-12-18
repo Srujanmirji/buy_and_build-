@@ -1,4 +1,6 @@
+import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { RECENTLY_VIEWED, useBrowserList } from '../lib/browser-lists';
 import { addToCart, getCart } from '../stores/cart.store';
 import { clearSession, getSession, setSession, verifyStoredSession } from '../stores/session.store';
 import type { BuyableSKU } from '../types/materials';
@@ -62,6 +64,9 @@ describe('What the browser keeps about a person', () => {
     localStorage.setItem('buybuild_saved_properties_v1', '["p1"]');
     localStorage.setItem('buybuild_owner_listing_draft_v1', '{}');
     localStorage.setItem('buybuild_agent_drafts_v1', '[]');
+    localStorage.setItem('bnb.properties.recent', '["PROP-2026-000001"]');
+    localStorage.setItem('bnb.properties.compare', '["PROP-2026-000001"]');
+    localStorage.setItem('bnb.properties.saved-searches', '[{"url":"/properties/search?city=Pune","label":"Pune"}]');
     localStorage.setItem('buybuild_location_v2', '{"city":"Bengaluru"}');
 
     clearSession();
@@ -71,5 +76,15 @@ describe('What the browser keeps about a person', () => {
     expect(
       left.filter((key) => key !== 'buybuild_cart_v1' || localStorage.getItem(key) !== '[]'),
     ).toEqual(['buybuild_location_v2']);
+  });
+
+  it('sign-out empties a recently viewed list already on screen', () => {
+    localStorage.setItem(RECENTLY_VIEWED.key, '["PROP-2026-000001"]');
+    const { result } = renderHook(() => useBrowserList<string>(RECENTLY_VIEWED.key));
+    expect(result.current).toEqual(['PROP-2026-000001']);
+
+    act(() => clearSession());
+
+    expect(result.current).toEqual([]);
   });
 });

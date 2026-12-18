@@ -38,7 +38,10 @@ function cleanQuery(value: unknown): Record<string, string> {
   for (const [key, raw] of Object.entries(value)) {
     if (!QUERY_KEYS.has(key)) continue;
     const text = typeof raw === 'number' ? String(raw) : raw;
-    if (typeof text === 'string' && text.length > 0 && text.length <= 200) kept[key] = text;
+    if (typeof text !== 'string' || text.length === 0 || text.length > 200) continue;
+    // A value the search would drop (a 1e21 budget, a made-up type) is not stored either.
+    if (parseSearchQuery({ [key]: text })[key as keyof ListingSearch] === undefined) continue;
+    kept[key] = text;
   }
   return kept;
 }

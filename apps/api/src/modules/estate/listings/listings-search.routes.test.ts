@@ -99,3 +99,13 @@ test('area bounds are whole sq ft and "with photos" is only ever true; junk is d
   assert.equal(junk.maxAreaSqft, undefined);
   assert.equal(junk.hasPhotos, undefined);
 });
+
+test('a repeated or bracketed key is dropped, not a 500', async () => {
+  const repeated = await searchedWith('city=a&city=b&q=x&q=y&propertyType=plot&propertyType=villa&amenities=gym&amenities=pool');
+  assert.equal(repeated.city, undefined);
+  assert.equal(repeated.q, undefined);
+  assert.equal(repeated.propertyType, undefined);
+  assert.equal(repeated.amenities, undefined);
+
+  assert.equal((await searchedWith('city[x]=a&bedrooms[]=2')).city, undefined);
+});
