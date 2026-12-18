@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { AdminProduct, Category, ProductSpec, SaveProductRequest } from '@buybuild/contracts/types';
+import type { AdminProduct, AdminSubcategory, Category, ProductSpec, SaveProductRequest } from '@buybuild/contracts/types';
 import {
   fetchAdminCategories,
   fetchAdminProducts,
+  fetchAdminSubcategories,
   saveCategory,
   saveProduct,
+  saveSubcategory,
   setGstForProducts,
   type ProductQuery,
 } from '../admin.api';
@@ -27,7 +29,9 @@ const BLANK: SaveProductRequest = {
   specs: [],
   description: '',
   features: [],
+  images: [],
   hsnCode: null,
+  subcategory: null,
 };
 
 /**
@@ -44,6 +48,17 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
   const [needsBrand, setNeedsBrand] = useState(0);
   const [needsGst, setNeedsGst] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
+  // Loaded on their own: a failure here leaves the products usable.
+  const [subcategories, setSubcategories] = useState<AdminSubcategory[]>([]);
+  useEffect(() => {
+    let isCurrent = true;
+    fetchAdminSubcategories()
+      .then((found) => isCurrent && setSubcategories(found))
+      .catch(() => isCurrent && setSubcategories([]));
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
   const [editing, setEditing] = useState<SaveProductRequest | null>(null);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -161,6 +176,16 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
         />
       )}
 
+      {!readOnly && categories.length > 0 && (
+        <SubcategoryManager
+          categories={categories}
+          subcategories={subcategories}
+          onSaved={(saved) =>
+            setSubcategories((current) => [...current.filter((each) => each.slug !== saved.slug), saved])
+          }
+        />
+      )}
+
       {categories.length === 0 && (
         <p role="status" className="text-sm font-bold text-amber-800">
           Add a category first — every product belongs to one.
@@ -171,6 +196,7 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
         <ProductForm
           value={editing}
           categories={categories}
+          subcategories={subcategories}
           onCancel={() => setEditing(null)}
           onSaved={onSaved}
         />
@@ -623,7 +649,9 @@ function ProductTable({
                         specs: product.specs ?? [],
                         description: product.description ?? '',
                         features: product.features ?? [],
+                        images: product.images ?? [],
                         hsnCode: product.hsnCode ?? null,
+                        subcategory: product.subcategory ?? null,
                       })
                     }
                     className="text-xs font-bold underline"
@@ -643,11 +671,14 @@ function ProductTable({
 function ProductForm({
   value,
   categories,
+  subcategories,
   onCancel,
   onSaved,
 }: {
   value: SaveProductRequest;
   categories: Category[];
+  /** Every sub-category; the form offers the chosen category's own. */
+  subcategories: AdminSubcategory[];
   onCancel: () => void;
   onSaved: (product: AdminProduct) => void;
 }) {
@@ -723,7 +754,8 @@ function ProductForm({
           <select
             aria-label="Category"
             value={draft.category}
-            onChange={(e) => set({ category: e.target.value })}
+            // A sub-category of the old category does not fit the new one.
+            onChange={(e) => set({ category: e.target.value, subcategory: null })}
             className="w-full rounded-lg border border-outline px-2 py-1"
           >
             {categories.map((c) => (
@@ -732,6 +764,25 @@ function ProductForm({
                 {c.isActive ? '' : ' (retired)'}
               </option>
             ))}
+          </select>
+        </Field>
+
+        <Field label="Sub-category" hint="Optional. Add them under Sub-categories above.">
+          <select
+            aria-label="Sub-category"
+            value={draft.subcategory ?? ''}
+            onChange={(e) => set({ subcategory: e.target.value === '' ? null : e.target.value })}
+            className="w-full rounded-lg border border-outline px-2 py-1"
+          >
+            <option value="">None</option>
+            {subcategories
+              .filter((sub) => sub.categorySlug === draft.category && (sub.isActive || sub.slug === draft.subcategory))
+              .map((sub) => (
+                <option key={sub.slug} value={sub.slug}>
+                  {sub.name}
+                  {sub.isActive ? '' : ' (retired)'}
+                </option>
+              ))}
           </select>
         </Field>
 
@@ -813,6 +864,18 @@ function ProductForm({
           aria-label="Image URL"
           value={draft.imageUrl ?? ''}
           onChange={(e) => set({ imageUrl: e.target.value === '' ? null : e.target.value })}
+          placeholder="https://…"
+          className="w-full rounded-lg border border-outline px-2 py-1"
+        />
+      </Field>
+
+      {/* One per line, as key features are: blank lines are dropped when saved. */}
+      <Field label="More photos" hint="One https:// address per line, up to 8. Shown after the main photo in the gallery.">
+        <textarea
+          aria-label="More photos"
+          value={(draft.images ?? []).join('\n')}
+          onChange={(e) => set({ images: e.target.value.split('\n') })}
+          rows={3}
           placeholder="https://…"
           className="w-full rounded-lg border border-outline px-2 py-1"
         />
@@ -1005,6 +1068,117 @@ function CategoryManager({
             {slug !== '' && (
               <span className="font-mono text-xs text-on-surface-variant">key: {slug}</span>
             )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Sub-categories, inside the categories: OPC, PPC and White Cement in Cement.
+ * Each with how many products are in it, and a way to add one; a product is
+ * put in one from its own form.
+ */
+function SubcategoryManager({
+  categories,
+  subcategories,
+  onSaved,
+}: {
+  categories: Category[];
+  subcategories: AdminSubcategory[];
+  onSaved: (subcategory: AdminSubcategory) => void;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [categorySlug, setCategorySlug] = useState(categories[0]?.slug ?? '');
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+
+  // As for a category: made from the name once, then permanent.
+  const slug = useMemo(
+    () => name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40),
+    [name],
+  );
+
+  const add = async () => {
+    if (slug.length < 2) {
+      setError('A sub-category needs a name.');
+      return;
+    }
+    setError('');
+    try {
+      const siblings = subcategories.filter((sub) => sub.categorySlug === categorySlug).length;
+      onSaved(await saveSubcategory({ slug, categorySlug, name: name.trim(), sortOrder: siblings * 10 }));
+      setName('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not save the sub-category.');
+    }
+  };
+
+  return (
+    <section className="rounded-2xl border border-outline-variant p-4 space-y-2" data-testid="subcategory-manager">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-bold text-on-surface">
+          Sub-categories <span className="font-normal text-on-surface-variant">({subcategories.length})</span>
+        </h3>
+        <button type="button" onClick={() => setIsOpen((open) => !open)} className="text-xs font-bold underline">
+          {isOpen ? 'Close' : 'Add a sub-category'}
+        </button>
+      </div>
+
+      {subcategories.length === 0 ? (
+        <p className="text-xs text-on-surface-variant">None yet. Cement, for one, could have OPC, PPC and White Cement.</p>
+      ) : (
+        <ul className="space-y-1 text-xs text-on-surface-variant">
+          {categories
+            .filter((category) => subcategories.some((sub) => sub.categorySlug === category.slug))
+            .map((category) => (
+              <li key={category.slug}>
+                <span className="font-bold text-on-surface">{category.name}:</span>{' '}
+                {subcategories
+                  .filter((sub) => sub.categorySlug === category.slug)
+                  .map((sub) => `${sub.name} (${sub.productCount ?? 0})${sub.isActive ? '' : ' retired'}`)
+                  .join(' · ')}
+              </li>
+            ))}
+        </ul>
+      )}
+
+      {isOpen && (
+        <div className="space-y-2 pt-2">
+          {error !== '' && (
+            <p role="alert" className="text-xs font-bold text-rose-700">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Category of the new sub-category"
+              value={categorySlug}
+              onChange={(e) => setCategorySlug(e.target.value)}
+              className="rounded-lg border border-outline px-2 py-1 text-sm"
+            >
+              {categories.map((category) => (
+                <option key={category.slug} value={category.slug}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+            <input
+              aria-label="New sub-category name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Ordinary Portland Cement (OPC)"
+              className="rounded-lg border border-outline px-2 py-1 text-sm"
+            />
+            <button
+              type="button"
+              onClick={() => void add()}
+              className="rounded-lg border border-outline px-3 py-1 text-xs font-bold"
+            >
+              Add
+            </button>
+            {slug !== '' && <span className="font-mono text-xs text-on-surface-variant">key: {slug}</span>}
           </div>
         </div>
       )}

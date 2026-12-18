@@ -197,6 +197,18 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
                 </a>
               )}
             </div>
+            {/* The API sends a voice-over only once it is finished; preload none
+                so the page never fetches audio nobody asked to hear. */}
+            {listing.voiceOver && (
+              <figure className="property-voice-over">
+                <figcaption id="property-voice-over-label">
+                  Hear the {humanise(role).toLowerCase()} describe this property
+                </figcaption>
+                <audio controls preload="none" aria-labelledby="property-voice-over-label">
+                  <source src={listing.voiceOver.url} type={listing.voiceOver.contentType} />
+                </audio>
+              </figure>
+            )}
           </DetailSection>
 
           {groups.map((group) => (
