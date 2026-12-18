@@ -16,7 +16,11 @@ const DOCUMENT_KINDS = [
   { kind: 'rera_certificate', label: 'RERA certificate (optional)' },
 ];
 
-const AUTHORIZATION_LETTER = { kind: 'authorization_letter', label: 'Authorization letter (optional)' };
+const AUTHORIZATION_LETTER = {
+  kind: 'authorization_letter',
+  label: 'Authorization letter (optional)',
+  hint: 'A letter on the company letterhead saying you represent the builder',
+};
 const COMPANY_TYPES = new Set(['builder_representative', 'developer_representative']);
 
 const REQUIRED_KINDS = ['pan'];
@@ -95,11 +99,6 @@ export function IdentityStep({ form, onChange, onNext, onBack }: IdentityStepPro
         />
       </div>
 
-      {kinds !== DOCUMENT_KINDS && (
-        <p className="text-xs text-slate-600 font-medium">
-          A letter on the company letterhead saying you represent the builder
-        </p>
-      )}
       <DocumentUpload kinds={kinds} api={AGENT_DOCUMENTS} onDocumentsChange={handleDocuments} />
 
       {hasTried && missingDocuments.length > 0 && (

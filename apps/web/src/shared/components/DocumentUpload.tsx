@@ -23,7 +23,7 @@ export interface DocumentApi {
 
 interface DocumentUploadProps {
   /** Which scans this step asks for, in the order the step asks for them. */
-  kinds: { kind: string; label: string }[];
+  kinds: { kind: string; label: string; hint?: string }[];
   api: DocumentApi;
   /** Told whenever the set of stored documents changes. */
   onDocumentsChange?: (documents: ApplicationDocument[]) => void;
@@ -83,11 +83,12 @@ export function DocumentUpload({
       )}
 
       <ul className="space-y-2">
-        {kinds.map(({ kind, label }) => (
+        {kinds.map(({ kind, label, hint }) => (
           <DocumentRow
             key={kind}
             kind={kind}
             label={label}
+            hint={hint}
             api={api}
             document={documents.find((d) => d.kind === kind) ?? null}
             onChanged={(next) =>
@@ -118,6 +119,7 @@ export function DocumentUpload({
 function DocumentRow({
   kind,
   label,
+  hint,
   api,
   document,
   isRetired = false,
@@ -125,6 +127,7 @@ function DocumentRow({
 }: {
   kind: string;
   label: string;
+  hint?: string;
   api: DocumentApi;
   document: ApplicationDocument | null;
   /** A kind the form no longer asks for: it can be removed, not replaced. */
@@ -168,6 +171,11 @@ function DocumentRow({
             {label}
           </label>
         )}
+        {hint !== undefined && (
+          <span id={`${inputId}-hint`} className="block text-[11px] text-on-surface-variant">
+            {hint}
+          </span>
+        )}
         {document === null ? (
           <span className="text-[11px] text-on-surface-variant">Not sent yet</span>
         ) : (
@@ -189,6 +197,7 @@ function DocumentRow({
             type="file"
             accept={ACCEPT}
             disabled={isBusy}
+            aria-describedby={hint !== undefined ? `${inputId}-hint` : undefined}
             onChange={(event) => {
               const file = event.target.files?.[0];
               // Cleared so choosing the same file twice fires change again — the

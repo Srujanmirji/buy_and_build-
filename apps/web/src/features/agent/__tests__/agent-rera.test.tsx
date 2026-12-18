@@ -197,10 +197,9 @@ describe('RERA in the application wizard', () => {
       render(
         <IdentityStep form={form({ agentType })} onChange={vi.fn()} onNext={vi.fn()} onBack={vi.fn()} />,
       );
-      expect(await screen.findByLabelText('Authorization letter (optional)')).toBeInTheDocument();
-      expect(
-        screen.getByText('A letter on the company letterhead saying you represent the builder'),
-      ).toBeInTheDocument();
+      expect(await screen.findByLabelText('Authorization letter (optional)')).toHaveAccessibleDescription(
+        'A letter on the company letterhead saying you represent the builder',
+      );
     },
   );
 
