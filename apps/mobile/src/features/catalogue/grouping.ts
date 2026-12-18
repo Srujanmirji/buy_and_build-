@@ -105,6 +105,6 @@ export function mergeOptions(groups: readonly GroupedProduct[]): ShelfCard[] {
  * them, then nothing near them yet. Nothing is hidden; ties keep their order.
  */
 export function nearbyFirst(cards: readonly ShelfCard[]): ShelfCard[] {
-  const rank = ({ group }: ShelfCard) => (group.offerCount === 0 ? 2 : group.isUnavailable ? 1 : 0);
+  const rank = ({ group }: ShelfCard) => (group.sellerCount === 0 ? 2 : group.isUnavailable ? 1 : 0);
   return [...cards].sort((a, b) => rank(a) - rank(b));
 }
