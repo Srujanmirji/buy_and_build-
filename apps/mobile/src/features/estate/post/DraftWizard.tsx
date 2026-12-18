@@ -44,6 +44,7 @@ import { DetailsStep } from './steps/DetailsStep';
 import { PhotosStep } from './steps/PhotosStep';
 import { PricingStep } from './steps/PricingStep';
 import { ReviewStep } from './steps/ReviewStep';
+import { ListingDocuments } from './steps/review/ListingDocuments';
 import { ListingPreview } from './steps/review/ListingPreview';
 
 const API: PublishApi = {
@@ -351,6 +352,8 @@ export function DraftWizard({ draftId, accountPhone }: DraftWizardProps) {
                 }))}
                 onEdit={(to) => goBack('review', to)}
               />
+              {/* An agent's or builder's draft already exists here, so the owner's letter can go up before posting. */}
+              {draft.serverId && (draft.role === 'agent' || draft.role === 'builder') ? <ListingDocuments listingId={draft.serverId} /> : null}
               <ListingPreview draft={draft} photos={photos.photos} token={photos.token} />
             </>
           ) : null}
