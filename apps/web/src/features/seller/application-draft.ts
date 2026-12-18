@@ -21,7 +21,7 @@ interface StoredDraft extends ApplicationDraft {
   userId: string;
 }
 
-const SELLING_TYPES: readonly SellingType[] = ['materials', 'properties', 'services'];
+const SELLING_TYPES: readonly SellingType[] = ['materials', 'properties']; // old drafts that held 'services' lose it on load
 
 export function saveApplicationDraft(userId: string, application: SellerApplication): void {
   const business = application.business ? withoutPan(application.business) : undefined;

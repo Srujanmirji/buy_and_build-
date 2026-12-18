@@ -48,7 +48,11 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
 
     expect(screen.getByTestId('step-selling-type')).toBeInTheDocument();
     expect(screen.getByText('Requires Business Verification')).toBeInTheDocument();
-    expect(screen.getByText('List a business from Services instead')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /List it from Services/i })).toHaveAttribute(
+      'href',
+      '/services/list-your-business',
+    );
+    expect(screen.queryByText(/Professional Services/i)).not.toBeInTheDocument();
     // Properties are posted from the property section, not applied for here.
     expect(screen.queryByLabelText(/Select Properties/i)).not.toBeInTheDocument();
   });

@@ -5,10 +5,10 @@ import { Button } from '@buybuild/ui/Button';
 import type {
   SellerSellingTypeForm,
   SellingType,
-  ServiceSubRole,
   MaterialSubRole,
 } from '../../types';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
+import { ServicesLinkCard } from '../ServicesLinkCard';
 
 interface SellingTypeStepProps {
   initialData: SellerSellingTypeForm;
@@ -50,7 +50,7 @@ export function SellingTypeStep({
       <div className="border-b border-slate-200 pb-4">
         <h2 className="font-heading font-black text-2xl text-slate-900">Choose What to Sell</h2>
         <p className="text-xs text-slate-500 font-medium mt-1">
-          Select the categories that best describe your offerings. You can select multiple options.
+          Tell us what you supply. Service businesses list from Services instead.
         </p>
       </div>
 
@@ -60,7 +60,7 @@ export function SellingTypeStep({
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card
           interactive
           onClick={() => toggleType('materials')}
@@ -100,74 +100,10 @@ export function SellingTypeStep({
           </div>
         </Card>
 
-        <Card
-          interactive
-          onClick={() => toggleType('services')}
-          className={`p-5 cursor-pointer border-2 transition flex flex-col justify-between ${
-            formData.selectedTypes.includes('services')
-              ? 'border-amber-500 bg-amber-50/40 shadow-sm'
-              : 'border-slate-200 bg-white hover:border-slate-300'
-          }`}
-        >
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <MarketplaceIcon name="tool" className="h-7 w-7 text-amber-600" />
-              <input
-                type="checkbox"
-                checked={formData.selectedTypes.includes('services')}
-                onChange={() => {}}
-                className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
-                aria-label="Select Professional Services"
-              />
-            </div>
-            <div>
-              <h3 className="font-heading font-bold text-base text-slate-900">
-                Professional Services
-              </h3>
-              <p className="text-xs text-slate-500 mt-1 font-medium leading-relaxed">
-                Architectural design, turnkey contracting, plumbing, electrical, and labor.
-              </p>
-            </div>
-          </div>
-          <div className="pt-3 border-t border-slate-100 mt-4">
-            <Badge variant="neutral" className="bg-slate-100 text-slate-800 text-[10px] font-bold">
-              List a business from Services instead
-            </Badge>
-          </div>
-        </Card>
+        <ServicesLinkCard />
       </div>
 
       <div className="space-y-6 pt-4 border-t border-slate-200">
-        {formData.selectedTypes.includes('services') && (
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-slate-800">
-              Service Business Structure
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {(
-                [
-                  'Individual Professional',
-                  'Service Company',
-                  'Contractor / Agency',
-                ] as ServiceSubRole[]
-              ).map((role) => (
-                <button
-                  key={role}
-                  type="button"
-                  onClick={() => setFormData({ ...formData, serviceSubRole: role })}
-                  className={`p-2.5 rounded-lg border text-xs font-bold transition-colors ${
-                    formData.serviceSubRole === role
-                      ? 'bg-amber-500 text-brand-ink font-black border-amber-500 shadow-sm'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                  }`}
-                >
-                  {role}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
         {formData.selectedTypes.includes('materials') && (
           <div className="space-y-2">
             <label className="block text-xs font-bold text-slate-800">Material Supply Type</label>

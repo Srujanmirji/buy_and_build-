@@ -133,7 +133,7 @@ export function StatusStep({ application, onUpdateInfo }: StatusStepProps) {
             <p className="text-sm font-bold text-emerald-900">What you can do now</p>
             <ul className="space-y-1 text-xs font-medium text-emerald-900">
               <li>Set your prices and say where you deliver</li>
-              <li>List properties and trade services</li>
+              <li>Add the materials you sell</li>
             </ul>
             <Link to="/seller/materials">
               <Button

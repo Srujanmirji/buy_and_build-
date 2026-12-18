@@ -60,6 +60,15 @@ describe('the seller application draft kept in this browser', () => {
     expect(loadApplicationDraft('user-1')).toBeNull();
   });
 
+  test('a saved draft that still holds services loads with nothing selected', () => {
+    localStorage.setItem(
+      APPLICATION_DRAFT_KEY,
+      JSON.stringify({ userId: 'user-1', selling: { selectedTypes: ['services'] } }),
+    );
+
+    expect(loadApplicationDraft('user-1')?.selling.selectedTypes).toEqual([]);
+  });
+
   test('is cleared once the application is sent', () => {
     saveApplicationDraft('user-1', application);
     clearApplicationDraft();
