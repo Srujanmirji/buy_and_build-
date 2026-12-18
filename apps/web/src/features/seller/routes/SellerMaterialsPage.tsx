@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import type { SellerProductQuery } from '../seller.api';
 import type { SellerProduct, SellerWorkspace } from '@buybuild/contracts/types';
 import { formatINR } from '@buybuild/utils/formatters';
+import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
+import { GstHint } from '../components/GstHint';
 import { useSession } from '../../../shared/stores/session.store';
 import {
   fetchSellableProducts,
@@ -32,6 +34,7 @@ function toPaise(text: string): number | null {
 const PAGE_SIZE = 50;
 
 export function SellerMaterialsPage() {
+  const isOrdering = useMaterialsOrdering();
   const session = useSession();
   const [workspace, setWorkspace] = useState<SellerWorkspace | null>(null);
   const [products, setProducts] = useState<SellerProduct[]>([]);
@@ -112,12 +115,14 @@ export function SellerMaterialsPage() {
             <Link to="/seller/enquiries" className="text-sm font-bold text-primary underline">
               Enquiries →
             </Link>
-            <Link to="/seller/orders" className="text-sm font-bold text-primary underline">
-              Your orders →
-            </Link>
+            {isOrdering && (
+              <Link to="/seller/orders" className="text-sm font-bold text-primary underline">
+                Your orders →
+              </Link>
+            )}
           </span>
         </div>
-        <ReadinessNotice workspace={workspace} />
+        <ReadinessNotice workspace={workspace} isOrdering={isOrdering} />
       </header>
 
       <DeliveryAreas
@@ -125,11 +130,13 @@ export function SellerMaterialsPage() {
         onSaved={(pincodes) => setWorkspace({ ...workspace, pincodes })}
       />
 
-      <DeliveryCharge
-        deliveryFeePaise={workspace.deliveryFeePaise ?? null}
-        freeAbovePaise={workspace.freeAbovePaise ?? null}
-        onSaved={(terms) => setWorkspace({ ...workspace, ...terms })}
-      />
+      {isOrdering && (
+        <DeliveryCharge
+          deliveryFeePaise={workspace.deliveryFeePaise ?? null}
+          freeAbovePaise={workspace.freeAbovePaise ?? null}
+          onSaved={(terms) => setWorkspace({ ...workspace, ...terms })}
+        />
+      )}
 
       <Prices
         workspace={workspace}
@@ -152,7 +159,7 @@ export function SellerMaterialsPage() {
  * A seller with goods nobody can buy sees a broken site rather than a missing
  * setting, unless somebody tells him which of the two it is.
  */
-function ReadinessNotice({ workspace }: { workspace: SellerWorkspace }) {
+function ReadinessNotice({ workspace, isOrdering }: { workspace: SellerWorkspace; isOrdering: boolean }) {
   if (workspace.status === 'suspended') {
     return (
       <p role="status" data-testid="seller-notice" className="text-sm font-bold text-rose-700">
@@ -160,6 +167,10 @@ function ReadinessNotice({ workspace }: { workspace: SellerWorkspace }) {
       </p>
     );
   }
+
+  // While buyers send enquiries instead of ordering, nothing is sold through
+  // us, so there is no commission to set and no sale to be "on".
+  if (!isOrdering) return null;
 
   const missing: string[] = [];
   if (workspace.commissionBp === null || workspace.commissionBp === undefined) {
@@ -648,14 +659,15 @@ function ProductRow({
 
       <div className="flex flex-wrap items-center gap-2">
         <label className="text-xs text-on-surface-variant">
-          Price ₹
+          Price without GST (₹)
           <input
-            aria-label={`Your price for ${product.name}`}
+            aria-label={`Your price for ${product.name}, without GST`}
             value={price}
             onChange={(event) => setPrice(event.target.value)}
             inputMode="decimal"
             className="ml-2 w-28 rounded-lg border border-outline px-2 py-1 text-sm"
           />
+          <GstHint priceText={price} gstRateBp={product.gstRateBp} />
         </label>
 
         <label className="text-xs text-on-surface-variant">

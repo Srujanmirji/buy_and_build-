@@ -118,7 +118,7 @@ describe('Products with options in signup', () => {
     expect(within(group).getByRole('button', { name: 'JSW Neosteel TMT Fe 550D 8 mm added' })).toBeDisabled();
 
     const name = 'JSW Neosteel TMT Fe 550D · 8 mm';
-    fireEvent.change(screen.getByLabelText(`Your price for ${name}, per kg, before GST`), { target: { value: '62' } });
+    fireEvent.change(screen.getByLabelText(`Your price for ${name}, per kg, without GST`), { target: { value: '62' } });
     fireEvent.change(screen.getByLabelText(`Stock of ${name}, in kg`), { target: { value: '5000' } });
     fireEvent.change(screen.getByLabelText(`Days to dispatch ${name}`), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: /Save & Continue/ }));
@@ -150,7 +150,7 @@ describe('Products with options in signup', () => {
     const group = screen.getByTestId('chosen-group');
     expect(group).toHaveTextContent('JSW Neosteel TMT Fe 550D · 2 options');
     expect(within(group).getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual(['8 mm', '10 mm']);
-    expect(within(group).getByLabelText('Your price for JSW Neosteel TMT Fe 550D · 10 mm, per kg, before GST')).toBeInTheDocument();
+    expect(within(group).getByLabelText('Your price for JSW Neosteel TMT Fe 550D · 10 mm, per kg, without GST')).toBeInTheDocument();
   });
 
   test('a missing price is said by the button, with the cursor put in that box', async () => {
@@ -158,7 +158,7 @@ describe('Products with options in signup', () => {
     render(<ProductsStep onNext={vi.fn()} onBack={vi.fn()} onSaveDraft={vi.fn()} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Add every option of JSW Neosteel TMT Fe 550D' }));
-    fireEvent.change(screen.getByLabelText('Your price for JSW Neosteel TMT Fe 550D · 8 mm, per kg, before GST'), {
+    fireEvent.change(screen.getByLabelText('Your price for JSW Neosteel TMT Fe 550D · 8 mm, per kg, without GST'), {
       target: { value: '62' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Save & Continue/ }));
@@ -167,7 +167,7 @@ describe('Products with options in signup', () => {
     expect(alert).toHaveTextContent('Enter your price for JSW Neosteel TMT Fe 550D · 10 mm');
     // Just above the buttons, not at the top of the list.
     expect(alert.nextElementSibling).toContainElement(screen.getByRole('button', { name: /Save & Continue/ }));
-    expect(screen.getByLabelText('Your price for JSW Neosteel TMT Fe 550D · 10 mm, per kg, before GST')).toHaveFocus();
+    expect(screen.getByLabelText('Your price for JSW Neosteel TMT Fe 550D · 10 mm, per kg, without GST')).toHaveFocus();
   });
 
   test('a dispatch time over 60 days is refused', async () => {
@@ -176,7 +176,7 @@ describe('Products with options in signup', () => {
     render(<ProductsStep onNext={onNext} onBack={vi.fn()} onSaveDraft={vi.fn()} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Add UltraTech Super Cement' }));
-    fireEvent.change(screen.getByLabelText('Your price for UltraTech Super Cement, per bag, before GST'), { target: { value: '365' } });
+    fireEvent.change(screen.getByLabelText('Your price for UltraTech Super Cement, per bag, without GST'), { target: { value: '365' } });
     fireEvent.change(screen.getByLabelText('Days to dispatch UltraTech Super Cement'), { target: { value: '90' } });
     fireEvent.click(screen.getByRole('button', { name: /Save & Continue/ }));
 
@@ -204,7 +204,7 @@ describe('Products & prices', () => {
     expect(screen.queryByRole('button', { name: /new product|own product|create/i })).toBeNull();
   });
 
-  test('every chosen product needs a price, before GST', async () => {
+  test('every chosen product needs a price, without GST', async () => {
     catalogue();
     const onNext = vi.fn();
     render(<ProductsStep onNext={onNext} onBack={vi.fn()} onSaveDraft={vi.fn()} />);
@@ -217,7 +217,7 @@ describe('Products & prices', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Enter your price for UltraTech Super Cement');
 
     fireEvent.change(
-      screen.getByLabelText('Your price for UltraTech Super Cement, per bag, before GST'),
+      screen.getByLabelText('Your price for UltraTech Super Cement, per bag, without GST'),
       { target: { value: '365.50' } },
     );
     fireEvent.click(screen.getByRole('button', { name: /Save & Continue/ }));
@@ -228,6 +228,7 @@ describe('Products & prices', () => {
         name: 'UltraTech Super Cement',
         brand: 'UltraTech',
         unit: 'bag',
+        gstRateBp: 2800,
         priceText: '365.50',
         stockText: '',
         dispatchText: '',

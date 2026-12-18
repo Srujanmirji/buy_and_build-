@@ -5,6 +5,13 @@ import { SellerMaterialsPage } from '../routes/SellerMaterialsPage';
 import { setSession } from '../../../shared/stores/session.store';
 import * as client from '../seller.api';
 
+const ordering = vi.hoisted(() => ({ on: true }));
+vi.mock('../../../shared/lib/materials-ordering', () => ({
+  get MATERIALS_ORDERING() {
+    return ordering.on;
+  },
+}));
+
 const CEMENT = {
   id: 'sku-cement',
   skuCode: 'mat-101',
@@ -68,6 +75,7 @@ const productPage = (items: unknown[], over: Record<string, unknown> = {}) => ({
 
 describe("A seller's own shop", () => {
   beforeEach(() => {
+    ordering.on = true;
     localStorage.clear();
     vi.restoreAllMocks();
     setSession({ id: 'u1', name: 'Ravi', isOnboarded: true } as never, 'buyer');
@@ -447,7 +455,7 @@ describe('An applicant reading their own status', () => {
     renderPage();
 
     expect(await screen.findByTestId('option-label')).toHaveTextContent('JSW Neosteel TMT Fe 550D · 8 mm / Fe 550D');
-    fireEvent.change(screen.getByLabelText('Your price for JSW TMT 8mm'), { target: { value: '62' } });
+    fireEvent.change(screen.getByLabelText('Your price for JSW TMT 8mm, without GST'), { target: { value: '62' } });
     fireEvent.change(screen.getByLabelText('Days to dispatch JSW TMT 8mm'), { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sell this' }));
 
@@ -463,12 +471,52 @@ describe('An applicant reading their own status', () => {
 
     renderPage();
 
-    const name = (await screen.findAllByLabelText(/^Your price for /))[0]!.getAttribute('aria-label')!.replace('Your price for ', '');
-    fireEvent.change(screen.getByLabelText(`Your price for ${name}`), { target: { value: '365' } });
+    const name = (await screen.findAllByLabelText(/^Your price for /))[0]!.getAttribute('aria-label')!.replace('Your price for ', '').replace(', without GST', '');
+    fireEvent.change(screen.getByLabelText(`Your price for ${name}, without GST`), { target: { value: '365' } });
     fireEvent.change(screen.getByLabelText(`Days to dispatch ${name}`), { target: { value: '90' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sell this' }));
 
     expect(await screen.findByText(/0 to 60 days/)).toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe('A seller while ordering is off', () => {
+  beforeEach(() => {
+    ordering.on = false;
+    localStorage.clear();
+    vi.restoreAllMocks();
+    setSession({ id: 'u1', name: 'Ravi', isOnboarded: true } as never, 'buyer');
+    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(productPage([CEMENT]) as never);
+  });
+
+  test('sees nothing about orders, commission or delivery charges', async () => {
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(
+      workspace({ commissionBp: null, pincodes: [] }) as never,
+    );
+    renderPage();
+    await screen.findByRole('link', { name: /enquiries/i });
+    expect(screen.queryByText(/We keep|Your orders|commission rate|on sale yet|delivery charge/i)).toBeNull();
+    expect(screen.queryByTestId('seller-notice')).toBeNull();
+  });
+
+  test('is told the price goes in without GST, and what buyers will see', async () => {
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
+    renderPage();
+    const input = await screen.findByLabelText(/^Your price for .*without GST$/);
+    fireEvent.change(input, { target: { value: '100' } });
+    expect(screen.getByTestId('gst-hint')).toHaveTextContent(/about ₹\s?128 with GST/);
+  });
+
+  test('an approved applicant is told prices are live and where enquiries are', async () => {
+    const { StatusStep } = await import('../components/steps/StatusStep');
+    render(
+      <MemoryRouter>
+        <StatusStep application={{ status: 'approved', referenceId: 'REF-1' } as never} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/prices are already live/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^enquiries$/i })).toHaveAttribute('href', '/seller/enquiries');
+    expect(screen.queryByText(/Add the materials you sell/i)).toBeNull();
   });
 });

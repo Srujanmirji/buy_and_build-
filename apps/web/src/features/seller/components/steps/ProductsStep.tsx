@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { GstHint } from '../GstHint';
 import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerProduct } from '@buybuild/contracts/types';
@@ -120,7 +121,7 @@ export function ProductsStep({ initialProducts = [], onNext, onBack, onSaveDraft
       <div className="space-y-1">
         <h2 className="font-heading text-xl font-extrabold text-slate-900">What do you sell?</h2>
         <p className="text-sm text-slate-600">
-          Pick from the products we list, and give your price for each, before GST, with your stock and
+          Pick from the products we list, and give your price for each without GST (shops often quote with GST, so take it off first), with your stock and
           how many days you take to dispatch. Buyers near you see your price (with GST), stock and
           dispatch time next to other sellers&apos;, cheapest first. Your phone number stays hidden until
           they send an enquiry. You can change all of it later.
@@ -170,7 +171,7 @@ export function ProductsStep({ initialProducts = [], onNext, onBack, onSaveDraft
                       <thead>
                         <tr className="text-left font-bold text-slate-500">
                           <th scope="col" className="py-1 pr-2">Option</th>
-                          <th scope="col" className="py-1 pr-2">₹ per {block.options[0]?.unit} + GST</th>
+                          <th scope="col" className="py-1 pr-2">Price without GST (₹) per {block.options[0]?.unit}</th>
                           <th scope="col" className="py-1 pr-2">Stock</th>
                           <th scope="col" className="py-1 pr-2">Dispatch (days)</th>
                           <th scope="col" className="py-1">
@@ -376,6 +377,7 @@ function toListed(product: SellerProduct): ListedProduct {
     name: product.name,
     brand: product.brand,
     unit: product.unit,
+    gstRateBp: product.gstRateBp,
     priceText: '',
     stockText: '',
     dispatchText: '',
@@ -428,18 +430,26 @@ function PriceInput({ product, onChange, showLabel = false }: { product: ListedP
       id={fieldId(product, 'price')}
       value={product.priceText}
       inputMode="decimal"
-      aria-label={`Your price for ${displayName(product)}, per ${product.unit}, before GST`}
+      aria-label={`Your price for ${displayName(product)}, per ${product.unit}, without GST`}
       placeholder="0"
       className={showLabel ? 'w-28' : 'w-24'}
       onChange={(event) => onChange(product.skuId, 'priceText', event.target.value.replace(/[^\d.,]/g, ''))}
     />
   );
-  if (!showLabel) return input;
+  if (!showLabel)
+    return (
+      <>
+        {input}
+        <GstHint priceText={product.priceText} gstRateBp={product.gstRateBp} />
+      </>
+    );
   return (
-    <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
-      <span>₹</span>
-      {input}
-      <span>per {product.unit} + GST</span>
+    <label className="block text-xs font-bold text-slate-700">
+      <span className="flex items-center gap-2">
+        <span>Price without GST (₹) per {product.unit}</span>
+        {input}
+      </span>
+      <GstHint priceText={product.priceText} gstRateBp={product.gstRateBp} />
     </label>
   );
 }
