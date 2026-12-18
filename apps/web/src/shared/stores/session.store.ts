@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { StaffRole } from '@buybuild/contracts/types';
 import type { UserProfile } from '../types/auth';
+import { announceBrowserListsChanged, COMPARE, RECENTLY_VIEWED, SAVED_SEARCHES } from '../lib/browser-lists';
 import { clearCart } from './cart.store';
 import { clearCheckoutAttempt } from './checkout-attempt.store';
 
@@ -103,6 +104,10 @@ const USER_DATA_KEYS = [
   'buybuild_saved_properties_v1',
   // The seller application in progress (features/seller/application-draft.ts).
   'buybuild_seller_application_draft_v1',
+  // Listings viewed, compared and searches saved in this browser: a house hunt is the person's.
+  RECENTLY_VIEWED.key,
+  COMPARE.key,
+  SAVED_SEARCHES.key,
 ] as const;
 
 export function getSession(): Session | null {
@@ -255,6 +260,7 @@ export function clearSession(): void {
     // Ignore storage errors — the event below still updates the UI.
   }
   clearCart();
+  announceBrowserListsChanged();
   window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
 }
 

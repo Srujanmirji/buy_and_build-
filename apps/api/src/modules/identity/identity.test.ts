@@ -405,9 +405,21 @@ test('the session cookie is Secure and __Host- prefixed in production', async ()
   assert.equal(production.SESSION_COOKIE_OPTIONS.httpOnly, true);
 });
 
-test('a cookie set under either name is still read', async () => {
-  // A browser holding the old cookie after a deploy must not be signed out for
-  // it, and dev and production use different names.
+test('production reads only the __Host- cookie, so a subdomain cannot plant a session', async () => {
+  // An unprefixed bnb_session can be set with Domain= from a sibling subdomain;
+  // read in production, it would sign the visitor in as whoever planted it.
+  const original = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  const production = await import(`./session-cookie.js?production-read=${Date.now()}`);
+  process.env.NODE_ENV = original;
+
+  assert.equal(production.readSessionCookie('__Host-bnb_session=abc'), 'abc');
+  assert.equal(production.readSessionCookie('bnb_session=planted'), undefined);
+  assert.equal(production.readSessionCookie('bnb_session=planted; __Host-bnb_session=mine'), 'mine');
+});
+
+test('in development a cookie set under either name is still read', async () => {
+  // Dev sets the unprefixed name; a __Host- one left from elsewhere is still honoured.
   const { readSessionCookie } = await import('./session-cookie.js');
 
   assert.equal(readSessionCookie('__Host-bnb_session=abc'), 'abc');

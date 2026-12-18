@@ -716,6 +716,8 @@ export class EstateService {
     private readonly logger?: Pick<Logger, 'warn'>,
     /** Optional so existing tests construct the service unchanged; the app always passes it. */
     private readonly professionals?: Professionals,
+    /** Drops cached public copies of a listing once it changes state; never throws. */
+    private readonly forgetPublic?: (listingCode: string) => Promise<void>,
   ) {}
 
   /**
@@ -750,6 +752,7 @@ export class EstateService {
       );
     }
     // ponytail: a file whose removal fails is left behind unreferenced; a sweep of unreferenced keys if that ever matters.
+    await this.forgetPublic?.(deleted.listingCode);
     const results = await Promise.allSettled(deleted.storageKeys.map((key) => this.files?.remove(key)));
     await this.audit?.record({
       action: 'listing.deleted_by_poster',
@@ -1079,7 +1082,10 @@ export class EstateService {
               }),
           );
           if (done && step === 'remind') reminded += 1;
-          if (done && step === 'expire') expired += 1;
+          if (done && step === 'expire') {
+            expired += 1;
+            await this.forgetPublic?.(listingCode);
+          }
         } catch (error) {
           failures.push({ id: listingCode, error });
         }
@@ -1110,6 +1116,7 @@ export class EstateService {
     // Changed between the read and the write: the same answer, as the state no longer fits.
     if (!updated) throw new ConflictError('LISTING_STATE', refusal);
 
+    await this.forgetPublic?.(updated.listingCode);
     await after?.(updated);
     return toListing(updated);
   }
@@ -1287,6 +1294,7 @@ export class EstateService {
         'No live, paused, hidden or expired listing with that id. It may already be down.',
       );
     }
+    await this.forgetPublic?.(result.listing.listingCode);
 
     // The previous status is what an undo would restore.
     await this.audit?.record({
@@ -1334,6 +1342,7 @@ export class EstateService {
     );
     if (result === 'missing') throw new NotFoundError('PHOTO_NOT_FOUND', 'No such photo on this listing.');
     if (result === 'already') throw new ConflictError('PHOTO_ALREADY_REMOVED', 'This photo was already removed.');
+    await this.forgetPublic?.(result.listingCode);
 
     await this.audit?.record({
       action: 'listing.photo_removed_by_admin',
@@ -1397,6 +1406,7 @@ export class EstateService {
         'That listing is no longer waiting for review. Refresh the queue.',
       );
     }
+    await this.forgetPublic?.(updated.listingCode);
 
     const award =
       body.decision === 'approve'

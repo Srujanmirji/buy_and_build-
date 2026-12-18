@@ -62,6 +62,11 @@ export function withFirst<T>(items: readonly T[], item: T, max: number, same = O
   return [item, ...items.filter((existing) => !same(existing, item))].slice(0, max);
 }
 
+/** Tells lists on screen to read again, e.g. after sign-out removed them. */
+export function announceBrowserListsChanged(): void {
+  window.dispatchEvent(new Event(CHANGED));
+}
+
 function subscribe(onChange: () => void) {
   window.addEventListener('storage', onChange);
   window.addEventListener(CHANGED, onChange);

@@ -3,7 +3,7 @@ import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { useEffect } from 'react';
 import type { PlaceSummary, PublicListing, UnavailableListing } from '@buybuild/contracts/types';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
-import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
+import { LISTING_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { breadcrumbs } from '../../../shared/lib/breadcrumbs';
 import { listingMeta } from '../../../shared/lib/listing-structured-data';
 import { formatArea, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
@@ -90,7 +90,7 @@ export async function loader({
 }
 
 export function headers() {
-  return { 'Cache-Control': PUBLIC_PAGE_CACHE };
+  return { 'Cache-Control': LISTING_PAGE_CACHE };
 }
 
 /** What the listing says about itself, in a search result or a shared link. */

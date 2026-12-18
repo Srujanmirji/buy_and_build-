@@ -363,3 +363,12 @@ test('listings at the same price page in one fixed order, so none is skipped', a
     assert.deepEqual(paged, byId, `${sort}: every listing once, ties broken by id`);
   }
 });
+
+test('a negative or fractional limit and offset reach the database clamped, not as an error', async () => {
+  const { estate, post } = await setup();
+  await post({ title: 'Only one' });
+
+  const { items } = await estate.search({ city: 'Hubballi', limit: -5, offset: -3.5 });
+
+  assert.equal(items.length, 1);
+});

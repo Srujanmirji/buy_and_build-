@@ -3,7 +3,7 @@ import { ServicesService } from './modules/trades/work/services.service.js';
 import { createServicesRouter } from './modules/trades/work/services.routes.js';
 import { mkdir } from 'node:fs/promises';
 import pino from 'pino';
-import { connectRedis, responseCache } from './platform/cache/response-cache.js';
+import { connectRedis, forgetCached, responseCache } from './platform/cache/response-cache.js';
 import { R2Blobs, r2Settings } from './platform/storage/r2-blobs.js';
 import { assertLocalData } from './platform/runtime/local-data-guard.js';
 import { StorageService } from './platform/storage/storage.service.js';
@@ -33,7 +33,7 @@ import {
   verifyMsg91Otp,
 } from './modules/identity/msg91.client.js';
 import { EstateRepository } from './modules/estate/listings/listings.repository.js';
-import { createEstateRouter } from './modules/estate/listings/listings.routes.js';
+import { createEstateRouter, publicListingPaths } from './modules/estate/listings/listings.routes.js';
 import { createListingPhotosRouter } from './modules/estate/photos/listing-photos.routes.js';
 import { createSavedSearchesRouter } from './modules/estate/saved-searches/saved-searches.routes.js';
 import { RequirementsRepository } from './modules/estate/requirements/requirements.repository.js';
@@ -248,6 +248,17 @@ if (useDevAuthBypass) {
  */
 const notificationsService = new NotificationsService(new NotificationsRepository());
 
+// Optional: without REDIS_URL (local dev, tests) public reads go straight to Postgres.
+const redisUrl = process.env.REDIS_URL?.trim();
+const PUBLIC_READ_TTL_SECONDS = 60;
+/** Categories, pincodes, city and locality pages: they change in minutes, not seconds. */
+const RARE_READ_TTL_SECONDS = 600;
+// One connection, shared by every public read that is cached.
+const cacheStore = redisUrl ? connectRedis(redisUrl, logger) : undefined;
+
+// A take-down, pause, sale, report hide, erasure or delete is not served from Redis for the rest of the TTL.
+const forgetListing = (listingCode: string) => forgetCached(cacheStore, logger, publicListingPaths(listingCode));
+
 // Each module erases its own part, in identity's one transaction.
 const accountDeletion = new AccountDeletionService(
   identityService,
@@ -260,6 +271,7 @@ const accountDeletion = new AccountDeletionService(
         logger.error({ err: error, storageKey: key }, 'account deletion: file left in storage'),
     },
     notificationsService,
+    forgetListing,
   ),
 );
 const identityRouter = createIdentityRouter(identityService, accountDeletion);
@@ -298,6 +310,7 @@ const estateService = new EstateService(
   (ownerUserId) => blocksService.blockedBy(ownerUserId),
   logger,
   builderApplications,
+  forgetListing,
 );
 /** Decided 2026-11-04: only approved builder or developer representatives post projects. */
 const BUILDER_AGENT_TYPES = new Set(['builder_representative', 'developer_representative']);
@@ -306,13 +319,6 @@ const projectsService = new ProjectsService(new ProjectsRepository(database), st
   return application?.status === 'approved' && BUILDER_AGENT_TYPES.has(application.agentType);
 }, notificationsService, auditRepository);
 
-// Optional: without REDIS_URL (local dev, tests) public reads go straight to Postgres.
-const redisUrl = process.env.REDIS_URL?.trim();
-const PUBLIC_READ_TTL_SECONDS = 60;
-/** Categories, pincodes, city and locality pages: they change in minutes, not seconds. */
-const RARE_READ_TTL_SECONDS = 600;
-// One connection, shared by every public read that is cached.
-const cacheStore = redisUrl ? connectRedis(redisUrl, logger) : undefined;
 const publicReadCache = responseCache(cacheStore, logger, PUBLIC_READ_TTL_SECONDS);
 // Also kept by browsers and Vercel's edge, so most of these never reach the API.
 const rareReadCache = responseCache(cacheStore, logger, RARE_READ_TTL_SECONDS, { shareable: true });
@@ -371,6 +377,7 @@ estateRouter.use(
       new ListingReportsRepository(database),
       auditRepository,
       notificationsService,
+      forgetListing,
     ),
     identityService,
   ),
