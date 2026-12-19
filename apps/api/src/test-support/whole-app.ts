@@ -79,6 +79,7 @@ import { PayoutsRepository } from '../modules/payouts/payouts.repository.js';
 import { PayoutsService } from '../modules/payouts/payouts.service.js';
 import { BillingRepository } from '../modules/billing/billing.repository.js';
 import { createBillingRouter } from '../modules/billing/billing.routes.js';
+import { createPlayWebhookRouter } from '../modules/billing/play-webhook.routes.js';
 import { BillingService } from '../modules/billing/billing.service.js';
 import { PremiumRepository } from '../modules/premium/premium.repository.js';
 import { createPremiumRouter } from '../modules/premium/premium.routes.js';
@@ -853,6 +854,7 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
   const billing = new BillingService(new BillingRepository(db), premium);
   const ordersRouter = createOrdersRouter(orders, identity, catalogue, cache, cache, refunds, billing);
   ordersRouter.use('/membership', createBillingRouter(billing, identity));
+  ordersRouter.use(createPlayWebhookRouter(billing));
   ordersRouter.use(
     createMaterialsRouter(new ShopsService(ordersRepository), materialEnquiries, identity, cache),
   );

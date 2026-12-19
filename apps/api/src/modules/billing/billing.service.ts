@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { ConflictError, NotFoundError } from '../../platform/http/app-error.js';
+import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import {
   cancelCashfreeSubscription,
   createCashfreeSubscription,
@@ -14,6 +14,13 @@ import {
   type CashfreeConfig,
   type ReconcileFailure,
 } from '../payments/cashfree.js';
+import {
+  acknowledgePlaySubscription,
+  getPlaySubscription,
+  PlayError,
+  readPlayConfig,
+  toPlayState,
+} from '../payments/google-play.js';
 import type { PremiumService } from '../premium/premium.service.js';
 import type { Plan, SubscriptionStatus } from './billing.schema.js';
 import type { BillingRepository, SubscriptionRow } from './billing.repository.js';
@@ -27,6 +34,7 @@ type Repository = Pick<
   | 'findLatestForUser'
   | 'findOpenForUser'
   | 'insertPending'
+  | 'insertPlay'
   | 'listStale'
   | 'setSession'
   | 'touch'
@@ -83,14 +91,18 @@ export class BillingService {
   /** Cashfree switched on, and an admin has put this plan on sale. */
   private async requireOnSale(plan: Plan): Promise<{ config: CashfreeConfig; pricePaise: number }> {
     const config = readCashfreeConfig();
-    const pricePaise =
-      plan === 'owner'
-        ? ((await this.premium.getOwnerOffer())?.pricePaise ?? null)
-        : await this.viewerPricePaise();
+    const pricePaise = await this.salePricePaise(plan);
     if (!config || pricePaise === null) {
       throw new ConflictError('BILLING_UNAVAILABLE', 'Membership is not on sale right now.');
     }
     return { config, pricePaise };
+  }
+
+  /** What an admin has put this plan on sale for, or null when it is not on sale. */
+  private async salePricePaise(plan: Plan): Promise<number | null> {
+    return plan === 'owner'
+      ? ((await this.premium.getOwnerOffer())?.pricePaise ?? null)
+      : this.viewerPricePaise();
   }
 
   private async viewerPricePaise(): Promise<number | null> {
@@ -179,23 +191,46 @@ export class BillingService {
    * status we do not recognise changes nothing.
    */
   async applyGatewayState(gatewaySubscriptionId: string): Promise<SubscriptionRow | null> {
-    const config = readCashfreeConfig();
-    if (!config) return null;
     const known = await this.repository.findByGatewayId(gatewaySubscriptionId);
     if (!known) return null;
+    return known.gateway === 'play' ? this.applyPlayState(known) : this.applyCashfreeState(known);
+  }
+
+  private async applyCashfreeState(known: SubscriptionRow): Promise<SubscriptionRow | null> {
+    const config = readCashfreeConfig();
+    if (!config) return null;
 
     const askedAt = this.now();
-    const live = await getCashfreeSubscription(config, gatewaySubscriptionId);
-    return this.record(known, live.status, live.nextChargeAt, askedAt);
+    const live = await getCashfreeSubscription(config, known.gatewaySubscriptionId);
+    const status = toSubscriptionState(live.status);
+    // Paid through the next charge date while active; otherwise keep what was paid for.
+    return this.record(known, status, status === 'active' ? live.nextChargeAt : null, askedAt);
+  }
+
+  /**
+   * The same single writer for a Google Play purchase: asks Google, records it,
+   * and acknowledges it once it is ours (Google refunds what is not acknowledged).
+   */
+  private async applyPlayState(known: SubscriptionRow): Promise<SubscriptionRow | null> {
+    const config = readPlayConfig();
+    if (!config) return null;
+
+    const askedAt = this.now();
+    const live = await getPlaySubscription(config, known.gatewaySubscriptionId);
+    const status = toPlayState(live.state);
+    const row = await this.record(known, status, live.expiresAt, askedAt);
+    if (!live.isAcknowledged && (status === 'active' || status === 'cancelled') && row.productId) {
+      await acknowledgePlaySubscription(config, row.productId, row.gatewaySubscriptionId);
+    }
+    return row;
   }
 
   private async record(
     known: SubscriptionRow,
-    gatewayStatus: string,
-    nextChargeAt: Date | null,
+    status: SubscriptionStatus | null,
+    periodEnd: Date | null,
     askedAt: Date,
   ): Promise<SubscriptionRow> {
-    const status = toSubscriptionState(gatewayStatus);
     if (!status) {
       await this.repository.touch(known.gatewaySubscriptionId, askedAt);
       return known;
@@ -204,8 +239,7 @@ export class BillingService {
     await this.repository.applyState({
       cancelRequestedAt: status === 'cancelled' ? askedAt : undefined,
       checkedAt: askedAt,
-      // Paid through the next charge date while active; otherwise keep what was paid for.
-      currentPeriodEnd: status === 'active' && nextChargeAt ? nextChargeAt : undefined,
+      currentPeriodEnd: periodEnd ?? undefined,
       gatewaySubscriptionId: known.gatewaySubscriptionId,
       status,
     });
@@ -239,10 +273,76 @@ export class BillingService {
     };
   }
 
+  /**
+   * The Android app bought a subscription from Google Play and hands over the
+   * purchase token. Nothing in the request is believed: Google is asked, and
+   * the purchase must be for this app's product for this plan and for this
+   * very account, so a token that leaked cannot be claimed by someone else.
+   */
+  async verifyPlay(
+    user: { id: string },
+    input: { plan: Plan; purchaseToken: string },
+  ): Promise<MembershipView> {
+    const config = readPlayConfig();
+    if (!config || (await this.salePricePaise(input.plan)) === null) {
+      throw new ConflictError('BILLING_UNAVAILABLE', 'Membership is not on sale right now.');
+    }
+
+    let live;
+    try {
+      live = await getPlaySubscription(config, input.purchaseToken);
+    } catch (error) {
+      // Google does not know this token: it is not a purchase, whatever the app says.
+      if (error instanceof PlayError && [400, 404, 410].includes(error.status)) {
+        throw new BadRequestError('INVALID_PURCHASE', 'Google Play does not know this purchase.');
+      }
+      throw error;
+    }
+    const status = toPlayState(live.state);
+    const isOurs = live.accountId === user.id && live.productId === config.products[input.plan];
+    if (!isOurs || !status || !live.productId) {
+      throw new BadRequestError('INVALID_PURCHASE', 'This purchase is not for your account.');
+    }
+    if (live.pricePaise === null || live.pricePaise <= 0) {
+      throw new BadRequestError('INVALID_PURCHASE', 'This purchase is not priced in rupees.');
+    }
+
+    const known = await this.repository.findByGatewayId(input.purchaseToken);
+    if (known && known.userId !== user.id) {
+      throw new ConflictError('PURCHASE_ALREADY_USED', 'This purchase belongs to another account.');
+    }
+    if (!known) {
+      const row = await this.repository.insertPlay({
+        checkedAt: this.now(),
+        currentPeriodEnd: live.expiresAt,
+        plan: input.plan,
+        pricePaise: BigInt(live.pricePaise),
+        productId: live.productId,
+        purchaseToken: input.purchaseToken,
+        status,
+        userId: user.id,
+      });
+      if (!row) {
+        // Lost a race with the same token, or the member already has one open.
+        const winner = await this.repository.findByGatewayId(input.purchaseToken);
+        if (winner?.userId !== user.id) {
+          throw new ConflictError('ALREADY_SUBSCRIBED', 'You already have a membership.');
+        }
+      }
+    }
+    // Records the answer (idempotent for a token seen before) and acknowledges.
+    await this.applyGatewayState(input.purchaseToken);
+    return this.membership(user.id, { plan: input.plan });
+  }
+
   /** Stops future charges. They stay members until the date they have paid to. */
   async cancel(userId: string, plan: Plan = 'viewer'): Promise<MembershipView> {
     const config = readCashfreeConfig();
     const open = await this.repository.findOpenForUser(userId, plan);
+    if (open?.gateway === 'play') {
+      // Only Google can stop a Play subscription, and the app may not send people elsewhere to do it.
+      throw new ConflictError('MANAGED_BY_GOOGLE_PLAY', 'Cancel this in the Google Play app.');
+    }
     if (!open || !config)
       throw new NotFoundError('NO_MEMBERSHIP', 'You have no membership to cancel.');
 
@@ -260,7 +360,7 @@ export class BillingService {
     }
     // Stamped after Cashfree answered: a lookup that began before the cancel
     // landed may still read ACTIVE, and must not be newer than this.
-    await this.record(open, result.status, null, this.now());
+    await this.record(open, toSubscriptionState(result.status), null, this.now());
     return this.membership(userId, { plan });
   }
 

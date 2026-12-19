@@ -816,3 +816,15 @@ named ServiceWorkspacePage so its admin mode survives production route transform
 **Rejected:** Cashfree only on Android, and an in-app button that opens the web checkout.
 
 **Revisit if:** the client picks a route (Play Billing only, Cashfree beside it under the India programme, or no purchase in the app), or Google changes the policy. The India route needs a Play Console organisation account, enrolment, PCI DSS certification, the alternative billing APIs, 24-hour reporting and the service fee. The fee, price-parity and promotion rules were not read.
+
+## 2026-12-19 — Google Play Billing for Premium on Android: backend first, Play sets the Android price
+
+**Decision:** The client chose Play Billing only for Premium in the Android app. The backend verifies a Google Play purchase token with Google (`purchases.subscriptionsv2.get`) and records it in the same `billing.subscriptions` table (`gateway = 'play'`, the token as `gateway_subscription_id`), so entitlement, the free-reveal allowance, the deletion blocker and the reconciler work unchanged. Google's Pub/Sub push only names a token; Google is asked what it means. A purchase counts only when its product matches the plan and the account id the app set at purchase is the member's own, so a leaked token cannot be claimed. A Play subscription is cancelled in Google Play, not through us. No dependency: the service-account token and the push check use `node:crypto` and `fetch`. Built dark: nothing happens until the Play env vars are set and a plan is switched on.
+
+**Why:** Google requires Play Billing for in-app subscriptions (entry above). Reusing the one writer keeps a webhook, a repeat or a reorder harmless, which is the rule that matters for money.
+
+**Price:** Play Console sets the Android price; the admin price applies to the web (Cashfree). The price stored on the row is Google's recurring price in paise, rupees only.
+
+**Not done:** the mobile purchase flow and Premium screen (a Play Billing client library is a new dependency to ask about, and the screen's design is waiting on the Google Pro hand-over). Everything in Play Console and Google Cloud is a step for the owner. Details not confirmed in Google's docs are listed in docs/payments/GOOGLE_PLAY.md.
+
+**Revisit if:** Cashfree is also to be sold beside Play in India (the alternative billing programme), or Google changes the API.

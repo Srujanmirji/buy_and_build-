@@ -28,6 +28,10 @@ export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUS_VALUES)[number];
 export const PLAN_VALUES = ['viewer', 'owner'] as const;
 export type Plan = (typeof PLAN_VALUES)[number];
 
+/** Who bills the member: Cashfree on the web, Google Play for in-app Premium on Android. */
+export const GATEWAY_VALUES = ['cashfree', 'play'] as const;
+export type Gateway = (typeof GATEWAY_VALUES)[number];
+
 /**
  * One member's recurring membership at Cashfree.
  *
@@ -44,8 +48,11 @@ export const subscriptions = billingSchema.table(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id),
-    /** Ours, sent to Cashfree as `subscription_id`. */
+    /** Ours, sent to Cashfree as `subscription_id`; for Google Play, the purchase token. */
     gatewaySubscriptionId: text('gateway_subscription_id').notNull(),
+    gateway: text('gateway').notNull().default('cashfree'),
+    /** The Play product this was bought as; null for Cashfree. */
+    productId: text('product_id'),
     plan: text('plan').notNull().default('viewer'),
     status: text('status').notNull().default('pending'),
     pricePaise: bigint('price_paise', { mode: 'bigint' }).notNull(),
@@ -71,6 +78,7 @@ export const subscriptions = billingSchema.table(
     index('subscriptions_reconcile_idx')
       .on(table.checkedAt)
       .where(sql`${table.status} in ('pending', 'active', 'on_hold', 'cancelled')`),
+    check('subscriptions_gateway_check', sql`${table.gateway} in ('cashfree', 'play')`),
     check('subscriptions_plan_check', sql`${table.plan} in ('viewer', 'owner')`),
     check('subscriptions_price_paise_check', sql`${table.pricePaise} > 0`),
     check(

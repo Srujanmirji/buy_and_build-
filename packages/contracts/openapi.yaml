@@ -3604,6 +3604,56 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /v1/membership/play/verify:
+    post:
+      operationId: verifyPlayMembership
+      summary: Confirm a Google Play subscription bought in the Android app
+      description: >-
+        The app sends the purchase token Google Play gave it. The server asks
+        Google about it and believes nothing in the request: the purchase must
+        be for this app's product for the plan, and for this very account (the
+        id the app set when buying). Repeating it is safe. Answers 400
+        INVALID_PURCHASE for a purchase that is not theirs, 409
+        PURCHASE_ALREADY_USED when the token belongs to another account, and
+        409 BILLING_UNAVAILABLE while membership is not on sale.
+      tags: [membership]
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [purchaseToken]
+              properties:
+                purchaseToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 2048
+                plan:
+                  $ref: '#/components/schemas/MembershipPlan'
+      responses:
+        '200':
+          description: The membership after checking with Google
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+        '400':
+          description: INVALID_PURCHASE.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          description: BILLING_UNAVAILABLE, PURCHASE_ALREADY_USED or ALREADY_SUBSCRIBED.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/membership/cancel:
     post:
       operationId: cancelMembership
@@ -3632,6 +3682,14 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           description: NO_MEMBERSHIP, nothing to cancel.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: >-
+            MANAGED_BY_GOOGLE_PLAY: a Google Play subscription is stopped in
+            the Google Play app, not here.
           content:
             application/problem+json:
               schema:
