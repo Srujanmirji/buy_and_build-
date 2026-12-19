@@ -828,3 +828,16 @@ named ServiceWorkspacePage so its admin mode survives production route transform
 **Not done:** the mobile purchase flow and Premium screen (a Play Billing client library is a new dependency to ask about, and the screen's design is waiting on the Google Pro hand-over). Everything in Play Console and Google Cloud is a step for the owner. Details not confirmed in Google's docs are listed in docs/payments/GOOGLE_PLAY.md.
 
 **Revisit if:** Cashfree is also to be sold beside Play in India (the alternative billing programme), or Google changes the API.
+
+## 2026-12-19 — Apple in-app purchase for Premium on iOS: backend first, same writer as Play
+
+**Decision:** The backend verifies an App Store subscription by asking Apple's App Store Server API (`GET /inApps/v1/subscriptions/{id}`, sandbox as fallback) and records it in the same `billing.subscriptions` table (`gateway = 'apple'`, original transaction id as the id). Play and Apple now share one verify path (`store-adapters.ts`). Notifications V2 are only a pointer, as with Play. No new dependency (`node:crypto`, `fetch`). Apple's signatures are not chain-checked: we act only on what Apple returns to our own authenticated call.
+
+**Why:** App Review 3.1.1 requires Apple IAP for Premium on iOS; the one writer keeps repeats and reorders harmless.
+
+**Price:** App Store Connect sets the iOS price; the admin price applies to the web. The stored price is Apple's, in paise, rupees only.
+
+**Not done:** the StoreKit 2 purchase flow, Restore button and Premium screen (an IAP library is a new dependency to ask about; design waits on the Google Pro hand-over); everything in Apple Developer / App Store Connect; any run against real Apple (`docs/payments/APPLE_IAP.md`, UNVERIFIED list).
+
+**Revisit if:** sandbox purchases must not grant membership on the live server, or notifications are ever acted on directly (then verify the JWS chain).
+

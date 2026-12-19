@@ -1,0 +1,2 @@
+ALTER TABLE "billing"."subscriptions" DROP CONSTRAINT "subscriptions_gateway_check";--> statement-breakpoint
+ALTER TABLE "billing"."subscriptions" ADD CONSTRAINT "subscriptions_gateway_check" CHECK ("billing"."subscriptions"."gateway" in ('cashfree', 'play', 'apple'));

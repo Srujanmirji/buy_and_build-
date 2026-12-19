@@ -122,17 +122,18 @@ export class BillingRepository {
   }
 
   /**
-   * Records a Google Play purchase already verified with Google, or null when
-   * the member already has one open or the token is already recorded (the
-   * unique indexes decide, so two taps at once cannot both win).
+   * Records an app-store purchase already verified with the store, or null when
+   * the member already has one open or the id is already recorded (the unique
+   * indexes decide, so two taps at once cannot both win).
    */
-  async insertPlay(input: {
+  async insertStore(input: {
     checkedAt: Date;
     currentPeriodEnd: Date | null;
+    gateway: 'apple' | 'play';
     plan: Plan;
     pricePaise: bigint;
     productId: string;
-    purchaseToken: string;
+    purchaseId: string;
     status: SubscriptionStatus;
     userId: string;
   }): Promise<SubscriptionRow | null> {
@@ -141,8 +142,8 @@ export class BillingRepository {
       .values({
         checkedAt: input.checkedAt,
         currentPeriodEnd: input.currentPeriodEnd,
-        gateway: 'play',
-        gatewaySubscriptionId: input.purchaseToken,
+        gateway: input.gateway,
+        gatewaySubscriptionId: input.purchaseId,
         plan: input.plan,
         pricePaise: input.pricePaise,
         productId: input.productId,

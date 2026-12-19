@@ -76,8 +76,8 @@ started. Gated on the client's Razorpay KYC.
 - [x] 5.4 Payment confirmation is idempotent against a retried callback or a webhook arriving beside it (`orders.repository.ts`)
 - [~] 5.5 Subscription events arrive on the payment webhook and name the subscription; `BillingService.applyGatewayState` asks Cashfree and records it. Built dark, to be run against the sandbox (docs/payments/CASHFREE.md, Subscriptions)
 - [~] 5.5a Google Play Billing for Premium on Android: `payments/google-play.ts`, `POST /membership/play/verify`, Pub/Sub push at `/payments/google-play/webhook`, same `billing.subscriptions` (`gateway = 'play'`). Built dark; no Play Console account yet, no mobile purchase flow (docs/payments/GOOGLE_PLAY.md)
-- [ ] 5.6 Apple IAP: App Store Server API receipt verification
-- [ ] 5.7 Apple Server Notifications V2 handler mapped to the same grant path
+- [~] 5.6 Apple IAP: App Store Server API verification (`payments/apple-iap.ts`, `POST /membership/apple/verify`). Built dark; no Apple Developer account yet, no mobile purchase flow (docs/payments/APPLE_IAP.md)
+- [~] 5.7 Apple Server Notifications V2 handler at `/payments/apple/webhook`, same grant path. Built dark, not run against Apple
 - [~] 5.8 Append-only ledgers for referral and seller payouts (`BEFORE UPDATE OR DELETE` triggers, balance as a sum); not double-entry
 - [~] 5.9 Owner plan makes reveals of that owner's number free (`contact_reveals.is_free`), read at reveal time; no `contact_public` column (DECISIONS 2026-12-19)
 - [ ] 5.10 Worker job: monthly partition creation for ledger and audit log

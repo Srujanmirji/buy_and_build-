@@ -21,6 +21,7 @@ const EXEMPT: readonly RegExp[] = [
   /^POST \/membership\/cancel\/?$/i,
   /^POST \/payments\/cashfree\/webhook\/?$/i,
   /^POST \/payments\/google-play\/webhook\/?$/i,
+  /^POST \/payments\/apple\/webhook\/?$/i,
   /^POST \/orders\/payment\/confirm\/?$/i,
   /^POST \/orders\/[^/]+\/cancel\/?$/i,
   /^POST \/ads\/[^/]+\/impressions\/?$/i,
