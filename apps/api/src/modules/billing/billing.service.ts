@@ -14,15 +14,9 @@ import {
   type CashfreeConfig,
   type ReconcileFailure,
 } from '../payments/cashfree.js';
-import {
-  acknowledgePlaySubscription,
-  getPlaySubscription,
-  PlayError,
-  readPlayConfig,
-  toPlayState,
-} from '../payments/google-play.js';
 import type { PremiumService } from '../premium/premium.service.js';
 import type { Plan, SubscriptionStatus } from './billing.schema.js';
+import { storeAdapter, UnknownPurchaseError, type StoreGateway } from './store-adapters.js';
 import type { BillingRepository, SubscriptionRow } from './billing.repository.js';
 
 type Repository = Pick<
@@ -34,7 +28,7 @@ type Repository = Pick<
   | 'findLatestForUser'
   | 'findOpenForUser'
   | 'insertPending'
-  | 'insertPlay'
+  | 'insertStore'
   | 'listStale'
   | 'setSession'
   | 'touch'
@@ -193,7 +187,9 @@ export class BillingService {
   async applyGatewayState(gatewaySubscriptionId: string): Promise<SubscriptionRow | null> {
     const known = await this.repository.findByGatewayId(gatewaySubscriptionId);
     if (!known) return null;
-    return known.gateway === 'play' ? this.applyPlayState(known) : this.applyCashfreeState(known);
+    return known.gateway === 'cashfree'
+      ? this.applyCashfreeState(known)
+      : this.applyStoreState(known, known.gateway);
   }
 
   private async applyCashfreeState(known: SubscriptionRow): Promise<SubscriptionRow | null> {
@@ -208,19 +204,25 @@ export class BillingService {
   }
 
   /**
-   * The same single writer for a Google Play purchase: asks Google, records it,
-   * and acknowledges it once it is ours (Google refunds what is not acknowledged).
+   * The same single writer for an app-store purchase: asks the store, records
+   * it, and acknowledges it once it is ours (Google refunds what is not).
    */
-  private async applyPlayState(known: SubscriptionRow): Promise<SubscriptionRow | null> {
-    const config = readPlayConfig();
-    if (!config) return null;
+  private async applyStoreState(
+    known: SubscriptionRow,
+    gateway: StoreGateway,
+  ): Promise<SubscriptionRow | null> {
+    const store = storeAdapter(gateway);
+    if (!store) return null;
 
     const askedAt = this.now();
-    const live = await getPlaySubscription(config, known.gatewaySubscriptionId);
-    const status = toPlayState(live.state);
-    const row = await this.record(known, status, live.expiresAt, askedAt);
-    if (!live.isAcknowledged && (status === 'active' || status === 'cancelled') && row.productId) {
-      await acknowledgePlaySubscription(config, row.productId, row.gatewaySubscriptionId);
+    const live = await store.lookup(known.gatewaySubscriptionId);
+    const row = await this.record(known, live.status, live.periodEnd, askedAt);
+    if (
+      !live.isAcknowledged &&
+      (live.status === 'active' || live.status === 'cancelled') &&
+      row.productId
+    ) {
+      await store.acknowledge(row.productId, row.gatewaySubscriptionId);
     }
     return row;
   }
@@ -273,65 +275,90 @@ export class BillingService {
     };
   }
 
-  /**
-   * The Android app bought a subscription from Google Play and hands over the
-   * purchase token. Nothing in the request is believed: Google is asked, and
-   * the purchase must be for this app's product for this plan and for this
-   * very account, so a token that leaked cannot be claimed by someone else.
-   */
-  async verifyPlay(
+  /** The Android app bought from Google Play and hands over the purchase token. */
+  verifyPlay(
     user: { id: string },
     input: { plan: Plan; purchaseToken: string },
   ): Promise<MembershipView> {
-    const config = readPlayConfig();
-    if (!config || (await this.salePricePaise(input.plan)) === null) {
+    return this.verifyStore('play', user, { plan: input.plan, purchaseId: input.purchaseToken });
+  }
+
+  /** The iOS app bought from the App Store and hands over the original transaction id. */
+  verifyApple(
+    user: { id: string },
+    input: { originalTransactionId: string; plan: Plan },
+  ): Promise<MembershipView> {
+    return this.verifyStore('apple', user, {
+      plan: input.plan,
+      purchaseId: input.originalTransactionId,
+    });
+  }
+
+  /**
+   * A store purchase made in an app. Nothing in the request is believed: the
+   * store is asked, and the purchase must be for this app's product for this
+   * plan and for this very account, so an id that leaked cannot be claimed by
+   * someone else.
+   */
+  private async verifyStore(
+    gateway: StoreGateway,
+    user: { id: string },
+    input: { plan: Plan; purchaseId: string },
+  ): Promise<MembershipView> {
+    const store = storeAdapter(gateway);
+    if (!store || (await this.salePricePaise(input.plan)) === null) {
       throw new ConflictError('BILLING_UNAVAILABLE', 'Membership is not on sale right now.');
     }
 
     let live;
     try {
-      live = await getPlaySubscription(config, input.purchaseToken);
+      live = await store.lookup(input.purchaseId);
     } catch (error) {
-      // Google does not know this token: it is not a purchase, whatever the app says.
-      if (error instanceof PlayError && [400, 404, 410].includes(error.status)) {
-        throw new BadRequestError('INVALID_PURCHASE', 'Google Play does not know this purchase.');
+      // The store does not know this id: it is not a purchase, whatever the app says.
+      if (error instanceof UnknownPurchaseError) {
+        throw new BadRequestError(
+          'INVALID_PURCHASE',
+          `${store.label} does not know this purchase.`,
+        );
       }
       throw error;
     }
-    const status = toPlayState(live.state);
-    const isOurs = live.accountId === user.id && live.productId === config.products[input.plan];
-    if (!isOurs || !status || !live.productId) {
+    const isOurs =
+      live.accountId?.toLowerCase() === user.id.toLowerCase() &&
+      live.productId === store.productFor(input.plan);
+    if (!isOurs || !live.status || !live.productId) {
       throw new BadRequestError('INVALID_PURCHASE', 'This purchase is not for your account.');
     }
     if (live.pricePaise === null || live.pricePaise <= 0) {
       throw new BadRequestError('INVALID_PURCHASE', 'This purchase is not priced in rupees.');
     }
 
-    const known = await this.repository.findByGatewayId(input.purchaseToken);
+    const known = await this.repository.findByGatewayId(input.purchaseId);
     if (known && known.userId !== user.id) {
       throw new ConflictError('PURCHASE_ALREADY_USED', 'This purchase belongs to another account.');
     }
     if (!known) {
-      const row = await this.repository.insertPlay({
+      const row = await this.repository.insertStore({
         checkedAt: this.now(),
-        currentPeriodEnd: live.expiresAt,
+        currentPeriodEnd: live.periodEnd,
+        gateway,
         plan: input.plan,
         pricePaise: BigInt(live.pricePaise),
         productId: live.productId,
-        purchaseToken: input.purchaseToken,
-        status,
+        purchaseId: input.purchaseId,
+        status: live.status,
         userId: user.id,
       });
       if (!row) {
-        // Lost a race with the same token, or the member already has one open.
-        const winner = await this.repository.findByGatewayId(input.purchaseToken);
+        // Lost a race with the same id, or the member already has one open.
+        const winner = await this.repository.findByGatewayId(input.purchaseId);
         if (winner?.userId !== user.id) {
           throw new ConflictError('ALREADY_SUBSCRIBED', 'You already have a membership.');
         }
       }
     }
-    // Records the answer (idempotent for a token seen before) and acknowledges.
-    await this.applyGatewayState(input.purchaseToken);
+    // Records the answer (idempotent for an id seen before) and acknowledges.
+    await this.applyGatewayState(input.purchaseId);
     return this.membership(user.id, { plan: input.plan });
   }
 
@@ -339,9 +366,12 @@ export class BillingService {
   async cancel(userId: string, plan: Plan = 'viewer'): Promise<MembershipView> {
     const config = readCashfreeConfig();
     const open = await this.repository.findOpenForUser(userId, plan);
+    // Only the store can stop its subscription, and the app may not send people elsewhere to do it.
     if (open?.gateway === 'play') {
-      // Only Google can stop a Play subscription, and the app may not send people elsewhere to do it.
       throw new ConflictError('MANAGED_BY_GOOGLE_PLAY', 'Cancel this in the Google Play app.');
+    }
+    if (open?.gateway === 'apple') {
+      throw new ConflictError('MANAGED_BY_APPLE', 'Cancel this in your Apple ID subscriptions.');
     }
     if (!open || !config)
       throw new NotFoundError('NO_MEMBERSHIP', 'You have no membership to cancel.');

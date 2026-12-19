@@ -46,6 +46,7 @@ const MOUNTS: Record<string, readonly Mount[]> = {
   'modules/identity/identity.routes.ts': [{ prefix: '/auth' }],
   'modules/notifications/inbox.routes.ts': [{ prefix: '/notifications' }],
   'modules/orders/materials.routes.ts': [{ prefix: '' }],
+  'modules/billing/apple-webhook.routes.ts': [{ prefix: '' }],
   'modules/billing/play-webhook.routes.ts': [{ prefix: '' }],
   'modules/orders/orders.routes.ts': [{ prefix: '' }],
   'modules/premium/premium.routes.ts': [{ prefix: '/premium' }],
@@ -84,6 +85,7 @@ const EXEMPT = [
   'POST /membership/cancel',
   'POST /payments/cashfree/webhook',
   'POST /payments/google-play/webhook',
+  'POST /payments/apple/webhook',
   'POST /orders/payment/confirm',
   'POST /orders/:orderCode/cancel',
   'POST /ads/:adId/impressions',
@@ -114,6 +116,7 @@ function pathOf(argument: string, mount: Mount): string {
   const expression = Object.entries({
     "PAYMENT_WEBHOOK_PATH.replace('/v1', '')": "'/payments/cashfree/webhook'",
     PLAY_WEBHOOK_PATH: "'/payments/google-play/webhook'",
+    APPLE_WEBHOOK_PATH: "'/payments/apple/webhook'",
     ...mount.values,
   }).reduce((text, [from, to]) => text.replaceAll(from, to), argument.trim());
   const literal = /^(['"`])(\/[^'"`$]*)\1$/.exec(expression);
