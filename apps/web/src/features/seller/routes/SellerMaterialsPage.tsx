@@ -80,11 +80,11 @@ export function SellerMaterialsPage() {
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h1 className="text-2xl font-extrabold text-on-surface">{workspace.businessName}</h1>
           <span className="flex flex-wrap gap-4">
-            <Link to="/seller/enquiries" className="text-sm font-bold text-primary underline">
+            <Link to="/seller/enquiries" className="inline-flex min-h-[44px] items-center text-sm font-bold text-primary underline">
               Enquiries →
             </Link>
             {isOrdering && (
-              <Link to="/seller/orders" className="text-sm font-bold text-primary underline">
+              <Link to="/seller/orders" className="inline-flex min-h-[44px] items-center text-sm font-bold text-primary underline">
                 Your orders →
               </Link>
             )}
@@ -222,7 +222,7 @@ function DeliveryAreas({
         type="button"
         onClick={() => void save()}
         disabled={isSaving}
-        className="rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+        className="min-h-[44px] rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
       >
         {isSaving ? 'Saving…' : 'Save delivery areas'}
       </button>
