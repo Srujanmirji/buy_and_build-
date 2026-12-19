@@ -119,6 +119,15 @@ export function ContactPanel({ subjectType, subjectCode, who, name }: ContactPan
                 come back on {allowanceResetsOn(state.resetsAt, new Date())}. Numbers you&apos;ve already revealed stay in Account.
               </Text>
             </View>
+            {/* An owner with a paid plan gives this number free. Only the server knows, so ask it. */}
+            <Text style={[textStyles.subheadline, { color: c.muted }]}>
+              Some owners cover this for you. If this one doesn&apos;t, we&apos;ll tell you.
+            </Text>
+            <Button
+              label="Try this number"
+              isLoading={reveal.isPending}
+              onPress={() => reveal.mutate({ subjectType, subjectCode })}
+            />
             <Button label="Not now" variant="secondary" onPress={() => setOpen(false)} />
           </View>
         ) : state.kind === 'unavailable' ? (
