@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Membership, MembershipPlan } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { formatINR } from '@buybuild/utils/formatters';
@@ -13,6 +13,9 @@ import { useSession } from '../../../shared/stores/session.store';
 import { subscribeWithCashfree } from '../../../shared/lib/cashfree-checkout';
 
 type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; membership: Membership };
+
+/** The states of someone who has, or had one running: what they may still manage. */
+const HELD = new Set<string>(['active', 'on_hold', 'cancelled']);
 
 const DATE = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 const formatDate = (iso: string) => DATE.format(new Date(iso));
@@ -46,9 +49,22 @@ const COPY: Record<
 export function MembershipPanel({
   pricePaise,
   plan = 'viewer',
+  canBuy = true,
+  fallback = null,
+  intro = null,
 }: {
-  pricePaise: number;
+  /** Null once it is no longer on sale and the price is withheld. */
+  pricePaise: number | null;
   plan?: MembershipPlan;
+  /**
+   * Whether it can be bought now. When it cannot, only someone who already has
+   * one sees anything (so they can still see it and cancel); everyone else
+   * sees `fallback`.
+   */
+  canBuy?: boolean;
+  fallback?: ReactNode;
+  /** Shown above the panel, only when the panel itself is shown. */
+  intro?: ReactNode;
 }) {
   const copy = COPY[plan];
   const session = useSession();
@@ -74,8 +90,17 @@ export function MembershipPanel({
     if (userId) void refresh({ refresh: true });
   }, [userId, refresh]);
 
+  const holds = load.state === 'ready' && HELD.has(load.membership.state);
+  if (!canBuy && !holds) return <>{fallback}</>;
+  const show = (node: ReactNode) => (
+    <>
+      {intro}
+      {node}
+    </>
+  );
+
   if (!session) {
-    return (
+    return show(
       <div className="space-y-3">
         <p className="text-sm text-on-surface-variant">{copy.signIn}</p>
         <Button onClick={() => setIsSigningIn(true)}>Sign in</Button>
@@ -85,23 +110,23 @@ export function MembershipPanel({
           title="Sign in to subscribe"
           onSignedIn={() => setIsSigningIn(false)}
         />
-      </div>
+      </div>,
     );
   }
 
   if (load.state === 'loading') {
-    return (
+    return show(
       <p role="status" className="text-sm font-bold text-on-surface-variant">
         Checking your membership…
-      </p>
+      </p>,
     );
   }
 
   if (load.state === 'error') {
-    return (
+    return show(
       <p role="alert" className="text-sm font-bold text-error">
         We couldn’t check your membership right now. Please try again in a little while.
-      </p>
+      </p>,
     );
   }
 
@@ -130,7 +155,7 @@ export function MembershipPanel({
       setLoad({ state: 'ready', membership: await cancelMembership(plan) });
     }, 'Could not cancel your membership.');
 
-  return (
+  return show(
     <div className="space-y-3">
       {membership.state === 'active' && (
         <>
@@ -138,7 +163,8 @@ export function MembershipPanel({
           {copy.benefit && <p className="text-sm text-on-surface-variant">{copy.benefit}</p>}
           {membership.renewsAt && (
             <p className="text-sm text-on-surface-variant">
-              Renews on {formatDate(membership.renewsAt)} at {formatINR(pricePaise)} a month.
+              Renews on {formatDate(membership.renewsAt)}
+              {pricePaise === null ? '' : ` at ${formatINR(pricePaise)} a month`}.
             </p>
           )}
           <Button variant="outline" isLoading={isBusy} onClick={cancel}>
@@ -187,8 +213,8 @@ export function MembershipPanel({
       {(membership.state === 'none' || membership.state === 'expired') && (
         <>
           <p className="text-sm text-on-surface-variant">
-            {formatINR(pricePaise)} a month, charged by your bank or UPI app each month. Cancel any
-            time from this page.
+            {pricePaise === null ? 'Charged' : `${formatINR(pricePaise)} a month, charged`} by your
+            bank or UPI app each month. Cancel any time from this page.
             {copy.benefit && ` ${copy.benefit}`}
           </p>
           <Button isLoading={isBusy} onClick={subscribe}>
@@ -202,6 +228,6 @@ export function MembershipPanel({
           {problem}
         </p>
       )}
-    </div>
+    </div>,
   );
 }

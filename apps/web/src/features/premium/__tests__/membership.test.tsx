@@ -29,11 +29,15 @@ const ACTIVE = {
 };
 
 /** Answers /v1/premium (charging on) and the membership routes in order, and records what was asked. */
-function stubMembership(answers: unknown[], owner = false) {
+function stubMembership(answers: unknown[], owner = false, isPurchasable = true) {
   const asked: string[] = [];
   const queue = [...answers];
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = String(input instanceof Request ? input.url : input);
+    if (!owner && url.includes('/v1/membership') && url.includes('plan=owner')) {
+      // Owner plan is off here, and nobody holds one: it must not eat the viewer's answers.
+      return Promise.resolve(new Response(JSON.stringify(NONE), { status: 200 }));
+    }
     if (url.includes('/v1/membership')) {
       asked.push(`${init?.method ?? 'GET'} ${url}`);
       return Promise.resolve(new Response(JSON.stringify(queue.shift()), { status: 200 }));
@@ -43,7 +47,7 @@ function stubMembership(answers: unknown[], owner = false) {
         new Response(
           JSON.stringify({
             isEnabled: true,
-            isPurchasable: true,
+            isPurchasable,
             pricePaise: 49_900,
             isOwnerPurchasable: owner,
             ownerPricePaise: owner ? 99_900 : null,
@@ -132,6 +136,14 @@ describe('membership on the Premium page', () => {
 
     expect(await screen.findByText(/free during launch/i)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('keeps cancel for a paying member after charging is switched off', async () => {
+    stubMembership([ACTIVE], false, false);
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: /cancel membership/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /become a member/i })).not.toBeInTheDocument();
   });
 
   it('offers the owner plan on its own, and starts it as the owner plan, not the viewer one', async () => {
