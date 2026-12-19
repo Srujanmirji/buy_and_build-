@@ -3037,6 +3037,35 @@ export type UnappliedPayment = {
     settledAt: string | null;
 };
 
+export type AdminMembership = {
+    id: string;
+    userId: string;
+    fullName: string | null;
+    phone: string;
+    plan: 'viewer' | 'owner';
+    gateway: 'cashfree' | 'play' | 'apple';
+    status: 'pending' | 'active' | 'on_hold' | 'cancelled' | 'expired';
+    /**
+     * Paid up right now, by the same rule reveals use.
+     */
+    isEntitled: boolean;
+    pricePaise: number;
+    currentPeriodEnd: string | null;
+    cancelRequestedAt: string | null;
+    createdAt: string;
+};
+
+export type AdminMembershipCount = {
+    gateway: 'cashfree' | 'play' | 'apple';
+    status: 'pending' | 'active' | 'on_hold' | 'cancelled' | 'expired';
+    count: number;
+};
+
+export type AdminMembershipList = {
+    rows: Array<AdminMembership>;
+    counts: Array<AdminMembershipCount>;
+};
+
 export type UnappliedPaymentList = {
     items: Array<UnappliedPayment>;
 };
@@ -12151,6 +12180,43 @@ export type RefundOrderResponses = {
 };
 
 export type RefundOrderResponse = RefundOrderResponses[keyof RefundOrderResponses];
+
+export type ListAdminMembershipsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        gateway?: 'cashfree' | 'play' | 'apple';
+        plan?: 'viewer' | 'owner';
+        status?: 'pending' | 'active' | 'on_hold' | 'cancelled' | 'expired';
+        /**
+         * Part of the member's name or phone number.
+         */
+        q?: string;
+    };
+    url: '/v1/admin/memberships';
+};
+
+export type ListAdminMembershipsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListAdminMembershipsError = ListAdminMembershipsErrors[keyof ListAdminMembershipsErrors];
+
+export type ListAdminMembershipsResponses = {
+    /**
+     * The memberships and the totals
+     */
+    200: AdminMembershipList;
+};
+
+export type ListAdminMembershipsResponse = ListAdminMembershipsResponses[keyof ListAdminMembershipsResponses];
 
 export type ListUnappliedPaymentsData = {
     body?: never;

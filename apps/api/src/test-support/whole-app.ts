@@ -915,6 +915,7 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
       refunds,
       unapplied,
       new RevenueSheetsRepository(db),
+      billing,
     ),
     createPremiumRouter(premium, identity),
     createRevealsRouter(reveals, identity),

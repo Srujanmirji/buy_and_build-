@@ -15,20 +15,27 @@ import {
   type ReconcileFailure,
 } from '../payments/cashfree.js';
 import type { PremiumService } from '../premium/premium.service.js';
-import type { Plan, SubscriptionStatus } from './billing.schema.js';
+import type { Gateway, Plan, SubscriptionStatus } from './billing.schema.js';
 import { storeAdapter, UnknownPurchaseError, type StoreGateway } from './store-adapters.js';
-import type { BillingRepository, SubscriptionRow } from './billing.repository.js';
+import type {
+  AdminMembershipCount,
+  AdminMembershipRow,
+  BillingRepository,
+  SubscriptionRow,
+} from './billing.repository.js';
 
 type Repository = Pick<
   BillingRepository,
   | 'abandon'
   | 'applyState'
+  | 'countsForAdmin'
   | 'entitledAmong'
   | 'findByGatewayId'
   | 'findLatestForUser'
   | 'findOpenForUser'
   | 'insertPending'
   | 'insertStore'
+  | 'listForAdmin'
   | 'listStale'
   | 'setSession'
   | 'touch'
@@ -43,6 +50,13 @@ const ACTIVE_STALE_MS = 6 * 60 * 60 * 1000;
 const RECONCILE_BATCH = 50;
 /** A page asking "how is it going?" repeatedly may not make Cashfree answer every time. */
 const REFRESH_EVERY_MS = 10 * 1000;
+
+const ADMIN_LIST_LIMIT = 200;
+
+export interface AdminMembershipList {
+  counts: AdminMembershipCount[];
+  rows: (AdminMembershipRow & { isEntitled: boolean })[];
+}
 
 /** What the membership page needs. Never the checkout session, never Cashfree's ids. */
 export interface MembershipView {
@@ -397,6 +411,29 @@ export class BillingService {
   /** Whether one member is paid up. Reveals ask this for the allowance. */
   async isMember(userId: string, plan: Plan = 'viewer'): Promise<boolean> {
     return (await this.repository.entitledAmong([userId], plan, this.now())).has(userId);
+  }
+
+  /** Staff's list of memberships with who holds them and from which store. Reads our own table only; no store is asked. */
+  async listForAdmin(input: {
+    gateway?: Gateway;
+    plan?: Plan;
+    query?: string;
+    status?: SubscriptionStatus;
+  }): Promise<AdminMembershipList> {
+    const now = this.now();
+    const [rows, counts] = await Promise.all([
+      this.repository.listForAdmin({ ...input, limit: ADMIN_LIST_LIMIT }),
+      this.repository.countsForAdmin(),
+    ]);
+    return {
+      counts,
+      rows: rows.map((row) => ({
+        ...row,
+        isEntitled:
+          row.status === 'active' ||
+          (row.status === 'cancelled' && row.currentPeriodEnd !== null && row.currentPeriodEnd > now),
+      })),
+    };
   }
 
   /** Which of these members are paid up, in one query. */

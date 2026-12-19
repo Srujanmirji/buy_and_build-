@@ -31,6 +31,8 @@ const ALLOWED = new Set([
   'admin/admin.repository.ts -> reveals/reveals.schema.js',
   'admin/admin.repository.ts -> trades/trades.schema.js',
   'admin/audit.repository.ts -> identity/identity.schema.js',
+  // Staff's membership list shows the member's name and phone beside each row; one joined query, not one lookup per row.
+  'billing/billing.repository.ts -> identity/identity.schema.js',
   'delivery/delivery.repository.ts -> identity/identity.schema.js',
   'delivery/delivery.repository.ts -> orders/orders.repository.js',
   'delivery/delivery.repository.ts -> orders/orders.schema.js',

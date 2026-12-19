@@ -21,6 +21,7 @@ import { SellersView } from '../components/SellersView';
 import { ProductsView } from '../components/ProductsView';
 import { ProductGroupsView } from '../components/ProductGroupsView';
 import { SubcategorySuggestionsView } from '../components/SubcategorySuggestionsView';
+import { MembershipsView } from '../components/MembershipsView';
 import { PremiumSettingsView } from '../components/PremiumSettingsView';
 import { SupportQueueView } from '../components/SupportQueueView';
 import { AuditLogView } from '../components/AuditLogView';
@@ -280,6 +281,7 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
 
           {currentTab === 'support' && <SupportQueueView />}
           {currentTab === 'premium' && <PremiumSettingsView />}
+          {currentTab === 'memberships' && <MembershipsView />}
           {currentTab === 'audit' && <AuditLogView />}
         </div>
       </div>

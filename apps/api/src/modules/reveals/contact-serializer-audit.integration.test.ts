@@ -219,6 +219,8 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/admin/kyc-queue', 'admin'],
     ['/v1/admin/audit-log', 'admin', 'AUDIT-7Q'],
     ['/v1/admin/delivery-areas', 'admin'],
+    // Staff only: a member's phone beside their membership, as the Users tab shows it.
+    ['/v1/admin/memberships', 'admin'],
     ['/v1/admin/support-tickets', 'admin', 'TKT-7Q'],
     ['/v1/admin/seller-applications?status=approved', 'admin', 'SEL-7Q'],
     [`/v1/admin/seller-applications/${ids.sellerApplicationId}/documents`, 'admin', 'seller.pdf'],
