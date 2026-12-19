@@ -56,7 +56,11 @@ export class RevealsRepository {
       .select({ used: sql<number>`count(*)::int` })
       .from(contactReveals)
       .where(
-        and(eq(contactReveals.userId, userId), gte(contactReveals.revealedAt, startOfMonth(now))),
+        and(
+          eq(contactReveals.userId, userId),
+          eq(contactReveals.isFree, false),
+          gte(contactReveals.revealedAt, startOfMonth(now)),
+        ),
       );
 
     return row?.used ?? 0;
@@ -101,6 +105,8 @@ export class RevealsRepository {
     /** A listing's second number, disclosed in the same row under the same lock. */
     secondaryPhone?: string | null;
     monthlyQuota: number;
+    /** The owner holds the owner plan: recorded, but neither counted nor limited by the allowance. */
+    isFree?: boolean;
     now: Date;
     /** Runs in this transaction once the reveal is recorded: the owner's notification. */
     onSpent?: (tx: Executor) => Promise<unknown>;
@@ -119,12 +125,13 @@ export class RevealsRepository {
         .where(
           and(
             eq(contactReveals.userId, input.userId),
+            eq(contactReveals.isFree, false),
             gte(contactReveals.revealedAt, startOfMonth(input.now)),
           ),
         );
 
       const used = counted?.used ?? 0;
-      if (used >= input.monthlyQuota) return { ok: false as const, used };
+      if (!input.isFree && used >= input.monthlyQuota) return { ok: false as const, used };
 
       await tx.insert(contactReveals).values({
         userId: input.userId,
@@ -133,12 +140,13 @@ export class RevealsRepository {
         subjectName: input.subjectName,
         phone: input.phone,
         secondaryPhone: input.secondaryPhone ?? null,
+        isFree: input.isFree ?? false,
         // The button said so before it was pressed.
         sharedWithOwner: true,
       });
       await input.onSpent?.(tx);
 
-      return { ok: true as const, used: used + 1 };
+      return { ok: true as const, used: input.isFree ? used : used + 1 };
     });
   }
 

@@ -58,6 +58,8 @@ export const AGENT_DOCUMENT_KINDS = new Map([
   ['address_proof', 'Address proof'],
   // Optional supporting evidence: verifying means staff found the number on the state register.
   ['rera_certificate', 'RERA certificate'],
+  // Optional, for builder and developer representatives: staff open it before approving.
+  ['authorization_letter', 'Authorization letter'],
 ]);
 
 /** Needed before anybody can check the PAN number against it. */

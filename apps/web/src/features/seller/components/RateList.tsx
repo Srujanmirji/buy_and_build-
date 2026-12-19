@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Input } from '@buybuild/ui/Input';
+import { GstHint } from './GstHint';
 import { displayName, fieldId } from '../listed-products';
 import type { ListedProduct } from '../types';
 
@@ -48,6 +49,7 @@ export function RateList({ products, onChange }: RateListProps) {
               <div className="min-w-0">
                 <p className="text-sm font-bold text-slate-900">{displayName(product)}</p>
                 <p className="text-xs text-slate-500">{product.brand}</p>
+                <GstHint priceText={product.priceText} gstRateBp={product.gstRateBp} />
               </div>
               <button
                 type="button"
@@ -66,7 +68,7 @@ export function RateList({ products, onChange }: RateListProps) {
                   value={product.priceText}
                   inputMode="decimal"
                   placeholder="Price"
-                  aria-label={`Your price for ${displayName(product)}, per ${product.unit}, before GST`}
+                  aria-label={`Your price for ${displayName(product)}, per ${product.unit}, without GST`}
                   onChange={(event) => set(product.skuId, { priceText: event.target.value.replace(/[^\d.,]/g, '') })}
                 />
               </label>
@@ -96,8 +98,8 @@ export function RateList({ products, onChange }: RateListProps) {
         ))}
       </ul>
       <p className="text-xs text-slate-500">
-        Prices are before GST; we add it for the buyer. Leave stock blank if you don&apos;t count it, and type 0 when you
-        have none.
+        Type prices without GST. Shops often quote with GST, so take it off first; we add it for the buyer. Leave stock
+        blank if you don&apos;t count it, and type 0 when you have none.
       </p>
     </div>
   );

@@ -14,10 +14,10 @@ Start here. The other files in this folder are what you copy and paste.
 
 These are not paperwork. Each one can stop or reject the app.
 
-- [ ] **Reviewer sign-in.** Sign-in is by SMS code only, and Apple and Google's reviewers can't get your SMS. Ask the developer for a reviewer phone number with a fixed code. The code must work for signing in and for Delete account. It needs a server change. Both stores need it.
+- [ ] **Reviewer sign-in.** Sign-in is by SMS code only, and Apple and Google's reviewers can't get your SMS. Ask the developer for a reviewer phone number with a fixed code. The code must work for signing in and for Delete account. The server supports this now; the remaining step is setting REVIEW_LOGIN_PHONE and REVIEW_LOGIN_CODE on the live API. Both stores need it.
 - [ ] **SMS for real users.** Sending the code needs a DLT-approved MSG91 template, which did not exist when this was written. Check with the developer that a normal person can sign in on the live app.
 - [ ] **Privacy and Terms pages.** Get the wording in `privacy-policy-fixes.md` read, then published. The live Privacy page still shows "to be completed before launch" for the grievance officer and address.
-- [ ] **Report button on business pages.** In the app, property listings have "Report or block" but business pages in Services have no report button. Apple (guideline 1.2) expects one wherever people can post. Ask the developer.
+- [ ] **Report and block.** Property listings and business pages in Services both have "Report or block" in the app. Apple's guideline 1.2 asks for a way to report content and to block abusive users, so check both screens once on the build you upload.
 - [ ] **The release settings change (pull request 332).** It was still open when this was written. Ask the developer to merge it before making the build you upload.
 - [ ] **Something to look at.** A reviewer who opens empty sections may reject the app as unfinished. Make sure Properties, Materials (with pincode 580020) and Services each show real content on the live app. Don't add made-up listings.
 - [ ] **12 testers for 14 days.** Only if your Play account is a personal one created after 13 November 2023. It takes two weeks, so find out early.

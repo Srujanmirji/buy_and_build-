@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { SellerWorkspace } from '@buybuild/contracts/types';
+import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 import { useSession } from '../../../shared/stores/session.store';
 import { MyProducts } from '../components/MyProducts';
 import { fetchSellerWorkspace, saveSellerDelivery, saveSellerPincodes } from '../seller.api';
@@ -23,6 +24,7 @@ function toPaise(text: string): number | null {
  * inferred from an empty catalogue.
  */
 export function SellerMaterialsPage() {
+  const isOrdering = useMaterialsOrdering();
   const session = useSession();
   const [workspace, setWorkspace] = useState<SellerWorkspace | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -81,12 +83,14 @@ export function SellerMaterialsPage() {
             <Link to="/seller/enquiries" className="text-sm font-bold text-primary underline">
               Enquiries →
             </Link>
-            <Link to="/seller/orders" className="text-sm font-bold text-primary underline">
-              Your orders →
-            </Link>
+            {isOrdering && (
+              <Link to="/seller/orders" className="text-sm font-bold text-primary underline">
+                Your orders →
+              </Link>
+            )}
           </span>
         </div>
-        <ReadinessNotice workspace={workspace} />
+        <ReadinessNotice workspace={workspace} isOrdering={isOrdering} />
       </header>
 
       <MyProducts />
@@ -96,11 +100,13 @@ export function SellerMaterialsPage() {
         onSaved={(pincodes) => setWorkspace({ ...workspace, pincodes })}
       />
 
-      <DeliveryCharge
-        deliveryFeePaise={workspace.deliveryFeePaise ?? null}
-        freeAbovePaise={workspace.freeAbovePaise ?? null}
-        onSaved={(terms) => setWorkspace({ ...workspace, ...terms })}
-      />
+      {isOrdering && (
+        <DeliveryCharge
+          deliveryFeePaise={workspace.deliveryFeePaise ?? null}
+          freeAbovePaise={workspace.freeAbovePaise ?? null}
+          onSaved={(terms) => setWorkspace({ ...workspace, ...terms })}
+        />
+      )}
 
     </div>
   );
@@ -112,11 +118,22 @@ export function SellerMaterialsPage() {
  * A seller with goods nobody can buy sees a broken site rather than a missing
  * setting, unless somebody tells him which of the two it is.
  */
-function ReadinessNotice({ workspace }: { workspace: SellerWorkspace }) {
+function ReadinessNotice({ workspace, isOrdering }: { workspace: SellerWorkspace; isOrdering: boolean }) {
   if (workspace.status === 'suspended') {
     return (
       <p role="status" data-testid="seller-notice" className="text-sm font-bold text-rose-700">
         This account is suspended. Nothing you list is on sale.
+      </p>
+    );
+  }
+
+  // While buyers send enquiries instead of ordering, nothing is sold through
+  // us, so there is no commission to set. Buyers still need a pincode match.
+  if (!isOrdering) {
+    if (workspace.pincodes.length > 0) return null;
+    return (
+      <p role="status" data-testid="seller-notice" className="text-sm font-bold text-amber-800">
+        Buyers can't see your prices until you add the pincodes you deliver to.
       </p>
     );
   }

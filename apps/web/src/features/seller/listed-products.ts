@@ -16,6 +16,7 @@ export function toListed(product: SellerProduct): ListedProduct {
     brand: product.brand,
     unit: product.unit,
     category: product.category,
+    gstRateBp: product.gstRateBp,
     priceText: product.myPricePaise == null ? '' : String(product.myPricePaise / 100),
     stockText: typed(product.myStockQty),
     dispatchText: typed(product.myDispatchDays),

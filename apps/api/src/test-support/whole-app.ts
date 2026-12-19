@@ -77,6 +77,9 @@ import { UnappliedPaymentsRepository } from '../modules/orders/unapplied-payment
 import { UnappliedPaymentsService } from '../modules/orders/unapplied-payments.service.js';
 import { PayoutsRepository } from '../modules/payouts/payouts.repository.js';
 import { PayoutsService } from '../modules/payouts/payouts.service.js';
+import { BillingRepository } from '../modules/billing/billing.repository.js';
+import { createBillingRouter } from '../modules/billing/billing.routes.js';
+import { BillingService } from '../modules/billing/billing.service.js';
 import { PremiumRepository } from '../modules/premium/premium.repository.js';
 import { createPremiumRouter } from '../modules/premium/premium.routes.js';
 import { PremiumService } from '../modules/premium/premium.service.js';
@@ -847,7 +850,9 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
   const premium = new PremiumService(new PremiumRepository(db));
   const catalogue = new CatalogueService(new CatalogueRepository(db));
   const refunds = new RefundsService(new RefundsRepository(db), notifications, unapplied);
-  const ordersRouter = createOrdersRouter(orders, identity, catalogue, cache, cache, refunds);
+  const billing = new BillingService(new BillingRepository(db), premium);
+  const ordersRouter = createOrdersRouter(orders, identity, catalogue, cache, cache, refunds, billing);
+  ordersRouter.use('/membership', createBillingRouter(billing, identity));
   ordersRouter.use(
     createMaterialsRouter(new ShopsService(ordersRepository), materialEnquiries, identity, cache),
   );

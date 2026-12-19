@@ -9,11 +9,13 @@ import type {
   ProjectConfiguration,
   ProjectInput,
   PublicProject,
+  StaffRole,
   VerifyProjectReraRequest,
 } from '@buybuild/contracts/types';
 
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../../platform/http/app-error.js';
 import type { AuditRepository } from '../../admin/audit.repository.js';
+import { hasAnyStaffRole } from '../../identity/staff-roles.js';
 import type { NotificationsService } from '../../notifications/notifications.service.js';
 import { projectReviewed } from '../../notifications/review-messages.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
@@ -391,10 +393,14 @@ export class ProjectsService {
     if (removed) await this.storage.remove(removed.storageKey);
   }
 
-  async mediaFile(mediaId: string, viewerId: string | null) {
+  async mediaFile(mediaId: string, viewer: { id: string; staffRoles: readonly StaffRole[] } | null) {
     const file = await this.repository.findMediaFile(mediaId);
-    // A draft's images are the poster's alone; anyone else gets "not found", not "forbidden".
-    if (!file || (file.status !== 'published' && file.postedByUserId !== viewerId)) {
+    // An unpublished project's images are the poster's and staff's (who review them);
+    // anyone else gets "not found", not "forbidden".
+    const isAllowed =
+      file?.status === 'published' ||
+      (viewer !== null && (viewer.id === file?.postedByUserId || hasAnyStaffRole(viewer.staffRoles, ['moderator'])));
+    if (!file || !isAllowed) {
       throw new NotFoundError('NOT_FOUND', 'Not found.');
     }
     return this.storage.read(file.storageKey);

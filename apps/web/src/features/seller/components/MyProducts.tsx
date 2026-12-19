@@ -4,10 +4,10 @@ import type { SellerProduct, SellerProductPage } from '@buybuild/contracts/types
 import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
 import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
-import { withGstPaise } from '../../../shared/lib/catalogue';
 import { displayName, problemIn, toListed, toOffers } from '../listed-products';
 import { fetchSellableProducts, removeSellerProducts, saveSellerOffer, saveSellerProducts } from '../seller.api';
 import type { ListedProduct } from '../types';
+import { GstHint } from './GstHint';
 import { ProductPicker } from './ProductPicker';
 import { RateList } from './RateList';
 
@@ -346,7 +346,7 @@ function ProductRow({ product, onSaved }: { product: SellerProduct; onSaved: () 
             {product.brand} ·{' '}
             {isPriced ? (
               <span className="font-bold text-on-surface">
-                {formatINR(product.myPricePaise!)} per {product.unit}
+                {formatINR(product.myPricePaise!)} per {product.unit} without GST
               </span>
             ) : (
               'No price yet, hidden from buyers'
@@ -379,16 +379,12 @@ function ProductRow({ product, onSaved }: { product: SellerProduct; onSaved: () 
       {isOpen && (
         <div className="space-y-3 rounded-xl bg-surface-container-low p-3">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Box label={`Price ₹ per ${product.unit}`} name={`Your price for ${name}`} mode="decimal" value={draft.priceText} onChange={(priceText) => setDraft({ ...draft, priceText: priceText.replace(/[^\d.,]/g, '') })} />
+            <Box label={`Price without GST (₹) per ${product.unit}`} name={`Your price for ${name}, without GST`} mode="decimal" value={draft.priceText} onChange={(priceText) => setDraft({ ...draft, priceText: priceText.replace(/[^\d.,]/g, '') })} />
             <Box label="Stock" name={`Stock of ${name}`} placeholder="Not counted" value={draft.stockText ?? ''} onChange={(text) => setDraft({ ...draft, stockText: text.replace(/\D/g, '') })} />
             <Box label="Dispatch in days" name={`Days to dispatch ${name}`} placeholder="–" value={draft.dispatchText ?? ''} onChange={(text) => setDraft({ ...draft, dispatchText: text.replace(/\D/g, '').slice(0, 2) })} />
             <Box label="Minimum order" name={`Minimum order for ${name}`} value={minimum} onChange={(text) => setMinimum(text.replace(/\D/g, ''))} />
           </div>
-          {typedPaise !== null && (
-            <p className="text-xs text-on-surface-variant">
-              Buyers see {formatINR(withGstPaise(typedPaise, product.gstRateBp))} with {product.gstRateBp / 100}% GST.
-            </p>
-          )}
+          <GstHint priceText={draft.priceText} gstRateBp={product.gstRateBp} />
           <div className="flex items-center justify-between gap-3">
             <Button size="sm" isLoading={isSaving} onClick={save}>
               Save

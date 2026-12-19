@@ -165,46 +165,54 @@ Check when you fill this in: Apple changed this questionnaire in 2025 and the ex
 
 | Field | Answer |
 |---|---|
-| Sign-in required | Yes (tick it, so the demo account fields appear) |
+| Sign-in required | Yes (tick it, so the sign-in fields appear) |
 | User name | OWNER: the reviewer phone number, once the developer has set it up |
 | Password | OWNER: the reviewer code, once the developer has set it up. Type it into App Store Connect only. Never save it in this folder or in chat |
 | Contact first and last name | OWNER: the person Apple can reach |
 | Contact phone | OWNER: a phone number that will be answered, starting +91 |
 | Contact email | OWNER: an email that will be read the same day |
 
-### Review notes (limit 4000 bytes, now 2520 with the OWNER lines as written; re-check if you add much)
+### Review notes (limit 4000 bytes, now about 2700 with the OWNER lines as written; re-check if you add much)
 
-Replace the `OWNER:` line with the number before you paste. Put the code only in the Password field above.
+Replace the `OWNER:` line with the number before you paste. Put the code only in the Password field above. Delete the `<!-- OWNER ... -->` comment line before you paste.
 
 ```text
 Buy N Build is a compare-and-connect marketplace for Hubballi-Dharwad, India: property listings, building material price ranges with enquiries to sellers, and a directory of local trades.
 
-Nothing is sold or paid for in the app. There are no in-app purchases, no ads and no tracking. Materials cannot be ordered or delivered through the app; a buyer sends an enquiry and the seller calls them.
+The app has no payments and no in-app purchases. There are no ads and no tracking. Materials cannot be ordered or delivered through the app; a buyer sends an enquiry and the seller calls them.
 
-You can browse all three sections without signing in.
+You can browse without signing in.
 
 HOW TO SIGN IN
-The app signs people in with a phone number and an SMS code. We have set up a test number that uses a fixed code, so you do not need to receive an SMS.
+The app signs people in with a phone number and an SMS code. We have set up a reviewer login with a fixed code, so you do not need to receive an SMS.
 1. Open the Account tab and tap Sign in.
 2. Enter this 10-digit number (the +91 is already filled in): OWNER: reviewer phone number
 3. Tap Send code.
 4. Enter the code given in the Password field of the sign-in information.
 If a "A few details" screen appears, fill it in with anything or tap Skip for now.
 
-WHERE TO FIND THINGS
-- Properties: the app opens here. Open any listing and tap "Contact owner" to see how a phone number is requested. The user is told first that the owner will receive their name and number.
-- Materials: switch to Materials at the top. Enter pincode 580020 to see materials and sellers for Hubballi. Open one and tap Enquire.
-- Services: switch to Services at the top. Open a business and ask for its number.
-- Post a property: Properties, then the Sell tab. Photos and a video are picked from the photo library. The app does not use the camera or the microphone.
+WHAT TO OPEN
+- Home and Properties: the app opens on Properties. Open a listing.
+- Materials: switch to Materials at the top. Enter pincode 580020, then open a seller.
+- Services: switch to Services at the top. Open a business.
+- Sell: Properties, then the Sell tab.
+
+PHONE NUMBERS
+Phone numbers are locked until the user asks for one. Each account gets a free allowance of reveals every month (5 at the moment <!-- OWNER: confirm the live "Free monthly reveals" value in admin before pasting; or drop the number -->). The user is told first that the owner will receive their name and number.
+<!-- OWNER: confirm true before submitting. Keep the next line only if it is true. -->
+The numbers shown belong to real owners and shops who agreed to be listed.
+
+PLEASE DO NOT PUBLISH LISTINGS
+Anything you post may go live straight away. Please look at the Sell screens but do not publish. Photos and a video are picked from the photo library; the app does not use the camera or the microphone.
 
 USER-GENERATED CONTENT
-- Every property listing posted by someone else has "Report or block" on its page. Reports go to our team. A blocked person can no longer get the user's number.
+- Property listings and business pages both have "Report or block" on their page. Reports go to our team. A blocked person can no longer get the user's number.
 - Blocked people can be managed in the Account tab.
 - Our team reviews listings and can take them down. Listings from agents and builders are checked before they appear. Owners' property listings and business pages in Services appear straight away and are checked after.
 - Support: support@buynbuild.in
 
 ACCOUNT DELETION
-Account tab, then "Delete account" at the bottom. It asks for a code sent to the account's number. For the test number, enter the same fixed code as in the Password field. Please note that deleting the test account removes it for later reviews.
+Account tab, then "Delete account" at the bottom. It asks for a code sent to the account's number; for the reviewer login, enter the same fixed code as in the Password field. Deleting an account cannot be undone, and signing in again starts a new, empty account, so please do not delete the reviewer account between resubmissions.
 
 PERMISSIONS
 - Photos: only to attach photos or a video to a listing.
@@ -214,5 +222,7 @@ PERMISSIONS
 PRIVACY POLICY
 Linked from the sign-in screen and from Account, under Legal.
 ```
+
+OWNER: check the shops and businesses a reviewer will see in Materials and Services. If any are placeholders or marked "(Demo)", decide whether they stay. Do not say they are real if they are not.
 
 The notes tell the reviewer to use pincode 580020. Try it yourself on the live app first and make sure it shows something.

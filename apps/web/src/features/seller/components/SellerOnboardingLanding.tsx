@@ -6,31 +6,25 @@ import { Button } from '@buybuild/ui/Button';
 import type { SellingType } from '../types';
 import { SELLER_SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../shared/lib/contact-details';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { ServicesLinkCard } from './ServicesLinkCard';
 
 interface SellerOnboardingLandingProps {
   onStartSelling: (selectedTypes: SellingType[]) => void;
   onContinueApplication: () => void;
 }
 
+const SELLER_TYPES: SellingType[] = ['materials'];
+
 export function SellerOnboardingLanding({
   onStartSelling,
   onContinueApplication,
 }: SellerOnboardingLandingProps) {
-  const [selectedTypes, setSelectedTypes] = useState<SellingType[]>(['materials', 'services']);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-
-  const toggleType = (type: SellingType) => {
-    setSelectedTypes((prev) =>
-      prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type],
-    );
-  };
-
-  const isMaterialsSelected = selectedTypes.includes('materials');
 
   const faqs = [
     {
       q: 'What verification documents are required to start selling materials?',
-      a: 'To sell construction materials, full business verification is required. You will need your GSTIN certificate, business registration proof, business PAN, registered bank account details, and a cancelled cheque.',
+      a: 'To sell construction materials, we check who you are and where you trade. The form asks for your name, date of birth, Aadhaar (only the last 4 digits are kept), PAN, address, and your business name and address. Add a GSTIN only if you are registered for GST.',
     },
     {
       q: 'How do I list a property?',
@@ -38,11 +32,11 @@ export function SellerOnboardingLanding({
     },
     {
       q: 'Are property and service leads contact-only?',
-      a: 'Yes. Buy & Build enforces strict contact-only leads for Properties and Services. Signed-in buyers can ask to see your number. We never take online bookings or service payments.',
+      a: 'Yes. Leads for Properties and Services are contact-only. Signed-in buyers can ask to see your number. We never take online bookings or service payments.',
     },
     {
       q: 'How long does the verification review process take?',
-      a: 'Material seller applications are reviewed after you send your documents; you see the decision on your application page. Service businesses do not wait for a review.',
+      a: 'Material seller applications are reviewed after you send your documents; you see the decision on your application page.',
     },
   ];
 
@@ -81,8 +75,8 @@ export function SellerOnboardingLanding({
           </h1>
 
           <p className="text-slate-200 text-base sm:text-lg max-w-2xl mx-auto font-medium leading-relaxed">
-            Select whether you are registering as a General Marketplace Seller / Service Provider or
-            a Verified Real Estate Agent.
+            Choose whether you are registering as a materials seller or a real estate agent. To list a
+            service business, use Services.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-6 text-left max-w-4xl mx-auto">
@@ -91,7 +85,6 @@ export function SellerOnboardingLanding({
                 <div className="flex items-center justify-between">
                   <span className="flex gap-2 text-amber-300">
                     <MarketplaceIcon name="box" className="h-8 w-8" />
-                    <MarketplaceIcon name="tool" className="h-8 w-8" />
                   </span>
                   <span className="bg-amber-400 text-brand-ink font-black text-[11px] px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
                     SELLER TRACK
@@ -99,21 +92,20 @@ export function SellerOnboardingLanding({
                 </div>
                 <div>
                   <h3 className="font-heading font-black text-xl text-white">
-                    Marketplace Seller / Provider
+                    Materials Seller
                   </h3>
                   <p className="text-xs text-slate-300 font-medium leading-relaxed mt-1">
-                    Sell construction materials (cement, steel), or offer local trade labour
-                    services.
+                    Sell construction materials such as cement and steel to local builders and contractors.
                   </p>
                 </div>
               </div>
               <div className="pt-4 border-t border-slate-700/80 flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-amber-300">
-                  GSTIN / Identity Verification
+                  Identity &amp; business check
                 </span>
                 <button
                   type="button"
-                  onClick={() => onStartSelling(selectedTypes)}
+                  onClick={() => onStartSelling(SELLER_TYPES)}
                   className="bg-amber-500 hover:bg-amber-400 text-brand-ink font-black text-xs px-5 py-2.5 rounded-xl border-none shadow-md cursor-pointer shrink-0 transition-colors"
                 >
                   Start Seller Setup →
@@ -190,35 +182,17 @@ export function SellerOnboardingLanding({
       <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8">
         <div className="text-center space-y-2">
           <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900">
-            Choose Your Selling Path
+            Where to List
           </h2>
           <p className="text-slate-600 text-sm max-w-xl mx-auto font-medium">
-            Select one or multiple avenues to start listing on Buy &amp; Build. Tailored
-            verification rules apply.
+            Sell materials here. Properties and services have their own places to list.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card
-            interactive
-            onClick={() => toggleType('materials')}
-            className={`p-6 cursor-pointer border-2 transition flex flex-col justify-between ${
-              selectedTypes.includes('materials')
-                ? 'border-amber-500 bg-amber-50/40 shadow-md'
-                : 'border-slate-200 bg-white hover:border-slate-300'
-            }`}
-          >
+          <Card className="p-6 border-2 border-amber-500 bg-amber-50/40 shadow-md flex flex-col justify-between">
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <MarketplaceIcon name="box" className="h-8 w-8 text-amber-600" />
-                <input
-                  type="checkbox"
-                  checked={selectedTypes.includes('materials')}
-                  onChange={() => {}}
-                  className="w-5 h-5 accent-amber-500 rounded cursor-pointer"
-                  aria-label="Select Sell Materials"
-                />
-              </div>
+              <MarketplaceIcon name="box" className="h-8 w-8 text-amber-600" />
 
               <div>
                 <div className="flex items-center gap-2 mb-1">
@@ -228,7 +202,7 @@ export function SellerOnboardingLanding({
                   variant="secondary"
                   className="bg-amber-100 text-amber-900 text-[10px] font-black uppercase mb-2"
                 >
-                  Full Business Verification Required
+                  Our Team Checks Your Details
                 </Badge>
                 <p className="text-xs text-slate-600 leading-relaxed font-medium">
                   Supply contractors and builders with cement, steel, lumber, concrete, hardware,
@@ -254,7 +228,7 @@ export function SellerOnboardingLanding({
 
             <div className="pt-4 border-t border-slate-200/60 mt-4">
               <span className="text-[11px] font-extrabold text-amber-900 block">
-                Requires: GSTIN, Business PAN, Bank Proof
+                Needs: identity, PAN and business address. GSTIN only if registered.
               </span>
             </div>
           </Card>
@@ -286,73 +260,14 @@ export function SellerOnboardingLanding({
             </div>
           </Card>
 
-          <Card
-            interactive
-            onClick={() => toggleType('services')}
-            className={`p-6 cursor-pointer border-2 transition flex flex-col justify-between ${
-              selectedTypes.includes('services')
-                ? 'border-amber-500 bg-amber-50/40 shadow-md'
-                : 'border-slate-200 bg-white hover:border-slate-300'
-            }`}
-          >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <MarketplaceIcon name="tool" className="h-8 w-8 text-amber-600" />
-                <input
-                  type="checkbox"
-                  checked={selectedTypes.includes('services')}
-                  onChange={() => {}}
-                  className="w-5 h-5 accent-amber-500 rounded cursor-pointer"
-                  aria-label="Select Offer Services"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <h3 className="font-heading font-black text-lg text-slate-900">Offer Services</h3>
-                </div>
-                <Badge
-                  variant="neutral"
-                  className="bg-slate-100 text-slate-800 text-[10px] font-bold uppercase mb-2"
-                >
-                  List from Services
-                </Badge>
-                <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                  Promote specialized trade labor, architectural design, contracting, electrical,
-                  and plumbing services to active site owners. Contact-based leads only.
-                </p>
-              </div>
-
-              <ul className="space-y-1.5 text-xs text-slate-700 font-semibold border-t border-slate-100 pt-3">
-                <li className="flex items-center gap-2">
-                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  Local Trade Portfolio Showcase
-                </li>
-                <li className="flex items-center gap-2">
-                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  Verified badge after our check
-                </li>
-                <li className="flex items-center gap-2">
-                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  Direct Customer Call Leads
-                </li>
-              </ul>
-            </div>
-
-            <div className="pt-4 border-t border-slate-200/60 mt-4">
-              <span className="text-[11px] font-extrabold text-slate-700 block">
-                List your business from Services; no documents needed. Verified badge optional.
-              </span>
-            </div>
-          </Card>
+          <ServicesLinkCard />
         </div>
 
         <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs font-semibold flex items-center gap-3">
           <span className="text-base shrink-0">ℹ️</span>
           <p>
-            {isMaterialsSelected
-              ? 'Selling materials needs GSTIN and business PAN, checked by our team before you list. A service business goes live as soon as you list it.'
-              : 'A service business goes live as soon as you list it. For the Verified badge, send your PAN and a GSTIN or trade licence; our team checks each one.'}
+            Our team checks your details before your products go live. A service business goes live
+            as soon as you list it from Services.
           </p>
         </div>
 
@@ -360,7 +275,7 @@ export function SellerOnboardingLanding({
           <Button
             variant="primary"
             size="lg"
-            onClick={() => onStartSelling(selectedTypes)}
+            onClick={() => onStartSelling(SELLER_TYPES)}
             className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-sm px-8 py-3.5 shadow-md border-none"
           >
             Start Onboarding Wizard →
@@ -389,12 +304,12 @@ export function SellerOnboardingLanding({
               {
                 step: '2',
                 title: 'Complete Verification',
-                desc: 'Send your GSTIN, business PAN and business proof.',
+                desc: 'Give your identity, PAN and business address. Add a GSTIN if you have one.',
               },
               {
                 step: '3',
                 title: 'Wait for Review',
-                desc: 'Our team checks your documents before your products go live.',
+                desc: 'Our team checks your details before your products go live.',
               },
               {
                 step: '4',
@@ -420,7 +335,7 @@ export function SellerOnboardingLanding({
             Why Sell on Buy &amp; Build?
           </h2>
           <p className="text-slate-600 text-sm max-w-lg mx-auto font-medium">
-            Designed specifically for Indian construction, real estate, and trade service providers.
+            Built for Indian construction material sellers and real estate agents.
           </p>
         </div>
 

@@ -780,3 +780,39 @@ named ServiceWorkspacePage so its admin mode survives production route transform
 **Rejected:** Unlimited reveals during launch (anyone could collect every owner's number). Showing "3 months free" from the stored setting (a promise with an end date nobody has set). Keeping the reveal limit in code (changing it needed a deploy). Reading `premium.settings` from the reveals repository (a cross-schema read; it goes through the premium service instead).
 
 **Revisit if:** the client decides to start charging. That needs a subscription table, Cashfree Subscriptions on web and Android, App Store subscriptions on iPhone, and the Terms rewritten for renewals and cancellation, all before any price is charged.
+
+---
+
+## 2026-12-19 — Cashfree Subscriptions built dark, behind a charging switch
+
+**Decision:** Paid membership for viewers is built on Cashfree Subscriptions (web only): the `billing` module, `/v1/membership`, the `SUBSCRIPTION_*` events on the existing signed webhook, and a larger monthly reveal allowance for members (`premium.settings.member_monthly_reveals`, 50 until changed). It cannot be bought until an admin ticks "Charge for membership" (`premium.settings.is_billing_enabled`, off by default). Until then `/premium` still says "Free during launch" and the API answers 409 `BILLING_UNAVAILABLE`. Subscription state is written only from a server-side lookup at Cashfree; a webhook just names which subscription to look up. A live membership blocks account deletion until cancelled.
+
+**Why:** DECISIONS 15 Dec said charging needs Cashfree Subscriptions and a subscription table before any price is charged. Building it behind a switch lets it be tested in the sandbox now and turned on in one tick when the client decides. `is_enabled` could not be that switch: it shows the price, and launch shows the price while charging nothing.
+
+**Rejected:** Reusing `is_enabled` as the switch (a price shown at launch would have become purchasable). Trusting the webhook body or the checkout redirect for status (a forged or reordered message would grant or revoke membership). Our own payment history table (Cashfree's dashboard has it, and the unconfirmed webhook payload shape is then not a dependency). The owner/lister plan and `contact_public` (separate decision, TASKS 5.9). Android and iPhone purchase (iPhone must use Apple IAP; the 9 Dec entry stands).
+
+**Revisit if:** the sandbox run shows a different amount unit, cancel call or webhook signature than docs/payments/CASHFREE.md assumes, or the client wants the owner plan.
+
+---
+
+## 2026-12-19 — Owner plan: free reveals for the people who ask, no `contact_public` yet
+
+**Decision:** An owner (listing or business) can buy an owner plan on the same Cashfree Subscriptions machinery (`billing.subscriptions.plan = 'owner'`, own price and own switch `premium.settings.is_owner_billing_enabled`, off at launch). While the owner's plan is live, anyone who asks for their number gets it without spending one of their monthly reveals (`contact_reveals.is_free`, not counted). The number still comes only from the authenticated reveal; it is never in a listing or provider response.
+
+**Why:** DECISIONS 4 Aug ("Contact visibility is two-sided") wants the owner side to unlock a contact, owner first. Doing it as a free reveal keeps the contact-gating rule untouched.
+
+**Rejected:** The `contact_public` column from 4 Aug and putting the phone in public responses. The benefit is only read at reveal time, one lookup per reveal, so the denormalisation buys nothing yet and would move a phone number into list responses and CDN caches.
+
+**Revisit if:** a "free to contact" badge goes on list rows. Then batch-read `entitledAmong(ownerIds, 'owner')`, or add `contact_public` as the 4 Aug entry describes.
+
+---
+
+## 2026-12-19 — Premium on Android goes through Google Play Billing; Cashfree only beside it, in India
+
+**Decision:** Premium (membership and the owner plan) is not sold through Cashfree alone inside the Android app, and the app does not link out to the web checkout to buy it. Google Play's Payments policy requires Play's billing system for in-app access to features and subscriptions. India has a programme that allows an alternative billing system alongside Play's. Materials orders are physical goods and keep Cashfree. Which route to build is not chosen yet.
+
+**Why:** Read on Google's pages (Payments policy; India billing changes) on 19 Dec 2026. Selling through Cashfree alone risks the app being removed from Play.
+
+**Rejected:** Cashfree only on Android, and an in-app button that opens the web checkout.
+
+**Revisit if:** the client picks a route (Play Billing only, Cashfree beside it under the India programme, or no purchase in the app), or Google changes the policy. The India route needs a Play Console organisation account, enrolment, PCI DSS certification, the alternative billing APIs, 24-hour reporting and the service fee. The fee, price-parity and promotion rules were not read.

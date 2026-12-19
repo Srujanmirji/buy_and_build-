@@ -118,7 +118,7 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
 
               <div>
                 <label htmlFor="gstin" className="block text-xs font-bold text-slate-800 mb-1">
-                  GSTIN * <span className="text-slate-400 font-normal">(15-Digit Format)</span>
+                  GSTIN <span className="text-slate-400 font-normal">(optional, 15 digits)</span>
                 </label>
                 <Input
                   id="gstin"

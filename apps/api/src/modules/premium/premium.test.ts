@@ -9,6 +9,10 @@ const BASE: PremiumSettingsRow = {
   pricePaise: 49_900n,
   freeTrialMonths: 3,
   freeMonthlyReveals: 5,
+  memberMonthlyReveals: 50,
+  isBillingEnabled: false,
+  isOwnerBillingEnabled: false,
+  ownerPricePaise: 49_900n,
   previousPricePaise: null,
   priceChangedAt: null,
   updatedAt: new Date('2026-08-01T00:00:00Z'),
@@ -209,4 +213,107 @@ test('accepts the allowance at both ends of its range', async () => {
     await service.save({ isEnabled: true, pricePaise: 49_900, freeMonthlyReveals }, 'admin-1');
     assert.equal(stored().freeMonthlyReveals, freeMonthlyReveals);
   }
+});
+
+test('a paying member gets their own allowance, set by an admin, and leaving it out keeps it', async () => {
+  const { service, stored } = buildService({ memberMonthlyReveals: 40 });
+  assert.equal(await service.memberMonthlyRevealAllowance(), 40);
+
+  await service.save({ isEnabled: true, pricePaise: 49_900, memberMonthlyReveals: 80 }, 'admin-1');
+  assert.equal(stored().memberMonthlyReveals, 80);
+
+  await service.save({ isEnabled: true, pricePaise: 49_900 }, 'admin-1');
+  assert.equal(stored().memberMonthlyReveals, 80, 'an older form must not reset it');
+});
+
+test('refuses a member allowance outside 1 to 1000', async () => {
+  for (const memberMonthlyReveals of [0, 1001, 1.5, '9']) {
+    const { service } = buildService();
+    await assert.rejects(
+      service.save({ isEnabled: true, pricePaise: 49_900, memberMonthlyReveals }, 'admin-1'),
+      { code: 'INVALID_MEMBER_REVEAL_ALLOWANCE' },
+    );
+  }
+});
+
+test('the price is shown through the free launch but cannot be bought until charging is switched on', async () => {
+  const launch = buildService({ isEnabled: true, isBillingEnabled: false });
+  assert.equal((await launch.service.getPublic()).isPurchasable, false);
+  assert.equal((await launch.service.getPublic()).pricePaise, 49_900);
+
+  const selling = buildService({ isEnabled: true, isBillingEnabled: true });
+  assert.equal((await selling.service.getPublic()).isPurchasable, true);
+
+  const off = buildService({ isEnabled: false, isBillingEnabled: true });
+  assert.equal((await off.service.getPublic()).isPurchasable, false);
+});
+
+test('charging stays off unless an admin switches it on, and an older form cannot flip it', async () => {
+  const { service, stored } = buildService();
+
+  await service.save({ isEnabled: true, pricePaise: 49_900 }, 'admin-1');
+  assert.equal(stored().isBillingEnabled, false);
+
+  await service.save({ isEnabled: true, pricePaise: 49_900, isBillingEnabled: true }, 'admin-1');
+  assert.equal(stored().isBillingEnabled, true);
+
+  await service.save({ isEnabled: true, pricePaise: 49_900 }, 'admin-1');
+  assert.equal(stored().isBillingEnabled, true, 'left out keeps what is set');
+
+  await assert.rejects(
+    service.save({ isEnabled: true, pricePaise: 49_900, isBillingEnabled: 'yes' }, 'admin-1'),
+    { code: 'INVALID_BILLING_ENABLED' },
+  );
+});
+
+test('the owner price is withheld until owners can buy, and is its own switch', async () => {
+  const off = buildService({
+    isEnabled: true,
+    isBillingEnabled: true,
+    isOwnerBillingEnabled: false,
+  });
+  const offPublic = await off.service.getPublic();
+  assert.equal(offPublic.isOwnerPurchasable, false);
+  assert.equal(offPublic.ownerPricePaise, null);
+  assert.equal(await off.service.getOwnerOffer(), null);
+
+  const on = buildService({
+    isEnabled: true,
+    isOwnerBillingEnabled: true,
+    ownerPricePaise: 99_900n,
+  });
+  const onPublic = await on.service.getPublic();
+  assert.equal(onPublic.isOwnerPurchasable, true);
+  assert.equal(onPublic.ownerPricePaise, 99_900);
+  assert.deepEqual(await on.service.getOwnerOffer(), { pricePaise: 99_900 });
+
+  const hidden = buildService({ isEnabled: false, isOwnerBillingEnabled: true });
+  assert.equal(await hidden.service.getOwnerOffer(), null);
+});
+
+test('owner charging stays off unless switched on; an older form cannot flip it; the price is checked', async () => {
+  const { service, stored } = buildService();
+
+  await service.save({ isEnabled: true, pricePaise: 49_900 }, 'admin-1');
+  assert.equal(stored().isOwnerBillingEnabled, false);
+
+  await service.save(
+    { isEnabled: true, pricePaise: 49_900, isOwnerBillingEnabled: true, ownerPricePaise: 79_900 },
+    'admin-1',
+  );
+  assert.equal(stored().isOwnerBillingEnabled, true);
+  assert.equal(stored().ownerPricePaise, 79_900n);
+
+  await service.save({ isEnabled: true, pricePaise: 49_900 }, 'admin-1');
+  assert.equal(stored().isOwnerBillingEnabled, true, 'left out keeps what is set');
+  assert.equal(stored().ownerPricePaise, 79_900n);
+
+  await assert.rejects(
+    service.save({ isEnabled: true, pricePaise: 49_900, isOwnerBillingEnabled: 'yes' }, 'admin-1'),
+    { code: 'INVALID_BILLING_ENABLED' },
+  );
+  await assert.rejects(
+    service.save({ isEnabled: true, pricePaise: 49_900, ownerPricePaise: 0 }, 'admin-1'),
+    { code: 'INVALID_OWNER_PRICE' },
+  );
 });

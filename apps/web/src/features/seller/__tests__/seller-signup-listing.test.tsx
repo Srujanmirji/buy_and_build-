@@ -44,7 +44,7 @@ describe('the steps', () => {
     expect(names.slice(4, 8)).toEqual(['areas', 'products', 'bank', 'review']);
   });
 
-  test('a services applicant skips the materials steps', () => {
+  test('an applicant who is not selling materials skips the materials steps', () => {
     const steps = wizardSteps({ isMaterials: false, isOrdering: false });
     expect(steps.map((step) => step.name)).toEqual(['account', 'selling-type', 'identity', 'review', 'status']);
     expect(stepAfter(steps, 'identity')).toBe('review');
@@ -105,7 +105,7 @@ describe('Choosing products in signup', () => {
   };
   const PPC = { ...CEMENT, id: '77777777-7777-4777-8777-777777777777', name: 'ACC PPC' };
   const pageOf = (items: unknown[], total = items.length) => ({ items, total, page: 1, limit: 50, myOfferCount: 0 }) as never;
-  const price = (name: string, unit = 'bag') => screen.getByLabelText(`Your price for ${name}, per ${unit}, before GST`);
+  const price = (name: string, unit = 'bag') => screen.getByLabelText(`Your price for ${name}, per ${unit}, without GST`);
 
   const start = (items: unknown[] = [CEMENT, PPC]) => {
     vi.spyOn(client, 'fetchSellerShelves').mockResolvedValue(SHELVES);

@@ -1,0 +1,51 @@
+import { Router } from 'express';
+
+import { BadRequestError } from '../../platform/http/app-error.js';
+import type { IdentityService } from '../identity/identity.service.js';
+import { readSessionToken } from '../identity/session-cookie.js';
+import { PLAN_VALUES, type Plan } from './billing.schema.js';
+import type { BillingService } from './billing.service.js';
+
+type Identity = Pick<IdentityService, 'requireUser'>;
+
+/** Which plan the request is about; the viewer plan when it says nothing. */
+function readPlan(given: unknown): Plan {
+  if (given === undefined) return 'viewer';
+  const plan = PLAN_VALUES.find((value) => value === given);
+  if (!plan) throw new BadRequestError('INVALID_PLAN', 'Say which plan: viewer or owner.');
+  return plan;
+}
+
+/**
+ * Paid membership, for the signed-in member only. The browser can ask to
+ * start, look, or cancel; it can never say what was paid or what it costs.
+ * Cashfree's own call to us is the webhook in orders.routes.ts.
+ */
+export function createBillingRouter(service: BillingService, identity: Identity): Router {
+  const router = Router();
+
+  router.get('/', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(
+      await service.membership(user.id, {
+        refresh: request.query.refresh === 'true',
+        plan: readPlan(request.query.plan),
+      }),
+    );
+  });
+
+  router.post('/subscribe', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await service.start(user, readPlan(request.query.plan)));
+  });
+
+  router.post('/cancel', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await service.cancel(user.id, readPlan(request.query.plan)));
+  });
+
+  return router;
+}

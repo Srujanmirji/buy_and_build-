@@ -300,6 +300,18 @@ export class OrdersRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
   /**
+   * Whether a seller needs a commission rate to be shown.
+   *
+   * Only while buyers can order. With ordering off there is nothing to price
+   * a commission on: buyers send enquiries, and a head admin's missing rate
+   * must not hide an approved shop. Ordering itself still refuses a seller
+   * with no rate (`SELLER_NOT_READY`), whatever is listed here.
+   */
+  private commissionShown() {
+    return process.env.MATERIALS_ORDERING?.trim() === 'true' ? isNotNull(sellers.commissionBp) : undefined;
+  }
+
+  /**
    * The catalogue as it looks from one pincode.
    *
    * Every live product appears. One nobody sells here comes back with a null
@@ -347,7 +359,7 @@ export class OrdersRepository {
    * and a product nobody delivers to would vanish instead of becoming an
    * enquiry — which is the behaviour being replaced.
    *
-   * A seller with no commission rate is excluded on purpose. The order
+   * While ordering is on, a seller with no commission rate is excluded on purpose. The order
    * service refuses rather than inventing a rate, so pricing his goods would
    * put a number on a card that checkout then rejects. Found by seeding a
    * real seller and being told `SELLER_NOT_READY` after adding his cement to
@@ -372,7 +384,7 @@ export class OrdersRepository {
                 and(
                   eq(sellers.id, table.sellerId),
                   SELLER_OPEN,
-                  isNotNull(sellers.commissionBp),
+                  this.commissionShown(),
                   eq(sellerPincodes.pincode, pincode),
                 ),
               ),
@@ -1178,14 +1190,14 @@ export class OrdersRepository {
 
   /**
    * A seller who could sell to this pincode right now: active, account not
-   * disabled, a commission rate set, and this pincode registered. The same
+   * disabled, a commission rate set (while ordering is on), and this pincode registered. The same
    * rule the shelf prices by, so a seller shown here is one an enquiry can
    * reach. Needs `users` joined, for the disabled check.
    */
   private sellerOpenHere(pincode: string) {
     return and(
       SELLER_OPEN,
-      isNotNull(sellers.commissionBp),
+      this.commissionShown(),
       exists(
         this.database
           .select({ one: sql`1` })

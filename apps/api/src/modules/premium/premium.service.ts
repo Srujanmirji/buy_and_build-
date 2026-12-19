@@ -16,7 +16,13 @@ const MAX_MONTHLY_REVEALS = 1000;
 /** What the site is allowed to know. */
 export interface PublicPremium {
   isEnabled: boolean;
+  /** Membership can actually be bought, not just seen. False through the free launch. */
+  isPurchasable: boolean;
   pricePaise: number | null;
+  /** Owners can buy the owner plan, not just see it. False through the free launch. */
+  isOwnerPurchasable: boolean;
+  /** Withheld like `pricePaise`: null unless owners can buy. */
+  ownerPricePaise: number | null;
   freeTrialMonths: number | null;
   /**
    * Owner numbers every account may reveal a month, free. Sent even when
@@ -27,7 +33,14 @@ export interface PublicPremium {
   priceNotice: { previousPricePaise: number; pricePaise: number; changedAt: string } | null;
 }
 
-export interface AdminPremium extends Omit<PublicPremium, 'priceNotice'> {
+export interface AdminPremium extends Omit<
+  PublicPremium,
+  'priceNotice' | 'isPurchasable' | 'isOwnerPurchasable' | 'ownerPricePaise'
+> {
+  isBillingEnabled: boolean;
+  isOwnerBillingEnabled: boolean;
+  memberMonthlyReveals: number;
+  ownerPricePaise: number;
   pricePaise: number;
   freeTrialMonths: number;
   previousPricePaise: number | null;
@@ -35,12 +48,33 @@ export interface AdminPremium extends Omit<PublicPremium, 'priceNotice'> {
   updatedAt: string;
 }
 
+/** An allowance an admin typed, or the current one when the form left it out. */
+function readAllowance(given: unknown, current: number, code: string, label: string): number {
+  const value = given === undefined ? current : given;
+  if (
+    typeof value !== 'number' ||
+    !Number.isInteger(value) ||
+    value < MIN_MONTHLY_REVEALS ||
+    value > MAX_MONTHLY_REVEALS
+  ) {
+    throw new BadRequestError(
+      code,
+      `${label} must be a whole number between ${MIN_MONTHLY_REVEALS} and ${MAX_MONTHLY_REVEALS}.`,
+    );
+  }
+  return value;
+}
+
 function toAdmin(row: PremiumSettingsRow): AdminPremium {
   return {
     isEnabled: row.isEnabled,
+    isBillingEnabled: row.isBillingEnabled,
+    isOwnerBillingEnabled: row.isOwnerBillingEnabled,
+    ownerPricePaise: Number(row.ownerPricePaise),
     pricePaise: Number(row.pricePaise),
     freeTrialMonths: row.freeTrialMonths,
     freeMonthlyReveals: row.freeMonthlyReveals,
+    memberMonthlyReveals: row.memberMonthlyReveals,
     previousPricePaise: row.previousPricePaise === null ? null : Number(row.previousPricePaise),
     priceChangedAt: row.priceChangedAt?.toISOString() ?? null,
     updatedAt: row.updatedAt.toISOString(),
@@ -64,6 +98,9 @@ export class PremiumService {
     if (!row.isEnabled) {
       return {
         isEnabled: false,
+        isPurchasable: false,
+        isOwnerPurchasable: false,
+        ownerPricePaise: null,
         pricePaise: null,
         freeTrialMonths: null,
         freeMonthlyReveals: row.freeMonthlyReveals,
@@ -73,6 +110,9 @@ export class PremiumService {
 
     return {
       isEnabled: true,
+      isPurchasable: row.isBillingEnabled,
+      isOwnerPurchasable: row.isOwnerBillingEnabled,
+      ownerPricePaise: row.isOwnerBillingEnabled ? Number(row.ownerPricePaise) : null,
       pricePaise: Number(row.pricePaise),
       freeTrialMonths: row.freeTrialMonths,
       freeMonthlyReveals: row.freeMonthlyReveals,
@@ -103,6 +143,19 @@ export class PremiumService {
   /** How many owner numbers each account may reveal this month. */
   async monthlyRevealAllowance(): Promise<number> {
     return (await this.repository.getSettings()).freeMonthlyReveals;
+  }
+
+  /** How many owner numbers a paying member may reveal a month. */
+  async memberMonthlyRevealAllowance(): Promise<number> {
+    return (await this.repository.getSettings()).memberMonthlyReveals;
+  }
+
+  /** The owner plan as on sale right now, or null while it is off. */
+  async getOwnerOffer(): Promise<{ pricePaise: number } | null> {
+    const row = await this.repository.getSettings();
+    return row.isEnabled && row.isOwnerBillingEnabled
+      ? { pricePaise: Number(row.ownerPricePaise) }
+      : null;
   }
 
   async getForAdmin(): Promise<AdminPremium> {
@@ -142,24 +195,44 @@ export class PremiumService {
 
     // Left out by an older form: keep what is set rather than reset it.
     const current = await this.repository.getSettings();
-    const freeMonthlyReveals =
-      source.freeMonthlyReveals === undefined
-        ? current.freeMonthlyReveals
-        : source.freeMonthlyReveals;
-    if (
-      typeof freeMonthlyReveals !== 'number' ||
-      !Number.isInteger(freeMonthlyReveals) ||
-      freeMonthlyReveals < MIN_MONTHLY_REVEALS ||
-      freeMonthlyReveals > MAX_MONTHLY_REVEALS
-    ) {
-      throw new BadRequestError(
-        'INVALID_REVEAL_ALLOWANCE',
-        `Contact reveals a month must be a whole number between ${MIN_MONTHLY_REVEALS} and ${MAX_MONTHLY_REVEALS}.`,
-      );
-    }
+    const freeMonthlyReveals = readAllowance(
+      source.freeMonthlyReveals,
+      current.freeMonthlyReveals,
+      'INVALID_REVEAL_ALLOWANCE',
+      'Contact reveals a month',
+    );
+    const memberMonthlyReveals = readAllowance(
+      source.memberMonthlyReveals,
+      current.memberMonthlyReveals,
+      'INVALID_MEMBER_REVEAL_ALLOWANCE',
+      'Contact reveals a month for members',
+    );
 
     if (typeof source.isEnabled !== 'boolean') {
       throw new BadRequestError('INVALID_ENABLED', 'Membership must be switched on or off.');
+    }
+
+    // Left out by an older form: stays as it is. Charging is switched on only on purpose.
+    if (source.isBillingEnabled !== undefined && typeof source.isBillingEnabled !== 'boolean') {
+      throw new BadRequestError('INVALID_BILLING_ENABLED', 'Charging must be switched on or off.');
+    }
+    const isBillingEnabled = source.isBillingEnabled ?? current.isBillingEnabled;
+
+    const isOwnerBillingEnabled = source.isOwnerBillingEnabled ?? current.isOwnerBillingEnabled;
+    if (typeof isOwnerBillingEnabled !== 'boolean') {
+      throw new BadRequestError('INVALID_BILLING_ENABLED', 'Charging must be switched on or off.');
+    }
+    const ownerPricePaise = source.ownerPricePaise ?? Number(current.ownerPricePaise);
+    if (
+      typeof ownerPricePaise !== 'number' ||
+      !Number.isInteger(ownerPricePaise) ||
+      ownerPricePaise <= 0 ||
+      ownerPricePaise > MAX_PRICE_PAISE
+    ) {
+      throw new BadRequestError(
+        'INVALID_OWNER_PRICE',
+        'The owner price must be a whole number of paise above zero.',
+      );
     }
 
     const hasPriceMoved = BigInt(pricePaise) !== current.pricePaise;
@@ -167,9 +240,13 @@ export class PremiumService {
     return toAdmin(
       await this.repository.saveSettings({
         isEnabled: source.isEnabled,
+        isBillingEnabled,
+        isOwnerBillingEnabled,
+        ownerPricePaise: BigInt(ownerPricePaise),
         pricePaise: BigInt(pricePaise),
         freeTrialMonths,
         freeMonthlyReveals,
+        memberMonthlyReveals,
         previousPricePaise: hasPriceMoved ? current.pricePaise : current.previousPricePaise,
         priceChangedAt: hasPriceMoved ? new Date() : current.priceChangedAt,
         updatedBy: adminUserId,

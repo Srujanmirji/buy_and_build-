@@ -5,6 +5,13 @@ import { SellerMaterialsPage } from '../routes/SellerMaterialsPage';
 import { setSession } from '../../../shared/stores/session.store';
 import * as client from '../seller.api';
 
+const ordering = vi.hoisted(() => ({ on: true }));
+vi.mock('../../../shared/lib/materials-ordering', () => ({
+  get MATERIALS_ORDERING() {
+    return ordering.on;
+  },
+}));
+
 const CEMENT = {
   id: 'sku-cement',
   skuCode: 'mat-101',
@@ -52,6 +59,7 @@ const productPage = (items: unknown[], over: Record<string, unknown> = {}) => ({
 
 describe("A seller's own shop", () => {
   beforeEach(() => {
+    ordering.on = true;
     localStorage.clear();
     vi.restoreAllMocks();
     setSession({ id: 'u1', name: 'Ravi', isOnboarded: true } as never, 'buyer');
@@ -296,7 +304,7 @@ describe('My products', () => {
   test('lists only his own, with price, stock and what is still hidden', async () => {
     at('/seller/materials');
     const row = (await screen.findByText('UltraTech Super Cement')).closest('li') as HTMLElement;
-    expect(row).toHaveTextContent('₹390 per bag · 40 in stock · 1 day');
+    expect(row).toHaveTextContent('₹390 per bag without GST · 40 in stock · 1 day');
     expect(screen.getByText('ACC PPC').closest('li')).toHaveTextContent('No price yet, hidden from buyers');
     expect(fetchProducts).toHaveBeenCalledWith(expect.objectContaining({ mine: true }));
     for (const name of ['All 2', 'No price 1', 'Out of stock 0']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
@@ -306,8 +314,8 @@ describe('My products', () => {
     const save = vi.spyOn(client, 'saveSellerOffer').mockResolvedValue(undefined);
     at('/seller/materials');
     fireEvent.click(await screen.findByRole('button', { name: 'Change UltraTech Super Cement' }));
-    fireEvent.change(screen.getByLabelText('Your price for UltraTech Super Cement'), { target: { value: '400' } });
-    expect(screen.getByText('Buyers see ₹512 with 28% GST.')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Your price for UltraTech Super Cement, without GST'), { target: { value: '400' } });
+    expect(screen.getByTestId('gst-hint')).toHaveTextContent(/₹\s?512 with GST/);
     // Blank stock means he does not count, which is not none.
     fireEvent.change(screen.getByLabelText('Stock of UltraTech Super Cement'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -337,7 +345,7 @@ describe('My products', () => {
   test('those with no price are one list to fill in, and only the filled ones are sent', async () => {
     fetchProducts.mockResolvedValue(productPage([WAITING, { ...WAITING, id: 'sku-opc', name: 'ACC OPC' }], counts) as never);
     at('/seller/materials?products=price');
-    fireEvent.change(await screen.findByLabelText('Your price for ACC PPC, per bag, before GST'), { target: { value: '360' } });
+    fireEvent.change(await screen.findByLabelText('Your price for ACC PPC, per bag, without GST'), { target: { value: '360' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save 1 price' }));
     expect(fetchProducts).toHaveBeenCalledWith(expect.objectContaining({ needs: 'price' }));
     await waitFor(() =>
@@ -363,7 +371,7 @@ describe('My products', () => {
       expect(saveMany).toHaveBeenCalledWith([{ skuId: 'sku-new', pricePaise: null, stockQty: null, dispatchDays: null }]),
     );
     // Straight to its price.
-    expect(await screen.findByLabelText('Your price for Ramco Supergrade, per bag, before GST')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Your price for Ramco Supergrade, per bag, without GST')).toBeInTheDocument();
   });
 
   test('a product can leave the shop', async () => {
@@ -379,5 +387,48 @@ describe('My products', () => {
     at('/seller/materials');
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByTestId('seller-products-empty')).toHaveTextContent('Tick the products you sell');
+  });
+});
+
+describe('A seller while ordering is off', () => {
+  beforeEach(() => {
+    ordering.on = false;
+    localStorage.clear();
+    vi.restoreAllMocks();
+    setSession({ id: 'u1', name: 'Ravi', isOnboarded: true } as never, 'buyer');
+    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(productPage([CEMENT]) as never);
+  });
+
+  test('sees nothing about orders, commission or delivery charges', async () => {
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(
+      workspace({ commissionBp: null, pincodes: ['580020'] }) as never,
+    );
+    renderPage();
+    await screen.findByRole('link', { name: /enquiries/i });
+    expect(screen.queryByText(/We keep|Your orders|commission rate|on sale yet|delivery charge/i)).toBeNull();
+    expect(screen.queryByTestId('seller-notice')).toBeNull();
+  });
+
+  test('with no delivery pincodes is still told buyers cannot see the prices', async () => {
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(
+      workspace({ commissionBp: null, pincodes: [] }) as never,
+    );
+    renderPage();
+    const notice = await screen.findByTestId('seller-notice');
+    expect(notice).toHaveTextContent(/buyers can't see your prices until you add the pincodes you deliver to/i);
+    expect(notice).not.toHaveTextContent(/commission/i);
+  });
+
+  test('an approved applicant is not told prices are live, and is told where enquiries are', async () => {
+    const { StatusStep } = await import('../components/steps/StatusStep');
+    render(
+      <MemoryRouter>
+        <StatusStep application={{ status: 'approved', referenceId: 'REF-1' } as never} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(/already live/i)).toBeNull();
+    expect(screen.getByText(/buyers see them once you say where you deliver/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^enquiries$/i })).toHaveAttribute('href', '/seller/enquiries');
+    expect(screen.queryByText(/Add the materials you sell/i)).toBeNull();
   });
 });

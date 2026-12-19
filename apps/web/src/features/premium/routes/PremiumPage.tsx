@@ -5,6 +5,7 @@ import type { Premium } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { formatINR } from '@buybuild/utils/formatters';
 import { fetchPremium } from '../../../shared/api/premium.api';
+import { MembershipPanel } from '../components/MembershipPanel';
 
 export const meta: MetaFunction = () => [
   { title: 'Premium — Buy N Build' },
@@ -97,15 +98,51 @@ function PremiumDetails({ load }: { load: Load }) {
               </span>{' '}
               a month
             </p>
-            <p className="font-heading font-black text-xl text-primary mt-3">
-              Free during launch — nothing to pay
-            </p>
+            <div className="mt-4">
+              <MembershipPanel
+                pricePaise={premium.pricePaise}
+                canBuy={premium.isPurchasable === true}
+                fallback={
+                  <p className="font-heading font-black text-xl text-primary">
+                    Free during launch — nothing to pay
+                  </p>
+                }
+              />
+            </div>
           </>
         ) : (
-          <p className="text-on-surface-variant text-sm mt-1">
-            Premium isn’t on offer right now. Everything on Buy N Build is free.
-          </p>
+          <>
+            <p className="text-on-surface-variant text-sm mt-1">
+              Premium isn’t on offer right now. Everything on Buy N Build is free.
+            </p>
+            {/* Off, but anyone already paying can still see it and cancel. */}
+            <div className="mt-4 empty:hidden">
+              <MembershipPanel pricePaise={null} canBuy={false} />
+            </div>
+          </>
         )}
+      </div>
+
+      {/* Hidden unless owners can buy it, or this person already holds one and may need to cancel. */}
+      <div className="empty:hidden">
+        <MembershipPanel
+          plan="owner"
+          pricePaise={premium.ownerPricePaise ?? null}
+          canBuy={premium.isEnabled && premium.isOwnerPurchasable === true}
+          intro={
+            <div className="border-t border-outline-variant pt-5 mb-3">
+              <h2 className="font-heading font-black text-lg text-on-surface">For owners</h2>
+              {premium.ownerPricePaise != null && (
+                <p className="text-on-surface-variant text-sm mt-1">
+                  <span className="font-heading font-black text-2xl text-on-surface tabular-nums">
+                    {formatINR(premium.ownerPricePaise)}
+                  </span>{' '}
+                  a month, for everything you list
+                </p>
+              )}
+            </div>
+          }
+        />
       </div>
 
       <div className="border-t border-outline-variant pt-5">

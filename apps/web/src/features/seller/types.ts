@@ -117,7 +117,9 @@ export interface ListedProduct {
   unit: string;
   /** Its category's slug, to count what is chosen in each. Drafts from before it have none. */
   category?: string;
-  /** As typed, in rupees before GST; turned into paise when the application is sent. Blank until priced. */
+  /** The product's GST rate in basis points, to show buyers' price with GST next to the price typed. */
+  gstRateBp?: number;
+  /** As typed, in rupees without GST; turned into paise when the application is sent. Blank until priced. */
   priceText: string;
   /** Units in stock as typed; blank means the seller does not count. */
   stockText?: string;

@@ -153,6 +153,18 @@ export function SellerPage() {
     saveApplicationDraft(userId, application);
   }, [userId, restoredFor, application]);
 
+  // A draft that held only 'services' loads with nothing chosen. Past the
+  // selling-type step that would let Submit through to an API refusal, so
+  // send the applicant back to choose.
+  const hasNoSellingType = application.selling.selectedTypes.length === 0;
+  const isPastSellingType = !['account', 'selling-type', 'status'].includes(activeStep);
+  useEffect(() => {
+    if (userId === null || restoredFor !== userId || application.status !== 'draft') return;
+    if (isWizardActive && hasNoSellingType && isPastSellingType) {
+      setSearchParams({ view: 'wizard', step: 'selling-type' }, { replace: true });
+    }
+  }, [userId, restoredFor, application.status, isWizardActive, hasNoSellingType, isPastSellingType, setSearchParams]);
+
   const handleSaveDraft = () => {
     if (userId !== null) saveApplicationDraft(userId, application);
     setIsSavedNoticeOpen(true);

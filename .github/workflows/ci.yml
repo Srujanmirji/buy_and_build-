@@ -6,9 +6,12 @@ on:
   pull_request:
     branches: [main]
 
+# Pull requests: a new push cancels the old run. main: one group per commit, so a
+# later merge never cancels (or replaces the queued run of) an earlier one, and
+# Railway, which waits on each commit's CI, can deploy every merge.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The backend suite was 8½ of CI's 12 minutes: on a 2-core runner node:test runs
 # its files one at a time. It is split across three runners here, beside a job
@@ -72,8 +75,8 @@ jobs:
         working-directory: apps/api
         shell: bash # -e and pipefail, so a failing test run fails the step even through `tee`
         run: |
-          # Node 24's V8 sometimes frees a Wasm import wrapper twice when it collects the
-          # code of a closed PGlite (nodejs/node#66366, fixed in V8 but in no Node 24 yet).
+          # Node's V8 sometimes frees a Wasm import wrapper twice when it collects the
+          # code of a closed PGlite (nodejs/node#66366, fixed in V8; kept as a precaution on 26.15.1).
           # The process then dies in a random test file, with "Check failed:
           # jit_page.has_value()" here or "end > addr" on a Mac. --no-wasm-code-gc stops V8
           # collecting Wasm code, which is that crash's only path; memory and run time are

@@ -266,7 +266,7 @@ export type AccountDeletionCheck = {
 };
 
 export type AccountDeletionBlocker = {
-    kind: 'open_order' | 'seller_balance' | 'agent_balance';
+    kind: 'open_order' | 'seller_balance' | 'agent_balance' | 'membership';
     /**
      * Says what to settle first, in words the person can act on.
      */
@@ -2711,7 +2711,7 @@ export type SupportTicket = {
  */
 export type ApplicationDocument = {
     id: string;
-    kind: 'aadhaar' | 'pan' | 'address_proof' | 'gst_certificate' | 'business_proof' | 'bank_proof' | 'rera_certificate';
+    kind: 'aadhaar' | 'pan' | 'address_proof' | 'gst_certificate' | 'business_proof' | 'bank_proof' | 'rera_certificate' | 'authorization_letter';
     contentType: string;
     sizeBytes: number;
     /**
@@ -3292,7 +3292,19 @@ export type PremiumPriceNotice = {
 
 export type Premium = {
     isEnabled: boolean;
+    /**
+     * Membership can actually be bought, not only seen. False through the free launch; absent from older servers, which read as false.
+     */
+    isPurchasable?: boolean;
     pricePaise: number | null;
+    /**
+     * The owner plan can actually be bought. False through the free launch; absent from older servers, which read as false.
+     */
+    isOwnerPurchasable?: boolean;
+    /**
+     * Withheld (null) unless owners can buy it.
+     */
+    ownerPricePaise?: number | null;
     freeTrialMonths: number | null;
     /**
      * Owner numbers every account may reveal a month, free. Sent even when membership is off.
@@ -3303,12 +3315,28 @@ export type Premium = {
 
 export type AdminPremium = {
     isEnabled: boolean;
+    /**
+     * Whether membership can be bought at all. Off through the free launch; turning it on starts real charges through Cashfree.
+     */
+    isBillingEnabled: boolean;
+    /**
+     * Whether owners can buy the owner plan. Off through the free launch.
+     */
+    isOwnerBillingEnabled: boolean;
+    /**
+     * What the owner plan costs a month, in paise.
+     */
+    ownerPricePaise: number;
     pricePaise: number;
     freeTrialMonths: number;
     /**
      * Owner numbers every account may reveal a month, free.
      */
     freeMonthlyReveals: number;
+    /**
+     * Owner numbers a paying member may reveal a month. Used only once membership is on sale.
+     */
+    memberMonthlyReveals: number;
     previousPricePaise: number | null;
     priceChangedAt: string | null;
     updatedAt: string;
@@ -4719,6 +4747,38 @@ export type OrderQuote = {
      */
     deliveryPaise: number;
     totalPaise: number;
+};
+
+export type MembershipPlan = 'viewer' | 'owner';
+
+export type Membership = {
+    /**
+     * Paid up right now. Only Cashfree's word counts, never the browser's redirect.
+     */
+    isMember: boolean;
+    state: 'none' | 'pending' | 'active' | 'on_hold' | 'cancelled' | 'expired';
+    /**
+     * The next charge, while active.
+     */
+    renewsAt: string | null;
+    /**
+     * Still a member until then, having cancelled.
+     */
+    endsAt: string | null;
+};
+
+/**
+ * A subscription session only. The client secret never leaves the server.
+ */
+export type MembershipCheckout = {
+    /**
+     * What Cashfree's subscription checkout opens.
+     */
+    paymentSessionId: string;
+    /**
+     * True while on Cashfree's sandbox; the checkout must open in the same mode.
+     */
+    isTestMode: boolean;
 };
 
 /**
@@ -9075,6 +9135,108 @@ export type GetPremiumResponses = {
 
 export type GetPremiumResponse = GetPremiumResponses[keyof GetPremiumResponses];
 
+export type GetMembershipData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Which plan: the viewer plan (default) or the owner plan, which makes an owner's number free for everyone who asks.
+         */
+        plan?: MembershipPlan;
+        /**
+         * When true and a membership is still being set up, the server asks Cashfree how it stands before answering.
+         */
+        refresh?: boolean;
+    };
+    url: '/v1/membership';
+};
+
+export type GetMembershipErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type GetMembershipError = GetMembershipErrors[keyof GetMembershipErrors];
+
+export type GetMembershipResponses = {
+    /**
+     * The membership
+     */
+    200: Membership;
+};
+
+export type GetMembershipResponse = GetMembershipResponses[keyof GetMembershipResponses];
+
+export type StartMembershipData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Which plan: the viewer plan (default) or the owner plan, which makes an owner's number free for everyone who asks.
+         */
+        plan?: MembershipPlan;
+    };
+    url: '/v1/membership/subscribe';
+};
+
+export type StartMembershipErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * BILLING_UNAVAILABLE or ALREADY_SUBSCRIBED.
+     */
+    409: Problem;
+};
+
+export type StartMembershipError = StartMembershipErrors[keyof StartMembershipErrors];
+
+export type StartMembershipResponses = {
+    /**
+     * What opens Cashfree's subscription checkout
+     */
+    200: MembershipCheckout;
+};
+
+export type StartMembershipResponse = StartMembershipResponses[keyof StartMembershipResponses];
+
+export type CancelMembershipData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Which plan: the viewer plan (default) or the owner plan, which makes an owner's number free for everyone who asks.
+         */
+        plan?: MembershipPlan;
+    };
+    url: '/v1/membership/cancel';
+};
+
+export type CancelMembershipErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * NO_MEMBERSHIP, nothing to cancel.
+     */
+    404: Problem;
+};
+
+export type CancelMembershipError = CancelMembershipErrors[keyof CancelMembershipErrors];
+
+export type CancelMembershipResponses = {
+    /**
+     * The membership after cancelling
+     */
+    200: Membership;
+};
+
+export type CancelMembershipResponse = CancelMembershipResponses[keyof CancelMembershipResponses];
+
 export type AcknowledgePremiumNoticeData = {
     body?: never;
     path?: never;
@@ -9589,7 +9751,7 @@ export type UploadAgentApplicationDocumentData = {
         /**
          * No Aadhaar card image; the number's last four digits are all that is kept.
          */
-        kind: 'pan' | 'address_proof' | 'rera_certificate';
+        kind: 'pan' | 'address_proof' | 'rera_certificate' | 'authorization_letter';
     };
     query?: {
         /**
@@ -12041,12 +12203,28 @@ export type GetAdminPremiumResponse = GetAdminPremiumResponses[keyof GetAdminPre
 export type SetAdminPremiumData = {
     body: {
         isEnabled: boolean;
+        /**
+         * Turns real charging on or off. Left out, the current value is kept.
+         */
+        isBillingEnabled?: boolean;
         pricePaise: number;
         freeTrialMonths?: number;
         /**
          * Owner numbers every account may reveal a month. Left out, the current value is kept.
          */
         freeMonthlyReveals?: number;
+        /**
+         * Owner numbers a paying member may reveal a month. Left out, the current value is kept.
+         */
+        memberMonthlyReveals?: number;
+        /**
+         * Lets owners buy the owner plan. Left out, the current value is kept.
+         */
+        isOwnerBillingEnabled?: boolean;
+        /**
+         * What the owner plan costs a month. Left out, the current value is kept.
+         */
+        ownerPricePaise?: number;
     };
     path?: never;
     query?: never;

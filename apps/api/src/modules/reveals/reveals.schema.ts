@@ -53,6 +53,11 @@ export const contactReveals = revealsSchema.table(
      * number stays with us.
      */
     sharedWithOwner: boolean('shared_with_owner').notNull().default(false),
+    /**
+     * Given free because the owner holds the owner plan. Not counted against
+     * the viewer's monthly allowance, which is counted from the rest.
+     */
+    isFree: boolean('is_free').notNull().default(false),
     /** The owner's follow-up on this lead. Only meaningful when shared with them. */
     ownerStatus: leadStatus('owner_status').notNull().default('new'),
     /** The owner's own note on this lead ("call after 6pm"). Theirs alone, like the status. */

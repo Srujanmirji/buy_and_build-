@@ -3,7 +3,7 @@
  * specification: "Orbit Armoured Cable" in Wires & Cables is Armored Cables.
  *
  * The types are GoBuildMart's third level, read from their listing in December
- * 2026, and migration 0106 adds exactly these rows. As with sub-categories
+ * 2026, and migration 0109 adds exactly these rows. As with sub-categories
  * (subcategory-rules.ts) this only suggests, and the team approves.
  *
  * Within a sub-category the first rule that fits wins, so the narrower comes

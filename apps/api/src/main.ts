@@ -97,6 +97,9 @@ import { PageReportsRepository } from './modules/estate/reports/page-reports.rep
 import { createPageReportsRouter } from './modules/estate/reports/page-reports.routes.js';
 import { PageReportsService } from './modules/estate/reports/page-reports.service.js';
 import { RevealsService } from './modules/reveals/reveals.service.js';
+import { BillingRepository } from './modules/billing/billing.repository.js';
+import { createBillingRouter } from './modules/billing/billing.routes.js';
+import { BillingService } from './modules/billing/billing.service.js';
 import { createPremiumRouter } from './modules/premium/premium.routes.js';
 import { PremiumService } from './modules/premium/premium.service.js';
 import { GeoService } from './modules/geo/geo.service.js';
@@ -414,6 +417,7 @@ const sellerService = new SellerService(
 );
 const supportService = new SupportService(new SupportRepository(database), notificationsService);
 const premiumService = new PremiumService(new PremiumRepository(database));
+const billingService = new BillingService(new BillingRepository(database), premiumService);
 
 const catalogueService = new CatalogueService(new CatalogueRepository(database));
 
@@ -430,7 +434,10 @@ const ordersRouter = createOrdersRouter(
   publicReadCache,
   rareReadCache,
   refundsService,
+  billingService,
 );
+// Paid membership: /v1/membership.
+ordersRouter.use('/membership', createBillingRouter(billingService, identityService));
 // Sellers near the buyer, each seller's page, and enquiries to them.
 ordersRouter.use(
   createMaterialsRouter(
@@ -477,7 +484,15 @@ const revealsService: RevealsService = new RevealsService(
   notificationsService,
   blocksService,
   builderApplications,
-  premiumService,
+  {
+    // A paying member gets the member allowance; everyone else the free one.
+    monthlyRevealAllowance: async (userId) =>
+      (await billingService.isMember(userId))
+        ? premiumService.memberMonthlyRevealAllowance()
+        : premiumService.monthlyRevealAllowance(),
+    // An owner with the owner plan gives their number free: it spends nothing of the asker's.
+    ownerGivesFree: (ownerUserId) => billingService.isMember(ownerUserId, 'owner'),
+  },
 );
 
 const projectsRouter = createProjectsRouter(projectsService, identityService, publicReadCache);
@@ -610,7 +625,18 @@ if (process.env.NODE_ENV === 'production') {
         }
       })
       .catch((error: unknown) => logger.error({ err: error }, 'unapplied-payment refund reconciliation failed'));
+  // Memberships whose webhook never reached us.
+  const reconcileMemberships = () =>
+    billingService
+      .reconcile()
+      .then(({ failures }) => {
+        for (const { error, id } of failures) {
+          logger.error({ err: error, gatewaySubscriptionId: id }, 'membership reconciliation failed for one subscription');
+        }
+      })
+      .catch((error: unknown) => logger.error({ err: error }, 'membership reconciliation failed'));
   setInterval(() => {
+    void reconcileMemberships();
     void reconcile();
     void reconcileRefunds();
     void reconcileUnappliedRefunds();

@@ -8,7 +8,7 @@ Buy & Build — an Indian marketplace combining property listings, construction 
 
 ## Stack
 
-- **Backend:** Node.js 22 + Express 5, TypeScript strict
+- **Backend:** Node.js 26 + Express 5, TypeScript strict
 - **Web:** React 19 + Vite + React Router 7, Tailwind
 - **Mobile:** React Native (Expo), Expo Router
 - **DB:** PostgreSQL 16 + PostGIS, Drizzle ORM

@@ -53,11 +53,17 @@ export type Subjects = Record<SubjectType, SubjectDirectory>;
 
 /**
  * How many phone numbers one account may be given per calendar month: an admin
- * setting that premium owns (five until changed). When membership becomes
- * something people can buy, a member's allowance is decided there too.
+ * setting that premium owns (five until changed), and a larger one for a
+ * paying member. Asked per account, because which of the two applies depends
+ * on who is asking.
  */
 export interface RevealAllowance {
-  monthlyRevealAllowance(): Promise<number>;
+  monthlyRevealAllowance(userId: string): Promise<number>;
+  /**
+   * Whether this owner's plan makes their number free to everyone who asks.
+   * Absent where there is nothing to buy; then every reveal counts.
+   */
+  ownerGivesFree?(ownerUserId: string): Promise<boolean>;
 }
 
 const SUBJECT_TYPES = new Set<SubjectType>(['listing', 'provider', 'project']);
@@ -129,7 +135,7 @@ export class RevealsService {
 
   async allowance(userId: string, now = new Date()) {
     const [quota, used] = await Promise.all([
-      this.allowanceSetting.monthlyRevealAllowance(),
+      this.allowanceSetting.monthlyRevealAllowance(userId),
       this.repository.countThisMonth(userId, now),
     ]);
 
@@ -391,7 +397,9 @@ export class RevealsService {
     const now = input.now ?? new Date();
     // Read before the spend; the spend counts under the user-row lock, so
     // reveals pressed at once still cannot go over it.
-    const quota = await this.allowanceSetting.monthlyRevealAllowance();
+    const quota = await this.allowanceSetting.monthlyRevealAllowance(input.userId);
+    // The owner's plan comes first: their number costs the asker nothing.
+    const isFree = (await this.allowanceSetting.ownerGivesFree?.(subject.ownerUserId)) ?? false;
     const notifications = this.notifications;
     const spent = await this.repository.spend({
       userId: input.userId,
@@ -401,6 +409,7 @@ export class RevealsService {
       phone: subject.phone,
       secondaryPhone: subject.secondaryPhone ?? null,
       monthlyQuota: quota,
+      isFree,
       now,
       // In the reveal's transaction: told if and only if it was recorded.
       onSpent: notifications

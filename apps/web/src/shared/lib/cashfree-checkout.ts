@@ -1,4 +1,4 @@
-import type { PaymentIntent } from '@buybuild/contracts/types';
+import type { MembershipCheckout, PaymentIntent } from '@buybuild/contracts/types';
 import { confirmOrderPayment } from '../api/orders.api';
 import { ApiError } from '../api/problem';
 
@@ -27,6 +27,10 @@ declare global {
       checkout: (options: {
         paymentSessionId: string;
         redirectTarget: '_modal';
+      }) => Promise<CheckoutResult>;
+      subscriptionsCheckout: (options: {
+        subsSessionId: string;
+        redirectTarget: '_self';
       }) => Promise<CheckoutResult>;
     };
   }
@@ -105,6 +109,34 @@ export async function payWithCashfree(intent: PaymentIntent): Promise<CheckoutOu
   if (result.paymentDetails) return 'finished';
   if (result.redirect) return 'redirected';
   return 'closed';
+}
+
+/**
+ * Opens Cashfree's subscription checkout, where the member approves the
+ * monthly charge in their bank or UPI app.
+ *
+ * Like the payment popup, it proves nothing: the caller asks the server, which
+ * asks Cashfree, how the membership stands. Cashfree sends the member on to the
+ * site afterwards, so a page that comes back asks again on load.
+ *
+ * `_self` leaves our page for Cashfree's own: authorising a mandate switches to
+ * a UPI app or the bank, which a popup cannot do reliably. (Cashfree's docs show
+ * `_blank`; whether `_self` and `_modal` work for subscriptions is to be checked
+ * in the sandbox, docs/payments/CASHFREE.md.)
+ */
+export async function subscribeWithCashfree(checkout: MembershipCheckout): Promise<void> {
+  await loadCashfree();
+
+  const Cashfree = window.Cashfree;
+  if (!Cashfree) throw new Error('The payment window could not be opened. Please try again.');
+
+  const result = await Cashfree({
+    mode: checkout.isTestMode ? 'sandbox' : 'production',
+  }).subscriptionsCheckout({
+    subsSessionId: checkout.paymentSessionId,
+    redirectTarget: '_self',
+  });
+  if (result?.error) throw new Error('The membership could not be set up. Nothing was charged.');
 }
 
 /**
