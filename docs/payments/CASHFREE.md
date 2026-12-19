@@ -283,7 +283,9 @@ dashboard webhook needs the subscription events switched on
 (`SUBSCRIPTION_STATUS_CHANGED`, `SUBSCRIPTION_AUTH_STATUS`,
 `SUBSCRIPTION_PAYMENT_SUCCESS`, `SUBSCRIPTION_PAYMENT_FAILED`,
 `SUBSCRIPTION_PAYMENT_CANCELLED`). Android and iPhone are not built: iOS must sell
-through Apple (DECISIONS 9 Dec) and so must not show the button.
+through Apple (DECISIONS 9 Dec) and so must not show the button. Android must use
+Google Play Billing, with Cashfree allowed only beside it in India (DECISIONS
+19 Dec, apps/mobile/DESIGN.md).
 
 ### Owner plan
 
