@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { Listing } from '@buybuild/contracts/types';
 import { fetchMyListingsPage } from '../api/listings.api';
 
@@ -14,8 +14,10 @@ export function useMyListings() {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState('');
   // How many are on screen, for the next offset and for a reload that keeps them.
+  // Set before the new list can be seen: in a plain effect, "Show more" pressed
+  // at once asked for the first page again, and nothing was added.
   const shownCount = useRef(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     shownCount.current = listings?.length ?? 0;
   }, [listings]);
 
