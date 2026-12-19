@@ -4,6 +4,7 @@ import { suggestGroups } from './group-suggestions.js';
 import { suggestSubcategory } from './subcategory-rules.js';
 import { suggestType } from './type-rules.js';
 import { parseDescription, parseDetailRows, parseFeatures, parseHsnCode, parseImages, parseSpecs } from './product-details.js';
+import { parseNewProducts } from './product-import.js';
 import { isProductPhotoUrl } from './product-photos.js';
 import { parseOptionNames, parseOptions } from './product-groups.js';
 
@@ -32,6 +33,8 @@ type Repository = Pick<
   | 'saveProduct'
   | 'listProductDetails'
   | 'setProductDetails'
+  | 'importProducts'
+  | 'setProductsActive'
   | 'findMissingSkuCodes'
   | 'listGroups'
   | 'findGroup'
@@ -572,6 +575,50 @@ export class CatalogueService {
       throw new BadRequestError('PRODUCT_NOT_FOUND', `There is no product with the code ${missing.slice(0, 5).join(', ')}.`);
     }
     return { updated: await this.repository.setProductDetails(rows) };
+  }
+
+  /**
+   * Adds up to 100 new products from a sheet, on sale at once. A brand or a
+   * product with options that does not exist yet is made on the way. One whose
+   * code is already taken is left exactly as it is and reported, so a sheet
+   * can be uploaded again after a failure.
+   */
+  async importProducts(input: unknown) {
+    const [allCategories, shelves] = await Promise.all([
+      this.repository.listAllCategories(),
+      this.repository.listSubcategories(),
+    ]);
+    const rows = parseNewProducts(
+      ((input ?? {}) as Record<string, unknown>).items,
+      new Set(allCategories.map((category) => category.slug)),
+      new Map(shelves.map((shelf) => [shelf.slug, shelf])),
+    );
+    return this.repository.importProducts(rows);
+  }
+
+  /**
+   * Takes products off the site or puts them back: the ones picked, or a whole
+   * brand. Never "everything", as with GST.
+   */
+  async setProductsActive(input: unknown) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    if (typeof body.isActive !== 'boolean') {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'Say whether the products are on sale.');
+    }
+    const brand = text(body.brand);
+    if (brand !== '') {
+      if ((await this.repository.findBrand(brand)) === null) {
+        throw new BadRequestError('BRAND_NOT_FOUND', `There is no brand "${brand}".`);
+      }
+      return { updated: await this.repository.setProductsActive(body.isActive, { brand }) };
+    }
+    const ids = Array.isArray(body.ids) ? body.ids : [];
+    const isUuid = (value: unknown): value is string =>
+      typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+    if (ids.length === 0 || ids.length > 200 || !ids.every(isUuid)) {
+      throw new BadRequestError('INVALID_IDS', 'Pick a brand, or 1 to 200 products.');
+    }
+    return { updated: await this.repository.setProductsActive(body.isActive, { ids }) };
   }
 
   /** Products with options, for the admin. */

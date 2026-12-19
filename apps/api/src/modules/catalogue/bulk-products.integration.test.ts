@@ -222,3 +222,82 @@ test('an edit in the product form keeps an uploaded photo, and no other path is 
     await assert.rejects(catalogue.saveProduct({ ...form, skuCode: 'cem-5', imageUrl: '/cement.jpg' }), /https/);
   });
 });
+
+const elbow = (skuCode: string, size: string, more: Record<string, unknown> = {}) => ({
+  skuCode,
+  name: `Astral CPVC Elbow ${size}`,
+  brandName: 'Astral Test',
+  category: 'plumbing',
+  subcategory: 'pipes_fittings',
+  productType: 'elbows',
+  unit: 'piece',
+  gstRateBp: 1800,
+  description: 'Turns a water line.',
+  specs: [{ label: 'Size', value: size }],
+  group: { name: 'Astral CPVC Elbow', options: [{ name: 'Size', value: size }] },
+  ...more,
+});
+
+const post = (body: unknown): RequestInit => ({
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+test('a sheet adds products, with their brand and one product for all the sizes, across requests', async () => {
+  await withServer(async ({ call, catalogue, audited }) => {
+    const first = await call('/v1/admin/products/import', post({ items: [elbow('el-1', '1 inch'), elbow('el-2', '2 inch')] }));
+    const body = await first.json();
+    assert.equal(first.status, 200, JSON.stringify(body));
+    assert.deepEqual(body, { added: 2, skipped: [], newBrands: ['Astral Test'] });
+
+    // The next fifty rows of the sheet, then the whole sheet again after a failure.
+    const second = await call('/v1/admin/products/import', post({ items: [elbow('el-3', '3 inch', { brandName: 'ASTRAL TEST' })] }));
+    assert.deepEqual(await second.json(), { added: 1, skipped: [], newBrands: [] });
+    const again = await call('/v1/admin/products/import', post({ items: [elbow('el-1', '1 inch', { name: 'Changed' }), elbow('el-9', '3 inch')] }));
+    assert.deepEqual(await again.json(), { added: 0, skipped: ['el-1', 'el-9'], newBrands: [] });
+
+    const groups = (await catalogue.productGroups({ q: 'Astral CPVC Elbow' })).items;
+    assert.equal(groups.length, 1);
+    assert.deepEqual(groups[0]?.options.map((option) => option.values.Size), ['1 inch', '2 inch', '3 inch']);
+    const saved = (await catalogue.products({ q: 'el-1' })).items[0];
+    assert.equal(saved?.name, 'Astral CPVC Elbow 1 inch');
+    assert.equal(saved?.isActive, true);
+    assert.equal(saved?.productType, 'elbows');
+    assert.equal(audited.filter((action) => action === 'catalogue.products_imported').length, 3);
+  });
+});
+
+test('one bad row adds nothing, not even its brand, and says which product it is', async () => {
+  await withServer(async ({ call, catalogue }) => {
+    for (const [bad, says] of [
+      [elbow('el-2', '2 inch', { category: 'nowhere' }), /el-2.*nowhere/],
+      [elbow('el-2', '2 inch', { subcategory: 'opc' }), /el-2/],
+      [elbow('el-2', '2 inch', { gstRateBp: 18.5 }), /el-2.*GST/],
+      [elbow('el-1', '2 inch'), /twice/],
+      [elbow('el-2', '2 inch', { group: { name: 'Astral CPVC Elbow', options: [{ name: 'Colour', value: 'Grey' }] } }), /el-2.*Size/],
+    ] as const) {
+      const response = await call('/v1/admin/products/import', post({ items: [elbow('el-1', '1 inch'), bad] }));
+      assert.equal(response.status, 400);
+      assert.match(JSON.stringify(await response.json()), says);
+    }
+    assert.equal((await catalogue.products({ q: 'el-1' })).items.length, 0);
+    assert.equal((await catalogue.brands()).some((brand) => brand.name === 'Astral Test'), false);
+  });
+});
+
+test('a whole brand is hidden and shown again, and nothing else is touched', async () => {
+  await withServer(async ({ call }) => {
+    await call('/v1/admin/products/import', post({ items: [elbow('el-1', '1 inch'), elbow('el-2', '2 inch')] }));
+    const hide = await call('/v1/admin/products/visibility', post({ brand: 'astral_test', isActive: false }));
+    assert.deepEqual(await hide.json(), { updated: 2 });
+    assert.deepEqual([...(await details(call)).keys()].filter((code) => /^(el|cem)-/.test(String(code))).sort(), ['cem-1', 'cem-2', 'cem-3']);
+    const show = await call('/v1/admin/products/visibility', post({ brand: 'astral_test', isActive: true }));
+    assert.deepEqual(await show.json(), { updated: 2 });
+
+    assert.equal((await call('/v1/admin/products/visibility', post({ isActive: false }))).status, 400);
+    assert.equal((await call('/v1/admin/products/visibility', post({ brand: 'nobody', isActive: false }))).status, 400);
+    assert.equal((await call('/v1/admin/products/visibility', post({ brand: 'astral_test', isActive: false }), 'buyer')).status, 403);
+    assert.equal((await call('/v1/admin/products/import', post({ items: [elbow('el-7', '7 inch')] }), 'buyer')).status, 403);
+  });
+});

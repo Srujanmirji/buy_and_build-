@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ProductDetailsRow } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { fetchProductDetails, saveProductDetails, uploadProductPhoto } from '../bulk-products.api';
+import { AddProductsSheet, BrandOnSale } from './AddProductsSheet';
 import { decodeSheet, makeSheet, photoTarget, planSheet, type PhotoTarget, type SheetPlan } from '../product-sheet';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -59,7 +60,7 @@ export function BulkProductsView() {
       )}
       {products?.length === 0 && (
         <p className="rounded-xl border border-dashed border-outline p-6 text-sm text-on-surface-variant">
-          There are no products on sale yet. Add them on the Products tab first.
+          There are no products on sale yet. Add them below.
         </p>
       )}
       {products !== null && products.length > 0 && (
@@ -72,6 +73,12 @@ export function BulkProductsView() {
           </dl>
           <PhotoUpload products={products} onDone={load} />
           <SheetUpload products={products} onDone={load} />
+        </>
+      )}
+      {products !== null && (
+        <>
+          <AddProductsSheet onDone={load} />
+          <BrandOnSale onDone={load} productCount={products.length} />
         </>
       )}
     </div>

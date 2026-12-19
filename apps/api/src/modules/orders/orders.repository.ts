@@ -20,6 +20,7 @@ import {
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { searchWords } from '../../platform/database/search-words.js';
 import { brands, categories, offers, productGroups, skus, subcategories } from '../catalogue/catalogue.schema.js';
 import { sellerPincodes, sellers, users } from '../identity/identity.schema.js';
 import { ledgerEntries } from '../payouts/payouts.schema.js';
@@ -401,36 +402,37 @@ export class OrdersRepository {
       .where(and(eq(best.skuId, skus.id), eq(best.isActive, true), this.buyableHere(best, pincode)))})`;
   }
 
+  /** Sub-categories and types whose name has a word in it. */
+  private shelvesNamed(term: string) {
+    return this.database.select({ slug: subcategories.slug }).from(subcategories).where(ilike(subcategories.name, term));
+  }
+
   /**
    * Which products a query matches, judged per product rather than per offer
    * row, so a page of 24 is 24 products.
    *
    * `inStock` means some seller who reaches here has it: a product only an
-   * out-of-stock seller lists is left out. Search reads name, brand, category
-   * and code, as the screen did when it filtered in the browser.
+   * out-of-stock seller lists is left out. Search reads name, brand, category,
+   * sub-category, type and code; every word has to be in one of them.
    */
   private productFilter(pincode: string | null, query: SkuQuery) {
     const conditions = [eq(skus.isActive, true)];
 
     if (query.q) {
-      const term = `%${query.q}%`;
-      const matches = or(
-        ilike(skus.name, term),
-        ilike(skus.skuCode, term),
-        exists(
-          this.database
-            .select({ one: sql`1` })
-            .from(brands)
-            .where(and(eq(brands.slug, skus.brand), ilike(brands.name, term))),
-        ),
-        exists(
-          this.database
-            .select({ one: sql`1` })
-            .from(categories)
-            .where(and(eq(categories.slug, skus.category), ilike(categories.name, term))),
-        ),
-      );
-      if (matches) conditions.push(matches);
+      for (const term of searchWords(query.q)) {
+        const matches = or(
+          ilike(skus.name, term),
+          ilike(skus.skuCode, term),
+          inArray(skus.brand, this.database.select({ slug: brands.slug }).from(brands).where(ilike(brands.name, term))),
+          inArray(
+            skus.category,
+            this.database.select({ slug: categories.slug }).from(categories).where(ilike(categories.name, term)),
+          ),
+          inArray(skus.subcategory, this.shelvesNamed(term)),
+          inArray(skus.productType, this.shelvesNamed(term)),
+        );
+        if (matches) conditions.push(matches);
+      }
     }
     if (query.category) conditions.push(eq(skus.category, query.category));
     if (query.subcategories && query.subcategories.length > 0) {

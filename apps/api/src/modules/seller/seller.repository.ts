@@ -2,6 +2,7 @@ import type { Executor } from '../notifications/notifications.repository.js';
 import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, not, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { searchWords } from '../../platform/database/search-words.js';
 import {
   brands,
   categories,
@@ -573,8 +574,11 @@ export class SellerRepository {
     const needsStock = eq(offers.inStock, false);
 
     const conditions: SQL[] = [SELLABLE];
-    if (filter.q !== '') {
-      const term = `%${filter.q}%`;
+    for (const term of searchWords(filter.q)) {
+      const shelves = this.database
+        .select({ slug: subcategories.slug })
+        .from(subcategories)
+        .where(ilike(subcategories.name, term));
       // Non-null by construction — `or` of definite conditions.
       conditions.push(
         or(
@@ -583,6 +587,8 @@ export class SellerRepository {
           ilike(productGroups.name, term),
           ilike(categories.name, term),
           ilike(skus.skuCode, term),
+          inArray(skus.subcategory, shelves),
+          inArray(skus.productType, shelves),
         ) as SQL,
       );
     }

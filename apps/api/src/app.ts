@@ -39,6 +39,7 @@ export function matchedRoute(request: Request): string | undefined {
 const MINUTE_MS = 60_000;
 
 /** Per address per replica. Reads are cached and cheap; one address can be a whole carrier's customers. */
+const PRODUCT_SHEET_PATHS = new Set(['/v1/admin/products/details', '/v1/admin/products/import']);
 const READS_PER_MINUTE = 1500;
 /** Posting, ordering, editing: what abuse costs. */
 const WRITES_PER_MINUTE = 300;
@@ -162,7 +163,7 @@ export function createApp(
   // Apple's notifications carry three certificates per signed part, so a
   // single one can pass 16kb. Only that route reads a larger body.
   const parseAppleNotification = express.json({ limit: '128kb' });
-  // The product details sheet is sent a hundred rows at a time.
+  // The product sheets are sent up to a hundred rows at a time.
   const parseDetailsSheet = express.json({ limit: '512kb' });
   // With or without a trailing slash: Express routes both to the webhook, and a
   // URL registered with one must not have its body parsed out from under it.
@@ -171,7 +172,7 @@ export function createApp(
       ? next()
       : request.path.replace(/\/$/, '') === `/v1${APPLE_WEBHOOK_PATH}`
         ? parseAppleNotification(request, response, next)
-        : request.path === '/v1/admin/products/details'
+        : PRODUCT_SHEET_PATHS.has(request.path)
           ? parseDetailsSheet(request, response, next)
           : parseJson(request, response, next),
   );

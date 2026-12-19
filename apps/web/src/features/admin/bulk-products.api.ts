@@ -1,6 +1,8 @@
-import { zProductDetailsRow } from '@buybuild/contracts/schemas';
-import type { ProductDetailsRow } from '@buybuild/contracts/types';
+import { zImportProductsResult, zProductDetailsRow } from '@buybuild/contracts/schemas';
+import type { ImportProductsResult, ProductDetailsRow } from '@buybuild/contracts/types';
 import { problemFrom } from '../../shared/api/problem';
+import { fetchAdminProducts } from './admin.api';
+import type { NewProduct } from './new-products-sheet';
 import type { DetailsChange, PhotoTarget } from './product-sheet';
 
 /** The API takes a hundred at a time; fewer keeps a long sheet under its size limit. */
@@ -26,17 +28,57 @@ export async function saveProductDetails(
 ): Promise<void> {
   for (let at = 0; at < changes.length; at += ROWS_AT_ONCE) {
     const items = changes.slice(at, at + ROWS_AT_ONCE);
-    const response = await patiently(() =>
-      fetch('/v1/admin/products/details', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items }),
-      }),
-    );
+    const response = await postPatiently('/v1/admin/products/details', { items });
     if (!response.ok) throw await problemFrom(response, 'Could not save the sheet.');
     onSaved(at + items.length);
   }
+}
+
+/** Every code in use, hidden products' too, so a new sheet says which it repeats. */
+export async function fetchEveryProductCode(): Promise<Set<string>> {
+  const codes = new Set<string>();
+  for (let page = 1; ; page += 1) {
+    const { items, total } = await fetchAdminProducts({ page, limit: 200 });
+    for (const item of items) codes.add(item.skuCode);
+    if (items.length === 0 || page * 200 >= total) return codes;
+  }
+}
+
+/** Adds new products a few at a time, saying how far it has got. */
+export async function importProducts(
+  products: NewProduct[],
+  onSaved: (count: number) => void,
+): Promise<Pick<ImportProductsResult, 'added' | 'skipped'>> {
+  const result = { added: 0, skipped: [] as string[] };
+  for (let at = 0; at < products.length; at += ROWS_AT_ONCE) {
+    const items = products.slice(at, at + ROWS_AT_ONCE);
+    const response = await postPatiently('/v1/admin/products/import', { items });
+    if (!response.ok) throw await problemFrom(response, 'Could not add the products.');
+    const parsed = zImportProductsResult.safeParse(await response.json());
+    if (!parsed.success) throw new Error('The server returned an unexpected response.');
+    result.added += parsed.data.added;
+    result.skipped.push(...parsed.data.skipped);
+    onSaved(at + items.length);
+  }
+  return result;
+}
+
+export async function setBrandOnSale(brand: string, isActive: boolean): Promise<number> {
+  const response = await postPatiently('/v1/admin/products/visibility', { brand, isActive });
+  if (!response.ok) throw await problemFrom(response, 'Could not change the products.');
+  const body = (await response.json()) as { updated?: unknown };
+  return typeof body.updated === 'number' ? body.updated : 0;
+}
+
+function postPatiently(url: string, body: unknown): Promise<Response> {
+  return patiently(() =>
+    fetch(url, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  );
 }
 
 export async function uploadProductPhoto(file: File, target: PhotoTarget): Promise<void> {

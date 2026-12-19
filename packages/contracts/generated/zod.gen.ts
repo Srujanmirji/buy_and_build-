@@ -4955,6 +4955,14 @@ export const zPayoutBatch = z.object({
     recordedAt: z.iso.datetime()
 });
 
+export const zImportProductsResult = z.object({
+    added: z.int(),
+    skipped: z.array(z.string()).register(z.globalRegistry, {
+        description: 'Codes left alone because the product is already there.'
+    }),
+    newBrands: z.array(z.string())
+});
+
 export const zAdminProductOption = z.object({
     skuId: z.uuid(),
     skuCode: z.string(),
@@ -5226,6 +5234,37 @@ export const zProductDetailsRow = z.object({
     features: z.array(z.string()),
     specs: z.array(zProductSpec),
     photoCount: z.int()
+});
+
+export const zNewProduct = z.object({
+    skuCode: z.string(),
+    name: z.string().max(200),
+    brandName: z.string().max(80),
+    category: z.string().register(z.globalRegistry, {
+        description: 'A category slug.'
+    }),
+    subcategory: z.string().nullish(),
+    productType: z.string().nullish(),
+    specification: z.string().max(200).optional(),
+    unit: z.string().max(40),
+    gstRateBp: z.int().gte(0).lte(10000),
+    hsnCode: z.string().regex(/^[0-9]{4,8}$/).nullish(),
+    description: z.string().max(2000).optional(),
+    features: z.array(z.string().max(120)).max(10).optional(),
+    specs: z.array(zProductSpec).max(30).optional(),
+    group: z.object({
+        name: z.string().max(200),
+        options: z.array(z.object({
+            name: z.string().max(40),
+            value: z.string().max(60)
+        })).min(1).max(3)
+    }).register(z.globalRegistry, {
+        description: 'The product this is one size or colour of. Left out when it stands alone.'
+    }).optional()
+});
+
+export const zImportProductsRequest = z.object({
+    items: z.array(zNewProduct).min(1).max(100)
 });
 
 export const zSetProductDetailsRequest = z.object({
@@ -8006,6 +8045,30 @@ export const zSetProductDetailsBody = zSetProductDetailsRequest;
  * How many products changed.
  */
 export const zSetProductDetailsResponse = z.object({
+    updated: z.int()
+}).register(z.globalRegistry, {
+    description: 'How many products changed.'
+});
+
+export const zImportProductsBody = zImportProductsRequest;
+
+/**
+ * What was added.
+ */
+export const zImportProductsResponse = zImportProductsResult;
+
+export const zSetProductsVisibilityBody = z.object({
+    isActive: z.boolean(),
+    brand: z.string().register(z.globalRegistry, {
+        description: 'A brand\'s slug.'
+    }).optional(),
+    ids: z.array(z.uuid()).max(200).optional()
+});
+
+/**
+ * How many products changed.
+ */
+export const zSetProductsVisibilityResponse = z.object({
     updated: z.int()
 }).register(z.globalRegistry, {
     description: 'How many products changed.'

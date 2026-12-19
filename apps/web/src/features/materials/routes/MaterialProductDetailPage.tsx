@@ -385,6 +385,7 @@ export function MaterialProductDetailPage() {
               <ProductPicture
                 src={galleryImages[activeImage]}
                 category={product.category}
+                subcategory={product.subcategory}
                 alt={`${product.name} product view ${activeImage + 1}`}
                 className="max-h-full max-w-full object-contain drop-shadow-xl"
                 artClassName="h-3/4 w-3/4 drop-shadow-xl"
@@ -408,6 +409,7 @@ export function MaterialProductDetailPage() {
                   <ProductPicture
                     src={image}
                     category={product.category}
+                    subcategory={product.subcategory}
                     className="h-full w-full object-contain"
                     artClassName="h-full w-full"
                   />
@@ -814,6 +816,7 @@ export function MaterialProductDetailPage() {
                   <ProductPicture
                     src={photoAt(item.imageUrl, 480)}
                     category={item.category}
+                    subcategory={item.subcategory}
                     alt={item.name}
                     className="max-h-full max-w-full object-contain"
                     artClassName="h-full max-h-32 w-full"
