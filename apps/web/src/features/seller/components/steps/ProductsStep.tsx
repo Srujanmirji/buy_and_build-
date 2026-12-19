@@ -78,7 +78,7 @@ export function ProductsStep({ initialProducts = [], onNext, onBack, onSaveDraft
         <p className="text-sm text-slate-600">
           {isPricing
             ? 'Buyers near you see your price with GST, your stock and your dispatch time. You can change them any day.'
-            : 'Open a category and tick your products. Photos and details are already done for you.'}
+            : 'Open a category and tick your products. We add the photos and details, so there is nothing to write.'}
         </p>
       </div>
 

@@ -71,7 +71,7 @@ function SelectMore({ onDone }: { onDone: (added: boolean) => void }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-on-surface-variant">
-        Open a category and tick your products. Photos and details are already done; you add your price next.
+        Open a category and tick your products. We add the photos and details; you add your price next.
       </p>
       <ProductPicker chosen={chosen} onChange={setChosen} fetchProducts={fetchSellableProducts} />
       {error !== '' && <Problem>{error}</Problem>}
