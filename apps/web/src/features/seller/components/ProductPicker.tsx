@@ -3,6 +3,7 @@ import type { CatalogueFacet, SellerProduct, SellerProductPage } from '@buybuild
 import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
+import { photoAt } from '../../../shared/lib/photo-size';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { CATEGORY_LABEL } from '../../../shared/lib/catalogue';
 import { displayName, toListed } from '../listed-products';
@@ -286,7 +287,7 @@ function PickRow({ product, isChosen, onToggle }: { product: SellerProduct; isCh
         />
         <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-50 p-1">
           <ProductPicture
-            src={product.imageUrl ?? null}
+            src={photoAt(product.imageUrl ?? null, 480)}
             category={CATEGORY_LABEL[product.category] ?? product.category}
             className="h-full w-full object-contain"
             artClassName="h-full w-full"

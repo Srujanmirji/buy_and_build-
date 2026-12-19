@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
+import { useIsApprovedSeller } from '../../../shared/hooks/use-is-approved-seller';
 import { signOut, useSession } from '../../../shared/stores/session.store';
 import { useUnreadNotifications } from '../../../shared/stores/unread-notifications.store';
 
@@ -20,6 +21,9 @@ const SECTIONS: ReadonlyArray<{ to: string; label: string; icon: MarketplaceIcon
   { to: '/account/profile', label: 'Profile', icon: 'user' },
 ];
 
+/** For approved sellers only: their products, prices, stock and enquiries. */
+const MY_SHOP: (typeof SECTIONS)[number] = { to: '/seller/materials', label: 'My shop', icon: 'box' };
+
 /**
  * The account, as a dashboard: an overview first, and each part of it at its
  * own address so a link or a notification can land on exactly that part.
@@ -33,6 +37,9 @@ export function AccountLayout() {
   const navigate = useNavigate();
   const name = session?.user.name?.trim();
   const unread = useUnreadNotifications();
+  const hasShop = useIsApprovedSeller();
+  // Right after Overview: it is what a shop owner signs in for.
+  const sections = hasShop ? [...SECTIONS.slice(0, 1), MY_SHOP, ...SECTIONS.slice(1)] : SECTIONS;
 
   return (
     <div className="py-8 px-4 md:px-8 max-w-container-max mx-auto">
@@ -56,7 +63,7 @@ export function AccountLayout() {
       <div className="mt-6 grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
         <nav aria-label="Account" className="-mx-4 px-4 overflow-x-auto lg:mx-0 lg:px-0 lg:overflow-visible lg:sticky lg:top-24">
           <ul className="flex gap-2 pb-1 lg:flex-col lg:gap-1 lg:pb-0">
-            {SECTIONS.map((section) => (
+            {sections.map((section) => (
               <li key={section.to} className="shrink-0">
                 <NavLink
                   to={section.to}

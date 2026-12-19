@@ -702,6 +702,7 @@ function open(ids: Ids): Public[] {
     anyone('/v1/geo/pincodes/580021', 'public reference data'),
     anyone(`/v1/ads/${ids.adId}/click`, 'public: a live ad’s link', 302),
     anyone(`/v1/ads/${ids.adId}/image`, 'public: a live ad’s picture'),
+    anyone(`/v1/catalogue/photos/${ids.productPhotoId}`, 'public: a product’s picture'),
     { method: 'POST', path: `/v1/ads/${ids.adId}/impressions`, as: null, status: 204, why: 'public counter for a live ad' },
     {
       method: 'GET',

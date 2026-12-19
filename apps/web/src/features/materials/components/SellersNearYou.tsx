@@ -7,6 +7,7 @@ import { fetchSellersNearby } from '../../../shared/api/marketplace.api';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import type { EnquiryTarget } from './EnquireDialog';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
+import { photoAt } from '../../../shared/lib/photo-size';
 import { SellerMonogram } from './SellerMonogram';
 
 interface SellersNearYouProps {
@@ -152,7 +153,7 @@ function SellerCard({ seller, onEnquire }: { seller: NearbySeller; onEnquire: (t
               className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-slate-50 to-slate-100"
             >
               <ProductPicture
-                src={product.imageUrl ?? undefined}
+                src={photoAt(product.imageUrl, 480) ?? undefined}
                 category={product.category}
                 alt={product.name}
                 className="max-h-full max-w-full object-contain p-1"

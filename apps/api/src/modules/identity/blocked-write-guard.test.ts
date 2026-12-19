@@ -28,6 +28,7 @@ const MOUNTS: Record<string, readonly Mount[]> = {
   'modules/ads/ads.routes.ts': [{ prefix: '/ads' }],
   'modules/billing/billing.routes.ts': [{ prefix: '/membership' }],
   'modules/blocks/blocks.routes.ts': [{ prefix: '/blocks' }],
+  'modules/catalogue/bulk-products.routes.ts': [{ prefix: '' }],
   'modules/delivery/delivery.routes.ts': [{ prefix: '/delivery' }],
   'modules/estate/documents/listing-documents.routes.ts': [{ prefix: '/listings' }],
   'modules/estate/listings/listings.routes.ts': [{ prefix: '/listings' }],

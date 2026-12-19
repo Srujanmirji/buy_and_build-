@@ -5428,6 +5428,129 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /v1/admin/products/details:
+    get:
+      operationId: listProductDetails
+      summary: Every product on sale with its details, for the details sheet
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The products, by category and name.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProductDetailsRow' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: setProductDetails
+      summary: Set the details of up to 100 products at once, from the sheet
+      description: >-
+        All of the products are saved or none. A field left out is kept, so a
+        blank cell never erases what somebody else wrote.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetProductDetailsRequest'
+      responses:
+        '200':
+          description: How many products changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [updated]
+                properties:
+                  updated: { type: integer }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/admin/products/photos:
+    post:
+      operationId: addProductPhoto
+      summary: Put one photo on one or more products
+      description: >-
+        The photo is the raw request body. Position 1 is the main photo; 2 to 9
+        are the gallery's, replacing the one there or added at the end.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - name: codes
+          in: query
+          required: true
+          description: Product codes, separated by commas, up to 50.
+          schema: { type: string }
+        - name: position
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 9, default: 1 }
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: { type: string, format: binary }
+          image/png:
+            schema: { type: string, format: binary }
+          image/webp:
+            schema: { type: string, format: binary }
+      responses:
+        '200':
+          description: The photo's address and the products that now show it.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [url, skuCodes]
+                properties:
+                  url: { type: string }
+                  skuCodes:
+                    type: array
+                    items: { type: string }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/catalogue/photos/{photoId}:
+    get:
+      operationId: getProductPhoto
+      summary: A product photo our team uploaded
+      tags: [Orders]
+      parameters:
+        - { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }
+        - name: w
+          in: query
+          description: 480 for the card-sized copy; anything else is the full photo.
+          schema: { type: integer }
+      responses:
+        '200':
+          description: The photo.
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/admin/products:
     get:
       operationId: listProductsForAdmin
@@ -15439,8 +15562,8 @@ components:
           type: string
           nullable: true
           description: >-
-            An absolute URL. The catalogue's seeded images are site-relative
-            paths, which resolve on the website and nowhere else.
+            An absolute URL, or the /v1/catalogue/photos address of a photo
+            uploaded to us.
         badge: { type: string, nullable: true }
         deliveryTime: { type: string, nullable: true }
         isQrVerified: { type: boolean }
@@ -15486,6 +15609,56 @@ components:
             A type of the product's own sub-category, or null for none. Sent
             alone it sets the sub-category too. Omit on an edit to keep it; it
             is cleared if the sub-category changes.
+
+    ProductDetailsRow:
+      type: object
+      additionalProperties: false
+      required:
+        [skuCode, name, brandName, specification, categoryName, subcategoryName, productTypeName, unit, hsnCode, description, features, specs, photoCount]
+      properties:
+        skuCode: { type: string }
+        name: { type: string }
+        brandName: { type: string }
+        specification: { type: string }
+        categoryName: { type: string }
+        subcategoryName: { type: string, nullable: true }
+        productTypeName: { type: string, nullable: true }
+        unit: { type: string }
+        hsnCode: { type: string, nullable: true }
+        description: { type: string }
+        features:
+          type: array
+          items: { type: string }
+        specs:
+          type: array
+          items: { $ref: '#/components/schemas/ProductSpec' }
+        photoCount: { type: integer }
+
+    SetProductDetailsRequest:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [skuCode]
+            properties:
+              skuCode: { type: string }
+              description: { type: string, maxLength: 2000 }
+              features:
+                type: array
+                maxItems: 10
+                items: { type: string, maxLength: 120 }
+              specs:
+                type: array
+                maxItems: 30
+                items: { $ref: '#/components/schemas/ProductSpec' }
+              hsnCode: { type: string, pattern: '^[0-9]{4,8}$' }
 
     AdminProductGroup:
       type: object

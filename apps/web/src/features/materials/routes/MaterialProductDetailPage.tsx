@@ -14,6 +14,7 @@ import { CATEGORY_SLUG, toMaterialSKU, withGstPaise } from '../../../shared/lib/
 import type { MaterialSKU } from '../../../shared/types/materials';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
+import { photoAt } from '../../../shared/lib/photo-size';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { ProductDetailTabs } from '../components/ProductDetailTabs';
 import { ProductOptionPicker } from '../components/ProductOptionPicker';
@@ -811,7 +812,7 @@ export function MaterialProductDetailPage() {
               >
                 <div className="flex aspect-[4/3] items-center justify-center bg-surface-container-low p-5">
                   <ProductPicture
-                    src={item.imageUrl}
+                    src={photoAt(item.imageUrl, 480)}
                     category={item.category}
                     alt={item.name}
                     className="max-h-full max-w-full object-contain"

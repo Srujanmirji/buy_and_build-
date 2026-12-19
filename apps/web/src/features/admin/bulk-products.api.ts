@@ -1,0 +1,65 @@
+import { zProductDetailsRow } from '@buybuild/contracts/schemas';
+import type { ProductDetailsRow } from '@buybuild/contracts/types';
+import { problemFrom } from '../../shared/api/problem';
+import type { DetailsChange, PhotoTarget } from './product-sheet';
+
+/** The API takes a hundred at a time; fewer keeps a long sheet under its size limit. */
+const ROWS_AT_ONCE = 50;
+/** The API limits writes per minute, and a big folder of photos can reach it. */
+const WAIT_WHEN_BUSY_MS = 15_000;
+const TRIES_WHEN_BUSY = 8;
+
+export async function fetchProductDetails(): Promise<ProductDetailsRow[]> {
+  const response = await fetch('/v1/admin/products/details', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load the products.');
+
+  const body = (await response.json()) as { items?: unknown };
+  const parsed = zProductDetailsRow.array().safeParse(body.items);
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Saves the sheet a few rows at a time, saying how far it has got. */
+export async function saveProductDetails(
+  changes: DetailsChange[],
+  onSaved: (count: number) => void,
+): Promise<void> {
+  for (let at = 0; at < changes.length; at += ROWS_AT_ONCE) {
+    const items = changes.slice(at, at + ROWS_AT_ONCE);
+    const response = await patiently(() =>
+      fetch('/v1/admin/products/details', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items }),
+      }),
+    );
+    if (!response.ok) throw await problemFrom(response, 'Could not save the sheet.');
+    onSaved(at + items.length);
+  }
+}
+
+export async function uploadProductPhoto(file: File, target: PhotoTarget): Promise<void> {
+  const query = new URLSearchParams({
+    codes: target.skuCodes.join(','),
+    position: String(target.position),
+  });
+  const response = await patiently(() =>
+    fetch(`/v1/admin/products/photos?${query.toString()}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    }),
+  );
+  if (!response.ok) throw await problemFrom(response, 'Could not upload this photo.');
+}
+
+/** Waits and asks again, for a couple of minutes, when the server says "too many at once". */
+async function patiently(send: () => Promise<Response>): Promise<Response> {
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await send();
+    if (response.status !== 429 || attempt >= TRIES_WHEN_BUSY) return response;
+    await new Promise((resolve) => setTimeout(resolve, WAIT_WHEN_BUSY_MS));
+  }
+}

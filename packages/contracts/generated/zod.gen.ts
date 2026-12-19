@@ -5212,6 +5212,32 @@ export const zSaveProductRequest = z.object({
     productType: z.string().nullish()
 });
 
+export const zProductDetailsRow = z.object({
+    skuCode: z.string(),
+    name: z.string(),
+    brandName: z.string(),
+    specification: z.string(),
+    categoryName: z.string(),
+    subcategoryName: z.string().nullable(),
+    productTypeName: z.string().nullable(),
+    unit: z.string(),
+    hsnCode: z.string().nullable(),
+    description: z.string(),
+    features: z.array(z.string()),
+    specs: z.array(zProductSpec),
+    photoCount: z.int()
+});
+
+export const zSetProductDetailsRequest = z.object({
+    items: z.array(z.object({
+        skuCode: z.string(),
+        description: z.string().max(2000).optional(),
+        features: z.array(z.string().max(120)).max(10).optional(),
+        specs: z.array(zProductSpec).max(30).optional(),
+        hsnCode: z.string().regex(/^[0-9]{4,8}$/).optional()
+    })).min(1).max(100)
+});
+
 /**
  * What a thing is, without a price. The price is an offer.
  */
@@ -7964,6 +7990,62 @@ export const zSaveSubcategoryBody = z.object({
  * The sub-category as stored.
  */
 export const zSaveSubcategoryResponse = zAdminSubcategory;
+
+/**
+ * The products, by category and name.
+ */
+export const zListProductDetailsResponse = z.object({
+    items: z.array(zProductDetailsRow)
+}).register(z.globalRegistry, {
+    description: 'The products, by category and name.'
+});
+
+export const zSetProductDetailsBody = zSetProductDetailsRequest;
+
+/**
+ * How many products changed.
+ */
+export const zSetProductDetailsResponse = z.object({
+    updated: z.int()
+}).register(z.globalRegistry, {
+    description: 'How many products changed.'
+});
+
+export const zAddProductPhotoBody = z.string();
+
+export const zAddProductPhotoQuery = z.object({
+    codes: z.string().register(z.globalRegistry, {
+        description: 'Product codes, separated by commas, up to 50.'
+    }),
+    position: z.int().gte(1).lte(9).optional().default(1)
+});
+
+/**
+ * The photo's address and the products that now show it.
+ */
+export const zAddProductPhotoResponse = z.object({
+    url: z.string(),
+    skuCodes: z.array(z.string())
+}).register(z.globalRegistry, {
+    description: 'The photo\'s address and the products that now show it.'
+});
+
+export const zGetProductPhotoPath = z.object({
+    photoId: z.uuid()
+});
+
+export const zGetProductPhotoQuery = z.object({
+    w: z.int().register(z.globalRegistry, {
+        description: '480 for the card-sized copy; anything else is the full photo.'
+    }).optional()
+});
+
+/**
+ * The photo.
+ */
+export const zGetProductPhotoResponse = z.string().register(z.globalRegistry, {
+    description: 'The photo.'
+});
 
 export const zListProductsForAdminQuery = z.object({
     q: z.string().max(120).register(z.globalRegistry, {

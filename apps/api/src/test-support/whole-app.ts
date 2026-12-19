@@ -20,7 +20,9 @@ import { BlocksRepository } from '../modules/blocks/blocks.repository.js';
 import { createBlocksRouter } from '../modules/blocks/blocks.routes.js';
 import { BlocksService } from '../modules/blocks/blocks.service.js';
 import { CatalogueRepository } from '../modules/catalogue/catalogue.repository.js';
+import { createBulkProductsRouter } from '../modules/catalogue/bulk-products.routes.js';
 import { CatalogueService } from '../modules/catalogue/catalogue.service.js';
+import { ProductPhotosService } from '../modules/catalogue/product-photos.service.js';
 import { ProductReportsRepository } from '../modules/catalogue/product-reports.repository.js';
 import { DeliveryRepository } from '../modules/delivery/delivery.repository.js';
 import { createDeliveryRouter } from '../modules/delivery/delivery.routes.js';
@@ -692,6 +694,8 @@ export async function seed(pg: PGlite, storageDir: string) {
     ends_at: '2099-01-01',
   });
 
+  const productPhotoId = (await file('products', 'webp')).slice('products/'.length, -'.webp'.length);
+
   return {
     listingId,
     photoId,
@@ -716,6 +720,7 @@ export async function seed(pg: PGlite, storageDir: string) {
     sellerDocumentId,
     orderId,
     adId,
+    productPhotoId,
   };
 }
 
@@ -859,6 +864,9 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
   ordersRouter.use(createAppleWebhookRouter(billing));
   ordersRouter.use(
     createMaterialsRouter(new ShopsService(ordersRepository), materialEnquiries, identity, cache),
+  );
+  ordersRouter.use(
+    createBulkProductsRouter(catalogue, new ProductPhotosService(new CatalogueRepository(db), storage), identity, audit),
   );
   ordersRouter.use(
     '/catalogue',

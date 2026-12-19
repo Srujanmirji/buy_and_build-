@@ -9,6 +9,7 @@ import {
 import type { MaterialSKU } from '../../../shared/types/materials';
 import { categoryPath } from '../categories';
 import { MaterialArt, ProductPicture } from '../../../shared/components/MaterialArt';
+import { photoAt } from '../../../shared/lib/photo-size';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 
 /**
@@ -273,7 +274,7 @@ export function FeaturedProducts({
                   </span>
                 )}
                 <ProductPicture
-                  src={item.imageUrl}
+                  src={photoAt(item.imageUrl, 480)}
                   category={item.category}
                   className="max-h-full rounded-lg object-contain transition-transform duration-300 group-hover:scale-105"
                   artClassName="h-32 w-32 transition-transform duration-300 group-hover:scale-105"

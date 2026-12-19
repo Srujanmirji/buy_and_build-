@@ -5,6 +5,7 @@ import { withGstPaise } from '../../../shared/lib/catalogue';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 import { isBuyable, type MaterialSKU } from '../../../shared/types/materials';
 import { MarketplaceImage } from './MarketplaceImage';
+import { photoAt } from '../../../shared/lib/photo-size';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 export function MaterialDiscoveryCard({
@@ -20,7 +21,7 @@ export function MaterialDiscoveryCard({
   return (
     <article className="discovery-card discovery-material">
       <Link to={`/materials/${encodeURIComponent(item.id)}`} aria-label={`View ${item.name}`}>
-        <MarketplaceImage src={item.imageUrl} alt={item.name} kind="box" />
+        <MarketplaceImage src={photoAt(item.imageUrl, 480)} alt={item.name} kind="box" />
       </Link>
       <div className="discovery-card-body">
         <h3>

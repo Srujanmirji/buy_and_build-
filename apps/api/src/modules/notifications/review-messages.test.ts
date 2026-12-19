@@ -25,6 +25,8 @@ test('a rejection or a request for more quotes what the reviewer wrote for them'
   const more = sellerApplicationReviewed('more_info_required', { ...application, reviewerFeedback: feedback });
   assert.equal(more.kind, 'seller_application_more_info');
   assert.equal(more.title, 'We need a little more');
+  // Their application, not "post a property", which is what /sell opens.
+  assert.equal(more.link, '/seller');
 });
 
 test('a support answer never quotes the admin\'s own note', () => {

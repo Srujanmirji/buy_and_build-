@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { formatINRRange } from '@buybuild/utils/formatters';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
+import { photoAt } from '../../../shared/lib/photo-size';
 import type { ProductRowItem } from './ProductRow';
 
 interface ProductCardProps {
@@ -32,7 +33,7 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
         className="flex aspect-square items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4"
       >
         <ProductPicture
-          src={item.imageUrl ?? undefined}
+          src={photoAt(item.imageUrl, 480) ?? undefined}
           category={item.category}
           alt={item.name}
           priority={priority}

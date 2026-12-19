@@ -4506,7 +4506,7 @@ export type SaveProductRequest = {
     unit: string;
     gstRateBp: number;
     /**
-     * An absolute URL. The catalogue's seeded images are site-relative paths, which resolve on the website and nowhere else.
+     * An absolute URL, or the /v1/catalogue/photos address of a photo uploaded to us.
      */
     imageUrl?: string | null;
     badge?: string | null;
@@ -4541,6 +4541,32 @@ export type SaveProductRequest = {
      * A type of the product's own sub-category, or null for none. Sent alone it sets the sub-category too. Omit on an edit to keep it; it is cleared if the sub-category changes.
      */
     productType?: string | null;
+};
+
+export type ProductDetailsRow = {
+    skuCode: string;
+    name: string;
+    brandName: string;
+    specification: string;
+    categoryName: string;
+    subcategoryName: string | null;
+    productTypeName: string | null;
+    unit: string;
+    hsnCode: string | null;
+    description: string;
+    features: Array<string>;
+    specs: Array<ProductSpec>;
+    photoCount: number;
+};
+
+export type SetProductDetailsRequest = {
+    items: Array<{
+        skuCode: string;
+        description?: string;
+        features?: Array<string>;
+        specs?: Array<ProductSpec>;
+        hsnCode?: string;
+    }>;
 };
 
 export type AdminProductGroup = {
@@ -11106,6 +11132,134 @@ export type SaveSubcategoryResponses = {
 };
 
 export type SaveSubcategoryResponse = SaveSubcategoryResponses[keyof SaveSubcategoryResponses];
+
+export type ListProductDetailsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/products/details';
+};
+
+export type ListProductDetailsErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListProductDetailsError = ListProductDetailsErrors[keyof ListProductDetailsErrors];
+
+export type ListProductDetailsResponses = {
+    /**
+     * The products, by category and name.
+     */
+    200: {
+        items: Array<ProductDetailsRow>;
+    };
+};
+
+export type ListProductDetailsResponse = ListProductDetailsResponses[keyof ListProductDetailsResponses];
+
+export type SetProductDetailsData = {
+    body: SetProductDetailsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/products/details';
+};
+
+export type SetProductDetailsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SetProductDetailsError = SetProductDetailsErrors[keyof SetProductDetailsErrors];
+
+export type SetProductDetailsResponses = {
+    /**
+     * How many products changed.
+     */
+    200: {
+        updated: number;
+    };
+};
+
+export type SetProductDetailsResponse = SetProductDetailsResponses[keyof SetProductDetailsResponses];
+
+export type AddProductPhotoData = {
+    body: Blob | File;
+    path?: never;
+    query: {
+        /**
+         * Product codes, separated by commas, up to 50.
+         */
+        codes: string;
+        position?: number;
+    };
+    url: '/v1/admin/products/photos';
+};
+
+export type AddProductPhotoErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type AddProductPhotoError = AddProductPhotoErrors[keyof AddProductPhotoErrors];
+
+export type AddProductPhotoResponses = {
+    /**
+     * The photo's address and the products that now show it.
+     */
+    200: {
+        url: string;
+        skuCodes: Array<string>;
+    };
+};
+
+export type AddProductPhotoResponse = AddProductPhotoResponses[keyof AddProductPhotoResponses];
+
+export type GetProductPhotoData = {
+    body?: never;
+    path: {
+        photoId: string;
+    };
+    query?: {
+        /**
+         * 480 for the card-sized copy; anything else is the full photo.
+         */
+        w?: number;
+    };
+    url: '/v1/catalogue/photos/{photoId}';
+};
+
+export type GetProductPhotoErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetProductPhotoError = GetProductPhotoErrors[keyof GetProductPhotoErrors];
+
+export type GetProductPhotoResponses = {
+    /**
+     * The photo.
+     */
+    200: Blob | File;
+};
+
+export type GetProductPhotoResponse = GetProductPhotoResponses[keyof GetProductPhotoResponses];
 
 export type ListProductsForAdminData = {
     body?: never;

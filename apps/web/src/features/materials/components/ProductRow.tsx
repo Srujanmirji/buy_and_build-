@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { formatINRRange } from '@buybuild/utils/formatters';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
+import { photoAt } from '../../../shared/lib/photo-size';
 
 export interface ProductRowItem {
   skuCode: string;
@@ -50,7 +51,7 @@ export function ProductRow({ item, onEnquire, priority = false }: ProductRowProp
           className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-slate-50 to-slate-100 sm:h-24 sm:w-24"
         >
           <ProductPicture
-            src={item.imageUrl ?? undefined}
+            src={photoAt(item.imageUrl, 480) ?? undefined}
             category={item.category}
             alt={item.name}
             priority={priority}
