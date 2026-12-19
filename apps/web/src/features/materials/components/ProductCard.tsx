@@ -25,19 +25,20 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
   return (
     <li
       data-testid="product-card"
-      className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-slate-300 hover:shadow-md"
+      className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:shadow-md"
     >
       <Link
         to={href}
         aria-label={`View details for ${item.name}`}
-        className="flex aspect-square items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4"
+        className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-white"
       >
         <ProductPicture
           src={photoAt(item.imageUrl, 480) ?? undefined}
           category={item.category}
+          subcategory={item.subcategory}
           alt={item.name}
           priority={priority}
-          className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
+          className="absolute inset-0 h-full w-full object-contain p-4 transition-transform duration-300 group-hover:scale-105"
           artClassName="h-24 w-24 transition-transform duration-300 group-hover:scale-110"
         />
       </Link>
@@ -50,9 +51,9 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
           </Link>
         </h3>
         <p className="truncate text-[11px] font-semibold uppercase text-slate-400">
-          {item.skuCode}
+          SKU: {item.skuCode}
           {item.moreOptions ? (
-            <span className="ml-1 font-black text-[var(--color-accent)]" data-testid="more-options">
+            <span className="ml-1 font-bold normal-case text-[var(--color-accent)]" data-testid="more-options">
               +{item.moreOptions} more
             </span>
           ) : null}
@@ -80,7 +81,7 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
             type="button"
             onClick={onEnquire}
             aria-label={`Send inquiry about ${item.name}`}
-            className="mt-2 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[var(--color-accent)] px-3 text-xs font-black text-[var(--color-accent)] transition-colors hover:bg-[var(--color-accent)] hover:text-white cursor-pointer"
+            className="mt-2 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary-container px-3 text-xs font-bold text-on-primary-container transition-opacity hover:opacity-90 cursor-pointer"
           >
             <MarketplaceIcon name="message" className="h-4 w-4" />
             Send inquiry

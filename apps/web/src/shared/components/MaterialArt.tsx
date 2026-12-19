@@ -253,6 +253,51 @@ function Faucet() {
   );
 }
 
+function Toilet() {
+  return (
+    <>
+      <Ground width={32} />
+      <rect x="66" y="22" width="26" height="40" rx="5" fill={PALE} stroke={LINE} strokeWidth="2" />
+      <rect x="74" y="27" width="10" height="4" rx="2" fill={STEEL} />
+      <path d="M26 60 L92 60 Q92 84 72 90 L72 102 L46 102 L46 90 Q28 82 26 60 Z" fill={PALE} stroke={LINE} strokeWidth="2" />
+      <rect x="22" y="54" width="66" height="8" rx="4" fill={MIST} stroke={LINE} strokeWidth="2" />
+      <path d="M50 92 L68 92" stroke={LINE} strokeWidth="2" />
+    </>
+  );
+}
+
+function Switches() {
+  return (
+    <>
+      <Ground width={36} />
+      <rect x="20" y="30" width="80" height="62" rx="8" fill={PALE} stroke={LINE} strokeWidth="2" />
+      {[30, 50].map((x) => (
+        <g key={x}>
+          <rect x={x} y="42" width="16" height="38" rx="3" fill="#fff" stroke={LINE} strokeWidth="2" />
+          <circle cx={x + 8} cy="49" r="2" fill={ORANGE} />
+        </g>
+      ))}
+      <rect x="70" y="42" width="21" height="38" rx="3" fill={MIST} stroke={LINE} strokeWidth="2" />
+      <circle cx="80.5" cy="52" r="3" fill={INK} />
+      <circle cx="75.5" cy="67" r="2.5" fill={INK} />
+      <circle cx="85.5" cy="67" r="2.5" fill={INK} />
+    </>
+  );
+}
+
+function Bulb() {
+  return (
+    <>
+      <Ground width={22} />
+      <path d="M60 16 Q88 18 88 46 Q88 60 76 70 L74 78 L46 78 L44 70 Q32 60 32 46 Q32 18 60 16 Z" fill="#FBE3A6" stroke={LINE} strokeWidth="2" />
+      <path d="M44 42 Q46 30 56 27" stroke="#fff" strokeWidth="4" fill="none" strokeLinecap="round" />
+      <rect x="46" y="79" width="28" height="6" rx="2" fill={STEEL} />
+      <rect x="48" y="87" width="24" height="6" rx="2" fill={STEEL_DARK} />
+      <rect x="53" y="95" width="14" height="6" rx="3" fill={INK} />
+    </>
+  );
+}
+
 function Door() {
   return (
     <>
@@ -404,8 +449,27 @@ function slugOf(category: string) {
   return ART[category] ? category : (CATEGORY_SLUG[category] ?? '');
 }
 
-export function MaterialArt({ category, className }: { category: string; className?: string }) {
-  const draw = ART[slugOf(category)] ?? (() => <Crate />);
+/** Sub-categories whose category's drawing would be wrong: a tap is not a pipe. */
+const SHELF_ART: Record<string, () => ReactNode> = {
+  faucets_taps: () => <Faucet />,
+  shower_bath_fittings: () => <Faucet />,
+  sanitary_ware: () => <Toilet />,
+  switches_sockets: () => <Switches />,
+  circuit_breakers_dbs: () => <Switches />,
+  led_lights_fixtures: () => <Bulb />,
+  kitchen_hardware_fittings: () => <Toolset />,
+  door_window_hardware: () => <Toolset />,
+};
+
+interface MaterialArtProps {
+  category: string;
+  /** The product's sub-category, when it is known. */
+  subcategory?: string | null;
+  className?: string;
+}
+
+export function MaterialArt({ category, subcategory, className }: MaterialArtProps) {
+  const draw = SHELF_ART[subcategory ?? ''] ?? ART[slugOf(category)] ?? (() => <Crate />);
   return (
     <svg aria-hidden="true" viewBox="0 0 120 120" className={className} data-testid="material-art">
       {draw()}
@@ -417,6 +481,7 @@ interface ProductPictureProps {
   src?: string | null;
   /** The product's category, so a missing photo becomes the right drawing. */
   category: string;
+  subcategory?: string | null;
   alt?: string;
   className?: string;
   artClassName?: string;
@@ -431,6 +496,7 @@ interface ProductPictureProps {
 export function ProductPicture({
   src,
   category,
+  subcategory,
   alt = '',
   className,
   artClassName,
@@ -447,7 +513,7 @@ export function ProductPicture({
   }, [src]);
 
   if (!src || failedSrc === src) {
-    return <MaterialArt category={category} className={artClassName} />;
+    return <MaterialArt category={category} subcategory={subcategory} className={artClassName} />;
   }
   return (
     <img

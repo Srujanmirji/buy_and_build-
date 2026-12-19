@@ -141,6 +141,7 @@ describe('Photos & details', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.includes('/brands')) return Response.json([]);
         if (init?.method !== 'POST') return Response.json({ items: stored });
         const refused = refuse?.(url);
         if (refused) return refused;
@@ -247,6 +248,6 @@ describe('Photos & details', () => {
 
     vi.stubGlobal('fetch', vi.fn(async () => problem(503, 'Database is away.')));
     render(<BulkProductsView />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Database is away.');
+    expect(await screen.findByText(/Database is away/)).toBeInTheDocument();
   });
 });

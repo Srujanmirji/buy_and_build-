@@ -10,6 +10,7 @@ export interface ProductRowItem {
   /** Shown above the name; "Unbranded" falls back to the category. */
   brand: string;
   category: string;
+  subcategory?: string | null;
   specification?: string;
   unit: string;
   imageUrl?: string | null;
@@ -53,6 +54,7 @@ export function ProductRow({ item, onEnquire, priority = false }: ProductRowProp
           <ProductPicture
             src={photoAt(item.imageUrl, 480) ?? undefined}
             category={item.category}
+            subcategory={item.subcategory}
             alt={item.name}
             priority={priority}
             className="max-h-full max-w-full object-contain p-1.5 transition-transform duration-300 group-hover:scale-105"

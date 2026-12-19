@@ -64,6 +64,8 @@ export const AUDIT_ACTION_META: Record<string, AuditActionMeta> = {
 
   // Catalogue, Deliveries & Ads
   'catalogue.product.saved': { label: 'Product saved', category: 'catalogue' },
+  'catalogue.products_imported': { label: 'Products added from a sheet', category: 'catalogue' },
+  'catalogue.products_visibility_set': { label: 'Products hidden or shown', category: 'catalogue' },
   'catalogue.product_photo_set': { label: 'Product photo added', category: 'catalogue' },
   'catalogue.product_details_bulk_set': { label: 'Product details sheet uploaded', category: 'catalogue' },
   'catalogue.gst.bulk_updated': { label: 'Bulk GST updated', category: 'catalogue' },

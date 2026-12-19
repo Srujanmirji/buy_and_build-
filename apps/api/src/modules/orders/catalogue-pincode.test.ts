@@ -187,6 +187,15 @@ test('search reads name, brand, category and code; the total counts only what ma
     assert.equal(await repository.countActiveSkus('580001', { q }), productIds(rows).length, q);
   }
   assert.deepEqual(await repository.listActiveSkus('580001', { q: 'no such thing anywhere' }), []);
+  // Every word, in any order and any of those places; one that is nowhere finds nothing.
+  for (const q of ['53 ultratech', 'cement OPC  ultratech', 'mat-901, cement']) {
+    const rows = await repository.listActiveSkus('580001', { q });
+    assert.ok(rows.some((row) => row.skuCode === 'mat-901'), q);
+  }
+  for (const q of ['ultratech plywood', '%', 'mat_901']) {
+    const rows = await repository.listActiveSkus('580001', { q });
+    assert.ok(!rows.some((row) => row.skuCode === 'mat-901'), q);
+  }
 });
 
 test('category and brand narrow to exactly those', async () => {

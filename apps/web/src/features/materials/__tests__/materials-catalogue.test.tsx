@@ -123,7 +123,7 @@ describe('Materials shelf, paged and filtered on the server', () => {
 
     await screen.findByText(/ACC Gold Water Shield Cement/i);
     expect(screen.queryByText(/CenturyPly Club Prime/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/Showing 2 of 3 products/)).toBeInTheDocument();
+    expect(screen.getByText(/Showing 1–2 of 3 results/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Show more' }));
 
@@ -154,7 +154,7 @@ describe('Materials shelf, paged and filtered on the server', () => {
     expect(row).toHaveTextContent('+1 more');
     expect(row).toHaveTextContent('₹96 – ₹115');
     expect(screen.getAllByTestId('product-row')).toHaveLength(2);
-    expect(screen.getByText(/Showing 2 of 2 products/)).toBeInTheDocument();
+    expect(screen.getByText(/Showing 1–2 of 2 results/)).toBeInTheDocument();
   });
 });
 
@@ -175,7 +175,7 @@ describe('the shelf laid out as GoBuildMart does', () => {
     expect(within(crumbs).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
     expect(crumbs).toHaveTextContent('Cement & binders');
     expect(screen.getByTestId('shelf-heading')).toHaveTextContent('Cement & binders');
-    expect(screen.getByText(/Showing 3 of 3 products/)).toBeInTheDocument();
+    expect(screen.getByText(/Showing 1–3 of 3 results/)).toBeInTheDocument();
     // No seller has priced these here, so a card offers the page rather than an inquiry.
     expect(within(screen.getAllByTestId('product-card')[0]!).getByRole('link', { name: 'View' })).toBeInTheDocument();
   });
@@ -199,7 +199,7 @@ describe('the shelf laid out as GoBuildMart does', () => {
     const filters = await screen.findByTestId('material-filters');
     const cement = await within(filters).findByRole('checkbox', { name: /Cement & binders/ });
     expect(cement).not.toBeChecked();
-    expect(cement.closest('label')).toHaveTextContent('Cement & binders(3)');
+    expect(cement.closest('label')).toHaveTextContent('Cement & binders (3)');
     fireEvent.click(within(filters).getByRole('checkbox', { name: /ultratech|UltraTech/ }));
 
     await vi.waitFor(() =>
@@ -221,7 +221,7 @@ describe('the shelf laid out as GoBuildMart does', () => {
 
     const sellersBox = await screen.findByTestId('seller-filter');
     const hubli = await within(sellersBox).findByRole('checkbox', { name: /Hubli Building Mart/ });
-    expect(hubli.closest('label')).toHaveTextContent('Hubli Building Mart(2)');
+    expect(hubli.closest('label')).toHaveTextContent('Hubli Building Mart (2)');
     fireEvent.click(hubli);
 
     await vi.waitFor(() =>

@@ -566,10 +566,10 @@ export function MaterialsPage() {
         <aside
           id="material-filters"
           aria-label="Material filters"
-          className={`${filtersOpen ? 'block' : 'hidden'} lg:block lg:col-span-3 space-y-6 bg-white p-5 rounded-3xl border border-slate-200 shadow-sm h-fit lg:sticky lg:top-24`}
+          className={`${filtersOpen ? 'block' : 'hidden'} lg:block lg:col-span-3 space-y-3 h-fit`}
         >
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
-            <h2 className="font-heading font-black text-base text-slate-900">Filters</h2>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
+            <h2 className="text-base font-semibold text-slate-900">Filter</h2>
             <div className="flex items-center gap-3">
               {activeFilterCount > 0 && (
                 <button
@@ -674,17 +674,17 @@ export function MaterialsPage() {
               </>
             )}
           </nav>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200">
             <div>
               <h2 className="font-heading font-black text-lg text-slate-900" data-testid="shelf-heading">
                 {categorySlug !== ''
                   ? (onlySubcategory ?? categoryName)
                   : searchQuery.trim() !== ''
                     ? `Results for "${searchQuery.trim()}"`
-                    : 'All materials'}
+                    : 'Building products'}
               </h2>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">
-                Showing {cards.length} of {cardTotal} {cardTotal === 1 ? 'product' : 'products'} for {deliveryPincode}
+                Showing {cards.length === 0 ? 0 : `1–${cards.length}`} of {cardTotal} {cardTotal === 1 ? 'result' : 'results'} for {deliveryPincode}
               </p>
             </div>
 
@@ -847,6 +847,7 @@ export function MaterialsPage() {
                   name: prod.name,
                   brand: prod.brand,
                   category: prod.category,
+                  subcategory: prod.subcategory,
                   specification: prod.specification,
                   unit: prod.unit,
                   imageUrl: prod.imageUrl,

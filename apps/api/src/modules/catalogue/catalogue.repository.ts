@@ -1,7 +1,8 @@
-import { and, asc, count, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { alias } from 'drizzle-orm/pg-core';
 
+import { BadRequestError } from '../../platform/http/app-error.js';
 import {
   brands,
   categories,
@@ -13,6 +14,7 @@ import {
   subcategorySuggestions,
 } from './catalogue.schema.js';
 import type { ProductDetailsChange } from './product-details.js';
+import { brandSlug, type NewProduct } from './product-import.js';
 import type { SubcategoryMatch } from './subcategory-rules.js';
 import type { GroupSuggestion } from './group-suggestions.js';
 
@@ -615,6 +617,126 @@ export class CatalogueRepository {
       .where(sql`sheet.sku_code = ${skus.skuCode}`)
       .returning({ id: skus.id });
     return changed.length;
+  }
+
+  /** Puts products on sale or takes them off; only the ones that change are counted. */
+  async setProductsActive(isActive: boolean, scope: { brand: string } | { ids: string[] }): Promise<number> {
+    const changed = await this.database
+      .update(skus)
+      .set({ isActive, updatedAt: new Date() })
+      .where(
+        and(
+          'brand' in scope ? eq(skus.brand, scope.brand) : inArray(skus.id, scope.ids),
+          ne(skus.isActive, isActive),
+        ),
+      )
+      .returning({ id: skus.id });
+    return changed.length;
+  }
+
+  /** Adds new products, with the brands and groups they need, all or none. */
+  async importProducts(rows: NewProduct[]): Promise<{ added: number; skipped: string[]; newBrands: string[] }> {
+    return this.database.transaction(async (tx) => {
+      // One import at a time: two at once could make the same brand or group twice.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('catalogue.import'))`);
+
+      const key = (name: string) => name.toLowerCase();
+      const known = await tx.select({ slug: brands.slug, name: brands.name }).from(brands).orderBy(desc(brands.slug));
+      const slugs = new Set(known.map((brand) => brand.slug));
+      const brandOf = new Map(known.map((brand) => [key(brand.name), brand.slug]));
+      const newBrands: { slug: string; name: string }[] = [];
+      for (const { brandName } of rows) {
+        if (brandOf.has(key(brandName))) continue;
+        const base = brandSlug(brandName);
+        let slug = base;
+        for (let next = 2; slugs.has(slug); next += 1) slug = `${base}_${next}`;
+        slugs.add(slug);
+        brandOf.set(key(brandName), slug);
+        newBrands.push({ slug, name: brandName });
+      }
+      if (newBrands.length > 0) await tx.insert(brands).values(newBrands);
+      const slugFor = (row: NewProduct) => brandOf.get(key(row.brandName)) as string;
+
+      const taken = new Set(
+        (
+          await tx
+            .select({ skuCode: skus.skuCode })
+            .from(skus)
+            .where(inArray(skus.skuCode, rows.map((row) => row.skuCode)))
+        ).map((row) => row.skuCode),
+      );
+      const fresh = rows.filter((row) => !taken.has(row.skuCode));
+
+      const groupKey = (name: string, category: string, brand: string) => [key(name), category, brand].join('\u0000');
+      const names = [...new Set(fresh.flatMap((row) => (row.group ? [key(row.group.name)] : [])))];
+      const groupOf = new Map(
+        (names.length === 0
+          ? []
+          : await tx
+              .select({
+                id: productGroups.id,
+                name: productGroups.name,
+                category: productGroups.category,
+                brand: productGroups.brand,
+                optionNames: productGroups.optionNames,
+              })
+              .from(productGroups)
+              .where(inArray(sql`lower(${productGroups.name})`, names))
+        ).map((group) => [groupKey(group.name, group.category, group.brand), group]),
+      );
+      for (const row of fresh) {
+        if (row.group === null) continue;
+        const at = groupKey(row.group.name, row.category, slugFor(row));
+        const group = groupOf.get(at);
+        if (group === undefined) {
+          const [made] = await tx
+            .insert(productGroups)
+            .values({ name: row.group.name, category: row.category, brand: slugFor(row), optionNames: row.group.optionNames })
+            .returning();
+          if (made === undefined) throw new Error('a product group was not saved');
+          groupOf.set(at, made);
+        } else if (group.optionNames.join('\u0000') !== row.group.optionNames.join('\u0000')) {
+          throw new BadRequestError(
+            'OPTION_NAMES_DIFFER',
+            `${row.skuCode}: "${group.name}" has the options ${group.optionNames.join(', ')}. Use the same ones, in that order.`,
+          );
+        }
+      }
+
+      const added =
+        fresh.length === 0
+          ? []
+          : await tx
+              .insert(skus)
+              .values(
+                fresh.map((row) => ({
+                  skuCode: row.skuCode,
+                  name: row.name,
+                  category: row.category,
+                  subcategory: row.subcategory,
+                  productType: row.productType,
+                  brand: slugFor(row),
+                  specification: row.specification,
+                  unit: row.unit,
+                  gstRateBp: row.gstRateBp,
+                  hsnCode: row.hsnCode,
+                  description: row.description,
+                  features: row.features,
+                  specs: row.specs,
+                  groupId: row.group ? groupOf.get(groupKey(row.group.name, row.category, slugFor(row)))?.id : null,
+                  optionValues: row.group?.values ?? {},
+                })),
+              )
+              // The same size of the same product under another code is one we have.
+              .onConflictDoNothing()
+              .returning({ skuCode: skus.skuCode });
+      const addedCodes = new Set(added.map((row) => row.skuCode));
+      return {
+        added: added.length,
+        skipped: rows.map((row) => row.skuCode).filter((code) => !addedCodes.has(code)),
+        newBrands: newBrands.map((brand) => brand.name),
+      };
+    });
   }
 
   /**

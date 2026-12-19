@@ -4559,6 +4559,48 @@ export type ProductDetailsRow = {
     photoCount: number;
 };
 
+export type ImportProductsResult = {
+    added: number;
+    /**
+     * Codes left alone because the product is already there.
+     */
+    skipped: Array<string>;
+    newBrands: Array<string>;
+};
+
+export type NewProduct = {
+    skuCode: string;
+    name: string;
+    brandName: string;
+    /**
+     * A category slug.
+     */
+    category: string;
+    subcategory?: string | null;
+    productType?: string | null;
+    specification?: string;
+    unit: string;
+    gstRateBp: number;
+    hsnCode?: string | null;
+    description?: string;
+    features?: Array<string>;
+    specs?: Array<ProductSpec>;
+    /**
+     * The product this is one size or colour of. Left out when it stands alone.
+     */
+    group?: {
+        name: string;
+        options: Array<{
+            name: string;
+            value: string;
+        }>;
+    };
+};
+
+export type ImportProductsRequest = {
+    items: Array<NewProduct>;
+};
+
 export type SetProductDetailsRequest = {
     items: Array<{
         skuCode: string;
@@ -11190,6 +11232,73 @@ export type SetProductDetailsResponses = {
 };
 
 export type SetProductDetailsResponse = SetProductDetailsResponses[keyof SetProductDetailsResponses];
+
+export type ImportProductsData = {
+    body: ImportProductsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/products/import';
+};
+
+export type ImportProductsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ImportProductsError = ImportProductsErrors[keyof ImportProductsErrors];
+
+export type ImportProductsResponses = {
+    /**
+     * What was added.
+     */
+    200: ImportProductsResult;
+};
+
+export type ImportProductsResponse = ImportProductsResponses[keyof ImportProductsResponses];
+
+export type SetProductsVisibilityData = {
+    body: {
+        isActive: boolean;
+        /**
+         * A brand's slug.
+         */
+        brand?: string;
+        ids?: Array<string>;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/products/visibility';
+};
+
+export type SetProductsVisibilityErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SetProductsVisibilityError = SetProductsVisibilityErrors[keyof SetProductsVisibilityErrors];
+
+export type SetProductsVisibilityResponses = {
+    /**
+     * How many products changed.
+     */
+    200: {
+        updated: number;
+    };
+};
+
+export type SetProductsVisibilityResponse = SetProductsVisibilityResponses[keyof SetProductsVisibilityResponses];
 
 export type AddProductPhotoData = {
     body: Blob | File;

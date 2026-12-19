@@ -13,7 +13,7 @@ type Identity = Pick<IdentityService, 'requireAdmin'> & Partial<Pick<IdentitySer
  * product code, and the address those photos are shown at. Mounted at /v1.
  */
 export function createBulkProductsRouter(
-  catalogue: Pick<CatalogueService, 'productDetails' | 'setProductDetails'>,
+  catalogue: Pick<CatalogueService, 'importProducts' | 'productDetails' | 'setProductDetails' | 'setProductsActive'>,
   photos: Pick<ProductPhotosService, 'add' | 'file'>,
   identity: Identity,
   audit: Pick<AuditRepository, 'record'>,
@@ -37,6 +37,33 @@ export function createBulkProductsRouter(
       subjectType: 'product',
       subjectId: 'sheet',
       detail: { updated: result.updated },
+    });
+    response.status(200).json(result);
+  });
+
+  router.post('/admin/products/import', async (request, response) => {
+    const admin = await requireCatalogueOps(readSessionToken(request));
+    const result = await catalogue.importProducts(request.body);
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.products_imported',
+      subjectType: 'product',
+      subjectId: 'sheet',
+      detail: { added: result.added, skipped: result.skipped.length, newBrands: result.newBrands },
+    });
+    response.status(200).json(result);
+  });
+
+  router.post('/admin/products/visibility', async (request, response) => {
+    const admin = await requireCatalogueOps(readSessionToken(request));
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    const result = await catalogue.setProductsActive(body);
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.products_visibility_set',
+      subjectType: 'product',
+      subjectId: typeof body.brand === 'string' && body.brand !== '' ? body.brand : 'selection',
+      detail: { isActive: body.isActive, updated: result.updated },
     });
     response.status(200).json(result);
   });

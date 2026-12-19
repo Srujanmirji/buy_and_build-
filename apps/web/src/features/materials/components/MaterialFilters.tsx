@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { CatalogueFacet, CatalogueFacets } from '@buybuild/contracts/types';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 /** Rows of a list shown before "Show all". */
 const COLLAPSED_ROWS = 6;
@@ -41,7 +42,7 @@ export function MaterialFilters(props: MaterialFiltersProps) {
   const { facets, facetsError, onRetryFacets } = props;
 
   return (
-    <div className="space-y-6" data-testid="material-filters">
+    <div className="space-y-3" data-testid="material-filters">
       {facetsError !== '' && (
         <p role="alert" className="flex items-center justify-between gap-2 rounded-xl bg-rose-50 p-3 text-xs font-bold text-rose-800">
           <span>The filters could not be loaded.</span>
@@ -57,8 +58,8 @@ export function MaterialFilters(props: MaterialFiltersProps) {
 
       <SellerList {...props} />
 
-      <label className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4 cursor-pointer">
-        <span className="text-xs font-black text-slate-900">In stock only</span>
+      <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
+        <span className="text-sm font-semibold text-slate-900">In stock only</span>
         <input
           type="checkbox"
           checked={props.inStockOnly}
@@ -67,6 +68,18 @@ export function MaterialFilters(props: MaterialFiltersProps) {
         />
       </label>
       {facets === null && facetsError === '' && <span className="sr-only">Loading filters</span>}
+    </div>
+  );
+}
+
+/** One filter in its own box, under its own heading. */
+function FilterBox({ title, testId, children }: { title: string; testId?: string; children: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-4" data-testid={testId}>
+      <fieldset className="space-y-2">
+        <legend className="mb-2 text-sm font-semibold text-slate-900">{title}</legend>
+        {children}
+      </fieldset>
     </div>
   );
 }
@@ -96,12 +109,11 @@ function CategoryList({
   const visible = facets?.categories ?? [];
 
   return (
-    <fieldset className="space-y-2">
-      <legend className="text-xs font-black uppercase tracking-wider text-slate-900">Categories</legend>
+    <FilterBox title="Categories">
       {facets === null ? (
         <ListSkeleton />
       ) : (
-        <ul className="max-h-96 space-y-1 overflow-y-auto pr-1" data-testid="category-list">
+        <ul className="max-h-80 space-y-0.5 overflow-y-auto pr-1" data-testid="category-list">
           {visible.map((category) => {
             const isChecked = category.slug === categorySlug;
             const subs = category.subcategories ?? [];
@@ -109,7 +121,7 @@ function CategoryList({
             return (
               <li key={category.slug}>
                 <div className="flex items-center gap-1">
-                  <label className="flex flex-1 cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-sm hover:bg-slate-50">
+                  <label className="flex flex-1 cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-[13px] hover:bg-slate-50">
                     <input
                       type="checkbox"
                       checked={isChecked}
@@ -117,10 +129,9 @@ function CategoryList({
                       onChange={() => onCategoryChange(isChecked ? null : category.slug)}
                       className="h-4 w-4 rounded accent-[var(--color-primary)]"
                     />
-                    <span className={`flex-1 ${isChecked ? 'font-bold text-slate-900' : 'text-slate-700'}`}>
-                      {category.name}
+                    <span className={`flex-1 leading-snug ${isChecked ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>
+                      {category.name} <Count value={category.count} />
                     </span>
-                    <span className="text-xs text-slate-400">({category.count})</span>
                   </label>
                   {subs.length > 0 && (
                     <OpenButton
@@ -191,7 +202,7 @@ function CategoryList({
           })}
         </ul>
       )}
-    </fieldset>
+    </FilterBox>
   );
 }
 
@@ -205,9 +216,7 @@ function OpenButton({ isOpen, label, onClick }: { isOpen: boolean; label: string
       aria-label={`${isOpen ? 'Hide' : 'Show'} ${label}`}
       className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
     >
-      <span aria-hidden="true" className={`transition-transform ${isOpen ? 'rotate-180' : ''}`}>
-        ⌄
-      </span>
+      <MarketplaceIcon name="chevron" className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
     </button>
   );
 }
@@ -235,8 +244,9 @@ function ShelfTick({
         onChange={onToggle}
         className="h-3.5 w-3.5 rounded accent-[var(--color-primary)]"
       />
-      <span className={`flex-1 ${isChecked || isPartly ? 'font-bold text-slate-900' : 'text-slate-600'}`}>{shelf.name}</span>
-      <span className="text-xs text-slate-400">({shelf.count})</span>
+      <span className={`flex-1 leading-snug ${isChecked || isPartly ? 'font-semibold text-slate-900' : 'text-slate-600'}`}>
+        {shelf.name} <Count value={shelf.count} />
+      </span>
     </label>
   );
 }
@@ -253,8 +263,7 @@ function PriceRange({ minPrice, maxPrice, onPriceChange }: MaterialFiltersProps)
   const isBackwards = min !== '' && max !== '' && Number(min) > Number(max);
 
   return (
-    <fieldset className="space-y-2 border-t border-slate-100 pt-4">
-      <legend className="text-xs font-black uppercase tracking-wider text-slate-900">Price range</legend>
+    <FilterBox title="Price range">
       <p className="text-[11px] text-slate-500">Per unit, with GST.</p>
       <form
         className="space-y-2"
@@ -297,7 +306,7 @@ function PriceRange({ minPrice, maxPrice, onPriceChange }: MaterialFiltersProps)
           Apply
         </button>
       </form>
-    </fieldset>
+    </FilterBox>
   );
 }
 
@@ -314,8 +323,7 @@ function BrandList({ facets, selectedBrands, allBrands, onAllBrandsChange, onBra
       : matching.filter((brand, index) => index < COLLAPSED_ROWS || selectedBrands.includes(brand.slug));
 
   return (
-    <fieldset className="space-y-2 border-t border-slate-100 pt-4">
-      <legend className="text-xs font-black uppercase tracking-wider text-slate-900">Brands</legend>
+    <FilterBox title="Brands">
       {categorySlug !== '' && (
         <label className="flex items-center justify-between gap-2 text-xs text-slate-600 cursor-pointer">
           <span>Only this category&apos;s brands</span>
@@ -346,7 +354,7 @@ function BrandList({ facets, selectedBrands, allBrands, onAllBrandsChange, onBra
             const isChecked = selectedBrands.includes(brand.slug);
             return (
               <li key={brand.slug}>
-                <label className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-sm hover:bg-slate-50">
+                <label className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-[13px] hover:bg-slate-50">
                   <input
                     type="checkbox"
                     checked={isChecked}
@@ -357,8 +365,9 @@ function BrandList({ facets, selectedBrands, allBrands, onAllBrandsChange, onBra
                     }
                     className="h-4 w-4 rounded accent-[var(--color-primary)]"
                   />
-                  <span className={`flex-1 ${isChecked ? 'font-bold text-slate-900' : 'text-slate-700'}`}>{brand.name}</span>
-                  <span className="text-xs text-slate-400">({brand.count})</span>
+                  <span className={`flex-1 leading-snug ${isChecked ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>
+                    {brand.name} <Count value={brand.count} />
+                  </span>
                 </label>
               </li>
             );
@@ -368,7 +377,7 @@ function BrandList({ facets, selectedBrands, allBrands, onAllBrandsChange, onBra
       {term === '' && brands.length > COLLAPSED_ROWS && (
         <ShowAllButton isOpen={showAll} onToggle={() => setShowAll((open) => !open)} />
       )}
-    </fieldset>
+    </FilterBox>
   );
 }
 
@@ -382,8 +391,7 @@ function SellerList({ facets, selectedSellers, onSellersChange }: MaterialFilter
     : sellers.filter((seller, index) => index < COLLAPSED_ROWS || selectedSellers.includes(seller.id));
 
   return (
-    <fieldset className="space-y-2 border-t border-slate-100 pt-4" data-testid="seller-filter">
-      <legend className="text-xs font-black uppercase tracking-wider text-slate-900">Sellers</legend>
+    <FilterBox title="Sellers" testId="seller-filter">
       {facets === null ? (
         <ListSkeleton />
       ) : visible.length === 0 ? (
@@ -394,7 +402,7 @@ function SellerList({ facets, selectedSellers, onSellersChange }: MaterialFilter
             const isChecked = selectedSellers.includes(seller.id);
             return (
               <li key={seller.id}>
-                <label className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-sm hover:bg-slate-50">
+                <label className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-[13px] hover:bg-slate-50">
                   <input
                     type="checkbox"
                     checked={isChecked}
@@ -405,8 +413,9 @@ function SellerList({ facets, selectedSellers, onSellersChange }: MaterialFilter
                     }
                     className="h-4 w-4 rounded accent-[var(--color-primary)]"
                   />
-                  <span className={`flex-1 ${isChecked ? 'font-bold text-slate-900' : 'text-slate-700'}`}>{seller.name}</span>
-                  <span className="text-xs text-slate-400">({seller.count})</span>
+                  <span className={`flex-1 leading-snug ${isChecked ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>
+                    {seller.name} <Count value={seller.count} />
+                  </span>
                 </label>
               </li>
             );
@@ -416,7 +425,7 @@ function SellerList({ facets, selectedSellers, onSellersChange }: MaterialFilter
       {sellers.length > COLLAPSED_ROWS && (
         <ShowAllButton isOpen={showAll} onToggle={() => setShowAll((open) => !open)} />
       )}
-    </fieldset>
+    </FilterBox>
   );
 }
 
@@ -431,6 +440,10 @@ function ShowAllButton({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => 
       {isOpen ? 'Show less' : 'Show all'}
     </button>
   );
+}
+
+function Count({ value }: { value: number }) {
+  return <span className="whitespace-nowrap text-xs font-normal text-slate-500">({value})</span>;
 }
 
 function ListSkeleton() {

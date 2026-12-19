@@ -5,7 +5,7 @@ import type { ProductDetailsRow, SetProductDetailsRequest } from '@buybuild/cont
  * back as CSV. Reading and writing it is here, apart from the screen.
  */
 export type DetailsChange = SetProductDetailsRequest['items'][number];
-type Field = 'hsnCode' | 'description' | 'features' | 'specs';
+export type DetailField = 'hsnCode' | 'description' | 'features' | 'specs';
 
 const COLUMNS = [
   'Product code',
@@ -21,7 +21,7 @@ const COLUMNS = [
   'Photos',
 ] as const;
 
-const FILLED: ReadonlyArray<{ column: (typeof COLUMNS)[number]; field: Field; label: string }> = [
+const FILLED: ReadonlyArray<{ column: (typeof COLUMNS)[number]; field: DetailField; label: string }> = [
   { column: 'HSN code', field: 'hsnCode', label: 'HSN codes' },
   { column: 'Description', field: 'description', label: 'descriptions' },
   { column: 'Key features', field: 'features', label: 'key features' },
@@ -53,8 +53,12 @@ export function makeSheet(products: readonly ProductDetailsRow[]): string {
     product.specs.map((spec) => `${spec.label}: ${spec.value}`).join(SEPARATOR),
     String(product.photoCount),
   ]);
-  // The mark at the start is how Excel knows ₹ and × are not gibberish.
-  return `\uFEFF${[[...COLUMNS], ...rows].map((row) => row.map(cell).join(',')).join('\r\n')}\r\n`;
+  return csvOf([[...COLUMNS], ...rows]);
+}
+
+/** Rows of cells as a CSV file. The mark at the start is how Excel knows ₹ and × are not gibberish. */
+export function csvOf(rows: readonly (readonly string[])[]): string {
+  return `\uFEFF${rows.map((row) => row.map(cell).join(',')).join('\r\n')}\r\n`;
 }
 
 /** Excel saves "CSV UTF-8" or the older Windows text, depending on what was picked. */
@@ -108,10 +112,12 @@ const list = (text: string) =>
     .map((part) => part.trim().replace(/\s+/g, ' '))
     .filter((part) => part !== '');
 
-const tidy = (text: string) => text.replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').trim();
+/** A cell as typed: ends trimmed, and the mark that stops Excel running it as a formula taken off. */
+export const tidyCell = (text: string) =>
+  text.replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').trim().replace(/^'(?=\s*[=+\-@])/, '');
 
 /** Compared by value: the server does not promise the order of an object's keys. */
-const comparable = (value: ProductDetailsRow[Field] | undefined) =>
+const comparable = (value: ProductDetailsRow[DetailField] | undefined) =>
   JSON.stringify(Array.isArray(value) ? value.map((each) => (typeof each === 'string' ? each : [each.label, each.value])) : value);
 
 export interface SheetPlan {
@@ -152,7 +158,7 @@ export function planSheet(text: string, products: readonly ProductDetailsRow[]):
     const code = (row[codeAt] ?? '').trim().toLowerCase();
     const values = filled.map(({ field, at }) => ({
       field,
-      value: tidy(row[at] ?? '').replace(/^'(?=\s*[=+\-@])/, ''),
+      value: tidyCell(row[at] ?? ''),
     }));
     if (values.every(({ value }) => value === '')) return;
 
@@ -170,7 +176,7 @@ export function planSheet(text: string, products: readonly ProductDetailsRow[]):
     const change: DetailsChange = { skuCode: code };
     for (const { field, value } of values) {
       if (value === '') continue;
-      const problem = read(field, value, change);
+      const problem = readDetail(field, value, change);
       if (problem !== null) {
         problems.push(`Row ${line} (${code}): ${problem}`);
         continue;
@@ -194,7 +200,7 @@ export function planSheet(text: string, products: readonly ProductDetailsRow[]):
 }
 
 /** Puts a cell on the change, or says what is wrong with it. The server checks again. */
-function read(field: Field, value: string, change: DetailsChange): string | null {
+export function readDetail(field: DetailField, value: string, change: DetailsChange): string | null {
   if (field === 'hsnCode') {
     const code = value.replace(/\s+/g, '');
     if (!/^[0-9]{4,8}$/.test(code)) return `"${value}" is not an HSN code (4 to 8 digits).`;
