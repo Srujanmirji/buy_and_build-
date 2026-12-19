@@ -7,6 +7,8 @@ import { settings } from './premium.schema.js';
 export interface PremiumSettingsRow {
   isEnabled: boolean;
   isBillingEnabled: boolean;
+  isOwnerBillingEnabled: boolean;
+  ownerPricePaise: bigint;
   pricePaise: bigint;
   freeTrialMonths: number;
   freeMonthlyReveals: number;
@@ -19,6 +21,8 @@ export interface PremiumSettingsRow {
 const COLUMNS = {
   isEnabled: settings.isEnabled,
   isBillingEnabled: settings.isBillingEnabled,
+  isOwnerBillingEnabled: settings.isOwnerBillingEnabled,
+  ownerPricePaise: settings.ownerPricePaise,
   pricePaise: settings.pricePaise,
   freeTrialMonths: settings.freeTrialMonths,
   freeMonthlyReveals: settings.freeMonthlyReveals,
@@ -43,6 +47,8 @@ export class PremiumRepository {
   async saveSettings(input: {
     isEnabled: boolean;
     isBillingEnabled: boolean;
+    isOwnerBillingEnabled: boolean;
+    ownerPricePaise: bigint;
     pricePaise: bigint;
     freeTrialMonths: number;
     freeMonthlyReveals: number;

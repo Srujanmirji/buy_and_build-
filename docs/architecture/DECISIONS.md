@@ -792,3 +792,15 @@ named ServiceWorkspacePage so its admin mode survives production route transform
 **Rejected:** Reusing `is_enabled` as the switch (a price shown at launch would have become purchasable). Trusting the webhook body or the checkout redirect for status (a forged or reordered message would grant or revoke membership). Our own payment history table (Cashfree's dashboard has it, and the unconfirmed webhook payload shape is then not a dependency). The owner/lister plan and `contact_public` (separate decision, TASKS 5.9). Android and iPhone purchase (iPhone must use Apple IAP; the 9 Dec entry stands).
 
 **Revisit if:** the sandbox run shows a different amount unit, cancel call or webhook signature than docs/payments/CASHFREE.md assumes, or the client wants the owner plan.
+
+---
+
+## 2026-12-19 — Owner plan: free reveals for the people who ask, no `contact_public` yet
+
+**Decision:** An owner (listing or business) can buy an owner plan on the same Cashfree Subscriptions machinery (`billing.subscriptions.plan = 'owner'`, own price and own switch `premium.settings.is_owner_billing_enabled`, off at launch). While the owner's plan is live, anyone who asks for their number gets it without spending one of their monthly reveals (`contact_reveals.is_free`, not counted). The number still comes only from the authenticated reveal; it is never in a listing or provider response.
+
+**Why:** DECISIONS 4 Aug ("Contact visibility is two-sided") wants the owner side to unlock a contact, owner first. Doing it as a free reveal keeps the contact-gating rule untouched.
+
+**Rejected:** The `contact_public` column from 4 Aug and putting the phone in public responses. The benefit is only read at reveal time, one lookup per reveal, so the denormalisation buys nothing yet and would move a phone number into list responses and CDN caches.
+
+**Revisit if:** a "free to contact" badge goes on list rows. Then batch-read `entitledAmong(ownerIds, 'owner')`, or add `contact_public` as the 4 Aug entry describes.

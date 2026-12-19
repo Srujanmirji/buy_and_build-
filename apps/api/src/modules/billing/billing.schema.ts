@@ -24,6 +24,10 @@ export const SUBSCRIPTION_STATUS_VALUES = [
 ] as const;
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUS_VALUES)[number];
 
+/** Which plan a subscription is for: a viewer pays to reveal contacts, an owner pays so viewers reveal theirs free. */
+export const PLAN_VALUES = ['viewer', 'owner'] as const;
+export type Plan = (typeof PLAN_VALUES)[number];
+
 /**
  * One member's recurring membership at Cashfree.
  *
@@ -42,6 +46,7 @@ export const subscriptions = billingSchema.table(
       .references(() => users.id),
     /** Ours, sent to Cashfree as `subscription_id`. */
     gatewaySubscriptionId: text('gateway_subscription_id').notNull(),
+    plan: text('plan').notNull().default('viewer'),
     status: text('status').notNull().default('pending'),
     pricePaise: bigint('price_paise', { mode: 'bigint' }).notNull(),
     /** Opens the Cashfree checkout; only ever sent back to the member who owns the row. */
@@ -58,14 +63,15 @@ export const subscriptions = billingSchema.table(
   },
   (table) => [
     uniqueIndex('subscriptions_gateway_subscription_id_key').on(table.gatewaySubscriptionId),
-    // One live membership per member: a second "Subscribe" while one is open
-    // would charge twice.
-    uniqueIndex('subscriptions_one_open_per_user')
-      .on(table.userId)
+    // One live membership per member and plan: a second "Subscribe" while one
+    // is open would charge twice.
+    uniqueIndex('subscriptions_one_open_per_user_plan')
+      .on(table.userId, table.plan)
       .where(sql`${table.status} in ('pending', 'active', 'on_hold')`),
     index('subscriptions_reconcile_idx')
       .on(table.checkedAt)
       .where(sql`${table.status} in ('pending', 'active', 'on_hold', 'cancelled')`),
+    check('subscriptions_plan_check', sql`${table.plan} in ('viewer', 'owner')`),
     check('subscriptions_price_paise_check', sql`${table.pricePaise} > 0`),
     check(
       'subscriptions_status_check',

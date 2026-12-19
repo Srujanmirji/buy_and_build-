@@ -59,6 +59,11 @@ export type Subjects = Record<SubjectType, SubjectDirectory>;
  */
 export interface RevealAllowance {
   monthlyRevealAllowance(userId: string): Promise<number>;
+  /**
+   * Whether this owner's plan makes their number free to everyone who asks.
+   * Absent where there is nothing to buy; then every reveal counts.
+   */
+  ownerGivesFree?(ownerUserId: string): Promise<boolean>;
 }
 
 const SUBJECT_TYPES = new Set<SubjectType>(['listing', 'provider', 'project']);
@@ -393,6 +398,8 @@ export class RevealsService {
     // Read before the spend; the spend counts under the user-row lock, so
     // reveals pressed at once still cannot go over it.
     const quota = await this.allowanceSetting.monthlyRevealAllowance(input.userId);
+    // The owner's plan comes first: their number costs the asker nothing.
+    const isFree = (await this.allowanceSetting.ownerGivesFree?.(subject.ownerUserId)) ?? false;
     const notifications = this.notifications;
     const spent = await this.repository.spend({
       userId: input.userId,
@@ -402,6 +409,7 @@ export class RevealsService {
       phone: subject.phone,
       secondaryPhone: subject.secondaryPhone ?? null,
       monthlyQuota: quota,
+      isFree,
       now,
       // In the reveal's transaction: told if and only if it was recorded.
       onSpent: notifications

@@ -20,6 +20,7 @@ function buildService(
     subject?: (typeof LISTING & { secondaryPhone?: string | null; shareWithAgents?: boolean }) | null;
     phone?: string | null;
     professional?: boolean;
+    ownerHasPlan?: boolean;
     owned?: { listing: string[]; provider: string[]; project?: string[] };
   } = {},
 ) {
@@ -58,8 +59,9 @@ function buildService(
     async listForUser() {
       return [];
     },
-    async spend(input: { monthlyQuota: number }) {
+    async spend(input: { monthlyQuota: number; isFree?: boolean }) {
       spent.push(input);
+      if (input.isFree) return { ok: true as const, used };
       if (used >= input.monthlyQuota) return { ok: false as const, used };
       used += 1;
       return { ok: true as const, used };
@@ -71,7 +73,8 @@ function buildService(
   return {
     service: new RevealsService(repository as never, subjects, undefined, NO_BLOCKS, {
       isRegisteredProfessional: async () => options.professional ?? false,
-    }, { monthlyRevealAllowance: async (userId: string) => (userId === 'member-1' ? MEMBER_MONTHLY_REVEALS : FREE_MONTHLY_REVEALS) }),
+    }, { monthlyRevealAllowance: async (userId: string) => (userId === 'member-1' ? MEMBER_MONTHLY_REVEALS : FREE_MONTHLY_REVEALS),
+      ownerGivesFree: async (ownerUserId: string) => (options.ownerHasPlan ?? false) && ownerUserId === 'owner-1' }),
     spent: () => spent,
     asked,
   };
@@ -85,6 +88,26 @@ test('a paying member is given their own allowance, everyone else the free one',
 
   await service.reveal({ userId: 'member-1', subjectType: 'listing', subjectCode: 'prp-900' });
   assert.deepEqual(spent(), [{ ...(spent()[0] as object), monthlyQuota: MEMBER_MONTHLY_REVEALS }]);
+});
+
+test('an owner with the owner plan gives the number free: recorded, never counted, and open when the asker is out of reveals', async () => {
+  const { service, spent } = buildService({ ownerHasPlan: true, used: FREE_MONTHLY_REVEALS });
+
+  const revealed = await service.reveal({ userId: 'user-1', subjectType: 'listing', subjectCode: 'prp-900' });
+
+  assert.equal(revealed.phone, PHONE);
+  assert.equal((spent()[0] as { isFree: boolean }).isFree, true);
+  assert.equal(revealed.revealsRemaining, 0, 'their own allowance is untouched, not topped up');
+});
+
+test('without the owner plan every reveal counts, and an asker out of reveals is refused', async () => {
+  const { service, spent } = buildService({ used: FREE_MONTHLY_REVEALS });
+
+  await assert.rejects(
+    () => service.reveal({ userId: 'user-1', subjectType: 'listing', subjectCode: 'prp-900' }),
+    /used all/i,
+  );
+  assert.equal((spent()[0] as { isFree: boolean }).isFree, false);
 });
 
 test('gives out the number and spends one reveal', async () => {

@@ -200,6 +200,8 @@ export async function saveAdminPremium(input: {
   freeMonthlyReveals: number;
   memberMonthlyReveals: number;
   isBillingEnabled: boolean;
+  isOwnerBillingEnabled: boolean;
+  ownerPricePaise: number;
 }): Promise<AdminPremium> {
   const response = await fetch('/v1/admin/premium', {
     method: 'PUT',

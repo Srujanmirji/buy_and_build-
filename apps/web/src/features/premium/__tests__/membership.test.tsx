@@ -29,7 +29,7 @@ const ACTIVE = {
 };
 
 /** Answers /v1/premium (charging on) and the membership routes in order, and records what was asked. */
-function stubMembership(answers: unknown[]) {
+function stubMembership(answers: unknown[], owner = false) {
   const asked: string[] = [];
   const queue = [...answers];
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
@@ -45,6 +45,8 @@ function stubMembership(answers: unknown[]) {
             isEnabled: true,
             isPurchasable: true,
             pricePaise: 49_900,
+            isOwnerPurchasable: owner,
+            ownerPricePaise: owner ? 99_900 : null,
             freeTrialMonths: 0,
             freeMonthlyReveals: 5,
             priceNotice: null,
@@ -130,5 +132,31 @@ describe('membership on the Premium page', () => {
 
     expect(await screen.findByText(/free during launch/i)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('offers the owner plan on its own, and starts it as the owner plan, not the viewer one', async () => {
+    // First answer is the viewer panel's, second the owner panel's.
+    const asked = stubMembership(
+      [NONE, NONE, { paymentSessionId: 'sess_owner', isTestMode: true }, NONE],
+      true,
+    );
+    vi.spyOn(checkout, 'subscribeWithCashfree').mockResolvedValue(undefined);
+    renderPage();
+
+    expect(await screen.findByText(/for owners/i)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: /get the owner plan/i }));
+
+    await waitFor(() =>
+      expect(asked.some((call) => call === 'POST /v1/membership/subscribe?plan=owner')).toBe(true),
+    );
+    expect(asked.filter((call) => call.includes('subscribe?plan=viewer'))).toEqual([]);
+  });
+
+  it('shows no owner plan while owners cannot buy it', async () => {
+    stubMembership([NONE]);
+    renderPage();
+
+    await screen.findByRole('button', { name: /become a member/i });
+    expect(screen.queryByText(/for owners/i)).not.toBeInTheDocument();
   });
 });

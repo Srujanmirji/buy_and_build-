@@ -1,5 +1,5 @@
 import { zMembership, zMembershipCheckout } from '@buybuild/contracts/schemas';
-import type { Membership, MembershipCheckout } from '@buybuild/contracts/types';
+import type { Membership, MembershipCheckout, MembershipPlan } from '@buybuild/contracts/types';
 import { problemError, UnreadableResponseError } from './problem';
 
 /**
@@ -23,27 +23,28 @@ async function send<T>(
 }
 
 /** `refresh` makes the server ask Cashfree first: right after the checkout closes. */
-export function fetchMembership(options: { refresh?: boolean } = {}): Promise<Membership> {
-  return send(
-    `/v1/membership${options.refresh ? '?refresh=true' : ''}`,
-    {},
-    zMembership,
-    'Could not load your membership.',
-  );
+export function fetchMembership(
+  options: { refresh?: boolean; plan?: MembershipPlan } = {},
+): Promise<Membership> {
+  const query = new URLSearchParams();
+  if (options.refresh) query.set('refresh', 'true');
+  if (options.plan) query.set('plan', options.plan);
+  const suffix = query.size > 0 ? `?${query.toString()}` : '';
+  return send(`/v1/membership${suffix}`, {}, zMembership, 'Could not load your membership.');
 }
 
-export function startMembership(): Promise<MembershipCheckout> {
+export function startMembership(plan: MembershipPlan = 'viewer'): Promise<MembershipCheckout> {
   return send(
-    '/v1/membership/subscribe',
+    `/v1/membership/subscribe?plan=${plan}`,
     { method: 'POST' },
     zMembershipCheckout,
     'Could not start your membership.',
   );
 }
 
-export function cancelMembership(): Promise<Membership> {
+export function cancelMembership(plan: MembershipPlan = 'viewer'): Promise<Membership> {
   return send(
-    '/v1/membership/cancel',
+    `/v1/membership/cancel?plan=${plan}`,
     { method: 'POST' },
     zMembership,
     'Could not cancel your membership.',

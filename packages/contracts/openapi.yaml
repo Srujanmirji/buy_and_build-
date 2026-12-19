@@ -3543,6 +3543,14 @@ paths:
       security:
         - sessionCookie: []
       parameters:
+        - name: plan
+          in: query
+          required: false
+          description: >-
+            Which plan: the viewer plan (default) or the owner plan, which
+            makes an owner's number free for everyone who asks.
+          schema:
+            $ref: '#/components/schemas/MembershipPlan'
         - name: refresh
           in: query
           required: false
@@ -3572,6 +3580,15 @@ paths:
       tags: [membership]
       security:
         - sessionCookie: []
+      parameters:
+        - name: plan
+          in: query
+          required: false
+          description: >-
+            Which plan: the viewer plan (default) or the owner plan, which
+            makes an owner's number free for everyone who asks.
+          schema:
+            $ref: '#/components/schemas/MembershipPlan'
       responses:
         '200':
           description: What opens Cashfree's subscription checkout
@@ -3595,6 +3612,15 @@ paths:
       tags: [membership]
       security:
         - sessionCookie: []
+      parameters:
+        - name: plan
+          in: query
+          required: false
+          description: >-
+            Which plan: the viewer plan (default) or the owner plan, which
+            makes an owner's number free for everyone who asks.
+          schema:
+            $ref: '#/components/schemas/MembershipPlan'
       responses:
         '200':
           description: The membership after cancelling
@@ -6322,6 +6348,12 @@ paths:
                   minimum: 1
                   maximum: 1000
                   description: Owner numbers a paying member may reveal a month. Left out, the current value is kept.
+                isOwnerBillingEnabled:
+                  type: boolean
+                  description: Lets owners buy the owner plan. Left out, the current value is kept.
+                ownerPricePaise:
+                  type: integer
+                  description: What the owner plan costs a month. Left out, the current value is kept.
       responses:
         '200':
           description: The saved settings
@@ -13389,6 +13421,15 @@ components:
         pricePaise:
           type: integer
           nullable: true
+        isOwnerPurchasable:
+          type: boolean
+          description: >-
+            The owner plan can actually be bought. False through the free
+            launch; absent from older servers, which read as false.
+        ownerPricePaise:
+          type: integer
+          nullable: true
+          description: Withheld (null) unless owners can buy it.
         freeTrialMonths:
           type: integer
           nullable: true
@@ -13408,6 +13449,8 @@ components:
         [
           isEnabled,
           isBillingEnabled,
+          isOwnerBillingEnabled,
+          ownerPricePaise,
           pricePaise,
           freeTrialMonths,
           freeMonthlyReveals,
@@ -13424,6 +13467,12 @@ components:
           description: >-
             Whether membership can be bought at all. Off through the free
             launch; turning it on starts real charges through Cashfree.
+        isOwnerBillingEnabled:
+          type: boolean
+          description: Whether owners can buy the owner plan. Off through the free launch.
+        ownerPricePaise:
+          type: integer
+          description: What the owner plan costs a month, in paise.
         pricePaise:
           type: integer
         freeTrialMonths:
@@ -15395,6 +15444,9 @@ components:
           description: Zero means delivery costs nothing, not that it is unknown.
         totalPaise: { type: integer }
 
+    MembershipPlan:
+      type: string
+      enum: [viewer, owner]
     Membership:
       type: object
       additionalProperties: false

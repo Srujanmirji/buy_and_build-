@@ -27,6 +27,8 @@ export function PremiumSettingsView() {
   const [monthlyReveals, setMonthlyReveals] = useState('');
   const [memberReveals, setMemberReveals] = useState('');
   const [isBillingEnabled, setIsBillingEnabled] = useState(false);
+  const [ownerPriceRupees, setOwnerPriceRupees] = useState('');
+  const [isOwnerBillingEnabled, setIsOwnerBillingEnabled] = useState(false);
 
   const adopt = (settings: AdminPremium) => {
     setSaved(settings);
@@ -36,6 +38,8 @@ export function PremiumSettingsView() {
     setMonthlyReveals(String(settings.freeMonthlyReveals));
     setMemberReveals(String(settings.memberMonthlyReveals));
     setIsBillingEnabled(settings.isBillingEnabled);
+    setOwnerPriceRupees(String(settings.ownerPricePaise / RUPEES_PER_PAISA));
+    setIsOwnerBillingEnabled(settings.isOwnerBillingEnabled);
   };
 
   useEffect(() => {
@@ -90,6 +94,12 @@ export function PremiumSettingsView() {
       return;
     }
 
+    const ownerRupees = Number(ownerPriceRupees.trim());
+    if (!Number.isFinite(ownerRupees) || ownerRupees <= 0) {
+      setError('Enter the owner plan’s monthly price in rupees.');
+      return;
+    }
+
     const pricePaise = Math.round(rupees * RUPEES_PER_PAISA);
     const willNotify = saved !== null && pricePaise !== saved.pricePaise;
 
@@ -102,6 +112,8 @@ export function PremiumSettingsView() {
         freeMonthlyReveals: reveals,
         memberMonthlyReveals: memberCount,
         isBillingEnabled,
+        isOwnerBillingEnabled,
+        ownerPricePaise: Math.round(ownerRupees * RUPEES_PER_PAISA),
       });
       adopt(next);
       setError('');
@@ -263,6 +275,41 @@ export function PremiumSettingsView() {
                 Unticked, the price is shown as free during launch and nobody can buy. Ticked,
                 signed-in visitors can subscribe and Cashfree charges them every month. Only tick it
                 once the Terms cover renewals and cancellation.
+              </span>
+            </span>
+          </label>
+
+          <div>
+            <label
+              htmlFor="premium-owner-price"
+              className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1"
+            >
+              Owner plan price per month (₹)
+            </label>
+            <input
+              id="premium-owner-price"
+              value={ownerPriceRupees}
+              onChange={(event) => setOwnerPriceRupees(event.target.value)}
+              inputMode="decimal"
+              className="w-full sm:w-1/2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
+            />
+          </div>
+
+          <label className="flex items-start gap-3 cursor-pointer rounded-xl border border-amber-200 bg-amber-50 p-3">
+            <input
+              type="checkbox"
+              checked={isOwnerBillingEnabled}
+              onChange={(event) => setIsOwnerBillingEnabled(event.target.checked)}
+              className="mt-1"
+            />
+            <span>
+              <span className="block text-sm font-extrabold text-slate-900">
+                Charge owners for the owner plan
+              </span>
+              <span className="block text-xs text-slate-600 font-medium mt-0.5">
+                Unticked, nobody can buy it. Ticked, owners who subscribe are charged every month
+                through Cashfree, and everyone who asks for their number gets it without spending
+                a reveal. Same Terms and GST conditions as membership.
               </span>
             </span>
           </label>

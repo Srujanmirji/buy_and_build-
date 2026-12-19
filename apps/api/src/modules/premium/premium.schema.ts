@@ -44,6 +44,15 @@ export const settings = premiumSchema.table(
      */
     memberMonthlyReveals: smallint('member_monthly_reveals').notNull().default(50),
     /**
+     * What an owner pays so viewers reveal their number free. Only read once
+     * `is_owner_billing_enabled` is on.
+     */
+    ownerPricePaise: bigint('owner_price_paise', { mode: 'bigint' })
+      .notNull()
+      .default(sql`49900`),
+    /** Whether owners may buy the owner plan. Apart from the viewer switch; off at launch. */
+    isOwnerBillingEnabled: boolean('is_owner_billing_enabled').notNull().default(false),
+    /**
      * The last price, kept so members can be told what changed rather than only
      * what it costs now. Null until a price has actually moved.
      */
@@ -55,6 +64,7 @@ export const settings = premiumSchema.table(
   (table) => [
     check('premium_settings_id_check', sql`${table.id}`),
     check('premium_settings_price_paise_check', sql`${table.pricePaise} > 0`),
+    check('premium_settings_owner_price_paise_check', sql`${table.ownerPricePaise} > 0`),
     check('premium_settings_previous_price_paise_check', sql`${table.previousPricePaise} > 0`),
     check('premium_settings_free_trial_months_check', sql`${table.freeTrialMonths} >= 0`),
     check(

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Membership } from '@buybuild/contracts/types';
+import type { Membership, MembershipPlan } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { formatINR } from '@buybuild/utils/formatters';
 import { ApiError } from '../../../shared/api/problem';
@@ -17,6 +17,25 @@ type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; member
 const DATE = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 const formatDate = (iso: string) => DATE.format(new Date(iso));
 
+/** What each plan is called and what it does for the person paying. */
+const COPY: Record<
+  MembershipPlan,
+  { signIn: string; isMember: string; benefit: string; start: string }
+> = {
+  viewer: {
+    signIn: 'Sign in to become a member.',
+    isMember: 'You’re a member',
+    benefit: '',
+    start: 'Become a member',
+  },
+  owner: {
+    signIn: 'Sign in to list with an owner plan.',
+    isMember: 'Your owner plan is active',
+    benefit: 'People contact you without spending one of their free reveals.',
+    start: 'Get the owner plan',
+  },
+};
+
 /**
  * Buying, and ending, a paid membership.
  *
@@ -24,20 +43,30 @@ const formatDate = (iso: string) => DATE.format(new Date(iso));
  * the membership comes from the server, which got it from Cashfree: coming
  * back from the checkout is never taken as "paid", it just asks again.
  */
-export function MembershipPanel({ pricePaise }: { pricePaise: number }) {
+export function MembershipPanel({
+  pricePaise,
+  plan = 'viewer',
+}: {
+  pricePaise: number;
+  plan?: MembershipPlan;
+}) {
+  const copy = COPY[plan];
   const session = useSession();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [isSigningIn, setIsSigningIn] = useState(false);
 
-  const refresh = useCallback(async (options: { refresh?: boolean } = {}) => {
-    try {
-      setLoad({ state: 'ready', membership: await fetchMembership(options) });
-    } catch {
-      setLoad({ state: 'error' });
-    }
-  }, []);
+  const refresh = useCallback(
+    async (options: { refresh?: boolean } = {}) => {
+      try {
+        setLoad({ state: 'ready', membership: await fetchMembership({ ...options, plan }) });
+      } catch {
+        setLoad({ state: 'error' });
+      }
+    },
+    [plan],
+  );
 
   // Coming back from Cashfree's page lands here: ask the server how it went.
   const userId = session?.user.id;
@@ -48,7 +77,7 @@ export function MembershipPanel({ pricePaise }: { pricePaise: number }) {
   if (!session) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-on-surface-variant">Sign in to become a member.</p>
+        <p className="text-sm text-on-surface-variant">{copy.signIn}</p>
         <Button onClick={() => setIsSigningIn(true)}>Sign in</Button>
         <SignInDialog
           isOpen={isSigningIn}
@@ -92,20 +121,21 @@ export function MembershipPanel({ pricePaise }: { pricePaise: number }) {
 
   const subscribe = () =>
     run(async () => {
-      await subscribeWithCashfree(await startMembership());
+      await subscribeWithCashfree(await startMembership(plan));
       await refresh({ refresh: true });
     }, 'Could not start your membership.');
 
   const cancel = () =>
     run(async () => {
-      setLoad({ state: 'ready', membership: await cancelMembership() });
+      setLoad({ state: 'ready', membership: await cancelMembership(plan) });
     }, 'Could not cancel your membership.');
 
   return (
     <div className="space-y-3">
       {membership.state === 'active' && (
         <>
-          <p className="font-heading font-black text-lg text-primary">You’re a member</p>
+          <p className="font-heading font-black text-lg text-primary">{copy.isMember}</p>
+          {copy.benefit && <p className="text-sm text-on-surface-variant">{copy.benefit}</p>}
           {membership.renewsAt && (
             <p className="text-sm text-on-surface-variant">
               Renews on {formatDate(membership.renewsAt)} at {formatINR(pricePaise)} a month.
@@ -159,9 +189,10 @@ export function MembershipPanel({ pricePaise }: { pricePaise: number }) {
           <p className="text-sm text-on-surface-variant">
             {formatINR(pricePaise)} a month, charged by your bank or UPI app each month. Cancel any
             time from this page.
+            {copy.benefit && ` ${copy.benefit}`}
           </p>
           <Button isLoading={isBusy} onClick={subscribe}>
-            Become a member
+            {copy.start}
           </Button>
         </>
       )}

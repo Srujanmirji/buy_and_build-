@@ -30,6 +30,8 @@ async function withServer(
     freeMonthlyReveals: 5,
     memberMonthlyReveals: 50,
     isBillingEnabled: false,
+    isOwnerBillingEnabled: false,
+    ownerPricePaise: 49_900n,
     previousPricePaise: null,
     priceChangedAt: null,
     updatedAt: new Date('2026-12-01T00:00:00Z'),

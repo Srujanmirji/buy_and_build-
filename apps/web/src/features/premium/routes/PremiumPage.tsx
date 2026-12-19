@@ -115,6 +115,21 @@ function PremiumDetails({ load }: { load: Load }) {
         )}
       </div>
 
+      {premium.isEnabled && premium.isOwnerPurchasable && premium.ownerPricePaise != null && (
+        <div className="border-t border-outline-variant pt-5">
+          <h2 className="font-heading font-black text-lg text-on-surface">For owners</h2>
+          <p className="text-on-surface-variant text-sm mt-1">
+            <span className="font-heading font-black text-2xl text-on-surface tabular-nums">
+              {formatINR(premium.ownerPricePaise)}
+            </span>{' '}
+            a month, for everything you list
+          </p>
+          <div className="mt-4">
+            <MembershipPanel pricePaise={premium.ownerPricePaise} plan="owner" />
+          </div>
+        </div>
+      )}
+
       <div className="border-t border-outline-variant pt-5">
         <h2 className="font-heading font-black text-lg text-on-surface">What you get now</h2>
         <p className="text-on-surface-variant text-sm leading-relaxed mt-1">

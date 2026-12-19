@@ -490,6 +490,8 @@ const revealsService: RevealsService = new RevealsService(
       (await billingService.isMember(userId))
         ? premiumService.memberMonthlyRevealAllowance()
         : premiumService.monthlyRevealAllowance(),
+    // An owner with the owner plan gives their number free: it spends nothing of the asker's.
+    ownerGivesFree: (ownerUserId) => billingService.isMember(ownerUserId, 'owner'),
   },
 );
 

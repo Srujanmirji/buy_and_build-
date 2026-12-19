@@ -3289,6 +3289,14 @@ export type Premium = {
      */
     isPurchasable?: boolean;
     pricePaise: number | null;
+    /**
+     * The owner plan can actually be bought. False through the free launch; absent from older servers, which read as false.
+     */
+    isOwnerPurchasable?: boolean;
+    /**
+     * Withheld (null) unless owners can buy it.
+     */
+    ownerPricePaise?: number | null;
     freeTrialMonths: number | null;
     /**
      * Owner numbers every account may reveal a month, free. Sent even when membership is off.
@@ -3303,6 +3311,14 @@ export type AdminPremium = {
      * Whether membership can be bought at all. Off through the free launch; turning it on starts real charges through Cashfree.
      */
     isBillingEnabled: boolean;
+    /**
+     * Whether owners can buy the owner plan. Off through the free launch.
+     */
+    isOwnerBillingEnabled: boolean;
+    /**
+     * What the owner plan costs a month, in paise.
+     */
+    ownerPricePaise: number;
     pricePaise: number;
     freeTrialMonths: number;
     /**
@@ -4687,6 +4703,8 @@ export type OrderQuote = {
     deliveryPaise: number;
     totalPaise: number;
 };
+
+export type MembershipPlan = 'viewer' | 'owner';
 
 export type Membership = {
     /**
@@ -9077,6 +9095,10 @@ export type GetMembershipData = {
     path?: never;
     query?: {
         /**
+         * Which plan: the viewer plan (default) or the owner plan, which makes an owner's number free for everyone who asks.
+         */
+        plan?: MembershipPlan;
+        /**
          * When true and a membership is still being set up, the server asks Cashfree how it stands before answering.
          */
         refresh?: boolean;
@@ -9105,7 +9127,12 @@ export type GetMembershipResponse = GetMembershipResponses[keyof GetMembershipRe
 export type StartMembershipData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Which plan: the viewer plan (default) or the owner plan, which makes an owner's number free for everyone who asks.
+         */
+        plan?: MembershipPlan;
+    };
     url: '/v1/membership/subscribe';
 };
 
@@ -9134,7 +9161,12 @@ export type StartMembershipResponse = StartMembershipResponses[keyof StartMember
 export type CancelMembershipData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Which plan: the viewer plan (default) or the owner plan, which makes an owner's number free for everyone who asks.
+         */
+        plan?: MembershipPlan;
+    };
     url: '/v1/membership/cancel';
 };
 
@@ -12025,6 +12057,14 @@ export type SetAdminPremiumData = {
          * Owner numbers a paying member may reveal a month. Left out, the current value is kept.
          */
         memberMonthlyReveals?: number;
+        /**
+         * Lets owners buy the owner plan. Left out, the current value is kept.
+         */
+        isOwnerBillingEnabled?: boolean;
+        /**
+         * What the owner plan costs a month. Left out, the current value is kept.
+         */
+        ownerPricePaise?: number;
     };
     path?: never;
     query?: never;

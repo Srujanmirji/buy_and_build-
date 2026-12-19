@@ -4040,6 +4040,10 @@ export const zPremium = z.object({
         description: 'Membership can actually be bought, not only seen. False through the free launch; absent from older servers, which read as false.'
     }).optional(),
     pricePaise: z.int().nullable(),
+    isOwnerPurchasable: z.boolean().register(z.globalRegistry, {
+        description: 'The owner plan can actually be bought. False through the free launch; absent from older servers, which read as false.'
+    }).optional(),
+    ownerPricePaise: z.int().nullish(),
     freeTrialMonths: z.int().nullable(),
     freeMonthlyReveals: z.int().gte(1).lte(1000).register(z.globalRegistry, {
         description: 'Owner numbers every account may reveal a month, free. Sent even when membership is off.'
@@ -4051,6 +4055,12 @@ export const zAdminPremium = z.object({
     isEnabled: z.boolean(),
     isBillingEnabled: z.boolean().register(z.globalRegistry, {
         description: 'Whether membership can be bought at all. Off through the free launch; turning it on starts real charges through Cashfree.'
+    }),
+    isOwnerBillingEnabled: z.boolean().register(z.globalRegistry, {
+        description: 'Whether owners can buy the owner plan. Off through the free launch.'
+    }),
+    ownerPricePaise: z.int().register(z.globalRegistry, {
+        description: 'What the owner plan costs a month, in paise.'
     }),
     pricePaise: z.int(),
     freeTrialMonths: z.int(),
@@ -5249,6 +5259,8 @@ export const zOrderQuote = z.object({
 }).register(z.globalRegistry, {
     description: 'What placing the basket now would charge, in paise. Carries no commission: what the platform keeps is between it and the seller.'
 });
+
+export const zMembershipPlan = z.enum(['viewer', 'owner']);
 
 export const zMembership = z.object({
     isMember: z.boolean().register(z.globalRegistry, {
@@ -7226,6 +7238,7 @@ export const zSetAdImageResponse = zAdminAd;
 export const zGetPremiumResponse = zPremium;
 
 export const zGetMembershipQuery = z.object({
+    plan: zMembershipPlan.optional(),
     refresh: z.boolean().register(z.globalRegistry, {
         description: 'When true and a membership is still being set up, the server asks Cashfree how it stands before answering.'
     }).optional()
@@ -7236,10 +7249,18 @@ export const zGetMembershipQuery = z.object({
  */
 export const zGetMembershipResponse = zMembership;
 
+export const zStartMembershipQuery = z.object({
+    plan: zMembershipPlan.optional()
+});
+
 /**
  * What opens Cashfree's subscription checkout
  */
 export const zStartMembershipResponse = zMembershipCheckout;
+
+export const zCancelMembershipQuery = z.object({
+    plan: zMembershipPlan.optional()
+});
 
 /**
  * The membership after cancelling
@@ -8243,6 +8264,12 @@ export const zSetAdminPremiumBody = z.object({
     }).optional(),
     memberMonthlyReveals: z.int().gte(1).lte(1000).register(z.globalRegistry, {
         description: 'Owner numbers a paying member may reveal a month. Left out, the current value is kept.'
+    }).optional(),
+    isOwnerBillingEnabled: z.boolean().register(z.globalRegistry, {
+        description: 'Lets owners buy the owner plan. Left out, the current value is kept.'
+    }).optional(),
+    ownerPricePaise: z.int().register(z.globalRegistry, {
+        description: 'What the owner plan costs a month. Left out, the current value is kept.'
     }).optional()
 });
 
