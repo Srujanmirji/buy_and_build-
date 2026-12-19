@@ -171,7 +171,7 @@ function Shop({ show, onShow, onSelect }: { show: Show; onShow: (show: Show) => 
               type="button"
               aria-pressed={show === id}
               onClick={() => onShow(id)}
-              className={`cursor-pointer rounded-full border px-3 py-2 text-xs font-bold ${
+              className={`min-h-[44px] cursor-pointer rounded-full border px-3 py-2 text-xs font-bold ${
                 show === id ? 'border-on-surface bg-on-surface text-white' : 'border-outline-variant text-on-surface-variant'
               }`}
             >
@@ -340,7 +340,7 @@ function ProductRow({ product, onSaved }: { product: SellerProduct; onSaved: () 
   return (
     <li className="space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={() => setIsOpen(!isOpen)} aria-expanded={isOpen} className="min-w-0 basis-full cursor-pointer text-left sm:flex-1 sm:basis-0">
+        <button type="button" onClick={() => setIsOpen(!isOpen)} aria-expanded={isOpen} className="min-h-[44px] min-w-0 basis-full cursor-pointer text-left sm:flex-1 sm:basis-0">
           <span className="block text-sm font-bold text-on-surface">{name}</span>
           <span className="block text-xs text-on-surface-variant">
             {product.brand} ·{' '}
@@ -364,7 +364,7 @@ function ProductRow({ product, onSaved }: { product: SellerProduct; onSaved: () 
             aria-label={`${name} in stock`}
             disabled={isSaving}
             onClick={switchStock}
-            className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold disabled:opacity-60 ${
+            className={`min-h-[44px] cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold disabled:opacity-60 ${
               isInStock ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
             }`}
           >
@@ -380,7 +380,7 @@ function ProductRow({ product, onSaved }: { product: SellerProduct; onSaved: () 
         <div className="space-y-3 rounded-xl bg-surface-container-low p-3">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Box label={`Price without GST (₹) per ${product.unit}`} name={`Your price for ${name}, without GST`} mode="decimal" value={draft.priceText} onChange={(priceText) => setDraft({ ...draft, priceText: priceText.replace(/[^\d.,]/g, '') })} />
-            <Box label="Stock" name={`Stock of ${name}`} placeholder="Not counted" value={draft.stockText ?? ''} onChange={(text) => setDraft({ ...draft, stockText: text.replace(/\D/g, '') })} />
+            <Box label="Stock in hand (optional)" name={`Stock of ${name}`} placeholder="Leave empty" value={draft.stockText ?? ''} onChange={(text) => setDraft({ ...draft, stockText: text.replace(/\D/g, '') })} />
             <Box label="Dispatch in days" name={`Days to dispatch ${name}`} placeholder="–" value={draft.dispatchText ?? ''} onChange={(text) => setDraft({ ...draft, dispatchText: text.replace(/\D/g, '').slice(0, 2) })} />
             <Box label="Minimum order" name={`Minimum order for ${name}`} value={minimum} onChange={(text) => setMinimum(text.replace(/\D/g, ''))} />
           </div>
@@ -393,7 +393,7 @@ function ProductRow({ product, onSaved }: { product: SellerProduct; onSaved: () 
               type="button"
               disabled={isSaving}
               onClick={() => void run(() => removeSellerProducts([product.id]), 'Could not remove that product.')}
-              className="cursor-pointer text-xs font-bold text-rose-700 hover:underline disabled:opacity-60"
+              className="min-h-[44px] cursor-pointer px-2 text-xs font-bold text-rose-700 hover:underline disabled:opacity-60"
             >
               Remove from my shop
             </button>
