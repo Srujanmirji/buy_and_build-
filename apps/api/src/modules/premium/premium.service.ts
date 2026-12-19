@@ -29,6 +29,8 @@ export interface PublicPremium {
    * membership is off: it is what everyone gets, not a price.
    */
   freeMonthlyReveals: number;
+  /** What a paying member gets a month: the app says it before asking anyone to subscribe. */
+  memberMonthlyReveals: number;
   /** Set only when the price moved and this reader has not acknowledged it. */
   priceNotice: { previousPricePaise: number; pricePaise: number; changedAt: string } | null;
 }
@@ -104,6 +106,7 @@ export class PremiumService {
         pricePaise: null,
         freeTrialMonths: null,
         freeMonthlyReveals: row.freeMonthlyReveals,
+        memberMonthlyReveals: row.memberMonthlyReveals,
         priceNotice: null,
       };
     }
@@ -116,6 +119,7 @@ export class PremiumService {
       pricePaise: Number(row.pricePaise),
       freeTrialMonths: row.freeTrialMonths,
       freeMonthlyReveals: row.freeMonthlyReveals,
+      memberMonthlyReveals: row.memberMonthlyReveals,
       priceNotice: await this.noticeFor(row, userId),
     };
   }

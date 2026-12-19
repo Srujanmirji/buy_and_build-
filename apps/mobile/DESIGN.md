@@ -1189,3 +1189,11 @@ registered agent or builder's edit can still go back to review.
 - Turn on dark mode (`app.json` `automatic`) once every screen reads `useColors()`.
 - Verify Google Play's account-deletion and billing rules.
 - Listing enquiries ("Ask a question", screen 7): needs a messaging API; planned, not built.
+
+## 2026-12-19 — Premium purchase flow (plain screen, built dark)
+
+- **What:** StoreKit 2 on iPhone and Play Billing on Android through `expo-iap` (one package, MIT). `features/premium/`: `purchaseFlow.ts` (the rules, tested without the store), `store.ts` (the only file that imports the library), `PremiumPurchaseProvider.tsx`, and a plain `premium.tsx` in Account built from existing parts, to be replaced by the Google Pro design.
+- **Rules:** the account id goes to the store as `appAccountToken` (iOS, must be a UUID) and `obfuscatedAccountId` (Android); the server asks the store and believes nothing from the phone; a purchase is finished with the store only after the server says yes, so a failed check is retried at the next launch. Restore purchases is on the screen. The price shown is the store's, never the web price. Nothing links out to pay.
+- **Dark:** the Account row shows only while Premium is on sale or the account already pays; the store is not even connected otherwise. Needs `EXPO_PUBLIC_IAP_PRODUCT_VIEWER` and `EXPO_PUBLIC_IAP_PRODUCT_OWNER` (the store product ids).
+- **UNVERIFIED:** Expo SDK 57 Kotlin and iOS deployment-target settings for expo-iap (its docs validate SDK 58); Android `finishTransaction` after the server already acknowledged; Apple Schedule 2 and Play subscription disclosure wording; the Play offer chosen (first base plan); anything on a real device. A development build and a sandbox purchase are the next check.
+

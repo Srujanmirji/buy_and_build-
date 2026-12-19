@@ -184,6 +184,12 @@ test('the contact-reveal allowance is the admin setting, and every visitor is to
   assert.equal((await service.getForAdmin()).freeMonthlyReveals, 7);
 });
 
+test('visitors are told what a member gets, even while membership is off', async () => {
+  const { service } = buildService({ memberMonthlyReveals: 80, isEnabled: false });
+
+  assert.equal((await service.getPublic()).memberMonthlyReveals, 80);
+});
+
 test('an admin can change the reveal allowance, and leaving it out keeps it', async () => {
   const { service, stored } = buildService();
 

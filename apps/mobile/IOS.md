@@ -239,7 +239,7 @@ SwiftUI from React", placed inside a `Host` view.
   - system tab bar and navigation bars
   - glass buttons (`UIButton.Configuration.glass()` / `.glassEffect()`) only over photos
   - no glass on cards or content
-- [ ] **3.2 Apple in-app purchase for Premium — App Store blocker.** Server side is built dark (2026-12-19, docs/payments/APPLE_IAP.md): `POST /membership/apple/verify` + notifications; the app must set the account token to the user id.
+- [ ] **3.2 Apple in-app purchase for Premium — App Store blocker.** Server side is built dark (2026-12-19, docs/payments/APPLE_IAP.md): `POST /membership/apple/verify` + notifications; the app must set the account token to the user id. App side built dark the same day (DESIGN.md log): StoreKit 2 via expo-iap, Restore, plain Premium screen. Left: store products, a development build, a sandbox purchase on a device.
   - StoreKit 2 products, plus a server check of each App Store transaction.
   - Restore purchases.
   - Premium must never be sold through Cashfree on iOS.

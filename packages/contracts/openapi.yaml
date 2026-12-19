@@ -13549,6 +13549,12 @@ components:
           maximum: 1000
           description: >-
             Owner numbers every account may reveal a month, free. Sent even when membership is off.
+        memberMonthlyReveals:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          description: >-
+            Owner numbers a paying member may reveal a month. Absent from older servers.
         priceNotice:
           allOf:
             - $ref: '#/components/schemas/PremiumPriceNotice'
