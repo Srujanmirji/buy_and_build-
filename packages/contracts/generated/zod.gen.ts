@@ -4053,6 +4053,9 @@ export const zPremium = z.object({
     freeMonthlyReveals: z.int().gte(1).lte(1000).register(z.globalRegistry, {
         description: 'Owner numbers every account may reveal a month, free. Sent even when membership is off.'
     }),
+    memberMonthlyReveals: z.int().gte(1).lte(1000).register(z.globalRegistry, {
+        description: 'Owner numbers a paying member may reveal a month. Absent from older servers.'
+    }).optional(),
     priceNotice: zPremiumPriceNotice.nullable()
 });
 

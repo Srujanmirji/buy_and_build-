@@ -3310,6 +3310,10 @@ export type Premium = {
      * Owner numbers every account may reveal a month, free. Sent even when membership is off.
      */
     freeMonthlyReveals: number;
+    /**
+     * Owner numbers a paying member may reveal a month. Absent from older servers.
+     */
+    memberMonthlyReveals?: number;
     priceNotice: PremiumPriceNotice | null;
 };
 

@@ -31,3 +31,8 @@ Built dark and not run against Google yet. Why Play and not Cashfree on Android:
 - How `SUBSCRIPTION_STATE_PAUSED` and `IN_GRACE_PERIOD` should treat access (now: paused is on hold, grace period keeps access).
 - Whether `obfuscatedExternalAccountId` is returned unchanged for a user id (a UUID, not personal data).
 - Anything about alternative billing in India.
+
+## The app side
+
+`apps/mobile/src/features/premium/` (DESIGN.md log, 2026-12-19). The app buys with Play Billing through `expo-iap`, sets `obfuscatedAccountId` to the member's user id, sends the **purchase token** to `/membership/play/verify`, and finishes the purchase only after the server says yes (the server acknowledges it too). The first base plan offer of the product is the one bought. Set `EXPO_PUBLIC_IAP_PRODUCT_VIEWER` and `EXPO_PUBLIC_IAP_PRODUCT_OWNER`. Needs a development build.
+

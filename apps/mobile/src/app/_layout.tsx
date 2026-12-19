@@ -16,6 +16,7 @@ import { LocationProvider } from '@/features/location/locationStore';
 import { redirectFor } from '@/lib/routeGuard';
 import { ModalCloseButton } from '@/features/navigation/ModalCloseButton';
 import { PushProvider } from '@/features/notifications/PushProvider';
+import { PremiumPurchaseProvider } from '@/features/premium/PremiumPurchaseProvider';
 import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
 import { SessionProvider, useSession } from '@/lib/sessionContext';
@@ -107,6 +108,7 @@ export default function RootLayout() {
               <StatusBar style="dark" />
               <RouteGuard>
                 <PushProvider>
+                <PremiumPurchaseProvider>
                 <Stack screenOptions={{ ...stackOptions, headerShown: false }} screenLayout={sideSafeScreenLayout}>
                   {/* Each section is its own tab bar; switching fades rather than slides. */}
                   <Stack.Screen name="(properties)" />
@@ -121,6 +123,7 @@ export default function RootLayout() {
                   {/* The photo viewer draws its own black chrome, Close included. */}
                   <Stack.Screen name="photos/[code]" options={{ presentation: 'fullScreenModal', headerShown: false }} />
                 </Stack>
+                </PremiumPurchaseProvider>
                 </PushProvider>
               </RouteGuard>
             </SafeAreaProvider>

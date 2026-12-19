@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import type { UserProfile } from '@buybuild/contracts/types';
 import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
+import { usePremiumAccess } from '@/features/premium/useMembership';
 import { LEGAL_PAGES, OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
 import { isNetworkFailure } from '@/features/auth/signIn';
 import { draftFrom, profilePatch, validateProfile, type ProfileDraft } from '@/features/account/profileForm';
@@ -94,6 +95,7 @@ export default function Account() {
       </Group>
 
       <RevealedNumbers />
+      <PremiumRow userId={user.id} />
       <BlockedPeople />
 
       <Group title="Settings">
@@ -186,6 +188,17 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
       </Text>
       {children}
     </View>
+  );
+}
+
+/** Premium, only while something is on sale or the account already pays (see showsPremium). */
+function PremiumRow({ userId }: { userId: string }) {
+  const { isVisible } = usePremiumAccess(userId);
+  if (!isVisible) return null;
+  return (
+    <Group title="Premium">
+      <Row label="Premium" detail="Owner numbers, subscription" href="/premium" />
+    </Group>
   );
 }
 

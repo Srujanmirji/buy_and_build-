@@ -41,3 +41,8 @@ Get All Subscription Statuses (path, hosts, `status` values); Generating JSON We
 - That `price`/`currency` is present on every transaction, and `price/10` is exact paise in INR.
 - The notification body's field names (`data.bundleId`, `data.signedTransactionInfo`, `data.signedRenewalInfo`), and rate limits.
 - How a plan change inside one subscription group appears (hence separate groups), and refund timing for status 5.
+
+## The app side
+
+`apps/mobile/src/features/premium/` (DESIGN.md log, 2026-12-19). The app buys with StoreKit 2 through `expo-iap`, sets the account token to the member's user id, sends the **original transaction id** to `/membership/apple/verify`, and finishes the transaction only after the server says yes. Restore purchases is on the Premium screen. Set `EXPO_PUBLIC_IAP_PRODUCT_VIEWER` and `EXPO_PUBLIC_IAP_PRODUCT_OWNER` to the two product ids (the same ids may be used on Google Play). Needs a development build, not Expo Go.
+
