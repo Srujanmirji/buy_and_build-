@@ -32,6 +32,8 @@ export function facetsFrom(fetchCatalogue: Mock) {
       brandName?: string;
       subcategory?: string | null;
       subcategoryName?: string | null;
+      productType?: string | null;
+      productTypeName?: string | null;
       sellerId?: string | null;
       sellerName?: string | null;
     }[];
@@ -56,7 +58,29 @@ export function facetsFrom(fetchCatalogue: Mock) {
           entry.ids.add(item.id);
           subs.set(slug, entry);
         }
-        return { ...category, subcategories: [...subs.values()].map(({ slug, name, ids }) => ({ slug, name, count: ids.size })) };
+        const typesIn = (subcategory: string) => {
+          const types = new Map<string, { slug: string; name: string; ids: Set<string> }>();
+          for (const item of inside) {
+            if (item.subcategory !== subcategory || !item.productType) continue;
+            const entry = types.get(item.productType) ?? {
+              slug: item.productType,
+              name: item.productTypeName ?? item.productType,
+              ids: new Set<string>(),
+            };
+            entry.ids.add(item.id);
+            types.set(item.productType, entry);
+          }
+          return [...types.values()].map(({ slug, name, ids }) => ({ slug, name, count: ids.size }));
+        };
+        return {
+          ...category,
+          subcategories: [...subs.values()].map(({ slug, name, ids }) => ({
+            slug,
+            name,
+            count: ids.size,
+            subcategories: typesIn(slug),
+          })),
+        };
       }),
       brands: count((item) => [item.brand, item.brandName ?? item.brand]),
       // The sellers of the offers, as the server lists who serves the pincode.

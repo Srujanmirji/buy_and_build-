@@ -115,7 +115,9 @@ export interface ListedProduct {
   name: string;
   brand: string;
   unit: string;
-  /** As typed, in rupees before GST; turned into paise when the application is sent. */
+  /** Its category's slug, to count what is chosen in each. Drafts from before it have none. */
+  category?: string;
+  /** As typed, in rupees before GST; turned into paise when the application is sent. Blank until priced. */
   priceText: string;
   /** Units in stock as typed; blank means the seller does not count. */
   stockText?: string;
@@ -123,10 +125,6 @@ export interface ListedProduct {
   dispatchText?: string;
   /** "JSW Neosteel TMT · 8 mm" when this is an option of a product with options. */
   optionLabel?: string;
-  /** For an option: its product's name ("JSW Neosteel TMT"), to list its options together. */
-  groupName?: string;
-  /** For an option: its values alone ("8 mm / Fe 550D"), one row of that product's table. */
-  optionText?: string;
 }
 
 /** Where a materials applicant delivers and what they sell, live once approved. */

@@ -13,7 +13,7 @@ import { addToCart } from '../../../shared/stores/cart.store';
 import { CATEGORY_SLUG, toMaterialSKU, withGstPaise } from '../../../shared/lib/catalogue';
 import type { MaterialSKU } from '../../../shared/types/materials';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
-import { ProductPicture } from '../components/MaterialArt';
+import { ProductPicture } from '../../../shared/components/MaterialArt';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { ProductDetailTabs } from '../components/ProductDetailTabs';
 import { ProductOptionPicker } from '../components/ProductOptionPicker';
@@ -362,6 +362,17 @@ export function MaterialProductDetailPage() {
               </Link>
             </>
           ) : null}
+          {product.productType && product.productTypeName ? (
+            <>
+              <span aria-hidden="true">›</span>
+              <Link
+                className="transition-colors hover:text-primary"
+                to={`/materials?category=${encodeURIComponent(categorySlug)}&subcategory=${encodeURIComponent(product.productType)}`}
+              >
+                {product.productTypeName}
+              </Link>
+            </>
+          ) : null}
           <span aria-hidden="true">›</span>
           <span className="line-clamp-1 text-on-surface">{product.name}</span>
         </nav>
@@ -661,6 +672,7 @@ export function MaterialProductDetailPage() {
                           ['Brand', product.brand],
                           ['Category', product.category],
                           ['Sub-category', product.subcategoryName ?? '—'],
+                          ['Type', product.productTypeName ?? '—'],
                           ['Sold per', product.unit],
                           ['HSN code', product.hsnCode ?? '—'],
                           ['GST rate', `${product.gstRateBp / 100}%`],

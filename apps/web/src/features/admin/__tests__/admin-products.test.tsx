@@ -357,7 +357,7 @@ describe('Sub-categories in the console', () => {
     await waitFor(() => expect(manager).toHaveTextContent('Cement & binders: OPC (3)'));
     expect(manager).toHaveTextContent('Steel & reinforcement: TMT bars (1)');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add a sub-category' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a sub-category or type' }));
     fireEvent.change(screen.getByLabelText('Category of the new sub-category'), { target: { value: 'cement' } });
     fireEvent.change(screen.getByLabelText('New sub-category name'), { target: { value: 'PPC' } });
     expect(manager).toHaveTextContent('key: ppc');
@@ -388,6 +388,39 @@ describe('Sub-categories in the console', () => {
 
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith(expect.objectContaining({ category: 'steel', subcategory: 'tmt' })),
+    );
+  });
+
+  test('a type is added inside a sub-category, and offered only to products in it', async () => {
+    const FE500 = { slug: 'fe_500', categorySlug: 'steel', parentSlug: 'tmt', name: 'Fe-500', sortOrder: 0, isActive: true, productCount: 1 };
+    vi.spyOn(client, 'fetchAdminSubcategories').mockResolvedValue([OPC, TMT, FE500]);
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(page([product({ subcategory: 'opc' })]) as never);
+    const saveType = vi.spyOn(client, 'saveSubcategory').mockResolvedValue({ ...FE500, slug: 'fe_550', name: 'Fe-550', sortOrder: 10 });
+    const save = vi.spyOn(client, 'saveProduct').mockResolvedValue(product() as never);
+    render(<ProductsView />);
+
+    const manager = await screen.findByTestId('subcategory-manager');
+    await waitFor(() => expect(manager).toHaveTextContent('TMT bars: Fe-500 (1)'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a sub-category or type' }));
+    fireEvent.change(screen.getByLabelText('Category of the new sub-category'), { target: { value: 'steel' } });
+    fireEvent.change(screen.getByLabelText('Sub-category of the new type'), { target: { value: 'tmt' } });
+    fireEvent.change(screen.getByLabelText('New sub-category name'), { target: { value: 'Fe 550' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() =>
+      expect(saveType).toHaveBeenCalledWith({ slug: 'fe_550', categorySlug: 'steel', parentSlug: 'tmt', name: 'Fe 550', sortOrder: 10 }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const select = screen.getByLabelText('Sub-category');
+    // OPC has no types here, so there is nothing to choose.
+    expect(screen.queryByLabelText('Type')).toBeNull();
+    const form = select.closest('form') as HTMLElement;
+    fireEvent.change(within(form).getByLabelText('Category'), { target: { value: 'steel' } });
+    fireEvent.change(select, { target: { value: 'tmt' } });
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'fe_500' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save product/i }));
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ subcategory: 'tmt', productType: 'fe_500' })),
     );
   });
 });

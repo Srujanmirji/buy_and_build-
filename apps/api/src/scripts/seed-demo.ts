@@ -26,9 +26,9 @@ import {
   DEMO_PHONE_PREFIX,
   DEMO_PRODUCTS,
   DEMO_SELLERS,
-  DEMO_SKU_PREFIX,
   type DemoProduct,
 } from './demo-catalogue.js';
+import { DEMO_SKU_PREFIX } from '../modules/catalogue/demo-products.js';
 
 type Db = Pick<NodePgDatabase, 'execute' | 'transaction'>;
 

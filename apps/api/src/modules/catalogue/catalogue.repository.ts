@@ -1,4 +1,4 @@
-import { and, asc, count, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { alias } from 'drizzle-orm/pg-core';
 
@@ -53,6 +53,8 @@ export interface SaveProduct {
    * the product's category, and cleared when the category moves away from it.
    */
   subcategory: string | null | undefined;
+  /** The type inside the sub-category; undefined keeps it while the sub-category stays. */
+  productType: string | null | undefined;
   imageUrl: string | null | undefined;
   badge: string | null | undefined;
   deliveryTime: string | null | undefined;
@@ -63,6 +65,7 @@ export interface SaveProduct {
 const PRODUCT_COLUMNS = {
   id: skus.id,
   subcategory: skus.subcategory,
+  productType: skus.productType,
   skuCode: skus.skuCode,
   name: skus.name,
   category: skus.category,
@@ -186,16 +189,22 @@ export class CatalogueRepository {
   }
 
   /**
-   * Products with no sub-category and no suggestion waiting: what the
-   * sub-category script reads.
+   * Products with no sub-category, or none of its types, and no suggestion
+   * waiting: what the sub-category script reads.
    */
   async listProductsForSubcategorySuggestions() {
     return this.database
-      .select({ id: skus.id, name: skus.name, specification: skus.specification, category: skus.category })
+      .select({
+        id: skus.id,
+        name: skus.name,
+        specification: skus.specification,
+        category: skus.category,
+        subcategory: skus.subcategory,
+      })
       .from(skus)
       .where(
         and(
-          sql`${skus.subcategory} is null`,
+          isNull(skus.productType),
           sql`not exists (select 1 from ${subcategorySuggestions} where ${subcategorySuggestions.skuId} = ${skus.id} and ${subcategorySuggestions.status} = 'pending')`,
         ),
       )
@@ -228,6 +237,7 @@ export class CatalogueRepository {
   /** Waiting suggestions, a page at a time, optionally for one current category. */
   async listPendingSubcategorySuggestions(filter: { category: string | null; page: number; limit: number }) {
     const current = alias(categories, 'current_category');
+    const parent = alias(subcategories, 'parent_subcategory');
     const where = and(
       eq(subcategorySuggestions.status, 'pending'),
       filter.category === null ? undefined : eq(skus.category, filter.category),
@@ -244,7 +254,8 @@ export class CatalogueRepository {
           category: subcategorySuggestions.categorySlug,
           categoryName: categories.name,
           subcategory: subcategorySuggestions.subcategorySlug,
-          subcategoryName: subcategories.name,
+          // A type reads with its sub-category: "Wires & Cables › Copper Wires".
+          subcategoryName: sql<string>`case when ${parent.name} is null then ${subcategories.name} else ${parent.name} || ' › ' || ${subcategories.name} end`,
           matched: subcategorySuggestions.matched,
         })
         .from(subcategorySuggestions)
@@ -252,6 +263,7 @@ export class CatalogueRepository {
         .innerJoin(current, eq(current.slug, skus.category))
         .innerJoin(categories, eq(categories.slug, subcategorySuggestions.categorySlug))
         .innerJoin(subcategories, eq(subcategories.slug, subcategorySuggestions.subcategorySlug))
+        .leftJoin(parent, eq(parent.slug, subcategories.parentSlug))
         .where(where)
         .orderBy(asc(subcategorySuggestions.categorySlug), asc(subcategorySuggestions.subcategorySlug), asc(skus.skuCode))
         .limit(filter.limit)
@@ -268,7 +280,8 @@ export class CatalogueRepository {
   /**
    * Approves or dismisses waiting suggestions, all in one transaction. An
    * approval puts the product in that sub-category, and moves it to the
-   * suggested category when that is another. Returns how many were decided.
+   * suggested category when that is another. A suggested type brings its
+   * sub-category with it. Returns how many were decided.
    */
   async decideSubcategorySuggestions(ids: string[], decision: 'approved' | 'dismissed', by: string) {
     if (ids.length === 0) return 0;
@@ -283,10 +296,24 @@ export class CatalogueRepository {
           subcategory: subcategorySuggestions.subcategorySlug,
         });
       if (decision === 'approved') {
+        const parents = new Map(
+          (
+            await tx
+              .select({ slug: subcategories.slug, parentSlug: subcategories.parentSlug })
+              .from(subcategories)
+              .where(inArray(subcategories.slug, [...new Set(decided.map((row) => row.subcategory))]))
+          ).map((row) => [row.slug, row.parentSlug]),
+        );
         for (const row of decided) {
+          const parentSlug = parents.get(row.subcategory) ?? null;
           await tx
             .update(skus)
-            .set({ category: row.category, subcategory: row.subcategory, updatedAt: new Date() })
+            .set({
+              category: row.category,
+              subcategory: parentSlug ?? row.subcategory,
+              productType: parentSlug === null ? null : row.subcategory,
+              updatedAt: new Date(),
+            })
             .where(eq(skus.id, row.skuId));
         }
       }
@@ -294,16 +321,17 @@ export class CatalogueRepository {
     });
   }
 
-  /** Every sub-category, retired included, in each category's order. */
+  /** Every sub-category and type, retired included, in each category's order. */
   async listSubcategories() {
     return this.database
       .select({
         slug: subcategories.slug,
         categorySlug: subcategories.categorySlug,
+        parentSlug: subcategories.parentSlug,
         name: subcategories.name,
         sortOrder: subcategories.sortOrder,
         isActive: subcategories.isActive,
-        productCount: sql<number>`(select count(*)::int from ${skus} where ${skus.subcategory} = ${subcategories.slug})`,
+        productCount: sql<number>`(select count(*)::int from ${skus} where ${subcategories.slug} in (${skus.subcategory}, ${skus.productType}))`,
       })
       .from(subcategories)
       .orderBy(asc(subcategories.categorySlug), asc(subcategories.sortOrder), asc(subcategories.name));
@@ -311,17 +339,23 @@ export class CatalogueRepository {
 
   async findSubcategory(slug: string) {
     const [row] = await this.database
-      .select({ slug: subcategories.slug, categorySlug: subcategories.categorySlug, isActive: subcategories.isActive })
+      .select({
+        slug: subcategories.slug,
+        categorySlug: subcategories.categorySlug,
+        parentSlug: subcategories.parentSlug,
+        isActive: subcategories.isActive,
+      })
       .from(subcategories)
       .where(eq(subcategories.slug, slug));
     return row ?? null;
   }
 
   /**
-   * Adds a sub-category or changes one, by its slug. Its category is set when
-   * it is made and never moved: products in it would silently change shelf.
+   * Adds a sub-category or type, or changes one, by its slug. Its category and
+   * parent are set when it is made and never moved: products in it would
+   * silently change shelf.
    */
-  async saveSubcategory(input: { slug: string; categorySlug: string; name: string; sortOrder: number; isActive: boolean }) {
+  async saveSubcategory(input: { slug: string; categorySlug: string; parentSlug: string | null; name: string; sortOrder: number; isActive: boolean }) {
     const [row] = await this.database
       .insert(subcategories)
       .values(input)
@@ -332,6 +366,7 @@ export class CatalogueRepository {
       .returning({
         slug: subcategories.slug,
         categorySlug: subcategories.categorySlug,
+        parentSlug: subcategories.parentSlug,
         name: subcategories.name,
         sortOrder: subcategories.sortOrder,
         isActive: subcategories.isActive,
@@ -519,6 +554,16 @@ export class CatalogueRepository {
   }
 
   async saveProduct(input: SaveProduct) {
+    // Kept when left out, unless the product moved to another category.
+    const subcategory =
+      input.subcategory === undefined
+        ? sql`case when (select ${subcategories.categorySlug} from ${subcategories} where ${subcategories.slug} = ${skus.subcategory}) = ${input.category} then ${skus.subcategory} else null end`
+        : input.subcategory;
+    // And the type, unless the product's sub-category changed under it.
+    const productType =
+      input.productType === undefined
+        ? sql`case when (select ${subcategories.parentSlug} from ${subcategories} where ${subcategories.slug} = ${skus.productType}) = (${subcategory}) then ${skus.productType} else null end`
+        : input.productType;
     const values = {
       skuCode: input.skuCode,
       name: input.name,
@@ -530,11 +575,8 @@ export class CatalogueRepository {
       features: input.features,
       images: input.images,
       hsnCode: input.hsnCode,
-      // Kept when left out, unless the product moved to another category.
-      subcategory:
-        input.subcategory === undefined
-          ? sql`case when (select ${subcategories.categorySlug} from ${subcategories} where ${subcategories.slug} = ${skus.subcategory}) = ${input.category} then ${skus.subcategory} else null end`
-          : input.subcategory,
+      subcategory,
+      productType,
       unit: input.unit,
       gstRateBp: input.gstRateBp,
       imageUrl: input.imageUrl,

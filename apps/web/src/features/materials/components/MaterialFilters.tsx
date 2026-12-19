@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { CatalogueFacets } from '@buybuild/contracts/types';
+import type { CatalogueFacet, CatalogueFacets } from '@buybuild/contracts/types';
 
 /** Rows of a list shown before "Show all". */
 const COLLAPSED_ROWS = 6;
@@ -10,7 +10,7 @@ interface MaterialFiltersProps {
   facetsError: string;
   onRetryFacets: () => void;
   categorySlug: string;
-  /** Sub-categories ticked inside the category. */
+  /** Sub-categories, and types inside them, ticked in the category. */
   selectedSubcategories: string[];
   selectedBrands: string[];
   /** Sellers ticked, by id: GoBuildMart's "Vendor" filter. */
@@ -78,13 +78,14 @@ function CategoryList({
   onCategoryChange,
   onSubcategoriesChange,
 }: MaterialFiltersProps) {
-  // Which categories are opened to their sub-categories; the chosen one is.
+  // Which categories and sub-categories are opened to what is inside them; a
+  // chosen one is, until it is folded away.
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  const isOpen = (slug: string) => (opened.has(slug) ? true : slug === categorySlug && !opened.has(`-${slug}`));
-  const toggle = (slug: string) =>
+  const isOpen = (slug: string, isChosen: boolean) => (opened.has(slug) ? true : isChosen && !opened.has(`-${slug}`));
+  const toggle = (slug: string, isChosen: boolean) =>
     setOpened((current) => {
       const next = new Set(current);
-      const wasOpen = isOpen(slug);
+      const wasOpen = isOpen(slug, isChosen);
       next.delete(slug);
       next.delete(`-${slug}`);
       next.add(wasOpen ? `-${slug}` : slug);
@@ -104,7 +105,7 @@ function CategoryList({
           {visible.map((category) => {
             const isChecked = category.slug === categorySlug;
             const subs = category.subcategories ?? [];
-            const open = subs.length > 0 && isOpen(category.slug);
+            const open = subs.length > 0 && isOpen(category.slug, isChecked);
             return (
               <li key={category.slug}>
                 <div className="flex items-center gap-1">
@@ -122,43 +123,64 @@ function CategoryList({
                     <span className="text-xs text-slate-400">({category.count})</span>
                   </label>
                   {subs.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => toggle(category.slug)}
-                      aria-expanded={open}
-                      aria-label={`${open ? 'Hide' : 'Show'} ${category.name} sub-categories`}
-                      className="flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
-                    >
-                      <span aria-hidden="true" className={`transition-transform ${open ? 'rotate-180' : ''}`}>
-                        ⌄
-                      </span>
-                    </button>
+                    <OpenButton
+                      isOpen={open}
+                      label={`${category.name} sub-categories`}
+                      onClick={() => toggle(category.slug, isChecked)}
+                    />
                   )}
                 </div>
                 {open && (
                   <ul className="ml-6 mt-0.5 space-y-0.5 border-l border-slate-100 pl-2" data-testid={`subcategories-${category.slug}`}>
                     {subs.map((sub) => {
-                      const isSubChecked = isChecked && selectedSubcategories.includes(sub.slug);
+                      const types = sub.subcategories ?? [];
+                      const current = isChecked ? selectedSubcategories : [];
+                      const isSubChecked = current.includes(sub.slug);
+                      const hasTypeChecked = types.some((type) => current.includes(type.slug));
+                      const isChosen = isSubChecked || hasTypeChecked;
+                      const key = `sub:${sub.slug}`;
+                      const typesOpen = types.length > 0 && isOpen(key, isChosen);
+                      // A sub-category is all of its types, so it and one of
+                      // them are never ticked together.
+                      const others = current.filter(
+                        (slug) => slug !== sub.slug && !types.some((type) => type.slug === slug),
+                      );
                       return (
                         <li key={sub.slug}>
-                          <label className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-0.5 text-[13px] hover:bg-slate-50">
-                            <input
-                              type="checkbox"
-                              checked={isSubChecked}
-                              onChange={() => {
-                                const current = isChecked ? selectedSubcategories : [];
-                                onSubcategoriesChange(
-                                  category.slug,
-                                  isSubChecked ? current.filter((slug) => slug !== sub.slug) : [...current, sub.slug],
-                                );
-                              }}
-                              className="h-3.5 w-3.5 rounded accent-[var(--color-primary)]"
+                          <div className="flex items-center gap-1">
+                            <ShelfTick
+                              shelf={sub}
+                              isChecked={isSubChecked}
+                              isPartly={hasTypeChecked}
+                              onToggle={() => onSubcategoriesChange(category.slug, isSubChecked ? others : [...others, sub.slug])}
                             />
-                            <span className={`flex-1 ${isSubChecked ? 'font-bold text-slate-900' : 'text-slate-600'}`}>
-                              {sub.name}
-                            </span>
-                            <span className="text-xs text-slate-400">({sub.count})</span>
-                          </label>
+                            {types.length > 0 && (
+                              <OpenButton isOpen={typesOpen} label={`${sub.name} types`} onClick={() => toggle(key, isChosen)} />
+                            )}
+                          </div>
+                          {typesOpen && (
+                            <ul className="ml-5 space-y-0.5 border-l border-slate-100 pl-2" data-testid={`types-${sub.slug}`}>
+                              {types.map((type) => {
+                                const isTypeChecked = current.includes(type.slug);
+                                return (
+                                  <li key={type.slug}>
+                                    <ShelfTick
+                                      shelf={type}
+                                      isChecked={isTypeChecked}
+                                      onToggle={() =>
+                                        onSubcategoriesChange(
+                                          category.slug,
+                                          isTypeChecked
+                                            ? current.filter((slug) => slug !== type.slug)
+                                            : [...current.filter((slug) => slug !== sub.slug), type.slug],
+                                        )
+                                      }
+                                    />
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
                         </li>
                       );
                     })}
@@ -170,6 +192,52 @@ function CategoryList({
         </ul>
       )}
     </fieldset>
+  );
+}
+
+/** The arrow that opens a category to its sub-categories, or one of those to its types. */
+function OpenButton({ isOpen, label, onClick }: { isOpen: boolean; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={isOpen}
+      aria-label={`${isOpen ? 'Hide' : 'Show'} ${label}`}
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
+    >
+      <span aria-hidden="true" className={`transition-transform ${isOpen ? 'rotate-180' : ''}`}>
+        ⌄
+      </span>
+    </button>
+  );
+}
+
+/** One sub-category or type to tick, with its count. `isPartly` when only some of its types are ticked. */
+function ShelfTick({
+  shelf,
+  isChecked,
+  isPartly = false,
+  onToggle,
+}: {
+  shelf: CatalogueFacet;
+  isChecked: boolean;
+  isPartly?: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <label className="flex flex-1 cursor-pointer items-center gap-2 rounded-lg px-1 py-0.5 text-[13px] hover:bg-slate-50">
+      <input
+        type="checkbox"
+        checked={isChecked}
+        ref={(box) => {
+          if (box) box.indeterminate = isPartly;
+        }}
+        onChange={onToggle}
+        className="h-3.5 w-3.5 rounded accent-[var(--color-primary)]"
+      />
+      <span className={`flex-1 ${isChecked || isPartly ? 'font-bold text-slate-900' : 'text-slate-600'}`}>{shelf.name}</span>
+      <span className="text-xs text-slate-400">({shelf.count})</span>
+    </label>
   );
 }
 

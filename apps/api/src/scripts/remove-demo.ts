@@ -14,7 +14,8 @@
 import { sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { DEMO_APPLICATION_PREFIX, DEMO_BRAND_PREFIX, DEMO_PHONE_PREFIX, DEMO_SKU_PREFIX } from './demo-catalogue.js';
+import { DEMO_APPLICATION_PREFIX, DEMO_BRAND_PREFIX, DEMO_PHONE_PREFIX } from './demo-catalogue.js';
+import { DEMO_SKU_PREFIX } from '../modules/catalogue/demo-products.js';
 
 type Db = Pick<NodePgDatabase, 'execute' | 'transaction'>;
 

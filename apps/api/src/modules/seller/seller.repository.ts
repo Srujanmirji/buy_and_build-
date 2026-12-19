@@ -1,8 +1,17 @@
 import type { Executor } from '../notifications/notifications.repository.js';
-import { and, asc, count, desc, eq, ilike, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, not, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { categories, offers, productGroups, skus } from '../catalogue/catalogue.schema.js';
+import {
+  brands,
+  categories,
+  offers,
+  productGroups,
+  sellerPicks,
+  skus,
+  subcategories,
+} from '../catalogue/catalogue.schema.js';
+import { DEMO_SKU_PREFIX } from '../catalogue/demo-products.js';
 import {
   sellerApplicationDocuments,
   sellerApplications,
@@ -10,12 +19,19 @@ import {
   sellers,
   users,
 } from '../identity/identity.schema.js';
-import { storedListing, type ApplicationListing } from './application-listing.js';
+import { storedListing, type ApplicationListing, type ListedOffer } from './application-listing.js';
+
+/** What a seller may sell: every live product but the demo ones. */
+const SELLABLE = and(eq(skus.isActive, true), not(ilike(skus.skuCode, `${DEMO_SKU_PREFIX}%`)))!;
 
 export interface SellerProductFilter {
   q: string;
   category: string | null;
+  /** A sub-category or a type inside one. */
+  subcategory: string | null;
   mineOnly: boolean;
+  /** Of his own: those still needing a price, or marked out of stock. */
+  needs: 'price' | 'stock' | null;
   page: number;
   limit: number;
 }
@@ -303,29 +319,100 @@ export class SellerRepository {
     const skuIds = listing.offers.map((offer) => offer.skuId);
     if (skuIds.length === 0) return;
     const live = new Set(
-      (
-        await tx
-          .select({ id: skus.id })
-          .from(skus)
-          .where(and(inArray(skus.id, skuIds), eq(skus.isActive, true)))
-      ).map((sku) => sku.id),
+      (await tx.select({ id: skus.id }).from(skus).where(and(inArray(skus.id, skuIds), SELLABLE))).map((sku) => sku.id),
     );
-    const offerRows = listing.offers
-      .filter((offer) => live.has(offer.skuId))
-      .map((offer) => ({
-        sellerId: seller.id,
-        skuId: offer.skuId,
-        pricePaise: BigInt(offer.pricePaise),
-        // Counting to zero is out of stock, as on the dashboard.
-        inStock: offer.stockQty === null || offer.stockQty > 0,
-        stockQty: offer.stockQty,
-        dispatchDays: offer.dispatchDays,
-        minOrderQty: 1,
-        isActive: true,
-      }));
+    const chosen = listing.offers.filter((offer) => live.has(offer.skuId));
+    const offerRows = pricedRows(seller.id, chosen);
     if (offerRows.length > 0) {
       await tx.insert(offers).values(offerRows).onConflictDoNothing();
     }
+    await this.pick(tx, seller.id, chosen.filter((offer) => offer.pricePaise === null).map((offer) => offer.skuId));
+  }
+
+  /** Keeps products chosen without a price, except any he already sells. */
+  private async pick(tx: Executor, sellerId: string, skuIds: string[]) {
+    if (skuIds.length === 0) return;
+    const sold = new Set(
+      (
+        await tx
+          .select({ skuId: offers.skuId })
+          .from(offers)
+          .where(and(eq(offers.sellerId, sellerId), inArray(offers.skuId, skuIds), eq(offers.isActive, true)))
+      ).map((row) => row.skuId),
+    );
+    const rows = skuIds.filter((skuId) => !sold.has(skuId)).map((skuId) => ({ sellerId, skuId }));
+    if (rows.length > 0) await tx.insert(sellerPicks).values(rows).onConflictDoNothing();
+  }
+
+  /**
+   * Many of a seller's products at once: priced ones go on sale or change,
+   * unpriced ones are kept for later. Each keeps the minimum order it had.
+   */
+  async saveProducts(sellerId: string, listed: ListedOffer[]) {
+    await this.database.transaction(async (tx) => {
+      const rows = pricedRows(sellerId, listed);
+      if (rows.length > 0) {
+        await tx
+          .insert(offers)
+          .values(rows)
+          .onConflictDoUpdate({
+            target: [offers.skuId, offers.sellerId],
+            set: {
+              pricePaise: sql`excluded.price_paise`,
+              // An MRP below the new price would read as a markup.
+              mrpPaise: sql`case when ${offers.mrpPaise} >= excluded.price_paise then ${offers.mrpPaise} end`,
+              inStock: sql`excluded.in_stock`,
+              stockQty: sql`excluded.stock_qty`,
+              dispatchDays: sql`excluded.dispatch_days`,
+              isActive: true,
+              updatedAt: new Date(),
+            },
+          });
+        await tx
+          .delete(sellerPicks)
+          .where(and(eq(sellerPicks.sellerId, sellerId), inArray(sellerPicks.skuId, rows.map((row) => row.skuId))));
+      }
+      await this.pick(tx, sellerId, listed.filter((offer) => offer.pricePaise === null).map((offer) => offer.skuId));
+    });
+  }
+
+  /** Takes products out of his shop. The offer is switched off, not deleted: an order may point at it. */
+  async removeProducts(sellerId: string, skuIds: string[]) {
+    await this.database.transaction(async (tx) => {
+      await tx.delete(sellerPicks).where(and(eq(sellerPicks.sellerId, sellerId), inArray(sellerPicks.skuId, skuIds)));
+      await tx
+        .update(offers)
+        .set({ isActive: false, updatedAt: new Date() })
+        .where(and(eq(offers.sellerId, sellerId), inArray(offers.skuId, skuIds)));
+    });
+  }
+
+  /**
+   * Every shelf with something to sell on it, three levels deep, with how many
+   * products each holds. Two reads, put together here.
+   */
+  async listShelves() {
+    const [rows, names] = await Promise.all([
+      this.database
+        .select({
+          category: skus.category,
+          categoryName: categories.name,
+          subcategory: skus.subcategory,
+          productType: skus.productType,
+          total: count(),
+        })
+        .from(skus)
+        .innerJoin(categories, and(eq(categories.slug, skus.category), eq(categories.isActive, true)))
+        .where(SELLABLE)
+        .groupBy(skus.category, categories.name, categories.sortOrder, skus.subcategory, skus.productType)
+        .orderBy(asc(categories.sortOrder), asc(categories.name)),
+      this.database
+        .select({ slug: subcategories.slug, name: subcategories.name })
+        .from(subcategories)
+        .where(eq(subcategories.isActive, true))
+        .orderBy(asc(subcategories.sortOrder), asc(subcategories.name)),
+    ]);
+    return { rows, names };
   }
 
   /** The seller behind an account, if approval has granted one. */
@@ -385,7 +472,7 @@ export class SellerRepository {
         skuId: skus.id,
         skuCode: skus.skuCode,
         name: skus.name,
-        brand: skus.brand,
+        brand: brands.name,
         unit: skus.unit,
         gstRateBp: skus.gstRateBp,
         pricePaise: offers.pricePaise,
@@ -398,6 +485,7 @@ export class SellerRepository {
       })
       .from(offers)
       .innerJoin(skus, eq(skus.id, offers.skuId))
+      .innerJoin(brands, eq(brands.slug, skus.brand))
       .where(eq(offers.sellerId, sellerId))
       .orderBy(skus.category, skus.skuCode);
   }
@@ -449,6 +537,10 @@ export class SellerRepository {
         },
       })
       .returning({ id: offers.id, skuId: offers.skuId, stockQty: offers.stockQty });
+    // Priced now, so no longer waiting for one.
+    await this.database
+      .delete(sellerPicks)
+      .where(and(eq(sellerPicks.sellerId, input.sellerId), eq(sellerPicks.skuId, input.skuId)));
 
     return row ?? null;
   }
@@ -470,20 +562,39 @@ export class SellerRepository {
      * price as his own.
      */
     // No seller yet (an applicant choosing what to sell): nothing is his.
-    const mine = sellerId === null ? sql`false` : and(eq(offers.skuId, skus.id), eq(offers.sellerId, sellerId));
+    const mine =
+      sellerId === null
+        ? sql`false`
+        : and(eq(offers.skuId, skus.id), eq(offers.sellerId, sellerId), eq(offers.isActive, true));
+    const picked =
+      sellerId === null ? sql`false` : and(eq(sellerPicks.skuId, skus.id), eq(sellerPicks.sellerId, sellerId));
+    const isMine = or(isNotNull(offers.id), isNotNull(sellerPicks.skuId))!;
+    const needsPrice = and(isNotNull(sellerPicks.skuId), isNull(offers.id))!;
+    const needsStock = eq(offers.inStock, false);
 
-    const conditions: SQL[] = [eq(skus.isActive, true)];
+    const conditions: SQL[] = [SELLABLE];
     if (filter.q !== '') {
       const term = `%${filter.q}%`;
-      // Non-null by construction — `or` of three definite conditions.
+      // Non-null by construction — `or` of definite conditions.
       conditions.push(
-        or(ilike(skus.name, term), ilike(skus.brand, term), ilike(skus.skuCode, term)) as SQL,
+        or(
+          ilike(skus.name, term),
+          ilike(brands.name, term),
+          ilike(productGroups.name, term),
+          ilike(categories.name, term),
+          ilike(skus.skuCode, term),
+        ) as SQL,
       );
     }
     if (filter.category !== null) conditions.push(eq(skus.category, filter.category));
+    if (filter.subcategory !== null) {
+      conditions.push(or(eq(skus.subcategory, filter.subcategory), eq(skus.productType, filter.subcategory)) as SQL);
+    }
     // "What did I list last week" — the question a returning seller actually
     // has, and the one six hundred rows makes unanswerable.
-    if (filter.mineOnly) conditions.push(isNotNull(offers.id));
+    if (filter.mineOnly || filter.needs !== null) conditions.push(isMine);
+    if (filter.needs === 'price') conditions.push(needsPrice);
+    if (filter.needs === 'stock') conditions.push(needsStock);
 
     const where = and(...conditions);
 
@@ -495,15 +606,18 @@ export class SellerRepository {
           name: skus.name,
           category: skus.category,
           categoryName: categories.name,
-          brand: skus.brand,
+          brand: brands.name,
           specification: skus.specification,
+          imageUrl: skus.imageUrl,
           unit: skus.unit,
           gstRateBp: skus.gstRateBp,
+          isMine: sql<boolean>`(${isMine})`,
           myOfferId: offers.id,
           myPricePaise: offers.pricePaise,
           myInStock: offers.inStock,
           myStockQty: offers.stockQty,
           myDispatchDays: offers.dispatchDays,
+          myMinOrderQty: offers.minOrderQty,
           // Which product with options this is an option of, so the seller
           // sees "JSW Neosteel TMT · 8 mm" rather than seven near-identical names.
           groupId: skus.groupId,
@@ -513,8 +627,10 @@ export class SellerRepository {
         })
         .from(skus)
         .innerJoin(categories, eq(categories.slug, skus.category))
+        .innerJoin(brands, eq(brands.slug, skus.brand))
         .leftJoin(productGroups, eq(productGroups.id, skus.groupId))
         .leftJoin(offers, mine)
+        .leftJoin(sellerPicks, picked)
         .where(where)
         // What he already sells first: a seller opening this is usually
         // checking or correcting, not browsing.
@@ -523,7 +639,7 @@ export class SellerRepository {
         // have put every product he does not sell at the top.
         // Within a category, a product's options sit together under its name.
         .orderBy(
-          sql`(${offers.id} is not null) desc`,
+          sql`(${isMine}) desc`,
           asc(skus.category),
           sql`coalesce(${productGroups.name}, ${skus.name})`,
           asc(skus.skuCode),
@@ -533,20 +649,32 @@ export class SellerRepository {
       this.database
         .select({ total: count() })
         .from(skus)
+        .innerJoin(categories, eq(categories.slug, skus.category))
+        .innerJoin(brands, eq(brands.slug, skus.brand))
+        .leftJoin(productGroups, eq(productGroups.id, skus.groupId))
         .leftJoin(offers, mine)
+        .leftJoin(sellerPicks, picked)
         .where(where),
       sellerId === null
-        ? Promise.resolve([{ total: 0 }])
+        ? Promise.resolve([{ total: 0, needPrice: 0, outOfStock: 0 }])
         : this.database
-            .select({ total: count() })
-            .from(offers)
-            .where(and(eq(offers.sellerId, sellerId), eq(offers.isActive, true))),
+            .select({
+              total: count(),
+              needPrice: sql<number>`count(*) filter (where ${needsPrice})`.mapWith(Number),
+              outOfStock: sql<number>`count(*) filter (where ${needsStock})`.mapWith(Number),
+            })
+            .from(skus)
+            .leftJoin(offers, mine)
+            .leftJoin(sellerPicks, picked)
+            .where(and(SELLABLE, isMine)),
     ]);
 
     return {
       items,
       total: totals?.total ?? 0,
       myOfferCount: ownCount?.total ?? 0,
+      needPriceCount: ownCount?.needPrice ?? 0,
+      outOfStockCount: ownCount?.outOfStock ?? 0,
     };
   }
 
@@ -556,7 +684,7 @@ export class SellerRepository {
     return this.database
       .select({ id: skus.id, name: skus.name, unit: skus.unit })
       .from(skus)
-      .where(and(inArray(skus.id, skuIds), eq(skus.isActive, true)));
+      .where(and(inArray(skus.id, skuIds), SELLABLE));
   }
 
   /**
@@ -671,4 +799,25 @@ export class SellerRepository {
       .orderBy(desc(sellerApplications.submittedAt))
       .limit(limit);
   }
+}
+
+/** The priced ones as rows to go on sale. */
+function pricedRows(sellerId: string, listed: ListedOffer[]) {
+  return listed.flatMap((offer) =>
+    offer.pricePaise === null
+      ? []
+      : [
+          {
+            sellerId,
+            skuId: offer.skuId,
+            pricePaise: BigInt(offer.pricePaise),
+            // Counting to zero is out of stock, as on the dashboard.
+            inStock: offer.stockQty === null || offer.stockQty > 0,
+            stockQty: offer.stockQty,
+            dispatchDays: offer.dispatchDays,
+            minOrderQty: 1,
+            isActive: true,
+          },
+        ],
+  );
 }

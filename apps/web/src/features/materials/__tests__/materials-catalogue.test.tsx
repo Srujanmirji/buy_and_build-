@@ -304,4 +304,42 @@ describe('the shelf laid out as GoBuildMart does', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hide Cement & binders sub-categories' }));
     expect(screen.queryByTestId('subcategories-cement')).toBeNull();
   });
+
+  test('a sub-category opens to its types; a type replaces its sub-category, and reads as its own page', async () => {
+    const { fetchCatalogue, fetchCataloguePage } = await import('../../../shared/api/orders.api');
+    const opc = { subcategory: 'opc', subcategoryName: 'OPC' };
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      { ...CATALOGUE[0]!, ...opc, productType: 'opc_53_grade', productTypeName: 'OPC 53 Grade' },
+      { ...CATALOGUE[1]!, ...opc, productType: 'opc_43_grade', productTypeName: 'OPC 43 Grade' },
+      { ...CATALOGUE[2]!, subcategory: 'ppc', subcategoryName: 'PPC' },
+    ]);
+    shelfAt('/materials?category=cement&subcategory=opc,ppc');
+    const asked = (subcategories: string[] | undefined) =>
+      vi.waitFor(() =>
+        expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(expect.objectContaining({ subcategories })),
+      );
+
+    // OPC is ticked, so it is open; PPC has no types to open to.
+    const types = await screen.findByTestId('types-opc');
+    expect(screen.queryByTestId('types-ppc')).toBeNull();
+    const grade53 = within(types).getByRole('checkbox', { name: /OPC 53 Grade/ });
+    expect(grade53.closest('label')).toHaveTextContent('(1)');
+
+    // 53 Grade takes OPC's place, or it would narrow nothing. PPC stays.
+    fireEvent.click(grade53);
+    await asked(['ppc', 'opc_53_grade']);
+    const subs = screen.getByTestId('subcategories-cement');
+    expect(within(subs).getByRole('checkbox', { name: /^OPC ?\(2\)/ })).toBePartiallyChecked();
+
+    fireEvent.click(within(subs).getByRole('checkbox', { name: /^PPC ?\(1\)/ }));
+    await asked(['opc_53_grade']);
+    expect(screen.getByTestId('shelf-heading')).toHaveTextContent('OPC 53 Grade');
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(crumbs).getByRole('link', { name: 'OPC' })).toHaveAttribute('href', '/materials?category=cement&subcategory=opc');
+    expect(screen.getByRole('button', { name: 'Remove filter OPC 53 Grade' })).toBeInTheDocument();
+
+    // Ticking the whole of OPC takes its type's place back.
+    fireEvent.click(within(subs).getByRole('checkbox', { name: /^OPC ?\(2\)/ }));
+    await asked(['opc']);
+  });
 });

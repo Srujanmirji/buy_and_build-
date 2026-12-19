@@ -94,7 +94,7 @@ test('the shelf filters by sub-category and counts each under its category', asy
   const cement = facets.categories.find((category) => category.slug === 'cement');
   assert.equal(cement?.count, 4);
   // Every sub-category is listed, the empty one at 0, as GoBuildMart lists them.
-  assert.deepEqual(cement?.subcategories, [
+  assert.deepEqual(cement?.subcategories?.map(({ slug, name, count }) => ({ slug, name, count })), [
     { slug: 'opc', name: 'OPC', count: 2 },
     { slug: 'ppc', name: 'PPC', count: 1 },
     { slug: 'white_cement', name: 'White Cement', count: 0 },
@@ -123,12 +123,15 @@ test("GoBuildMart's sixteen categories come first, ours after, with their child 
   );
 
   const subs = await catalogue.subcategories();
-  assert.equal(subs.length, 61);
+  assert.equal(subs.filter((sub) => sub.parentSlug === null).length, 61);
   assert.deepEqual(
-    subs.filter((sub) => sub.categorySlug === 'cement').map((sub) => sub.name),
+    subs.filter((sub) => sub.categorySlug === 'cement' && sub.parentSlug === null).map((sub) => sub.name),
     ['Ordinary Portland Cement (OPC)', 'Portland Pozzolana Cement (PPC)', 'White Cement'],
   );
-  assert.equal((await pg.query('select 1 from catalogue.subcategories where category_slug = $1', ['plywood'])).rows.length, 5);
+  assert.equal(
+    (await pg.query('select 1 from catalogue.subcategories where category_slug = $1 and parent_slug is null', ['plywood'])).rows.length,
+    5,
+  );
 });
 
 test('the script suggests sub-categories from names; approving places the product, dismissing never asks again', async () => {
@@ -177,8 +180,82 @@ test('the script suggests sub-categories from names; approving places the produc
     { sku_code: 'cem-ppc', category: 'cement', subcategory: null },
     { sku_code: 'kb-shower', category: 'plumbing', subcategory: 'shower_bath_fittings' },
   ]);
+
+  // Placed, the shower is next asked about its type; PPC is still not asked again.
+  const types = await catalogue.findSubcategorySuggestions({ commit: true });
+  assert.equal(types.added, 1);
+  const [forType] = (await catalogue.subcategorySuggestions({})).items;
+  assert.equal(forType?.subcategoryName, 'Shower & Bath Fittings › Overhead Shower');
+  await catalogue.decideSubcategorySuggestions({ ids: [forType!.id], decision: 'approve' }, admin);
+  assert.deepEqual(
+    (await pg.query(`select subcategory, product_type from catalogue.skus where sku_code = 'kb-shower'`)).rows,
+    [{ subcategory: 'shower_bath_fittings', product_type: 'overhead_shower' }],
+  );
   assert.equal((await catalogue.findSubcategorySuggestions({ commit: true })).added, 0);
 
   await assert.rejects(catalogue.decideSubcategorySuggestions({ ids: ['nope'], decision: 'approve' }, admin), { code: 'INVALID_IDS' });
   await assert.rejects(catalogue.decideSubcategorySuggestions({ ids: [forPpc.id], decision: 'maybe' }, admin), { code: 'INVALID_DECISION' });
+});
+
+test('a type sits in one sub-category for good, and holds no types of its own', async () => {
+  const { catalogue } = await setup();
+  const save = (extra: Record<string, unknown>) => catalogue.saveSubcategory({ categorySlug: 'cement', name: 'Type', ...extra });
+
+  const type = await save({ slug: 'opc_33_grade', parentSlug: 'opc', name: 'OPC 33 Grade' });
+  assert.equal(type.parentSlug, 'opc');
+  // Renamed without saying where: it stays where it was.
+  assert.equal((await save({ slug: 'opc_33_grade', name: 'OPC 33' })).parentSlug, 'opc');
+
+  await assert.rejects(save({ slug: 'opc_33_grade', parentSlug: 'ppc' }), { code: 'SUBCATEGORY_IN_OTHER_PARENT' });
+  await assert.rejects(save({ slug: 'deeper', parentSlug: 'opc_33_grade' }), { code: 'PARENT_NOT_FOUND' });
+  await assert.rejects(save({ slug: 'wrong', parentSlug: 'tmt_bars' }), { code: 'PARENT_NOT_FOUND' });
+});
+
+test('a product takes a type of its own sub-category only, and loses it when the sub-category changes', async () => {
+  const { product } = await setup();
+
+  // The type alone brings its sub-category.
+  const saved = await product('cem-1', { productType: 'opc_53_grade' });
+  assert.deepEqual([saved.subcategory, saved.productType], ['opc', 'opc_53_grade']);
+  const edit = (extra: Record<string, unknown> = {}) => product('cem-1', { id: saved.id, ...extra });
+
+  assert.equal((await edit()).productType, 'opc_53_grade');
+  assert.equal((await edit({ subcategory: 'opc' })).productType, 'opc_53_grade');
+  assert.deepEqual([(await edit({ subcategory: 'ppc' })).productType], [null]);
+
+  await edit({ subcategory: 'opc', productType: 'opc_43_grade' });
+  const moved = await edit({ category: 'steel' });
+  assert.deepEqual([moved.subcategory, moved.productType], [null, null]);
+
+  await assert.rejects(product('cem-2', { subcategory: 'ppc', productType: 'opc_53_grade' }), { code: 'TYPE_NOT_IN_SUBCATEGORY' });
+  await assert.rejects(product('cem-3', { productType: 'fe_500_grade' }), { code: 'TYPE_NOT_IN_SUBCATEGORY' });
+  await assert.rejects(product('cem-4', { productType: 'opc' }), { code: 'TYPE_NOT_FOUND' });
+  // Nor is a type a sub-category.
+  await assert.rejects(product('cem-5', { subcategory: 'opc_53_grade' }), { code: 'SUBCATEGORY_NOT_IN_CATEGORY' });
+});
+
+test('the shelf takes either level in one filter, and counts types inside their sub-category', async () => {
+  const { orders, product } = await setup();
+  await product('cem-1', { productType: 'opc_53_grade' });
+  await product('cem-2', { productType: 'opc_43_grade' });
+  await product('cem-3', { subcategory: 'opc' });
+  await product('cem-4', { subcategory: 'ppc' });
+  const codes = async (subcategory: string) =>
+    (await orders.catalogue({ category: 'cement', subcategory })).items.map((item) => item.skuCode).sort();
+
+  assert.deepEqual(await codes('opc'), ['cem-1', 'cem-2', 'cem-3']);
+  assert.deepEqual(await codes('opc_53_grade'), ['cem-1']);
+  // A type of one and the whole of another, together.
+  assert.deepEqual(await codes('opc_53_grade,ppc'), ['cem-1', 'cem-4']);
+
+  const [item] = (await orders.catalogue({ subcategory: 'opc_53_grade' })).items;
+  assert.equal(item?.productTypeName, 'OPC 53 Grade');
+
+  const facets = await orders.catalogueFacets({ category: 'cement', subcategory: 'opc_53_grade' });
+  const opc = facets.categories.find((each) => each.slug === 'cement')?.subcategories?.find((each) => each.slug === 'opc');
+  assert.equal(opc?.count, 3);
+  assert.deepEqual(opc?.subcategories, [
+    { slug: 'opc_43_grade', name: 'OPC 43 Grade', count: 1 },
+    { slug: 'opc_53_grade', name: 'OPC 53 Grade', count: 1 },
+  ]);
 });

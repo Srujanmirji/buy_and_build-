@@ -2,6 +2,7 @@ import { BadRequestError, ConflictError, NotFoundError } from '../../platform/ht
 import type { CatalogueRepository, ProductFilter } from './catalogue.repository.js';
 import { suggestGroups } from './group-suggestions.js';
 import { suggestSubcategory } from './subcategory-rules.js';
+import { suggestType } from './type-rules.js';
 import { parseDescription, parseFeatures, parseHsnCode, parseImages, parseSpecs } from './product-details.js';
 import { parseOptionNames, parseOptions } from './product-groups.js';
 
@@ -133,13 +134,15 @@ export class CatalogueService {
 
   /**
    * Looks through every product with no sub-category for the one its name
-   * points to (subcategory-rules.ts), and, with `commit`, records the ones the
-   * team has not seen. No product changes here; approving one does.
+   * points to (subcategory-rules.ts), and every product in one for its type
+   * (type-rules.ts). With `commit`, records the ones the team has not seen. No
+   * product changes here; approving one does.
    */
   async findSubcategorySuggestions({ commit }: { commit: boolean }) {
     const products = await this.repository.listProductsForSubcategorySuggestions();
     const suggestions = products.flatMap((product) => {
-      const match = suggestSubcategory({ ...product, specification: product.specification ?? '' });
+      const about = { ...product, specification: product.specification ?? '' };
+      const match = product.subcategory === null ? suggestSubcategory(about) : suggestType(about, product.subcategory);
       return match ? [{ ...match, skuId: product.id }] : [];
     });
     const added = commit ? await this.repository.addSubcategorySuggestions(suggestions) : 0;
@@ -175,14 +178,16 @@ export class CatalogueService {
     return { decided };
   }
 
-  /** Every sub-category, with how many products are in each. */
+  /** Every sub-category and type, with how many products are in each. */
   async subcategories() {
     return this.repository.listSubcategories();
   }
 
   /**
-   * Adds a sub-category inside a category (OPC in Cement), or renames,
-   * reorders or retires one. Its category cannot change once it is made.
+   * Adds a sub-category inside a category (OPC in Cement), or with
+   * `parentSlug` a type inside a sub-category (OPC 53 Grade in OPC); or
+   * renames, reorders or retires one. Where it sits cannot change once it is
+   * made, and a type cannot hold types of its own.
    */
   async saveSubcategory(input: unknown) {
     const body = (input ?? {}) as Record<string, unknown>;
@@ -209,11 +214,24 @@ export class CatalogueService {
         `"${slug}" is already a sub-category of ${existing.categorySlug}. Make a new one instead of moving it.`,
       );
     }
+    // Left out on a change, it keeps the parent it was made with.
+    const parentSlug =
+      body.parentSlug === undefined ? (existing?.parentSlug ?? null) : text(body.parentSlug).toLowerCase() || null;
+    if (existing !== null && existing.parentSlug !== parentSlug) {
+      throw new ConflictError('SUBCATEGORY_IN_OTHER_PARENT', `"${slug}" already exists somewhere else. Make a new one instead of moving it.`);
+    }
+    if (existing === null && parentSlug !== null) {
+      const parent = await this.repository.findSubcategory(parentSlug);
+      if (parent === null || parent.parentSlug !== null || parent.categorySlug !== categorySlug) {
+        throw new BadRequestError('PARENT_NOT_FOUND', `"${parentSlug}" is not a sub-category of ${categorySlug}.`);
+      }
+    }
 
     const sortOrder = typeof body.sortOrder === 'number' && Number.isInteger(body.sortOrder) ? body.sortOrder : 0;
     const saved = await this.repository.saveSubcategory({
       slug,
       categorySlug,
+      parentSlug,
       name,
       sortOrder,
       isActive: body.isActive !== false,
@@ -429,10 +447,29 @@ export class CatalogueService {
       if (sub === null) {
         throw new BadRequestError('SUBCATEGORY_NOT_FOUND', `There is no sub-category "${wanted}".`);
       }
-      if (sub.categorySlug !== category) {
+      if (sub.categorySlug !== category || sub.parentSlug !== null) {
         throw new BadRequestError('SUBCATEGORY_NOT_IN_CATEGORY', `"${wanted}" is not a sub-category of ${category}.`);
       }
       subcategory = wanted;
+    }
+
+    // A type only inside its own sub-category, which it sets when none is named.
+    let productType: string | null | undefined;
+    if (body.productType === undefined) {
+      productType = id === null ? null : undefined;
+    } else if (body.productType === null || text(body.productType) === '') {
+      productType = null;
+    } else {
+      const wanted = text(body.productType).toLowerCase();
+      const type = await this.repository.findSubcategory(wanted);
+      if (type === null || type.parentSlug === null) {
+        throw new BadRequestError('TYPE_NOT_FOUND', `There is no type "${wanted}".`);
+      }
+      if (body.subcategory === undefined) subcategory = type.parentSlug;
+      if (type.categorySlug !== category || type.parentSlug !== subcategory) {
+        throw new BadRequestError('TYPE_NOT_IN_SUBCATEGORY', `"${wanted}" is not a type of ${subcategory ?? 'this product’s sub-category'}.`);
+      }
+      productType = wanted;
     }
 
     /**
@@ -499,6 +536,7 @@ export class CatalogueService {
       images,
       hsnCode,
       subcategory,
+      productType,
       unit,
       gstRateBp,
       imageUrl: keep('imageUrl') ? undefined : imageUrl,

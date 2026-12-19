@@ -32,6 +32,13 @@ export function createSellerRouter(service: SellerService, identity: Identity): 
     response.status(200).json(await service.catalogueForApplicant(request.query as Record<string, unknown>));
   });
 
+  /** The shelves to browse it by. An applicant's and a seller's alike. */
+  router.get('/shelves', async (request, response) => {
+    await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await service.shelves());
+  });
+
   router.post('/applications', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
 
@@ -126,6 +133,18 @@ export function createSellerRouter(service: SellerService, identity: Identity): 
     const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json(await service.products(user.id, request.query));
+  });
+
+  router.put('/products', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await service.saveProducts(user.id, request.body));
+  });
+
+  router.post('/products/remove', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await service.removeProducts(user.id, request.body));
   });
 
   router.put('/pincodes', async (request, response) => {

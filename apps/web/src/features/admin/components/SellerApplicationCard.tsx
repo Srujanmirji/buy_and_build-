@@ -95,7 +95,7 @@ function ListingForReview({ listing }: { listing: NonNullable<SellerApplicationR
           <li key={product.skuId} className="flex justify-between gap-3 text-slate-700">
             <span>{product.name}</span>
             <span className="font-bold">
-              {formatINR(product.pricePaise)} / {product.unit}
+              {product.pricePaise === null ? 'No price yet' : `${formatINR(product.pricePaise)} / ${product.unit}`}
             </span>
           </li>
         ))}

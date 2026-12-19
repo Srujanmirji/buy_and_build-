@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { formatINRRange } from '@buybuild/utils/formatters';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
-import { ProductPicture } from './MaterialArt';
+import { ProductPicture } from '../../../shared/components/MaterialArt';
 
 export interface ProductRowItem {
   skuCode: string;

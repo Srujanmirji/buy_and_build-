@@ -2833,21 +2833,26 @@ export type SellerApplicationReview = {
  */
 export type SellerApplicationListing = {
     pincodes: Array<string>;
-    offers: Array<{
-        skuId: string;
-        /**
-         * Before GST, as every seller price is stored.
-         */
-        pricePaise: number;
-        /**
-         * Units in stock. Null or absent when the seller does not count.
-         */
-        stockQty?: number | null;
-        /**
-         * Days to send it out; 0 is the same day.
-         */
-        dispatchDays?: number | null;
-    }>;
+    offers: Array<ListedOffer>;
+};
+
+/**
+ * One product a seller sells. Everything else about it is the platform's.
+ */
+export type ListedOffer = {
+    skuId: string;
+    /**
+     * Before GST. Null or absent until he knows it; hidden from buyers meanwhile.
+     */
+    pricePaise?: number | null;
+    /**
+     * Units in stock. Null or absent when the seller does not count.
+     */
+    stockQty?: number | null;
+    /**
+     * Days to send it out; 0 is the same day.
+     */
+    dispatchDays?: number | null;
 };
 
 export type SellerApplicationListingForReview = {
@@ -2856,7 +2861,10 @@ export type SellerApplicationListingForReview = {
         skuId: string;
         name: string;
         unit: string;
-        pricePaise: number;
+        /**
+         * Null when not priced yet.
+         */
+        pricePaise: number | null;
     }>;
 };
 
@@ -3742,7 +3750,7 @@ export type CatalogueFacet = {
      */
     count: number;
     /**
-     * On a category only, its sub-categories with their counts.
+     * On a category, its sub-categories with their counts; on a sub-category, its types (Copper Wires in Wires & Cables).
      */
     subcategories?: Array<CatalogueFacet>;
 };
@@ -3814,6 +3822,14 @@ export type Sku = {
      * What to show a person, e.g. "Ordinary Portland Cement (OPC)".
      */
     subcategoryName?: string | null;
+    /**
+     * The type inside its sub-category (OPC 53 Grade in OPC), if it has one.
+     */
+    productType?: string | null;
+    /**
+     * What to show a person, e.g. "OPC 53 Grade".
+     */
+    productTypeName?: string | null;
     /**
      * Integer paise. What the server will charge. Null when `offerId` is null — no seller has named a price, so the client must show an enquiry rather than a number of its own.
      */
@@ -3937,6 +3953,10 @@ export type SubcategorySuggestion = {
 export type AdminSubcategory = {
     slug: string;
     categorySlug: string;
+    /**
+     * On a type
+     */
+    parentSlug?: string | null;
     name: string;
     sortOrder: number;
     isActive: boolean;
@@ -4105,9 +4125,17 @@ export type SellerProductPage = {
     page: number;
     limit: number;
     /**
-     * How many products this seller prices in total, across the catalogue rather than this page.
+     * How many products are in this seller's shop in total, priced or not, across the catalogue rather than this page.
      */
     myOfferCount: number;
+    /**
+     * Of those, how many have no price yet, so buyers cannot see them.
+     */
+    needPriceCount?: number;
+    /**
+     * Of those, how many are marked out of stock.
+     */
+    outOfStockCount?: number;
 };
 
 /**
@@ -4126,6 +4154,15 @@ export type SellerProduct = {
      * The platform's rate for these goods. A seller cannot undercut a rival by declaring a lower tax.
      */
     gstRateBp: number;
+    imageUrl?: string | null;
+    /**
+     * Whether it is in this seller's shop, priced or not.
+     */
+    isMine?: boolean;
+    /**
+     * The least he sells at once. Null when there is no offer.
+     */
+    myMinOrderQty?: number | null;
     /**
      * Null when this seller does not price it yet.
      */
@@ -4377,6 +4414,10 @@ export type AdminProduct = {
      */
     subcategory?: string | null;
     /**
+     * The type inside its sub-category (OPC 53 Grade in OPC), if it has one.
+     */
+    productType?: string | null;
+    /**
      * How many sellers are currently pricing it. Retiring a product with live offers takes them off sale, so the count is shown before the decision rather than after.
      */
     offerCount: number;
@@ -4435,6 +4476,10 @@ export type SaveProductRequest = {
      * A sub-category of the product's own category, or null for none. Omit on an edit to keep it; it is cleared if the category changes.
      */
     subcategory?: string | null;
+    /**
+     * A type of the product's own sub-category, or null for none. Sent alone it sets the sub-category too. Omit on an edit to keep it; it is cleared if the sub-category changes.
+     */
+    productType?: string | null;
 };
 
 export type AdminProductGroup = {
@@ -9098,6 +9143,10 @@ export type ListProductsForApplicantData = {
          * A category slug. Omit for all categories.
          */
         category?: string;
+        /**
+         * A sub-category slug, or a type's.
+         */
+        subcategory?: string;
         page?: number;
         limit?: number;
     };
@@ -9902,9 +9951,17 @@ export type ListProductsForSellerData = {
          */
         category?: string;
         /**
-         * Only products this seller already prices. A seller checking what he listed last week should not have to search six hundred rows for it.
+         * A sub-category slug, or a type's.
+         */
+        subcategory?: string;
+        /**
+         * Only products in this seller's shop, priced or not. A seller checking what he listed last week should not have to search six hundred rows.
          */
         mine?: boolean;
+        /**
+         * Only his products with no price yet, or out of stock.
+         */
+        needs?: 'price' | 'stock';
         page?: number;
         limit?: number;
     };
@@ -9932,6 +9989,105 @@ export type ListProductsForSellerResponses = {
 };
 
 export type ListProductsForSellerResponse = ListProductsForSellerResponses[keyof ListProductsForSellerResponses];
+
+export type SaveSellerProductsData = {
+    body: {
+        offers: Array<ListedOffer>;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/seller/products';
+};
+
+export type SaveSellerProductsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SaveSellerProductsError = SaveSellerProductsErrors[keyof SaveSellerProductsErrors];
+
+export type SaveSellerProductsResponses = {
+    /**
+     * How many were saved.
+     */
+    200: {
+        saved: number;
+    };
+};
+
+export type SaveSellerProductsResponse = SaveSellerProductsResponses[keyof SaveSellerProductsResponses];
+
+export type RemoveSellerProductsData = {
+    body: {
+        skuIds: Array<string>;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/seller/products/remove';
+};
+
+export type RemoveSellerProductsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type RemoveSellerProductsError = RemoveSellerProductsErrors[keyof RemoveSellerProductsErrors];
+
+export type RemoveSellerProductsResponses = {
+    /**
+     * How many were asked to go.
+     */
+    200: {
+        removed: number;
+    };
+};
+
+export type RemoveSellerProductsResponse = RemoveSellerProductsResponses[keyof RemoveSellerProductsResponses];
+
+export type ListSellerShelvesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/seller/shelves';
+};
+
+export type ListSellerShelvesErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListSellerShelvesError = ListSellerShelvesErrors[keyof ListSellerShelvesErrors];
+
+export type ListSellerShelvesResponses = {
+    /**
+     * Every category with something to sell.
+     */
+    200: Array<CatalogueFacet>;
+};
+
+export type ListSellerShelvesResponse = ListSellerShelvesResponses[keyof ListSellerShelvesResponses];
 
 export type ReplaceSellerPincodesData = {
     body: {
@@ -10641,6 +10797,10 @@ export type SaveSubcategoryData = {
     body: {
         slug: string;
         categorySlug: string;
+        /**
+         * On a type, the sub-category it goes in. Omit or null for a sub-category.
+         */
+        parentSlug?: string | null;
         name: string;
         sortOrder?: number;
         isActive?: boolean;
@@ -12403,7 +12563,7 @@ export type ListCatalogueFacetsData = {
         q?: string;
         category?: string;
         /**
-         * Comma-separated sub-category slugs.
+         * Comma-separated sub-category or type slugs.
          */
         subcategory?: string;
         brand?: string;
@@ -12465,7 +12625,7 @@ export type ListSkusData = {
          */
         category?: string;
         /**
-         * Comma-separated sub-category slugs, e.g. opc,ppc. Up to 50.
+         * Comma-separated sub-category or type slugs, e.g. opc,ppc. Up to 50.
          */
         subcategory?: string;
         /**

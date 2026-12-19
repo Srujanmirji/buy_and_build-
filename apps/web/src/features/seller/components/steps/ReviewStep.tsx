@@ -187,7 +187,7 @@ export function ReviewStep({
                             : ''}
                         </span>
                         <span className="font-bold text-slate-900">
-                          {pricePaise === null ? 'No price' : `${formatINR(pricePaise)} / ${product.unit} + GST`}
+                          {pricePaise === null ? 'Price later, hidden until then' : `${formatINR(pricePaise)} / ${product.unit} + GST`}
                         </span>
                       </li>
                     );

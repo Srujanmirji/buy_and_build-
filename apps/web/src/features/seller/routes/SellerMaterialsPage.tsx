@@ -1,16 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import type { SellerProductQuery } from '../seller.api';
-import type { SellerProduct, SellerWorkspace } from '@buybuild/contracts/types';
-import { formatINR } from '@buybuild/utils/formatters';
+import type { SellerWorkspace } from '@buybuild/contracts/types';
 import { useSession } from '../../../shared/stores/session.store';
-import {
-  fetchSellableProducts,
-  fetchSellerWorkspace,
-  saveSellerDelivery,
-  saveSellerOffer,
-  saveSellerPincodes,
-} from '../seller.api';
+import { MyProducts } from '../components/MyProducts';
+import { fetchSellerWorkspace, saveSellerDelivery, saveSellerPincodes } from '../seller.api';
 
 /** Rupees typed by a person into the integer paise the API takes. */
 function toPaise(text: string): number | null {
@@ -29,25 +22,11 @@ function toPaise(text: string): number | null {
  * which only he can. Both are said plainly at the top rather than left to be
  * inferred from an empty catalogue.
  */
-const PAGE_SIZE = 50;
-
 export function SellerMaterialsPage() {
   const session = useSession();
   const [workspace, setWorkspace] = useState<SellerWorkspace | null>(null);
-  const [products, setProducts] = useState<SellerProduct[]>([]);
-  const [total, setTotal] = useState(0);
-  const [myOfferCount, setMyOfferCount] = useState(0);
   const [loadError, setLoadError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
-
-  // What is being asked for. Six hundred products is not a list anybody reads;
-  // it is a thing you search.
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState<SellerProductQuery>({ page: 1, limit: PAGE_SIZE });
-
-  const narrow = useCallback((change: Partial<SellerProductQuery>) => {
-    setQuery((current) => ({ ...current, ...change, page: change.page ?? 1 }));
-  }, []);
 
   useEffect(() => {
     document.title = 'Your materials — Buy N Build';
@@ -61,13 +40,10 @@ export function SellerMaterialsPage() {
 
     let isCurrent = true;
 
-    Promise.all([fetchSellerWorkspace(), fetchSellableProducts(query)])
-      .then(([seller, catalogue]) => {
+    fetchSellerWorkspace()
+      .then((seller) => {
         if (!isCurrent) return;
         setWorkspace(seller);
-        setProducts(catalogue.items);
-        setTotal(catalogue.total);
-        setMyOfferCount(catalogue.myOfferCount);
         setLoadError('');
       })
       .catch((error: unknown) => {
@@ -80,14 +56,7 @@ export function SellerMaterialsPage() {
     return () => {
       isCurrent = false;
     };
-  }, [session, query]);
-
-  // Typing filters on the server, so it waits for a pause rather than firing a
-  // request per keystroke.
-  useEffect(() => {
-    const id = setTimeout(() => narrow({ q: search }), 300);
-    return () => clearTimeout(id);
-  }, [search, narrow]);
+  }, [session]);
 
   if (!session) {
     return <p className="p-8 text-sm text-on-surface-variant">Sign in to manage what you sell.</p>;
@@ -120,6 +89,8 @@ export function SellerMaterialsPage() {
         <ReadinessNotice workspace={workspace} />
       </header>
 
+      <MyProducts />
+
       <DeliveryAreas
         pincodes={workspace.pincodes}
         onSaved={(pincodes) => setWorkspace({ ...workspace, pincodes })}
@@ -131,17 +102,6 @@ export function SellerMaterialsPage() {
         onSaved={(terms) => setWorkspace({ ...workspace, ...terms })}
       />
 
-      <Prices
-        workspace={workspace}
-        products={products}
-        total={total}
-        myOfferCount={myOfferCount}
-        search={search}
-        onSearch={setSearch}
-        query={query}
-        onNarrow={narrow}
-        onSaved={(next) => setWorkspace(next)}
-      />
     </div>
   );
 }
@@ -387,343 +347,6 @@ function DeliveryCharge({
       </button>
     </section>
   );
-}
-
-function Prices({
-  workspace,
-  products,
-  total,
-  myOfferCount,
-  search,
-  onSearch,
-  query,
-  onNarrow,
-  onSaved,
-}: {
-  workspace: SellerWorkspace;
-  products: SellerProduct[];
-  total: number;
-  myOfferCount: number;
-  search: string;
-  onSearch: (value: string) => void;
-  query: SellerProductQuery;
-  onNarrow: (change: Partial<SellerProductQuery>) => void;
-  onSaved: (next: SellerWorkspace) => void;
-}) {
-  const priced = useMemo(
-    () => new Map(workspace.offers.map((offer) => [offer.skuId, offer])),
-    [workspace.offers],
-  );
-
-  const page = query.page ?? 1;
-  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const first = (page - 1) * PAGE_SIZE + 1;
-
-  return (
-    <section className="space-y-3">
-      <h2 className="text-lg font-bold text-on-surface">What you charge</h2>
-      <p className="text-sm text-on-surface-variant">
-        You price products we already list; you do not add your own. GST is set on the product, not
-        by you, so every seller of a product charges the same rate.
-      </p>
-
-      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-outline-variant p-4">
-        <label className="min-w-[200px] flex-1 text-xs font-bold text-on-surface-variant">
-          Find a product
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => onSearch(e.target.value)}
-            placeholder="Name, brand or code"
-            className="mt-1 w-full rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
-          />
-        </label>
-
-        <button
-          type="button"
-          onClick={() => onNarrow({ mine: !query.mine })}
-          aria-pressed={query.mine === true}
-          className={`rounded-full border px-3 py-2 text-xs font-bold ${
-            query.mine
-              ? 'border-on-surface bg-on-surface text-white'
-              : 'border-outline-variant text-on-surface-variant'
-          }`}
-        >
-          Only what I sell · {myOfferCount}
-        </button>
-      </div>
-
-      <ul className="divide-y divide-outline-variant">
-        {products.map((product) => (
-          <ProductRow
-            key={product.id}
-            product={product}
-            offer={priced.get(product.id) ?? null}
-            onSaved={(offer) =>
-              onSaved({
-                ...workspace,
-                offers: [...workspace.offers.filter((o) => o.skuId !== product.id), offer],
-              })
-            }
-          />
-        ))}
-      </ul>
-
-      {products.length === 0 && (
-        <p data-testid="seller-products-empty" className="text-sm text-on-surface-variant">
-          Nothing matches that. Clear the search to see the rest of the catalogue.
-        </p>
-      )}
-
-      {total > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <p role="status" data-testid="seller-paging" className="text-sm text-on-surface-variant">
-            {first}–{first + products.length - 1} of {total}
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => onNarrow({ page: page - 1 })}
-              className="rounded-xl border border-outline-variant px-3 py-2 text-sm font-bold text-on-surface disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <span className="text-sm font-bold text-on-surface-variant">
-              Page {page} of {lastPage}
-            </span>
-            <button
-              type="button"
-              disabled={page >= lastPage}
-              onClick={() => onNarrow({ page: page + 1 })}
-              className="rounded-xl border border-outline-variant px-3 py-2 text-sm font-bold text-on-surface disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      )}
-    </section>
-  );
-}
-
-function ProductRow({
-  product,
-  offer,
-  onSaved,
-}: {
-  product: SellerProduct;
-  offer: SellerWorkspace['offers'][number] | null;
-  onSaved: (offer: SellerWorkspace['offers'][number]) => void;
-}) {
-  const [price, setPrice] = useState(offer === null ? '' : String(offer.pricePaise / 100));
-  const [minOrderQty, setMinOrderQty] = useState(String(offer?.minOrderQty ?? 1));
-  /**
-   * How many he has, as a string so "blank" survives.
-   *
-   * Blank is a real answer, not a missing one — it means he does not count, and
-   * `0` would say the opposite. Storing a number here would collapse the two.
-   */
-  const [stockQty, setStockQty] = useState(
-    product.myStockQty == null ? '' : String(product.myStockQty),
-  );
-  /** Days to send it out, as typed; blank means not said. */
-  const [dispatchDays, setDispatchDays] = useState(
-    product.myDispatchDays == null ? '' : String(product.myDispatchDays),
-  );
-  const [error, setError] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
-  const label = optionLabel(product);
-
-  const save = async () => {
-    const pricePaise = toPaise(price);
-    if (pricePaise === null) {
-      setError('Enter a price in rupees.');
-      return;
-    }
-
-    const minimum = Number(minOrderQty);
-    if (!Number.isInteger(minimum) || minimum < 1) {
-      setError('A minimum order is at least one.');
-      return;
-    }
-
-    // Blank means "I do not count", which the server stores as null. A zero
-    // typed on purpose means sold out, and the two must not be confused.
-    const stock = stockQty.trim() === '' ? null : Number(stockQty);
-    if (stock !== null && (!Number.isInteger(stock) || stock < 0)) {
-      setError('Stock is a whole number of units, or leave it blank.');
-      return;
-    }
-
-    const dispatch = dispatchDays.trim() === '' ? null : Number(dispatchDays);
-    if (dispatch !== null && (!Number.isInteger(dispatch) || dispatch > 60)) {
-      setError('Dispatch time is 0 to 60 days, 0 for the same day.');
-      return;
-    }
-
-    setIsSaving(true);
-    setError('');
-    try {
-      await saveSellerOffer({
-        skuId: product.id,
-        pricePaise,
-        minOrderQty: minimum,
-        stockQty: stock,
-        dispatchDays: dispatch,
-      });
-      onSaved({
-        offerId: offer?.offerId ?? product.id,
-        skuId: product.id,
-        skuCode: product.skuCode,
-        name: product.name,
-        brand: product.brand,
-        unit: product.unit,
-        gstRateBp: product.gstRateBp,
-        pricePaise,
-        mrpPaise: null,
-        // Counting to zero is out of stock, whatever else is on the form.
-        inStock: stock === null ? true : stock > 0,
-        stockQty: stock,
-        minOrderQty: minimum,
-        dispatchDays: dispatch,
-        isActive: true,
-      });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not save your price.');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  return (
-    <li className="py-4 space-y-2">
-      <div className="flex items-baseline justify-between gap-4">
-        <div>
-          {label && (
-            <p className="text-xs font-bold text-on-surface-variant" data-testid="option-label">
-              {label.group} · <span className="text-on-surface">{label.values}</span>
-            </p>
-          )}
-          <p className="text-sm font-bold text-on-surface">
-            {product.name}
-            {/* Six hundred rows, and the useful question is "which of these am
-                I already selling". Saying it on the row answers it without a
-                filter. */}
-            {product.myOfferId != null && (
-              <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-emerald-800">
-                You sell this
-              </span>
-            )}
-          </p>
-          <p className="text-xs text-on-surface-variant">
-            {product.brand} · per {product.unit} · {product.gstRateBp / 100}% GST
-          </p>
-        </div>
-        {offer !== null && (
-          <p className="text-sm font-bold text-on-surface">
-            {formatINR(offer.pricePaise)}
-            <span className="text-xs font-medium text-on-surface-variant"> now</span>
-            <span className="block text-xs font-medium text-on-surface-variant">
-              {product.myStockQty == null
-                ? 'Not counted'
-                : product.myStockQty === 0
-                  ? 'Sold out'
-                  : `${product.myStockQty} ${product.unit} left`}
-            </span>
-            {product.myDispatchDays != null && (
-              <span className="block text-xs font-medium text-on-surface-variant">
-                {dispatchLabel(product.myDispatchDays)}
-              </span>
-            )}
-          </p>
-        )}
-      </div>
-
-      {error !== '' && (
-        <p role="alert" className="text-xs font-bold text-rose-700">
-          {error}
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="text-xs text-on-surface-variant">
-          Price ₹
-          <input
-            aria-label={`Your price for ${product.name}`}
-            value={price}
-            onChange={(event) => setPrice(event.target.value)}
-            inputMode="decimal"
-            className="ml-2 w-28 rounded-lg border border-outline px-2 py-1 text-sm"
-          />
-        </label>
-
-        <label className="text-xs text-on-surface-variant">
-          Stock
-          <input
-            aria-label={`Units in stock for ${product.name}`}
-            placeholder="—"
-            value={stockQty}
-            onChange={(event) => setStockQty(event.target.value.replace(/\D/g, ''))}
-            inputMode="numeric"
-            className="ml-2 w-20 rounded-lg border border-outline px-2 py-1 text-sm"
-          />
-        </label>
-
-        <label className="text-xs text-on-surface-variant">
-          Dispatch in
-          <input
-            aria-label={`Days to dispatch ${product.name}`}
-            placeholder="—"
-            value={dispatchDays}
-            onChange={(event) => setDispatchDays(event.target.value.replace(/\D/g, '').slice(0, 2))}
-            inputMode="numeric"
-            className="ml-2 w-14 rounded-lg border border-outline px-2 py-1 text-sm"
-          />
-          <span className="ml-1">days</span>
-        </label>
-
-        <label className="text-xs text-on-surface-variant">
-          Minimum
-          <input
-            aria-label={`Minimum order for ${product.name}`}
-            value={minOrderQty}
-            onChange={(event) => setMinOrderQty(event.target.value.replace(/\D/g, ''))}
-            inputMode="numeric"
-            className="ml-2 w-20 rounded-lg border border-outline px-2 py-1 text-sm"
-          />
-        </label>
-
-        <button
-          type="button"
-          onClick={() => void save()}
-          disabled={isSaving}
-          className="rounded-lg border border-outline px-3 py-1 text-xs font-bold disabled:opacity-60"
-        >
-          {isSaving ? 'Saving…' : offer === null ? 'Sell this' : 'Update'}
-        </button>
-      </div>
-    </li>
-  );
-}
-
-/**
- * "JSW Neosteel TMT · 8 mm / Fe 550D" for an option of a product with
- * options, so a seller pricing seven sizes can tell them apart at a glance.
- * Null for a product with no options.
- */
-function optionLabel(product: SellerProduct) {
-  const names = product.optionNames ?? [];
-  if (!product.groupName || names.length === 0) return null;
-  return {
-    group: product.groupName,
-    values: names.map((name) => product.optionValues?.[name] ?? '?').join(' / '),
-  };
-}
-
-function dispatchLabel(days: number) {
-  if (days === 0) return 'Dispatch same day';
-  return `Dispatch in ${days} ${days === 1 ? 'day' : 'days'}`;
 }
 
 // Route module: the framework renders the default export for this path.

@@ -623,10 +623,11 @@ export async function fetchAdminSubcategories(): Promise<AdminSubcategory[]> {
   return parsed.data;
 }
 
-/** A sub-category inside a category; an existing slug is renamed, reordered or retired. */
+/** A sub-category inside a category, or with `parentSlug` a type inside one; an existing slug is renamed, reordered or retired. */
 export async function saveSubcategory(input: {
   slug: string;
   categorySlug: string;
+  parentSlug?: string;
   name: string;
   sortOrder?: number;
   isActive?: boolean;
