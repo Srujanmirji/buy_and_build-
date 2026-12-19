@@ -70,11 +70,11 @@ agent applications (`referral` module) — rather than a `kyc` module.
 Razorpay is built against test keys for **orders**; subscriptions are not
 started. Gated on the client's Razorpay KYC.
 
-- [~] 5.1 `premium` module: admin sets the price and the free-month switch. No plans or entitlements tables.
+- [~] 5.1 `premium` module: admin sets the price, the free-month switch, and whether charging is on. `billing.subscriptions` holds each member's Cashfree subscription; one viewer plan, no owner plan.
 - [ ] 5.2 `resolveEntitlements(userId)` — reveal allowance is a fixed free 5 a month
-- [~] 5.3 Razorpay client wrapper used for order payments; no subscription creation
-- [~] 5.4 Payment confirmation is idempotent against a retried callback or a webhook arriving beside it (`orders.repository.ts`); no subscription webhook endpoint
-- [ ] 5.5 Subscription webhook handlers — activated, charged, halted, cancelled, expired
+- [x] 5.3 Cashfree client for order payments, and `cashfree-subscriptions.ts` for membership
+- [x] 5.4 Payment confirmation is idempotent against a retried callback or a webhook arriving beside it (`orders.repository.ts`)
+- [~] 5.5 Subscription events arrive on the payment webhook and name the subscription; `BillingService.applyGatewayState` asks Cashfree and records it. Built dark, to be run against the sandbox (docs/payments/CASHFREE.md, Subscriptions)
 - [ ] 5.6 Apple IAP: App Store Server API receipt verification
 - [ ] 5.7 Apple Server Notifications V2 handler mapped to the same grant path
 - [~] 5.8 Append-only ledgers for referral and seller payouts (`BEFORE UPDATE OR DELETE` triggers, balance as a sum); not double-entry

@@ -25,6 +25,8 @@ export function PremiumSettingsView() {
   const [priceRupees, setPriceRupees] = useState('');
   const [freeTrialMonths, setFreeTrialMonths] = useState('');
   const [monthlyReveals, setMonthlyReveals] = useState('');
+  const [memberReveals, setMemberReveals] = useState('');
+  const [isBillingEnabled, setIsBillingEnabled] = useState(false);
 
   const adopt = (settings: AdminPremium) => {
     setSaved(settings);
@@ -32,6 +34,8 @@ export function PremiumSettingsView() {
     setPriceRupees(String(settings.pricePaise / RUPEES_PER_PAISA));
     setFreeTrialMonths(String(settings.freeTrialMonths));
     setMonthlyReveals(String(settings.freeMonthlyReveals));
+    setMemberReveals(String(settings.memberMonthlyReveals));
+    setIsBillingEnabled(settings.isBillingEnabled);
   };
 
   useEffect(() => {
@@ -75,6 +79,17 @@ export function PremiumSettingsView() {
       return;
     }
 
+    const memberCount = Number(memberReveals.trim());
+    if (
+      memberReveals.trim() === '' ||
+      !Number.isInteger(memberCount) ||
+      memberCount < MIN_MONTHLY_REVEALS ||
+      memberCount > MAX_MONTHLY_REVEALS
+    ) {
+      setError('Contact reveals a month for members must be a whole number between 1 and 1,000.');
+      return;
+    }
+
     const pricePaise = Math.round(rupees * RUPEES_PER_PAISA);
     const willNotify = saved !== null && pricePaise !== saved.pricePaise;
 
@@ -85,6 +100,8 @@ export function PremiumSettingsView() {
         pricePaise,
         freeTrialMonths: months,
         freeMonthlyReveals: reveals,
+        memberMonthlyReveals: memberCount,
+        isBillingEnabled,
       });
       adopt(next);
       setError('');
@@ -213,6 +230,42 @@ export function PremiumSettingsView() {
               not membership is on sale. Lowering it takes back nothing already revealed.
             </p>
           </div>
+
+          <div>
+            <label
+              htmlFor="premium-member-reveals"
+              className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1"
+            >
+              Contact reveals per paying member per month
+            </label>
+            <input
+              id="premium-member-reveals"
+              value={memberReveals}
+              onChange={(event) => setMemberReveals(event.target.value)}
+              inputMode="numeric"
+              placeholder="50"
+              className="w-full sm:w-1/2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
+            />
+          </div>
+
+          <label className="flex items-start gap-3 cursor-pointer rounded-xl border border-amber-200 bg-amber-50 p-3">
+            <input
+              type="checkbox"
+              checked={isBillingEnabled}
+              onChange={(event) => setIsBillingEnabled(event.target.checked)}
+              className="mt-1"
+            />
+            <span>
+              <span className="block text-sm font-extrabold text-slate-900">
+                Charge for membership
+              </span>
+              <span className="block text-xs text-slate-600 font-medium mt-0.5">
+                Unticked, the price is shown as free during launch and nobody can buy. Ticked,
+                signed-in visitors can subscribe and Cashfree charges them every month. Only tick it
+                once the Terms cover renewals and cancellation.
+              </span>
+            </span>
+          </label>
 
           <p className="text-xs text-slate-500 font-medium">
             Changing the price shows every signed-in member a notice saying what it changed from.

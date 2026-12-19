@@ -4,6 +4,7 @@ import test from 'node:test';
 import { RevealsService } from './reveals.service.js';
 
 /** The allowance these tests run with, as if an admin had set it. */
+const MEMBER_MONTHLY_REVEALS = 50;
 const FREE_MONTHLY_REVEALS = 5;
 import { startOfMonth } from '../../platform/time/month.js';
 
@@ -70,11 +71,21 @@ function buildService(
   return {
     service: new RevealsService(repository as never, subjects, undefined, NO_BLOCKS, {
       isRegisteredProfessional: async () => options.professional ?? false,
-    }, { monthlyRevealAllowance: async () => FREE_MONTHLY_REVEALS }),
+    }, { monthlyRevealAllowance: async (userId: string) => (userId === 'member-1' ? MEMBER_MONTHLY_REVEALS : FREE_MONTHLY_REVEALS) }),
     spent: () => spent,
     asked,
   };
 }
+
+test('a paying member is given their own allowance, everyone else the free one', async () => {
+  const { service, spent } = buildService();
+
+  assert.equal((await service.allowance('member-1')).monthlyQuota, MEMBER_MONTHLY_REVEALS);
+  assert.equal((await service.allowance('user-1')).monthlyQuota, FREE_MONTHLY_REVEALS);
+
+  await service.reveal({ userId: 'member-1', subjectType: 'listing', subjectCode: 'prp-900' });
+  assert.deepEqual(spent(), [{ ...(spent()[0] as object), monthlyQuota: MEMBER_MONTHLY_REVEALS }]);
+});
 
 test('gives out the number and spends one reveal', async () => {
   const { service, spent, asked } = buildService();

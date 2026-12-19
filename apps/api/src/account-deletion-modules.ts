@@ -1,4 +1,5 @@
 import type { AccountDeletionModules } from './modules/identity/account-deletion.service.js';
+import { hasLiveMembership } from './modules/billing/account-erasure.js';
 import { eraseBlocksAccount } from './modules/blocks/account-erasure.js';
 import { eraseCatalogueAccount } from './modules/catalogue/account-erasure.js';
 import { eraseEstateAccount, forgetErasedListings } from './modules/estate/account-erasure.js';
@@ -33,6 +34,7 @@ export function accountDeletionModules(
     countOpenOrders: (userId, sellerId, db = database) => countOpenOrders(db, userId, sellerId),
     unpaidSellerBalancePaise: (sellerId) => unpaidSellerBalancePaise(database, sellerId),
     unpaidAgentRupees: (userId) => unpaidAgentRupees(database, userId),
+    hasLiveMembership: (userId) => hasLiveMembership(database, userId),
     erasers: [
       (tx, account) => eraseRevealsAccount(tx, account.id, account.phone),
       (tx, account) => eraseEstateAccount(tx, account.id, account.phone),

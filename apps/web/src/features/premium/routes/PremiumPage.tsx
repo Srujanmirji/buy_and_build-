@@ -5,6 +5,7 @@ import type { Premium } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { formatINR } from '@buybuild/utils/formatters';
 import { fetchPremium } from '../../../shared/api/premium.api';
+import { MembershipPanel } from '../components/MembershipPanel';
 
 export const meta: MetaFunction = () => [
   { title: 'Premium — Buy N Build' },
@@ -97,9 +98,15 @@ function PremiumDetails({ load }: { load: Load }) {
               </span>{' '}
               a month
             </p>
-            <p className="font-heading font-black text-xl text-primary mt-3">
-              Free during launch — nothing to pay
-            </p>
+            {premium.isPurchasable ? (
+              <div className="mt-4">
+                <MembershipPanel pricePaise={premium.pricePaise} />
+              </div>
+            ) : (
+              <p className="font-heading font-black text-xl text-primary mt-3">
+                Free during launch — nothing to pay
+              </p>
+            )}
           </>
         ) : (
           <p className="text-on-surface-variant text-sm mt-1">

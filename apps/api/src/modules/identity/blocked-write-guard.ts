@@ -17,6 +17,8 @@ const EXEMPT: readonly RegExp[] = [
   /^\S+ \/((listings|referral|projects|agent-applications|services|ads)\/)?admin(\/|$)/i,
   /^POST \/(catalogue|providers)\/admin\/reports\/resolve\/?$/i,
   /^POST \/premium\/notice\/ack\/?$/i,
+  // Stopping a monthly charge is never withheld from a blocked account.
+  /^POST \/membership\/cancel\/?$/i,
   /^POST \/payments\/cashfree\/webhook\/?$/i,
   /^POST \/orders\/payment\/confirm\/?$/i,
   /^POST \/orders\/[^/]+\/cancel\/?$/i,

@@ -28,6 +28,8 @@ async function withServer(
     pricePaise: 49_900n,
     freeTrialMonths: 3,
     freeMonthlyReveals: 5,
+    memberMonthlyReveals: 50,
+    isBillingEnabled: false,
     previousPricePaise: null,
     priceChangedAt: null,
     updatedAt: new Date('2026-12-01T00:00:00Z'),

@@ -14,6 +14,8 @@ import {
   refundUpdateIn,
   successfulPaymentIn,
 } from '../payments/cashfree.js';
+import { subscriptionIdIn } from '../payments/cashfree-subscriptions.js';
+import type { BillingService } from '../billing/billing.service.js';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
 import type { CatalogueService } from '../catalogue/catalogue.service.js';
@@ -68,6 +70,8 @@ export function createOrdersRouter(
   rareReadCache: RequestHandler = (_request, _response, next) => next(),
   // Refund events share the payment webhook: Cashfree signs both the same way.
   refunds?: Pick<RefundsService, 'recordWebhookRefund'>,
+  // Membership events arrive on the same signed webhook.
+  billing?: Pick<BillingService, 'recordWebhook'>,
 ): Router {
   const router = Router();
 
@@ -207,6 +211,9 @@ export function createOrdersRouter(
       if (payment) await orders.recordWebhookPayment(payment.orderId, payment);
       const refund = refundUpdateIn(event);
       if (refund && refunds) await refunds.recordWebhookRefund(refund);
+      // Only names the subscription; billing asks Cashfree what is true of it.
+      const subscriptionId = subscriptionIdIn(event);
+      if (subscriptionId && billing) await billing.recordWebhook(subscriptionId);
 
       response.status(200).json({ received: true });
     },

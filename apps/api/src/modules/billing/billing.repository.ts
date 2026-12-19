@@ -1,0 +1,196 @@
+import { and, desc, eq, gt, inArray, lt, lte, or, sql } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+
+import { subscriptions, type SubscriptionStatus } from './billing.schema.js';
+
+export interface SubscriptionRow {
+  checkedAt: Date;
+  cancelRequestedAt: Date | null;
+  currentPeriodEnd: Date | null;
+  gatewaySubscriptionId: string;
+  id: string;
+  pricePaise: bigint;
+  sessionId: string | null;
+  status: SubscriptionStatus;
+  userId: string;
+}
+
+const COLUMNS = {
+  checkedAt: subscriptions.checkedAt,
+  cancelRequestedAt: subscriptions.cancelRequestedAt,
+  currentPeriodEnd: subscriptions.currentPeriodEnd,
+  gatewaySubscriptionId: subscriptions.gatewaySubscriptionId,
+  id: subscriptions.id,
+  pricePaise: subscriptions.pricePaise,
+  sessionId: subscriptions.sessionId,
+  status: subscriptions.status,
+  userId: subscriptions.userId,
+};
+
+/** A member whose membership is paid up: active, or cancelled but not yet at the end of what they paid for. */
+const ENTITLED = (now: Date) =>
+  or(
+    eq(subscriptions.status, 'active'),
+    and(eq(subscriptions.status, 'cancelled'), gt(subscriptions.currentPeriodEnd, now)),
+  );
+
+/** In flight: the one-open-per-member index covers exactly these. */
+const OPEN = ['pending', 'active', 'on_hold'] as const;
+
+export class BillingRepository {
+  constructor(private readonly database: NodePgDatabase) {}
+
+  /** Cast once: the column is text so the CHECK, not a type, owns the values. */
+  private static asRow(row: Omit<SubscriptionRow, 'status'> & { status: string }): SubscriptionRow {
+    return { ...row, status: row.status as SubscriptionStatus };
+  }
+
+  async findOpenForUser(userId: string): Promise<SubscriptionRow | null> {
+    const [row] = await this.database
+      .select(COLUMNS)
+      .from(subscriptions)
+      .where(and(eq(subscriptions.userId, userId), inArray(subscriptions.status, [...OPEN])))
+      .limit(1);
+    return row ? BillingRepository.asRow(row) : null;
+  }
+
+  /** The member's newest subscription of any status: what the page shows. */
+  async findLatestForUser(userId: string): Promise<SubscriptionRow | null> {
+    const [row] = await this.database
+      .select(COLUMNS)
+      .from(subscriptions)
+      .where(eq(subscriptions.userId, userId))
+      .orderBy(desc(subscriptions.createdAt))
+      .limit(1);
+    return row ? BillingRepository.asRow(row) : null;
+  }
+
+  async findByGatewayId(gatewaySubscriptionId: string): Promise<SubscriptionRow | null> {
+    const [row] = await this.database
+      .select(COLUMNS)
+      .from(subscriptions)
+      .where(eq(subscriptions.gatewaySubscriptionId, gatewaySubscriptionId))
+      .limit(1);
+    return row ? BillingRepository.asRow(row) : null;
+  }
+
+  /**
+   * Opens a pending subscription, or null when the member already has one open
+   * (the unique index decides, so two taps at once cannot both win).
+   */
+  async insertPending(input: {
+    gatewaySubscriptionId: string;
+    pricePaise: bigint;
+    userId: string;
+  }): Promise<SubscriptionRow | null> {
+    const [row] = await this.database
+      .insert(subscriptions)
+      // Nothing has been asked of Cashfree yet: any first answer is newer.
+      .values({ ...input, checkedAt: new Date(0) })
+      .onConflictDoNothing()
+      .returning(COLUMNS);
+    return row ? BillingRepository.asRow(row) : null;
+  }
+
+  /**
+   * Notes that Cashfree was asked about this one, whatever it answered, so a
+   * subscription it cannot answer for goes to the back of the reconciler's
+   * queue instead of starving the rest.
+   */
+  async touch(gatewaySubscriptionId: string, at: Date): Promise<void> {
+    await this.database
+      .update(subscriptions)
+      .set({ checkedAt: at })
+      .where(
+        and(
+          eq(subscriptions.gatewaySubscriptionId, gatewaySubscriptionId),
+          lte(subscriptions.checkedAt, at),
+        ),
+      );
+  }
+
+  async setSession(id: string, sessionId: string): Promise<void> {
+    await this.database.update(subscriptions).set({ sessionId }).where(eq(subscriptions.id, id));
+  }
+
+  /** The Cashfree call that should have opened it failed: free the member's one open slot. */
+  async abandon(id: string): Promise<void> {
+    await this.database
+      .update(subscriptions)
+      .set({ status: 'expired' })
+      .where(and(eq(subscriptions.id, id), eq(subscriptions.status, 'pending')));
+  }
+
+  /**
+   * Writes what Cashfree said, unless a newer answer is already stored.
+   *
+   * `checkedAt` is when the lookup was asked for: two lookups racing finish in
+   * either order, and the older one must not undo the newer. The period end
+   * only moves forward from a live answer; cancel keeps the date they paid to.
+   */
+  async applyState(input: {
+    cancelRequestedAt?: Date;
+    checkedAt: Date;
+    currentPeriodEnd?: Date;
+    gatewaySubscriptionId: string;
+    status: SubscriptionStatus;
+  }): Promise<boolean> {
+    const rows = await this.database
+      .update(subscriptions)
+      .set({
+        status: input.status,
+        checkedAt: input.checkedAt,
+        ...(input.currentPeriodEnd ? { currentPeriodEnd: input.currentPeriodEnd } : {}),
+        ...(input.cancelRequestedAt
+          ? {
+              cancelRequestedAt: sql`coalesce(${subscriptions.cancelRequestedAt}, ${input.cancelRequestedAt})`,
+            }
+          : {}),
+      })
+      .where(
+        and(
+          eq(subscriptions.gatewaySubscriptionId, input.gatewaySubscriptionId),
+          lte(subscriptions.checkedAt, input.checkedAt),
+        ),
+      )
+      .returning({ id: subscriptions.id });
+    return rows.length > 0;
+  }
+
+  /** Which of these members hold a paid-up membership right now. One query for a whole page of people. */
+  async entitledAmong(userIds: string[], now: Date): Promise<Set<string>> {
+    if (userIds.length === 0) return new Set();
+    const rows = await this.database
+      .selectDistinct({ userId: subscriptions.userId })
+      .from(subscriptions)
+      .where(and(inArray(subscriptions.userId, userIds), ENTITLED(now)));
+    return new Set(rows.map((row) => row.userId));
+  }
+
+  /**
+   * Memberships Cashfree has not been asked about for a while: a webhook that
+   * never arrived. One still being set up or failing is checked soon; a paid
+   * up one rarely, so the list does not grow with every member.
+   */
+  async listStale(input: {
+    activeBefore: Date;
+    settlingBefore: Date;
+    limit: number;
+  }): Promise<string[]> {
+    const rows = await this.database
+      .select({ id: subscriptions.gatewaySubscriptionId })
+      .from(subscriptions)
+      .where(
+        or(
+          and(eq(subscriptions.status, 'active'), lt(subscriptions.checkedAt, input.activeBefore)),
+          and(
+            inArray(subscriptions.status, ['pending', 'on_hold']),
+            lt(subscriptions.checkedAt, input.settlingBefore),
+          ),
+        ),
+      )
+      .orderBy(subscriptions.checkedAt)
+      .limit(input.limit);
+    return rows.map((row) => row.id);
+  }
+}

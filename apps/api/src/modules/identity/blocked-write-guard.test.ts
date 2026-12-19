@@ -26,6 +26,7 @@ type Mount = { prefix: string; values?: Record<string, string> };
 /** Every file that builds a router, relative to src, and where main.ts and app.ts mount it. */
 const MOUNTS: Record<string, readonly Mount[]> = {
   'modules/ads/ads.routes.ts': [{ prefix: '/ads' }],
+  'modules/billing/billing.routes.ts': [{ prefix: '/membership' }],
   'modules/blocks/blocks.routes.ts': [{ prefix: '/blocks' }],
   'modules/delivery/delivery.routes.ts': [{ prefix: '/delivery' }],
   'modules/estate/documents/listing-documents.routes.ts': [{ prefix: '/listings' }],
@@ -79,6 +80,7 @@ const EXEMPT = [
   'POST /blocks',
   'DELETE /blocks/:blockId',
   'POST /premium/notice/ack',
+  'POST /membership/cancel',
   'POST /payments/cashfree/webhook',
   'POST /orders/payment/confirm',
   'POST /orders/:orderCode/cancel',
