@@ -24,6 +24,7 @@ export type AdminTab =
   | 'sellers'
   | 'users'
   | 'premium'
+  | 'memberships'
   | 'audit';
 
 export interface StaffRoleMeta {
@@ -160,6 +161,7 @@ export const ADMIN_NAV_SECTIONS: readonly AdminNavSectionSpec[] = [
         roles: ['moderator', 'support', 'catalogue_ops'],
       },
       { id: 'premium', label: 'Premium', icon: 'crown', roles: ['head_admin'] },
+      { id: 'memberships', label: 'Memberships', icon: 'crown', roles: ['support'] },
       { id: 'audit', label: 'Audit Log', icon: 'file', roles: ['head_admin'] },
     ],
   },

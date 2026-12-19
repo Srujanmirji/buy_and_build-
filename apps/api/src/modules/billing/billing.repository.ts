@@ -1,6 +1,7 @@
-import { and, desc, eq, gt, inArray, lt, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, lt, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { users } from '../identity/identity.schema.js';
 import {
   subscriptions,
   type Gateway,
@@ -44,6 +45,27 @@ const ENTITLED = (now: Date) =>
     eq(subscriptions.status, 'active'),
     and(eq(subscriptions.status, 'cancelled'), gt(subscriptions.currentPeriodEnd, now)),
   );
+
+/** One line of the staff list: who holds a membership, from which store, and how it stands. */
+export interface AdminMembershipRow {
+  cancelRequestedAt: Date | null;
+  createdAt: Date;
+  currentPeriodEnd: Date | null;
+  fullName: string | null;
+  gateway: Gateway;
+  id: string;
+  phone: string;
+  plan: Plan;
+  pricePaise: bigint;
+  status: SubscriptionStatus;
+  userId: string;
+}
+
+export interface AdminMembershipCount {
+  count: number;
+  gateway: Gateway;
+  status: SubscriptionStatus;
+}
 
 /** In flight: the one-open-per-member index covers exactly these. */
 const OPEN = ['pending', 'active', 'on_hold'] as const;
@@ -218,6 +240,74 @@ export class BillingRepository {
       )
       .returning({ id: subscriptions.id });
     return rows.length > 0;
+  }
+
+  /**
+   * Staff's view: newest first, at most `limit`. A `pending` row is a checkout
+   * somebody started, not a member, so it is left out unless asked for by status.
+   */
+  async listForAdmin(input: {
+    gateway?: Gateway;
+    limit: number;
+    plan?: Plan;
+    query?: string;
+    status?: SubscriptionStatus;
+  }): Promise<AdminMembershipRow[]> {
+    const filters: SQL[] = [
+      input.status ? eq(subscriptions.status, input.status) : sql`${subscriptions.status} <> 'pending'`,
+    ];
+    if (input.gateway) filters.push(eq(subscriptions.gateway, input.gateway));
+    if (input.plan) filters.push(eq(subscriptions.plan, input.plan));
+    if (input.query) {
+      const like = `%${input.query.toLowerCase()}%`;
+      filters.push(
+        sql`(lower(coalesce(${users.fullName}, '')) like ${like} or ${users.phone} like ${like})`,
+      );
+    }
+
+    const rows = await this.database
+      .select({
+        cancelRequestedAt: subscriptions.cancelRequestedAt,
+        createdAt: subscriptions.createdAt,
+        currentPeriodEnd: subscriptions.currentPeriodEnd,
+        fullName: users.fullName,
+        gateway: subscriptions.gateway,
+        id: subscriptions.id,
+        phone: users.phone,
+        plan: subscriptions.plan,
+        pricePaise: subscriptions.pricePaise,
+        status: subscriptions.status,
+        userId: subscriptions.userId,
+      })
+      .from(subscriptions)
+      .innerJoin(users, eq(users.id, subscriptions.userId))
+      .where(and(...filters))
+      .orderBy(desc(subscriptions.createdAt), desc(subscriptions.id))
+      .limit(input.limit);
+    return rows.map((row) => ({
+      ...row,
+      gateway: row.gateway as Gateway,
+      plan: row.plan as Plan,
+      status: row.status as SubscriptionStatus,
+    }));
+  }
+
+  /** How many memberships sit in each store and state: one grouped query, for the totals strip. */
+  async countsForAdmin(): Promise<AdminMembershipCount[]> {
+    const rows = await this.database
+      .select({
+        count: sql<number>`count(*)::int`,
+        gateway: subscriptions.gateway,
+        status: subscriptions.status,
+      })
+      .from(subscriptions)
+      .where(sql`${subscriptions.status} <> 'pending'`)
+      .groupBy(subscriptions.gateway, subscriptions.status);
+    return rows.map((row) => ({
+      count: row.count,
+      gateway: row.gateway as Gateway,
+      status: row.status as SubscriptionStatus,
+    }));
   }
 
   /** Which of these members hold a paid-up membership right now. One query for a whole page of people. */

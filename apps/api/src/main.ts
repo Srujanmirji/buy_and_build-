@@ -531,6 +531,7 @@ const server = createApp(
     refundsService,
     unappliedPaymentsService,
     new RevenueSheetsRepository(database),
+    billingService,
   ),
   createPremiumRouter(premiumService, identityService),
   createRevealsRouter(revealsService, identityService),

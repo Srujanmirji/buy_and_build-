@@ -8,6 +8,7 @@ import {
   zRefund,
   zUnappliedPayment,
   zUnappliedPaymentList,
+  zAdminMembershipList,
   zAdminUser,
   zAdminListingPage,
   zAdminDeliveryPage,
@@ -59,6 +60,7 @@ import type {
   Refund,
   RefundRequest,
   UnappliedPayment,
+  AdminMembershipList,
   ApplicationDocument,
   AdminBrand,
   MergeBrandsRequest,
@@ -251,6 +253,24 @@ export async function fetchUnappliedPayments(): Promise<UnappliedPayment[]> {
   const parsed = zUnappliedPaymentList.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data.items;
+}
+
+export interface MembershipFilters {
+  gateway?: string;
+  plan?: string;
+  q?: string;
+  status?: string;
+}
+
+export async function fetchAdminMemberships(filters: MembershipFilters): Promise<AdminMembershipList> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
+  const response = await fetch(`/v1/admin/memberships?${query}`, { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load memberships.');
+
+  const parsed = zAdminMembershipList.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
 }
 
 async function actOnUnappliedPayment(path: string, fallback: string, body?: unknown): Promise<UnappliedPayment> {

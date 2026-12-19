@@ -3771,6 +3771,54 @@ export const zUnappliedPayment = z.object({
     settledAt: z.iso.datetime().nullable()
 });
 
+export const zAdminMembership = z.object({
+    id: z.uuid(),
+    userId: z.uuid(),
+    fullName: z.string().nullable(),
+    phone: z.string(),
+    plan: z.enum(['viewer', 'owner']),
+    gateway: z.enum([
+        'cashfree',
+        'play',
+        'apple'
+    ]),
+    status: z.enum([
+        'pending',
+        'active',
+        'on_hold',
+        'cancelled',
+        'expired'
+    ]),
+    isEntitled: z.boolean().register(z.globalRegistry, {
+        description: 'Paid up right now, by the same rule reveals use.'
+    }),
+    pricePaise: z.int().gte(0),
+    currentPeriodEnd: z.iso.datetime().nullable(),
+    cancelRequestedAt: z.iso.datetime().nullable(),
+    createdAt: z.iso.datetime()
+});
+
+export const zAdminMembershipCount = z.object({
+    gateway: z.enum([
+        'cashfree',
+        'play',
+        'apple'
+    ]),
+    status: z.enum([
+        'pending',
+        'active',
+        'on_hold',
+        'cancelled',
+        'expired'
+    ]),
+    count: z.int().gte(0)
+});
+
+export const zAdminMembershipList = z.object({
+    rows: z.array(zAdminMembership).max(200),
+    counts: z.array(zAdminMembershipCount).max(15)
+});
+
 export const zUnappliedPaymentList = z.object({
     items: z.array(zUnappliedPayment).max(200)
 });
@@ -8308,6 +8356,30 @@ export const zRefundOrderPath = z.object({
  * The refund, as it stands after asking Cashfree
  */
 export const zRefundOrderResponse = zRefund;
+
+export const zListAdminMembershipsQuery = z.object({
+    gateway: z.enum([
+        'cashfree',
+        'play',
+        'apple'
+    ]).optional(),
+    plan: z.enum(['viewer', 'owner']).optional(),
+    status: z.enum([
+        'pending',
+        'active',
+        'on_hold',
+        'cancelled',
+        'expired'
+    ]).optional(),
+    q: z.string().max(80).register(z.globalRegistry, {
+        description: 'Part of the member\'s name or phone number.'
+    }).optional()
+});
+
+/**
+ * The memberships and the totals
+ */
+export const zListAdminMembershipsResponse = zAdminMembershipList;
 
 /**
  * Payments still to refund

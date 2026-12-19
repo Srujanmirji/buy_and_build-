@@ -6438,6 +6438,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /v1/admin/memberships:
+    get:
+      operationId: listAdminMemberships
+      summary: Who holds a membership, from which store, and how it stands
+      description: >-
+        Newest first, at most 200, with the totals by store and state. Checkouts
+        nobody finished (`pending`) are left out unless `status=pending` is
+        asked for. Reads our own table only; no store is asked. Head admin and
+        support.
+      tags: [admin]
+      parameters:
+        - name: gateway
+          in: query
+          schema:
+            type: string
+            enum: [cashfree, play, apple]
+        - name: plan
+          in: query
+          schema:
+            type: string
+            enum: [viewer, owner]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, active, on_hold, cancelled, expired]
+        - name: q
+          in: query
+          description: Part of the member's name or phone number.
+          schema:
+            type: string
+            maxLength: 80
+      responses:
+        '200':
+          description: The memberships and the totals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMembershipList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/admin/unapplied-payments:
     get:
       operationId: listUnappliedPayments
@@ -13282,6 +13325,89 @@ components:
           type: string
           format: date-time
           nullable: true
+    AdminMembership:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - userId
+        - fullName
+        - phone
+        - plan
+        - gateway
+        - status
+        - isEntitled
+        - pricePaise
+        - currentPeriodEnd
+        - cancelRequestedAt
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+          nullable: true
+        phone:
+          type: string
+        plan:
+          type: string
+          enum: [viewer, owner]
+        gateway:
+          type: string
+          enum: [cashfree, play, apple]
+        status:
+          type: string
+          enum: [pending, active, on_hold, cancelled, expired]
+        isEntitled:
+          type: boolean
+          description: Paid up right now, by the same rule reveals use.
+        pricePaise:
+          type: integer
+          minimum: 0
+        currentPeriodEnd:
+          type: string
+          format: date-time
+          nullable: true
+        cancelRequestedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    AdminMembershipCount:
+      type: object
+      additionalProperties: false
+      required: [gateway, status, count]
+      properties:
+        gateway:
+          type: string
+          enum: [cashfree, play, apple]
+        status:
+          type: string
+          enum: [pending, active, on_hold, cancelled, expired]
+        count:
+          type: integer
+          minimum: 0
+    AdminMembershipList:
+      type: object
+      additionalProperties: false
+      required: [rows, counts]
+      properties:
+        rows:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/AdminMembership'
+        counts:
+          type: array
+          maxItems: 15
+          items:
+            $ref: '#/components/schemas/AdminMembershipCount'
     UnappliedPaymentList:
       type: object
       required: [items]

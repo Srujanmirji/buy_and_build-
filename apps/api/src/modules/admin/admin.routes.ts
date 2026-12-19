@@ -1,5 +1,6 @@
 import {
   zAdminListing,
+  zAdminMembership,
   zSetSellerCommissionBody,
   zSetSellerStatusRequest,
   zSetStaffRolesRequest,
@@ -27,6 +28,7 @@ import type { AuditRepository } from './audit.repository.js';
 import { logIdentityAccessFirst } from './identity-access-log.js';
 import { renderOrderGstRegisterCsv, renderSummaryCsv } from './revenue-sheets.csv.js';
 import type { RevenueSheetsRepository } from './revenue-sheets.repository.js';
+import type { BillingService } from '../billing/billing.service.js';
 
 type Catalogue = Pick<
   CatalogueService,
@@ -116,6 +118,18 @@ function requireRoles(
   return identity.requireAdmin(token);
 }
 
+/** An optional query value that must be one of a fixed list; anything else is a bad request, not a silent no-filter. */
+function readOneOf<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  name: string,
+): T | undefined {
+  if (value === undefined || value === '') return undefined;
+  const match = allowed.find((candidate) => candidate === value);
+  if (!match) throw new BadRequestError('INVALID_QUERY', `${name} is not one of ${allowed.join(', ')}`);
+  return match;
+}
+
 function requireAnyConsoleStaff(identity: Identity, token: string | undefined) {
   if (identity.requireAnyStaff) return identity.requireAnyStaff(token);
   return identity.requireAdmin(token);
@@ -146,6 +160,8 @@ export function createAdminRouter(
   unapplied?: Pick<UnappliedPaymentsService, 'list' | 'refund' | 'resolve'>,
   /** Optional so existing route tests build the router unchanged. Absent, revenue-sheet routes answer 404. */
   revenueSheets?: Pick<RevenueSheetsRepository, 'getSheet' | 'getOrderGstRegister'>,
+  /** Optional so existing route tests build the router unchanged. Absent, the memberships route answers 404. */
+  billing?: Pick<BillingService, 'listForAdmin'>,
 ): Router {
   const router = Router();
 
@@ -1143,6 +1159,38 @@ export function createAdminRouter(
 
     response.status(200).json(after);
   });
+
+  if (billing) {
+    /** Who holds a membership and from which store. Support looks one up when a member writes in. */
+    router.get('/memberships', async (request, response) => {
+      await requireRoles(identity, readSessionToken(request), ['support']);
+
+      const list = await billing.listForAdmin({
+        gateway: readOneOf(request.query.gateway, zAdminMembership.shape.gateway.options, 'gateway'),
+        plan: readOneOf(request.query.plan, zAdminMembership.shape.plan.options, 'plan'),
+        status: readOneOf(request.query.status, zAdminMembership.shape.status.options, 'status'),
+        query: typeof request.query.q === 'string' && request.query.q.trim() ? request.query.q.trim().slice(0, 80) : undefined,
+      });
+
+      response.status(200).json({
+        counts: list.counts,
+        rows: list.rows.map((row) => ({
+          id: row.id,
+          userId: row.userId,
+          fullName: row.fullName,
+          phone: row.phone,
+          plan: row.plan,
+          gateway: row.gateway,
+          status: row.status,
+          isEntitled: row.isEntitled,
+          pricePaise: Number(row.pricePaise),
+          currentPeriodEnd: row.currentPeriodEnd?.toISOString() ?? null,
+          cancelRequestedAt: row.cancelRequestedAt?.toISOString() ?? null,
+          createdAt: row.createdAt.toISOString(),
+        })),
+      });
+    });
+  }
 
   if (revenueSheets) {
     router.get('/revenue-sheets', async (request, response) => {
