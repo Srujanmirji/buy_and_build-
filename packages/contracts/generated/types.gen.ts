@@ -9239,6 +9239,42 @@ export type VerifyPlayMembershipResponses = {
 
 export type VerifyPlayMembershipResponse = VerifyPlayMembershipResponses[keyof VerifyPlayMembershipResponses];
 
+export type VerifyAppleMembershipData = {
+    body: {
+        originalTransactionId: string;
+        plan?: MembershipPlan;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/membership/apple/verify';
+};
+
+export type VerifyAppleMembershipErrors = {
+    /**
+     * INVALID_PURCHASE.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * BILLING_UNAVAILABLE, PURCHASE_ALREADY_USED or ALREADY_SUBSCRIBED.
+     */
+    409: Problem;
+};
+
+export type VerifyAppleMembershipError = VerifyAppleMembershipErrors[keyof VerifyAppleMembershipErrors];
+
+export type VerifyAppleMembershipResponses = {
+    /**
+     * The membership after checking with Apple
+     */
+    200: Membership;
+};
+
+export type VerifyAppleMembershipResponse = VerifyAppleMembershipResponses[keyof VerifyAppleMembershipResponses];
+
 export type CancelMembershipData = {
     body?: never;
     path?: never;
@@ -9261,7 +9297,7 @@ export type CancelMembershipErrors = {
      */
     404: Problem;
     /**
-     * MANAGED_BY_GOOGLE_PLAY: a Google Play subscription is stopped in the Google Play app, not here.
+     * MANAGED_BY_GOOGLE_PLAY: a Google Play subscription is stopped in the Google Play app, not here. MANAGED_BY_APPLE: an App Store subscription is stopped in the Apple ID subscription settings, not here.
      */
     409: Problem;
 };

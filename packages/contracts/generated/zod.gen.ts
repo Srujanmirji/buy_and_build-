@@ -7289,6 +7289,16 @@ export const zVerifyPlayMembershipBody = z.object({
  */
 export const zVerifyPlayMembershipResponse = zMembership;
 
+export const zVerifyAppleMembershipBody = z.object({
+    originalTransactionId: z.string().regex(/^[0-9]{1,32}$/),
+    plan: zMembershipPlan.optional()
+});
+
+/**
+ * The membership after checking with Apple
+ */
+export const zVerifyAppleMembershipResponse = zMembership;
+
 export const zCancelMembershipQuery = z.object({
     plan: zMembershipPlan.optional()
 });

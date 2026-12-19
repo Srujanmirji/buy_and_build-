@@ -99,6 +99,7 @@ import { PageReportsService } from './modules/estate/reports/page-reports.servic
 import { RevealsService } from './modules/reveals/reveals.service.js';
 import { BillingRepository } from './modules/billing/billing.repository.js';
 import { createBillingRouter } from './modules/billing/billing.routes.js';
+import { createAppleWebhookRouter } from './modules/billing/apple-webhook.routes.js';
 import { createPlayWebhookRouter } from './modules/billing/play-webhook.routes.js';
 import { BillingService } from './modules/billing/billing.service.js';
 import { createPremiumRouter } from './modules/premium/premium.routes.js';
@@ -441,6 +442,8 @@ const ordersRouter = createOrdersRouter(
 ordersRouter.use('/membership', createBillingRouter(billingService, identityService));
 // Google Play's subscription notifications (Pub/Sub push): /v1/payments/google-play/webhook.
 ordersRouter.use(createPlayWebhookRouter(billingService));
+// The App Store's subscription notifications: /v1/payments/apple/webhook.
+ordersRouter.use(createAppleWebhookRouter(billingService));
 // Sellers near the buyer, each seller's page, and enquiries to them.
 ordersRouter.use(
   createMaterialsRouter(

@@ -10,6 +10,7 @@ import type { IdentityService } from './modules/identity/identity.service.js';
 import { NotFoundError, ServiceUnavailableError } from './platform/http/app-error.js';
 import { ipLimit } from './platform/http/ip-limit.js';
 import { shareOf } from './platform/runtime/workers.js';
+import { APPLE_WEBHOOK_PATH } from './modules/billing/apple-webhook.routes.js';
 import { PAYMENT_WEBHOOK_PATH } from './modules/orders/orders.routes.js';
 import { createErrorHandler } from './platform/http/error.middleware.js';
 
@@ -158,12 +159,17 @@ export function createApp(
   // Cashfree signs the exact bytes of its webhook, so that one route reads its
   // body raw (orders.routes.ts) and the JSON parser leaves it alone.
   const parseJson = express.json({ limit: '16kb' });
+  // Apple's notifications carry three certificates per signed part, so a
+  // single one can pass 16kb. Only that route reads a larger body.
+  const parseAppleNotification = express.json({ limit: '128kb' });
   // With or without a trailing slash: Express routes both to the webhook, and a
   // URL registered with one must not have its body parsed out from under it.
   app.use((request, response, next) =>
     request.path.replace(/\/$/, '') === PAYMENT_WEBHOOK_PATH
       ? next()
-      : parseJson(request, response, next),
+      : request.path.replace(/\/$/, '') === `/v1${APPLE_WEBHOOK_PATH}`
+        ? parseAppleNotification(request, response, next)
+        : parseJson(request, response, next),
   );
 
   // Reads and writes are counted apart. Indian mobile carriers put many

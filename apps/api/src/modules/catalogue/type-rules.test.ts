@@ -24,8 +24,8 @@ test('only where GoBuildMart has one shelf for the rest is a vague name placed',
   assert.equal(suggest('gypsum_pop', 'Gypsum Plaster'), null);
 });
 
-test('the rules and migration 0110 list the same types, each in the same sub-category', () => {
-  const sql = readFileSync(new URL('../../../db/migrations/0110_product_type_list.sql', import.meta.url), 'utf8');
+test('the rules and migration 0111 list the same types, each in the same sub-category', () => {
+  const sql = readFileSync(new URL('../../../db/migrations/0111_product_type_list.sql', import.meta.url), 'utf8');
   const stored = [...sql.matchAll(/^ {2}\('([a-z0-9_]+)', '[a-z_]+', '([a-z_]+)', '/gm)].map((row) => `${row[2]}/${row[1]}`);
   const ruled = Object.entries(TYPES).flatMap(([parent, types]) => types.map(([slug]) => `${parent}/${slug}`));
   assert.deepEqual(stored.sort(), ruled.sort());

@@ -3654,6 +3654,56 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /v1/membership/apple/verify:
+    post:
+      operationId: verifyAppleMembership
+      summary: Confirm an App Store subscription bought in the iOS app
+      description: >-
+        The app sends the original transaction id StoreKit gave it (also what
+        Restore Purchases sends). The server asks Apple about it and believes
+        nothing in the request: the purchase must be for this app's product for
+        the plan, and for this very account (the id the app set as the account
+        token when buying). Repeating it is safe. Answers 400 INVALID_PURCHASE
+        for a purchase that is not theirs, 409 PURCHASE_ALREADY_USED when it
+        belongs to another account, and 409 BILLING_UNAVAILABLE while
+        membership is not on sale.
+      tags: [membership]
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [originalTransactionId]
+              properties:
+                originalTransactionId:
+                  type: string
+                  pattern: '^[0-9]{1,32}$'
+                plan:
+                  $ref: '#/components/schemas/MembershipPlan'
+      responses:
+        '200':
+          description: The membership after checking with Apple
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+        '400':
+          description: INVALID_PURCHASE.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          description: BILLING_UNAVAILABLE, PURCHASE_ALREADY_USED or ALREADY_SUBSCRIBED.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/membership/cancel:
     post:
       operationId: cancelMembership
@@ -3690,6 +3740,8 @@ paths:
           description: >-
             MANAGED_BY_GOOGLE_PLAY: a Google Play subscription is stopped in
             the Google Play app, not here.
+            MANAGED_BY_APPLE: an App Store subscription is stopped in the
+            Apple ID subscription settings, not here.
           content:
             application/problem+json:
               schema:

@@ -59,6 +59,27 @@ export function createBillingRouter(service: BillingService, identity: Identity)
       .json(await service.verifyPlay(user, { plan: readPlan(body.plan), purchaseToken: token }));
   });
 
+  // The iOS app, after buying from the App Store: hands over the original
+  // transaction id, which the server checks with Apple. Also what Restore
+  // Purchases sends. Neither price nor plan is believed.
+  router.post('/apple/verify', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const body = (request.body ?? {}) as { originalTransactionId?: unknown; plan?: unknown };
+    const id = body.originalTransactionId;
+    if (typeof id !== 'string' || !/^\d{1,32}$/.test(id)) {
+      throw new BadRequestError(
+        'INVALID_PURCHASE',
+        'Send the original transaction id from the App Store.',
+      );
+    }
+
+    response
+      .status(200)
+      .json(
+        await service.verifyApple(user, { originalTransactionId: id, plan: readPlan(body.plan) }),
+      );
+  });
+
   router.post('/cancel', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
 
