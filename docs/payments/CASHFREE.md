@@ -217,6 +217,74 @@ on the page) or a DOM element for an inline checkout.
 `result.paymentDetails` only says the popup finished. It is not proof of
 payment: the page then asks our API, and the API asks Cashfree.
 
+## Subscriptions (paid membership)
+
+[Introduction](https://www.cashfree.com/docs/payments/subscription/introduction),
+[Create a subscription](https://www.cashfree.com/docs/payments/subscription/create),
+[Webhooks](https://www.cashfree.com/docs/payments/subscription/webhooks),
+[Webhook signature](https://www.cashfree.com/docs/payments/subscription/webhook-signature),
+[Manage](https://www.cashfree.com/docs/payments/subscription/manage),
+read on 19 December 2026. Built, and **dark**: nothing can be bought until an
+admin ticks "Charge for membership" (`premium.settings.is_billing_enabled`,
+off by default), because launch is free.
+
+How it works (`modules/billing`, `payments/cashfree-subscriptions.ts`):
+
+- One plan per price, `bnb_monthly_<paise>` (`POST /plans`, PERIODIC, monthly).
+  A changed price is a new plan; members keep the one they agreed to.
+- `POST /v1/membership/subscribe` reads the price on the server, opens
+  `POST /subscriptions` and returns only the `subscription_session_id`. The
+  browser opens `cashfree.subscriptionsCheckout`.
+- Cashfree charges each month itself. We never raise a charge.
+- **State comes only from Cashfree.** A webhook (`SUBSCRIPTION_*`, same route
+  and signature check as payments) only names the subscription; the server then
+  does `GET /subscriptions/{id}` and records what that says
+  (`BillingService.applyGatewayState`, the one writer). The member's return from
+  the checkout does the same. A reconciler asks about subscriptions nobody has
+  heard of for a while (settling: 10 minutes, active: 6 hours).
+- Active, or cancelled with the paid-to date still ahead, is a member
+  (`BillingRepository.entitledAmong`, one query for any number of people). A
+  member's monthly reveal allowance is `premium.settings.member_monthly_reveals`.
+- Cancelling calls the manage endpoint; they stay members to the date they paid
+  to. A live membership blocks deleting the account until it is cancelled.
+- We keep no payment history of our own: Cashfree's dashboard has the charges.
+
+**Not confirmed in Cashfree's docs, to settle in the sandbox before charging
+anyone.** Each is one place in `cashfree-subscriptions.ts` (or the SDK call in
+`cashfree-checkout.ts`):
+
+1. Plan and charge amounts are sent in rupees, like orders. The docs never say.
+2. `x-api-version`: subscription pages show `2025-01-01`, `2025-08-01` and
+   `2026-01-01`. We send the same `2026-01-01` as orders.
+3. The cancel call (`POST /subscriptions/{id}/manage` with `action: CANCEL`) is
+   guessed from the docs' "Cancel, Pause, Activate, Change plan" actions.
+4. Whether the subscription webhook is signed with the client secret like
+   payments, and whether it is a separate dashboard setting from the payment
+   webhook (point both at the same URL if so).
+5. `customer_details` is sent with a phone only; the docs' example has name and
+   email, so Cashfree may require them.
+6. `redirectTarget: '_self'` for `subscriptionsCheckout`; the docs show `_blank`.
+7. The field carrying the next charge date, `next_schedule_date`, on
+   `GET /subscriptions/{id}`. Without it a member is active but `renewsAt` is
+   empty.
+8. Whether Subscriptions has to be switched on for the merchant account.
+
+**Sandbox run (with your own sandbox keys, on a throwaway local database):**
+set `CASHFREE_ENV=sandbox`, tick "Charge for membership" in the admin console,
+sign in, press "Become a member", authorise with Cashfree's test UPI, and watch
+the API log for the `SUBSCRIPTION_*` webhook. Then check the member row went
+`active`, cancel it, and check it went `cancelled` and stayed a member. Fix
+whichever of the eight above disagrees.
+
+**Before turning charging on in production:** the Terms must cover renewals and
+cancellation (DECISIONS 15 Dec), the accountant must say how subscription GST is
+invoiced, Subscriptions must be active on the merchant account, and the
+dashboard webhook needs the subscription events switched on
+(`SUBSCRIPTION_STATUS_CHANGED`, `SUBSCRIPTION_AUTH_STATUS`,
+`SUBSCRIPTION_PAYMENT_SUCCESS`, `SUBSCRIPTION_PAYMENT_FAILED`,
+`SUBSCRIPTION_PAYMENT_CANCELLED`). Android and iPhone are not built: iOS must sell
+through Apple (DECISIONS 9 Dec) and so must not show the button.
+
 ## Going live
 
 Our own checklist, not copied from a Cashfree page. Steps 1–5 can all happen

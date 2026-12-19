@@ -33,6 +33,17 @@ export const settings = premiumSchema.table(
      */
     freeMonthlyReveals: smallint('free_monthly_reveals').notNull().default(5),
     /**
+     * Whether anyone may actually buy membership. Apart from `is_enabled`,
+     * which shows the price: launch shows it and charges nothing. Off until
+     * the client decides to start charging, and no route sells without it.
+     */
+    isBillingEnabled: boolean('is_billing_enabled').notNull().default(false),
+    /**
+     * Owner phone numbers a paying member may reveal a month. Only read once
+     * someone can buy membership.
+     */
+    memberMonthlyReveals: smallint('member_monthly_reveals').notNull().default(50),
+    /**
      * The last price, kept so members can be told what changed rather than only
      * what it costs now. Null until a price has actually moved.
      */
@@ -49,6 +60,10 @@ export const settings = premiumSchema.table(
     check(
       'premium_settings_free_monthly_reveals_check',
       sql`${table.freeMonthlyReveals} BETWEEN 1 AND 1000`,
+    ),
+    check(
+      'premium_settings_member_monthly_reveals_check',
+      sql`${table.memberMonthlyReveals} BETWEEN 1 AND 1000`,
     ),
     /**
      * A previous price without the moment it changed is unreadable, and a

@@ -53,11 +53,12 @@ export type Subjects = Record<SubjectType, SubjectDirectory>;
 
 /**
  * How many phone numbers one account may be given per calendar month: an admin
- * setting that premium owns (five until changed). When membership becomes
- * something people can buy, a member's allowance is decided there too.
+ * setting that premium owns (five until changed), and a larger one for a
+ * paying member. Asked per account, because which of the two applies depends
+ * on who is asking.
  */
 export interface RevealAllowance {
-  monthlyRevealAllowance(): Promise<number>;
+  monthlyRevealAllowance(userId: string): Promise<number>;
 }
 
 const SUBJECT_TYPES = new Set<SubjectType>(['listing', 'provider', 'project']);
@@ -129,7 +130,7 @@ export class RevealsService {
 
   async allowance(userId: string, now = new Date()) {
     const [quota, used] = await Promise.all([
-      this.allowanceSetting.monthlyRevealAllowance(),
+      this.allowanceSetting.monthlyRevealAllowance(userId),
       this.repository.countThisMonth(userId, now),
     ]);
 
@@ -391,7 +392,7 @@ export class RevealsService {
     const now = input.now ?? new Date();
     // Read before the spend; the spend counts under the user-row lock, so
     // reveals pressed at once still cannot go over it.
-    const quota = await this.allowanceSetting.monthlyRevealAllowance();
+    const quota = await this.allowanceSetting.monthlyRevealAllowance(input.userId);
     const notifications = this.notifications;
     const spent = await this.repository.spend({
       userId: input.userId,

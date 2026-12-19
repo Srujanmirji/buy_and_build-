@@ -780,3 +780,15 @@ named ServiceWorkspacePage so its admin mode survives production route transform
 **Rejected:** Unlimited reveals during launch (anyone could collect every owner's number). Showing "3 months free" from the stored setting (a promise with an end date nobody has set). Keeping the reveal limit in code (changing it needed a deploy). Reading `premium.settings` from the reveals repository (a cross-schema read; it goes through the premium service instead).
 
 **Revisit if:** the client decides to start charging. That needs a subscription table, Cashfree Subscriptions on web and Android, App Store subscriptions on iPhone, and the Terms rewritten for renewals and cancellation, all before any price is charged.
+
+---
+
+## 2026-12-19 — Cashfree Subscriptions built dark, behind a charging switch
+
+**Decision:** Paid membership for viewers is built on Cashfree Subscriptions (web only): the `billing` module, `/v1/membership`, the `SUBSCRIPTION_*` events on the existing signed webhook, and a larger monthly reveal allowance for members (`premium.settings.member_monthly_reveals`, 50 until changed). It cannot be bought until an admin ticks "Charge for membership" (`premium.settings.is_billing_enabled`, off by default). Until then `/premium` still says "Free during launch" and the API answers 409 `BILLING_UNAVAILABLE`. Subscription state is written only from a server-side lookup at Cashfree; a webhook just names which subscription to look up. A live membership blocks account deletion until cancelled.
+
+**Why:** DECISIONS 15 Dec said charging needs Cashfree Subscriptions and a subscription table before any price is charged. Building it behind a switch lets it be tested in the sandbox now and turned on in one tick when the client decides. `is_enabled` could not be that switch: it shows the price, and launch shows the price while charging nothing.
+
+**Rejected:** Reusing `is_enabled` as the switch (a price shown at launch would have become purchasable). Trusting the webhook body or the checkout redirect for status (a forged or reordered message would grant or revoke membership). Our own payment history table (Cashfree's dashboard has it, and the unconfirmed webhook payload shape is then not a dependency). The owner/lister plan and `contact_public` (separate decision, TASKS 5.9). Android and iPhone purchase (iPhone must use Apple IAP; the 9 Dec entry stands).
+
+**Revisit if:** the sandbox run shows a different amount unit, cancel call or webhook signature than docs/payments/CASHFREE.md assumes, or the client wants the owner plan.

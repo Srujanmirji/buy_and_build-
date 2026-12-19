@@ -184,6 +184,8 @@ describe('the admin sets the monthly reveal allowance', () => {
       pricePaise: 49_900,
       freeTrialMonths: 3,
       freeMonthlyReveals: 5,
+      memberMonthlyReveals: 50,
+      isBillingEnabled: false,
       previousPricePaise: null,
       priceChangedAt: null,
       updatedAt: '2026-12-15T00:00:00.000Z',
@@ -220,6 +222,8 @@ describe('the admin sets the monthly reveal allowance', () => {
           pricePaise: 49_900,
           freeTrialMonths: 0,
           freeMonthlyReveals: 5,
+          memberMonthlyReveals: 50,
+          isBillingEnabled: false,
           previousPricePaise: null,
           priceChangedAt: null,
           updatedAt: '2026-12-15T00:00:00.000Z',
@@ -246,6 +250,8 @@ describe('the reveal allowance in the contract', () => {
     const shared = { isEnabled: true, pricePaise: 49_900, freeTrialMonths: 3 };
     const admin = {
       ...shared,
+      memberMonthlyReveals: 50,
+      isBillingEnabled: false,
       previousPricePaise: null,
       priceChangedAt: null,
       updatedAt: '2026-12-15T00:00:00.000Z',

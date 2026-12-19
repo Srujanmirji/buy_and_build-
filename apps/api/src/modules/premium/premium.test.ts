@@ -9,6 +9,8 @@ const BASE: PremiumSettingsRow = {
   pricePaise: 49_900n,
   freeTrialMonths: 3,
   freeMonthlyReveals: 5,
+  memberMonthlyReveals: 50,
+  isBillingEnabled: false,
   previousPricePaise: null,
   priceChangedAt: null,
   updatedAt: new Date('2026-08-01T00:00:00Z'),
@@ -209,4 +211,55 @@ test('accepts the allowance at both ends of its range', async () => {
     await service.save({ isEnabled: true, pricePaise: 49_900, freeMonthlyReveals }, 'admin-1');
     assert.equal(stored().freeMonthlyReveals, freeMonthlyReveals);
   }
+});
+
+test('a paying member gets their own allowance, set by an admin, and leaving it out keeps it', async () => {
+  const { service, stored } = buildService({ memberMonthlyReveals: 40 });
+  assert.equal(await service.memberMonthlyRevealAllowance(), 40);
+
+  await service.save({ isEnabled: true, pricePaise: 49_900, memberMonthlyReveals: 80 }, 'admin-1');
+  assert.equal(stored().memberMonthlyReveals, 80);
+
+  await service.save({ isEnabled: true, pricePaise: 49_900 }, 'admin-1');
+  assert.equal(stored().memberMonthlyReveals, 80, 'an older form must not reset it');
+});
+
+test('refuses a member allowance outside 1 to 1000', async () => {
+  for (const memberMonthlyReveals of [0, 1001, 1.5, '9']) {
+    const { service } = buildService();
+    await assert.rejects(
+      service.save({ isEnabled: true, pricePaise: 49_900, memberMonthlyReveals }, 'admin-1'),
+      { code: 'INVALID_MEMBER_REVEAL_ALLOWANCE' },
+    );
+  }
+});
+
+test('the price is shown through the free launch but cannot be bought until charging is switched on', async () => {
+  const launch = buildService({ isEnabled: true, isBillingEnabled: false });
+  assert.equal((await launch.service.getPublic()).isPurchasable, false);
+  assert.equal((await launch.service.getPublic()).pricePaise, 49_900);
+
+  const selling = buildService({ isEnabled: true, isBillingEnabled: true });
+  assert.equal((await selling.service.getPublic()).isPurchasable, true);
+
+  const off = buildService({ isEnabled: false, isBillingEnabled: true });
+  assert.equal((await off.service.getPublic()).isPurchasable, false);
+});
+
+test('charging stays off unless an admin switches it on, and an older form cannot flip it', async () => {
+  const { service, stored } = buildService();
+
+  await service.save({ isEnabled: true, pricePaise: 49_900 }, 'admin-1');
+  assert.equal(stored().isBillingEnabled, false);
+
+  await service.save({ isEnabled: true, pricePaise: 49_900, isBillingEnabled: true }, 'admin-1');
+  assert.equal(stored().isBillingEnabled, true);
+
+  await service.save({ isEnabled: true, pricePaise: 49_900 }, 'admin-1');
+  assert.equal(stored().isBillingEnabled, true, 'left out keeps what is set');
+
+  await assert.rejects(
+    service.save({ isEnabled: true, pricePaise: 49_900, isBillingEnabled: 'yes' }, 'admin-1'),
+    { code: 'INVALID_BILLING_ENABLED' },
+  );
 });

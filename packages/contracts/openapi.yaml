@@ -3532,6 +3532,84 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Premium'
+  /v1/membership:
+    get:
+      operationId: getMembership
+      summary: Where the signed-in member's paid membership stands
+      description: >-
+        What the membership page shows. Never carries a checkout session or any
+        Cashfree identifier.
+      tags: [membership]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: refresh
+          in: query
+          required: false
+          description: >-
+            When true and a membership is still being set up, the server asks
+            Cashfree how it stands before answering.
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: The membership
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/membership/subscribe:
+    post:
+      operationId: startMembership
+      summary: Start a paid membership
+      description: >-
+        The price is the admin's current price, read on the server; nothing in
+        the request can set it. A member who already has one being set up gets
+        that checkout back. Answers 409 BILLING_UNAVAILABLE while membership is
+        not on sale, and ALREADY_SUBSCRIBED when they are a member.
+      tags: [membership]
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: What opens Cashfree's subscription checkout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipCheckout'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          description: BILLING_UNAVAILABLE or ALREADY_SUBSCRIBED.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/membership/cancel:
+    post:
+      operationId: cancelMembership
+      summary: Stop future charges
+      description: Membership continues until the date already paid for.
+      tags: [membership]
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The membership after cancelling
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: NO_MEMBERSHIP, nothing to cancel.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/premium/notice/ack:
     post:
       operationId: acknowledgePremiumNotice
@@ -6227,6 +6305,9 @@ paths:
               properties:
                 isEnabled:
                   type: boolean
+                isBillingEnabled:
+                  type: boolean
+                  description: Turns real charging on or off. Left out, the current value is kept.
                 pricePaise:
                   type: integer
                 freeTrialMonths:
@@ -6236,6 +6317,11 @@ paths:
                   minimum: 1
                   maximum: 1000
                   description: Owner numbers every account may reveal a month. Left out, the current value is kept.
+                memberMonthlyReveals:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000
+                  description: Owner numbers a paying member may reveal a month. Left out, the current value is kept.
       responses:
         '200':
           description: The saved settings
@@ -9165,7 +9251,7 @@ components:
       properties:
         kind:
           type: string
-          enum: [open_order, seller_balance, agent_balance]
+          enum: [open_order, seller_balance, agent_balance, membership]
         message:
           type: string
           description: Says what to settle first, in words the person can act on.
@@ -13295,6 +13381,11 @@ components:
       properties:
         isEnabled:
           type: boolean
+        isPurchasable:
+          type: boolean
+          description: >-
+            Membership can actually be bought, not only seen. False through the
+            free launch; absent from older servers, which read as false.
         pricePaise:
           type: integer
           nullable: true
@@ -13316,9 +13407,11 @@ components:
       required:
         [
           isEnabled,
+          isBillingEnabled,
           pricePaise,
           freeTrialMonths,
           freeMonthlyReveals,
+          memberMonthlyReveals,
           previousPricePaise,
           priceChangedAt,
           updatedAt,
@@ -13326,6 +13419,11 @@ components:
       properties:
         isEnabled:
           type: boolean
+        isBillingEnabled:
+          type: boolean
+          description: >-
+            Whether membership can be bought at all. Off through the free
+            launch; turning it on starts real charges through Cashfree.
         pricePaise:
           type: integer
         freeTrialMonths:
@@ -13336,6 +13434,13 @@ components:
           maximum: 1000
           description: >-
             Owner numbers every account may reveal a month, free.
+        memberMonthlyReveals:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          description: >-
+            Owner numbers a paying member may reveal a month. Used only once
+            membership is on sale.
         previousPricePaise:
           type: integer
           nullable: true
@@ -15290,6 +15395,40 @@ components:
           description: Zero means delivery costs nothing, not that it is unknown.
         totalPaise: { type: integer }
 
+    Membership:
+      type: object
+      additionalProperties: false
+      required: [isMember, state, renewsAt, endsAt]
+      properties:
+        isMember:
+          type: boolean
+          description: Paid up right now. Only Cashfree's word counts, never the browser's redirect.
+        state:
+          type: string
+          enum: [none, pending, active, on_hold, cancelled, expired]
+        renewsAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: The next charge, while active.
+        endsAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Still a member until then, having cancelled.
+    MembershipCheckout:
+      type: object
+      additionalProperties: false
+      required: [paymentSessionId, isTestMode]
+      description: >-
+        A subscription session only. The client secret never leaves the server.
+      properties:
+        paymentSessionId:
+          type: string
+          description: What Cashfree's subscription checkout opens.
+        isTestMode:
+          type: boolean
+          description: True while on Cashfree's sandbox; the checkout must open in the same mode.
     PaymentIntent:
       type: object
       additionalProperties: false

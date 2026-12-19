@@ -21,6 +21,8 @@ export interface AccountDeletionModules {
   countOpenOrders: (userId: string, sellerId: string | null, db?: Executor) => Promise<number>;
   unpaidSellerBalancePaise: (sellerId: string) => Promise<number>;
   unpaidAgentRupees: (userId: string) => Promise<number>;
+  /** A paid membership still charging: cancel it first, or Cashfree keeps charging a deleted account. */
+  hasLiveMembership?: (userId: string) => Promise<boolean>;
   /**
    * Run in identity's transaction, before identity anonymises the user. An
    * eraser may return the storage keys of files whose rows it deleted; they
@@ -152,10 +154,11 @@ export class AccountDeletionService {
 
   private async blockers(userId: string): Promise<AccountDeletionBlocker[]> {
     const sellerId = await this.repository.findSellerId(userId);
-    const [openOrders, sellerOwed, agentOwed] = await Promise.all([
+    const [openOrders, sellerOwed, agentOwed, hasMembership] = await Promise.all([
       this.modules.countOpenOrders(userId, sellerId),
       sellerId === null ? 0 : this.modules.unpaidSellerBalancePaise(sellerId),
       this.modules.unpaidAgentRupees(userId),
+      this.modules.hasLiveMembership?.(userId) ?? false,
     ]);
 
     const blockers: AccountDeletionBlocker[] = [];
@@ -175,6 +178,13 @@ export class AccountDeletionService {
       blockers.push({
         kind: 'agent_balance',
         message: `${rupees(agentOwed)} in referral rewards is still yours. Withdraw it, or contact support, before you delete your account.`,
+      });
+    }
+    if (hasMembership) {
+      blockers.push({
+        kind: 'membership',
+        message:
+          'Your paid membership is still active. Cancel it from the membership page first, so you are not charged after your account is gone.',
       });
     }
     return blockers;

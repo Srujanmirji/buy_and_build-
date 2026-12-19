@@ -176,6 +176,7 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/notifications/', 'owner', 'NOTICE-7Q'],
     ['/v1/blocks/', 'owner', 'BLOCK-7Q'],
     ['/v1/premium/', null],
+    ['/v1/membership/', 'owner'],
     // The buyer revealed this listing: the one place a locked number is unlocked.
     [
       '/v1/contact-reveals/',
@@ -265,6 +266,7 @@ const OPEN_TO_SIGNED_IN: Record<string, string> = {
   '/v1/auth/me/deletion': OWN,
   '/v1/notifications/': OWN,
   '/v1/blocks/': OWN,
+  '/v1/membership/': OWN,
   '/v1/contact-reveals/': OWN,
   '/v1/contact-reveals/received': OWN,
   '/v1/contact-reveals/received/counts': OWN,

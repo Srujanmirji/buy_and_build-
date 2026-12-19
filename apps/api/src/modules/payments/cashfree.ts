@@ -126,7 +126,7 @@ export class CashfreeError extends Error {
   }
 }
 
-async function call(config: CashfreeConfig, path: string, init: RequestInit = {}) {
+export async function call(config: CashfreeConfig, path: string, init: RequestInit = {}) {
   const response = await fetch(`${BASE_URL[config.mode]}${path}`, {
     ...init,
     headers: {
