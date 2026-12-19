@@ -161,6 +161,7 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/seller/applications/documents', 'seller', 'seller.pdf'],
     // An applicant choosing what to sell: the catalogue, before they are a seller.
     ['/v1/seller/applications/products', 'stranger', 'SKU-7Q'],
+    ['/v1/seller/shelves', 'stranger', '"slug"'],
     ['/v1/seller/me', 'seller', 'Audit Traders'],
     ['/v1/seller/products', 'seller', 'SKU-7Q'],
     ['/v1/seller/orders', 'seller', 'ORD-2026-000901', [], 'seller2'],
@@ -261,6 +262,7 @@ const OPEN_TO_SIGNED_IN: Record<string, string> = {
   '/v1/seller/applications/mine': OWN,
   // The catalogue for an applicant: products only, no seller's price or number.
   '/v1/seller/applications/products': 'the catalogue, with nothing of anybody’s own on it',
+  '/v1/seller/shelves': 'category names and how many products each holds',
   '/v1/auth/verification': OWN,
   '/v1/auth/me': OWN,
   '/v1/auth/me/deletion': OWN,

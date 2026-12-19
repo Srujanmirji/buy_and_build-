@@ -6,7 +6,7 @@ import type { NearbySeller } from '@buybuild/contracts/types';
 import { fetchSellersNearby } from '../../../shared/api/marketplace.api';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import type { EnquiryTarget } from './EnquireDialog';
-import { ProductPicture } from './MaterialArt';
+import { ProductPicture } from '../../../shared/components/MaterialArt';
 import { SellerMonogram } from './SellerMonogram';
 
 interface SellersNearYouProps {

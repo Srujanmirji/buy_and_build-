@@ -224,3 +224,127 @@ test('the applicant catalogue labels each option with its product and values, op
     ['CEM-0', 'CEM-1', 'CEM-2'],
   );
 });
+
+/** A seller approved with one priced product, for what he does to his shop after. */
+async function openShop() {
+  const base = await setup();
+  const { pg, cement, applicant, admin, service } = base;
+  await service.submit(
+    application({ pincodes: ['580020'], offers: [{ skuId: cement, pricePaise: 36500 }] }),
+    applicant,
+    'BNB-SELLER-2026-100009',
+  );
+  await approve(pg, service, admin);
+  const shop = (query: Record<string, unknown> = {}) => service.products(applicant, { mine: 'true', ...query });
+  return { ...base, shop };
+}
+
+test('a product chosen without a price waits in his shop, where no buyer can see it', async () => {
+  const { pg, cement, ppc, applicant, admin, service } = await setup();
+  await service.submit(
+    application({ pincodes: ['580020'], offers: [{ skuId: cement, pricePaise: 36500 }, { skuId: ppc }] }),
+    applicant,
+    'BNB-SELLER-2026-100008',
+  );
+  // The reviewer sees it was chosen, with no price.
+  const [waiting] = await service.listForReview();
+  assert.deepEqual(waiting?.listing?.products.map((product) => product.pricePaise), [36500, null]);
+
+  await approve(pg, service, admin);
+
+  const offers = (await pg.query<{ sku_id: string }>('select sku_id from catalogue.offers')).rows;
+  assert.deepEqual(offers.map((offer) => offer.sku_id), [cement]);
+
+  const all = await service.products(applicant, { mine: 'true' });
+  assert.deepEqual([all.total, all.myOfferCount, all.needPriceCount], [2, 2, 1]);
+  const unpriced = await service.products(applicant, { needs: 'price' });
+  assert.deepEqual(unpriced.items.map((item) => [item.id, item.isMine, item.myPricePaise]), [[ppc, true, null]]);
+
+  // Priced, it goes on sale and is no longer waiting.
+  await service.saveOffer(applicant, { skuId: ppc, pricePaise: 34000 });
+  assert.equal((await service.products(applicant, { mine: 'true' })).needPriceCount, 0);
+});
+
+test('many products are saved at once; no price never wipes the one a product has', async () => {
+  const { pg, cement, ppc, applicant, service, shop } = await openShop();
+  await pg.query('update catalogue.offers set min_order_qty = 10, mrp_paise = 40000');
+
+  await service.saveProducts(applicant, { offers: [{ skuId: cement }, { skuId: ppc }] });
+  const ticked = await shop();
+  assert.deepEqual(ticked.items.map((item) => [item.id, item.myPricePaise]).sort(), [[cement, 36500], [ppc, null]].sort());
+
+  await service.saveProducts(applicant, {
+    offers: [
+      { skuId: cement, pricePaise: 41000, stockQty: 0 },
+      { skuId: ppc, pricePaise: 34000, stockQty: 200, dispatchDays: 1 },
+    ],
+  });
+  const priced = await shop();
+  assert.deepEqual([priced.needPriceCount, priced.outOfStockCount], [0, 1]);
+  assert.deepEqual((await shop({ needs: 'stock' })).items.map((item) => item.id), [cement]);
+  // His minimum stays; an MRP the new price passed goes.
+  const [offer] = (
+    await pg.query<{ min_order_qty: number; mrp_paise: string | null }>(
+      'select min_order_qty, mrp_paise from catalogue.offers where sku_id = $1',
+      [cement],
+    )
+  ).rows;
+  assert.deepEqual([offer?.min_order_qty, offer?.mrp_paise], [10, null]);
+
+  await assert.rejects(service.saveProducts(applicant, { offers: [] }), { code: 'NO_PRODUCTS' });
+  await assert.rejects(service.saveProducts(applicant, { offers: [{ skuId: cement, pricePaise: 0 }] }), { code: 'INVALID_PRICE' });
+  await assert.rejects(
+    service.saveProducts(applicant, { offers: [{ skuId: '00000000-0000-4000-8000-000000000000' }] }),
+    { code: 'SKU_NOT_FOUND' },
+  );
+});
+
+test('a product taken out of his shop is off sale, and can come back', async () => {
+  const { pg, cement, ppc, applicant, service, shop } = await openShop();
+  await service.saveProducts(applicant, { offers: [{ skuId: ppc }] });
+
+  await service.removeProducts(applicant, { skuIds: [cement, ppc] });
+  assert.equal((await shop()).total, 0);
+  const [offer] = (await pg.query<{ is_active: boolean }>('select is_active from catalogue.offers')).rows;
+  assert.equal(offer?.is_active, false);
+
+  await service.saveProducts(applicant, { offers: [{ skuId: cement, pricePaise: 37000 }] });
+  assert.deepEqual((await shop()).items.map((item) => item.myPricePaise), [37000]);
+});
+
+test('nobody changes a shop before they are approved', async () => {
+  const { cement, applicant, service } = await setup();
+  await assert.rejects(service.saveProducts(applicant, { offers: [{ skuId: cement }] }));
+  await assert.rejects(service.removeProducts(applicant, { skuIds: [cement] }));
+});
+
+test('products are browsed by shelf, three levels deep, with brand names and no demo products', async () => {
+  const { pg, cement, ppc, sku, applicant, service } = await setup();
+  const demo = await sku('DEMO-001');
+  await pg.query(`update catalogue.skus set subcategory = 'opc', product_type = 'opc_53_grade' where id = $1`, [cement]);
+  await pg.query(`update catalogue.skus set subcategory = 'ppc' where id = $1`, [ppc]);
+
+  const cementShelf = (await service.shelves()).find((shelf) => shelf.slug === 'cement');
+  assert.equal(cementShelf?.count, 2);
+  assert.deepEqual(
+    cementShelf?.subcategories.map((sub) => [sub.slug, sub.count, sub.subcategories.map((type) => type.slug)]),
+    [
+      ['opc', 1, ['opc_53_grade']],
+      ['ppc', 1, []],
+    ],
+  );
+
+  const ids = async (query: Record<string, unknown>) =>
+    (await service.catalogueForApplicant(query)).items.map((item) => item.id);
+  assert.deepEqual(await ids({ subcategory: 'opc' }), [cement]);
+  assert.deepEqual(await ids({ subcategory: 'opc_53_grade' }), [cement]);
+  const all = await service.catalogueForApplicant({});
+  assert.equal(all.total, 2);
+  assert.ok(all.items.every((item) => item.brand === 'Acme' && item.isMine === false));
+
+  // Nor can a demo product be sent by its id.
+  await assert.rejects(
+    service.submit(application({ pincodes: ['580020'], offers: [{ skuId: demo, pricePaise: 100 }] }), applicant, 'REF-D'),
+    { code: 'SKU_NOT_FOUND' },
+  );
+});

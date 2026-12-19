@@ -14,10 +14,11 @@ export interface ApplicationListing {
   offers: ListedOffer[];
 }
 
-/** One product the applicant sells: price before GST, and stock and dispatch time if given. */
+/** One product a seller sells: price before GST, and stock and dispatch time if given. */
 export interface ListedOffer {
   skuId: string;
-  pricePaise: number;
+  /** Null when chosen but not priced yet: kept, and hidden from buyers until it is. */
+  pricePaise: number | null;
   /** Null when the seller does not count units. */
   stockQty: number | null;
   /** Days to send it out, 0 the same day; null when not said. */
@@ -68,19 +69,24 @@ export function parseListing(raw: unknown): ApplicationListing {
     );
   }
 
-  if (!Array.isArray(source.offers) || source.offers.length === 0) {
-    throw new BadRequestError('NO_PRODUCTS', 'Choose at least one product you sell, with your price.');
+  return { pincodes, offers: parseOffers(source.offers) };
+}
+
+/** The products and prices alone: a new applicant's, or a seller changing his shop. */
+export function parseOffers(raw: unknown): ListedOffer[] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    throw new BadRequestError('NO_PRODUCTS', 'Choose at least one product you sell.');
   }
   const bySku = new Map<string, ListedOffer>();
-  for (const entry of source.offers) {
+  for (const entry of raw) {
     const offer = (entry ?? {}) as Record<string, unknown>;
     const skuId = typeof offer.skuId === 'string' ? offer.skuId : '';
     if (!UUID.test(skuId)) {
       throw new BadRequestError('SKU_NOT_FOUND', 'One of those products is not in the catalogue.');
     }
-    const price = offer.pricePaise;
-    if (typeof price !== 'number' || !Number.isInteger(price) || price <= 0) {
-      throw new BadRequestError('INVALID_PRICE', 'Every product needs a price above nil.');
+    const price = offer.pricePaise ?? null;
+    if (price !== null && (typeof price !== 'number' || !Number.isInteger(price) || price <= 0)) {
+      throw new BadRequestError('INVALID_PRICE', 'A price is above nil, or left out until you know it.');
     }
     const stockQty = optionalWhole(offer.stockQty, 100_000_000);
     if (stockQty === undefined) {
@@ -96,10 +102,7 @@ export function parseListing(raw: unknown): ApplicationListing {
     throw new BadRequestError('TOO_MANY_PRODUCTS', 'That is more than 500 products at once.');
   }
 
-  return {
-    pincodes,
-    offers: [...bySku.values()],
-  };
+  return [...bySku.values()];
 }
 
 /**
@@ -120,14 +123,13 @@ export function storedListing(wizardData: unknown): ApplicationListing | null {
     pincodes: pincodes.filter((pincode): pincode is string => typeof pincode === 'string' && PINCODE.test(pincode)),
     offers: offers.flatMap((entry) => {
       const offer = (entry ?? {}) as Record<string, unknown>;
+      const price = offer.pricePaise ?? null;
       return typeof offer.skuId === 'string' &&
-        typeof offer.pricePaise === 'number' &&
-        Number.isInteger(offer.pricePaise) &&
-        offer.pricePaise > 0
+        (price === null || (typeof price === 'number' && Number.isInteger(price) && price > 0))
         ? [
             {
               skuId: offer.skuId,
-              pricePaise: offer.pricePaise,
+              pricePaise: price,
               // Applications sent before these existed have neither.
               stockQty: optionalWhole(offer.stockQty, 100_000_000) ?? null,
               dispatchDays: optionalWhole(offer.dispatchDays, 60) ?? null,

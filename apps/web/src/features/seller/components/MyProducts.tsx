@@ -1,0 +1,437 @@
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import type { SellerProduct, SellerProductPage } from '@buybuild/contracts/types';
+import { Button } from '@buybuild/ui/Button';
+import { Input } from '@buybuild/ui/Input';
+import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
+import { displayName, problemIn, toListed, toOffers } from '../listed-products';
+import { fetchSellableProducts, removeSellerProducts, saveSellerOffer, saveSellerProducts } from '../seller.api';
+import type { ListedProduct } from '../types';
+import { GstHint } from './GstHint';
+import { ProductPicker } from './ProductPicker';
+import { RateList } from './RateList';
+
+const PAGE_SIZE = 50;
+
+type Show = 'all' | 'price' | 'stock';
+
+const messageOf = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback);
+
+/**
+ * The products in a seller's shop: what he charges, what he has, and more to
+ * choose. He prices products we list; everything else about them is ours.
+ *
+ * Which list is open is in the URL, so "no price yet" can be linked to and the
+ * back button leaves the picker.
+ */
+export function MyProducts() {
+  const [params, setParams] = useSearchParams();
+  const isSelecting = params.get('products') === 'select';
+  const shown = params.get('products');
+  const show: Show = shown === 'price' || shown === 'stock' ? shown : 'all';
+  const go = (products: string | null) =>
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      if (products === null) next.delete('products');
+      else next.set('products', products);
+      return next;
+    });
+
+  return (
+    <section className="space-y-3" aria-labelledby="my-products">
+      <h2 id="my-products" className="text-lg font-bold text-on-surface">
+        {isSelecting ? 'Select products to sell' : 'My products'}
+      </h2>
+      {isSelecting ? (
+        <SelectMore onDone={(added) => go(added ? 'price' : null)} />
+      ) : (
+        <Shop key={show} show={show} onShow={(next) => go(next === 'all' ? null : next)} onSelect={() => go('select')} />
+      )}
+    </section>
+  );
+}
+
+function SelectMore({ onDone }: { onDone: (added: boolean) => void }) {
+  const [chosen, setChosen] = useState<ListedProduct[]>([]);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const save = async () => {
+    setIsSaving(true);
+    setError('');
+    try {
+      await saveSellerProducts(toOffers(chosen));
+      onDone(true);
+    } catch (cause) {
+      setError(messageOf(cause, 'Could not add these products.'));
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-on-surface-variant">
+        Open a category and tick your products. We add the photos and details; you add your price next.
+      </p>
+      <ProductPicker chosen={chosen} onChange={setChosen} fetchProducts={fetchSellableProducts} />
+      {error !== '' && <Problem>{error}</Problem>}
+      <div className="sticky bottom-16 z-10 flex gap-3 border-t border-outline-variant bg-surface py-3 md:bottom-0">
+        <Button variant="outline" onClick={() => onDone(false)}>
+          Cancel
+        </Button>
+        <Button className="flex-1" disabled={chosen.length === 0} isLoading={isSaving} onClick={() => void save()}>
+          {chosen.length === 0
+            ? 'Tick products to add'
+            : `Add ${chosen.length} ${chosen.length === 1 ? 'product' : 'products'}`}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Shop({ show, onShow, onSelect }: { show: Show; onShow: (show: Show) => void; onSelect: () => void }) {
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [found, setFound] = useState<SellerProductPage | null>(null);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const reload = () => setAttempt((count) => count + 1);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setQuery(search.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    let isCurrent = true;
+    setError('');
+    fetchSellableProducts({ mine: true, needs: show === 'all' ? undefined : show, q: query, page, limit: PAGE_SIZE })
+      .then((result) => {
+        if (!isCurrent) return;
+        setFound(result);
+        // The last product on a page went: show the page before it.
+        if (result.items.length === 0 && page > 1) setPage(page - 1);
+      })
+      .catch((cause: unknown) => {
+        if (isCurrent) setError(messageOf(cause, 'Could not load your products.'));
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [show, query, page, attempt]);
+
+  if (error !== '') {
+    return (
+      <div role="alert" className="flex items-center justify-between rounded-xl bg-rose-50 p-3 text-sm text-rose-900">
+        <span>{error}</span>
+        <Button variant="outline" size="sm" onClick={reload}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+  if (found === null) {
+    return (
+      <div className="space-y-2" aria-busy="true" aria-label="Loading your products">
+        {[0, 1, 2].map((key) => (
+          <div key={key} className="h-16 animate-pulse rounded-xl bg-surface-container" />
+        ))}
+      </div>
+    );
+  }
+  if (found.myOfferCount === 0) {
+    return (
+      <div data-testid="seller-products-empty" className="space-y-3 rounded-2xl border border-dashed border-outline p-6 text-center">
+        <p className="text-sm text-on-surface-variant">
+          Your shop is empty. Tick the products you sell from our list, then add your price.
+        </p>
+        <Button onClick={onSelect}>Select products</Button>
+      </div>
+    );
+  }
+
+  const lastPage = Math.max(1, Math.ceil(found.total / PAGE_SIZE));
+  const tabs: [Show, string][] = [
+    ['all', `All ${found.myOfferCount}`],
+    ['price', `No price ${found.needPriceCount ?? 0}`],
+    ['stock', `Out of stock ${found.outOfStockCount ?? 0}`],
+  ];
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
+          {tabs.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={show === id}
+              onClick={() => onShow(id)}
+              className={`cursor-pointer rounded-full border px-3 py-2 text-xs font-bold ${
+                show === id ? 'border-on-surface bg-on-surface text-white' : 'border-outline-variant text-on-surface-variant'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <Button size="sm" onClick={onSelect}>
+          Select more products
+        </Button>
+      </div>
+
+      <Input
+        type="search"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        placeholder="Search your products"
+        aria-label="Search your products"
+      />
+
+      {found.items.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-outline p-4 text-sm text-on-surface-variant">
+          {query !== ''
+            ? `None of your products match "${query}".`
+            : show === 'price'
+              ? 'Every product has a price. Buyers can see them all.'
+              : 'Nothing is out of stock.'}
+        </p>
+      ) : show === 'price' ? (
+        <Unpriced key={found.items.map((item) => item.id).join()} items={found.items} onSaved={reload} />
+      ) : (
+        <ul className="divide-y divide-outline-variant rounded-2xl border border-outline-variant">
+          {found.items.map((product) => (
+            <ProductRow
+              // What was saved is a new row, so its form starts from it.
+              key={`${product.id}-${product.myPricePaise}-${product.myStockQty}-${product.myDispatchDays}-${product.myInStock}`}
+              product={product}
+              onSaved={reload}
+            />
+          ))}
+        </ul>
+      )}
+
+      {found.total > PAGE_SIZE && (
+        <div className="flex items-center justify-between gap-3">
+          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            Previous
+          </Button>
+          <span role="status" className="text-sm font-bold text-on-surface-variant">
+            Page {page} of {lastPage}
+          </span>
+          <Button variant="outline" size="sm" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>
+            Next
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Products waiting for a price, all in one list to fill in and save together. */
+function Unpriced({ items, onSaved }: { items: SellerProduct[]; onSaved: () => void }) {
+  const [products, setProducts] = useState(() => items.map(toListed));
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState('');
+  const priced = products.filter((product) => product.priceText.trim() !== '');
+
+  const save = async () => {
+    const problem = problemIn(products);
+    if (problem) {
+      setError(problem.message);
+      document.getElementById(problem.fieldId)?.focus();
+      return;
+    }
+    setIsSaving(true);
+    setError('');
+    try {
+      await saveSellerProducts(toOffers(priced));
+      onSaved();
+    } catch (cause) {
+      setError(messageOf(cause, 'Could not save your prices.'));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Taking one off the list takes it out of the shop.
+  const change = (next: ListedProduct[]) => {
+    const gone = products.filter((product) => !next.some((each) => each.skuId === product.skuId));
+    setProducts(next);
+    if (gone.length === 0) return;
+    removeSellerProducts(gone.map((product) => product.skuId))
+      .then(() => {
+        if (next.length === 0) onSaved();
+      })
+      .catch((cause: unknown) => {
+        setProducts(products);
+        setError(messageOf(cause, 'Could not remove that product.'));
+      });
+  };
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-on-surface-variant">Buyers can&apos;t see these until you add a price.</p>
+      <RateList products={products} onChange={change} />
+      {error !== '' && <Problem>{error}</Problem>}
+      <Button className="w-full" disabled={priced.length === 0} isLoading={isSaving} onClick={() => void save()}>
+        {priced.length === 0 ? 'Type a price to save' : `Save ${priced.length} ${priced.length === 1 ? 'price' : 'prices'}`}
+      </Button>
+    </div>
+  );
+}
+
+/** One product in the shop, with its stock to switch and its terms to change. */
+function ProductRow({ product, onSaved }: { product: SellerProduct; onSaved: () => void }) {
+  const [draft, setDraft] = useState(() => toListed(product));
+  const [minimum, setMinimum] = useState(String(product.myMinOrderQty ?? 1));
+  const [isOpen, setIsOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState('');
+  const name = displayName(draft);
+  const isPriced = product.myPricePaise != null;
+  const isInStock = product.myInStock !== false;
+  const typedPaise = parseRupeesToPaise(draft.priceText);
+
+  const run = async (work: () => Promise<void>, fallback: string) => {
+    setIsSaving(true);
+    setError('');
+    try {
+      await work();
+      onSaved();
+    } catch (cause) {
+      setError(messageOf(cause, fallback));
+      setIsSaving(false);
+    }
+  };
+
+  const save = () => {
+    if (typedPaise === null) {
+      setError('Enter your price in rupees, like 365 or 365.50.');
+      return;
+    }
+    const problem = problemIn([draft]);
+    const least = Number(minimum);
+    if (problem || !Number.isInteger(least) || least < 1) {
+      setError(problem?.message ?? 'A minimum order is at least one.');
+      return;
+    }
+    const [offer] = toOffers([draft]);
+    void run(
+      () => saveSellerOffer({ skuId: product.id, pricePaise: typedPaise, stockQty: offer?.stockQty, dispatchDays: offer?.dispatchDays, minOrderQty: least }),
+      'Could not save your price.',
+    );
+  };
+
+  // Out is a count of none; back in is "not counted" until he types a number.
+  const switchStock = () =>
+    void run(
+      () =>
+        saveSellerProducts([
+          { skuId: product.id, pricePaise: product.myPricePaise ?? null, stockQty: isInStock ? 0 : null, dispatchDays: product.myDispatchDays ?? null },
+        ]).then(() => undefined),
+      'Could not change the stock.',
+    );
+
+  return (
+    <li className="space-y-3 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onClick={() => setIsOpen(!isOpen)} aria-expanded={isOpen} className="min-w-0 basis-full cursor-pointer text-left sm:flex-1 sm:basis-0">
+          <span className="block text-sm font-bold text-on-surface">{name}</span>
+          <span className="block text-xs text-on-surface-variant">
+            {product.brand} ·{' '}
+            {isPriced ? (
+              <span className="font-bold text-on-surface">
+                {formatINR(product.myPricePaise!)} per {product.unit} without GST
+              </span>
+            ) : (
+              'No price yet, hidden from buyers'
+            )}
+            {product.myStockQty != null && product.myStockQty > 0 && ` · ${product.myStockQty} in stock`}
+            {product.myDispatchDays != null &&
+              ` · ${product.myDispatchDays === 0 ? 'same day' : `${product.myDispatchDays} ${product.myDispatchDays === 1 ? 'day' : 'days'}`}`}
+          </span>
+        </button>
+        {isPriced && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isInStock}
+            aria-label={`${name} in stock`}
+            disabled={isSaving}
+            onClick={switchStock}
+            className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold disabled:opacity-60 ${
+              isInStock ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
+            }`}
+          >
+            {isInStock ? 'In stock' : 'Out of stock'}
+          </button>
+        )}
+        <Button variant="outline" size="sm" onClick={() => setIsOpen(!isOpen)} aria-label={`${isOpen ? 'Close' : 'Change'} ${name}`}>
+          {isOpen ? 'Close' : isPriced ? 'Change' : 'Add price'}
+        </Button>
+      </div>
+
+      {isOpen && (
+        <div className="space-y-3 rounded-xl bg-surface-container-low p-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Box label={`Price without GST (₹) per ${product.unit}`} name={`Your price for ${name}, without GST`} mode="decimal" value={draft.priceText} onChange={(priceText) => setDraft({ ...draft, priceText: priceText.replace(/[^\d.,]/g, '') })} />
+            <Box label="Stock" name={`Stock of ${name}`} placeholder="Not counted" value={draft.stockText ?? ''} onChange={(text) => setDraft({ ...draft, stockText: text.replace(/\D/g, '') })} />
+            <Box label="Dispatch in days" name={`Days to dispatch ${name}`} placeholder="–" value={draft.dispatchText ?? ''} onChange={(text) => setDraft({ ...draft, dispatchText: text.replace(/\D/g, '').slice(0, 2) })} />
+            <Box label="Minimum order" name={`Minimum order for ${name}`} value={minimum} onChange={(text) => setMinimum(text.replace(/\D/g, ''))} />
+          </div>
+          <GstHint priceText={draft.priceText} gstRateBp={product.gstRateBp} />
+          <div className="flex items-center justify-between gap-3">
+            <Button size="sm" isLoading={isSaving} onClick={save}>
+              Save
+            </Button>
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => void run(() => removeSellerProducts([product.id]), 'Could not remove that product.')}
+              className="cursor-pointer text-xs font-bold text-rose-700 hover:underline disabled:opacity-60"
+            >
+              Remove from my shop
+            </button>
+          </div>
+        </div>
+      )}
+      {error !== '' && <Problem>{error}</Problem>}
+    </li>
+  );
+}
+
+function Box({
+  label,
+  name,
+  value,
+  placeholder,
+  mode = 'numeric',
+  onChange,
+}: {
+  label: string;
+  name: string;
+  value: string;
+  placeholder?: string;
+  mode?: 'numeric' | 'decimal';
+  onChange: (text: string) => void;
+}) {
+  return (
+    <label className="text-xs font-bold text-on-surface-variant">
+      {label}
+      <Input value={value} placeholder={placeholder} inputMode={mode} aria-label={name} onChange={(event) => onChange(event.target.value)} />
+    </label>
+  );
+}
+
+function Problem({ children }: { children: string }) {
+  return (
+    <p role="alert" className="rounded-lg bg-rose-50 p-3 text-xs font-bold text-rose-800">
+      {children}
+    </p>
+  );
+}

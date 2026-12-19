@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CATEGORY_SLUG } from '../../../shared/lib/catalogue';
+import { CATEGORY_SLUG } from '../lib/catalogue';
 
 /**
  * Drawn pictures of building materials, one per category.

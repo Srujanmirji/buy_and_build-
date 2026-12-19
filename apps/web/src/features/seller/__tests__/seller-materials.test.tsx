@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from 'vitest';
+import { describe, test, expect, vi, beforeEach, type MockInstance } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { SellerMaterialsPage } from '../routes/SellerMaterialsPage';
@@ -24,23 +24,7 @@ const CEMENT = {
   gstRateBp: 2800,
 };
 
-/** One priced product, as the seller's own workspace returns it. */
-const offer = (over: Record<string, unknown> = {}) => ({
-  offerId: 'offer-1',
-  skuId: 'sku-cement',
-  skuCode: 'mat-101',
-  name: 'UltraTech Cement',
-  brand: 'UltraTech',
-  unit: 'bag',
-  gstRateBp: 2800,
-  pricePaise: 39000,
-  mrpPaise: null,
-  inStock: true,
-  stockQty: null,
-  minOrderQty: 1,
-  isActive: true,
-  ...over,
-});
+const CEMENT_NEW = { ...CEMENT, id: 'sku-new', name: 'Ramco Supergrade', brand: 'Ramco' };
 
 const workspace = (over: Record<string, unknown> = {}) => ({
   id: 'seller-1',
@@ -129,18 +113,6 @@ describe("A seller's own shop", () => {
 
     await waitFor(() => expect(screen.getByText(/We keep 2.5% of each sale/i)).toBeInTheDocument());
     expect(screen.queryByTestId('seller-notice')).not.toBeInTheDocument();
-  });
-
-  test('says GST follows the product without naming a rate that can go stale', async () => {
-    // Rates are set per product and change by notification. A rate written
-    // into the copy (it once said cement is 28%) outlives the change.
-    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
-
-    renderPage();
-
-    const intro = await screen.findByText(/you do not add your own/i);
-    expect(intro).toHaveTextContent(/GST/);
-    expect(intro).not.toHaveTextContent(/\d\s*%/);
   });
 
   test('a suspended seller is told plainly', async () => {
@@ -305,179 +277,116 @@ describe('An applicant reading their own status', () => {
     expect(screen.queryByText(/BNB-SELLER-2026-8891/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Reference:/)).not.toBeInTheDocument();
   });
+});
 
-  test('says which slice of six hundred products is on screen', async () => {
-    // The problem this solves: one research import took the catalogue from
-    // twelve products to six hundred, and this screen asked for all of them.
-    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
-    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(
-      productPage([CEMENT], { total: 613 }) as never,
+describe('My products', () => {
+  const PRICED = { ...CEMENT, isMine: true, myOfferId: 'o1', myPricePaise: 39000, myInStock: true, myStockQty: 40, myDispatchDays: 1, myMinOrderQty: 5 };
+  const WAITING = { ...CEMENT, id: 'sku-ppc', name: 'ACC PPC', brand: 'ACC', isMine: true, myPricePaise: null };
+  const counts = { myOfferCount: 2, needPriceCount: 1, outOfStockCount: 0 };
+  const at = (path: string) =>
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <SellerMaterialsPage />
+      </MemoryRouter>,
     );
 
-    renderPage();
+  let fetchProducts: MockInstance<typeof client.fetchSellableProducts>;
+  let saveMany: MockInstance<typeof client.saveSellerProducts>;
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+    setSession({ id: 'u1', name: 'Ravi', isOnboarded: true } as never, 'buyer');
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
+    fetchProducts = vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(productPage([PRICED, WAITING], counts) as never);
+    saveMany = vi.spyOn(client, 'saveSellerProducts').mockResolvedValue(undefined);
+  });
 
+  test('lists only his own, with price, stock and what is still hidden', async () => {
+    at('/seller/materials');
+    const row = (await screen.findByText('UltraTech Super Cement')).closest('li') as HTMLElement;
+    expect(row).toHaveTextContent('₹390 per bag without GST · 40 in stock · 1 day');
+    expect(screen.getByText('ACC PPC').closest('li')).toHaveTextContent('No price yet, hidden from buyers');
+    expect(fetchProducts).toHaveBeenCalledWith(expect.objectContaining({ mine: true }));
+    for (const name of ['All 2', 'No price 1', 'Out of stock 0']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+  });
+
+  test('a price is changed with what buyers will see, keeping the minimum order', async () => {
+    const save = vi.spyOn(client, 'saveSellerOffer').mockResolvedValue(undefined);
+    at('/seller/materials');
+    fireEvent.click(await screen.findByRole('button', { name: 'Change UltraTech Super Cement' }));
+    fireEvent.change(screen.getByLabelText('Your price for UltraTech Super Cement, without GST'), { target: { value: '400' } });
+    expect(screen.getByTestId('gst-hint')).toHaveTextContent(/₹\s?512 with GST/);
+    // Blank stock means he does not count, which is not none.
+    fireEvent.change(screen.getByLabelText('Stock of UltraTech Super Cement'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
-      expect(screen.getByTestId('seller-paging')).toHaveTextContent(/1–1 of 613/),
+      expect(save).toHaveBeenCalledWith({ skuId: CEMENT.id, pricePaise: 40000, stockQty: null, dispatchDays: 1, minOrderQty: 5 }),
     );
   });
 
-  test('a product he already prices says so on the row', async () => {
-    // The question a returning seller has is "which of these am I selling",
-    // and scanning six hundred rows for his own prices does not answer it.
-    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
-    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(
-      productPage([{ ...CEMENT, myOfferId: 'offer-1', myPricePaise: 39000 }]) as never,
-    );
-
-    renderPage();
-
-    expect(await screen.findByText(/you sell this/i)).toBeInTheDocument();
-  });
-
-  test('searching asks the server rather than filtering what arrived', async () => {
-    // A browser cannot filter what it cannot hold. The debounce keeps it to one
-    // request per pause, not one per keystroke.
-    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
-    const fetchProducts = vi
-      .spyOn(client, 'fetchSellableProducts')
-      .mockResolvedValue(productPage([CEMENT]) as never);
-
-    renderPage();
-
-    await waitFor(() => expect(screen.getByLabelText(/find a product/i)).toBeInTheDocument());
-    fireEvent.change(screen.getByLabelText(/find a product/i), {
-      target: { value: 'ultratech' },
-    });
-
+  test('one tap marks it out of stock, keeping its price', async () => {
+    at('/seller/materials');
+    fireEvent.click(await screen.findByRole('switch', { name: 'UltraTech Super Cement in stock' }));
     await waitFor(() =>
-      expect(fetchProducts).toHaveBeenCalledWith(expect.objectContaining({ q: 'ultratech' })),
-    );
-  });
-
-  test('nothing matching says so rather than showing a blank list', async () => {
-    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
-    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(
-      productPage([], { total: 0 }) as never,
-    );
-
-    renderPage();
-
-    await waitFor(() =>
-      expect(screen.getByTestId('seller-products-empty')).toBeInTheDocument(),
-    );
-  });
-
-  test('leaving stock blank means "I do not count", not zero', async () => {
-    // A fabricator making to order has no meaningful number. Sending 0 would
-    // mark him sold out on a product he can make on demand.
-    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
-    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(productPage([CEMENT]) as never);
-    const save = vi.spyOn(client, 'saveSellerOffer').mockResolvedValue(undefined as never);
-
-    renderPage();
-
-    fireEvent.change(await screen.findByLabelText(/your price for/i), {
-      target: { value: '390' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /sell this/i }));
-
-    await waitFor(() =>
-      expect(save).toHaveBeenCalledWith(expect.objectContaining({ stockQty: null })),
-    );
-  });
-
-  test('a stock count is sent as a number the server can count down', async () => {
-    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
-    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(productPage([CEMENT]) as never);
-    const save = vi.spyOn(client, 'saveSellerOffer').mockResolvedValue(undefined as never);
-
-    renderPage();
-
-    fireEvent.change(await screen.findByLabelText(/your price for/i), {
-      target: { value: '390' },
-    });
-    fireEvent.change(screen.getByLabelText(/units in stock for/i), { target: { value: '40' } });
-    fireEvent.click(screen.getByRole('button', { name: /sell this/i }));
-
-    await waitFor(() =>
-      expect(save).toHaveBeenCalledWith(expect.objectContaining({ stockQty: 40 })),
-    );
-  });
-
-  test('a priced product says how many are left', async () => {
-    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(
-      workspace({ offers: [offer({ skuId: CEMENT.id })] }) as never,
-    );
-    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(
-      productPage([{ ...CEMENT, myOfferId: 'o1', myPricePaise: 39000, myStockQty: 40 }]) as never,
-    );
-
-    renderPage();
-
-    expect(await screen.findByText(/40 bag left/i)).toBeInTheDocument();
-  });
-
-  test('a seller who does not count is told so, not shown a zero', async () => {
-    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(
-      workspace({ offers: [offer({ skuId: CEMENT.id })] }) as never,
-    );
-    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(
-      productPage([{ ...CEMENT, myOfferId: 'o1', myPricePaise: 39000, myStockQty: null }]) as never,
-    );
-
-    renderPage();
-
-    expect(await screen.findByText(/not counted/i)).toBeInTheDocument();
-  });
-
-  test('an option is labelled with its product and values, and its dispatch time is saved', async () => {
-    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
-    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(
-      productPage([
-        {
-          ...CEMENT,
-          id: 'sku-tmt-8',
-          name: 'JSW TMT 8mm',
-          unit: 'kg',
-          groupId: 'group-1',
-          groupName: 'JSW Neosteel TMT Fe 550D',
-          optionNames: ['Diameter', 'Grade'],
-          optionValues: { Diameter: '8 mm', Grade: 'Fe 550D' },
-          myOfferId: null,
-          myPricePaise: null,
-          myStockQty: null,
-          myDispatchDays: null,
-        },
-      ]) as never,
-    );
-    const save = vi.spyOn(client, 'saveSellerOffer').mockResolvedValue(undefined as never);
-
-    renderPage();
-
-    expect(await screen.findByTestId('option-label')).toHaveTextContent('JSW Neosteel TMT Fe 550D · 8 mm / Fe 550D');
-    fireEvent.change(screen.getByLabelText('Your price for JSW TMT 8mm, without GST'), { target: { value: '62' } });
-    fireEvent.change(screen.getByLabelText('Days to dispatch JSW TMT 8mm'), { target: { value: '3' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Sell this' }));
-
-    await waitFor(() =>
-      expect(save).toHaveBeenCalledWith(expect.objectContaining({ skuId: 'sku-tmt-8', pricePaise: 6200, dispatchDays: 3 })),
+      expect(saveMany).toHaveBeenCalledWith([{ skuId: CEMENT.id, pricePaise: 39000, stockQty: 0, dispatchDays: 1 }]),
     );
   });
 
   test('a dispatch time over 60 days is refused before it is sent', async () => {
-    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
-    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(productPage([CEMENT]) as never);
-    const save = vi.spyOn(client, 'saveSellerOffer').mockResolvedValue(undefined as never);
-
-    renderPage();
-
-    const name = (await screen.findAllByLabelText(/^Your price for /))[0]!.getAttribute('aria-label')!.replace('Your price for ', '').replace(', without GST', '');
-    fireEvent.change(screen.getByLabelText(`Your price for ${name}, without GST`), { target: { value: '365' } });
-    fireEvent.change(screen.getByLabelText(`Days to dispatch ${name}`), { target: { value: '90' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Sell this' }));
-
-    expect(await screen.findByText(/0 to 60 days/)).toBeInTheDocument();
+    const save = vi.spyOn(client, 'saveSellerOffer').mockResolvedValue(undefined);
+    at('/seller/materials');
+    fireEvent.click(await screen.findByRole('button', { name: 'Change UltraTech Super Cement' }));
+    fireEvent.change(screen.getByLabelText('Days to dispatch UltraTech Super Cement'), { target: { value: '90' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByText(/0 to 60 days/)).toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
+  });
+
+  test('those with no price are one list to fill in, and only the filled ones are sent', async () => {
+    fetchProducts.mockResolvedValue(productPage([WAITING, { ...WAITING, id: 'sku-opc', name: 'ACC OPC' }], counts) as never);
+    at('/seller/materials?products=price');
+    fireEvent.change(await screen.findByLabelText('Your price for ACC PPC, per bag, without GST'), { target: { value: '360' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save 1 price' }));
+    expect(fetchProducts).toHaveBeenCalledWith(expect.objectContaining({ needs: 'price' }));
+    await waitFor(() =>
+      expect(saveMany).toHaveBeenCalledWith([{ skuId: 'sku-ppc', pricePaise: 36000, stockQty: null, dispatchDays: null }]),
+    );
+  });
+
+  test('more are ticked from every category, then wait for a price; his own are already ticked', async () => {
+    vi.spyOn(client, 'fetchSellerShelves').mockResolvedValue([{ slug: 'cement', name: 'Cement', count: 2, subcategories: [] }]);
+    at('/seller/materials');
+    fireEvent.click(await screen.findByRole('button', { name: 'Select more products' }));
+    fetchProducts.mockResolvedValue(productPage([PRICED, CEMENT_NEW]) as never);
+    fireEvent.click(await screen.findByRole('button', { name: /^Cement/ }));
+
+    const mine = await screen.findByRole('checkbox', { name: /UltraTech Super Cement.*In your shop/ });
+    expect(mine).toBeChecked();
+    expect(mine).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ramco Supergrade/ }));
+    fetchProducts.mockResolvedValue(productPage([{ ...CEMENT_NEW, isMine: true }], counts) as never);
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 product' }));
+
+    await waitFor(() =>
+      expect(saveMany).toHaveBeenCalledWith([{ skuId: 'sku-new', pricePaise: null, stockQty: null, dispatchDays: null }]),
+    );
+    // Straight to its price.
+    expect(await screen.findByLabelText('Your price for Ramco Supergrade, per bag, without GST')).toBeInTheDocument();
+  });
+
+  test('a product can leave the shop', async () => {
+    const remove = vi.spyOn(client, 'removeSellerProducts').mockResolvedValue(undefined);
+    at('/seller/materials');
+    fireEvent.click(await screen.findByRole('button', { name: 'Change UltraTech Super Cement' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from my shop' }));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith([CEMENT.id]));
+  });
+
+  test('an empty shop says what to do; a list that fails to load can be tried again', async () => {
+    fetchProducts.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(productPage([]) as never);
+    at('/seller/materials');
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByTestId('seller-products-empty')).toHaveTextContent('Tick the products you sell');
   });
 });
 
@@ -508,14 +417,6 @@ describe('A seller while ordering is off', () => {
     const notice = await screen.findByTestId('seller-notice');
     expect(notice).toHaveTextContent(/buyers can't see your prices until you add the pincodes you deliver to/i);
     expect(notice).not.toHaveTextContent(/commission/i);
-  });
-
-  test('is told the price goes in without GST, and what buyers will see', async () => {
-    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
-    renderPage();
-    const input = await screen.findByLabelText(/^Your price for .*without GST$/);
-    fireEvent.change(input, { target: { value: '100' } });
-    expect(screen.getByTestId('gst-hint')).toHaveTextContent(/about ₹\s?128 with GST/);
   });
 
   test('an approved applicant is not told prices are live, and is told where enquiries are', async () => {

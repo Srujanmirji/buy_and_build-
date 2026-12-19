@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -7,6 +8,7 @@ import {
   integer,
   jsonb,
   pgSchema,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -109,6 +111,11 @@ export const brands = catalogueSchema.table(
  * Its own table rather than a category with a parent, so a product's
  * category stays one of the top-level ones every screen already lists, and a
  * sub-category is only ever an extra, optional narrowing of it.
+ *
+ * A row with a parent is a type, one level further in: Copper Wires in Wires &
+ * Cables in Electrical. Types share the table, so a key means one shelf
+ * whichever level it is, and there is no fourth level: a type's parent is
+ * always a sub-category of the same category (checked when it is saved).
  */
 export const subcategories = catalogueSchema.table(
   'subcategories',
@@ -117,6 +124,8 @@ export const subcategories = catalogueSchema.table(
     categorySlug: text('category_slug')
       .notNull()
       .references(() => categories.slug),
+    /** On a type, the sub-category it is in; null on a sub-category. */
+    parentSlug: text('parent_slug').references((): AnyPgColumn => subcategories.slug),
     name: text('name').notNull(),
     sortOrder: integer('sort_order').notNull().default(0),
     /** Retired rather than deleted, as a category is: products point at it. */
@@ -127,6 +136,7 @@ export const subcategories = catalogueSchema.table(
   (table) => [
     check('subcategories_slug_check', sql`${table.slug} ~ '^[a-z0-9_]{2,40}$'`),
     check('subcategories_name_check', sql`length(btrim(${table.name})) between 2 and 60`),
+    check('subcategories_parent_check', sql`${table.parentSlug} <> ${table.slug}`),
     index('subcategories_category_idx').on(table.categorySlug, table.sortOrder),
   ],
 );
@@ -220,6 +230,8 @@ export const skus = catalogueSchema.table(
      * service keeps it inside the product's own category.
      */
     subcategory: text('subcategory').references(() => subcategories.slug),
+    /** Optionally, the type inside `subcategory` (Copper Wires in Wires & Cables). Never set without it. */
+    productType: text('product_type').references(() => subcategories.slug),
     /**
      * The brand's slug, not its name — the name is on `brands` and can be
      * corrected there without touching a product.
@@ -288,6 +300,7 @@ export const skus = catalogueSchema.table(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    check('skus_type_needs_subcategory', sql`${table.productType} is null or ${table.subcategory} is not null`),
     check('skus_gst_rate_bp_check', sql`${table.gstRateBp} between 0 and 10000`),
     check('skus_hsn_code_check', sql`${table.hsnCode} ~ '^[0-9]{4,8}$'`),
     check('skus_specs_is_list', sql`jsonb_typeof(${table.specs}) = 'array'`),
@@ -387,6 +400,24 @@ export const offers = catalogueSchema.table(
  * about the product page; a note can name the seller. Staff resolve it in the
  * Abuse Queue, where taking it down sets the product inactive.
  */
+/**
+ * Products a seller has chosen but not priced yet. Apart from `offers`, where a
+ * price is required, so nothing here can reach a buyer. Pricing one moves it.
+ */
+export const sellerPicks = catalogueSchema.table(
+  'seller_picks',
+  {
+    sellerId: uuid('seller_id')
+      .notNull()
+      .references(() => sellers.id, { onDelete: 'cascade' }),
+    skuId: uuid('sku_id')
+      .notNull()
+      .references(() => skus.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.sellerId, table.skuId] })],
+);
+
 export const productReports = catalogueSchema.table(
   'product_reports',
   {

@@ -103,6 +103,8 @@ export function toMaterialSKU(sku: Sku): MaterialSKU {
     images: sku.images ?? [],
     subcategory: sku.subcategory ?? null,
     subcategoryName: sku.subcategoryName ?? null,
+    productType: sku.productType ?? null,
+    productTypeName: sku.productTypeName ?? null,
     badge: sku.badge ?? undefined,
     // Derived, not stored: a saved percentage drifts the moment either price
     // changes, and then the badge advertises a discount nobody is getting.

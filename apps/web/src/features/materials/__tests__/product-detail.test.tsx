@@ -319,6 +319,19 @@ describe('Product detail page', () => {
     expect(main.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('the breadcrumb goes down to the type, each level a filtered list', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      { ...sku('mat-101', 'UltraTech Cement', 47500), subcategory: 'opc', subcategoryName: 'OPC', productType: 'opc_53_grade', productTypeName: 'OPC 53 Grade' },
+    ] as never);
+
+    renderAt('mat-101');
+
+    const crumbs = within(await screen.findByRole('navigation', { name: 'Breadcrumb' }));
+    expect(crumbs.getByRole('link', { name: 'OPC' })).toHaveAttribute('href', '/materials?category=cement&subcategory=opc');
+    expect(crumbs.getByRole('link', { name: 'OPC 53 Grade' })).toHaveAttribute('href', '/materials?category=cement&subcategory=opc_53_grade');
+  });
+
   it('a product nobody has described shows no empty rows and falls back to its one-line summary', async () => {
     const { fetchCatalogue } = await import('../../../shared/api/orders.api');
     vi.mocked(fetchCatalogue).mockResolvedValue([sku('mat-101', 'UltraTech Cement', 47500)] as never);

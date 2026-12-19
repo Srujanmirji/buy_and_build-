@@ -85,6 +85,9 @@ export interface MaterialSKU {
   /** The sub-category inside the category (OPC in Cement), when it has one. */
   subcategory?: string | null;
   subcategoryName?: string | null;
+  /** The type inside its sub-category: Copper Wires in Wires & Cables. */
+  productType?: string | null;
+  productTypeName?: string | null;
   badge?: string;
   discountPercent?: number;
   /**

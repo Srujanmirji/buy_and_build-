@@ -25,7 +25,7 @@ import {
   useCart,
 } from '../../../shared/stores/cart.store';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
-import { MaterialArt, ProductPicture } from '../components/MaterialArt';
+import { MaterialArt, ProductPicture } from '../../../shared/components/MaterialArt';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { MaterialFilters } from '../components/MaterialFilters';
 import { ProductCard } from '../components/ProductCard';
@@ -226,10 +226,18 @@ export function MaterialsPage() {
   const sellerName = (id: string) => facets?.sellers?.find((seller) => seller.id === id)?.name ?? 'Seller';
   const categoryFacet = facets?.categories.find((category) => category.slug === categorySlug);
   const categoryName = categoryFacet?.name ?? selectedCategory;
-  const subcategoryName = (slug: string) =>
-    categoryFacet?.subcategories?.find((sub) => sub.slug === slug)?.name ?? slug;
-  // One sub-category ticked reads as its own page: in the breadcrumb and heading.
-  const onlySubcategory = selectedSubcategories.length === 1 ? subcategoryName(selectedSubcategories[0]!) : null;
+  // A ticked key is a sub-category or a type inside one.
+  const subcategoryWith = (slug: string) =>
+    categoryFacet?.subcategories?.find((sub) => sub.slug === slug || sub.subcategories?.some((type) => type.slug === slug));
+  const subcategoryName = (slug: string) => {
+    const sub = subcategoryWith(slug);
+    return (sub?.slug === slug ? sub : sub?.subcategories?.find((type) => type.slug === slug))?.name ?? slug;
+  };
+  // One ticked reads as its own page: in the breadcrumb and heading, a type
+  // after the sub-category it is in.
+  const onlySlug = selectedSubcategories.length === 1 ? selectedSubcategories[0]! : null;
+  const onlySubcategory = onlySlug === null ? null : subcategoryName(onlySlug);
+  const typeParent = onlySlug === null ? undefined : subcategoryWith(onlySlug);
   const priceLabel =
     minPrice !== '' && maxPrice !== ''
       ? `${formatINR(Number(minPrice) * 100)} – ${formatINR(Number(maxPrice) * 100)}`
@@ -645,6 +653,17 @@ export function MaterialsPage() {
                 ) : (
                   <span className="text-slate-900">{categoryName}</span>
                 )}
+              </>
+            )}
+            {typeParent && typeParent.slug !== onlySlug && (
+              <>
+                <span aria-hidden="true">›</span>
+                <Link
+                  to={`/materials?category=${encodeURIComponent(categorySlug)}&subcategory=${encodeURIComponent(typeParent.slug)}`}
+                  className="hover:text-[var(--color-accent)]"
+                >
+                  {typeParent.name}
+                </Link>
               </>
             )}
             {onlySubcategory && (

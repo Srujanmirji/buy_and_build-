@@ -32,6 +32,7 @@ const BLANK: SaveProductRequest = {
   images: [],
   hsnCode: null,
   subcategory: null,
+  productType: null,
 };
 
 /**
@@ -652,6 +653,7 @@ function ProductTable({
                         images: product.images ?? [],
                         hsnCode: product.hsnCode ?? null,
                         subcategory: product.subcategory ?? null,
+                        productType: product.productType ?? null,
                       })
                     }
                     className="text-xs font-bold underline"
@@ -755,7 +757,7 @@ function ProductForm({
             aria-label="Category"
             value={draft.category}
             // A sub-category of the old category does not fit the new one.
-            onChange={(e) => set({ category: e.target.value, subcategory: null })}
+            onChange={(e) => set({ category: e.target.value, subcategory: null, productType: null })}
             className="w-full rounded-lg border border-outline px-2 py-1"
           >
             {categories.map((c) => (
@@ -771,12 +773,12 @@ function ProductForm({
           <select
             aria-label="Sub-category"
             value={draft.subcategory ?? ''}
-            onChange={(e) => set({ subcategory: e.target.value === '' ? null : e.target.value })}
+            onChange={(e) => set({ subcategory: e.target.value === '' ? null : e.target.value, productType: null })}
             className="w-full rounded-lg border border-outline px-2 py-1"
           >
             <option value="">None</option>
             {subcategories
-              .filter((sub) => sub.categorySlug === draft.category && (sub.isActive || sub.slug === draft.subcategory))
+              .filter((sub) => !sub.parentSlug && sub.categorySlug === draft.category && (sub.isActive || sub.slug === draft.subcategory))
               .map((sub) => (
                 <option key={sub.slug} value={sub.slug}>
                   {sub.name}
@@ -785,6 +787,27 @@ function ProductForm({
               ))}
           </select>
         </Field>
+
+        {subcategories.some((type) => type.parentSlug && type.parentSlug === draft.subcategory) && (
+          <Field label="Type" hint="Optional. Narrower still: OPC 53 Grade in OPC.">
+            <select
+              aria-label="Type"
+              value={draft.productType ?? ''}
+              onChange={(e) => set({ productType: e.target.value === '' ? null : e.target.value })}
+              className="w-full rounded-lg border border-outline px-2 py-1"
+            >
+              <option value="">None</option>
+              {subcategories
+                .filter((type) => type.parentSlug === draft.subcategory && (type.isActive || type.slug === draft.productType))
+                .map((type) => (
+                  <option key={type.slug} value={type.slug}>
+                    {type.name}
+                    {type.isActive ? '' : ' (retired)'}
+                  </option>
+                ))}
+            </select>
+          </Field>
+        )}
 
         <Field label="Brand">
           <input
@@ -1076,9 +1099,10 @@ function CategoryManager({
 }
 
 /**
- * Sub-categories, inside the categories: OPC, PPC and White Cement in Cement.
- * Each with how many products are in it, and a way to add one; a product is
- * put in one from its own form.
+ * Sub-categories, inside the categories (OPC, PPC and White Cement in Cement),
+ * and the types inside those (OPC 43 and 53 Grade in OPC). Each with how many
+ * products are in it, and a way to add one; a product is put in one from its
+ * own form.
  */
 function SubcategoryManager({
   categories,
@@ -1091,8 +1115,13 @@ function SubcategoryManager({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [categorySlug, setCategorySlug] = useState(categories[0]?.slug ?? '');
+  // Empty for a new sub-category; its sub-category for a new type.
+  const [parentSlug, setParentSlug] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
+  const shelves = subcategories.filter((sub) => !sub.parentSlug);
+  const typesOf = (slug: string) => subcategories.filter((sub) => sub.parentSlug === slug);
+  const label = (sub: AdminSubcategory) => `${sub.name} (${sub.productCount ?? 0})${sub.isActive ? '' : ' retired'}`;
 
   // As for a category: made from the name once, then permanent.
   const slug = useMemo(
@@ -1107,8 +1136,16 @@ function SubcategoryManager({
     }
     setError('');
     try {
-      const siblings = subcategories.filter((sub) => sub.categorySlug === categorySlug).length;
-      onSaved(await saveSubcategory({ slug, categorySlug, name: name.trim(), sortOrder: siblings * 10 }));
+      const siblings = parentSlug === '' ? shelves.filter((sub) => sub.categorySlug === categorySlug) : typesOf(parentSlug);
+      onSaved(
+        await saveSubcategory({
+          slug,
+          categorySlug,
+          ...(parentSlug === '' ? {} : { parentSlug }),
+          name: name.trim(),
+          sortOrder: siblings.length * 10,
+        }),
+      );
       setName('');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not save the sub-category.');
@@ -1119,10 +1156,13 @@ function SubcategoryManager({
     <section className="rounded-2xl border border-outline-variant p-4 space-y-2" data-testid="subcategory-manager">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-on-surface">
-          Sub-categories <span className="font-normal text-on-surface-variant">({subcategories.length})</span>
+          Sub-categories{' '}
+          <span className="font-normal text-on-surface-variant">
+            ({shelves.length}, with {subcategories.length - shelves.length} types inside them)
+          </span>
         </h3>
         <button type="button" onClick={() => setIsOpen((open) => !open)} className="text-xs font-bold underline">
-          {isOpen ? 'Close' : 'Add a sub-category'}
+          {isOpen ? 'Close' : 'Add a sub-category or type'}
         </button>
       </div>
 
@@ -1135,10 +1175,24 @@ function SubcategoryManager({
             .map((category) => (
               <li key={category.slug}>
                 <span className="font-bold text-on-surface">{category.name}:</span>{' '}
-                {subcategories
+                {shelves
                   .filter((sub) => sub.categorySlug === category.slug)
-                  .map((sub) => `${sub.name} (${sub.productCount ?? 0})${sub.isActive ? '' : ' retired'}`)
+                  .map(label)
                   .join(' · ')}
+                {subcategories.some((sub) => sub.parentSlug && sub.categorySlug === category.slug) && (
+                  <details>
+                    <summary className="cursor-pointer font-bold">Types</summary>
+                    <ul className="ml-4">
+                      {shelves
+                        .filter((sub) => sub.categorySlug === category.slug && typesOf(sub.slug).length > 0)
+                        .map((sub) => (
+                          <li key={sub.slug}>
+                            <span className="font-bold">{sub.name}:</span> {typesOf(sub.slug).map(label).join(' · ')}
+                          </li>
+                        ))}
+                    </ul>
+                  </details>
+                )}
               </li>
             ))}
         </ul>
@@ -1155,7 +1209,10 @@ function SubcategoryManager({
             <select
               aria-label="Category of the new sub-category"
               value={categorySlug}
-              onChange={(e) => setCategorySlug(e.target.value)}
+              onChange={(e) => {
+                setCategorySlug(e.target.value);
+                setParentSlug('');
+              }}
               className="rounded-lg border border-outline px-2 py-1 text-sm"
             >
               {categories.map((category) => (
@@ -1163,6 +1220,21 @@ function SubcategoryManager({
                   {category.name}
                 </option>
               ))}
+            </select>
+            <select
+              aria-label="Sub-category of the new type"
+              value={parentSlug}
+              onChange={(e) => setParentSlug(e.target.value)}
+              className="rounded-lg border border-outline px-2 py-1 text-sm"
+            >
+              <option value="">A new sub-category</option>
+              {shelves
+                .filter((sub) => sub.categorySlug === categorySlug)
+                .map((sub) => (
+                  <option key={sub.slug} value={sub.slug}>
+                    A type in {sub.name}
+                  </option>
+                ))}
             </select>
             <input
               aria-label="New sub-category name"

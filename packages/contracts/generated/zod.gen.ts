@@ -3532,18 +3532,23 @@ export const zSellerApplicationDecision = z.object({
 });
 
 /**
+ * One product a seller sells. Everything else about it is the platform's.
+ */
+export const zListedOffer = z.object({
+    skuId: z.uuid(),
+    pricePaise: z.int().gte(1).nullish(),
+    stockQty: z.int().gte(0).nullish(),
+    dispatchDays: z.int().gte(0).lte(60).nullish()
+}).register(z.globalRegistry, {
+    description: 'One product a seller sells. Everything else about it is the platform\'s.'
+});
+
+/**
  * A materials applicant's pincodes and prices. Products come from the catalogue only (skuId); a seller never adds their own.
  */
 export const zSellerApplicationListing = z.object({
     pincodes: z.array(z.string().regex(/^[1-9][0-9]{5}$/)).min(1).max(500),
-    offers: z.array(z.object({
-        skuId: z.uuid(),
-        pricePaise: z.int().gte(1).register(z.globalRegistry, {
-            description: 'Before GST, as every seller price is stored.'
-        }),
-        stockQty: z.int().gte(0).nullish(),
-        dispatchDays: z.int().gte(0).lte(60).nullish()
-    })).min(1).max(500)
+    offers: z.array(zListedOffer).min(1).max(500)
 }).register(z.globalRegistry, {
     description: 'A materials applicant\'s pincodes and prices. Products come from the catalogue only (skuId); a seller never adds their own.'
 });
@@ -3554,7 +3559,7 @@ export const zSellerApplicationListingForReview = z.object({
         skuId: z.uuid(),
         name: z.string(),
         unit: z.string(),
-        pricePaise: z.int()
+        pricePaise: z.int().nullable()
     }))
 });
 
@@ -4481,7 +4486,7 @@ export const zCatalogueFacet = z.object({
         description: 'Cards it would show'
     }),
     subcategories: z.array(z.lazy((): any => zCatalogueFacet)).register(z.globalRegistry, {
-        description: 'On a category only, its sub-categories with their counts.'
+        description: 'On a category, its sub-categories with their counts; on a sub-category, its types (Copper Wires in Wires & Cables).'
     }).optional()
 });
 
@@ -4557,6 +4562,7 @@ export const zSubcategorySuggestion = z.object({
 export const zAdminSubcategory = z.object({
     slug: z.string(),
     categorySlug: z.string(),
+    parentSlug: z.string().nullish(),
     name: z.string(),
     sortOrder: z.int(),
     isActive: z.boolean(),
@@ -4729,6 +4735,11 @@ export const zSellerProduct = z.object({
     gstRateBp: z.int().register(z.globalRegistry, {
         description: 'The platform\'s rate for these goods. A seller cannot undercut a rival by declaring a lower tax.'
     }),
+    imageUrl: z.string().nullish(),
+    isMine: z.boolean().register(z.globalRegistry, {
+        description: 'Whether it is in this seller\'s shop, priced or not.'
+    }).optional(),
+    myMinOrderQty: z.int().nullish(),
     myOfferId: z.uuid().nullish(),
     myPricePaise: z.int().nullish(),
     myInStock: z.boolean().nullish(),
@@ -4757,8 +4768,14 @@ export const zSellerProductPage = z.object({
     page: z.int(),
     limit: z.int(),
     myOfferCount: z.int().register(z.globalRegistry, {
-        description: 'How many products this seller prices in total, across the catalogue rather than this page.'
-    })
+        description: 'How many products are in this seller\'s shop in total, priced or not, across the catalogue rather than this page.'
+    }),
+    needPriceCount: z.int().register(z.globalRegistry, {
+        description: 'Of those, how many have no price yet, so buyers cannot see them.'
+    }).optional(),
+    outOfStockCount: z.int().register(z.globalRegistry, {
+        description: 'Of those, how many are marked out of stock.'
+    }).optional()
 }).register(z.globalRegistry, {
     description: 'One page of products a seller may price. Paged on the server because the catalogue went from twelve products to six hundred in one import, and a seller scrolling for his three is a seller who lists nothing.'
 });
@@ -5012,6 +5029,8 @@ export const zSku = z.object({
     hsnCode: z.string().nullish(),
     subcategory: z.string().nullish(),
     subcategoryName: z.string().nullish(),
+    productType: z.string().nullish(),
+    productTypeName: z.string().nullish(),
     pricePaise: z.int().nullable(),
     mrpPaise: z.int().nullish(),
     unit: z.string(),
@@ -5075,6 +5094,7 @@ export const zAdminProduct = z.object({
     }).optional(),
     hsnCode: z.string().nullish(),
     subcategory: z.string().nullish(),
+    productType: z.string().nullish(),
     offerCount: z.int().register(z.globalRegistry, {
         description: 'How many sellers are currently pricing it. Retiring a product with live offers takes them off sale, so the count is shown before the decision rather than after.'
     })
@@ -5137,7 +5157,8 @@ export const zSaveProductRequest = z.object({
         description: 'More photos after imageUrl, https addresses, replacing what is stored. Blank entries are dropped. Omit on an edit to keep them.'
     }).optional(),
     hsnCode: z.string().regex(/^[0-9]{4,8}$/).nullish(),
-    subcategory: z.string().nullish()
+    subcategory: z.string().nullish(),
+    productType: z.string().nullish()
 });
 
 /**
@@ -7310,6 +7331,9 @@ export const zListProductsForApplicantQuery = z.object({
     category: z.string().register(z.globalRegistry, {
         description: 'A category slug. Omit for all categories.'
     }).optional(),
+    subcategory: z.string().register(z.globalRegistry, {
+        description: 'A sub-category slug, or a type\'s.'
+    }).optional(),
     page: z.int().gte(1).optional().default(1),
     limit: z.int().gte(1).lte(100).optional().default(50)
 });
@@ -7586,8 +7610,14 @@ export const zListProductsForSellerQuery = z.object({
     category: z.string().register(z.globalRegistry, {
         description: 'A category slug. Omit for all categories.'
     }).optional(),
+    subcategory: z.string().register(z.globalRegistry, {
+        description: 'A sub-category slug, or a type\'s.'
+    }).optional(),
     mine: z.boolean().register(z.globalRegistry, {
-        description: 'Only products this seller already prices. A seller checking what he listed last week should not have to search six hundred rows for it.'
+        description: 'Only products in this seller\'s shop, priced or not. A seller checking what he listed last week should not have to search six hundred rows.'
+    }).optional(),
+    needs: z.enum(['price', 'stock']).register(z.globalRegistry, {
+        description: 'Only his products with no price yet, or out of stock.'
     }).optional(),
     page: z.int().gte(1).optional().default(1),
     limit: z.int().gte(1).lte(100).optional().default(50)
@@ -7597,6 +7627,39 @@ export const zListProductsForSellerQuery = z.object({
  * One page of products, and this seller's own count.
  */
 export const zListProductsForSellerResponse = zSellerProductPage;
+
+export const zSaveSellerProductsBody = z.object({
+    offers: z.array(zListedOffer).min(1).max(500)
+});
+
+/**
+ * How many were saved.
+ */
+export const zSaveSellerProductsResponse = z.object({
+    saved: z.int()
+}).register(z.globalRegistry, {
+    description: 'How many were saved.'
+});
+
+export const zRemoveSellerProductsBody = z.object({
+    skuIds: z.array(z.uuid()).min(1).max(500)
+});
+
+/**
+ * How many were asked to go.
+ */
+export const zRemoveSellerProductsResponse = z.object({
+    removed: z.int()
+}).register(z.globalRegistry, {
+    description: 'How many were asked to go.'
+});
+
+/**
+ * Every category with something to sell.
+ */
+export const zListSellerShelvesResponse = z.array(zCatalogueFacet).register(z.globalRegistry, {
+    description: 'Every category with something to sell.'
+});
 
 export const zReplaceSellerPincodesBody = z.object({
     pincodes: z.array(z.string().regex(/^[1-9][0-9]{5}$/)).max(500)
@@ -7840,6 +7903,7 @@ export const zListSubcategoriesForAdminResponse = z.array(zAdminSubcategory).reg
 export const zSaveSubcategoryBody = z.object({
     slug: z.string().regex(/^[a-z0-9_]{2,40}$/),
     categorySlug: z.string(),
+    parentSlug: z.string().nullish(),
     name: z.string().min(2).max(60),
     sortOrder: z.int().optional(),
     isActive: z.boolean().optional()
@@ -8467,7 +8531,7 @@ export const zListCatalogueFacetsQuery = z.object({
     q: z.string().max(120).optional(),
     category: z.string().regex(/^[a-z0-9_]{1,40}$/).optional(),
     subcategory: z.string().register(z.globalRegistry, {
-        description: 'Comma-separated sub-category slugs.'
+        description: 'Comma-separated sub-category or type slugs.'
     }).optional(),
     brand: z.string().optional(),
     seller: z.string().register(z.globalRegistry, {
@@ -8503,7 +8567,7 @@ export const zListSkusQuery = z.object({
         description: 'A category slug, e.g. kitchen_bath.'
     }).optional(),
     subcategory: z.string().register(z.globalRegistry, {
-        description: 'Comma-separated sub-category slugs, e.g. opc,ppc. Up to 50.'
+        description: 'Comma-separated sub-category or type slugs, e.g. opc,ppc. Up to 50.'
     }).optional(),
     seller: z.string().register(z.globalRegistry, {
         description: 'Comma-separated seller ids; only products one of them sells here. Up to 50.'

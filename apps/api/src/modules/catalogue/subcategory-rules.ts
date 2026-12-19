@@ -171,7 +171,7 @@ const MOVES: Record<string, readonly [category: string, subcategory: string, pat
  * A plural is the same thing: "Sheets", "Pipes", "Panels". Every rule's closing
  * word boundary lets an "s" or "es" come before it.
  */
-const plural = (pattern: RegExp) => new RegExp(pattern.source.replace(/\)\\b(\)?)$/, ')(?:e?s)?\\b$1'), pattern.flags);
+export const plural = (pattern: RegExp) => new RegExp(pattern.source.replace(/\)\\b(\)?)$/, ')(?:e?s)?\\b$1'), pattern.flags);
 for (const rules of Object.values(RULES)) {
   (rules as Rule[]).forEach((rule, index) => {
     (rules as Rule[])[index] = [rule[0], plural(rule[1])];

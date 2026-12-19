@@ -16,7 +16,6 @@
 /** [name, brand, unit, price in paise before GST, GST in basis points] */
 export type DemoProduct = readonly [name: string, brand: string, unit: string, pricePaise: number, gstRateBp: number];
 
-export const DEMO_SKU_PREFIX = 'DEMO-';
 export const DEMO_BRAND_PREFIX = 'demo_';
 export const DEMO_PHONE_PREFIX = '+9150000000';
 export const DEMO_APPLICATION_PREFIX = 'DEMO-SELLER-';

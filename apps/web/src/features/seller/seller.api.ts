@@ -1,7 +1,7 @@
-import { parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { problemFrom } from '../../shared/api/problem';
 import {
   zApplicationDocument,
+  zCatalogueFacet,
   zSellerEnquiry,
   zSellerEnquiryPage,
   zSellerOrderPage,
@@ -12,6 +12,8 @@ import {
 } from '@buybuild/contracts/schemas';
 import type {
   ApplicationDocument,
+  CatalogueFacet,
+  ListedOffer,
   SellerEnquiry,
   SellerEnquiryPage,
   SellerOrder,
@@ -23,6 +25,7 @@ import type {
   SellerWorkspace,
 } from '@buybuild/contracts/types';
 import type { DocumentApi } from '../../shared/components/DocumentUpload';
+import { toOffers } from './listed-products';
 import type { SellerApplication } from './types';
 
 /**
@@ -41,20 +44,7 @@ function withoutCredentials(application: SellerApplication) {
   const listing = application.listing
     ? {
         pincodes: application.listing.pincodes,
-        offers: application.listing.products.flatMap((product) => {
-          const pricePaise = parseRupeesToPaise(product.priceText);
-          const whole = (text: string | undefined) => (text?.trim() ? Number(text.trim()) : null);
-          return pricePaise === null
-            ? []
-            : [
-                {
-                  skuId: product.skuId,
-                  pricePaise,
-                  stockQty: whole(product.stockText),
-                  dispatchDays: whole(product.dispatchText),
-                },
-              ];
-        }),
+        offers: toOffers(application.listing.products),
       }
     : undefined;
 
@@ -113,7 +103,11 @@ export async function fetchSellerWorkspace(): Promise<SellerWorkspace> {
 export interface SellerProductQuery {
   q?: string;
   category?: string;
+  /** A sub-category, or a type inside one. */
+  subcategory?: string;
   mine?: boolean;
+  /** Only his own products with no price yet, or out of stock. */
+  needs?: 'price' | 'stock';
   page?: number;
   limit?: number;
 }
@@ -130,15 +124,25 @@ export interface SellerProductQuery {
  * the same list and shape as `fetchSellableProducts`, with nothing their own.
  */
 export async function fetchApplicantProducts(
-  query: { q?: string; page?: number; limit?: number } = {},
+  query: SellerProductQuery = {},
 ): Promise<SellerProductPage> {
+  return fetchProductPage('/v1/seller/applications/products', query);
+}
+
+export async function fetchSellableProducts(
+  query: SellerProductQuery = {},
+): Promise<SellerProductPage> {
+  return fetchProductPage('/v1/seller/products', query);
+}
+
+async function fetchProductPage(path: string, query: SellerProductQuery): Promise<SellerProductPage> {
   const params = new URLSearchParams();
-  if (query.q) params.set('q', query.q);
-  if (query.page !== undefined) params.set('page', String(query.page));
-  if (query.limit !== undefined) params.set('limit', String(query.limit));
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '' && value !== false) params.set(key, String(value));
+  }
   const suffix = params.toString() === '' ? '' : `?${params}`;
 
-  const response = await fetch(`/v1/seller/applications/products${suffix}`, { credentials: 'include' });
+  const response = await fetch(`${path}${suffix}`, { credentials: 'include' });
 
   if (!response.ok) throw await problemFrom(response, 'Could not load the product list.');
 
@@ -147,22 +151,36 @@ export async function fetchApplicantProducts(
   return parsed.data;
 }
 
-export async function fetchSellableProducts(
-  query: SellerProductQuery = {},
-): Promise<SellerProductPage> {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query)) {
-    if (value !== undefined && value !== '' && value !== false) params.set(key, String(value));
-  }
-  const suffix = params.toString() === '' ? '' : `?${params}`;
+/** The categories to choose products from, each with its sub-categories and types. */
+export async function fetchSellerShelves(): Promise<CatalogueFacet[]> {
+  const response = await fetch('/v1/seller/shelves', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load the categories.');
 
-  const response = await fetch(`/v1/seller/products${suffix}`, { credentials: 'include' });
-
-  if (!response.ok) throw await problemFrom(response, 'Could not load the product list.');
-
-  const parsed = zSellerProductPage.safeParse(await response.json());
+  const parsed = zCatalogueFacet.array().safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
+}
+
+/** Adds or changes many of this seller's products at once; one with no price waits in his shop. */
+export async function saveSellerProducts(offers: ListedOffer[]): Promise<void> {
+  const response = await fetch('/v1/seller/products', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ offers }),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save your products.');
+}
+
+/** Takes products out of this seller's shop. */
+export async function removeSellerProducts(skuIds: string[]): Promise<void> {
+  const response = await fetch('/v1/seller/products/remove', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ skuIds }),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not remove that product.');
 }
 
 /**

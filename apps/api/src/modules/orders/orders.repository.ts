@@ -59,7 +59,7 @@ export interface SkuQuery {
   sort?: SkuSort;
   /** Only these products, by sku code: a product page. */
   codes?: string[];
-  /** Only products in one of these sub-categories (OPC, PPC in Cement). */
+  /** Only products in one of these sub-categories or types (OPC, OPC 53 Grade in Cement). */
   subcategories?: string[];
   /** Only products one of these sellers, by id, sells here. */
   sellers?: string[];
@@ -176,8 +176,10 @@ const SKU_WITH_OFFER = {
   hsnCode: skus.hsnCode,
   groupId: skus.groupId,
   subcategory: skus.subcategory,
+  productType: skus.productType,
   // A subquery rather than a join, so every read of these columns gets it.
   subcategoryName: sql<string | null>`(select ${subcategories.name} from ${subcategories} where ${subcategories.slug} = ${skus.subcategory})`,
+  productTypeName: sql<string | null>`(select ${subcategories.name} from ${subcategories} where ${subcategories.slug} = ${skus.productType})`,
   unit: skus.unit,
   gstRateBp: skus.gstRateBp,
   imageUrl: skus.imageUrl,
@@ -432,7 +434,9 @@ export class OrdersRepository {
     }
     if (query.category) conditions.push(eq(skus.category, query.category));
     if (query.subcategories && query.subcategories.length > 0) {
-      conditions.push(inArray(skus.subcategory, query.subcategories));
+      // A key is a sub-category or a type; either way the product is on that shelf.
+      const onShelf = or(inArray(skus.subcategory, query.subcategories), inArray(skus.productType, query.subcategories));
+      if (onShelf) conditions.push(onShelf);
     }
     if (query.brands && query.brands.length > 0) conditions.push(inArray(skus.brand, query.brands));
     if (query.sellers && query.sellers.length > 0) {
@@ -601,7 +605,7 @@ export class OrdersRepository {
     const { category: _category, brands: _brands, subcategories: _subcategories, ...rest } = query;
 
     const categoryFilters = this.productFilter(pincode, { ...rest, ...(query.brands ? { brands: query.brands } : {}) });
-    const [categoryRows, subcategoryRows, brandRows, sellerRows] = await Promise.all([
+    const [categoryRows, subcategoryRows, typeRows, brandRows, sellerRows] = await Promise.all([
       // Every live category, as GoBuildMart lists them all: one with nothing
       // matching yet reads 0 rather than vanishing. The products join with the
       // filters in its ON clause, so a category with none still has its row.
@@ -620,8 +624,17 @@ export class OrdersRepository {
         .from(subcategories)
         .leftJoin(skus, and(eq(skus.subcategory, subcategories.slug), categoryFilters))
         .leftJoin(productGroups, activeGroup)
-        .where(eq(subcategories.isActive, true))
+        .where(and(eq(subcategories.isActive, true), isNull(subcategories.parentSlug)))
         .groupBy(subcategories.slug, subcategories.name, subcategories.categorySlug, subcategories.sortOrder)
+        .orderBy(asc(subcategories.sortOrder), asc(subcategories.name)),
+      // And every live type inside them.
+      this.database
+        .select({ slug: subcategories.slug, name: subcategories.name, parentSlug: subcategories.parentSlug, count: card })
+        .from(subcategories)
+        .leftJoin(skus, and(eq(skus.productType, subcategories.slug), categoryFilters))
+        .leftJoin(productGroups, activeGroup)
+        .where(and(eq(subcategories.isActive, true), isNotNull(subcategories.parentSlug)))
+        .groupBy(subcategories.slug, subcategories.name, subcategories.parentSlug, subcategories.sortOrder)
         .orderBy(asc(subcategories.sortOrder), asc(subcategories.name)),
       this.database
         .select({ slug: brands.slug, name: brands.name, count: card })
@@ -660,7 +673,14 @@ export class OrdersRepository {
         ...category,
         subcategories: subcategoryRows
           .filter((sub) => sub.categorySlug === category.slug)
-          .map(({ slug, name, count }) => ({ slug, name, count })),
+          .map(({ slug, name, count }) => ({
+            slug,
+            name,
+            count,
+            subcategories: typeRows
+              .filter((type) => type.parentSlug === slug)
+              .map((type) => ({ slug: type.slug, name: type.name, count: type.count })),
+          })),
       })),
       brands: brandRows,
       sellers: sellerRows,

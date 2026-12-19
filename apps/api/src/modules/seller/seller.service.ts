@@ -17,7 +17,7 @@ import type {
   SellerRepository,
 } from './seller.repository.js';
 import { panContext, sealPan } from '../identity/identity-numbers.js';
-import { parseListing, storedListing, type ApplicationListing } from './application-listing.js';
+import { parseListing, parseOffers, storedListing, type ApplicationListing } from './application-listing.js';
 import { refuseOwnReview } from '../identity/refuse-own-review.js';
 
 type Repository = Pick<
@@ -32,6 +32,9 @@ type Repository = Pick<
   | 'listOffers'
   | 'listSellers'
   | 'listProducts'
+  | 'listShelves'
+  | 'removeProducts'
+  | 'saveProducts'
   | 'listPincodes'
   | 'removeDocument'
   | 'replacePincodes'
@@ -131,6 +134,8 @@ function toProductFilter(query: Record<string, unknown>): SellerProductFilter {
   return {
     q: text(query.q).slice(0, 120),
     category: text(query.category) === '' ? null : text(query.category),
+    subcategory: text(query.subcategory) === '' ? null : text(query.subcategory),
+    needs: query.needs === 'price' || query.needs === 'stock' ? query.needs : null,
     mineOnly: query.mine === 'true' || query.mine === true,
     page: asPositiveInt(query.page, 1, 100_000),
     limit: asPositiveInt(query.limit, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE),
@@ -348,7 +353,7 @@ export class SellerService {
    * The same list a seller prices from, with nothing of anybody's own on it.
    */
   async catalogueForApplicant(query: Record<string, unknown>) {
-    const filter = { ...toProductFilter(query), mineOnly: false };
+    const filter = { ...toProductFilter(query), mineOnly: false, needs: null };
     const page = await this.repository.listProducts(null, filter);
 
     return {
@@ -362,7 +367,48 @@ export class SellerService {
       page: filter.page,
       limit: filter.limit,
       myOfferCount: 0,
+      needPriceCount: 0,
+      outOfStockCount: 0,
     };
+  }
+
+  /** The shelves to browse what may be sold, three levels deep; empty ones left out. */
+  async shelves() {
+    const { rows, names } = await this.repository.listShelves();
+    interface Shelf {
+      slug: string;
+      name: string;
+      count: number;
+      subcategories: Shelf[];
+    }
+    const order = new Map(names.map((each, index) => [each.slug, index]));
+    const nameOf = new Map(names.map((each) => [each.slug, each.name]));
+    const put = (shelves: Shelf[], slug: string, name: string, total: number) => {
+      let shelf = shelves.find((each) => each.slug === slug);
+      if (shelf === undefined) {
+        shelf = { slug, name, count: 0, subcategories: [] };
+        shelves.push(shelf);
+      }
+      shelf.count += total;
+      return shelf.subcategories;
+    };
+
+    const top: Shelf[] = [];
+    for (const row of rows) {
+      const inside = put(top, row.category, row.categoryName, row.total);
+      // A retired shelf is not offered; its products still count above it.
+      const subName = row.subcategory === null ? undefined : nameOf.get(row.subcategory);
+      if (row.subcategory === null || subName === undefined) continue;
+      const types = put(inside, row.subcategory, subName, row.total);
+      const typeName = row.productType === null ? undefined : nameOf.get(row.productType);
+      if (row.productType !== null && typeName !== undefined) put(types, row.productType, typeName, row.total);
+    }
+    const sort = (shelves: Shelf[]) => {
+      shelves.sort((a, b) => (order.get(a.slug) ?? 0) - (order.get(b.slug) ?? 0));
+      for (const shelf of shelves) sort(shelf.subcategories);
+    };
+    for (const category of top) sort(category.subcategories);
+    return top;
   }
 
   /**
@@ -663,6 +709,8 @@ export class SellerService {
       page: toProductFilter(query).page,
       limit: toProductFilter(query).limit,
       myOfferCount: page.myOfferCount,
+      needPriceCount: page.needPriceCount,
+      outOfStockCount: page.outOfStockCount,
     };
   }
 
@@ -838,6 +886,31 @@ export class SellerService {
       minOrderQty,
       isActive: body.isActive !== false,
     });
+  }
+
+  /**
+   * Many of his products at once, up to 500: what he ticked, or a whole rate
+   * list. One with no price is kept in his shop, hidden until it has one.
+   */
+  async saveProducts(userId: string, input: unknown) {
+    const seller = await this.requireSeller(userId);
+    const listed = parseOffers((input as { offers?: unknown } | null)?.offers);
+    const found = await this.repository.findProducts(listed.map((offer) => offer.skuId));
+    if (found.length !== listed.length) {
+      throw new BadRequestError('SKU_NOT_FOUND', 'One of those products is no longer in the catalogue.');
+    }
+    await this.repository.saveProducts(seller.id, listed);
+    return { saved: listed.length };
+  }
+
+  /** Takes products out of his shop, up to 500 at once. */
+  async removeProducts(userId: string, input: unknown) {
+    const seller = await this.requireSeller(userId);
+    const skuIds = parseOffers(
+      ((input as { skuIds?: unknown[] } | null)?.skuIds ?? []).map((skuId) => ({ skuId })),
+    ).map((offer) => offer.skuId);
+    await this.repository.removeProducts(seller.id, skuIds);
+    return { removed: skuIds.length };
   }
 
   /** Every seller, for the console. */

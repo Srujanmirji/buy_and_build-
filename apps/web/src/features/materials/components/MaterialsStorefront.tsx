@@ -8,7 +8,7 @@ import {
 } from '../../../shared/components/MarketplaceIcon';
 import type { MaterialSKU } from '../../../shared/types/materials';
 import { categoryPath } from '../categories';
-import { MaterialArt, ProductPicture } from './MaterialArt';
+import { MaterialArt, ProductPicture } from '../../../shared/components/MaterialArt';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 
 /**

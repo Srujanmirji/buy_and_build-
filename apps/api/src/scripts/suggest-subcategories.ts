@@ -1,7 +1,9 @@
 /**
  * Suggests a sub-category for every product that has none, from the words in
- * its name ("Polycab 1.5 sq mm FR Wire" is Wires & Cables), for the team to
- * approve in the admin's Products tab. Kitchen & Bath and Hardware products
+ * its name ("Polycab 1.5 sq mm FR Wire" is Wires & Cables), and for every
+ * product in one, its type (Copper Wires), for the team to approve in the
+ * admin's "Sort into sub-categories" tab. A newly placed product gets its type
+ * on the next run. Kitchen & Bath and Hardware products
  * may be suggested a move to the category GoBuildMart files them under.
  *
  * Changes no product. Without --commit it only prints what it would suggest:
@@ -11,7 +13,7 @@
  *
  * Safe to run again: a product with a suggestion waiting is skipped, and one
  * the team dismissed is never suggested again. The rules are in
- * modules/catalogue/subcategory-rules.ts.
+ * modules/catalogue/subcategory-rules.ts and type-rules.ts.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
