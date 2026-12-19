@@ -1,16 +1,23 @@
 import { and, desc, eq, gt, inArray, lt, lte, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { subscriptions, type Plan, type SubscriptionStatus } from './billing.schema.js';
+import {
+  subscriptions,
+  type Gateway,
+  type Plan,
+  type SubscriptionStatus,
+} from './billing.schema.js';
 
 export interface SubscriptionRow {
   checkedAt: Date;
   cancelRequestedAt: Date | null;
   currentPeriodEnd: Date | null;
+  gateway: Gateway;
   gatewaySubscriptionId: string;
   id: string;
   plan: Plan;
   pricePaise: bigint;
+  productId: string | null;
   sessionId: string | null;
   status: SubscriptionStatus;
   userId: string;
@@ -20,10 +27,12 @@ const COLUMNS = {
   checkedAt: subscriptions.checkedAt,
   cancelRequestedAt: subscriptions.cancelRequestedAt,
   currentPeriodEnd: subscriptions.currentPeriodEnd,
+  gateway: subscriptions.gateway,
   gatewaySubscriptionId: subscriptions.gatewaySubscriptionId,
   id: subscriptions.id,
   plan: subscriptions.plan,
   pricePaise: subscriptions.pricePaise,
+  productId: subscriptions.productId,
   sessionId: subscriptions.sessionId,
   status: subscriptions.status,
   userId: subscriptions.userId,
@@ -44,9 +53,18 @@ export class BillingRepository {
 
   /** Cast once: the column is text so the CHECK, not a type, owns the values. */
   private static asRow(
-    row: Omit<SubscriptionRow, 'status' | 'plan'> & { status: string; plan: string },
+    row: Omit<SubscriptionRow, 'status' | 'plan' | 'gateway'> & {
+      gateway: string;
+      plan: string;
+      status: string;
+    },
   ): SubscriptionRow {
-    return { ...row, status: row.status as SubscriptionStatus, plan: row.plan as Plan };
+    return {
+      ...row,
+      gateway: row.gateway as Gateway,
+      plan: row.plan as Plan,
+      status: row.status as SubscriptionStatus,
+    };
   }
 
   async findOpenForUser(userId: string, plan: Plan): Promise<SubscriptionRow | null> {
@@ -98,6 +116,39 @@ export class BillingRepository {
       .insert(subscriptions)
       // Nothing has been asked of Cashfree yet: any first answer is newer.
       .values({ ...input, checkedAt: new Date(0) })
+      .onConflictDoNothing()
+      .returning(COLUMNS);
+    return row ? BillingRepository.asRow(row) : null;
+  }
+
+  /**
+   * Records a Google Play purchase already verified with Google, or null when
+   * the member already has one open or the token is already recorded (the
+   * unique indexes decide, so two taps at once cannot both win).
+   */
+  async insertPlay(input: {
+    checkedAt: Date;
+    currentPeriodEnd: Date | null;
+    plan: Plan;
+    pricePaise: bigint;
+    productId: string;
+    purchaseToken: string;
+    status: SubscriptionStatus;
+    userId: string;
+  }): Promise<SubscriptionRow | null> {
+    const [row] = await this.database
+      .insert(subscriptions)
+      .values({
+        checkedAt: input.checkedAt,
+        currentPeriodEnd: input.currentPeriodEnd,
+        gateway: 'play',
+        gatewaySubscriptionId: input.purchaseToken,
+        plan: input.plan,
+        pricePaise: input.pricePaise,
+        productId: input.productId,
+        status: input.status,
+        userId: input.userId,
+      })
       .onConflictDoNothing()
       .returning(COLUMNS);
     return row ? BillingRepository.asRow(row) : null;

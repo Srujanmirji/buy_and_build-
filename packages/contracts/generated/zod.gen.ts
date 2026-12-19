@@ -7258,6 +7258,16 @@ export const zStartMembershipQuery = z.object({
  */
 export const zStartMembershipResponse = zMembershipCheckout;
 
+export const zVerifyPlayMembershipBody = z.object({
+    purchaseToken: z.string().min(1).max(2048),
+    plan: zMembershipPlan.optional()
+});
+
+/**
+ * The membership after checking with Google
+ */
+export const zVerifyPlayMembershipResponse = zMembership;
+
 export const zCancelMembershipQuery = z.object({
     plan: zMembershipPlan.optional()
 });
