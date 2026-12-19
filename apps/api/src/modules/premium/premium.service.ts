@@ -19,6 +19,10 @@ export interface PublicPremium {
   /** Membership can actually be bought, not just seen. False through the free launch. */
   isPurchasable: boolean;
   pricePaise: number | null;
+  /** Owners can buy the owner plan, not just see it. False through the free launch. */
+  isOwnerPurchasable: boolean;
+  /** Withheld like `pricePaise`: null unless owners can buy. */
+  ownerPricePaise: number | null;
   freeTrialMonths: number | null;
   /**
    * Owner numbers every account may reveal a month, free. Sent even when
@@ -29,9 +33,14 @@ export interface PublicPremium {
   priceNotice: { previousPricePaise: number; pricePaise: number; changedAt: string } | null;
 }
 
-export interface AdminPremium extends Omit<PublicPremium, 'priceNotice' | 'isPurchasable'> {
+export interface AdminPremium extends Omit<
+  PublicPremium,
+  'priceNotice' | 'isPurchasable' | 'isOwnerPurchasable' | 'ownerPricePaise'
+> {
   isBillingEnabled: boolean;
+  isOwnerBillingEnabled: boolean;
   memberMonthlyReveals: number;
+  ownerPricePaise: number;
   pricePaise: number;
   freeTrialMonths: number;
   previousPricePaise: number | null;
@@ -60,6 +69,8 @@ function toAdmin(row: PremiumSettingsRow): AdminPremium {
   return {
     isEnabled: row.isEnabled,
     isBillingEnabled: row.isBillingEnabled,
+    isOwnerBillingEnabled: row.isOwnerBillingEnabled,
+    ownerPricePaise: Number(row.ownerPricePaise),
     pricePaise: Number(row.pricePaise),
     freeTrialMonths: row.freeTrialMonths,
     freeMonthlyReveals: row.freeMonthlyReveals,
@@ -88,6 +99,8 @@ export class PremiumService {
       return {
         isEnabled: false,
         isPurchasable: false,
+        isOwnerPurchasable: false,
+        ownerPricePaise: null,
         pricePaise: null,
         freeTrialMonths: null,
         freeMonthlyReveals: row.freeMonthlyReveals,
@@ -98,6 +111,8 @@ export class PremiumService {
     return {
       isEnabled: true,
       isPurchasable: row.isBillingEnabled,
+      isOwnerPurchasable: row.isOwnerBillingEnabled,
+      ownerPricePaise: row.isOwnerBillingEnabled ? Number(row.ownerPricePaise) : null,
       pricePaise: Number(row.pricePaise),
       freeTrialMonths: row.freeTrialMonths,
       freeMonthlyReveals: row.freeMonthlyReveals,
@@ -133,6 +148,14 @@ export class PremiumService {
   /** How many owner numbers a paying member may reveal a month. */
   async memberMonthlyRevealAllowance(): Promise<number> {
     return (await this.repository.getSettings()).memberMonthlyReveals;
+  }
+
+  /** The owner plan as on sale right now, or null while it is off. */
+  async getOwnerOffer(): Promise<{ pricePaise: number } | null> {
+    const row = await this.repository.getSettings();
+    return row.isEnabled && row.isOwnerBillingEnabled
+      ? { pricePaise: Number(row.ownerPricePaise) }
+      : null;
   }
 
   async getForAdmin(): Promise<AdminPremium> {
@@ -195,12 +218,31 @@ export class PremiumService {
     }
     const isBillingEnabled = source.isBillingEnabled ?? current.isBillingEnabled;
 
+    const isOwnerBillingEnabled = source.isOwnerBillingEnabled ?? current.isOwnerBillingEnabled;
+    if (typeof isOwnerBillingEnabled !== 'boolean') {
+      throw new BadRequestError('INVALID_BILLING_ENABLED', 'Charging must be switched on or off.');
+    }
+    const ownerPricePaise = source.ownerPricePaise ?? Number(current.ownerPricePaise);
+    if (
+      typeof ownerPricePaise !== 'number' ||
+      !Number.isInteger(ownerPricePaise) ||
+      ownerPricePaise <= 0 ||
+      ownerPricePaise > MAX_PRICE_PAISE
+    ) {
+      throw new BadRequestError(
+        'INVALID_OWNER_PRICE',
+        'The owner price must be a whole number of paise above zero.',
+      );
+    }
+
     const hasPriceMoved = BigInt(pricePaise) !== current.pricePaise;
 
     return toAdmin(
       await this.repository.saveSettings({
         isEnabled: source.isEnabled,
         isBillingEnabled,
+        isOwnerBillingEnabled,
+        ownerPricePaise: BigInt(ownerPricePaise),
         pricePaise: BigInt(pricePaise),
         freeTrialMonths,
         freeMonthlyReveals,

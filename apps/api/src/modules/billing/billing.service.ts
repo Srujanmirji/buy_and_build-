@@ -15,7 +15,7 @@ import {
   type ReconcileFailure,
 } from '../payments/cashfree.js';
 import type { PremiumService } from '../premium/premium.service.js';
-import type { SubscriptionStatus } from './billing.schema.js';
+import type { Plan, SubscriptionStatus } from './billing.schema.js';
 import type { BillingRepository, SubscriptionRow } from './billing.repository.js';
 
 type Repository = Pick<
@@ -31,7 +31,7 @@ type Repository = Pick<
   | 'setSession'
   | 'touch'
 >;
-type Premium = Pick<PremiumService, 'getForAdmin'>;
+type Premium = Pick<PremiumService, 'getForAdmin' | 'getOwnerOffer'>;
 
 /** A subscription nobody authorised in this long lapses at Cashfree, and its slot is free again. */
 const AUTHORISE_WITHIN_MS = 24 * 60 * 60 * 1000;
@@ -80,14 +80,22 @@ export class BillingService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  /** Cashfree switched on, and an admin has put membership on sale. */
-  private async requireOnSale(): Promise<{ config: CashfreeConfig; pricePaise: number }> {
+  /** Cashfree switched on, and an admin has put this plan on sale. */
+  private async requireOnSale(plan: Plan): Promise<{ config: CashfreeConfig; pricePaise: number }> {
     const config = readCashfreeConfig();
-    const settings = await this.premium.getForAdmin();
-    if (!config || !settings.isEnabled || !settings.isBillingEnabled) {
+    const pricePaise =
+      plan === 'owner'
+        ? ((await this.premium.getOwnerOffer())?.pricePaise ?? null)
+        : await this.viewerPricePaise();
+    if (!config || pricePaise === null) {
       throw new ConflictError('BILLING_UNAVAILABLE', 'Membership is not on sale right now.');
     }
-    return { config, pricePaise: settings.pricePaise };
+    return { config, pricePaise };
+  }
+
+  private async viewerPricePaise(): Promise<number | null> {
+    const settings = await this.premium.getForAdmin();
+    return settings.isEnabled && settings.isBillingEnabled ? settings.pricePaise : null;
   }
 
   /**
@@ -97,10 +105,10 @@ export class BillingService {
    * has one open gets that one back (to finish authorising) rather than a
    * second, which would charge them twice.
    */
-  async start(user: { id: string; phone: string }): Promise<CheckoutIntent> {
-    const { config, pricePaise } = await this.requireOnSale();
+  async start(user: { id: string; phone: string }, plan: Plan = 'viewer'): Promise<CheckoutIntent> {
+    const { config, pricePaise } = await this.requireOnSale(plan);
 
-    const open = await this.repository.findOpenForUser(user.id);
+    const open = await this.repository.findOpenForUser(user.id, plan);
     if (open) {
       const current = await this.refreshOpen(open);
       if (current?.status === 'pending' && current.sessionId) {
@@ -114,11 +122,13 @@ export class BillingService {
 
     // The plan id carries the price: a changed price is a new plan, and
     // members already paying keep the plan they agreed to.
-    const planId = `bnb_monthly_${pricePaise}`;
+    const planId =
+      plan === 'owner' ? `bnb_owner_monthly_${pricePaise}` : `bnb_monthly_${pricePaise}`;
     await ensureCashfreePlan(config, { amountPaise: pricePaise, planId });
 
     const row = await this.repository.insertPending({
       gatewaySubscriptionId: `bnb_sub_${randomUUID().replaceAll('-', '')}`,
+      plan,
       pricePaise: BigInt(pricePaise),
       userId: user.id,
     });
@@ -203,13 +213,17 @@ export class BillingService {
   }
 
   /** Where this member's membership stands, after asking Cashfree if one is still open. */
-  async membership(userId: string, options: { refresh?: boolean } = {}): Promise<MembershipView> {
-    const open = await this.repository.findOpenForUser(userId);
+  async membership(
+    userId: string,
+    options: { refresh?: boolean; plan?: Plan } = {},
+  ): Promise<MembershipView> {
+    const plan = options.plan ?? 'viewer';
+    const open = await this.repository.findOpenForUser(userId, plan);
     const isDue = open && this.now().getTime() - open.checkedAt.getTime() >= REFRESH_EVERY_MS;
     if (open && options.refresh && isDue) await this.refreshOpen(open);
 
-    const latest = await this.repository.findLatestForUser(userId);
-    const isMember = (await this.repository.entitledAmong([userId], this.now())).has(userId);
+    const latest = await this.repository.findLatestForUser(userId, plan);
+    const isMember = await this.isMember(userId, plan);
     if (!latest) return { isMember, endsAt: null, renewsAt: null, state: 'none' };
 
     const isOver = latest.status === 'expired' || (latest.status === 'cancelled' && !isMember);
@@ -226,9 +240,9 @@ export class BillingService {
   }
 
   /** Stops future charges. They stay members until the date they have paid to. */
-  async cancel(userId: string): Promise<MembershipView> {
+  async cancel(userId: string, plan: Plan = 'viewer'): Promise<MembershipView> {
     const config = readCashfreeConfig();
-    const open = await this.repository.findOpenForUser(userId);
+    const open = await this.repository.findOpenForUser(userId, plan);
     if (!open || !config)
       throw new NotFoundError('NO_MEMBERSHIP', 'You have no membership to cancel.');
 
@@ -240,24 +254,24 @@ export class BillingService {
       // Cashfree lapses it by itself. Free the slot here.
       if (open.status === 'pending' && error instanceof CashfreeError && error.status < 500) {
         await this.repository.abandon(open.id);
-        return this.membership(userId);
+        return this.membership(userId, { plan });
       }
       throw error;
     }
     // Stamped after Cashfree answered: a lookup that began before the cancel
     // landed may still read ACTIVE, and must not be newer than this.
     await this.record(open, result.status, null, this.now());
-    return this.membership(userId);
+    return this.membership(userId, { plan });
   }
 
   /** Whether one member is paid up. Reveals ask this for the allowance. */
-  async isMember(userId: string): Promise<boolean> {
-    return (await this.repository.entitledAmong([userId], this.now())).has(userId);
+  async isMember(userId: string, plan: Plan = 'viewer'): Promise<boolean> {
+    return (await this.repository.entitledAmong([userId], plan, this.now())).has(userId);
   }
 
   /** Which of these members are paid up, in one query. */
-  entitledAmong(userIds: string[]): Promise<Set<string>> {
-    return this.repository.entitledAmong(userIds, this.now());
+  entitledAmong(userIds: string[], plan: Plan = 'viewer'): Promise<Set<string>> {
+    return this.repository.entitledAmong(userIds, plan, this.now());
   }
 
   /** A verified webhook named this subscription: look at it. */

@@ -283,7 +283,19 @@ dashboard webhook needs the subscription events switched on
 (`SUBSCRIPTION_STATUS_CHANGED`, `SUBSCRIPTION_AUTH_STATUS`,
 `SUBSCRIPTION_PAYMENT_SUCCESS`, `SUBSCRIPTION_PAYMENT_FAILED`,
 `SUBSCRIPTION_PAYMENT_CANCELLED`). Android and iPhone are not built: iOS must sell
-through Apple (DECISIONS 9 Dec) and so must not show the button.
+through Apple (DECISIONS 9 Dec) and so must not show the button. Android must use
+Google Play Billing, with Cashfree allowed only beside it in India (DECISIONS
+19 Dec, apps/mobile/DESIGN.md).
+
+### Owner plan
+
+A second plan on the same machinery: an owner (anyone who posts a listing or a business) pays so that people who ask for their number do not spend one of their monthly reveals. The number is still given only by the authenticated reveal, never in a listing response.
+
+- Same routes with `?plan=owner` on `/v1/membership`, `/subscribe` and `/cancel`. One open owner subscription per person, beside a viewer one if they have both.
+- Cashfree plan id `bnb_owner_monthly_<paise>`; price is `premium.settings.owner_price_paise`, on sale only when an admin ticks "Charge owners for the owner plan" (`is_owner_billing_enabled`, off by default).
+- Reveals read it per reveal (`billing` answers `isMember(ownerUserId, 'owner')`), recorded with `contact_reveals.is_free` so it is not counted against the asker's allowance.
+- Sandbox: after the viewer run above, repeat it with `plan=owner` as a second account, then as a third account reveal that owner's listing past the monthly allowance and confirm it still opens and `is_free` is true.
+- The same eight UNVERIFIED items apply; nothing new is assumed.
 
 ## Going live
 

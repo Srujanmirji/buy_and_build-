@@ -23,9 +23,10 @@ process.env.CASHFREE_CLIENT_ID = 'TEST-integration';
 process.env.CASHFREE_CLIENT_SECRET = 'test-client-secret';
 
 const PRICE_PAISE = 49_900;
+const OWNER_PRICE_PAISE = 99_900;
 const NEXT_CHARGE = '2027-02-01T10:00:00.000Z';
 
-async function setup(premium = { isEnabled: true, isBillingEnabled: true }) {
+async function setup(premium = { isEnabled: true, isBillingEnabled: true }, isOwnerOnSale = true) {
   const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
@@ -39,7 +40,10 @@ async function setup(premium = { isEnabled: true, isBillingEnabled: true }) {
   let now = new Date('2027-01-01T00:00:00Z');
   const service = new BillingService(
     new BillingRepository(db as never),
-    { getForAdmin: async () => ({ ...premium, pricePaise: PRICE_PAISE }) } as never,
+    {
+      getForAdmin: async () => ({ ...premium, pricePaise: PRICE_PAISE }),
+      getOwnerOffer: async () => (isOwnerOnSale ? { pricePaise: OWNER_PRICE_PAISE } : null),
+    } as never,
     () => now,
   );
   const rows = async () =>
@@ -134,7 +138,8 @@ test('a webhook is only a pointer: the same event twice, or a lie about status, 
   const gateway = { status: 'INITIALIZED' };
   stubCashfree(t, gateway);
   await service.start(user);
-  const gatewayId = (await service['repository'].findOpenForUser(user.id))!.gatewaySubscriptionId;
+  const gatewayId = (await service['repository'].findOpenForUser(user.id, 'viewer'))!
+    .gatewaySubscriptionId;
 
   // Cashfree still says INITIALIZED, whatever a delivery claims.
   await service.recordWebhook(gatewayId);
@@ -158,7 +163,7 @@ test('a slow lookup that finishes late does not undo a newer one', async (t) => 
   const gateway = { status: 'INITIALIZED', next: NEXT_CHARGE };
   stubCashfree(t, gateway);
   await service.start(user);
-  const row = (await service['repository'].findOpenForUser(user.id))!;
+  const row = (await service['repository'].findOpenForUser(user.id, 'viewer'))!;
 
   gateway.status = 'ACTIVE';
   advance(60_000);
@@ -312,4 +317,45 @@ test('refreshing is throttled: a page asking again at once does not ask Cashfree
   assert.equal((await service.membership(user.id, { refresh: true })).isMember, false);
   advance(11_000);
   assert.equal((await service.membership(user.id, { refresh: true })).isMember, true);
+});
+
+test('the owner plan is its own subscription: it costs its own price, and a viewer plan beside it changes neither', async (t) => {
+  const { service, user, rows } = await setup();
+  const calls = stubCashfree(t, { status: 'INITIALIZED' });
+
+  await service.start(user, 'viewer');
+  const first = await service.start(user, 'owner');
+
+  const plans = calls
+    .filter((call) => call.url.endsWith('/plans'))
+    .map((call) => call.body?.plan_id);
+  assert.deepEqual(plans, [`bnb_monthly_${PRICE_PAISE}`, `bnb_owner_monthly_${OWNER_PRICE_PAISE}`]);
+  assert.equal((await rows()).length, 2);
+  // Tapping again resumes the open one rather than opening a second.
+  assert.deepEqual(await service.start(user, 'owner'), first);
+  assert.equal((await rows()).length, 2);
+});
+
+test('being an owner member is separate from being a viewer member', async (t) => {
+  const { service, user, advance } = await setup();
+  const gateway = { status: 'ACTIVE', next: NEXT_CHARGE };
+  stubCashfree(t, gateway);
+
+  await service.start(user, 'owner');
+  advance(11_000);
+  await service.membership(user.id, { refresh: true, plan: 'owner' });
+
+  assert.equal(await service.isMember(user.id, 'owner'), true);
+  assert.equal(await service.isMember(user.id), false);
+  assert.equal((await service.membership(user.id)).state, 'none');
+  assert.deepEqual([...(await service.entitledAmong([user.id], 'owner'))], [user.id]);
+  assert.equal((await service.entitledAmong([user.id])).size, 0);
+});
+
+test('the owner plan is refused while it is off, and the viewer plan still sells', async (t) => {
+  const { service, user } = await setup(undefined, false);
+  stubCashfree(t, { status: 'INITIALIZED' });
+
+  await assert.rejects(() => service.start(user, 'owner'), /not on sale/i);
+  await service.start(user, 'viewer');
 });

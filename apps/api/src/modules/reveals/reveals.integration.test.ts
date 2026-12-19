@@ -72,6 +72,9 @@ async function setup() {
     project: (ref) => reveals.ownerOf('project', ref),
     builder: async () => null,
   });
+  const premium = new PremiumService(new PremiumRepository(db as never));
+  /** Owners holding the owner plan, standing in for billing. */
+  const ownerPlans = new Set<string>();
   const reveals: RevealsService = new RevealsService(
     new RevealsRepository(db as never),
     // No projects in this suite: a project directory that finds nothing.
@@ -83,7 +86,10 @@ async function setup() {
     new NotificationsService(new NotificationsRepository()),
     blocks,
     new AgentApplicationsRepository(db as never),
-    new PremiumService(new PremiumRepository(db as never)),
+    {
+      monthlyRevealAllowance: () => premium.monthlyRevealAllowance(),
+      ownerGivesFree: async (ownerUserId) => ownerPlans.has(ownerUserId),
+    },
   );
   const inbox = async () =>
     (await pg.query<{ user_id: string; kind: string; title: string; body: string }>(
@@ -105,7 +111,7 @@ async function setup() {
       [subjectCode],
     )).rows;
 
-  return { pg, user, owner, estate, post, trades, reveals, blocks, inbox, professional, revealRows };
+  return { pg, user, owner, estate, post, trades, reveals, blocks, inbox, professional, revealRows, ownerPlans };
 }
 
 test('a provider’s owner sees the lead too, alongside a listing’s', async () => {
@@ -590,4 +596,29 @@ test('lowering the allowance mid-month leaves none, takes nothing back, and re-o
     { code: 'REVEAL_QUOTA_REACHED' },
   );
   assert.equal((await revealRows(listings[0]!.listingCode)).length, 1, 'nothing taken back');
+});
+
+test('an owner plan makes the number free: an asker with none left still gets it, and it is not counted', async () => {
+  const { pg, user, owner, post, reveals, ownerPlans } = await setup();
+  const allowance = await reveals.allowance(await user());
+  const buyer = await user('Asha');
+  for (let n = 0; n < allowance.monthlyQuota; n += 1) {
+    await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: (await post(`Flat ${n}`)).listingCode });
+  }
+  const free = await post('Owner-plan flat');
+  await assert.rejects(
+    () => reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: free.listingCode }),
+    /used all/i,
+  );
+
+  ownerPlans.add(owner);
+  const revealed = await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: free.listingCode });
+
+  assert.ok(revealed.phone);
+  assert.equal((await reveals.allowance(buyer)).revealsRemaining, 0, 'the free one was not counted');
+  const rows = await pg.query<{ is_free: boolean }>(
+    'select is_free from reveals.contact_reveals where subject_code = $1',
+    [free.listingCode],
+  );
+  assert.deepEqual(rows.rows, [{ is_free: true }]);
 });

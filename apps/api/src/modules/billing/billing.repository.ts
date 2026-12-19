@@ -1,7 +1,7 @@
 import { and, desc, eq, gt, inArray, lt, lte, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { subscriptions, type SubscriptionStatus } from './billing.schema.js';
+import { subscriptions, type Plan, type SubscriptionStatus } from './billing.schema.js';
 
 export interface SubscriptionRow {
   checkedAt: Date;
@@ -9,6 +9,7 @@ export interface SubscriptionRow {
   currentPeriodEnd: Date | null;
   gatewaySubscriptionId: string;
   id: string;
+  plan: Plan;
   pricePaise: bigint;
   sessionId: string | null;
   status: SubscriptionStatus;
@@ -21,6 +22,7 @@ const COLUMNS = {
   currentPeriodEnd: subscriptions.currentPeriodEnd,
   gatewaySubscriptionId: subscriptions.gatewaySubscriptionId,
   id: subscriptions.id,
+  plan: subscriptions.plan,
   pricePaise: subscriptions.pricePaise,
   sessionId: subscriptions.sessionId,
   status: subscriptions.status,
@@ -41,25 +43,33 @@ export class BillingRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
   /** Cast once: the column is text so the CHECK, not a type, owns the values. */
-  private static asRow(row: Omit<SubscriptionRow, 'status'> & { status: string }): SubscriptionRow {
-    return { ...row, status: row.status as SubscriptionStatus };
+  private static asRow(
+    row: Omit<SubscriptionRow, 'status' | 'plan'> & { status: string; plan: string },
+  ): SubscriptionRow {
+    return { ...row, status: row.status as SubscriptionStatus, plan: row.plan as Plan };
   }
 
-  async findOpenForUser(userId: string): Promise<SubscriptionRow | null> {
+  async findOpenForUser(userId: string, plan: Plan): Promise<SubscriptionRow | null> {
     const [row] = await this.database
       .select(COLUMNS)
       .from(subscriptions)
-      .where(and(eq(subscriptions.userId, userId), inArray(subscriptions.status, [...OPEN])))
+      .where(
+        and(
+          eq(subscriptions.userId, userId),
+          eq(subscriptions.plan, plan),
+          inArray(subscriptions.status, [...OPEN]),
+        ),
+      )
       .limit(1);
     return row ? BillingRepository.asRow(row) : null;
   }
 
   /** The member's newest subscription of any status: what the page shows. */
-  async findLatestForUser(userId: string): Promise<SubscriptionRow | null> {
+  async findLatestForUser(userId: string, plan: Plan): Promise<SubscriptionRow | null> {
     const [row] = await this.database
       .select(COLUMNS)
       .from(subscriptions)
-      .where(eq(subscriptions.userId, userId))
+      .where(and(eq(subscriptions.userId, userId), eq(subscriptions.plan, plan)))
       .orderBy(desc(subscriptions.createdAt))
       .limit(1);
     return row ? BillingRepository.asRow(row) : null;
@@ -80,6 +90,7 @@ export class BillingRepository {
    */
   async insertPending(input: {
     gatewaySubscriptionId: string;
+    plan: Plan;
     pricePaise: bigint;
     userId: string;
   }): Promise<SubscriptionRow | null> {
@@ -158,12 +169,14 @@ export class BillingRepository {
   }
 
   /** Which of these members hold a paid-up membership right now. One query for a whole page of people. */
-  async entitledAmong(userIds: string[], now: Date): Promise<Set<string>> {
+  async entitledAmong(userIds: string[], plan: Plan, now: Date): Promise<Set<string>> {
     if (userIds.length === 0) return new Set();
     const rows = await this.database
       .selectDistinct({ userId: subscriptions.userId })
       .from(subscriptions)
-      .where(and(inArray(subscriptions.userId, userIds), ENTITLED(now)));
+      .where(
+        and(inArray(subscriptions.userId, userIds), eq(subscriptions.plan, plan), ENTITLED(now)),
+      );
     return new Set(rows.map((row) => row.userId));
   }
 
