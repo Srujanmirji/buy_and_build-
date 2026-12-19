@@ -6,6 +6,9 @@ import { readSessionToken } from '../identity/session-cookie.js';
 import { PLAN_VALUES, type Plan } from './billing.schema.js';
 import type { BillingService } from './billing.service.js';
 
+/** Google's purchase tokens are a few hundred characters; this only stops absurd input. */
+const MAX_PURCHASE_TOKEN = 2048;
+
 type Identity = Pick<IdentityService, 'requireUser'>;
 
 /** Which plan the request is about; the viewer plan when it says nothing. */
@@ -39,6 +42,21 @@ export function createBillingRouter(service: BillingService, identity: Identity)
     const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json(await service.start(user, readPlan(request.query.plan)));
+  });
+
+  // The Android app, after buying from Google Play: hands over the purchase
+  // token, which the server checks with Google. Neither price nor plan is believed.
+  router.post('/play/verify', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const body = (request.body ?? {}) as { plan?: unknown; purchaseToken?: unknown };
+    const token = body.purchaseToken;
+    if (typeof token !== 'string' || token.length === 0 || token.length > MAX_PURCHASE_TOKEN) {
+      throw new BadRequestError('INVALID_PURCHASE', 'Send the purchase token from Google Play.');
+    }
+
+    response
+      .status(200)
+      .json(await service.verifyPlay(user, { plan: readPlan(body.plan), purchaseToken: token }));
   });
 
   router.post('/cancel', async (request, response) => {

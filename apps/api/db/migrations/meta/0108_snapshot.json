@@ -1,5 +1,5 @@
 {
-  "id": "bfb449c3-7fac-4c1c-acf0-97fe22292d3f",
+  "id": "d112a69c-7873-4dc7-a28a-15161e94785f",
   "prevId": "d5d7e407-2629-4edf-a2de-63201e46af3b",
   "version": "7",
   "dialect": "postgresql",
@@ -328,6 +328,19 @@
           "primaryKey": false,
           "notNull": true
         },
+        "gateway": {
+          "name": "gateway",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'cashfree'"
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "plan": {
           "name": "plan",
           "type": "text",
@@ -456,6 +469,10 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "subscriptions_gateway_check": {
+          "name": "subscriptions_gateway_check",
+          "value": "\"billing\".\"subscriptions\".\"gateway\" in ('cashfree', 'play')"
+        },
         "subscriptions_plan_check": {
           "name": "subscriptions_plan_check",
           "value": "\"billing\".\"subscriptions\".\"plan\" in ('viewer', 'owner')"
@@ -1422,75 +1439,6 @@
       },
       "isRLSEnabled": false
     },
-    "catalogue.seller_picks": {
-      "name": "seller_picks",
-      "schema": "catalogue",
-      "columns": {
-        "seller_id": {
-          "name": "seller_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sku_id": {
-          "name": "sku_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "seller_picks_seller_id_sellers_id_fk": {
-          "name": "seller_picks_seller_id_sellers_id_fk",
-          "tableFrom": "seller_picks",
-          "tableTo": "sellers",
-          "schemaTo": "identity",
-          "columnsFrom": [
-            "seller_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "seller_picks_sku_id_skus_id_fk": {
-          "name": "seller_picks_sku_id_skus_id_fk",
-          "tableFrom": "seller_picks",
-          "tableTo": "skus",
-          "schemaTo": "catalogue",
-          "columnsFrom": [
-            "sku_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "seller_picks_seller_id_sku_id_pk": {
-          "name": "seller_picks_seller_id_sku_id_pk",
-          "columns": [
-            "seller_id",
-            "sku_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "catalogue.skus": {
       "name": "skus",
       "schema": "catalogue",
@@ -1522,12 +1470,6 @@
         },
         "subcategory": {
           "name": "subcategory",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "product_type": {
-          "name": "product_type",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -1788,20 +1730,6 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "skus_product_type_subcategories_slug_fk": {
-          "name": "skus_product_type_subcategories_slug_fk",
-          "tableFrom": "skus",
-          "tableTo": "subcategories",
-          "schemaTo": "catalogue",
-          "columnsFrom": [
-            "product_type"
-          ],
-          "columnsTo": [
-            "slug"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "skus_brand_brands_slug_fk": {
           "name": "skus_brand_brands_slug_fk",
           "tableFrom": "skus",
@@ -1843,10 +1771,6 @@
       },
       "policies": {},
       "checkConstraints": {
-        "skus_type_needs_subcategory": {
-          "name": "skus_type_needs_subcategory",
-          "value": "\"catalogue\".\"skus\".\"product_type\" is null or \"catalogue\".\"skus\".\"subcategory\" is not null"
-        },
         "skus_gst_rate_bp_check": {
           "name": "skus_gst_rate_bp_check",
           "value": "\"catalogue\".\"skus\".\"gst_rate_bp\" between 0 and 10000"
@@ -1901,12 +1825,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "parent_slug": {
-          "name": "parent_slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "name": {
           "name": "name",
@@ -1980,20 +1898,6 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "subcategories_parent_slug_subcategories_slug_fk": {
-          "name": "subcategories_parent_slug_subcategories_slug_fk",
-          "tableFrom": "subcategories",
-          "tableTo": "subcategories",
-          "schemaTo": "catalogue",
-          "columnsFrom": [
-            "parent_slug"
-          ],
-          "columnsTo": [
-            "slug"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2007,10 +1911,6 @@
         "subcategories_name_check": {
           "name": "subcategories_name_check",
           "value": "length(btrim(\"catalogue\".\"subcategories\".\"name\")) between 2 and 60"
-        },
-        "subcategories_parent_check": {
-          "name": "subcategories_parent_check",
-          "value": "\"catalogue\".\"subcategories\".\"parent_slug\" <> \"catalogue\".\"subcategories\".\"slug\""
         }
       },
       "isRLSEnabled": false

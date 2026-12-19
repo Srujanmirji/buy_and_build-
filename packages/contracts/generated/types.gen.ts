@@ -9203,6 +9203,42 @@ export type StartMembershipResponses = {
 
 export type StartMembershipResponse = StartMembershipResponses[keyof StartMembershipResponses];
 
+export type VerifyPlayMembershipData = {
+    body: {
+        purchaseToken: string;
+        plan?: MembershipPlan;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/membership/play/verify';
+};
+
+export type VerifyPlayMembershipErrors = {
+    /**
+     * INVALID_PURCHASE.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * BILLING_UNAVAILABLE, PURCHASE_ALREADY_USED or ALREADY_SUBSCRIBED.
+     */
+    409: Problem;
+};
+
+export type VerifyPlayMembershipError = VerifyPlayMembershipErrors[keyof VerifyPlayMembershipErrors];
+
+export type VerifyPlayMembershipResponses = {
+    /**
+     * The membership after checking with Google
+     */
+    200: Membership;
+};
+
+export type VerifyPlayMembershipResponse = VerifyPlayMembershipResponses[keyof VerifyPlayMembershipResponses];
+
 export type CancelMembershipData = {
     body?: never;
     path?: never;
@@ -9224,6 +9260,10 @@ export type CancelMembershipErrors = {
      * NO_MEMBERSHIP, nothing to cancel.
      */
     404: Problem;
+    /**
+     * MANAGED_BY_GOOGLE_PLAY: a Google Play subscription is stopped in the Google Play app, not here.
+     */
+    409: Problem;
 };
 
 export type CancelMembershipError = CancelMembershipErrors[keyof CancelMembershipErrors];
