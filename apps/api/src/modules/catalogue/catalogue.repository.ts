@@ -12,6 +12,7 @@ import {
   subcategories,
   subcategorySuggestions,
 } from './catalogue.schema.js';
+import type { ProductDetailsChange } from './product-details.js';
 import type { SubcategoryMatch } from './subcategory-rules.js';
 import type { GroupSuggestion } from './group-suggestions.js';
 
@@ -551,6 +552,93 @@ export class CatalogueRepository {
       .where(eq(skus.id, id));
 
     return row ?? null;
+  }
+
+  /** Which of these codes no product has. */
+  async findMissingSkuCodes(skuCodes: string[]): Promise<string[]> {
+    const found = await this.database.select({ skuCode: skus.skuCode }).from(skus).where(inArray(skus.skuCode, skuCodes));
+    const known = new Set(found.map((row) => row.skuCode));
+    return skuCodes.filter((code) => !known.has(code));
+  }
+
+  /** Every product on sale, with what the details sheet shows and fills. */
+  async listProductDetails() {
+    const type = alias(subcategories, 'type');
+    return this.database
+      .select({
+        skuCode: skus.skuCode,
+        name: skus.name,
+        brandName: brands.name,
+        specification: skus.specification,
+        categoryName: categories.name,
+        subcategoryName: subcategories.name,
+        productTypeName: type.name,
+        unit: skus.unit,
+        hsnCode: skus.hsnCode,
+        description: skus.description,
+        features: skus.features,
+        specs: skus.specs,
+        photoCount: sql<number>`((${skus.imageUrl} is not null)::int + jsonb_array_length(${skus.images}))::int`,
+      })
+      .from(skus)
+      .innerJoin(categories, eq(categories.slug, skus.category))
+      .innerJoin(brands, eq(brands.slug, skus.brand))
+      .leftJoin(subcategories, eq(subcategories.slug, skus.subcategory))
+      .leftJoin(type, eq(type.slug, skus.productType))
+      .where(eq(skus.isActive, true))
+      .orderBy(asc(categories.sortOrder), asc(skus.name), asc(skus.skuCode));
+  }
+
+  /** One statement for the whole batch, so it is all saved or none of it. */
+  async setProductDetails(rows: ProductDetailsChange[]): Promise<number> {
+    const list = JSON.stringify(
+      rows.map((row) => ({
+        sku_code: row.skuCode,
+        description: row.description,
+        features: row.features,
+        specs: row.specs,
+        hsn_code: row.hsnCode,
+      })),
+    );
+    const changed = await this.database
+      .update(skus)
+      .set({
+        description: sql`coalesce(sheet.description, ${skus.description})`,
+        features: sql`coalesce(sheet.features, ${skus.features})`,
+        specs: sql`coalesce(sheet.specs, ${skus.specs})`,
+        hsnCode: sql`coalesce(sheet.hsn_code, ${skus.hsnCode})`,
+        updatedAt: new Date(),
+      })
+      .from(
+        sql`jsonb_to_recordset(${list}::jsonb) as sheet(sku_code text, description text, features jsonb, specs jsonb, hsn_code text)`,
+      )
+      .where(sql`sheet.sku_code = ${skus.skuCode}`)
+      .returning({ id: skus.id });
+    return changed.length;
+  }
+
+  /**
+   * Puts one photo on every product named: position 1 is the main photo, 2
+   * onwards the gallery's, replacing what is there or added at the end. One
+   * statement, so two uploads for one product cannot undo each other.
+   */
+  async setProductPhoto(skuCodes: string[], position: number, url: string): Promise<string[]> {
+    const at = position - 2;
+    const changed = await this.database
+      .update(skus)
+      .set({
+        ...(position === 1
+          ? { imageUrl: url }
+          : {
+              images: sql`case when jsonb_array_length(${skus.images}) > ${at}::int
+                then jsonb_set(${skus.images}, array[${String(at)}]::text[], to_jsonb(${url}::text))
+                else ${skus.images} || to_jsonb(${url}::text) end`,
+            }),
+        updatedAt: new Date(),
+      })
+      .where(inArray(skus.skuCode, skuCodes))
+      .returning({ skuCode: skus.skuCode });
+    return changed.map((row) => row.skuCode);
   }
 
   async saveProduct(input: SaveProduct) {

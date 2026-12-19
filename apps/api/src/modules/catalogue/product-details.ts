@@ -1,4 +1,5 @@
 import { BadRequestError } from '../../platform/http/app-error.js';
+import { isProductPhotoUrl } from './product-photos.js';
 
 /**
  * A product's specifications, description, key features and HSN code, as the admin types
@@ -79,7 +80,7 @@ export function parseDescription(raw: unknown): string {
 const MAX_IMAGES = 8;
 
 /**
- * More photos for the gallery: https addresses, one per line in the admin,
+ * More photos for the gallery: https addresses or photos uploaded to us, one per line in the admin,
  * blank lines dropped, the same address once, up to eight.
  */
 export function parseImages(raw: unknown): string[] {
@@ -87,7 +88,7 @@ export function parseImages(raw: unknown): string[] {
     throw new BadRequestError('INVALID_IMAGES', 'More photos are a list of addresses.');
   }
   const images = raw.map((entry) => (typeof entry === 'string' ? entry.trim() : '')).filter((url) => url !== '');
-  const bad = images.find((url) => !/^https:\/\/\S{1,490}$/i.test(url));
+  const bad = images.find((url) => !/^https:\/\/\S{1,490}$/i.test(url) && !isProductPhotoUrl(url));
   if (bad !== undefined) {
     throw new BadRequestError('INVALID_IMAGE_URL', `A photo address has to start with https:// ("${bad.slice(0, 60)}").`);
   }
@@ -130,4 +131,48 @@ export function parseHsnCode(raw: unknown): string | null {
     throw new BadRequestError('INVALID_HSN_CODE', 'An HSN code is 4 to 8 digits, like 2523.');
   }
   return code;
+}
+
+/** What one row of the details sheet changes. A field left out is kept. */
+export interface ProductDetailsChange {
+  skuCode: string;
+  description?: string;
+  features?: string[];
+  specs?: ProductSpec[];
+  hsnCode?: string;
+}
+
+/** Enough for a few seconds' work, and a body the API accepts. */
+export const MAX_DETAIL_ROWS = 100;
+
+/**
+ * Rows of the details sheet. A mistake names the product it is on, because
+ * whoever reads it has a sheet of six hundred in front of them.
+ */
+export function parseDetailRows(raw: unknown): ProductDetailsChange[] {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_DETAIL_ROWS) {
+    throw new BadRequestError('INVALID_ROWS', `Send 1 to ${MAX_DETAIL_ROWS} products at a time.`);
+  }
+  const rows = raw.map((entry) => {
+    const row = (entry ?? {}) as Record<string, unknown>;
+    const skuCode = typeof row.skuCode === 'string' ? row.skuCode.trim().toLowerCase() : '';
+    if (skuCode === '') throw new BadRequestError('INVALID_ROWS', 'Every row needs a product code.');
+    try {
+      const hsnCode = row.hsnCode === undefined ? null : parseHsnCode(row.hsnCode);
+      return {
+        skuCode,
+        ...(row.description === undefined ? {} : { description: parseDescription(row.description) }),
+        ...(row.features === undefined ? {} : { features: parseFeatures(row.features) }),
+        ...(row.specs === undefined ? {} : { specs: parseSpecs(row.specs) }),
+        ...(hsnCode === null ? {} : { hsnCode }),
+      };
+    } catch (cause) {
+      if (cause instanceof BadRequestError) throw new BadRequestError(cause.code, `${skuCode}: ${cause.message}`);
+      throw cause;
+    }
+  });
+  if (new Set(rows.map((row) => row.skuCode)).size !== rows.length) {
+    throw new BadRequestError('DUPLICATE_ROW', 'A product is in the sheet twice.');
+  }
+  return rows;
 }

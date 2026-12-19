@@ -71,6 +71,8 @@ import { DeliveryService } from './modules/delivery/delivery.service.js';
 import { createDeliveryRouter } from './modules/delivery/delivery.routes.js';
 import { CatalogueRepository } from './modules/catalogue/catalogue.repository.js';
 import { CatalogueService } from './modules/catalogue/catalogue.service.js';
+import { createBulkProductsRouter } from './modules/catalogue/bulk-products.routes.js';
+import { ProductPhotosService } from './modules/catalogue/product-photos.service.js';
 import { AdminRepository } from './modules/admin/admin.repository.js';
 import { AuditRepository } from './modules/admin/audit.repository.js';
 import { createObservabilityRouter } from './platform/observability/observability.routes.js';
@@ -459,6 +461,16 @@ ordersRouter.use(
     '/skus/:code/reports',
     new SubjectReportsService('material', new ProductReportsRepository(database), auditRepository),
     identityService,
+  ),
+);
+
+// Product photos, and the admin's photo and details uploads.
+ordersRouter.use(
+  createBulkProductsRouter(
+    catalogueService,
+    new ProductPhotosService(new CatalogueRepository(database), storage),
+    identityService,
+    auditRepository,
   ),
 );
 

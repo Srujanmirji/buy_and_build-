@@ -17,6 +17,7 @@ import { createAgentApplicationsRouter } from '../referral/agent-applications.ro
 import { createReferralRouter } from '../referral/referral.routes.js';
 import { createSubjectReportsRouter } from '../reports/subject-reports.js';
 import { createServicesRouter } from '../trades/work/services.routes.js';
+import { createBulkProductsRouter } from '../catalogue/bulk-products.routes.js';
 import { createAdminRouter } from './admin.routes.js';
 
 /**
@@ -98,6 +99,7 @@ const ROUTERS: Array<{
         '/v1/catalogue',
         createSubjectReportsRouter('/skus/:code/reports', unreachable, id),
       ],
+      ['bulk products', '/v1', createBulkProductsRouter(unreachable, unreachable, id, unreachable)],
       [
         'agent applications',
         '/v1/agent-applications',

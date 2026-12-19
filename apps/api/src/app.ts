@@ -162,6 +162,8 @@ export function createApp(
   // Apple's notifications carry three certificates per signed part, so a
   // single one can pass 16kb. Only that route reads a larger body.
   const parseAppleNotification = express.json({ limit: '128kb' });
+  // The product details sheet is sent a hundred rows at a time.
+  const parseDetailsSheet = express.json({ limit: '512kb' });
   // With or without a trailing slash: Express routes both to the webhook, and a
   // URL registered with one must not have its body parsed out from under it.
   app.use((request, response, next) =>
@@ -169,7 +171,9 @@ export function createApp(
       ? next()
       : request.path.replace(/\/$/, '') === `/v1${APPLE_WEBHOOK_PATH}`
         ? parseAppleNotification(request, response, next)
-        : parseJson(request, response, next),
+        : request.path === '/v1/admin/products/details'
+          ? parseDetailsSheet(request, response, next)
+          : parseJson(request, response, next),
   );
 
   // Reads and writes are counted apart. Indian mobile carriers put many

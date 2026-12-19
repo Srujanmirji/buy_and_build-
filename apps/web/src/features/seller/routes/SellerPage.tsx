@@ -199,16 +199,35 @@ export function SellerPage() {
       <div className="mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm">
         <p className="font-bold text-emerald-900">You are approved to sell.</p>
         <Link to="/seller/materials" className="font-bold text-emerald-800 underline">
-          Set your prices and delivery areas →
+          Open my shop →
         </Link>
         <Link to="/seller/enquiries" className="ml-4 font-bold text-emerald-800 underline">
           See enquiries →
         </Link>
-        <Link to="/seller/orders" className="ml-4 font-bold text-emerald-800 underline">
-          See your orders →
-        </Link>
-        <Link to="/seller/earnings" className="ml-4 font-bold text-emerald-800 underline">
-          See your earnings →
+        {MATERIALS_ORDERING && (
+          <>
+            <Link to="/seller/orders" className="ml-4 font-bold text-emerald-800 underline">
+              See your orders →
+            </Link>
+            <Link to="/seller/earnings" className="ml-4 font-bold text-emerald-800 underline">
+              See your earnings →
+            </Link>
+          </>
+        )}
+      </div>
+    ) : null;
+
+  /** Sent back or refused: the notification opens this page, so say so and lead to the reason. */
+  const reviewedLink =
+    application.status === 'more_info_required' || application.status === 'rejected' ? (
+      <div role="status" className="mb-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm">
+        <p className="font-bold text-amber-900">
+          {application.status === 'rejected'
+            ? 'Your application was not approved.'
+            : 'We need a little more before we can approve your application.'}
+        </p>
+        <Link to="/seller?view=wizard&step=status" className="font-bold text-amber-900 underline">
+          See what our reviewer said →
         </Link>
       </div>
     ) : null;
@@ -218,6 +237,7 @@ export function SellerPage() {
       <>
         {couldNotCheckNotice}
         {approvedSellerLink}
+        {reviewedLink}
         <SellerOnboardingLanding
           onStartSelling={handleStartSelling}
           onContinueApplication={handleContinueApplication}

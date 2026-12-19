@@ -35,7 +35,7 @@ export function sellerApplicationReviewed(
     kind: status === 'rejected' ? 'seller_application_rejected' : 'seller_application_more_info',
     title: status === 'rejected' ? 'Application not approved' : 'We need a little more',
     body: feedback ?? `Application ${application.referenceNumber} needs your attention.`,
-    link: '/sell',
+    link: '/seller',
   };
 }
 

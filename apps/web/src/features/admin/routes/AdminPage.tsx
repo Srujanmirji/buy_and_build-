@@ -20,6 +20,7 @@ import { DeliveryAreasView } from '../components/DeliveryAreasView';
 import { SellersView } from '../components/SellersView';
 import { ProductsView } from '../components/ProductsView';
 import { ProductGroupsView } from '../components/ProductGroupsView';
+import { BulkProductsView } from '../components/BulkProductsView';
 import { SubcategorySuggestionsView } from '../components/SubcategorySuggestionsView';
 import { MembershipsView } from '../components/MembershipsView';
 import { PremiumSettingsView } from '../components/PremiumSettingsView';
@@ -243,6 +244,7 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
 
           {currentTab === 'products' && <ProductsView readOnly={!capabilities.canEditCatalogue} />}
           {currentTab === 'product-groups' && <ProductGroupsView />}
+          {currentTab === 'bulk-products' && <BulkProductsView />}
           {currentTab === 'subcategory-suggestions' && <SubcategorySuggestionsView />}
 
           {currentTab === 'sellers' && <SellersView staffRoles={staffRoles} />}

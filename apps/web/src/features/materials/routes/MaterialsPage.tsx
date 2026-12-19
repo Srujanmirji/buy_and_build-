@@ -26,6 +26,7 @@ import {
 } from '../../../shared/stores/cart.store';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { MaterialArt, ProductPicture } from '../../../shared/components/MaterialArt';
+import { photoAt } from '../../../shared/lib/photo-size';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { MaterialFilters } from '../components/MaterialFilters';
 import { ProductCard } from '../components/ProductCard';
@@ -965,7 +966,7 @@ export function MaterialsPage() {
                             <div key={item.sku.offerId} className="py-4 flex gap-3 items-center">
                               <span className="flex w-14 h-14 items-center justify-center bg-slate-50 p-1 rounded-xl border border-slate-200 shrink-0">
                                 <ProductPicture
-                                  src={item.sku.imageUrl}
+                                  src={photoAt(item.sku.imageUrl, 480)}
                                   category={item.sku.category}
                                   alt={item.sku.name}
                                   className="h-full w-full object-contain"

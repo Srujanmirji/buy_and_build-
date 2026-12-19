@@ -3,7 +3,8 @@ import type { CatalogueRepository, ProductFilter } from './catalogue.repository.
 import { suggestGroups } from './group-suggestions.js';
 import { suggestSubcategory } from './subcategory-rules.js';
 import { suggestType } from './type-rules.js';
-import { parseDescription, parseFeatures, parseHsnCode, parseImages, parseSpecs } from './product-details.js';
+import { parseDescription, parseDetailRows, parseFeatures, parseHsnCode, parseImages, parseSpecs } from './product-details.js';
+import { isProductPhotoUrl } from './product-photos.js';
 import { parseOptionNames, parseOptions } from './product-groups.js';
 
 type Repository = Pick<
@@ -29,6 +30,9 @@ type Repository = Pick<
   | 'findSubcategory'
   | 'saveSubcategory'
   | 'saveProduct'
+  | 'listProductDetails'
+  | 'setProductDetails'
+  | 'findMissingSkuCodes'
   | 'listGroups'
   | 'findGroup'
   | 'findSkusForGroup'
@@ -498,7 +502,7 @@ export class CatalogueService {
      * its own row already stores, because the console sends it with every save.
      */
     const imageUrl = optionalText(body.imageUrl);
-    if (imageUrl !== null && !/^https?:\/\//i.test(imageUrl)) {
+    if (imageUrl !== null && !/^https?:\/\//i.test(imageUrl) && !isProductPhotoUrl(imageUrl)) {
       const stored = id === null ? null : await this.repository.findProductImageUrl(id);
       if (stored?.imageUrl !== imageUrl) {
         throw new BadRequestError(
@@ -549,6 +553,25 @@ export class CatalogueService {
     if (saved === null) throw new NotFoundError('PRODUCT_NOT_FOUND', 'No such product.');
 
     return saved;
+  }
+
+  /** Every product on sale with its details: what the details sheet is made from. */
+  async productDetails() {
+    return { items: await this.repository.listProductDetails() };
+  }
+
+  /**
+   * Descriptions, key features, specifications and HSN codes for up to 100
+   * products, from the sheet. All of them or none: a sheet half applied is a
+   * sheet nobody can safely upload again.
+   */
+  async setProductDetails(input: unknown) {
+    const rows = parseDetailRows(((input ?? {}) as Record<string, unknown>).items);
+    const missing = await this.repository.findMissingSkuCodes(rows.map((row) => row.skuCode));
+    if (missing.length > 0) {
+      throw new BadRequestError('PRODUCT_NOT_FOUND', `There is no product with the code ${missing.slice(0, 5).join(', ')}.`);
+    }
+    return { updated: await this.repository.setProductDetails(rows) };
   }
 
   /** Products with options, for the admin. */
