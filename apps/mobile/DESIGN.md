@@ -1179,6 +1179,8 @@ filtered My listings view with more pages to load says "none in the ones shown
 so far", not "none". The owner edit note says "usually stays live", since a
 registered agent or builder's edit can still go back to review.
 
+**2026-12-19 — Premium on Android: Google Play Billing is required; Cashfree only alongside it, in India.** Read on Google's pages: Payments policy (support.google.com/googleplay/android-developer/answer/9858738), the user choice billing pilot page (.../12570971) and "Changes to Google Play's billing requirements for developers serving users in India" (.../13306652). In-app purchases of access to in-app features, subscriptions included, must use Play's billing system, and an app may not lead people to another payment method (buttons, links, webviews, messaging, sign-up flows). So Premium cannot be sold on Android through Cashfree alone, and cannot link out to the web checkout. Exception for India: any developer may offer an alternative billing system **alongside** Play's, after enrolling in Play Console, certifying PCI DSS, integrating Google's alternative billing APIs, reporting each authorised transaction within 24 hours and paying an adjusted service fee (4% lower). Not read: the India FAQ answers on fee amounts, price parity and promotion, and the API guide. Physical goods (materials) are unaffected. Options for Premium on Android: Play Billing only, Cashfree beside Play Billing under the India programme, or no purchase in the app (state only). Not chosen yet.
+
 ---
 
 ## Open

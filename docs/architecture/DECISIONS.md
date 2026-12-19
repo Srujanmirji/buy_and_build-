@@ -804,3 +804,15 @@ named ServiceWorkspacePage so its admin mode survives production route transform
 **Rejected:** The `contact_public` column from 4 Aug and putting the phone in public responses. The benefit is only read at reveal time, one lookup per reveal, so the denormalisation buys nothing yet and would move a phone number into list responses and CDN caches.
 
 **Revisit if:** a "free to contact" badge goes on list rows. Then batch-read `entitledAmong(ownerIds, 'owner')`, or add `contact_public` as the 4 Aug entry describes.
+
+---
+
+## 2026-12-19 — Premium on Android goes through Google Play Billing; Cashfree only beside it, in India
+
+**Decision:** Premium (membership and the owner plan) is not sold through Cashfree alone inside the Android app, and the app does not link out to the web checkout to buy it. Google Play's Payments policy requires Play's billing system for in-app access to features and subscriptions. India has a programme that allows an alternative billing system alongside Play's. Materials orders are physical goods and keep Cashfree. Which route to build is not chosen yet.
+
+**Why:** Read on Google's pages (Payments policy; India billing changes) on 19 Dec 2026. Selling through Cashfree alone risks the app being removed from Play.
+
+**Rejected:** Cashfree only on Android, and an in-app button that opens the web checkout.
+
+**Revisit if:** the client picks a route (Play Billing only, Cashfree beside it under the India programme, or no purchase in the app), or Google changes the policy. The India route needs a Play Console organisation account, enrolment, PCI DSS certification, the alternative billing APIs, 24-hour reporting and the service fee. The fee, price-parity and promotion rules were not read.
