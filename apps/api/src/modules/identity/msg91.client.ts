@@ -14,6 +14,8 @@ const MSG91_VERIFY_URL = 'https://api.msg91.com/api/v5/widget/verifyAccessToken'
 const MSG91_SEND_URL = 'https://control.msg91.com/api/v5/otp';
 const MSG91_CHECK_URL = 'https://control.msg91.com/api/v5/otp/verify';
 const MSG91_TIMEOUT_MS = 5_000;
+/** Must match the "valid for N minutes" wording in the DLT-approved OTP template. */
+const OTP_EXPIRY_MINUTES = 5;
 
 type Fetch = typeof fetch;
 
@@ -159,7 +161,7 @@ export async function sendMsg91Otp(
   templateId: string,
   fetchRequest: Fetch = fetch,
 ): Promise<void> {
-  const url = `${MSG91_SEND_URL}?template_id=${encodeURIComponent(templateId)}&mobile=${encodeURIComponent(toMsg91Mobile(phone))}`;
+  const url = `${MSG91_SEND_URL}?template_id=${encodeURIComponent(templateId)}&otp_expiry=${OTP_EXPIRY_MINUTES}&mobile=${encodeURIComponent(toMsg91Mobile(phone))}`;
   const body = await callMsg91(url, authKey, fetchRequest);
 
   if (body.type !== 'success') {
