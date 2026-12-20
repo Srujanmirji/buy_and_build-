@@ -21,7 +21,7 @@ type Db = Pick<NodePgDatabase, 'execute' | 'transaction'>;
 const GST_28_BP = 2800;
 const GST_18_BP = 1800;
 
-const NOT_CEMENT = [
+export const NOT_CEMENT = [
   'Bitumen VG-30',
   'Bitumen VG-40',
   'Standard Packed Bitumen IS 8887:2018 RS-1',
