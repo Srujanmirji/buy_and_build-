@@ -73,3 +73,10 @@ test('options: each name with its values, and a choice keeps the others where it
   // 8 mm comes only in Fe 550D: the nearest there is.
   assert.equal(optionFor(group, onB12, 'Diameter', '8 mm'), 'a8');
 });
+
+test('packs run from millilitres to litres, however the server sent them', () => {
+  const options = ['1 L', '20 L', '200 ml'].map((Pack) => ({ skuCode: Pack, values: { Pack } }));
+  assert.deepEqual(optionChoices({ name: 'Apex Ultima', optionNames: ['Pack'], options }), [
+    { name: 'Pack', values: ['200 ml', '1 L', '20 L'] },
+  ]);
+});

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { ProductOptions } from '@buybuild/contracts/types';
+import { inSizeOrder } from '@buybuild/utils/size-order';
 import { fetchProductOptions } from '../../../shared/api/marketplace.api';
 
 type Group = NonNullable<ProductOptions['group']>;
@@ -42,7 +43,7 @@ export function ProductOptionPicker({ skuCode }: ProductOptionPickerProps) {
   return (
     <div className="mt-5 space-y-4" data-testid="product-option-picker">
       {group.optionNames.map((name) => {
-        const values = [...new Set(group.options.map((option) => option.values[name] ?? ''))].filter(Boolean);
+        const values = inSizeOrder([...new Set(group.options.map((option) => option.values[name] ?? ''))].filter(Boolean));
         return (
           <fieldset key={name}>
             <legend className="text-sm font-bold text-brand-ink">{name}</legend>

@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     "./formatters": "./src/formatters.ts",
+    "./size-order": "./src/size-order.ts",
     "./listing-form/post-property": "./src/listing-form/post-property.ts",
     "./listing-form/post-draft": "./src/listing-form/post-draft.ts",
     "./listing-form/post-basics": "./src/listing-form/post-basics.ts",
