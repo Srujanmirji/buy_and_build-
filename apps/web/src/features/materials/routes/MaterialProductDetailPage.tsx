@@ -160,13 +160,19 @@ export function MaterialProductDetailPage() {
    */
   const place = useSelectedPlace();
   const navigate = useNavigate();
-  const [catalogue, setCatalogue] = useState<MaterialSKU[] | null>(null);
+  /**
+   * What was loaded, with the product and place it was loaded for. Choosing
+   * another size changes the address before its data arrives: read against the
+   * new address, the old data has no such product, and the buyer was sent back
+   * to the materials list. So the page shows the product it has until the next
+   * one is here.
+   */
+  const [loaded, setLoaded] = useState<{ productId: string; pincode: string; skus: MaterialSKU[] } | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let isCurrent = true;
-    setCatalogue(null);
     setLoadFailed(false);
 
     // This product with every seller of it, then a few from its category to
@@ -190,7 +196,7 @@ export function MaterialProductDetailPage() {
 
     load()
       .then((skus) => {
-        if (isCurrent) setCatalogue(skus);
+        if (isCurrent) setLoaded({ productId: productId ?? '', pincode: place.pincode, skus });
       })
       .catch(() => {
         if (isCurrent) setLoadFailed(true);
@@ -199,9 +205,14 @@ export function MaterialProductDetailPage() {
     return () => {
       isCurrent = false;
     };
-  // Refetched when the buyer moves: a shelf left over from the last
-    // place shows the wrong sellers at the wrong prices.
   }, [place.pincode, productId, attempt]);
+
+  // Nothing is kept when the buyer moves: a shelf left over from the last
+  // place shows the wrong sellers at the wrong prices.
+  const current = loaded?.pincode === place.pincode ? loaded : null;
+  const catalogue = current?.skus ?? null;
+  const shownId = current?.productId;
+  const isSwitching = shownId !== undefined && shownId !== productId;
 
   /**
    * Every seller of this product, cheapest first.
@@ -215,8 +226,8 @@ export function MaterialProductDetailPage() {
     () =>
       catalogue === null
         ? undefined
-        : groupByProduct(catalogue).find((group) => group.id === productId),
-    [catalogue, productId],
+        : groupByProduct(catalogue).find((group) => group.id === shownId),
+    [catalogue, shownId],
   );
   const product = sellersOfThis?.offers[0];
   /**
@@ -230,10 +241,10 @@ export function MaterialProductDetailPage() {
   const [chosen, setChosen] = useState<{ productId: string; quantity: number } | null>(null);
   const minimum = product?.minOrderQty ?? 1;
   const quantityOf = (pick: typeof chosen) =>
-    pick !== null && pick.productId === productId ? Math.max(minimum, pick.quantity) : minimum;
+    pick !== null && pick.productId === shownId ? Math.max(minimum, pick.quantity) : minimum;
   const quantity = quantityOf(chosen);
   const changeQuantity = (delta: number) =>
-    setChosen((pick) => ({ productId: productId ?? '', quantity: quantityOf(pick) + delta }));
+    setChosen((pick) => ({ productId: shownId ?? '', quantity: quantityOf(pick) + delta }));
   const [activeImage, setActiveImage] = useState(0);
   const [isAdded, setIsAdded] = useState(false);
   /** Which seller's line was just added, so only that row says so. */
@@ -267,8 +278,8 @@ export function MaterialProductDetailPage() {
   useEffect(() => {
     if (product) {
       document.title = `${product.name} — Buy N Build`;
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
+      // Where the page sits is ScrollRestoration's job: a new product opens at
+      // the top, another size of this one stays where the buyer is reading.
       setActiveImage(0);
       setIsAdded(false);
     }
@@ -337,7 +348,13 @@ export function MaterialProductDetailPage() {
     product.pricePaise === null ? null : withGstPaise(product.pricePaise * quantity, product.gstRateBp);
 
   return (
-    <div className="min-h-screen bg-surface pb-20 md:pb-0" data-testid="material-product-detail-page">
+    <div
+      className={`min-h-screen bg-surface pb-20 transition-opacity md:pb-0 ${isSwitching ? 'opacity-60' : ''}`}
+      aria-busy={isSwitching}
+      // Still the last product until the next one is here: nothing on it can be pressed.
+      inert={isSwitching}
+      data-testid="material-product-detail-page"
+    >
       <div className="mx-auto min-w-0 max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
         {/* Every level, as GoBuildMart shows it: each one a filtered list. */}
         <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-xs font-semibold text-on-surface-variant">
