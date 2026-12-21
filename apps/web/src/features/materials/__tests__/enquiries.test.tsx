@@ -429,6 +429,25 @@ describe('the product page', () => {
     expect(within(picker).getByRole('link', { name: 'Grade OPC 53' })).toHaveAttribute('data-available', 'true');
   });
 
+  it('lists packs from millilitres to litres, however the server sent them', async () => {
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchProductOptions).mockResolvedValue({
+      group: {
+        name: 'Apex Ultima',
+        optionNames: ['Pack'],
+        options: [
+          { skuCode: 'mat-101', values: { Pack: '1 L' } },
+          { skuCode: 'mat-102', values: { Pack: '20 L' } },
+          { skuCode: 'mat-103', values: { Pack: '200 ml' } },
+        ],
+      },
+    });
+    renderAt('/materials/mat-101');
+
+    const picker = await screen.findByTestId('product-option-picker');
+    expect(within(picker).getAllByRole('link').map((link) => link.textContent)).toEqual(['200 ml', '1 L', '20 L']);
+  });
+
   it('shows no picker for a product without options', async () => {
     renderAt('/materials/mat-101');
 

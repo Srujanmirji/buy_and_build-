@@ -1,4 +1,5 @@
 import type { ProductOptions, StockingSellerList } from '@buybuild/contracts/types';
+import { inSizeOrder } from '@buybuild/utils/size-order';
 
 /**
  * The product page's seller list, apart from the screen so it can be tested
@@ -62,11 +63,11 @@ export function dispatchText(days: number | null | undefined): string | null {
 
 type Group = NonNullable<ProductOptions['group']>;
 
-/** Each option name's values, in the order the server sorted the options. */
+/** Each option name's values: sizes smallest first, anything else as the server sorted it. */
 export function optionChoices(group: Group): { name: string; values: string[] }[] {
   return group.optionNames.map((name) => ({
     name,
-    values: [...new Set(group.options.map((option) => option.values[name] ?? ''))].filter(Boolean),
+    values: inSizeOrder([...new Set(group.options.map((option) => option.values[name] ?? ''))].filter(Boolean)),
   }));
 }
 
