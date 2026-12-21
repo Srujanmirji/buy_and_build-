@@ -6,6 +6,12 @@ import { fetchProductOptions } from '../../../shared/api/marketplace.api';
 
 type Group = NonNullable<ProductOptions['group']>;
 
+/** A row longer than this is cut to its first few, with a button for the rest. */
+const LONG_ROW = 12;
+const SHORT_ROW = 8;
+/** Opened, a row longer than this has a box to search it. */
+const SEARCHABLE_ROW = 20;
+
 interface ProductOptionPickerProps {
   /** The product being shown: one option of its product with options. */
   skuCode: string;
@@ -37,6 +43,10 @@ export function ProductOptionPicker({ skuCode }: ProductOptionPickerProps) {
     };
   }, [skuCode]);
 
+  // Rows the buyer has opened, and what they typed in each one's search.
+  const [openRows, setOpenRows] = useState<Record<string, boolean>>({});
+  const [searches, setSearches] = useState<Record<string, string>>({});
+
   const current = group?.options.find((option) => option.skuCode === skuCode);
   if (!group || !current || group.options.length < 2) return null;
 
@@ -44,11 +54,28 @@ export function ProductOptionPicker({ skuCode }: ProductOptionPickerProps) {
     <div className="mt-5 space-y-4" data-testid="product-option-picker">
       {group.optionNames.map((name) => {
         const values = inSizeOrder([...new Set(group.options.map((option) => option.values[name] ?? ''))].filter(Boolean));
+        const isLong = values.length > LONG_ROW;
+        const isOpen = !isLong || openRows[name] === true;
+        const search = isOpen && values.length > SEARCHABLE_ROW ? (searches[name] ?? '').trim().toLowerCase() : '';
+        const isShown = (value: string, index: number) =>
+          search !== '' ? value.toLowerCase().includes(search) : isOpen || index < SHORT_ROW || value === current.values[name];
         return (
           <fieldset key={name}>
-            <legend className="text-sm font-bold text-brand-ink">{name}</legend>
+            <legend className="text-sm font-bold text-brand-ink">
+              {name}: <span className="font-semibold text-on-surface-variant">{current.values[name]}</span>
+            </legend>
+            {isOpen && values.length > SEARCHABLE_ROW ? (
+              <input
+                type="search"
+                value={searches[name] ?? ''}
+                onChange={(event) => setSearches((typed) => ({ ...typed, [name]: event.target.value }))}
+                placeholder={`Search ${values.length} choices…`}
+                aria-label={`Search ${name}`}
+                className="mt-2 min-h-11 w-full max-w-xs rounded-lg border border-outline-variant bg-white px-3 text-sm"
+              />
+            ) : null}
             <div className="mt-2 flex flex-wrap gap-2">
-              {values.map((value) => {
+              {values.map((value, index) => {
                 const target = optionFor(group, current.values, name, value);
                 const isSelected = current.values[name] === value;
                 // Comes with what is chosen for the other options? If not, it
@@ -57,6 +84,8 @@ export function ProductOptionPicker({ skuCode }: ProductOptionPickerProps) {
                 return (
                   <Link
                     key={value}
+                    // Left in the page when cut from the row, so search engines still reach every option.
+                    hidden={!isShown(value, index)}
                     to={`/materials/${encodeURIComponent(target.skuCode)}`}
                     replace
                     preventScrollReset
@@ -75,6 +104,22 @@ export function ProductOptionPicker({ skuCode }: ProductOptionPickerProps) {
                   </Link>
                 );
               })}
+              {search !== '' && !values.some(isShown) ? (
+                <p className="text-sm text-on-surface-variant">Nothing matches “{searches[name]?.trim()}”.</p>
+              ) : null}
+              {isLong ? (
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => {
+                    setOpenRows((rows) => ({ ...rows, [name]: !isOpen }));
+                    setSearches((typed) => ({ ...typed, [name]: '' }));
+                  }}
+                  className="min-h-[36px] px-2 text-xs font-bold text-primary underline-offset-2 hover:underline"
+                >
+                  {isOpen ? 'Show fewer' : `Show all ${values.length}`}
+                </button>
+              ) : null}
             </div>
           </fieldset>
         );
