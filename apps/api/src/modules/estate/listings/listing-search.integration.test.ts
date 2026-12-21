@@ -11,6 +11,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { EstateRepository } from './listings.repository.js';
 import { EstateService } from './listings.service.js';
+import { parseSearchQuery } from './search-query.js';
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
 
 /**
@@ -399,5 +400,12 @@ test('"agent" is every agent without the Buy N Build designation, approved or no
 
   assert.deepEqual(await titles({ postedBy: ['agent'] }), ['By an agent with no application', 'By an approved agent']);
   assert.deepEqual(await titles({ postedBy: ['bnb_verified_agent'] }), ['By a designated agent']);
-  assert.deepEqual(await titles({ postedBy: ['agent_verified'] }), ['By an approved agent']);
+  // What stored searches and older clients send.
+  assert.deepEqual(await titles(parseSearchQuery({ postedBy: 'agent_verified' })), [
+    'By an agent with no application',
+    'By an approved agent',
+  ]);
+  assert.deepEqual(await titles(parseSearchQuery({ postedBy: 'owner_verified,agent_verified,bnb_verified_agent' })), [
+    'By a designated agent',
+  ]);
 });

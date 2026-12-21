@@ -110,10 +110,15 @@ describe('the filter state becomes API filters', () => {
   });
 
   test('seller-badge choices reach the API in its own words, and nothing else does', () => {
-    const state = { ...NONE, posted: 'agent,owner' };
+    const state = { ...NONE, posted: 'any_agent,owner' };
     expect(apiFilters(state, 'rent', TODAY).postedBy).toBe('agent,owner_unverified');
     expect(apiFilters(NONE, 'rent', TODAY).postedBy).toBeUndefined();
-    expect(filterStateFromParams(new URLSearchParams('posted=owner,admin,agent')).posted).toBe('owner,agent');
+    expect(filterStateFromParams(new URLSearchParams('posted=owner,admin,any_agent')).posted).toBe('owner,any_agent');
+    // Old links: `agent` alone meant agents; beside both verified words it was "verified only".
+    expect(filterStateFromParams(new URLSearchParams('posted=agent')).posted).toBe('any_agent');
+    expect(filterStateFromParams(new URLSearchParams('posted=verified_owner,bnb_agent,agent')).posted).toBe(
+      'verified_owner,bnb_agent',
+    );
     expect(apiFilters({ ...NONE, posted: 'verified_owner' }, 'buy', TODAY).postedBy).toBe('owner_verified');
   });
 });

@@ -15,6 +15,20 @@ function isCalendarDate(value: string | undefined): value is string {
 }
 
 /**
+ * `agent_verified` comes from stored searches and older clients. "Verified only"
+ * sent it beside both verified kinds, where it must not widen the result; alone
+ * it meant agents.
+ */
+type PostedByWord = NonNullable<ListingSearch['postedBy']>[number] | 'agent_verified';
+
+function currentPostedBy(kinds: PostedByWord[] | undefined): ListingSearch['postedBy'] {
+  if (!kinds?.includes('agent_verified')) return kinds as ListingSearch['postedBy'];
+  const rest = kinds.filter((kind) => kind !== 'agent_verified' && kind !== 'agent');
+  const verifiedOnly = rest.includes('owner_verified') && rest.includes('bnb_verified_agent');
+  return (verifiedOnly ? rest : [...rest, 'agent']) as ListingSearch['postedBy'];
+}
+
+/**
  * The search filters a request's query string asks for.
  *
  * Shared by the public search route and the saved-search alert job, so a saved
@@ -113,7 +127,7 @@ export function parseSearchQuery(raw: Record<string, unknown>): ListingSearch {
     parking: asEnum(query.parking, ['two_wheeler', 'four_wheeler'] as const),
     listedBy: asEnum(query.listedBy, ['owner'] as const),
     verified: query.verified === 'true' ? true : undefined,
-    postedBy: asList(query.postedBy, ['owner_unverified', 'owner_verified', 'agent', 'agent_verified', 'bnb_verified_agent'] as const),
+    postedBy: currentPostedBy(asList(query.postedBy, ['owner_unverified', 'owner_verified', 'agent', 'agent_verified', 'bnb_verified_agent'] as const)),
     tenant: asEnum(query.tenant, ['family', 'bachelor_men', 'bachelor_women', 'company'] as const),
     pets: query.pets === 'true' ? true : undefined,
     nonVeg: query.nonVeg === 'true' ? true : undefined,

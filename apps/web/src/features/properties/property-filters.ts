@@ -189,15 +189,28 @@ const POSTED_BY_QUERY: Record<string, string> = {
   owner: 'owner_unverified',
   verified_owner: 'owner_verified',
   bnb_agent: 'bnb_verified_agent',
-  agent: 'agent',
+  any_agent: 'agent',
 };
 
 export const POSTED_BY_FILTERS = [
   { value: 'owner', label: 'Posted by Owner (Not Verified)' },
   { value: 'verified_owner', label: 'Verified Owner (ID checked)' },
   { value: 'bnb_agent', label: 'Buy N Build Verified Agent' },
-  { value: 'agent', label: 'Posted by Agent' },
+  { value: 'any_agent', label: 'Posted by Agent' },
 ] as const;
+
+/**
+ * `agent` is the old URL word, for approved agents. The app's "verified only"
+ * links sent it beside both verified words, where it must be dropped; on its
+ * own it meant agents.
+ */
+function postedValues(posted: string): string[] {
+  const values = posted.split(',');
+  const verifiedOnly = values.includes('verified_owner') && values.includes('bnb_agent');
+  return values
+    .map((value) => (value === 'agent' ? (verifiedOnly ? '' : 'any_agent') : value))
+    .filter((value) => value in POSTED_BY_QUERY);
+}
 
 function postedByQuery(posted: string): string | undefined {
   const kinds = posted.split(',').map((value) => POSTED_BY_QUERY[value]).filter(Boolean);
@@ -354,10 +367,7 @@ export function filterStateFromParams(params: URLSearchParams): PropertyFilterSt
     ownerOnly: params.get('owner') === '1',
     verifiedOnly: params.get('verified') === '1',
     // Only the values this page offers, so an edited link cannot send junk.
-    posted: (params.get('posted') ?? '')
-      .split(',')
-      .filter((value) => value in POSTED_BY_QUERY)
-      .join(','),
+    posted: postedValues(params.get('posted') ?? '').join(','),
     available: params.get('available') ?? '',
     tenant: TENANT_FILTERS.some((option) => option.value === params.get('tenant')) ? params.get('tenant')! : '',
     petsOnly: params.get('pets') === '1',

@@ -6654,7 +6654,7 @@ export const zSearchListingsQuery = z.object({
     }).optional(),
     verified: z.boolean().optional(),
     postedBy: z.string().register(z.globalRegistry, {
-        description: 'Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner\'s listing from someone who has not verified their identity; `owner_verified` one from someone who has; `agent` is an agent\'s or builder\'s listing whose poster does not hold the Buy N Build Verified Agent designation, and `bnb_verified_agent` one whose poster does. Only the latter is shown to buyers as verified. `agent_verified` (approved application, not designated) is kept for stored searches.'
+        description: 'Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner\'s listing from someone who has not verified their identity; `owner_verified` one from someone who has; `agent` is an agent\'s or builder\'s listing whose poster does not hold the Buy N Build Verified Agent designation, and `bnb_verified_agent` one whose poster does. Only the latter is shown to buyers as verified. `agent_verified` is still accepted: dropped when sent with both verified kinds, otherwise read as `agent`.'
     }).optional(),
     availableBy: z.iso.date().register(z.globalRegistry, {
         description: 'A date. Keeps listings available on or before it, and those that did not give a date. For "available now", send today.'
