@@ -47,7 +47,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
                 variant="primary"
                 className="bg-emerald-700 text-white text-[10px] font-black"
               >
-                <MarketplaceIcon name="check" className="inline h-3.5 w-3.5 align-text-bottom" /> VERIFIED AGENT
+                APPROVED AGENT
               </Badge>
             </div>
           </div>

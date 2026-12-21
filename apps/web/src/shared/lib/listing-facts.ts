@@ -298,7 +298,6 @@ export type SellerBadgeKind =
   | 'owner'
   | 'owner_verified'
   | 'bnb_verified_agent'
-  | 'agent_verified'
   | 'agent'
   | 'builder';
 
@@ -311,9 +310,8 @@ export function sellerBadgeKind(
       return listing.postedByVerifiedOwner === true ? 'owner_verified' : 'owner';
     case 'agent':
     case 'builder':
-      // Strictly true: missing, pending, rejected or unknown all read as not approved.
-      if (listing.postedByBnbVerifiedAgent === true) return 'bnb_verified_agent';
-      return listing.postedByApprovedAgent === true ? 'agent_verified' : listing.listedBy;
+      // Only the designation is shown as verified; application approval is not.
+      return listing.postedByBnbVerifiedAgent === true ? 'bnb_verified_agent' : listing.listedBy;
     default:
       return null;
   }

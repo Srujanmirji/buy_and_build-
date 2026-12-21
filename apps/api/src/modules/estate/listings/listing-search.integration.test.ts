@@ -11,6 +11,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { EstateRepository } from './listings.repository.js';
 import { EstateService } from './listings.service.js';
+import { parseSearchQuery } from './search-query.js';
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
 
 /**
@@ -371,4 +372,46 @@ test('a negative or fractional limit and offset reach the database clamped, not 
   const { items } = await estate.search({ city: 'Hubballi', limit: -5, offset: -3.5 });
 
   assert.equal(items.length, 1);
+});
+
+test('"agent" is every agent without the Buy N Build designation, approved or not', async () => {
+  const { pg, estate, titles } = await setup();
+  const agents = [
+    { title: 'By a designated agent', status: 'approved', designated: true },
+    { title: 'By an approved agent', status: 'approved', designated: false },
+    { title: 'By an agent with no application', status: null, designated: false },
+  ];
+  for (const [index, agent] of agents.entries()) {
+    const { rows } = await pg.query<{ id: string }>(
+      `insert into identity.users (phone) values ($1) returning id`,
+      [`+91980000004${index}`],
+    );
+    const id = rows[0]!.id;
+    if (agent.status) {
+      await pg.query(
+        `insert into identity.agent_applications (user_id, reference_number, agent_type, status, bnb_verified_at)
+         values ($1, $2, 'independent_agent', $3, case when $4::boolean then now() end)`,
+        [id, `AG-S${index}`, agent.status, agent.designated],
+      );
+    }
+    await estate.submit({ ...BASE, title: agent.title, relationship: 'authorized_agent' } as SubmitListingRequest, id);
+  }
+  await pg.query(`update estate.listings set status = 'published', published_at = now()`);
+
+  assert.deepEqual(await titles({ postedBy: ['agent'] }), ['By an agent with no application', 'By an approved agent']);
+  assert.deepEqual(await titles({ postedBy: ['bnb_verified_agent'] }), ['By a designated agent']);
+  // What stored searches and older clients send.
+  assert.deepEqual(await titles(parseSearchQuery({ postedBy: 'agent_verified' })), [
+    'By an agent with no application',
+    'By an approved agent',
+  ]);
+  assert.deepEqual(await titles(parseSearchQuery({ postedBy: 'owner_verified,agent_verified,bnb_verified_agent' })), [
+    'By a designated agent',
+  ]);
+  assert.deepEqual(parseSearchQuery({ postedBy: 'owner_unverified,owner_verified,agent_verified,bnb_verified_agent' }).postedBy, [
+    'owner_unverified',
+    'owner_verified',
+    'bnb_verified_agent',
+    'agent',
+  ]);
 });

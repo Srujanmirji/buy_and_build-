@@ -120,9 +120,9 @@ test('the seller badge says only what was checked', () => {
     { label: 'Buy N Build Verified Agent', kind: 'bnb_verified_agent', isVerified: true },
   );
   assert.deepEqual(sellerBadge(listing({ listedBy: 'builder', postedByApprovedAgent: true })), {
-    label: 'Posted by Builder · Verified',
-    kind: 'agent_verified',
-    isVerified: true,
+    label: 'Posted by Builder',
+    kind: 'builder',
+    isVerified: false,
   });
   assert.deepEqual(sellerBadge(listing({ listedBy: 'agent' })), { label: 'Posted by Agent', kind: 'agent', isVerified: false });
   assert.equal(sellerBadge(listing({ listedBy: undefined })), null);

@@ -101,7 +101,7 @@ export function AgentDashboardPage() {
                   variant="primary"
                   className="bg-emerald-800 text-emerald-200 border-emerald-700 text-[10px] font-bold uppercase"
                 >
-                  VERIFIED REAL ESTATE AGENT
+                  APPROVED REAL ESTATE AGENT
                 </Badge>
               </div>
               <h2 className="font-heading font-black text-2xl sm:text-3xl text-white">
@@ -149,7 +149,7 @@ export function AgentDashboardPage() {
                 Welcome to Your Agent Workspace!
               </h3>
               <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                Your Agent profile is verified and active. Create your first property listing to
+                Your Agent profile is approved and active. Create your first property listing to
                 start receiving direct buyer inquiries.
               </p>
             </div>

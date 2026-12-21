@@ -101,8 +101,8 @@ export const BUDGETS: Record<Purpose, readonly Budget[]> = {
   ],
 };
 
-/** Every verified kind of poster: a DigiLocker owner, an approved or designated agent. */
-const VERIFIED_POSTERS = ['owner_verified', 'agent_verified', 'bnb_verified_agent'];
+/** Every verified kind of poster: a DigiLocker owner or a Buy N Build Verified Agent. */
+const VERIFIED_POSTERS = ['owner_verified', 'bnb_verified_agent'];
 
 /**
  * What these filters ask /v1/listings/search, as its parameters. Without paging

@@ -29,7 +29,7 @@ type Furnishing = SearchFilters['furnishing'][number];
 const SEARCH_PATH = '/properties/search';
 const BEDROOMS = ['0', '1', '2', '3', '4'];
 const FURNISHINGS: readonly Furnishing[] = ['unfurnished', 'semi_furnished', 'fully_furnished'];
-const VERIFIED_POSTED = ['verified_owner', 'bnb_agent', 'agent'];
+const VERIFIED_POSTED = ['verified_owner', 'bnb_agent'];
 const TAB_TYPES: Record<string, PropertyType[]> = {
   commercial: COMMERCIAL_TYPES,
   plots: PLOT_TYPES,

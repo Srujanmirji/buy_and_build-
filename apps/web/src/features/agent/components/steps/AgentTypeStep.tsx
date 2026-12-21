@@ -78,7 +78,7 @@ const AGENT_TYPES: AgentTypeInfo[] = [
       'Sales leads and official marketing executives representing real estate developers.',
     requiredVerification: 'Personal KYC (PAN)',
     supportingDocuments: 'Optional authorization letter from the developer',
-    publicProfileAvailability: 'Verified Representative Badge on Developer Projects',
+    publicProfileAvailability: 'Representative Badge on Developer Projects',
     teamManagementAvailability: 'Project Lead Console Only',
   },
   {
