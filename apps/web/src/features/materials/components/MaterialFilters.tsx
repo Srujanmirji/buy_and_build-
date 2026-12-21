@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { CatalogueFacet, CatalogueFacets } from '@buybuild/contracts/types';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { byDemand } from '../categories';
 
 /** Rows of a list shown before "Show all". */
 const COLLAPSED_ROWS = 6;
@@ -106,7 +107,7 @@ function CategoryList({
     });
   // Every category, as GoBuildMart lists them, in a box that scrolls rather
   // than a cut that hides most of them behind "Show all".
-  const visible = facets?.categories ?? [];
+  const visible = byDemand(facets?.categories ?? []);
 
   return (
     <FilterBox title="Categories">
