@@ -8,6 +8,7 @@ import { ReportMaterial } from '../components/ReportMaterial';
 import { formatINR, formatINRRange } from '@buybuild/utils/formatters';
 import { fetchCataloguePage } from '../../../shared/api/orders.api';
 import { groupByProduct } from '../grouping';
+import { descriptionSections } from '../description-sections';
 import { isBuyable } from '../../../shared/types/materials';
 import { addToCart } from '../../../shared/stores/cart.store';
 import { CATEGORY_SLUG, toMaterialSKU, withGstPaise } from '../../../shared/lib/catalogue';
@@ -16,6 +17,7 @@ import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
 import { photoAt } from '../../../shared/lib/photo-size';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
+import { ProductDescription } from '../components/ProductDescription';
 import { ProductDetailTabs } from '../components/ProductDetailTabs';
 import { ProductOptionPicker } from '../components/ProductOptionPicker';
 import { ProductEnquiryPanel, SellerFacts } from '../components/ProductEnquiryPanel';
@@ -329,6 +331,7 @@ export function MaterialProductDetailPage() {
   const galleryImages = [...new Set([product.imageUrl, ...(product.images ?? [])].filter((url): url is string => Boolean(url)))];
   const categorySlug = CATEGORY_SLUG[product.category] ?? product.category;
   const specifications = getSpecifications(product);
+  const sections = descriptionSections(product.description ?? '');
   // GST worked on the whole line, as the server bills it, not per unit.
   const totalPaise =
     product.pricePaise === null ? null : withGstPaise(product.pricePaise * quantity, product.gstRateBp);
@@ -650,13 +653,7 @@ export function MaterialProductDetailPage() {
                   <h2 className="font-heading text-xl font-extrabold text-brand-ink">Product Description</h2>
                   {/* The admin's own words when there are some, kept in paragraphs. */}
                   {product.description ? (
-                    <div className="mt-4 space-y-3 text-sm font-medium leading-7 text-on-surface-variant" data-testid="product-description">
-                      {product.description.split(/\n{2,}/).map((paragraph) => (
-                        <p key={paragraph} className="whitespace-pre-line">
-                          {paragraph}
-                        </p>
-                      ))}
-                    </div>
+                    <ProductDescription sections={sections} />
                   ) : null}
                   <p className="mt-4 text-sm font-medium leading-7 text-on-surface-variant">
                     {product.description
@@ -733,7 +730,8 @@ export function MaterialProductDetailPage() {
                   },
                 ]
               : []),
-            ...((CATEGORY_APPLICATIONS[categorySlug] ?? []).length > 0
+            // The category's general list, unless the description says what this product is best for.
+            ...(!sections.some(({ kind }) => kind === 'best') && (CATEGORY_APPLICATIONS[categorySlug] ?? []).length > 0
               ? [
                   {
                     id: 'applications',
