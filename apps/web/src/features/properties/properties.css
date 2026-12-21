@@ -2171,7 +2171,7 @@
   border-top: 1px solid var(--property-border);
   min-width: 0;
 }
-.property-filter-group legend {
+.property-filter-group legend:not(.sr-only) {
   float: left;
   width: 100%;
   margin-bottom: 4px;
