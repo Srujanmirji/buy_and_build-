@@ -448,6 +448,40 @@ describe('the product page', () => {
     expect(within(picker).getAllByRole('link').map((link) => link.textContent)).toEqual(['200 ml', '1 L', '20 L']);
   });
 
+  it('cuts a long row to its first few and the chosen one, with the rest and a search one press away', async () => {
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchProductOptions).mockResolvedValue({
+      group: {
+        name: 'Laminates',
+        optionNames: ['Design'],
+        // The product shown is the last of 30.
+        options: Array.from({ length: 30 }, (_, i) => ({
+          skuCode: i === 29 ? 'mat-101' : `lam-${i}`,
+          values: { Design: i === 29 ? 'Walnut' : `Oak ${i + 1}` },
+        })),
+      },
+    });
+    renderAt('/materials/mat-101');
+
+    const picker = await screen.findByTestId('product-option-picker');
+    const shown = () => within(picker).getAllByRole('link').map((link) => link.textContent);
+    expect(shown()).toEqual(['Oak 1', 'Oak 2', 'Oak 3', 'Oak 4', 'Oak 5', 'Oak 6', 'Oak 7', 'Oak 8', 'Walnut']);
+    expect(within(picker).getByRole('group', { name: 'Design: Walnut' })).toBeInTheDocument();
+    expect(within(picker).queryByRole('searchbox')).toBeNull();
+
+    fireEvent.click(within(picker).getByRole('button', { name: 'Show all 30' }));
+    expect(shown()).toHaveLength(30);
+
+    const search = within(picker).getByRole('searchbox', { name: 'Search Design' });
+    fireEvent.change(search, { target: { value: 'oak 2' } });
+    expect(shown()).toEqual(['Oak 2', ...Array.from({ length: 10 }, (_, i) => `Oak ${20 + i}`)]);
+    fireEvent.change(search, { target: { value: 'teak' } });
+    expect(within(picker).getByText('Nothing matches “teak”.')).toBeInTheDocument();
+
+    fireEvent.click(within(picker).getByRole('button', { name: 'Show fewer' }));
+    expect(shown()).toHaveLength(9);
+  });
+
   it('shows no picker for a product without options', async () => {
     renderAt('/materials/mat-101');
 
