@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { MaterialsPage } from '../routes/MaterialsPage';
 
@@ -107,6 +107,21 @@ describe('Materials shelf, paged and filtered on the server', () => {
     // A brand is a ticked box in the list, and its chip sits above the results.
     expect(await screen.findByRole('checkbox', { name: /UltraTech/ })).toBeChecked();
     expect(screen.getByRole('button', { name: /Remove filter UltraTech/ })).toBeInTheDocument();
+  });
+
+  test('ticking a filter keeps the buyer where they are, and a search opens at the top', async () => {
+    const router = createMemoryRouter([{ path: '/materials', element: <MaterialsPage /> }], {
+      initialEntries: ['/materials?category=cement'],
+    });
+    render(<RouterProvider router={router} />);
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: /UltraTech/ }));
+    expect(router.state.location.search).toContain('brand=ultratech');
+    expect(router.state.preventScrollReset).toBe(true);
+
+    fireEvent.change(screen.getByPlaceholderText(/^Search Cement/), { target: { value: 'opc' } });
+    expect(router.state.location.search).toContain('search=opc');
+    expect(router.state.preventScrollReset).toBe(false);
   });
 
   test('"Show more" asks for the next products and adds them below', async () => {

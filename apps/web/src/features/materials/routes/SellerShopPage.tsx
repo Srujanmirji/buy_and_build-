@@ -64,7 +64,7 @@ export function SellerShopPage() {
     };
   }, [sellerId, place.pincode, category, pageNumber, attempt]);
 
-  /** Sets one filter in the URL; a new category starts at page one. */
+  /** Sets one filter in the URL; a new category starts at page one, and only a new page at the top. */
   const setParam = (name: 'category' | 'page', value: string | null) => {
     setSearchParams((current) => {
       const next = new URLSearchParams(current);
@@ -72,7 +72,7 @@ export function SellerShopPage() {
       else next.delete(name);
       if (name === 'category') next.delete('page');
       return next;
-    });
+    }, { preventScrollReset: name === 'category' });
   };
 
   const seller = state.status === 'ready' ? state.page.seller : null;

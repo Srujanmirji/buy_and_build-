@@ -59,6 +59,7 @@ export function headers() {
 /** Products per request, and per press of "Show more". */
 const PAGE_SIZE = 24;
 
+
 /** Category cards shown before "Show all", so the products are not pushed off the screen. */
 const COLLAPSED_CATEGORY_COUNT = 10;
 
@@ -157,8 +158,33 @@ export function MaterialsPage() {
     sortParam !== 'relevance' ||
     searchParams.get('view') === 'all';
 
-  /** Sets one filter in the URL, keeping the others. Typing replaces history rather than adding to it. */
+  /**
+   * A filter changes the list, not the page: the buyer stays by the filter,
+   * ready for the next one. Scrolled past the start of the list, they are
+   * brought back to it, or a shorter list would leave an empty screen.
+   */
+  const results = useRef<HTMLDivElement>(null);
+  const showResults = () => {
+    if ((results.current?.getBoundingClientRect().top ?? 0) < 0) results.current?.scrollIntoView();
+  };
+  const changeFilters = (change: (next: URLSearchParams) => void) => {
+    showResults();
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        change(next);
+        return next;
+      },
+      { preventScrollReset: true },
+    );
+  };
+
+  /**
+   * Sets one filter in the URL, keeping the others. Typing replaces history
+   * rather than adding to it.
+   */
   const updateFilter = (name: string, value: string | null) => {
+    if (name !== 'search') showResults();
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -166,7 +192,7 @@ export function MaterialsPage() {
         else next.delete(name);
         return next;
       },
-      { replace: name === 'search' },
+      { replace: name === 'search', preventScrollReset: name !== 'search' },
     );
   };
 
@@ -566,7 +592,7 @@ export function MaterialsPage() {
         <aside
           id="material-filters"
           aria-label="Material filters"
-          className={`${filtersOpen ? 'block' : 'hidden'} lg:block lg:col-span-3 space-y-3 h-fit`}
+          className={`${filtersOpen ? 'block' : 'hidden'} lg:block lg:col-span-3 space-y-3 h-fit lg:sticky lg:top-40 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto lg:overscroll-contain`}
         >
           <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
             <h2 className="text-base font-semibold text-slate-900">Filter</h2>
@@ -605,41 +631,35 @@ export function MaterialsPage() {
             allBrands={allBrands}
             onAllBrandsChange={setAllBrands}
             onCategoryChange={(slug) =>
-              setSearchParams((current) => {
-                const next = new URLSearchParams(current);
+              changeFilters((next) => {
                 if (slug) next.set('category', slug);
                 else next.delete('category');
                 // Sub-categories belong to the category they were ticked in.
                 next.delete('subcategory');
-                return next;
               })
             }
             onSubcategoriesChange={(slug, subs) =>
-              setSearchParams((current) => {
-                const next = new URLSearchParams(current);
+              changeFilters((next) => {
                 next.set('category', slug);
                 if (subs.length > 0) next.set('subcategory', subs.join(','));
                 else next.delete('subcategory');
-                return next;
               })
             }
             onBrandsChange={(slugs) => updateFilter('brand', slugs.join(',') || null)}
             onSellersChange={(ids) => updateFilter('seller', ids.join(',') || null)}
             onInStockChange={(inStock) => updateFilter('inStock', inStock ? 'true' : null)}
             onPriceChange={(min, max) =>
-              setSearchParams((current) => {
-                const next = new URLSearchParams(current);
+              changeFilters((next) => {
                 if (min) next.set('minPrice', min);
                 else next.delete('minPrice');
                 if (max) next.set('maxPrice', max);
                 else next.delete('maxPrice');
-                return next;
               })
             }
           />
         </aside>
 
-        <div className="lg:col-span-9 space-y-6">
+        <div ref={results} className="lg:col-span-9 space-y-6 scroll-mt-40">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500">
             <Link to="/" className="hover:text-[var(--color-accent)]">Home</Link>
             <span aria-hidden="true">›</span>
@@ -727,11 +747,9 @@ export function MaterialsPage() {
                   <FilterChip
                     label={categoryName}
                     onRemove={() =>
-                      setSearchParams((current) => {
-                        const next = new URLSearchParams(current);
+                      changeFilters((next) => {
                         next.delete('category');
                         next.delete('subcategory');
-                        return next;
                       })
                     }
                   />
@@ -777,11 +795,9 @@ export function MaterialsPage() {
                   <FilterChip
                     label={priceLabel}
                     onRemove={() =>
-                      setSearchParams((current) => {
-                        const next = new URLSearchParams(current);
+                      changeFilters((next) => {
                         next.delete('minPrice');
                         next.delete('maxPrice');
-                        return next;
                       })
                     }
                   />

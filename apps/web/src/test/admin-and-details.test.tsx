@@ -428,8 +428,8 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Increase quantity' }));
 
     // The page's own reload (it sends the pincode; the route's loader does not)
-    // is held until the page is seen reloading, so the click below cannot land
-    // on the moment before the reload replaces the page.
+    // is held until the page is seen switching, when the last product is still
+    // on it and must not be one the buyer can order.
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     vi.mocked(fetchCatalogue).mockImplementation(async (...args: unknown[]) => {
@@ -439,7 +439,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     });
     const related = screen.getByRole('region', { name: 'You may also need' });
     fireEvent.click(within(related).getAllByRole('link', { name: /ACC Gold Water Shield Cement/ })[0]!);
-    await screen.findByRole('status');
+    await waitFor(() => expect(screen.getByTestId('material-product-detail-page')).toHaveAttribute('inert'));
     release();
     await screen.findByRole('heading', { level: 1, name: /ACC Gold Water Shield Cement/ });
     fireEvent.click(screen.getByRole('button', { name: 'Add to Order' }));

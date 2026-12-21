@@ -27,6 +27,7 @@ vi.mock('../../../shared/api/orders.api', async () => {
 // The sellers who stock it, for the stock and dispatch tiles by the price.
 vi.mock('../../../shared/api/marketplace.api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../shared/api/marketplace.api')>()),
+  fetchProductOptions: vi.fn(async () => ({ group: null })),
   fetchSellersStocking: vi.fn(async () => ({
     items: [
       { id: '22222222-2222-4222-8222-222222222222', businessName: 'Pricier Traders', inStock: true, pricePaise: 52000, stockQty: 40, dispatchDays: 3 },
@@ -182,6 +183,43 @@ describe('Product detail page', () => {
     renderAt('mat-does-not-exist');
 
     expect(await screen.findByText('the materials list')).toBeInTheDocument();
+  });
+
+  it('stays where the buyer is reading when another size is chosen, and shows that size', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    const { fetchProductOptions } = await import('../../../shared/api/marketplace.api');
+    vi.mocked(fetchProductOptions).mockResolvedValue({
+      group: {
+        name: 'Apex Ultima',
+        optionNames: ['Pack'],
+        options: [
+          { skuCode: 'mat-200', values: { Pack: '200 ml' } },
+          { skuCode: 'mat-1000', values: { Pack: '1 L' } },
+        ],
+      },
+    });
+    const names: Record<string, string> = { 'mat-200': 'Apex Ultima - 200 ml', 'mat-1000': 'Apex Ultima - 1 L' };
+    let answer: () => void = () => undefined;
+    vi.mocked(fetchCatalogue).mockImplementation((async (query?: { codes?: string[] }) => {
+      const code = query?.codes?.[0];
+      if (!code) return [];
+      if (code === 'mat-1000') await new Promise<void>((resolve) => (answer = resolve));
+      return [sku(code, names[code] ?? code, 38000)];
+    }) as never);
+
+    renderAt('mat-200');
+    const oneLitre = await screen.findByRole('link', { name: 'Pack 1 L' });
+    document.documentElement.scrollTop = 400;
+    await userEvent.click(oneLitre);
+
+    // Its data is still on the way: the page stays up, not the list, not a blank.
+    expect(screen.getByRole('heading', { level: 1, name: 'Apex Ultima - 200 ml' })).toBeInTheDocument();
+    expect(screen.queryByText('the materials list')).toBeNull();
+    expect(screen.queryByText('Loading product…')).toBeNull();
+
+    answer();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Apex Ultima - 1 L' })).toBeInTheDocument();
+    expect(document.documentElement.scrollTop).toBe(400);
   });
 
   it("shows the admin's specifications in order, the HSN code and the description", async () => {
