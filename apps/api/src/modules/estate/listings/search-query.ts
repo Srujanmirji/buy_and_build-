@@ -24,7 +24,8 @@ type PostedByWord = NonNullable<ListingSearch['postedBy']>[number] | 'agent_veri
 function currentPostedBy(kinds: PostedByWord[] | undefined): ListingSearch['postedBy'] {
   if (!kinds?.includes('agent_verified')) return kinds as ListingSearch['postedBy'];
   const rest = kinds.filter((kind) => kind !== 'agent_verified' && kind !== 'agent');
-  const verifiedOnly = rest.includes('owner_verified') && rest.includes('bnb_verified_agent');
+  const verifiedOnly =
+    !rest.includes('owner_unverified') && rest.includes('owner_verified') && rest.includes('bnb_verified_agent');
   return (verifiedOnly ? rest : [...rest, 'agent']) as ListingSearch['postedBy'];
 }
 

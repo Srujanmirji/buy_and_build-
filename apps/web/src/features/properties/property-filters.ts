@@ -206,7 +206,7 @@ export const POSTED_BY_FILTERS = [
  */
 function postedValues(posted: string): string[] {
   const values = posted.split(',');
-  const verifiedOnly = values.includes('verified_owner') && values.includes('bnb_agent');
+  const verifiedOnly = !values.includes('owner') && values.includes('verified_owner') && values.includes('bnb_agent');
   return values
     .map((value) => (value === 'agent' ? (verifiedOnly ? '' : 'any_agent') : value))
     .filter((value) => value in POSTED_BY_QUERY);

@@ -408,4 +408,10 @@ test('"agent" is every agent without the Buy N Build designation, approved or no
   assert.deepEqual(await titles(parseSearchQuery({ postedBy: 'owner_verified,agent_verified,bnb_verified_agent' })), [
     'By a designated agent',
   ]);
+  assert.deepEqual(parseSearchQuery({ postedBy: 'owner_unverified,owner_verified,agent_verified,bnb_verified_agent' }).postedBy, [
+    'owner_unverified',
+    'owner_verified',
+    'bnb_verified_agent',
+    'agent',
+  ]);
 });

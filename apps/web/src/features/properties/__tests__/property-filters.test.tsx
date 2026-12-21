@@ -119,6 +119,10 @@ describe('the filter state becomes API filters', () => {
     expect(filterStateFromParams(new URLSearchParams('posted=verified_owner,bnb_agent,agent')).posted).toBe(
       'verified_owner,bnb_agent',
     );
+    // All four ticked was not "verified only": agents stay.
+    expect(filterStateFromParams(new URLSearchParams('posted=owner,verified_owner,bnb_agent,agent')).posted).toBe(
+      'owner,verified_owner,bnb_agent,any_agent',
+    );
     expect(apiFilters({ ...NONE, posted: 'verified_owner' }, 'buy', TODAY).postedBy).toBe('owner_verified');
   });
 });
