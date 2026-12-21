@@ -52,9 +52,10 @@ describe('a listing row', () => {
     expect(screen.queryByText(/Verified/)).not.toBeInTheDocument();
   });
 
-  it('badges an approved agent, and an unapproved one without a check', () => {
+  it('shows approved and unapproved agents the same plain badge', () => {
     const { unmount } = renderCard({ ...rental, listedBy: 'agent', postedByApprovedAgent: true });
-    expect(screen.getByText('Posted by Agent · Verified')).toBeInTheDocument();
+    expect(screen.getByText('Posted by Agent')).toBeInTheDocument();
+    expect(screen.queryByText(/Verified/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Contact Agent' })).toBeInTheDocument();
     unmount();
 

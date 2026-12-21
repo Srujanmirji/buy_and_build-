@@ -189,14 +189,14 @@ const POSTED_BY_QUERY: Record<string, string> = {
   owner: 'owner_unverified',
   verified_owner: 'owner_verified',
   bnb_agent: 'bnb_verified_agent',
-  agent: 'agent_verified',
+  agent: 'agent',
 };
 
 export const POSTED_BY_FILTERS = [
   { value: 'owner', label: 'Posted by Owner (Not Verified)' },
   { value: 'verified_owner', label: 'Verified Owner (ID checked)' },
   { value: 'bnb_agent', label: 'Buy N Build Verified Agent' },
-  { value: 'agent', label: 'Posted by Agent (Verified)' },
+  { value: 'agent', label: 'Posted by Agent' },
 ] as const;
 
 function postedByQuery(posted: string): string | undefined {

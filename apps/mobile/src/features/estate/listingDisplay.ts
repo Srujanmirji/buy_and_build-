@@ -110,10 +110,10 @@ export function isListingPublic(status: string): boolean {
 
 /**
  * Who posted it, and only what was actually checked: an owner's DigiLocker
- * pass, our team's agent approval, or the staff-granted designation. The same
- * words as the website, so a listing does not read differently on a phone.
+ * pass or the staff-granted designation. Application approval is not shown.
+ * The same words as the website, so a listing does not read differently on a phone.
  */
-export type SellerBadgeKind = 'owner' | 'owner_verified' | 'bnb_verified_agent' | 'agent_verified' | 'agent' | 'builder';
+export type SellerBadgeKind = 'owner' | 'owner_verified' | 'bnb_verified_agent' | 'agent' | 'builder';
 
 export function sellerBadge(
   listing: Pick<PublicListing, 'listedBy' | 'postedByApprovedAgent' | 'postedByVerifiedOwner' | 'postedByBnbVerifiedAgent'>,
@@ -129,9 +129,7 @@ export function sellerBadge(
         return { label: 'Buy N Build Verified Agent', kind: 'bnb_verified_agent', isVerified: true };
       }
       const who = listing.listedBy === 'agent' ? 'Agent' : 'Builder';
-      return listing.postedByApprovedAgent === true
-        ? { label: `Posted by ${who} · Verified`, kind: 'agent_verified', isVerified: true }
-        : { label: `Posted by ${who}`, kind: listing.listedBy, isVerified: false };
+      return { label: `Posted by ${who}`, kind: listing.listedBy, isVerified: false };
     }
     default:
       return null;

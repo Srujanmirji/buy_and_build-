@@ -26,7 +26,7 @@ test('the website URL uses the website’s own keys', () => {
   assert.equal(
     webSearchUrl('rent', twoBhkInHubballi),
     '/properties/search?tab=rent&city=Hubballi&q=near%20park&budget=10k-25k&type=apartment&bhk=2%2C3' +
-      '&furnishing=semi_furnished&owner=1&posted=verified_owner%2Cbnb_agent%2Cagent&sort=PriceLowHigh',
+      '&furnishing=semi_furnished&owner=1&posted=verified_owner%2Cbnb_agent&sort=PriceLowHigh',
   );
   assert.equal(webSearchUrl('sale', EMPTY_FILTERS), '/properties/search?tab=buy');
 });

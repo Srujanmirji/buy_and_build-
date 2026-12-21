@@ -65,8 +65,8 @@ export interface ListingSearch {
   city?: string;
   furnishing?: Furnishing[];
   listedBy?: 'owner';
-  /** Any of these: an owner's listing not yet checked, or one from an approved agent. */
-  postedBy?: Array<'owner_unverified' | 'owner_verified' | 'agent_verified' | 'bnb_verified_agent'>;
+  /** Any of these seller badges. `agent_verified` is kept for older clients and stored searches. */
+  postedBy?: Array<'owner_unverified' | 'owner_verified' | 'agent' | 'agent_verified' | 'bnb_verified_agent'>;
   /** Only listings published after this: what is new since a saved search was last checked. */
   publishedAfter?: Date;
   /** A listing with room for both kinds of vehicle matches either. */
@@ -634,7 +634,8 @@ function postedByMatch(kinds: ListingSearch['postedBy']): SQL | undefined {
     if (kind === 'owner_unverified') return and(eq(listings.relationship, 'owner'), sql`not ${VERIFIED_PERSON}`);
     if (kind === 'owner_verified') return and(eq(listings.relationship, 'owner'), VERIFIED_PERSON);
     if (kind === 'bnb_verified_agent') return and(ne(listings.relationship, 'owner'), BNB_VERIFIED_AGENT);
-    // Approved but not designated: the designated ones carry their own badge and filter.
+    // Designated agents carry their own badge and filter. Without it, approved or not, an agent is just an agent.
+    if (kind === 'agent') return and(ne(listings.relationship, 'owner'), sql`not ${BNB_VERIFIED_AGENT}`);
     return and(ne(listings.relationship, 'owner'), APPROVED_AGENT, sql`not ${BNB_VERIFIED_AGENT}`);
   });
   return or(...each);

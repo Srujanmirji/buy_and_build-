@@ -101,7 +101,7 @@ export function AgentIntroPage() {
               <MarketplaceIcon name="shield" className="h-7 w-7" />
             </div>
             <h2 className="font-heading font-bold text-lg text-slate-900">
-              Verified Agent Profiles
+              Agent Profiles
             </h2>
             <p className="text-xs text-slate-600 leading-relaxed">
               Build buyer trust with reviewed identity, business, and authorization details on your

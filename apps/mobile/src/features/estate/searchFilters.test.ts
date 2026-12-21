@@ -48,7 +48,7 @@ test('every filter becomes the parameter the API reads', () => {
     query,
     'purpose=rent&limit=60&city=Hubballi&q=villa&propertyType=apartment%2Cvilla&bedrooms=2%2C4' +
       '&minPricePaise=1000000&maxPricePaise=2500000&furnishing=semi_furnished&listedBy=owner' +
-      '&postedBy=owner_verified%2Cagent_verified%2Cbnb_verified_agent&sort=price_low_high',
+      '&postedBy=owner_verified%2Cbnb_verified_agent&sort=price_low_high',
   );
 });
 

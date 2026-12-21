@@ -3955,8 +3955,7 @@ details.property-filter-group {
   background: var(--property-orange-pale);
   color: var(--property-action);
 }
-.property-seller-badge[data-kind='owner_verified'],
-.property-seller-badge[data-kind='agent_verified'] {
+.property-seller-badge[data-kind='owner_verified'] {
   border-color: var(--property-badge-agent-line);
   background: var(--property-badge-agent-bg);
   color: var(--property-badge-agent-ink);

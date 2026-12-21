@@ -240,9 +240,9 @@ describe('sellerBadgeKind', () => {
     expect(sellerBadgeKind({ listedBy: 'agent', postedByVerifiedOwner: true })).toBe('agent');
   });
 
-  it('calls an agent verified only when the review approved them', () => {
-    expect(sellerBadgeKind({ listedBy: 'agent', postedByApprovedAgent: true })).toBe('agent_verified');
-    expect(sellerBadgeKind({ listedBy: 'builder', postedByApprovedAgent: true })).toBe('agent_verified');
+  it('does not call an agent verified for an approved application alone', () => {
+    expect(sellerBadgeKind({ listedBy: 'agent', postedByApprovedAgent: true })).toBe('agent');
+    expect(sellerBadgeKind({ listedBy: 'builder', postedByApprovedAgent: true })).toBe('builder');
   });
 
   it('never assumes approval when it is missing or false', () => {
@@ -262,7 +262,7 @@ describe('sellerBadgeKind', () => {
     // Never to an owner, whatever the flags say.
     expect(sellerBadgeKind({ listedBy: 'owner', postedByBnbVerifiedAgent: true })).toBe('owner');
     expect(sellerBadgeKind({ listedBy: 'agent', postedByBnbVerifiedAgent: false, postedByApprovedAgent: true })).toBe(
-      'agent_verified',
+      'agent',
     );
   });
 

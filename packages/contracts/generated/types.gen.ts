@@ -7272,7 +7272,7 @@ export type SearchListingsData = {
         listedBy?: 'owner';
         verified?: boolean;
         /**
-         * Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner's listing from someone who has not verified their identity; `owner_verified` one from someone who has; `agent_verified` is an agent's or builder's listing whose poster has an approved agent application; `bnb_verified_agent` one whose poster also holds the Buy N Build Verified Agent designation.
+         * Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner's listing from someone who has not verified their identity; `owner_verified` one from someone who has; `agent` is an agent's or builder's listing whose poster does not hold the Buy N Build Verified Agent designation, and `bnb_verified_agent` one whose poster does. Only the latter is shown to buyers as verified. `agent_verified` (approved application, not designated) is kept for stored searches.
          */
         postedBy?: string;
         /**
