@@ -104,7 +104,6 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
                 className="block text-xs font-bold text-slate-800 mb-1"
               >
                 Aadhaar Number *{' '}
-                <span className="text-slate-400 font-normal">(Masked for security)</span>
               </label>
               <Input
                 id="aadhaarNumber"
@@ -120,7 +119,6 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
             <div>
               <label htmlFor="panNumber" className="block text-xs font-bold text-slate-800 mb-1">
                 PAN Number *{' '}
-                <span className="text-slate-400 font-normal">(Masked for security)</span>
               </label>
               <Input
                 id="panNumber"
