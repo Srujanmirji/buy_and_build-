@@ -39,6 +39,9 @@ nodeLinker: hoisted
 overrides:
   react: 19.2.3
   react-dom: 19.2.3
+  # GHSA-42h4-gpjh-8xhf is fixed only in 4.x; reached through react-native-svg > css-select. css-select 5's default adapter breaks on 4.x;
+  # react-native-svg passes its own, so do not call css-select without one.
+  domutils: ^4.1.0
 
 # High-severity advisories CI accepts, because a fix needs a major bump inside
 # Expo's own build tooling (@expo/cli, metro). Each one only runs on a
