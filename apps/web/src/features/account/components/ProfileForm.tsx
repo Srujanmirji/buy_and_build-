@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { UpdateProfileRequest, UserProfile } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
+import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 import { fetchProfile, updateProfile } from '../profile.api';
 
 /**
@@ -116,7 +117,9 @@ export function ProfileForm() {
           <div>
             <h2 className="font-heading font-black text-lg text-on-surface">Your details</h2>
             <p className="text-xs text-on-surface-variant font-semibold mt-0.5">
-              Used for delivery, invoices and order updates.
+              {MATERIALS_ORDERING
+                ? 'Used for delivery, invoices and order updates.'
+                : 'Owners and sellers you contact can see your name and phone number.'}
             </p>
           </div>
           {savedAt && (
@@ -173,7 +176,7 @@ export function ProfileForm() {
             />
           </Field>
 
-          <Field label="House, street and area" id="addressLine" hint="Optional — for deliveries. Never shown to anyone.">
+          <Field label="House, street and area" id="addressLine" hint={MATERIALS_ORDERING ? 'Optional — for deliveries. Never shown to anyone.' : 'Optional. Never shown to anyone.'}>
             <input
               id="addressLine"
               autoComplete="street-address"
@@ -184,7 +187,7 @@ export function ProfileForm() {
             />
           </Field>
 
-          <Field label="GSTIN" id="gstin" hint="Optional — needed for a GST tax invoice">
+          <Field label="GSTIN" id="gstin" hint={MATERIALS_ORDERING ? 'Optional — needed for a GST tax invoice' : 'Optional'}>
             <input
               id="gstin"
               className={inputClass}
@@ -193,33 +196,37 @@ export function ProfileForm() {
             />
           </Field>
 
-          <Field label="Preferred delivery" id="deliverySpeed">
-            <select
-              id="deliverySpeed"
-              className={inputClass}
-              value={valueOf('deliverySpeed')}
-              onChange={(event) => set('deliverySpeed', event.target.value)}
-            >
-              {DELIVERY_SPEEDS.map((speed) => (
-                <option key={speed.value} value={speed.value}>
-                  {speed.label}
-                </option>
-              ))}
-            </select>
-          </Field>
+          {MATERIALS_ORDERING && (
+            <Field label="Preferred delivery" id="deliverySpeed">
+              <select
+                id="deliverySpeed"
+                className={inputClass}
+                value={valueOf('deliverySpeed')}
+                onChange={(event) => set('deliverySpeed', event.target.value)}
+              >
+                {DELIVERY_SPEEDS.map((speed) => (
+                  <option key={speed.value} value={speed.value}>
+                    {speed.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
         </div>
 
-        <label className="flex items-center gap-3 mt-5 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={draft.whatsappNotifications ?? profile.whatsappNotifications}
-            onChange={(event) => set('whatsappNotifications', event.target.checked)}
-            className="w-4 h-4 accent-primary cursor-pointer"
-          />
-          <span className="text-sm font-semibold text-on-surface">
-            Send me order updates on WhatsApp
-          </span>
-        </label>
+        {MATERIALS_ORDERING && (
+          <label className="flex items-center gap-3 mt-5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={draft.whatsappNotifications ?? profile.whatsappNotifications}
+              onChange={(event) => set('whatsappNotifications', event.target.checked)}
+              className="w-4 h-4 accent-primary cursor-pointer"
+            />
+            <span className="text-sm font-semibold text-on-surface">
+              Send me order updates on WhatsApp
+            </span>
+          </label>
+        )}
 
         {error && (
           <p

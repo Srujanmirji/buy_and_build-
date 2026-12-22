@@ -293,7 +293,16 @@ export function ReviewStep({
                   </a>
                   {/* The Seller Agreement joins this line once it is written: a
                       link to nothing asked sellers to agree to a document that
-                      did not exist. */}
+                      did not exist. */}{' '}
+                  and{' '}
+                  <a
+                    href="/privacy"
+                    target="_blank"
+                    rel="noopener"
+                    className="text-amber-600 underline font-bold"
+                  >
+                    Privacy Policy
+                  </a>
                   .
                 </span>
               </label>

@@ -5,6 +5,7 @@ import { Input } from '@buybuild/ui/Input';
 import { lookupPincode } from '../../../shared/api/geo.api';
 import { toUserProfile } from '../../../shared/hooks/use-phone-otp';
 import type { UserProfile } from '../../../shared/types/auth';
+import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 import { completeOnboarding } from '../onboarding.api';
 
 interface BasicDetailsFormProps {
@@ -106,7 +107,7 @@ export function BasicDetailsForm({ onSaved, onSkip, continueLabel = 'Save and co
         <header className="space-y-1">
           <h1 className="font-heading font-black text-2xl text-on-surface">A few details</h1>
           <p className="text-sm text-on-surface-variant">
-            So orders reach you and owners know who is calling. You can change these on your account
+            So owners and sellers know who is calling. You can change these on your account
             page any time.
           </p>
         </header>
@@ -130,7 +131,7 @@ export function BasicDetailsForm({ onSaved, onSkip, continueLabel = 'Save and co
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           error={shown('email')}
-          helperText="For receipts and invoices."
+          helperText={MATERIALS_ORDERING ? 'For receipts and invoices.' : undefined}
         />
 
         <div className="grid gap-5 sm:grid-cols-[minmax(0,10rem)_1fr]">
@@ -152,7 +153,7 @@ export function BasicDetailsForm({ onSaved, onSkip, continueLabel = 'Save and co
             maxLength={200}
             value={addressLine}
             onChange={(event) => setAddressLine(event.target.value)}
-            helperText="For deliveries. Never shown to anyone."
+            helperText={MATERIALS_ORDERING ? 'For deliveries. Never shown to anyone.' : 'Never shown to anyone.'}
           />
         </div>
 

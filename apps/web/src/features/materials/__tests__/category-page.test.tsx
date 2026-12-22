@@ -63,7 +63,7 @@ describe('Material category page', () => {
     renderCategory('cement');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Cement' })).toBeInTheDocument();
-    expect(screen.getByText(/2 products available/)).toBeInTheDocument();
+    expect(screen.getByText(/2 products\. Open one/)).toBeInTheDocument();
     expect(vi.mocked(fetchCataloguePage)).toHaveBeenCalledWith(
       expect.objectContaining({ category: 'cement', limit: 100 }),
     );
@@ -84,6 +84,7 @@ describe('Material category page', () => {
     expect(await screen.findByText('Nothing in this category yet')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to all materials' })).toHaveAttribute('href', '/materials');
     expect(screen.queryByRole('link', { name: /View all/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Open one to see/)).not.toBeInTheDocument();
   });
 
   test('shows the failure and offers another try', async () => {

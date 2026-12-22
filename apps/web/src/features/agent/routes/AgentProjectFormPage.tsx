@@ -52,7 +52,7 @@ export function AgentProjectFormPage() {
     setSubmitNote('');
     try {
       replace(await submitProject(project.id));
-      setSubmitNote('Sent. Our team reviews new projects within two working days.');
+      setSubmitNote('Sent. Our team will review it before it goes live.');
     } catch (cause) {
       setSubmitNote(cause instanceof Error ? cause.message : 'Could not send it for review.');
     }

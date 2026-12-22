@@ -5,10 +5,8 @@
  * and the wording can be reviewed (or replaced by counsel) without touching
  * component code.
  *
- * NOTE FOR REVIEW: the placeholders marked [REGISTERED ADDRESS] and
- * [GRIEVANCE OFFICER NAME] must be completed before production launch.
  * Indian IT Rules, 2021 require a named grievance officer with a reachable
- * address to be published on the platform.
+ * address to be published on the platform (see contact-details).
  */
 
 export interface LegalSection {
@@ -29,6 +27,9 @@ export interface LegalDocument {
 // The values live in one place with everything else the site shows a
 // customer; re-exported here so the legal pages' imports still work.
 import {
+  COMPANY_CIN,
+  COMPANY_GSTIN,
+  COMPANY_NAME,
   GRIEVANCE_EMAIL,
   GRIEVANCE_OFFICER,
   REGISTERED_ADDRESS,
@@ -42,9 +43,9 @@ export { GRIEVANCE_EMAIL, REGISTERED_ADDRESS, SUPPORT_EMAIL, SUPPORT_PHONE, isPl
 export const PRIVACY_POLICY: LegalDocument = {
   title: 'Privacy Policy',
   subtitle: 'How Buy N Build collects, uses, and protects your personal data',
-  lastUpdated: '10 August 2026',
+  lastUpdated: '23 December 2026',
   intro:
-    'Buy N Build operates a marketplace for property listings, construction materials, and local trade services across India. This policy explains what personal data we collect, why we collect it, how long we keep it, and the rights you have over it. It is written to align with the Digital Personal Data Protection Act, 2023 (DPDP Act) and the Information Technology (Reasonable Security Practices) Rules, 2011.',
+    `Buy N Build is operated by ${COMPANY_NAME} (CIN ${COMPANY_CIN}), registered office: ${REGISTERED_ADDRESS}. It runs a marketplace for property listings, construction materials, and local trade services across India. This policy explains what personal data we collect, why we collect it, how long we keep it, and the rights you have over it. It is written to align with the Digital Personal Data Protection Act, 2023 (DPDP Act) and the Information Technology (Reasonable Security Practices) Rules, 2011.`,
   sections: [
     {
       id: 'data-we-collect',
@@ -54,7 +55,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       ],
       bullets: [
         'Account data — your name, mobile number, email address, preferred language, and city. Mobile numbers are verified by one-time password (OTP).',
-        'Identity and verification data — for sellers, service providers, and real-estate agents only: Aadhaar number, PAN, address proof, agency registration documents, and authorisation letters.',
+        'Identity and verification data — for sellers, service providers, real-estate agents, and property owners who choose to get verified: Aadhaar number, PAN, address proof, agency registration documents, and authorisation letters.',
         'Transaction data — orders for construction materials, delivery addresses and schedules, invoices, and payment confirmations received from our payment processor.',
         'Usage data — pages viewed, searches and filters applied, contact-reveal events, and device or browser information used for security and fraud prevention.',
       ],
@@ -63,9 +64,11 @@ export const PRIVACY_POLICY: LegalDocument = {
       id: 'identity-documents',
       heading: '2. How We Handle Aadhaar, PAN, and KYC Documents',
       paragraphs: [
-        'Identity documents are collected solely to verify that sellers, service providers, and agents on the platform are real, traceable businesses or individuals. They are never used for advertising, profiling, or sold to anyone.',
+        'Identity documents are collected solely to verify that sellers, service providers, agents, and property owners on the platform are real, traceable businesses or individuals. They are never used for advertising, profiling, or sold to anyone.',
         'The Aadhaar numbers and PANs you type are masked wherever they are shown back to you or to our team; you see your own in full only while you are entering it. We keep only the last four digits of an Aadhaar number, never the whole number. Your PAN is stored encrypted. When a service business sends its PAN card for verification, our team can view that PAN in full to compare it with the card, and each such view is recorded. Uploaded documents show the numbers printed on them, so they are kept in private storage that only authorised staff can open to verify you, and each time staff open them it is recorded in an audit log.',
         'We do not store your full Aadhaar number, PAN, or bank account number in your browser. Onboarding drafts saved on your device contain only masked values and non-sensitive form progress.',
+        'Where we offer verification through DigiLocker or MeriPehchaan, it is optional to connect and happens only with your consent. We use what is shared only to verify you. From that check we keep your verified name, the last four digits of your Aadhaar number, whether your PAN matched, the DigiLocker reference and the date; we do not keep your Aadhaar number or the document.',
+        `We keep that record while your account is open and delete it when you delete your account. To withdraw consent sooner, write to ${SUPPORT_EMAIL}; we will delete the record and remove the Verified badge it gave you.`,
         'You may ask us to delete verification documents once verification is complete, subject to the retention periods described in section 7.',
       ],
     },
@@ -100,6 +103,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         'With the seller, agent, or service provider whose contact you deliberately revealed or whom you enquired with.',
         'With payment processors to complete a transaction. Card and banking credentials you pay with are handled by the processor and never stored by us. The one exception is the bank account an agent gives us for referral payouts: its number is stored encrypted, shown to you only as its last four digits, and each time our team views it in full to make a payment is recorded.',
         'With logistics partners, limited to the delivery address and contact needed to complete a material delivery.',
+        'With the providers that run parts of the service for us: MSG91 (one-time passwords), Cashfree (payments), Google Maps (location search) and Cloudflare (file storage). Some providers may process data outside India.',
         'With professional advisers, auditors, and infrastructure providers bound by confidentiality obligations.',
         'With law enforcement or regulators where we are legally required to respond to a valid, lawful request.',
       ],
@@ -110,6 +114,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       paragraphs: [
         'Under the DPDP Act you have the right to access the personal data we hold about you, to correct data that is inaccurate or incomplete, to request erasure, to withdraw consent you previously gave, and to nominate another person to exercise these rights on your behalf.',
         `To exercise any of these rights, write to ${SUPPORT_EMAIL} from your registered email address. We respond within 30 days. Withdrawing consent for identity verification will mean we can no longer keep your seller or agent account active.`,
+        `If we have not resolved your concern, first raise it with our Grievance Officer; you may then complain to the Data Protection Board of India as the DPDP Act provides.`,
       ],
     },
     {
@@ -133,7 +138,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: '9. Cookies and Local Storage',
       paragraphs: [
         'We always use essential browser storage for keeping you signed in, remembering your selected city, saving onboarding progress so you do not lose a partly completed form, and remembering your cookie choices.',
-        'Optional analytics and marketing storage is disabled until you allow it. You can accept, reject, or change those optional categories at any time through Cookie settings in the footer. Clearing your browser storage will reset your choice, sign you out, and discard saved drafts.',
+        'Optional analytics storage is disabled until you allow it. You can accept, reject, or change that choice at any time through Cookie settings in the footer. Clearing your browser storage will reset your choice, sign you out, and discard saved drafts.',
       ],
     },
     {
@@ -170,9 +175,9 @@ export const PRIVACY_POLICY: LegalDocument = {
 export const TERMS_OF_SERVICE: LegalDocument = {
   title: 'Terms of Service',
   subtitle: 'The agreement between you and Buy N Build',
-  lastUpdated: '10 August 2026',
+  lastUpdated: '23 December 2026',
   intro:
-    'These terms govern your use of the Buy N Build platform. By creating an account, browsing listings, ordering materials, or listing a property or service, you agree to them. Please read the sections on our role as an intermediary and on listing accuracy carefully — they define what we are and are not responsible for.',
+    `These terms are an agreement between you and ${COMPANY_NAME} (CIN ${COMPANY_CIN}, GSTIN ${COMPANY_GSTIN}), which operates Buy N Build. They govern your use of the platform. By creating an account, browsing listings, ordering materials, or listing a property or service, you agree to them. Please read the sections on our role as an intermediary and on listing accuracy carefully — they define what we are and are not responsible for. Our Privacy Policy (buynbuild.in/privacy) explains how we handle your personal data and forms part of these terms.`,
   sections: [
     {
       id: 'our-role',
@@ -221,6 +226,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       heading: '5. Verification and Moderation',
       paragraphs: [
         'Material sellers and agents go through identity checks before they can sell or use the agent workspace. Owners’ listings and service businesses go live at once and may be reviewed after. We may request additional documents, pause a listing pending review, require corrections, or reject an application.',
+        'You may choose to verify your identity through DigiLocker or MeriPehchaan where we offer it. We access only what you consent to share, and only to verify you. A Verified badge means that check passed; it does not guarantee title, quality or the outcome of a transaction.',
         'We may remove listings and suspend accounts that breach these terms. Where we take action against your listing, we tell you the reason and, where the issue is fixable, what to correct. You may respond through the support centre.',
       ],
     },
@@ -269,7 +275,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       id: 'governing-law',
       heading: '11. Governing Law and Disputes',
       paragraphs: [
-        'These terms are governed by the laws of India. Disputes are subject to the exclusive jurisdiction of the competent courts at our registered office location.',
+        'These terms are governed by the laws of India. Disputes are subject to the exclusive jurisdiction of the competent courts at Hubballi, Karnataka, where our registered office is.',
         `Before starting formal proceedings, please raise the issue with our support team at ${SUPPORT_EMAIL} so we have a chance to resolve it.`,
       ],
     },
@@ -278,6 +284,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       heading: '12. Contact',
       paragraphs: [
         `Questions about these terms can be sent to ${SUPPORT_EMAIL} or raised through the support centre.`,
+        `Grievance Officer: ${GRIEVANCE_OFFICER}, ${GRIEVANCE_EMAIL}, ${REGISTERED_ADDRESS}. Acknowledgement within 24 hours; resolution within 15 days.`,
       ],
     },
   ],

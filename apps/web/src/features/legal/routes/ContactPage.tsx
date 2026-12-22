@@ -10,6 +10,7 @@ import {
   REGISTERED_ADDRESS,
   isPlaceholder,
 } from '../legal-content';
+import { COMPANY_CIN, COMPANY_GSTIN, COMPANY_NAME } from '../../../shared/lib/contact-details';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { openSupportTicket } from '../../../shared/api/support.api';
 import { type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
@@ -36,7 +37,7 @@ const TOPIC_OPTIONS: { value: EnquiryTopic; label: string; category: string }[] 
     label: 'Property listing or enquiry',
     category: 'Property Listings',
   },
-  { value: 'service_booking', label: 'Service professional booking', category: 'General Query' },
+  { value: 'service_booking', label: 'Finding a service professional', category: 'General Query' },
   { value: 'seller_verification', label: 'Seller / agent verification', category: 'Seller Help' },
   {
     value: 'billing',
@@ -99,7 +100,7 @@ const CHANNELS: ContactChannel[] = [
           icon: 'pin' as const,
           label: 'Registered address',
           value: REGISTERED_ADDRESS,
-          detail: 'Where notices reach us',
+          detail: `${COMPANY_NAME} · CIN ${COMPANY_CIN} · GSTIN ${COMPANY_GSTIN}`,
         },
       ]),
 ];
@@ -264,8 +265,8 @@ export function ContactPage() {
                   Your enquiry has been recorded
                 </p>
                 <p className="text-sm text-emerald-800 mt-2 leading-relaxed">
-                  Quote reference <strong>{reference}</strong> when you follow up. Our help desk
-                  responds within 2 hours during working hours.
+                  Quote reference <strong>{reference}</strong> when you follow up. We will
+                  reply by email.
                 </p>
                 <Button
                   variant="outline"

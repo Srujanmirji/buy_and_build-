@@ -208,7 +208,7 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
 
     render(<RouterProvider router={memoryRouter2} />);
     expect(
-      await screen.findByRole('heading', { name: /Grow Your Business with Buy & Build/i }),
+      await screen.findByRole('heading', { name: /Grow Your Business with Buy N Build/i }),
     ).toBeInTheDocument();
   });
 

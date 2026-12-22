@@ -20,6 +20,11 @@
  *
  * Cashfree's reviewers read these pages during merchant KYC.
  */
+/** As on the Certificate of Incorporation. */
+export const COMPANY_NAME = 'BUY N BUILD INTERNET PRIVATE LIMITED';
+export const COMPANY_CIN = 'U47912KA2026PTC228396';
+export const COMPANY_GSTIN = '29AAPCB1821J1CR';
+
 export const SUPPORT_EMAIL = 'support@buynbuild.in';
 export const GRIEVANCE_EMAIL = 'grievance@buynbuild.in';
 export const SELLER_SUPPORT_EMAIL = 'seller-support@buynbuild.in';
@@ -31,9 +36,9 @@ export const SELLER_SUPPORT_EMAIL = 'seller-support@buynbuild.in';
  */
 export const SUPPORT_PHONE: string | null = null;
 
-/** Placeholder, and visibly so — deliberately, so it cannot ship unnoticed. */
-export const REGISTERED_ADDRESS = '[REGISTERED ADDRESS — to be completed before launch]';
-export const GRIEVANCE_OFFICER = '[GRIEVANCE OFFICER NAME — to be completed before launch]';
+export const REGISTERED_ADDRESS = 
+  'The Cowork Spaces, Green Garden, Gokul Road, Hubli Udyamnagar, Hubli, Dharwad, Karnataka - 580030, India';
+export const GRIEVANCE_OFFICER = 'Yuvaraj Mallikarjun Koti';
 
-/** Still one of the bracketed placeholders above, so not to be shown where it would pass for real. */
+/** A bracketed placeholder, so not to be shown where it would pass for real. */
 export const isPlaceholder = (value: string) => value.startsWith('[');

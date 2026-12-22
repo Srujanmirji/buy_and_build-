@@ -74,7 +74,7 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
         <MarketplaceIcon name="lock" className="h-4 w-4 shrink-0" />
         <p>
           Your bank details are used only for eligible seller settlements and will be reviewed
-          securely by Buy &amp; Build compliance.
+          securely by Buy N Build compliance.
         </p>
       </div>
 

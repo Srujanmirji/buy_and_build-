@@ -92,7 +92,7 @@ export function AgentIntroPage() {
             </h2>
             <p className="text-xs text-slate-600 leading-relaxed">
               No booking tokens or fake appointments. Buyers unlock verified contact details to
-              reach you directly via Phone, Email, or WhatsApp.
+              call you directly.
             </p>
           </Card>
 

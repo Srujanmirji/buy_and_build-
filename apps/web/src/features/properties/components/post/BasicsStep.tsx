@@ -117,7 +117,7 @@ export function BasicsStep({ draft, errors, update, isLocked = false, onReferral
 
       {!isLocked && (draft.role === 'agent' || draft.role === 'builder') ? (
         <p className="property-post-note" role="note">
-          Listings from agents and builders go live once our team approves them, usually within a working day.
+          Listings from agents and builders go live once our team approves them.
         </p>
       ) : null}
 

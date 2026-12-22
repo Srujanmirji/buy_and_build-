@@ -48,7 +48,7 @@ export function SellerOnboardingLanding({
             <span className="font-extrabold text-amber-400">Seller Centre</span>
             <span className="text-slate-600">•</span>
             <span className="font-medium text-slate-300">
-              Hubballi–Dharwad &amp; Regional Merchant Hub
+              Material sellers across India
             </span>
           </div>
           <div className="flex items-center gap-4 font-bold">
@@ -71,7 +71,7 @@ export function SellerOnboardingLanding({
 
           <h1 className="font-heading font-black text-3xl sm:text-5xl lg:text-6xl text-white tracking-tight leading-tight max-w-4xl mx-auto">
             Grow Your Business with{' '}
-            <span className="text-amber-400 font-black">Buy &amp; Build</span>
+            <span className="text-amber-400 font-black">Buy N Build</span>
           </h1>
 
           <p className="text-slate-200 text-base sm:text-lg max-w-2xl mx-auto font-medium leading-relaxed">
@@ -217,7 +217,7 @@ export function SellerOnboardingLanding({
                 </li>
                 <li className="flex items-center gap-2">
                   <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  Inventory Sync &amp; Enquiries
+                  Stock &amp; Enquiries
                 </li>
                 <li className="flex items-center gap-2">
                   <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
@@ -290,7 +290,7 @@ export function SellerOnboardingLanding({
               How It Works
             </h2>
             <p className="text-slate-600 text-sm max-w-lg mx-auto font-medium">
-              Four simple steps to get your seller profile live on Buy &amp; Build.
+              Four simple steps to get your seller profile live on Buy N Build.
             </p>
           </div>
 
@@ -299,7 +299,7 @@ export function SellerOnboardingLanding({
               {
                 step: '1',
                 title: 'Create Account',
-                desc: 'Register your seller profile with legal name, mobile number, and email verification.',
+                desc: 'Sign in with your mobile number and the code we text you.',
               },
               {
                 step: '2',
@@ -332,7 +332,7 @@ export function SellerOnboardingLanding({
       <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
         <div className="text-center space-y-2">
           <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900">
-            Why Sell on Buy &amp; Build?
+            Why Sell on Buy N Build?
           </h2>
           <p className="text-slate-600 text-sm max-w-lg mx-auto font-medium">
             Built for Indian construction material sellers and real estate agents.
@@ -347,7 +347,7 @@ export function SellerOnboardingLanding({
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed font-medium">
               Connect directly with homebuilders, developers, and project managers in
-              Hubballi–Dharwad and surrounding regions.
+              the pincodes you serve.
             </p>
           </Card>
 
@@ -417,7 +417,7 @@ export function SellerOnboardingLanding({
                 Need Assistance with Verification?
               </h3>
               <p className="text-xs text-slate-300 font-medium mt-1">
-                Our seller support team is available Monday to Saturday, 9 AM – 7 PM.
+                Email our seller support team and we will reply by email.
               </p>
             </div>
             <Button
