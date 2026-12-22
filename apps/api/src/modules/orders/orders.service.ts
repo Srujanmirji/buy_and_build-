@@ -314,7 +314,7 @@ function wholeNumber(value: unknown): number | null {
 
 const SORTS: readonly SkuSort[] = ['relevance', 'price_asc', 'price_desc'];
 const SLUG = /^[a-z0-9_]{1,40}$/;
-const SKU_CODE = /^[A-Za-z0-9-]{1,40}$/;
+const SKU_CODE = /^[A-Za-z0-9_-]{1,40}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** A product page, or a basket: more than this is not either. */
 const MAX_LISTED = 50;

@@ -188,6 +188,13 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-22 — Materials in pages.** The Materials home loads 24 products at a
+time. It used to download the whole catalogue: 60,434 rows, about 106 MB. A
+search box and category chips, the ones the seller's shop already uses, replace
+the category headings: in a paged list a heading would keep growing above the
+reader. A product's page is `/material/[code]`, by SKU code, and asks for that
+product only.
+
 **2026-12-18 — Buyer requirements.** The website's board and the buyer's own list,
 with no new visual pattern: the cards, chips, choice groups, sheet and states are
 the ones Leads and the post wizard already use. Navigation: one stack over the tabs,
@@ -755,7 +762,7 @@ these code-led decisions:
 - **Every tab is its own stack**, so details keep their tab bar and tab
   (screen 5). Property details (`/properties/[code]`) and Account are Expo
   Router shared routes; the copy in the tab you are in is used.
-  `/material/[id]`, `/shop/[id]` and `/services/[code]` live in their section's
+  `/material/[code]`, `/shop/[id]` and `/services/[code]` live in their section's
   Home tab alone, since a shared route can resolve into a hidden tab.
 - **Sell icon is `tag`.** `house.badge.plus` is not an SF Symbol. Android
   keeps `add_home`.
