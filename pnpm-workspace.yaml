@@ -50,3 +50,4 @@ auditConfig:
     - GHSA-w3rx-r6r6-pgpr # image-size 1.x, via metro
     - GHSA-mrhx-c7xc-m3w5 # zod 3, via @expo/cli
     - GHSA-qr28-fpjm-wq7f # decode-uri-component 0.2, via expo
+    - GHSA-rwwr-mcmf-whxp # plist 3, via @expo/config-plugins (iOS project files)
