@@ -29,7 +29,7 @@ export function AccountStep({ onNext }: AccountStepProps) {
         <div className="border-b border-slate-200 pb-4">
           <h2 className="font-heading font-black text-2xl text-slate-900">Sign in to apply</h2>
           <p className="text-xs text-slate-500 font-medium mt-1">
-            Your seller application belongs to your Buy &amp; Build account. We send a code to your
+            Your seller application belongs to your Buy N Build account. We send a code to your
             phone to confirm the number is yours.
           </p>
         </div>

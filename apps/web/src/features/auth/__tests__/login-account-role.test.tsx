@@ -1,5 +1,6 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { LoginForm } from '../components/LoginForm';
 import * as otp from '../../../shared/api/otp-auth.api';
 
@@ -37,7 +38,7 @@ describe('the role sign-in hands onward', () => {
       const onLoginSuccess = vi.fn();
       vi.useFakeTimers({ shouldAdvanceTime: true });
 
-      const { container } = render(<LoginForm onLoginSuccess={onLoginSuccess} />);
+      const { container } = render(<LoginForm onLoginSuccess={onLoginSuccess} />, { wrapper: MemoryRouter });
 
       const phone = container.querySelector('#phoneInput') as HTMLInputElement;
       fireEvent.change(phone, { target: { value: '9876543210' } });
@@ -68,7 +69,7 @@ describe('the role sign-in hands onward', () => {
 });
 
 test('the customer sign-in points agents and promoters to their own login', () => {
-  render(<LoginForm onLoginSuccess={vi.fn()} />);
+  render(<LoginForm onLoginSuccess={vi.fn()} />, { wrapper: MemoryRouter });
 
   expect(screen.getByRole('link', { name: /login as agent \/ promoter/i })).toHaveAttribute(
     'href',

@@ -125,9 +125,9 @@ export function MaterialCategoryPage() {
             <div className="min-w-0">
               <h1 className="font-heading text-2xl font-black text-slate-900 md:text-3xl">{heading}</h1>
               <p className="mt-1 text-sm text-slate-600">{description}</p>
-              {state.status === 'ready' && (
+              {state.status === 'ready' && state.total > 0 && (
                 <p className="mt-2 text-xs font-bold text-slate-500">
-                  {state.total} {state.total === 1 ? 'product' : 'products'} available for {place.pincode}
+                  {state.total} {state.total === 1 ? 'product' : 'products'}. Open one to see who sells it in {place.pincode}.
                 </p>
               )}
             </div>
@@ -170,7 +170,7 @@ export function MaterialCategoryPage() {
         {state.status === 'ready' && state.total === 0 && (
           <EmptyState
             title="Nothing in this category yet"
-            description={`No ${title.toLowerCase()} products are listed for ${place.pincode} yet. Try another category or pincode.`}
+            description={`No ${title.toLowerCase()} products are listed yet. Try another category.`}
             action={
               <Link
                 to="/materials"
@@ -187,7 +187,7 @@ export function MaterialCategoryPage() {
             <div className="flex items-end justify-between gap-3">
               <div>
                 <h2 className="font-heading text-xl font-black text-slate-900">Shop by brand</h2>
-                <p className="text-sm text-slate-600">Trusted brands in {title}</p>
+                <p className="text-sm text-slate-600">Brands in {title}</p>
               </div>
               <Link to={shelfPath} className="text-xs font-bold text-[var(--color-primary)] hover:underline">
                 View all →

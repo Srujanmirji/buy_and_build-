@@ -164,7 +164,7 @@ export function OrderHistory() {
       {orders.length === 0 ? (
         <Card>
           <p className="text-sm text-on-surface-variant py-6 text-center" data-testid="orders-empty">
-            No orders yet. Anything you order from the materials marketplace will show up here.
+            No orders yet.
           </p>
         </Card>
       ) : (

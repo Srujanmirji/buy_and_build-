@@ -56,7 +56,7 @@ export function prepare(input: NotificationInput): NewNotification {
   return {
     userId: input.userId,
     kind: input.kind,
-    title: fit(scrub(input.title), TITLE_MAX) || 'Buy & Build',
+    title: fit(scrub(input.title), TITLE_MAX) || 'Buy N Build',
     body: fit(scrub(input.body), BODY_MAX) || 'Open the app for details.',
     link: link !== null && LINK.test(link) ? link : null,
     dedupeKey: input.dedupeKey ?? null,

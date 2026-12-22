@@ -56,7 +56,7 @@ const STATES: Record<string, ApplicationState> = {
   approved: {
     icon: 'check',
     title: 'You are approved to sell',
-    body: 'You can now set your prices, say where you deliver, and list what you sell.',
+    body: 'You can now set your prices, choose the pincodes you serve, and list what you sell.',
     stage: 4,
     isDecided: true,
   },
