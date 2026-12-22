@@ -5,7 +5,7 @@ import { signInSeeded } from './session';
 
 /**
  * What an owner does with a listing, and what an admin does to one. Two roles,
- * so two sign-ins, each shared by every test here: the API allows 20 sign-in
+ * so two sign-ins, each shared by every test here: the API allows 160 sign-in
  * calls per 15 minutes from one network. The listings come from the seed
  * (apps/api/scripts/e2e-database.mjs), one for each thing done to one, except
  * the one that gets deleted, which the test posts. Not safe to retry on its own:

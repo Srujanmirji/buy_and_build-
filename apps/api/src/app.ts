@@ -43,8 +43,12 @@ const PRODUCT_SHEET_PATHS = new Set(['/v1/admin/products/details', '/v1/admin/pr
 const READS_PER_MINUTE = 1500;
 /** Posting, ordering, editing: what abuse costs. */
 const WRITES_PER_MINUTE = 300;
-/** Codes sent or exchanged; the per-number lock in IdentityService is the other half. */
-const SIGN_INS_PER_15_MINUTES = 20;
+/**
+ * Codes sent or exchanged. A mobile carrier puts many customers behind one
+ * address and each sign-in spends two calls, so this leaves room for about 80
+ * people. What protects one number is the per-number limits in IdentityService.
+ */
+const SIGN_INS_PER_15_MINUTES = 160;
 // Each limit is counted in memory per process. With several processes on a
 // replica (WEB_CONCURRENCY) each takes its share, so a replica's total never grows.
 

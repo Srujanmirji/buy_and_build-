@@ -7,7 +7,7 @@ import pino from 'pino';
 
 import { createApp } from '../../app.js';
 
-test('one visitor is refused with 429 after 20 sign-in attempts, without locking out others', async () => {
+test('one visitor is refused with 429 after 160 sign-in attempts, without locking out others', async () => {
   const identity = Router();
   identity.post('/otp/request', (_request, response) => {
     response.status(204).end();
@@ -28,7 +28,7 @@ test('one visitor is refused with 429 after 20 sign-in attempts, without locking
     // Railway's proxy; X-Real-IP is what tells the visitors apart.
     const from = (ip: string) => ({ method: 'POST', headers: { 'x-real-ip': ip } });
 
-    for (let attempt = 0; attempt < 20; attempt += 1) {
+    for (let attempt = 0; attempt < 160; attempt += 1) {
       assert.equal((await fetch(`${base}/otp/request`, from('198.51.100.1'))).status, 204);
     }
 
@@ -129,7 +129,7 @@ test('the key never lifts the sign-in limit', async () => {
       method: 'POST',
       headers: { 'x-real-ip': '198.51.100.9', 'x-load-test-key': LOAD_TEST_KEY },
     };
-    for (let i = 0; i < 20; i += 1) await fetch(`${server.base}/otp/request`, post);
+    for (let i = 0; i < 160; i += 1) await fetch(`${server.base}/otp/request`, post);
     assert.equal((await fetch(`${server.base}/otp/request`, post)).status, 429);
   } finally {
     await server.close();

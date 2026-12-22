@@ -14,6 +14,8 @@ test('asks MSG91 for a code that lasts 5 minutes, matching the DLT template text
 
   const params = new URL(requested).searchParams;
   assert.equal(params.get('otp_expiry'), '5');
+  // The app's code box takes exactly six digits; MSG91 sends four unless told.
+  assert.equal(params.get('otp_length'), '6');
   assert.equal(params.get('template_id'), 'tmpl');
   assert.equal(params.get('mobile'), '919845012345');
 });
