@@ -168,7 +168,7 @@ are first on this page for that reason.
       the client gives one somebody answers.
 - [ ] **Which domain is real.** Every support address on the site is
       `@buybuild.in`, while the app is `in.buynbuild.app` and the brand is
-      written "Buy N Build". If the domain is wrong then support@, grievance@
+      written "Buy N Build". If the domain is wrong then support@
       and seller-support@ all go nowhere. All four now live in
       `apps/web/src/shared/lib/contact-details.ts` — one edit once the answer is known.
 - [~] **One brand name.** Mostly settled in practice: on the website,

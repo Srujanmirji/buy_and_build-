@@ -15,8 +15,8 @@
  *   - `REGISTERED_ADDRESS` and `GRIEVANCE_OFFICER` are required by the Indian
  *     IT Rules, 2021 — a named officer at a reachable address, published.
  *   - The email domain is `buynbuild.in` (with the N; `buybuild.in` has no mail
- *     server). `support@` is the mailbox; `grievance@` and `seller-support@`
- *     need to exist as aliases of it, or mail to them bounces.
+ *     server). `support@` is the mailbox; `seller-support@`
+ *     needs to exist as an alias of it, or mail to it bounces.
  *
  * Cashfree's reviewers read these pages during merchant KYC.
  */
@@ -26,7 +26,6 @@ export const COMPANY_CIN = 'U47912KA2026PTC228396';
 export const COMPANY_GSTIN = '29AAPCB1821J1CR';
 
 export const SUPPORT_EMAIL = 'support@buynbuild.in';
-export const GRIEVANCE_EMAIL = 'grievance@buynbuild.in';
 export const SELLER_SUPPORT_EMAIL = 'seller-support@buynbuild.in';
 
 /**
