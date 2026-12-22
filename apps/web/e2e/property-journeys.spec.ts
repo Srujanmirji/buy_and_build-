@@ -4,7 +4,7 @@ import { choose } from './choices';
 import { signIn } from './session';
 
 /**
- * The API allows 20 sign-in calls per 15 minutes from one network, and every
+ * The API allows 160 sign-in calls per 15 minutes from one network, and every
  * spec spends some of them. These journeys therefore share ONE sign-in: one
  * browser page, signed in once, walked through each journey in order.
  */

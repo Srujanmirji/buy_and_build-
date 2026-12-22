@@ -7,7 +7,7 @@ const OWNER_PHONE = '+919800000201';
 /** The seeded builder and its one live project (apps/api/scripts/e2e-database.mjs). */
 const BUILDER = { path: '/properties/builders/e2e-builders', name: 'Hubli Homes Builders', project: 'Hubli Heights' };
 
-/** One sign-in for both journeys: the API allows 20 sign-in calls per 15 minutes from one network. */
+/** One sign-in for both journeys: the API allows 160 sign-in calls per 15 minutes from one network. */
 test.describe.configure({ mode: 'serial' });
 
 let page: Page;
