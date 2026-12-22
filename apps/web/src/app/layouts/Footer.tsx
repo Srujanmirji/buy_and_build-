@@ -3,6 +3,7 @@ import { openCookieSettings } from '../../shared/components/StorageNotice';
 import { FOOTER_COLUMNS } from './footer-links';
 import { usePremium } from '../../shared/api/premium.api';
 import { BrandLogo } from '../../shared/components/BrandLogo';
+import { COMPANY_CIN, COMPANY_NAME } from '../../shared/lib/contact-details';
 
 const LEGAL_LINK =
   'text-on-surface-variant hover:text-on-surface transition-colors underline-offset-2 hover:underline';
@@ -50,7 +51,9 @@ export function Footer() {
         </div>
 
         <div className="marketplace-footer-bottom">
-          <p className="text-on-surface-variant">© {new Date().getFullYear()} Buy N Build</p>
+          <p className="text-on-surface-variant">
+            © {new Date().getFullYear()} {COMPANY_NAME} · CIN {COMPANY_CIN}
+          </p>
           <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link to="/privacy" className={LEGAL_LINK}>
               Privacy
