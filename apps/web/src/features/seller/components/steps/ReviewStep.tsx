@@ -15,6 +15,12 @@ interface ReviewStepProps {
   onBack: () => void;
 }
 
+/** Only the last four digits are shown back, as the Privacy Policy says. */
+function masked(value: string | undefined, prefix: string): string {
+  const digits = (value ?? '').replace(/\D/g, '');
+  return digits ? `${prefix}${digits.slice(-4)}` : 'Not provided';
+}
+
 /**
  * What is about to be submitted.
  *
@@ -93,7 +99,7 @@ export function ReviewStep({
               <div>
                 <span className="text-slate-400 font-medium block">National ID (Masked)</span>
                 <span className="font-bold text-slate-900">
-                  {application.identity.aadhaarNumber || 'Not provided'}
+                  {masked(application.identity.aadhaarNumber, '•••• •••• ')}
                 </span>
               </div>
             </div>
@@ -235,7 +241,7 @@ export function ReviewStep({
                 <div>
                   <span className="text-slate-400 font-medium block">Account Number (Masked)</span>
                   <span className="font-bold text-slate-900">
-                    {application.bank.accountNumber || 'Not provided'}
+                    {masked(application.bank.accountNumber, '•••• ')}
                   </span>
                 </div>
                 <div>

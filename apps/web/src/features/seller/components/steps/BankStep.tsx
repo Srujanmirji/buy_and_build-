@@ -134,7 +134,6 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
           <div>
             <label htmlFor="accountNumber" className="block text-xs font-bold text-slate-800 mb-1">
               Account Number *{' '}
-              <span className="text-slate-400 font-normal">(Masked for security)</span>
             </label>
             <Input
               id="accountNumber"

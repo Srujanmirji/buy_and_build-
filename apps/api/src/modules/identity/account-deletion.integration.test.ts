@@ -527,3 +527,30 @@ test('deleting an account erases a sealed PAN with the rest of the applications'
     assert.deepEqual(rows[0], { pan_enc: null, pan_last4: null }, table);
   }
 });
+
+test('documents attached to the deleted person’s listings and drafts are removed, and nobody else’s', async () => {
+  const { pg, signIn, deletion, post, removed } = await setup();
+  const owner = await signIn(OWNER);
+  const other = await signIn(BUYER);
+  const published = await post(owner.id);
+  const draft = await post(owner.id);
+  const theirs = await post(other.id);
+  await pg.query(`update estate.listings set status = 'draft' where listing_code = $1`, [draft.listingCode]);
+  for (const [listing, key] of [
+    [published, 'listings/deed-published.pdf'],
+    [draft, 'listings/deed-draft.pdf'],
+    [theirs, 'listings/deed-theirs.pdf'],
+  ] as const) {
+    await pg.query(
+      `insert into estate.listing_documents (listing_id, kind, storage_key, file_name)
+       select id, 'ownership_proof', $2, 'deed.pdf' from estate.listings where listing_code = $1`,
+      [listing.listingCode, key],
+    );
+  }
+
+  await deletion.deleteAccount(owner.token, { accessToken: OWNER });
+
+  assert.deepEqual([...removed].sort(), ['listings/deed-draft.pdf', 'listings/deed-published.pdf']);
+  const left = await pg.query<{ storage_key: string }>('select storage_key from estate.listing_documents');
+  assert.deepEqual(left.rows.map((row) => row.storage_key), ['listings/deed-theirs.pdf']);
+});
