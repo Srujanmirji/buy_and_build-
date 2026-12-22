@@ -70,7 +70,7 @@ describe('error pages', () => {
   it('shows the busy-server page with its reassurance about the cart', () => {
     renderAt('/error/server-busy');
     expect(screen.getByText(/servers are busy/i)).toBeInTheDocument();
-    expect(screen.getByText(/cart and your listings are safe/i)).toBeInTheDocument();
+    expect(screen.getByText(/account and your listings are safe/i)).toBeInTheDocument();
   });
 
   it('tells a user on a 500 that no payment was taken', () => {

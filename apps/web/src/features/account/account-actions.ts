@@ -73,7 +73,7 @@ export function accountActions(listings: readonly Listing[], isOnboarded: boolea
     : [
         {
           key: 'profile',
-          text: 'Add your name and address, so owners know who is calling and orders reach you.',
+          text: 'Add your details, so owners and sellers know who is calling.',
           to: `/auth?mode=onboarding&redirect=${encodeURIComponent('/account')}`,
           isUrgent: false,
         },

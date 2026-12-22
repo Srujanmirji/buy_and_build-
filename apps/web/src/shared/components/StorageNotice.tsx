@@ -9,7 +9,6 @@ const OPEN_COOKIE_SETTINGS_EVENT = 'buybuild:open-cookie-settings';
 interface CookieConsentPreferences {
   version: 1;
   analytics: boolean;
-  marketing: boolean;
   updatedAt: string;
 }
 
@@ -25,7 +24,6 @@ function getCookieConsent(): CookieConsentPreferences | null {
     if (
       candidate.version !== 1 ||
       typeof candidate.analytics !== 'boolean' ||
-      typeof candidate.marketing !== 'boolean' ||
       typeof candidate.updatedAt !== 'string'
     ) {
       return null;
@@ -34,7 +32,6 @@ function getCookieConsent(): CookieConsentPreferences | null {
     return {
       version: 1,
       analytics: candidate.analytics,
-      marketing: candidate.marketing,
       updatedAt: candidate.updatedAt,
     };
   } catch {
@@ -88,13 +85,11 @@ export function StorageNotice() {
   }, []);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [analytics, setAnalytics] = useState(false);
-  const [marketing, setMarketing] = useState(false);
 
   useEffect(() => {
     const openSettings = () => {
       const saved = getCookieConsent();
       setAnalytics(saved?.analytics ?? false);
-      setMarketing(saved?.marketing ?? false);
       setIsSettingsOpen(true);
     };
 
@@ -102,11 +97,10 @@ export function StorageNotice() {
     return () => window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, openSettings);
   }, []);
 
-  const saveConsent = (nextAnalytics: boolean, nextMarketing: boolean) => {
+  const saveConsent = (nextAnalytics: boolean) => {
     const preferences: CookieConsentPreferences = {
       version: 1,
       analytics: nextAnalytics,
-      marketing: nextMarketing,
       updatedAt: new Date().toISOString(),
     };
 
@@ -117,7 +111,6 @@ export function StorageNotice() {
     }
     window.dispatchEvent(new Event(CONSENT_CHANGED_EVENT));
     setAnalytics(nextAnalytics);
-    setMarketing(nextMarketing);
     setIsBannerVisible(false);
     setIsSettingsOpen(false);
   };
@@ -136,7 +129,7 @@ export function StorageNotice() {
               </p>
               <p className="text-sm leading-6 text-slate-700">
                 We use essential storage for sign-in, location and saved forms. Optional analytics
-                and marketing storage stay off unless you allow them.{' '}
+                stay off unless you allow them.{' '}
                 <Link
                   to="/privacy#cookies"
                   className="font-bold text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
@@ -149,10 +142,10 @@ export function StorageNotice() {
               <Button variant="outline" onClick={openCookieSettings}>
                 Cookie settings
               </Button>
-              <Button variant="ghost" onClick={() => saveConsent(false, false)}>
+              <Button variant="ghost" onClick={() => saveConsent(false)}>
                 Reject optional
               </Button>
-              <Button onClick={() => saveConsent(true, true)}>Accept all</Button>
+              <Button onClick={() => saveConsent(true)}>Accept all</Button>
             </div>
           </div>
         </aside>
@@ -164,7 +157,7 @@ export function StorageNotice() {
         title="Cookie settings"
       >
         <p className="mb-4 leading-6">
-          Choose which optional storage Buy &amp; Build may use. You can change this choice anytime
+          Choose which optional storage Buy N Build may use. You can change this choice anytime
           from the footer.
         </p>
 
@@ -174,7 +167,7 @@ export function StorageNotice() {
               <div>
                 <p className="font-bold text-on-surface">Essential storage</p>
                 <p className="mt-1 text-xs leading-5">
-                  Required for security, sign-in, cart, location and saved forms.
+                  Required for security, sign-in, location and saved forms.
                 </p>
               </div>
               <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">
@@ -197,28 +190,13 @@ export function StorageNotice() {
               className="mt-1 h-5 w-5 shrink-0 accent-primary"
             />
           </label>
-
-          <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-outline-variant p-4">
-            <span>
-              <span className="block font-bold text-on-surface">Marketing cookies</span>
-              <span className="mt-1 block text-xs leading-5">
-                Allow relevant campaign measurement and promotional personalisation.
-              </span>
-            </span>
-            <input
-              type="checkbox"
-              checked={marketing}
-              onChange={(event) => setMarketing(event.target.checked)}
-              className="mt-1 h-5 w-5 shrink-0 accent-primary"
-            />
-          </label>
         </div>
 
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={() => saveConsent(false, false)}>
+          <Button variant="outline" onClick={() => saveConsent(false)}>
             Reject optional
           </Button>
-          <Button onClick={() => saveConsent(analytics, marketing)}>Save preferences</Button>
+          <Button onClick={() => saveConsent(analytics)}>Save preferences</Button>
         </div>
       </Modal>
     </>

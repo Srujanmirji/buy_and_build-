@@ -604,7 +604,7 @@ export function MaterialProductDetailPage() {
                         >
                           <div className="min-w-0">
                             <p className="text-sm font-bold text-on-surface">
-                              {candidate.sellerName ?? 'Buy & Build direct'}
+                              {candidate.sellerName ?? 'Buy N Build direct'}
                             </p>
                             <p className="text-xs text-on-surface-variant">
                               {candidate.inStock

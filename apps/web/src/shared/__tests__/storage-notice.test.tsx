@@ -42,7 +42,6 @@ describe('StorageNotice', () => {
     expect(JSON.parse(localStorage.getItem(COOKIE_CONSENT_KEY) ?? '{}')).toMatchObject({
       version: 1,
       analytics: false,
-      marketing: false,
     });
 
     unmount();
@@ -67,7 +66,6 @@ describe('StorageNotice', () => {
 
     expect(JSON.parse(localStorage.getItem(COOKIE_CONSENT_KEY) ?? '{}')).toMatchObject({
       analytics: true,
-      marketing: true,
     });
   });
 
@@ -89,12 +87,26 @@ describe('StorageNotice', () => {
 
     expect(JSON.parse(localStorage.getItem(COOKIE_CONSENT_KEY) ?? '{}')).toMatchObject({
       analytics: true,
-      marketing: false,
     });
 
     act(() => openCookieSettings());
     expect(screen.getByRole('dialog', { name: 'Cookie settings' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: /analytics cookies/i })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: /marketing cookies/i })).not.toBeChecked();
+    // We run no marketing cookies, so there is nothing to choose.
+    expect(screen.queryByText(/marketing/i)).not.toBeInTheDocument();
+  });
+
+  it('does not ask again when the saved choice is from before marketing was removed', () => {
+    localStorage.setItem(
+      COOKIE_CONSENT_KEY,
+      JSON.stringify({ version: 1, analytics: true, marketing: true, updatedAt: '2026-12-01T00:00:00.000Z' }),
+    );
+    render(
+      <MemoryRouter>
+        <StorageNotice />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole('complementary', { name: 'Cookie consent' })).not.toBeInTheDocument();
   });
 });

@@ -58,7 +58,7 @@ export const ERROR_CONTENT: Record<ErrorKind, ErrorContent> = {
     title: 'Our servers are busy right now',
     body: 'More people are using Buy N Build than usual. This normally clears within a minute.',
     isRetryable: true,
-    reassurance: 'Your cart and your listings are safe.',
+    reassurance: 'Your account and your listings are safe.',
   },
 
   // A 503 from our own API means a part of the platform it depends on (the
@@ -70,7 +70,7 @@ export const ERROR_CONTENT: Record<ErrorKind, ErrorContent> = {
     title: 'Buy N Build is temporarily down',
     body: 'Our servers are not responding right now. We know, and we are working to bring them back. Please try again in a few minutes.',
     isRetryable: true,
-    reassurance: 'Your account, listings and orders are safe.',
+    reassurance: 'Your account and your listings are safe.',
   },
 
   server_unreachable: {

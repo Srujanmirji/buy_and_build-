@@ -78,7 +78,7 @@ function initializeMsg91(): Promise<void> {
 
   if (!widgetId || !tokenAuth) {
     return Promise.reject(
-      new Error('OTP login is not configured yet. Please contact Buy & Build support.'),
+      new Error('OTP login is not configured yet. Please contact Buy N Build support.'),
     );
   }
 

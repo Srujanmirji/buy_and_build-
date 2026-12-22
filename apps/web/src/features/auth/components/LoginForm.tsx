@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
 import type { StaffRole } from '@buybuild/contracts/types';
 import type { SessionRole } from '../../../shared/stores/session.store';
@@ -53,7 +54,7 @@ const COPY: Record<
     pitch: 'Everything a site needs, in one account.',
     heading: 'Sign in to Buy N Build',
     points: [
-      { icon: 'crane', title: 'Materials to your site', copy: 'Cement, steel and fittings to your site.' },
+      { icon: 'crane', title: 'Materials from local sellers', copy: 'Compare prices for cement, steel and fittings, then ask the seller.' },
       { icon: 'home', title: 'Property from owners and agents', copy: 'Agents’ listings are approved by our team before they go live.' },
       { icon: 'tool', title: 'Trusted local trades', copy: 'Plumbers, electricians, contractors near you.' },
     ],
@@ -189,7 +190,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
         </ul>
 
         <p className="relative text-[11px] text-secondary-fixed-dim/80 mt-10">
-          Your number is used to sign you in and reach you about orders. Nothing else.
+          We use your number to sign you in and to put you in touch with the people you contact.
         </p>
       </aside>
 
@@ -297,7 +298,15 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
 
                 <p className="text-[11px] text-on-surface-variant text-center leading-relaxed">
                   First time here? Signing in creates your account — we will ask a few quick
-                  questions afterwards.
+                  questions afterwards. By continuing you agree to our{' '}
+                  <Link to="/terms" className="font-bold text-primary underline underline-offset-2">
+                    Terms
+                  </Link>{' '}
+                  and{' '}
+                  <Link to="/privacy" className="font-bold text-primary underline underline-offset-2">
+                    Privacy Policy
+                  </Link>
+                  .
                 </p>
               </form>
             ) : (

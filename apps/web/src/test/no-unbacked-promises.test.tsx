@@ -88,7 +88,7 @@ describe('claims the site cannot back', () => {
   });
 
   it('sign-in promises no 60-minute delivery', () => {
-    render(<LoginForm onLoginSuccess={vi.fn()} />);
+    render(<LoginForm onLoginSuccess={vi.fn()} />, { wrapper: MemoryRouter });
 
     expect(screen.queryByText(/60[\s-]?min/i)).toBeNull();
   });
@@ -114,7 +114,7 @@ describe('claims the site cannot back', () => {
   });
 
   it('agent sign-in does not say listings go live on submit', () => {
-    render(<LoginForm onLoginSuccess={vi.fn()} audience="agent" />);
+    render(<LoginForm onLoginSuccess={vi.fn()} audience="agent" />, { wrapper: MemoryRouter });
 
     expect(screen.queryByText(/go live as soon as you submit/i)).toBeNull();
   });

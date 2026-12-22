@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
+import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 import { useIsApprovedSeller } from '../../../shared/hooks/use-is-approved-seller';
 import { signOut, useSession } from '../../../shared/stores/session.store';
 import { useUnreadNotifications } from '../../../shared/stores/unread-notifications.store';
@@ -38,8 +39,11 @@ export function AccountLayout() {
   const name = session?.user.name?.trim();
   const unread = useUnreadNotifications();
   const hasShop = useIsApprovedSeller();
+  const canOrder = useMaterialsOrdering();
   // Right after Overview: it is what a shop owner signs in for.
-  const sections = hasShop ? [...SECTIONS.slice(0, 1), MY_SHOP, ...SECTIONS.slice(1)] : SECTIONS;
+  const sections = [...SECTIONS.slice(0, 1), ...(hasShop ? [MY_SHOP] : []), ...SECTIONS.slice(1)].filter(
+    (section) => canOrder || section.to !== '/account/orders',
+  );
 
   return (
     <div className="py-8 px-4 md:px-8 max-w-container-max mx-auto">

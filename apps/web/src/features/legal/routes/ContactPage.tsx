@@ -36,7 +36,7 @@ const TOPIC_OPTIONS: { value: EnquiryTopic; label: string; category: string }[] 
     label: 'Property listing or enquiry',
     category: 'Property Listings',
   },
-  { value: 'service_booking', label: 'Service professional booking', category: 'General Query' },
+  { value: 'service_booking', label: 'Finding a service professional', category: 'General Query' },
   { value: 'seller_verification', label: 'Seller / agent verification', category: 'Seller Help' },
   {
     value: 'billing',
@@ -264,8 +264,8 @@ export function ContactPage() {
                   Your enquiry has been recorded
                 </p>
                 <p className="text-sm text-emerald-800 mt-2 leading-relaxed">
-                  Quote reference <strong>{reference}</strong> when you follow up. Our help desk
-                  responds within 2 hours during working hours.
+                  Quote reference <strong>{reference}</strong> when you follow up. We will
+                  reply by email.
                 </p>
                 <Button
                   variant="outline"
