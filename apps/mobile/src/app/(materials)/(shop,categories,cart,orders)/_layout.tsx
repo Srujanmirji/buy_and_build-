@@ -3,7 +3,7 @@ import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
 
 /**
- * One stack per Materials tab. `material/[id]` and `shop/[id]` live in `(shop)`
+ * One stack per Materials tab. `material/[code]` and `shop/[id]` live in `(shop)`
  * alone: as shared routes their links resolved into `(cart)`, which is hidden
  * while materials take enquiries, and a hidden tab's routes can't open.
  */

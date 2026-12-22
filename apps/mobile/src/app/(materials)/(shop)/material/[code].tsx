@@ -13,11 +13,12 @@ import type { Sku } from '@buybuild/contracts/types';
 import { PLATFORM_SELLER_KEY, sellerLabel } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cartStore';
 import { groupByProduct } from '@/features/catalogue/grouping';
-import { useCatalogue } from '@/features/catalogue/useCatalogue';
+import { useProduct } from '@/features/catalogue/useCatalogue';
 import { EnquireSheet, type EnquireTarget } from '@/features/marketplace/EnquireSheet';
 import { OptionPicker } from '@/features/marketplace/OptionPicker';
 import { ProductSellers } from '@/features/marketplace/ProductSellers';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { ScreenState } from '@/features/ui/ScreenState';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { formatINR } from '@buybuild/utils/formatters';
@@ -31,8 +32,8 @@ function gstPercent(basisPoints: number): string {
 /**
  * One material's own page, and every seller who can deliver it here.
  *
- * It reads the same catalogue query the shelf does rather than its own
- * endpoint — one request, one cache, and no second copy of a price.
+ * It asks for this product alone, by its SKU code, from the endpoint the shelf
+ * reads, so there is no second copy of a price and no catalogue to download.
  *
  * It used to take the first row with this product's id. The catalogue sends
  * one row per seller, so with two sellers that was whichever the API happened
@@ -44,11 +45,11 @@ function gstPercent(basisPoints: number): string {
  * catalogue today is seed data.
  */
 export default function MaterialDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, error, isPending } = useCatalogue();
+  const { code } = useLocalSearchParams<{ code: string }>();
+  const { data, error, isPending, refetch } = useProduct(code);
   const [enquiry, setEnquiry] = useState<EnquireTarget | null>(null);
 
-  const group = data ? groupByProduct(data.filter((row) => row.id === id))[0] : undefined;
+  const group = data ? groupByProduct(data)[0] : undefined;
 
   if (isPending) {
     return (
@@ -61,14 +62,26 @@ export default function MaterialDetail() {
 
   // A missing product and an unreachable server are different answers, and
   // "not found" is a lie when nobody managed to look.
-  if (error || !group) {
+  if (!group) {
     return (
-      <View style={styles.centre}>
+      <ScrollView contentContainerStyle={styles.fill}>
         <Stack.Screen options={{ headerShown: true, title: '' }} />
-        <Text style={styles.errorText}>
-          {error ? error.message : 'This product is no longer in the catalogue.'}
-        </Text>
-      </View>
+        {error ? (
+          <ScreenState
+            kind="error"
+            title="Couldn’t load this product"
+            message={error.message}
+            action={{ label: 'Try again', onPress: () => void refetch() }}
+          />
+        ) : (
+          <ScreenState
+            kind="empty"
+            title="Not in the catalogue"
+            message="This product is no longer in the catalogue."
+            action={{ label: 'See all materials', onPress: () => router.navigate('/materials') }}
+          />
+        )}
+      </ScrollView>
     );
   }
 
@@ -91,7 +104,7 @@ export default function MaterialDetail() {
       <Text style={styles.brand}>{product.brandName}</Text>
 
       {/* Its sizes or grades, each its own page. */}
-      <OptionPicker skuCode={product.skuCode} catalogue={data ?? []} />
+      <OptionPicker skuCode={product.skuCode} />
 
       {/*
         The server adds GST per line on top of every price below. Saying so
@@ -257,6 +270,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: colors.page },
+  fill: { flexGrow: 1 },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   image: { width: '100%', height: 220, borderRadius: radius.card, backgroundColor: colors.surfaceDim, marginBottom: 10 },
   category: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
@@ -313,5 +327,4 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: { backgroundColor: colors.placeholder },
   buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
-  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13, textAlign: 'center' },
 });

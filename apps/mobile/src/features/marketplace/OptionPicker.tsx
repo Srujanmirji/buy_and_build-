@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import type { Sku } from '@buybuild/contracts/types';
 import { colors, fonts, radius } from '@/lib/theme';
 import { optionChoices, optionFor } from './sellerOffers';
 import { useProductOptions } from './useMarketplace';
@@ -14,14 +13,11 @@ import { useProductOptions } from './useMarketplace';
  * cannot be loaded: the page works without it, and does not jump for a picker
  * it does not have.
  */
-export function OptionPicker({ skuCode, catalogue }: { skuCode: string; catalogue: readonly Sku[] }) {
+export function OptionPicker({ skuCode }: { skuCode: string }) {
   const { data } = useProductOptions(skuCode);
   const group = data?.group;
   const current = group?.options.find((option) => option.skuCode === skuCode);
   if (!group || !current || group.options.length < 2) return null;
-
-  // The catalogue knows each option's page by product id.
-  const idOf = (code: string) => catalogue.find((row) => row.skuCode === code)?.id;
 
   return (
     <View style={styles.picker}>
@@ -33,16 +29,16 @@ export function OptionPicker({ skuCode, catalogue }: { skuCode: string; catalogu
           <View style={styles.chips}>
             {values.map((value) => {
               const isSelected = current.values[name] === value;
-              const target = idOf(optionFor(group, current.values, name, value));
+              const target = optionFor(group, current.values, name, value);
               return (
                 <Pressable
                   key={value}
-                  disabled={isSelected || !target}
-                  onPress={() => target && router.replace(`/material/${target}`)}
+                  disabled={isSelected}
+                  onPress={() => router.replace(`/material/${target}`)}
                   accessibilityRole="button"
                   accessibilityLabel={`${name} ${value}`}
-                  accessibilityState={{ selected: isSelected, disabled: !isSelected && !target }}
-                  style={[styles.chip, isSelected && styles.chipSelected, !isSelected && !target && styles.chipOff]}
+                  accessibilityState={{ selected: isSelected }}
+                  style={[styles.chip, isSelected && styles.chipSelected]}
                 >
                   <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{value}</Text>
                 </Pressable>
@@ -71,7 +67,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   chipSelected: { backgroundColor: colors.ink, borderColor: colors.ink },
-  chipOff: { opacity: 0.4 },
   chipText: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
   chipTextSelected: { color: colors.page },
 });
