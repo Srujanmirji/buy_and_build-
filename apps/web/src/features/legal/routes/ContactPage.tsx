@@ -5,7 +5,6 @@ import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import {
   SUPPORT_EMAIL,
-  GRIEVANCE_EMAIL,
   SUPPORT_PHONE,
   REGISTERED_ADDRESS,
   isPlaceholder,
@@ -82,14 +81,6 @@ const CHANNELS: ContactChannel[] = [
     value: SUPPORT_EMAIL,
     detail: 'We reply by email',
     href: `mailto:${SUPPORT_EMAIL}`,
-  },
-  {
-    id: 'grievance',
-    icon: 'shield',
-    label: 'Grievance officer',
-    value: GRIEVANCE_EMAIL,
-    detail: 'Acknowledged in 24 hours, resolved within 15 days',
-    href: `mailto:${GRIEVANCE_EMAIL}`,
   },
   // Only once the client gives the real one, as with the phone.
   ...(isPlaceholder(REGISTERED_ADDRESS)

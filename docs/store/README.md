@@ -46,7 +46,7 @@ Everything marked `OWNER:` in this folder is here.
 | OWNER: copyright holder's legal name | Apple, Copyright |
 | OWNER: version number for the first release (ask the developer) | Apple, version |
 | OWNER: confirmation that support@buynbuild.in receives mail | Both stores show this address |
-| OWNER: confirmation that grievance@buynbuild.in receives mail | Privacy page |
+| OWNER: confirmation that support@buynbuild.in receives mail | Privacy page |
 | OWNER: grievance officer's name | Privacy page |
 | OWNER: registered address | Privacy page |
 | OWNER: whether the Play account is personal or organisation, and when it was created | Decides the 12-tester rule |
