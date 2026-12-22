@@ -5,10 +5,8 @@
  * and the wording can be reviewed (or replaced by counsel) without touching
  * component code.
  *
- * NOTE FOR REVIEW: the placeholders marked [REGISTERED ADDRESS] and
- * [GRIEVANCE OFFICER NAME] must be completed before production launch.
  * Indian IT Rules, 2021 require a named grievance officer with a reachable
- * address to be published on the platform.
+ * address to be published on the platform (see contact-details).
  */
 
 export interface LegalSection {
@@ -42,7 +40,7 @@ export { GRIEVANCE_EMAIL, REGISTERED_ADDRESS, SUPPORT_EMAIL, SUPPORT_PHONE, isPl
 export const PRIVACY_POLICY: LegalDocument = {
   title: 'Privacy Policy',
   subtitle: 'How Buy N Build collects, uses, and protects your personal data',
-  lastUpdated: '10 August 2026',
+  lastUpdated: '23 December 2026',
   intro:
     'Buy N Build operates a marketplace for property listings, construction materials, and local trade services across India. This policy explains what personal data we collect, why we collect it, how long we keep it, and the rights you have over it. It is written to align with the Digital Personal Data Protection Act, 2023 (DPDP Act) and the Information Technology (Reasonable Security Practices) Rules, 2011.',
   sections: [
@@ -66,6 +64,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         'Identity documents are collected solely to verify that sellers, service providers, and agents on the platform are real, traceable businesses or individuals. They are never used for advertising, profiling, or sold to anyone.',
         'The Aadhaar numbers and PANs you type are masked wherever they are shown back to you or to our team; you see your own in full only while you are entering it. We keep only the last four digits of an Aadhaar number, never the whole number. Your PAN is stored encrypted. When a service business sends its PAN card for verification, our team can view that PAN in full to compare it with the card, and each such view is recorded. Uploaded documents show the numbers printed on them, so they are kept in private storage that only authorised staff can open to verify you, and each time staff open them it is recorded in an audit log.',
         'We do not store your full Aadhaar number, PAN, or bank account number in your browser. Onboarding drafts saved on your device contain only masked values and non-sensitive form progress.',
+        'Where we offer verification through DigiLocker or MeriPehchaan, it is optional to connect and happens only with your consent. We use what is shared only to verify you. From that check we keep your verified name, the last four digits of your Aadhaar number, whether your PAN matched, the DigiLocker reference and the date; we do not keep your Aadhaar number or the document.',
         'You may ask us to delete verification documents once verification is complete, subject to the retention periods described in section 7.',
       ],
     },
