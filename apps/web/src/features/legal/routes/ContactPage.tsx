@@ -10,6 +10,7 @@ import {
   REGISTERED_ADDRESS,
   isPlaceholder,
 } from '../legal-content';
+import { COMPANY_CIN, COMPANY_GSTIN, COMPANY_NAME } from '../../../shared/lib/contact-details';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { openSupportTicket } from '../../../shared/api/support.api';
 import { type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
@@ -99,7 +100,7 @@ const CHANNELS: ContactChannel[] = [
           icon: 'pin' as const,
           label: 'Registered address',
           value: REGISTERED_ADDRESS,
-          detail: 'Where notices reach us',
+          detail: `${COMPANY_NAME} · CIN ${COMPANY_CIN} · GSTIN ${COMPANY_GSTIN}`,
         },
       ]),
 ];

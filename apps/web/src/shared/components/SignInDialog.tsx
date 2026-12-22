@@ -136,6 +136,10 @@ export function SignInDialog({ isOpen, onClose, title, onSignedIn }: SignInDialo
               New here? This creates your account. By continuing you agree to our{' '}
               <Link to="/terms" className="font-bold text-primary underline-offset-2 hover:underline">
                 Terms
+              </Link>{' '}
+              and{' '}
+              <Link to="/privacy" className="font-bold text-primary underline-offset-2 hover:underline">
+                Privacy Policy
               </Link>
               .
             </p>
