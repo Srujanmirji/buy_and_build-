@@ -531,11 +531,16 @@ export class OrdersRepository {
    * sorts at its group's first code, so the sizes sit side by side and a
    * listing can show them as one card. Anything else sorts at its own code,
    * which is where it always sorted.
+   *
+   * The `|| ''` changes no value. A bare min() lets Postgres answer by walking
+   * every SKU code in order until it meets the group, once per product: it
+   * chose that with groups of 40, and one page of 20,000 products took 30
+   * seconds. An expression leaves it the index on the group.
    */
   private groupPlace() {
     const sibling = alias(skus, 'sibling');
     return sql`coalesce((${this.database
-      .select({ code: min(sibling.skuCode) })
+      .select({ code: sql<string>`min(${sibling.skuCode} || '')` })
       .from(sibling)
       .where(and(eq(sibling.groupId, skus.groupId), eq(sibling.isActive, true)))}), ${skus.skuCode})`;
   }

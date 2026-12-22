@@ -1,28 +1,35 @@
 import { useMemo, useState } from 'react';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { SectionSwitch } from '@/features/navigation/SectionSwitch';
 import {
   ActivityIndicator,
+  FlatList,
   Image,
   Pressable,
-  SectionList,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { useCart } from '@/features/cart/cartStore';
-import { groupByProduct, mergeOptions, nearbyFirst, type GroupedProduct, type ShelfCard } from '@/features/catalogue/grouping';
-import { useCatalogue } from '@/features/catalogue/useCatalogue';
+import { groupByProduct, mergeOptions, type GroupedProduct } from '@/features/catalogue/grouping';
+import { useCategories, useShelf } from '@/features/catalogue/useCatalogue';
+import { RefreshError } from '@/features/estate/RefreshError';
 import { useLocation } from '@/features/location/locationStore';
 import { EnquireSheet, type EnquireTarget } from '@/features/marketplace/EnquireSheet';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { SellersNearYou } from '@/features/marketplace/SellersNearYou';
 import { ShopProductRow } from '@/features/marketplace/ShopProductRow';
+import { Button } from '@/features/ui/Button';
+import { Chip } from '@/features/ui/Chip';
+import { Icon } from '@/features/ui/Icon';
+import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { ScreenState } from '@/features/ui/ScreenState';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { formatINR } from '@buybuild/utils/formatters';
-import { colors, fonts, radius } from '@/lib/theme';
+import { colors, fonts, minTouch, radius } from '@/lib/theme';
 
 /**
  * One product, and how many sellers can deliver it here.
@@ -46,7 +53,7 @@ function ProductRow({ group }: { group: GroupedProduct }) {
   return (
     <Pressable
       style={({ pressed }) => [styles.row, isUnavailable && styles.rowOut, pressed && styles.rowPressed]}
-      onPress={() => router.push(`/material/${product.id}`)}
+      onPress={() => router.push(`/material/${product.skuCode}`)}
       accessibilityRole="button"
     >
       {uri ? (
@@ -144,50 +151,123 @@ function DeliverTo() {
 }
 
 /**
- * The materials catalogue.
+ * Words to look for. Searched on the server when the keyboard's search key is
+ * pressed, not on each letter.
+ */
+function SearchBox({ q, onSearch }: { q: string; onSearch: (words: string) => void }) {
+  const [words, setWords] = useState(q);
+
+  return (
+    <View style={styles.search}>
+      <Icon name="search" size={18} color={colors.muted} />
+      <TextInput
+        style={styles.searchInput}
+        value={words}
+        onChangeText={setWords}
+        onSubmitEditing={() => onSearch(words.trim())}
+        placeholder="Product, brand or code"
+        placeholderTextColor={colors.placeholder}
+        accessibilityLabel="Search materials"
+        maxLength={120}
+        returnKeyType="search"
+        autoCorrect={false}
+      />
+      {words ? (
+        <Pressable
+          onPress={() => {
+            setWords('');
+            onSearch('');
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Clear search"
+          style={styles.clearSearch}
+        >
+          <Icon name="close" size={18} color={colors.muted} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The materials catalogue, a page at a time.
  *
- * Grouped by category rather than filtered by it: with a catalogue this size,
- * headings show everything at once and chips would hide most of it behind a
- * tap. Search and filters when there is enough here to need them — and by
- * then they belong on the server.
+ * Categories are chips, not headings: the server sends priced products first,
+ * then the rest, so a heading would keep growing above the reader as pages arrive. The
+ * search and the category are in the route, like every other list's filters.
  */
 export default function Materials() {
   const { count } = useCart();
   const { pincode } = useLocation();
-  const { data, error, isPending, refetch, isRefetching } = useCatalogue();
+  const params = useLocalSearchParams<{ q?: string; category?: string }>();
+  const q = params.q ?? '';
+  const category = params.category || null;
+  const shelf = useShelf({ q, category });
+  const categories = useCategories();
   const [enquiry, setEnquiry] = useState<EnquireTarget | null>(null);
 
-  const sections = useMemo(() => {
-    if (!data) return [];
+  // The sizes of one product are one card, as on the website.
+  const cards = useMemo(() => mergeOptions(groupByProduct(shelf.data ?? [])), [shelf.data]);
 
-    // Keyed by slug, titled by the name the server sent — so a category the
-    // admin adds tomorrow gets a heading without this app being rebuilt.
-    // The sizes of one product are one card, as on the website.
-    const byCategory = new Map<string, { title: string; products: ShelfCard[] }>();
-    for (const card of mergeOptions(groupByProduct(data))) {
-      const { category, categoryName } = card.group.product;
-      const section = byCategory.get(category) ?? { title: categoryName, products: [] };
-      byCategory.set(category, { ...section, products: [...section.products, card] });
+  // Never cancels a refresh in progress, which would leave old prices on screen.
+  const loadMore = () => void shelf.fetchNextPage({ cancelRefetch: false });
+
+  const empty = () => {
+    if (shelf.isPending) return <LoadingSkeleton label="Loading materials" variant="row" count={4} />;
+    if (shelf.error) {
+      return (
+        <ScreenState
+          kind="error"
+          title="Couldn’t load materials"
+          message={shelf.error.message}
+          action={{ label: 'Try again', onPress: () => void shelf.refetch() }}
+        />
+      );
     }
+    return q || category ? (
+      <ScreenState
+        kind="empty"
+        title="Nothing matches"
+        message="Try fewer words, or another category."
+        action={{ label: 'Show everything', onPress: () => router.setParams({ q: '', category: '' }) }}
+      />
+    ) : (
+      <ScreenState
+        kind="empty"
+        title="Nothing here yet"
+        message="No materials are listed yet. Pull down to check again."
+      />
+    );
+  };
 
-    // Nearby sellers first, then out of stock, then nothing near you yet: an
-    // empty row at the top of a section reads as if the whole category is.
-    return [...byCategory.values()].map((section) => ({
-      title: section.title,
-      data: nearbyFirst(section.products),
-    }));
-  }, [data]);
+  const footer = () => {
+    if (shelf.isFetchingNextPage) {
+      return <ActivityIndicator style={styles.more} accessibilityLabel="Loading more materials" />;
+    }
+    if (shelf.isFetchNextPageError) {
+      return <RefreshError message={shelf.error.message} onRetry={() => loadMore()} />;
+    }
+    // A page can be all sizes of a card already shown. The list then grows by
+    // nothing and never asks again by itself, so there is always a button too.
+    return shelf.hasNextPage ? (
+      <Button label="Show more" variant="secondary" onPress={() => loadMore()} />
+    ) : null;
+  };
 
   return (
     <>
-    <SectionList
-      sections={sections}
-      // Unique now: one row per product, however many sellers it has.
+    <FlatList
+      data={cards}
+      // One row per product, however many sellers it has.
       keyExtractor={(card) => card.group.id}
       contentContainerStyle={styles.page}
-      stickySectionHeadersEnabled={false}
-      onRefresh={() => void refetch()}
-      refreshing={isRefetching}
+      keyboardShouldPersistTaps="handled"
+      onRefresh={() => void shelf.refetch()}
+      refreshing={shelf.isRefetching && !shelf.isFetchingNextPage}
+      onEndReachedThreshold={0.5}
+      onEndReached={() => {
+        if (shelf.hasNextPage && !shelf.isFetchingNextPage && !shelf.isFetchNextPageError) loadMore();
+      }}
       ListHeaderComponent={
         <View style={styles.header}>
           <Stack.Screen options={{ headerShown: true, title: 'Materials' }} />
@@ -212,23 +292,33 @@ export default function Materials() {
             <SellersNearYou pincode={pincode} onEnquire={(seller) => setEnquiry({ seller })} />
           )}
 
-          {isPending && <ActivityIndicator style={styles.spinner} />}
-
-          {error && (
-            <View style={styles.error} accessibilityRole="alert">
-              <Text style={styles.errorText}>{error.message}</Text>
-            </View>
-          )}
+          {/* Keyed by the search, so clearing it from the empty state empties the box. */}
+          <SearchBox key={q} q={q} onSearch={(words) => router.setParams({ q: words })} />
+          {categories.data ? (
+            <ScrollView
+              horizontal
+              keyboardShouldPersistTaps="handled"
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chips}
+            >
+              <Chip label="All" isSelected={category === null} onPress={() => router.setParams({ category: '' })} />
+              {categories.data.map((each) => (
+                <Chip
+                  key={each.slug}
+                  label={each.name}
+                  isSelected={category === each.slug}
+                  onPress={() => router.setParams({ category: each.slug })}
+                />
+              ))}
+            </ScrollView>
+          ) : null}
+          {shelf.isRefetchError && cards.length > 0 ? (
+            <RefreshError message={shelf.error.message} onRetry={() => void shelf.refetch()} />
+          ) : null}
         </View>
       }
-      ListEmptyComponent={
-        !isPending && !error ? (
-          <Text style={styles.muted}>
-            No sellers serve this pincode yet. Try another, or check back.
-          </Text>
-        ) : null
-      }
-      renderSectionHeader={({ section }) => <Text style={styles.section}>{section.title}</Text>}
+      ListEmptyComponent={empty}
+      ListFooterComponent={footer}
       renderItem={({ item: card }) => {
         const item = card.group;
         return MATERIALS_ORDERING ? (
@@ -256,7 +346,7 @@ export default function Materials() {
             }
             hasSeller={item.sellerCount > 0}
             isDimmed={item.isUnavailable}
-            onOpen={() => router.push(`/material/${item.product.id}`)}
+            onOpen={() => router.push(`/material/${item.product.skuCode}`)}
             onEnquire={() =>
               setEnquiry({
                 product: { skuCode: item.product.skuCode, name: item.product.name, unit: item.product.unit },
@@ -277,15 +367,19 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', justifyContent: 'flex-end' },
   cartButton: { backgroundColor: colors.action, borderRadius: radius.control, paddingHorizontal: 12, paddingVertical: 8 },
   cartButtonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 12 },
-  spinner: { marginTop: 24 },
-  section: {
-    fontSize: 11,
-    fontFamily: fonts.bold,
-    color: colors.muted,
-    textTransform: 'uppercase',
-    marginTop: 18,
-    marginBottom: 4,
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: minTouch,
+    paddingHorizontal: 14,
+    borderRadius: radius.control,
+    backgroundColor: colors.surfaceDim,
   },
+  searchInput: { flex: 1, minHeight: minTouch, fontSize: 15, fontFamily: fonts.regular, color: colors.ink },
+  clearSearch: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center', marginRight: -14 },
+  chips: { gap: 8 },
+  more: { marginVertical: 16 },
   deliverTo: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -331,6 +425,4 @@ const styles = StyleSheet.create({
   unit: { fontSize: 11, fontFamily: fonts.regular, color: colors.muted },
   mrp: { fontSize: 11, fontFamily: fonts.regular, color: colors.placeholder, textDecorationLine: 'line-through' },
   muted: { fontSize: 11, fontFamily: fonts.regular, color: colors.muted },
-  error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14, gap: 6 },
-  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
 });
