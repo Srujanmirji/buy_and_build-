@@ -127,12 +127,12 @@ Client or lawyer to decide: how long taken-down listings and their photos are ke
 
 ```text
 Name: OWNER: grievance officer's name
-Email: grievance@buynbuild.in
+Email: support@buynbuild.in
 Address: OWNER: registered address
 Acknowledgement within 24 hours; resolution within 15 days.
 ```
 
-OWNER: confirm that mail to grievance@buynbuild.in arrives. It needs to exist as a mailbox or an alias of support@.
+OWNER: confirm that mail to support@buynbuild.in arrives.
 
 ## Terms page
 

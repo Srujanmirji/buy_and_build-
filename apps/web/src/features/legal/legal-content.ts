@@ -30,7 +30,6 @@ import {
   COMPANY_CIN,
   COMPANY_GSTIN,
   COMPANY_NAME,
-  GRIEVANCE_EMAIL,
   GRIEVANCE_OFFICER,
   REGISTERED_ADDRESS,
   SUPPORT_EMAIL,
@@ -38,7 +37,7 @@ import {
   isPlaceholder,
 } from '../../shared/lib/contact-details';
 
-export { GRIEVANCE_EMAIL, REGISTERED_ADDRESS, SUPPORT_EMAIL, SUPPORT_PHONE, isPlaceholder };
+export { REGISTERED_ADDRESS, SUPPORT_EMAIL, SUPPORT_PHONE, isPlaceholder };
 
 export const PRIVACY_POLICY: LegalDocument = {
   title: 'Privacy Policy',
@@ -156,7 +155,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       ],
       bullets: [
         `Name: ${GRIEVANCE_OFFICER}`,
-        `Email: ${GRIEVANCE_EMAIL}`,
+        `Email: ${SUPPORT_EMAIL}`,
         ...(SUPPORT_PHONE ? [`Phone: ${SUPPORT_PHONE}`] : []),
         `Address: ${REGISTERED_ADDRESS}`,
         'Acknowledgement within 24 hours; resolution within 15 days.',
@@ -284,7 +283,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       heading: '12. Contact',
       paragraphs: [
         `Questions about these terms can be sent to ${SUPPORT_EMAIL} or raised through the support centre.`,
-        `Grievance Officer: ${GRIEVANCE_OFFICER}, ${GRIEVANCE_EMAIL}, ${REGISTERED_ADDRESS}. Acknowledgement within 24 hours; resolution within 15 days.`,
+        `Grievance Officer: ${GRIEVANCE_OFFICER}, ${SUPPORT_EMAIL}, ${REGISTERED_ADDRESS}. Acknowledgement within 24 hours; resolution within 15 days.`,
       ],
     },
   ],
