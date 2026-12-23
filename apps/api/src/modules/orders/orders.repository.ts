@@ -365,10 +365,11 @@ export class OrdersRepository {
    * Whether an offer can actually be bought from here.
    *
    * The seller check is a list of who reaches here, worked out once per query,
-   * rather than a join, so that it can sit in the offer's own `ON` clause. That placement is the whole trick: a
-   * condition in the `WHERE` would drop the row, taking the product with it,
-   * and a product nobody delivers to would vanish instead of becoming an
-   * enquiry — which is the behaviour being replaced.
+   * rather than a join, so that it can sit in the offer's own `ON` clause.
+   * That placement is the whole trick: a condition in the `WHERE` would drop
+   * the row, taking the product with it, and a product nobody delivers to
+   * would vanish instead of becoming an enquiry — which is the behaviour being
+   * replaced.
    *
    * While ordering is on, a seller with no commission rate is excluded on purpose. The order
    * service refuses rather than inventing a rate, so pricing his goods would
