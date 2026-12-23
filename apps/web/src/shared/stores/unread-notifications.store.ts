@@ -4,7 +4,7 @@ import { useSession } from './session.store';
 
 /**
  * How many notifications the signed-in account has not read, shared by the
- * account menu and the inbox so marking one read updates the count at once.
+ * site's account links, the account menu and the inbox, so marking one read updates the count at once.
  * Null when unknown (signed out, loading, or the read failed): no count shown.
  */
 interface UnreadState {
@@ -36,12 +36,19 @@ async function ensureLoaded(userId: string | null): Promise<void> {
   await refresh(userId);
 }
 
+/** Whose count is being read: every place that shows it asks on return to the tab, and one request serves all. */
+let refreshing: string | null = null;
+
 async function refresh(userId: string): Promise<void> {
+  if (refreshing === userId) return;
+  refreshing = userId;
   try {
     const { unreadCount } = await fetchNotifications(1, 1);
     if (state.userId === userId) setState({ userId, count: unreadCount });
   } catch {
     // No count is better than a wrong one; the inbox still loads on its own.
+  } finally {
+    if (refreshing === userId) refreshing = null;
   }
 }
 
@@ -76,4 +83,5 @@ export function decrementUnreadNotifications(userId: string): void {
 
 export function resetUnreadNotificationsForTests(): void {
   state = EMPTY;
+  refreshing = null;
 }
