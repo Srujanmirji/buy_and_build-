@@ -108,7 +108,10 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
     else if (tabId === 'support') n = overview.openSupportCount ?? 0;
     else if (tabId === 'unapplied') n = overview.openUnappliedPaymentsCount ?? 0;
     else if (tabId === 'referrals') n = overview.pendingWithdrawalsCount ?? 0;
-    else if (tabId === 'services') n = overview.disputedServiceJobsCount ?? 0;
+    else if (tabId === 'services')
+      n =
+        (overview.disputedServiceJobsCount ?? 0) +
+        (capabilities.canCheckProviders ? (overview.providersToCheckCount ?? 0) : 0);
     return n > 0 ? String(n) : undefined;
   };
 

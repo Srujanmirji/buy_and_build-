@@ -4227,6 +4227,9 @@ export const zAdminOverview = z.object({
     openUnappliedPaymentsCount: z.int().optional(),
     pendingWithdrawalsCount: z.int().optional(),
     disputedServiceJobsCount: z.int().optional(),
+    providersToCheckCount: z.int().register(z.globalRegistry, {
+        description: 'Service businesses our team should look at: waiting for review, live but never reviewed, or with evidence nobody has decided on. Each counts once.'
+    }).optional(),
     sellersMissingCommissionCount: z.int().optional(),
     netRevenuePaise: z.int().optional(),
     refundedPaise: z.int().optional()
@@ -6106,6 +6109,9 @@ export const zServiceProviderReviewItem = z.object({
     reviewerFeedback: z.string().nullable(),
     editedSinceReview: z.boolean().register(z.globalRegistry, {
         description: 'The owner changed it after our team last reviewed it.'
+    }),
+    pendingCheckCount: z.int().register(z.globalRegistry, {
+        description: 'Pieces of evidence the owner sent that nobody has decided on yet.'
     })
 });
 

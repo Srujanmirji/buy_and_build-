@@ -96,6 +96,7 @@ describe('the sections each staff role is shown', () => {
         isVerified: false,
         reviewerFeedback: null,
         editedSinceReview: false,
+        pendingCheckCount: 0,
       },
     ]);
     openAs('moderator');

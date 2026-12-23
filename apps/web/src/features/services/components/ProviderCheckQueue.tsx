@@ -3,7 +3,7 @@ import type { ServiceProviderReviewItem } from '@buybuild/contracts/types';
 import { zServiceProviderReviewItem } from '@buybuild/contracts/schemas';
 import { Button } from '@buybuild/ui/Button';
 import { serviceCall } from '../services.api';
-import { ProviderEvidencePanel } from './ProviderEvidencePanel';
+import { ProviderEvidencePanel, withOneDecided } from './ProviderEvidencePanel';
 
 /**
  * Every services business with the evidence it sent. Publishing or hiding one
@@ -67,6 +67,9 @@ export function ProviderCheckQueue() {
               <p className="text-xs font-semibold text-slate-500">
                 {provider.city} · {provider.listingCode}
               </p>
+              {provider.pendingCheckCount > 0 ? (
+                <p className="text-sm font-bold text-slate-900">Evidence waiting</p>
+              ) : null}
               <Button
                 variant="ghost"
                 aria-expanded={shown[provider.id] === true}
@@ -80,6 +83,7 @@ export function ProviderCheckQueue() {
                   <ProviderEvidencePanel
                     providerId={provider.id}
                     businessName={provider.businessName}
+                    onPendingDecided={() => setProviders((now) => withOneDecided(now, provider.id))}
                   />
                 </div>
               )}

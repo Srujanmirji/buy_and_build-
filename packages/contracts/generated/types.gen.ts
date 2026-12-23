@@ -3484,6 +3484,10 @@ export type AdminOverview = {
     openUnappliedPaymentsCount?: number;
     pendingWithdrawalsCount?: number;
     disputedServiceJobsCount?: number;
+    /**
+     * Service businesses our team should look at: waiting for review, live but never reviewed, or with evidence nobody has decided on. Each counts once.
+     */
+    providersToCheckCount?: number;
     sellersMissingCommissionCount?: number;
     netRevenuePaise?: number;
     refundedPaise?: number;
@@ -5452,6 +5456,10 @@ export type ServiceProviderReviewItem = {
      * The owner changed it after our team last reviewed it.
      */
     editedSinceReview: boolean;
+    /**
+     * Pieces of evidence the owner sent that nobody has decided on yet.
+     */
+    pendingCheckCount: number;
 };
 
 export type ServiceOfferingActive = {

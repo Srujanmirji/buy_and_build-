@@ -14517,6 +14517,12 @@ components:
         openUnappliedPaymentsCount: { type: integer }
         pendingWithdrawalsCount: { type: integer }
         disputedServiceJobsCount: { type: integer }
+        providersToCheckCount:
+          type: integer
+          description: >-
+            Service businesses our team should look at: waiting for review,
+            live but never reviewed, or with evidence nobody has decided on.
+            Each counts once.
         sellersMissingCommissionCount: { type: integer }
         netRevenuePaise: { type: integer }
         refundedPaise: { type: integer }
@@ -18118,6 +18124,9 @@ components:
         editedSinceReview:
           type: boolean
           description: The owner changed it after our team last reviewed it.
+        pendingCheckCount:
+          type: integer
+          description: Pieces of evidence the owner sent that nobody has decided on yet.
       required:
         - id
         - listingCode
@@ -18128,6 +18137,7 @@ components:
         - isVerified
         - reviewerFeedback
         - editedSinceReview
+        - pendingCheckCount
     ServiceOfferingActive:
       type: object
       additionalProperties: false

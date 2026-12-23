@@ -3,6 +3,7 @@ import type {
   ProviderCheckKind,
   ProviderVerificationCheck,
   ProviderVerificationChecks,
+  ServiceProviderReviewItem,
 } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import {
@@ -23,6 +24,12 @@ const STATUS: Record<ProviderVerificationCheck['status'] | 'none', string> = {
 
 const MIN_NOTE = 10;
 
+/** One less piece of evidence waiting at this business, leaving the list in place under the reviewer. */
+export const withOneDecided = (list: ServiceProviderReviewItem[] | null, id: string) =>
+  list?.map((item) =>
+    item.id === id ? { ...item, pendingCheckCount: item.pendingCheckCount - 1 } : item,
+  ) ?? null;
+
 /**
  * The evidence one business sent, for our team to approve or reject check by
  * check. The badge follows the approvals on the server; this panel never sets
@@ -31,9 +38,12 @@ const MIN_NOTE = 10;
 export function ProviderEvidencePanel({
   providerId,
   businessName,
+  onPendingDecided,
 }: {
   providerId: string;
   businessName: string;
+  /** A piece of evidence that was waiting has just been approved or rejected. */
+  onPendingDecided?: () => void;
 }) {
   const [summary, setSummary] = useState<ProviderVerificationChecks | null>(null);
   const [failed, setFailed] = useState('');
@@ -85,6 +95,7 @@ export function ProviderEvidencePanel({
               check={summary.checks.find((c) => c.kind === kind) ?? null}
               // After any decision, or a refused one: show what the server now has.
               onDecided={() => setAttempt((count) => count + 1)}
+              onPendingDecided={onPendingDecided}
             />
           ))}
         </ul>
@@ -98,11 +109,13 @@ function EvidenceRow({
   kind,
   check,
   onDecided,
+  onPendingDecided,
 }: {
   providerId: string;
   kind: ProviderCheckKind;
   check: ProviderVerificationCheck | null;
   onDecided: () => void;
+  onPendingDecided?: () => void;
 }) {
   const id = useId();
   const [note, setNote] = useState('');
@@ -150,6 +163,7 @@ function EvidenceRow({
     })
       .then(() => {
         setNote('');
+        if (check.status === 'pending') onPendingDecided?.();
         setDone(status === 'approved' ? 'Approved.' : 'Rejected. The owner sees your note.');
       })
       .catch((cause: unknown) =>

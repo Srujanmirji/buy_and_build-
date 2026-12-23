@@ -3,7 +3,7 @@ import type { ServiceCategory, ServiceProviderReviewItem } from '@buybuild/contr
 import { zServiceProviderReviewItem } from '@buybuild/contracts/schemas';
 import { Button } from '@buybuild/ui/Button';
 import { fieldClass, serviceCall } from '../services.api';
-import { ProviderEvidencePanel } from './ProviderEvidencePanel';
+import { ProviderEvidencePanel, withOneDecided } from './ProviderEvidencePanel';
 
 /** A business's status in words, for the reviewer. */
 const STATUS_TEXT: Record<string, string> = {
@@ -190,6 +190,9 @@ export function ProviderReview({
                 {p.editedSinceReview ? (
                   <p className="text-sm font-bold">Edited since last review</p>
                 ) : null}
+                {p.pendingCheckCount > 0 ? (
+                  <p className="text-sm font-bold">Evidence waiting</p>
+                ) : null}
               </div>
               <div>
                 <label>
@@ -235,7 +238,11 @@ export function ProviderReview({
               </Button>
             </form>
             {canSeeEvidence ? (
-              <ProviderEvidencePanel providerId={p.id} businessName={p.businessName} />
+              <ProviderEvidencePanel
+                providerId={p.id}
+                businessName={p.businessName}
+                onPendingDecided={() => setPeople((now) => withOneDecided(now, p.id))}
+              />
             ) : null}
           </div>
         ))

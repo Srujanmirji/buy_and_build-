@@ -36,6 +36,13 @@ const REVIEW_PUBLISH_FROM = ['published', 'paused', 'pending_review'] as const;
  */
 const EDITED_SINCE_REVIEW = sql<boolean>`coalesce(${providers.editedAt} > ${providers.reviewedAt}, false)`;
 
+/**
+ * Evidence nobody has decided on. The outer id is written out in full: in a
+ * single-table select Drizzle renders ${providers.id} as a bare "id", which
+ * inside the subquery would mean the check's own.
+ */
+const PENDING_CHECK_COUNT = sql<number>`(select count(*)::int from trades.provider_verification_checks c where c.provider_id = "trades"."providers"."id" and c.status = 'pending')`;
+
 export class ServicesRepository {
   constructor(private readonly db: NodePgDatabase) {}
   get executor(): Executor {
@@ -147,11 +154,13 @@ export class ServicesRepository {
         isVerified: providers.isVerified,
         reviewerFeedback: providers.reviewerFeedback,
         editedSinceReview: EDITED_SINCE_REVIEW,
+        pendingCheckCount: PENDING_CHECK_COUNT,
       })
       .from(providers)
       .where(ne(providers.status, 'archived'))
       .orderBy(
         desc(sql`${providers.status} = 'pending_review'`),
+        desc(sql`${PENDING_CHECK_COUNT} > 0`),
         desc(EDITED_SINCE_REVIEW),
         desc(providers.createdAt),
       )
