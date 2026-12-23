@@ -114,7 +114,7 @@ describe('Redesigned homepage behavior', () => {
     expect(screen.getByRole('tab', { name: 'Services' })).toHaveFocus();
     await user.type(screen.getByLabelText('What are you looking for?'), 'plumber');
     await user.click(screen.getByRole('button', { name: /^Search$/ }));
-    expect(screen.getByTestId('current-url')).toHaveTextContent('/services?q=plumber&city=Dharwad');
+    expect(screen.getByTestId('current-url')).toHaveTextContent('/services?q=plumber&city=Hubballi');
   });
 
   it('features real listings, and keeps their images and prices', async () => {

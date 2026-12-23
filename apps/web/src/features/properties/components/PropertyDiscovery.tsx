@@ -21,7 +21,7 @@ const MAX_LOCALITIES = 8;
 type Localities =
   | { state: 'loading' }
   | { state: 'error' }
-  | { state: 'ready'; places: PlaceSummaryLink[] };
+  | { state: 'ready'; citySlug: string; places: PlaceSummaryLink[] };
 
 /**
  * The localities that have their own page — real listings, enough of them.
@@ -36,7 +36,7 @@ function useLocalities(city: string): Localities {
     let isCurrent = true;
     fetchPlace(placeSlug(city))
       .then((place) => {
-        if (isCurrent) setResult({ city, state: 'ready', places: place?.localities ?? [] });
+        if (isCurrent) setResult({ city, state: 'ready', citySlug: place?.citySlug ?? '', places: place?.localities ?? [] });
       })
       .catch(() => {
         if (isCurrent) setResult({ city, state: 'error' });
@@ -87,7 +87,6 @@ const BUDGET_LINKS = SALE_BUDGETS.filter((band) => band.id !== 'all');
 export function PropertyDiscovery({ city }: { city: string }) {
   const [articleTab, setArticleTab] = useState('All');
   const localities = useLocalities(city);
-  const citySlug = placeSlug(city);
   return (
     <>
       <section className="property-section" id="cities">
@@ -204,7 +203,7 @@ export function PropertyDiscovery({ city }: { city: string }) {
                 <Link
                   className="property-locality-card"
                   key={place.slug}
-                  to={`/properties/in/${citySlug}/${place.slug}`}
+                  to={`/properties/in/${localities.citySlug}/${place.slug}`}
                 >
                   <img
                     src={LOCALITY_IMAGES[index % LOCALITY_IMAGES.length]}

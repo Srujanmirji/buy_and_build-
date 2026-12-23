@@ -3,7 +3,7 @@ import { type Request, type RequestHandler, Router } from 'express';
 import { NotFoundError } from '../../../platform/http/app-error.js';
 import type { PlacesService } from './places.service.js';
 
-type Places = Pick<PlacesService, 'cities' | 'city' | 'locality' | 'sitemap'>;
+type Places = Pick<PlacesService, 'cities' | 'city' | 'cityOrEmpty' | 'locality' | 'sitemap'>;
 
 /** What places.repository.ts produces. Anything else is not a place. */
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -40,7 +40,9 @@ export function createPlacesRouter(
     '/places/:citySlug',
     rareReadCache,
     async (request: Request<{ citySlug: string }>, response) => {
-      response.status(200).json(await places.city(slugParam(request.params.citySlug)));
+      const citySlug = slugParam(request.params.citySlug);
+      const isEmptyFine = request.query.ifMissing === 'empty';
+      response.status(200).json(await (isEmptyFine ? places.cityOrEmpty(citySlug) : places.city(citySlug)));
     },
   );
 

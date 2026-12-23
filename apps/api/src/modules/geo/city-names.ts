@@ -20,6 +20,8 @@ interface City {
   pincode?: string;
   /** Districts by state: Aurangabad, for one, is a district in two of them. */
   districts: Record<string, string[]>;
+  /** Those of its districts that carry its name from end to end: "Bengaluru Urban", or an old spelling. */
+  whole?: string[];
 }
 
 const DELHI_DISTRICTS = [
@@ -36,6 +38,9 @@ const DELHI_DISTRICTS = [
   'West',
 ];
 
+/** Whole names that are places in other states as well: Aurangabad in Bihar, "East" and "North" anywhere. */
+const WHOLE_BUT_SHARED = new Set(['Aurangabad', ...DELHI_DISTRICTS]);
+
 const CITIES: City[] = [
   {
     names: ['Delhi NCR', 'NCR'],
@@ -50,6 +55,7 @@ const CITIES: City[] = [
     offeredFor: ['Delhi NCR', 'NCR'],
     pincode: '110001',
     districts: { Delhi: DELHI_DISTRICTS },
+    whole: DELHI_DISTRICTS,
   },
   { names: ['Gurugram', 'Gurgaon'], pincode: '122001', districts: { Haryana: ['Gurugram'] } },
   { names: ['Noida'], pincode: '201301', districts: { 'Uttar Pradesh': ['Gautam Buddha Nagar'] } },
@@ -59,7 +65,12 @@ const CITIES: City[] = [
   { names: ['Varanasi', 'Banaras', 'Benares'], pincode: '221001', districts: { 'Uttar Pradesh': ['Varanasi'] } },
   { names: ['Mohali'], pincode: '160062', districts: { Punjab: ['S.a.s Nagar'] } },
 
-  { names: ['Bengaluru', 'Bangalore'], pincode: '560001', districts: { Karnataka: ['Bengaluru Urban', 'Bengaluru Rural'] } },
+  {
+    names: ['Bengaluru', 'Bangalore'],
+    pincode: '560001',
+    districts: { Karnataka: ['Bengaluru Urban', 'Bengaluru Rural'] },
+    whole: ['Bengaluru Urban'],
+  },
   { names: ['Hubballi', 'Hubli', 'Huballi', 'Hubballi-Dharwad', 'Hubli-Dharwad'], pincode: '580020', districts: { Karnataka: ['Dharwad'] } },
   { names: ['Mysuru', 'Mysore'], pincode: '570001', districts: { Karnataka: ['Mysuru'] } },
   { names: ['Belagavi', 'Belgaum'], pincode: '590001', districts: { Karnataka: ['Belagavi'] } },
@@ -67,11 +78,17 @@ const CITIES: City[] = [
   { names: ['Kalaburagi', 'Gulbarga'], pincode: '585101', districts: { Karnataka: ['Kalaburagi'] } },
   { names: ['Shivamogga', 'Shimoga'], pincode: '577201', districts: { Karnataka: ['Shivamogga'] } },
   { names: ['Ballari', 'Bellary'], pincode: '583101', districts: { Karnataka: ['Ballari'] } },
-  { names: ['Vijayapura', 'Bijapur'], pincode: '586101', districts: { Karnataka: ['Vijayapura'] } },
+  // Bijapur is also a district of Chhattisgarh today, so searching for it means that one.
+  { names: ['Vijayapura'], offeredFor: ['Bijapur'], pincode: '586101', districts: { Karnataka: ['Vijayapura'] } },
   { names: ['Tumakuru', 'Tumkur'], pincode: '572101', districts: { Karnataka: ['Tumakuru'] } },
   { names: ['Davangere', 'Davanagere'], pincode: '577001', districts: { Karnataka: ['Davangere'] } },
 
-  { names: ['Mumbai', 'Bombay'], pincode: '400001', districts: { Maharashtra: ['Mumbai', 'Mumbai Suburban'] } },
+  {
+    names: ['Mumbai', 'Bombay'],
+    pincode: '400001',
+    districts: { Maharashtra: ['Mumbai', 'Mumbai Suburban'] },
+    whole: ['Mumbai', 'Mumbai Suburban'],
+  },
   { names: ['Navi Mumbai'], pincode: '400703', districts: { Maharashtra: ['Thane'] } },
   { names: ['Pune', 'Poona'], pincode: '411001', districts: { Maharashtra: ['Pune'] } },
   { names: ['Nashik', 'Nasik'], pincode: '422001', districts: { Maharashtra: ['Nashik'] } },
@@ -79,10 +96,11 @@ const CITIES: City[] = [
     names: ['Chhatrapati Sambhajinagar', 'Sambhajinagar'],
     pincode: '431001',
     districts: { Maharashtra: ['Aurangabad'] },
+    whole: ['Aurangabad'],
   },
-  { names: ['Ahilyanagar'], pincode: '414001', districts: { Maharashtra: ['Ahmednagar'] } },
+  { names: ['Ahilyanagar'], pincode: '414001', districts: { Maharashtra: ['Ahmednagar'] }, whole: ['Ahmednagar'] },
   { names: ['Panaji', 'Panjim'], pincode: '403001', districts: { Goa: ['North Goa'] } },
-  { names: ['Ahmedabad'], pincode: '380001', districts: { Gujarat: ['Ahmadabad'] } },
+  { names: ['Ahmedabad'], pincode: '380001', districts: { Gujarat: ['Ahmadabad'] }, whole: ['Ahmadabad'] },
   { names: ['Vadodara', 'Baroda'], pincode: '390001', districts: { Gujarat: ['Vadodara'] } },
 
   // Kukatpally and Miyapur are in Medchal Malkajgiri, L B Nagar in Ranga Reddy.
@@ -93,15 +111,15 @@ const CITIES: City[] = [
   },
   { names: ['Secunderabad'], pincode: '500003', districts: { Telangana: ['Hyderabad'] } },
   { names: ['Warangal'], pincode: '506002', districts: { Telangana: ['Warangal', 'Hanumakonda'] } },
-  { names: ['Visakhapatnam', 'Vizag'], pincode: '530001', districts: { 'Andhra Pradesh': ['Visakhapatanam'] } },
+  { names: ['Visakhapatnam', 'Vizag'], pincode: '530001', districts: { 'Andhra Pradesh': ['Visakhapatanam'] }, whole: ['Visakhapatanam'] },
   { names: ['Vijayawada'], pincode: '520001', districts: { 'Andhra Pradesh': ['Ntr'] } },
   { names: ['Tirupati'], pincode: '517501', districts: { 'Andhra Pradesh': ['Tirupati', 'Chittoor'] } },
   { names: ['Rajahmundry', 'Rajamahendravaram'], pincode: '533101', districts: { 'Andhra Pradesh': ['East Godavari'] } },
-  { names: ['Nellore'], pincode: '524001', districts: { 'Andhra Pradesh': ['Spsr Nellore'] } },
+  { names: ['Nellore'], pincode: '524001', districts: { 'Andhra Pradesh': ['Spsr Nellore'] }, whole: ['Spsr Nellore'] },
   { names: ['Chennai', 'Madras'], pincode: '600001', districts: { 'Tamil Nadu': ['Chennai'] } },
   { names: ['Tiruchirappalli', 'Trichy'], pincode: '620001', districts: { 'Tamil Nadu': ['Tiruchirappalli'] } },
-  { names: ['Puducherry', 'Pondicherry'], pincode: '605001', districts: { Puducherry: ['Pondicherry'] } },
-  { names: ['Kochi', 'Cochin'], pincode: '682001', districts: { Kerala: ['Ernakulam'] } },
+  { names: ['Puducherry', 'Pondicherry'], pincode: '605001', districts: { Puducherry: ['Pondicherry'] }, whole: ['Pondicherry'] },
+  { names: ['Kochi', 'Cochin', 'Ernakulam'], pincode: '682001', districts: { Kerala: ['Ernakulam'] } },
   { names: ['Kozhikode', 'Calicut'], pincode: '673001', districts: { Kerala: ['Kozhikode'] } },
   { names: ['Thiruvananthapuram', 'Trivandrum'], pincode: '695001', districts: { Kerala: ['Thiruvananthapuram'] } },
   { names: ['Thrissur', 'Trichur'], pincode: '680001', districts: { Kerala: ['Thrissur'] } },
@@ -118,6 +136,10 @@ export function escapeLike(typed: string): string {
   return typed.replace(/[\\%_]/g, '\\$&');
 }
 
+function escapeRegex(name: string): string {
+  return name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+}
+
 /** Cities with a name starting with what was typed: "Bang" and "bengal" both find Bengaluru. */
 export function citiesStartingWith(typed: string): Array<{ name: string; pincode: string }> {
   const prefix = typed.trim().toLowerCase();
@@ -126,6 +148,124 @@ export function citiesStartingWith(typed: string): Array<{ name: string; pincode
       ? [{ name: names[0]!, pincode }]
       : [],
   );
+}
+
+/** Every name a city goes by inside its own state, where none of them can mean another place. */
+function namesInState({ names, offeredFor = [], whole = [] }: City): string[] {
+  return [...names, ...offeredFor, ...whole];
+}
+
+/** The names that mean this city even when no state is given. */
+function namesAnywhere({ names, whole = [] }: City): string[] {
+  return [...names, ...whole.filter((name) => !WHOLE_BUT_SHARED.has(name))];
+}
+
+const isSame = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Every way one city is written on a listing, in lower case: "bengaluru", "bangalore", "bengaluru urban". */
+export function citySpellings(city: string, state: string): string[] {
+  const shared = CITIES.find(
+    (candidate) =>
+      candidate.pincode &&
+      Object.keys(candidate.districts).some((name) => isSame(name, state)) &&
+      namesInState(candidate).some((name) => isSame(name, city)),
+  );
+  return [city, ...(shared ? namesInState(shared) : [])].map((name) => name.trim().toLowerCase());
+}
+
+/**
+ * What something aimed at a town may be aimed at, in lower case: any of its
+ * names, or a district it is in. Hubballi: "hubballi", "hubli", "dharwad".
+ */
+export function namesCovering(city: string): string[] {
+  const shared = CITIES.filter(
+    (candidate) => candidate.pincode && namesAnywhere(candidate).some((name) => isSame(name, city)),
+  );
+  const names = shared.flatMap((town) => [...town.names, ...Object.values(town.districts).flat()]);
+  return [...new Set([city, ...names].map((name) => name.trim().toLowerCase()))];
+}
+
+/** The towns these areas name: "Sec 16 Noida" is in Noida, but "Hubli Road" may lead there from anywhere. */
+function townsNamedIn(localities: string[], cities: City[], district: string): Set<string> {
+  // The district's own town is one of them: "Dharwad City" is in Dharwad, not Hubballi.
+  const spellings: Array<[name: string, town: string]> = cities.flatMap((city) =>
+    namesInState(city).map((name): [string, string] => [name, city.names[0]!]),
+  );
+  if (!spellings.some(([name]) => isSame(name, district))) spellings.push([district, district]);
+  // Longest first, and each match taken out, so "Greater Noida" is not also Noida.
+  spellings.sort(([a], [b]) => b.length - a.length);
+
+  const towns = new Set<string>();
+  for (const locality of localities) {
+    let rest = locality;
+    for (const [name, town] of spellings) {
+      const word = new RegExp(`(?<!\\p{L})${escapeRegex(name)}(?!\\p{L}|[\\s.-]+(?:road|rd|cross|highway)\\b)`, 'giu');
+      const without = rest.replace(word, ' ');
+      if (without !== rest) towns.add(town);
+      rest = without;
+    }
+  }
+  return towns;
+}
+
+/**
+ * The city people would say a pincode is in: "Noida", not "Gautam Buddha Nagar".
+ *
+ * Undefined when the data cannot tell. A district such as Dharwad holds two
+ * towns, and naming the wrong one is worse than naming the district. `picked`
+ * is the city the person said they are in: it settles a pincode in one of its
+ * districts, unless the areas there name another town.
+ */
+export function everydayCity(
+  place: { pincode: string; district: string; state: string; localities: string[] },
+  picked = '',
+): string | undefined {
+  const cities = CITIES.filter(
+    ({ pincode, districts }) =>
+      pincode &&
+      Object.entries(districts).some(
+        ([state, names]) => isSame(state, place.state) && names.some((name) => isSame(name, place.district)),
+      ),
+  );
+  const main = cities.find(({ pincode }) => pincode === place.pincode);
+  if (main) return main.names[0];
+
+  const towns = townsNamedIn(place.localities, cities, place.district);
+  const chosen = cities.find((city) => namesInState(city).some((name) => isSame(name, picked)))?.names[0];
+  if (chosen && (towns.size === 0 || towns.has(chosen))) return chosen;
+  if (towns.size === 1) {
+    const [town] = towns;
+    return isSame(town!, place.district) ? undefined : town;
+  }
+  return cities.find(({ whole }) => whole?.some((name) => isSame(name, place.district)))?.names[0];
+}
+
+/** A name as it stands in a page's address: "Navi Mumbai" → "navi-mumbai". */
+function slugOf(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+/**
+ * The one address for each city's page, by state and spelling:
+ * "karnataka|bangalore" → "bengaluru". The state is there because Aurangabad
+ * is a town of Bihar as well as the old name of Sambhajinagar.
+ */
+export const CITY_PAGE_SLUGS: Readonly<Record<string, string>> = Object.fromEntries(
+  CITIES.filter(({ pincode }) => pincode).flatMap((city) =>
+    Object.keys(city.districts).flatMap((state) =>
+      namesInState(city).map((name) => [`${state.toLowerCase()}|${slugOf(name)}`, slugOf(city.names[0]!)]),
+    ),
+  ),
+);
+
+/**
+ * The shared city an address stands for, whichever spelling it uses; undefined
+ * for a town not on the list. An address has no state, so a name that is also a
+ * place in another one, such as Bijapur, stands for nothing here.
+ */
+export function cityForSlug(slug: string): { name: string; slug: string } | undefined {
+  const city = CITIES.find((candidate) => candidate.pincode && namesAnywhere(candidate).some((name) => slugOf(name) === slug));
+  return city && { name: city.names[0]!, slug: slugOf(city.names[0]!) };
 }
 
 /** What a searched city covers: names a person may have typed, and the districts its pincodes are in. */
@@ -166,7 +306,7 @@ function expandCity(city: string) {
 
 /** One of these names in full, in any case, as a Postgres regular expression. */
 function anyOf(names: string[]): string {
-  return `^(${names.map((name) => name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')).join('|')})$`;
+  return `^(${names.map(escapeRegex).join('|')})$`;
 }
 
 /**

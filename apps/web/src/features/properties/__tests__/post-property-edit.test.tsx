@@ -160,6 +160,30 @@ describe('editing a posted listing in the post form', () => {
     expect(listingsApi.deleteListing).not.toHaveBeenCalled();
   });
 
+  test('a listing keeps the city it was posted with while its pincode is the same', async () => {
+    const user = userEvent.setup();
+    // Changing the city would send it back for a check and undo its document check.
+    vi.mocked(geoApi.lookupPincode).mockImplementation(async (pincode) => ({
+      pincode,
+      district: 'Dharwad',
+      city: 'Hubballi',
+      state: 'Karnataka',
+      isDeliverable: true,
+      localities: [],
+    }));
+    renderEdit('location');
+    const pincode = await screen.findByLabelText('Pincode');
+    await waitFor(() => expect(geoApi.lookupPincode).toHaveBeenCalled());
+    expect(await screen.findByText('Dharwad, Karnataka')).toBeInTheDocument();
+
+    await user.type(pincode, '{Backspace}8');
+    expect(await screen.findByText('Hubballi, Karnataka')).toBeInTheDocument();
+    await user.type(pincode, '{Backspace}9');
+    expect(await screen.findByText('Dharwad, Karnataka')).toBeInTheDocument();
+    await continueTo(user, /Property profile/);
+    expect(listingsApi.updateListing).not.toHaveBeenCalled();
+  });
+
   test('a step with nothing changed sends nothing', async () => {
     const user = userEvent.setup();
     renderEdit('photos');

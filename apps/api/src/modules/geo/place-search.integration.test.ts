@@ -39,6 +39,7 @@ async function setup() {
        ('570001', 'Mysuru', 'Karnataka', 12.30, 76.65, array['Mysuru']),
        ('580001', 'Dharwad', 'Karnataka', 15.45, 75.00, array['Dharwad']),
        ('580020', 'Dharwad', 'Karnataka', 15.36, 75.12, array['Hubballi', 'Hubballi Sarafkatta']),
+       ('586101', 'Vijayapura', 'Karnataka', 16.83, 75.71, array['Vijayapura']),
        ('590001', 'Belagavi', 'Karnataka', 15.85, 74.50, array['Belagavi']),
        ('612906', 'Kozhikode', 'Kerala', 11.00, 79.40, array['Udayarpalayam']),
        ('673001', 'Kozhikode', 'Kerala', 11.25, 75.77, array['Calicut']),
@@ -128,4 +129,24 @@ test('a city whose pincode is not loaded is left out rather than offered broken'
   await pg.query(`delete from geo.pincodes where pincode = '570001'`);
 
   assert.deepEqual(await geo.suggest('Mysore'), []);
+});
+
+test('a picked place carries the everyday name it was picked by, beside its district', async () => {
+  const { geo } = await setup();
+
+  for (const [typed, city] of [
+    ['Noida', 'Noida'],
+    ['Bangalore', 'Bengaluru'],
+    ['Hubli', 'Hubballi'],
+    ['Bijapur', 'Vijayapura'],
+    ['Andheri', 'Mumbai'],
+    // Nobody picked a town here: the district keeps its name, in the everyday spelling.
+    ['Gautam', 'Gautam Buddha Nagar'],
+    ['Dharwad', 'Dharwad'],
+    ['Bengaluru Urban', 'Bengaluru'],
+    ['201301', 'Noida'],
+  ] as const) {
+    assert.equal((await geo.suggest(typed))[0]?.city, city, typed);
+  }
+  assert.equal((await geo.suggest('201301'))[0]?.label, '201301 — Noida, Uttar Pradesh');
 });

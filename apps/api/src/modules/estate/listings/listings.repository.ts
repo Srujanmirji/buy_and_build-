@@ -5,7 +5,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
 import { ConflictError } from '../../../platform/http/app-error.js';
-import { inCity } from '../../geo/city-names.js';
+import { citySpellings, inCity } from '../../geo/city-names.js';
 import { lockActiveAccount, lockActiveAccounts } from '../../identity/account-lock.js';
 import { hasRoomForMedia, lockMediaQuota } from './media-quota.js';
 import {
@@ -1117,6 +1117,7 @@ export class EstateRepository {
       .select({
         id: listings.id,
         city: listings.city,
+        state: listings.state,
         purpose: listings.purpose,
         propertyType: listings.propertyType,
         localityPublic: listings.localityPublic,
@@ -1141,7 +1142,8 @@ export class EstateRepository {
       .where(
         and(
           eq(listings.status, 'published'),
-          sql`lower(${listings.city}) = lower(${subject.city})`,
+          // Older listings are stored as "Bengaluru Urban", newer ones as "Bengaluru".
+          inArray(sql`lower(${listings.city})`, citySpellings(subject.city, subject.state)),
           eq(listings.purpose, subject.purpose),
           sql`${listings.id} <> ${subject.id}`,
         ),

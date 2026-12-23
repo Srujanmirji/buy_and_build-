@@ -67,7 +67,7 @@ export function ListYourBusinessPage() {
     ? `buybuild-professional-draft:${userId}:${startsExpert ? 'expert' : 'provider'}`
     : '';
   const [draft, setDraft] = useState(() =>
-    newProfessionalDraft(startsExpert, place.district, place.pincode),
+    newProfessionalDraft(startsExpert, placeLabel(place), place.pincode),
   );
   const [hydratedKey, setHydratedKey] = useState('');
   const ready = !!draftKey && hydratedKey === draftKey;
@@ -107,7 +107,7 @@ export function ListYourBusinessPage() {
   }, []);
   useEffect(() => {
     if (!draftKey) return;
-    const fallback = newProfessionalDraft(startsExpert, place.district, place.pincode);
+    const fallback = newProfessionalDraft(startsExpert, placeLabel(place), place.pincode);
     if (params.get('category')) fallback.category = params.get('category')!;
     let restored = fallback;
     try {

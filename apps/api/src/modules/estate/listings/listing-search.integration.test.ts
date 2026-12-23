@@ -510,3 +510,17 @@ test('a city does not bring in a place of the same name in another state', async
     'No pincode',
   ]);
 });
+
+test('Bijapur finds the district of Chhattisgarh, not the city of Karnataka that used that name', async () => {
+  const { pg, post, titles } = await setup();
+  await pg.query(
+    `insert into geo.pincodes (pincode, district, state) values
+       ('494444', 'Bijapur', 'Chhattisgarh'),
+       ('586101', 'Vijayapura', 'Karnataka')`,
+  );
+  await post({ title: 'Chhattisgarh', city: 'Bijapur', state: 'Chhattisgarh', pincode: '494444' });
+  await post({ title: 'Karnataka', city: 'Vijayapura', pincode: '586101' });
+
+  assert.deepEqual(await titles({ city: 'Bijapur' }), ['Chhattisgarh']);
+  assert.deepEqual(await titles({ city: 'Vijayapura' }), ['Karnataka']);
+});

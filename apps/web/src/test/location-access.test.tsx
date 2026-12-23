@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { Header } from '../app/layouts/Header';
 import { LocationPickerModal } from '../shared/components/LocationPickerModal';
-import { DEFAULT_PLACE, getStoredPlace, setStoredPlace } from '../shared/stores/location.store';
+import { DEFAULT_PLACE, getStoredPlace, placeLabel, setStoredPlace } from '../shared/stores/location.store';
 
 /**
  * Location used to mean one of five hard-coded city names. It is now a real
@@ -23,6 +23,16 @@ const BELAGAVI = {
   state: 'Karnataka',
   latitude: 15.85,
   longitude: 74.5,
+  isDeliverable: true,
+};
+
+const NOIDA = {
+  pincode: '201301',
+  district: 'Gautam Buddha Nagar',
+  city: 'Noida',
+  state: 'Uttar Pradesh',
+  latitude: 28.58,
+  longitude: 77.32,
   isDeliverable: true,
 };
 
@@ -63,6 +73,24 @@ describe('Location Access & Geolocation System', () => {
     localStorage.setItem('buybuild_location_v2', '{"pincode":"nope"}');
 
     expect(getStoredPlace().pincode).toBe(DEFAULT_PLACE.pincode);
+  });
+
+  test('2b. the header names the city people know, and an older saved place still loads', () => {
+    localStorage.setItem(
+      'buybuild_location_v2',
+      JSON.stringify({ pincode: '580020', district: 'Dharwad', state: 'Karnataka' }),
+    );
+    expect(placeLabel(getStoredPlace())).toBe('Dharwad');
+
+    setStoredPlace(NOIDA);
+    expect(getStoredPlace()).toMatchObject({ city: 'Noida', district: 'Gautam Buddha Nagar' });
+    render(
+      <MemoryRouter>
+        <Header />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('button', { name: /Current location/i })).toHaveTextContent('Noida');
+    expect(screen.queryByText(/Gautam Buddha/)).not.toBeInTheDocument();
   });
 
   test('3. the header shows the active location and opens the picker', () => {
@@ -176,6 +204,27 @@ describe('Location Access & Geolocation System', () => {
     expect(onSelectCity).toHaveBeenCalledWith('Pune');
     expect(getStoredPlace().pincode).toBe('411001');
     expect(onClose).toHaveBeenCalled();
+  });
+
+  test('5f. the picked name is what a page searches and what the pincode is looked up in', async () => {
+    const { suggestPlaces, lookupPincode } = await import('../shared/api/geo.api');
+    vi.mocked(suggestPlaces).mockResolvedValue([{ ...NOIDA, label: 'Noida, Uttar Pradesh' }]);
+    const search = { target: { value: 'Noida' } };
+    const onSelectCity = vi.fn();
+    const { unmount } = render(<LocationPickerModal isOpen onClose={() => {}} onSelectCity={onSelectCity} />);
+    fireEvent.change(screen.getByPlaceholderText(/area or 6-digit pincode/i), search);
+    fireEvent.click(await screen.findByText('Noida, Uttar Pradesh'));
+    expect(onSelectCity).toHaveBeenCalledWith('Noida');
+    unmount();
+
+    vi.mocked(lookupPincode).mockResolvedValue({ ...NOIDA, pincode: '201304', localities: [] });
+    render(<LocationPickerModal isOpen onClose={() => {}} />);
+    fireEvent.change(screen.getByPlaceholderText(/area or 6-digit pincode/i), search);
+    fireEvent.click(await screen.findByText('Noida, Uttar Pradesh'));
+    fireEvent.change(await screen.findByLabelText(/Your pincode in Noida/), { target: { value: '201304' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use this pincode' }));
+    await waitFor(() => expect(getStoredPlace().pincode).toBe('201304'));
+    expect(lookupPincode).toHaveBeenCalledWith('201304', 'Noida');
   });
 
   test('6. detecting location stores the place the server resolved', async () => {

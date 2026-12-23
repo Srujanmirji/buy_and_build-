@@ -1,7 +1,7 @@
 import type { DistrictAreas, PincodePlace, Place, PlaceSuggestion } from '@buybuild/contracts/types';
 
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
-import { citiesStartingWith } from './city-names.js';
+import { citiesStartingWith, everydayCity } from './city-names.js';
 import type { GeoRepository } from './geo.repository.js';
 
 type Repository = Pick<
@@ -12,8 +12,7 @@ type Repository = Pick<
 /** A dropdown longer than this is not a dropdown. */
 const MAX_SUGGESTIONS = 8;
 
-// Any place row; the pincode lookup's extra localities are mapped separately.
-type PlaceRow = Omit<NonNullable<Awaited<ReturnType<GeoRepository['findByPincode']>>>, 'localities'>;
+type PlaceRow = NonNullable<Awaited<ReturnType<GeoRepository['findByPincode']>>>;
 
 /**
  * India Post ships everything upper case — "DHARWAD", "KARNATAKA".
@@ -29,10 +28,12 @@ function toTitleCase(value: string): string {
     );
 }
 
-function toPlace(row: PlaceRow): Place {
+function toPlace(row: PlaceRow, picked?: string): Place {
+  const city = everydayCity(row, picked);
   return {
     pincode: row.pincode,
     district: toTitleCase(row.district),
+    ...(city === undefined ? {} : { city }),
     state: toTitleCase(row.state),
     latitude: row.latitude,
     longitude: row.longitude,
@@ -43,10 +44,11 @@ function toPlace(row: PlaceRow): Place {
 export class GeoService {
   constructor(private readonly repository: Repository) {}
 
-  async lookupPincode(pincode: string): Promise<PincodePlace> {
+  /** `picked` is the city the person said the pincode is in, if they did. */
+  async lookupPincode(pincode: string, picked?: string): Promise<PincodePlace> {
     const row = await this.repository.findByPincode(pincode);
     if (!row) throw new NotFoundError('PINCODE_NOT_FOUND', 'We do not recognise that pincode');
-    return { ...toPlace(row), localities: row.localities };
+    return { ...toPlace(row, picked), localities: row.localities };
   }
 
   /**
@@ -87,7 +89,7 @@ export class GeoService {
       const row = await this.repository.findByPincode(trimmed);
       if (!row) return [];
       const place = toPlace(row);
-      return [{ ...place, label: `${place.pincode} — ${place.district}, ${place.state}` }];
+      return [{ ...place, label: `${place.pincode} — ${place.city ?? place.district}, ${place.state}` }];
     }
 
     // Cities by the names people use, then districts, then the areas inside
@@ -103,13 +105,17 @@ export class GeoService {
       const row = cityRows.find((candidate) => candidate.pincode === pincode);
       if (!row) return [];
       const place = toPlace(row);
-      const city = name === place.district ? name : `${name} (${place.district})`;
-      return [{ ...place, label: `${city}, ${place.state}` }];
+      const label = name === place.district ? name : `${name} (${place.district})`;
+      return [{ ...place, city: name, label: `${label}, ${place.state}` }];
     });
     const isNamed = (place: Place) =>
       named.some((city) => city.district === place.district && city.state === place.state);
     const districts = districtRows
-      .map(toPlace)
+      // The district was picked, not the town its stand-in pincode is in.
+      .map((row) => {
+        const place = toPlace({ ...row, localities: [] });
+        return { ...place, city: everydayCity({ ...row, pincode: '', localities: [] }) ?? place.district };
+      })
       .filter((place) => !isNamed(place))
       .map((place) => ({ ...place, label: `${place.district}, ${place.state}` }));
     const offered = new Set([...named, ...districts].map((place) => place.pincode));

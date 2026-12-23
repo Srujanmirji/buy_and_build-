@@ -1,5 +1,5 @@
 import { publicUrl } from '../../../shared/lib/public-url';
-import { Link } from 'react-router';
+import { Link, redirect } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import type { PlaceSummary } from '@buybuild/contracts/types';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
@@ -34,6 +34,12 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<P
   // Too few listings is the same answer as no such place. The server decides
   // the threshold; a page it declines is a 404, never an empty page.
   if (!place) throw new Response('No page for that place yet', { status: 404 });
+
+  // An old spelling, /properties/in/bangalore, moves for good to the city's own address.
+  if (place.citySlug !== params.citySlug) {
+    const path = ['/properties/in', place.citySlug, params.localitySlug].filter(Boolean).join('/');
+    throw redirect(`${path}${new URL(request.url).search}`, 301);
+  }
 
   const url = publicUrl(request);
   return { place, canonicalUrl: `${url.origin}${url.pathname}` };

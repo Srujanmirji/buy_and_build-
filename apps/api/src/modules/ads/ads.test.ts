@@ -197,6 +197,27 @@ test('a city-targeted ad beats an untargeted one, and never shows in another cit
   assert.equal((await live(placement))?.id, everywhere);
 });
 
+test('an ad aimed at a district or an old name reaches the towns now shown by their everyday name', async (t) => {
+  const { createAd, live } = await setup(t);
+  const placement = 'property_search_sidebar';
+  const dharwad = await createAd({ placement, city: 'Dharwad' });
+  const bengaluru = await createAd({ placement, city: 'Bengaluru Urban' });
+  const noida = await createAd({ placement, city: 'Gautam Buddha Nagar' });
+  const vijayapura = await createAd({ placement, city: 'Vijayapura' });
+
+  assert.equal((await live(placement, 'Hubballi'))?.id, dharwad);
+  assert.equal((await live(placement, 'Bengaluru'))?.id, bengaluru);
+  assert.equal((await live(placement, 'Noida'))?.id, noida);
+  assert.equal((await live(placement, 'Vijayapura'))?.id, vijayapura);
+  assert.equal(await live(placement, 'Bijapur'), null, 'a district of Chhattisgarh');
+  assert.equal(await live(placement, 'Mysuru'), null);
+
+  // The town's own ad comes before its district's, even when it started earlier.
+  const hubballi = await createAd({ placement, city: 'Hubballi', startsAt: at(-3) });
+  assert.equal((await live(placement, 'Hubballi'))?.id, hubballi);
+  assert.equal((await live(placement, 'Dharwad'))?.id, dharwad);
+});
+
 test('every staff route needs an admin session', async (t) => {
   const { call, createAd } = await setup(t);
   const id = await createAd();

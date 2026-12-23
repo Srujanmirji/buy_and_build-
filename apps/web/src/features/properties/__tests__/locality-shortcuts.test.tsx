@@ -31,6 +31,26 @@ function renderFor(city: string) {
   );
 }
 
+describe('a city without a page', () => {
+  test('is asked for as an ordinary answer, so nothing fails in the console', async () => {
+    const { fetchPlace: realFetchPlace } =
+      await vi.importActual<typeof import('../places.api')>('../places.api');
+    const empty = {
+      city: 'dharwad', citySlug: 'dharwad', locality: null, localitySlug: null, total: 0, saleCount: 0,
+      rentCount: 0, medianPricePerSqftPaise: null, medianMonthlyRentPaise: null, listings: [], localities: [],
+    };
+    const request = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(empty));
+
+    expect(await realFetchPlace('dharwad')).toBeNull();
+    expect(String(request.mock.calls[0]![0])).toMatch(/\/v1\/listings\/places\/dharwad\?ifMissing=empty$/);
+
+    // "ಹುಬ್ಬಳ್ಳಿ" has no address of its own, and there is nothing to ask for.
+    expect(await realFetchPlace('')).toBeNull();
+    expect(request).toHaveBeenCalledTimes(1);
+    request.mockRestore();
+  });
+});
+
 describe('locality shortcuts', () => {
   beforeEach(() => {
     vi.mocked(fetchPlace).mockReset();
@@ -50,6 +70,16 @@ describe('locality shortcuts', () => {
     expect(gokul).toHaveTextContent('4 listings');
     expect(screen.getByRole('link', { name: /Vidyanagar/ })).toHaveTextContent('1 listing');
     expect(fetchPlace).toHaveBeenCalledWith('hubballi');
+  });
+
+  test('an old spelling links straight to the address the city uses', async () => {
+    vi.mocked(fetchPlace).mockResolvedValue(HUBBALLI);
+    renderFor('Hubli');
+
+    expect(await screen.findByRole('link', { name: /Gokul Road/ })).toHaveAttribute(
+      'href',
+      '/properties/in/hubballi/gokul-road',
+    );
   });
 
   test('a city with no locality pages says so, and invents none', async () => {

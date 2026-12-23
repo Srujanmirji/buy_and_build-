@@ -4,6 +4,7 @@ import { Card } from '@buybuild/ui/Card';
 import { Input } from '@buybuild/ui/Input';
 import { lookupPincode } from '../../../shared/api/geo.api';
 import { toUserProfile } from '../../../shared/hooks/use-phone-otp';
+import { placeLabel } from '../../../shared/stores/location.store';
 import type { UserProfile } from '../../../shared/types/auth';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 import { completeOnboarding } from '../onboarding.api';
@@ -49,7 +50,7 @@ export function BasicDetailsForm({ onSaved, onSkip, continueLabel = 'Save and co
     lookupPincode(pincode)
       .then((found) => {
         if (!isCurrent) return;
-        setPlace({ city: found.district, state: found.state });
+        setPlace({ city: placeLabel(found), state: found.state });
         setLookup('idle');
       })
       .catch((cause: unknown) => {

@@ -29,15 +29,20 @@ const LOCATION_CHANGED_EVENT = 'buybuild:location-changed';
 export const DEFAULT_PLACE: Place = {
   pincode: '580020',
   district: 'Dharwad',
+  city: 'Hubballi',
   state: 'Karnataka',
   latitude: 15.3647,
   longitude: 75.124,
   isDeliverable: true,
 };
 
-/** What the header shows: "Dharwad" rather than "580020". */
-export function placeLabel(place: Place): string {
-  return place.district;
+/**
+ * What the header and headings show: "Noida", the name people use. The postal
+ * district, "Gautam Buddha Nagar", stands in when the town is not known, and
+ * for places saved in the browser before cities were.
+ */
+export function placeLabel(place: Pick<Place, 'city' | 'district'>): string {
+  return place.city || place.district;
 }
 
 /** The place chosen on this device; else the account's own; else where everybody starts. */
@@ -69,6 +74,7 @@ function readPlace(key: string): Place | null {
     return {
       pincode: parsed.pincode,
       district: parsed.district,
+      ...(typeof parsed.city === 'string' ? { city: parsed.city } : {}),
       state: parsed.state,
       latitude: typeof parsed.latitude === 'number' ? parsed.latitude : null,
       longitude: typeof parsed.longitude === 'number' ? parsed.longitude : null,
