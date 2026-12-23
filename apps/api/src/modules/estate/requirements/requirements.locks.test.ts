@@ -8,6 +8,8 @@ import {
 import { eraseRevealsAccount } from '../../reveals/account-erasure.js';
 import { RevealsRepository } from '../../reveals/reveals.repository.js';
 import { eraseEstateAccount } from '../account-erasure.js';
+import { NotificationsRepository } from '../../notifications/notifications.repository.js';
+import { NotificationsService } from '../../notifications/notifications.service.js';
 import {
   RequirementReportsRepository,
   ResponseReportsRepository,
@@ -128,6 +130,21 @@ const RACES: Record<string, Race> = {
         resolvedBy: s.staff,
       }),
     deletes: (tx, s) => new RequirementsRepository(tx).deleteOwned(s.answered, s.buyer),
+    after: 0,
+  },
+  'a reported requirement is taken down, telling its buyer, while the buyer deletes their account': {
+    reported: (s) => ['requirement_id', s.answered, s.seller],
+    holds: (s) => holdAccount(s.buyer),
+    act: (s) =>
+      new RequirementReportsRepository(
+        s.db,
+        new NotificationsService(new NotificationsRepository()),
+      ).resolve({
+        ...TAKE_DOWN,
+        subjectId: s.answered,
+        resolvedBy: s.staff,
+      }),
+    deletes: eraseBuyer,
     after: 0,
   },
   'a reported response is taken down while its writer deletes their account': {

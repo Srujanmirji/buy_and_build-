@@ -8,7 +8,7 @@ import type {
 
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { NotificationsService } from '../../notifications/notifications.service.js';
-import { listingPaused, listingRestored, listingReviewed } from '../../notifications/review-messages.js';
+import { listingPaused, listingRestored, listingTakenDown } from '../../notifications/review-messages.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
 import { reviewMedia, toPublicListing } from '../listings/listings.service.js';
 import { REPORTS_TO_HIDE, type ListingReportsRepository } from './listing-reports.repository.js';
@@ -105,9 +105,9 @@ export class ListingReportsService {
     const result = await this.repository.resolve(
       { listingId, decision: body.decision, resolvedBy: adminUserId, reviewerFeedback: feedback },
       async (tx, change) => {
-        if (body.decision === 'take_down') {
+        if (feedback !== null && body.decision === 'take_down') {
           // The poster reads the reviewer's note in full on their own listings.
-          await this.notifications?.record(tx, listingReviewed('rejected', change.listing));
+          await this.notifications?.record(tx, listingTakenDown({ ...change.listing, reviewerFeedback: feedback }));
         } else if (change.wasHidden) {
           // Only a poster who was told it was paused is told it is back.
           await this.notifications?.record(tx, listingRestored(change.listing));

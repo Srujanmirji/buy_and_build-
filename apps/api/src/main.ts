@@ -365,7 +365,7 @@ estateRouter.use(
   '/requirements',
   createSubjectReportsRouter(
     '/:code/reports',
-    new SubjectReportsService('requirement', new RequirementReportsRepository(database), auditRepository),
+    new SubjectReportsService('requirement', new RequirementReportsRepository(database, notificationsService), auditRepository),
     identityService,
   ),
 );
