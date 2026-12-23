@@ -46,7 +46,7 @@ export function AuditLogView() {
         <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
           Audit log
         </h2>
-        <p className="text-xs text-slate-500 font-medium mt-1">
+        <p className="text-xs text-slate-600 font-medium mt-1">
           Every admin action that changes money, access or moderation. Entries cannot be edited or
           deleted, including by the person who made them.
         </p>
@@ -131,7 +131,7 @@ export function AuditLogView() {
       )}
 
       {!error && entries === null && (
-        <p role="status" className="py-16 text-center text-sm font-bold text-slate-500">
+        <p role="status" className="py-16 text-center text-sm font-bold text-slate-600">
           Loading the log…
         </p>
       )}
@@ -141,7 +141,7 @@ export function AuditLogView() {
           <p className="text-sm font-bold text-slate-700">
             {hasFilters ? 'No entries match this filter.' : 'Nothing recorded yet.'}
           </p>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-slate-600 mt-1">
             {hasFilters
               ? 'Clear it to see everything recorded.'
               : 'Settling a withdrawal, reviewing a listing or changing settings will appear here.'}
@@ -160,12 +160,12 @@ export function AuditLogView() {
                 <p className="text-xs text-slate-600 font-semibold mt-0.5">
                   {entry.subjectType} · {entry.subjectId}
                 </p>
-                <p className="text-[11px] text-slate-500 font-medium mt-1">
+                <p className="text-[11px] text-slate-600 font-medium mt-1">
                   {entry.actorName ?? 'Unnamed admin'} ({entry.actorPhone})
                 </p>
                 {entry.detail && Object.keys(entry.detail).length > 0 && (
                   <details className="mt-2">
-                    <summary className="text-[11px] font-bold text-slate-500 cursor-pointer">
+                    <summary className="text-[11px] font-bold text-slate-600 cursor-pointer">
                       Details
                     </summary>
                     <pre className="mt-1 text-[10px] text-slate-600 bg-slate-50 rounded-lg p-2 overflow-x-auto">
@@ -174,7 +174,7 @@ export function AuditLogView() {
                   </details>
                 )}
               </div>
-              <span className="text-[11px] font-semibold text-slate-400 shrink-0">
+              <span className="text-[11px] font-semibold text-slate-600 shrink-0">
                 {new Date(entry.createdAt).toLocaleString('en-IN')}
               </span>
             </li>

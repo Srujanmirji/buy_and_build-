@@ -97,7 +97,7 @@ export function ReportedListingsQueue({ onDecided }: { onDecided?: () => void })
 
   if (isLoading) {
     return (
-      <div role="status" className="py-8 text-center text-sm font-bold text-slate-500">
+      <div role="status" className="py-8 text-center text-sm font-bold text-slate-600">
         Loading reported listings…
       </div>
     );
@@ -120,7 +120,7 @@ export function ReportedListingsQueue({ onDecided }: { onDecided?: () => void })
         <h2 id="reported-heading" className="font-heading font-black text-lg text-slate-900">
           Reported listings
         </h2>
-        <p className="text-xs text-slate-500 font-semibold mt-0.5">
+        <p className="text-xs text-slate-600 font-semibold mt-0.5">
           {items.length === 0
             ? 'Nothing reported.'
             : `${items.length} with open reports · three reports from different people hide a listing until it is checked`}
@@ -185,7 +185,7 @@ export function ReportedListingsQueue({ onDecided }: { onDecided?: () => void })
                   </ul>
                 )}
 
-                <p className="text-xs text-slate-500 font-medium mt-2">
+                <p className="text-xs text-slate-600 font-medium mt-2">
                   First reported {new Date(item.firstReportedAt).toLocaleDateString('en-IN')}
                 </p>
 

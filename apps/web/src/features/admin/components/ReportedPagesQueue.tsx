@@ -200,7 +200,7 @@ export function ReportedPagesQueue({ onDecided }: { onDecided?: () => void }) {
 
   if (isLoading) {
     return (
-      <div role="status" className="py-8 text-center text-sm font-bold text-slate-500">
+      <div role="status" className="py-8 text-center text-sm font-bold text-slate-600">
         Loading reported pages…
       </div>
     );
@@ -212,7 +212,7 @@ export function ReportedPagesQueue({ onDecided }: { onDecided?: () => void }) {
         <h2 id="reported-pages-heading" className="font-heading font-black text-lg text-slate-900">
           Reported projects, builders, materials, businesses, requirements, responses and leads
         </h2>
-        <p className="text-xs text-slate-500 font-semibold mt-0.5">
+        <p className="text-xs text-slate-600 font-semibold mt-0.5">
           {items.length > 0
             ? `${items.length} with open reports`
             : failures.length > 0
@@ -270,7 +270,7 @@ export function ReportedPagesQueue({ onDecided }: { onDecided?: () => void }) {
 
                 {item.content ? (
                   <div className="mt-2">
-                    <p className="text-xs font-bold text-slate-500">Reported text</p>
+                    <p className="text-xs font-bold text-slate-600">Reported text</p>
                     <blockquote className="mt-1 whitespace-pre-line break-words border-l-2 border-slate-300 pl-3 text-sm text-slate-900">
                       {item.content}
                     </blockquote>
@@ -294,7 +294,7 @@ export function ReportedPagesQueue({ onDecided }: { onDecided?: () => void }) {
                     ))}
                 </ul>
 
-                {item.notes.length > 0 && <p className="mt-2 text-xs font-bold text-slate-500">Reporters’ notes</p>}
+                {item.notes.length > 0 && <p className="mt-2 text-xs font-bold text-slate-600">Reporters’ notes</p>}
                 {item.notes.length > 0 && (
                   <ul className="mt-1 space-y-1">
                     {item.notes.map((note, index) => (
@@ -305,7 +305,7 @@ export function ReportedPagesQueue({ onDecided }: { onDecided?: () => void }) {
                   </ul>
                 )}
 
-                <p className="text-xs text-slate-500 font-medium mt-2">
+                <p className="text-xs text-slate-600 font-medium mt-2">
                   First reported {new Date(item.firstReportedAt).toLocaleDateString('en-IN')}
                 </p>
               </div>
