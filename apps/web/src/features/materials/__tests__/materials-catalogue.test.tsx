@@ -100,7 +100,7 @@ describe('Materials shelf, paged and filtered on the server', () => {
         brands: ['ultratech', 'acc'],
         inStock: true,
         sort: 'price_asc',
-        limit: 24,
+        limit: 100,
         offset: 0,
       }),
     );
