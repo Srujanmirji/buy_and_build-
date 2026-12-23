@@ -470,3 +470,35 @@ test('booking a package saved with a number does not copy the number into the jo
     await x.pg.close();
   }
 });
+
+test('a customer can send ten service requests a day, counting ones since closed', async () => {
+  const x = await setup();
+  try {
+    const send = (userId: string) =>
+      x.service.request(userId, {
+        serviceId: 'plumbers',
+        providerCodes: ['SRV-TEST'],
+        brief: 'Fix a leaking kitchen tap',
+        pincode: '580021',
+        address: 'House 12, Vidyanagar',
+      });
+    for (let sent = 0; sent < 10; sent += 1) await send(x.customer);
+    await x.pg.query(`update trades.service_requests set status = 'cancelled'`);
+
+    await assert.rejects(send(x.customer), {
+      message: 'You can send 10 service requests a day. Try again tomorrow.',
+    });
+    const told = await x.pg.query(`select 1 from notifications.notifications`);
+    assert.equal(told.rows.length, 10, 'the refused request tells no business');
+
+    // Someone else's limit is their own, and yesterday's requests no longer count.
+    await send(x.stranger);
+    await x.pg.query(
+      `update trades.service_requests set created_at = now() - interval '25 hours' where customer_id = $1`,
+      [x.customer],
+    );
+    await send(x.customer);
+  } finally {
+    await x.pg.close();
+  }
+});

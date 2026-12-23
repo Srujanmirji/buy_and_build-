@@ -396,3 +396,14 @@ for (const [name, { leaving, code, race }] of Object.entries(RACES)) {
     assert.equal(await x.liveJobs(), 0);
   });
 }
+
+test('two requests sent at once cannot both take the last one of the day', { skip: needsPostgresServer }, async (t) => {
+  const x = await withWork(t);
+  for (let sent = 0; sent < 9; sent += 1) await x.request();
+
+  const outcomes = await Promise.allSettled([x.request(), x.request(), x.request()]);
+
+  assert.equal(outcomes.filter((outcome) => outcome.status === 'fulfilled').length, 1);
+  const rows = await x.pool.query(`select 1 from trades.service_requests`);
+  assert.equal(rows.rowCount, 10);
+});

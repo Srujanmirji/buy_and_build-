@@ -43,6 +43,9 @@ const terminal = new Set(['completed', 'cancelled', 'rejected']);
  * for. Not once unlisted. Customer-facing paths keep requiring `published`.
  */
 export const OWNER_MANAGEABLE = new Set(['published', 'unavailable', 'paused', 'pending_review']);
+/** Each request reaches up to five businesses. Withdrawn ones count too. */
+const REQUEST_DAILY_CAP = 10;
+const DAY_MS = 24 * 60 * 60 * 1000;
 /** One workflow domain, with transactions covering terms, capacity and state history. */
 export class ServicesService {
   constructor(
@@ -231,8 +234,13 @@ export class ServicesService {
       const d = await this.definition(store, input.serviceId);
       if (d.niche === 'consultation')
         refuse('Choose an expert consultation and available appointment.');
+      // Before any account: lockPeople's lock is shared, so two sends at once
+      // would both count nine.
+      await store.lockRequestsBy(userId);
       const asked = await store.providersByCodes(input.providerCodes);
       await this.lockPeople(store, userId, asked.map((p) => p.postedByUserId));
+      if ((await store.countRequestsSince(userId, new Date(Date.now() - DAY_MS))) >= REQUEST_DAILY_CAP)
+        refuse(`You can send ${REQUEST_DAILY_CAP} service requests a day. Try again tomorrow.`);
       const people = await store.providersByCodes(input.providerCodes);
       if (
         people.length !== input.providerCodes.length ||
