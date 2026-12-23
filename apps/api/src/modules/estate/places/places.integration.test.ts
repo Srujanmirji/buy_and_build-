@@ -259,6 +259,29 @@ test('a town that shares an old name keeps its own page', async () => {
   assert.equal(bijapur.city, 'Bijapur');
 });
 
+test('a town with too few listings is never answered with another state’s city', async () => {
+  const { places, post } = await setup();
+  for (let i = 0; i < 3; i += 1) {
+    await post({ city: 'Vijayapura' });
+    await post({ city: 'Aurangabad', state: 'Maharashtra' });
+    await post({ city: 'New Delhi', state: 'Delhi' });
+    await post({ city: 'Bengaluru' });
+  }
+  await post({ city: 'Bijapur', state: 'Chhattisgarh' });
+
+  // Each is a place in another state too: Bijapur, Aurangabad in Bihar, East in Sikkim.
+  for (const slug of ['bijapur', 'aurangabad', 'east']) {
+    await assert.rejects(() => places.city(slug), /No page for that place/, slug);
+    await assert.rejects(() => places.locality(slug, 'vidyanagar'), /No page for that place/, slug);
+    const empty = await places.cityOrEmpty(slug);
+    assert.deepEqual([empty.citySlug, empty.total, empty.localities], [slug, 0, []]);
+  }
+  // Names no other place has still lead to the city, districts included.
+  assert.equal((await places.city('chhatrapati-sambhajinagar')).total, 3);
+  assert.equal((await places.city('delhi')).citySlug, 'new-delhi');
+  assert.equal((await places.city('bengaluru-urban')).citySlug, 'bengaluru');
+});
+
 test('a city without a page can be answered empty, for a page that only links to it', async () => {
   const { places, post } = await setup();
   await post();

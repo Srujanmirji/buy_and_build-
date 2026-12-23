@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ProjectCard } from '@buybuild/contracts/types';
 import { lookupPincode } from '../../../../shared/api/geo.api';
 import { searchProjects } from '../../../../shared/api/projects.api';
-import { placeLabel } from '../../../../shared/stores/location.store';
+import { DEFAULT_PLACE, getStoredPlace, placeLabel } from '../../../../shared/stores/location.store';
 import { LocationPin } from '../../../../shared/components/LocationPin';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import type { StepProps } from './BasicsStep';
@@ -253,6 +253,18 @@ type Lookup =
   | { status: 'failed'; message: string };
 
 /**
+ * The city chosen in the header, for a pincode the data alone cannot name:
+ * Kukatpally is in Hyderabad to anyone but the post office. Not the starting
+ * place nobody chose, and not for a pincode in another postal area (its first
+ * three digits): Kalyan shares a district with Navi Mumbai and is not in it.
+ */
+function chosenCityFor(pincode: string): string | undefined {
+  const place = getStoredPlace();
+  const isNear = place !== DEFAULT_PLACE && place.pincode.slice(0, 3) === pincode.slice(0, 3);
+  return isNear ? placeLabel(place) : undefined;
+}
+
+/**
  * City and state from India Post's pincode list, so nobody types a spelling
  * no search knows and becomes unfindable — and the areas that pincode covers,
  * to suggest as the locality.
@@ -279,7 +291,7 @@ function usePincodePlace(draft: StepProps['draft'], update: StepProps['update'])
     if (latest.current.city) kept.current = latest.current;
     let isCurrent = true;
     setLookup({ status: 'looking' });
-    lookupPincode(pincode)
+    lookupPincode(pincode, chosenCityFor(pincode))
       .then((place) => {
         if (!isCurrent) return;
         const { city, state } = kept.current;

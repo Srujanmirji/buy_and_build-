@@ -121,7 +121,8 @@ export class PlacesService {
 
   /**
    * The place at this address, or else at the address of the city it is an old
-   * spelling of. In that order: a town that shares an old name has its own page.
+   * spelling of. A name that is also a town in another state is not followed:
+   * that town may only be short of listings.
    */
   private async find(citySlug: string, localitySlug: string | null): Promise<PlaceSummary | null> {
     const found = await this.summary(citySlug, localitySlug);

@@ -7,6 +7,7 @@ import { PostPropertyPage } from '../routes/PostPropertyPage';
 import * as listingsApi from '../../../shared/api/listings.api';
 import * as geoApi from '../../../shared/api/geo.api';
 import * as referralApi from '../../../shared/api/referral.api';
+import { setStoredPlace } from '../../../shared/stores/location.store';
 import { clearSession } from '../../../shared/stores/session.store';
 import { signInAsBuyer } from '../../../test/sessionTestUtils';
 import { ApiError } from '../../../shared/api/problem';
@@ -173,6 +174,47 @@ describe('posting a property', () => {
     await user.clear(pincode);
     await user.type(pincode, '203207');
     expect(await screen.findByText('Gautam Buddha Nagar, Uttar Pradesh')).toBeInTheDocument();
+  });
+
+  test('the city chosen in the header names a pincode in the same postal area, and only a chosen one', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, pincode: '', city: '', state: '' });
+    vi.mocked(geoApi.lookupPincode).mockImplementation(async (pincode, city) => ({
+      pincode,
+      district: 'Medchal Malkajgiri',
+      ...(city ? { city } : {}),
+      state: 'Telangana',
+      isDeliverable: true,
+      localities: ['Kukatpally'],
+    }));
+    renderAt('location');
+    const pincode = await screen.findByLabelText('Pincode');
+
+    // Nobody chose the starting place, so it says nothing about 580114.
+    await user.type(pincode, '580114');
+    expect(await screen.findByText('Medchal Malkajgiri, Telangana')).toBeInTheDocument();
+    expect(geoApi.lookupPincode).toHaveBeenLastCalledWith('580114', undefined);
+
+    setStoredPlace({
+      pincode: '500001',
+      district: 'Hyderabad',
+      city: 'Hyderabad',
+      state: 'Telangana',
+      latitude: null,
+      longitude: null,
+      isDeliverable: true,
+    });
+    await user.clear(pincode);
+    await user.type(pincode, '500072');
+    expect(await screen.findByText('Hyderabad, Telangana')).toBeInTheDocument();
+    expect(geoApi.lookupPincode).toHaveBeenLastCalledWith('500072', 'Hyderabad');
+
+    // A town elsewhere in the district is not in the city.
+    await user.clear(pincode);
+    await user.type(pincode, '501401');
+    expect(await screen.findByText('Medchal Malkajgiri, Telangana')).toBeInTheDocument();
+    expect(geoApi.lookupPincode).toHaveBeenLastCalledWith('501401', undefined);
   });
 
   test('signed out, the first step asks to sign in over the page, worded for posting', async () => {

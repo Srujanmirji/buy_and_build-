@@ -38,6 +38,9 @@ const DELHI_DISTRICTS = [
   'West',
 ];
 
+/** Whole names that are places in other states as well: Aurangabad in Bihar, "East" and "North" anywhere. */
+const WHOLE_BUT_SHARED = new Set(['Aurangabad', ...DELHI_DISTRICTS]);
+
 const CITIES: City[] = [
   {
     names: ['Delhi NCR', 'NCR'],
@@ -152,6 +155,11 @@ function namesInState({ names, offeredFor = [], whole = [] }: City): string[] {
   return [...names, ...offeredFor, ...whole];
 }
 
+/** The names that mean this city even when no state is given. */
+function namesAnywhere({ names, whole = [] }: City): string[] {
+  return [...names, ...whole.filter((name) => !WHOLE_BUT_SHARED.has(name))];
+}
+
 const isSame = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** Every way one city is written on a listing, in lower case: "bengaluru", "bangalore", "bengaluru urban". */
@@ -163,6 +171,18 @@ export function citySpellings(city: string, state: string): string[] {
       namesInState(candidate).some((name) => isSame(name, city)),
   );
   return [city, ...(shared ? namesInState(shared) : [])].map((name) => name.trim().toLowerCase());
+}
+
+/**
+ * What something aimed at a town may be aimed at, in lower case: any of its
+ * names, or a district it is in. Hubballi: "hubballi", "hubli", "dharwad".
+ */
+export function namesCovering(city: string): string[] {
+  const shared = CITIES.filter(
+    (candidate) => candidate.pincode && namesAnywhere(candidate).some((name) => isSame(name, city)),
+  );
+  const names = shared.flatMap((town) => [...town.names, ...Object.values(town.districts).flat()]);
+  return [...new Set([city, ...names].map((name) => name.trim().toLowerCase()))];
 }
 
 /** The towns these areas name: "Sec 16 Noida" is in Noida, but "Hubli Road" may lead there from anywhere. */
@@ -238,9 +258,13 @@ export const CITY_PAGE_SLUGS: Readonly<Record<string, string>> = Object.fromEntr
   ),
 );
 
-/** The shared city an address stands for, whichever spelling it uses; undefined for a town not on the list. */
+/**
+ * The shared city an address stands for, whichever spelling it uses; undefined
+ * for a town not on the list. An address has no state, so a name that is also a
+ * place in another one, such as Bijapur, stands for nothing here.
+ */
 export function cityForSlug(slug: string): { name: string; slug: string } | undefined {
-  const city = CITIES.find((candidate) => candidate.pincode && namesInState(candidate).some((name) => slugOf(name) === slug));
+  const city = CITIES.find((candidate) => candidate.pincode && namesAnywhere(candidate).some((name) => slugOf(name) === slug));
   return city && { name: city.names[0]!, slug: slugOf(city.names[0]!) };
 }
 
