@@ -1,7 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { sendMsg91Otp } from './msg91.client.js';
+import { UnauthorizedError, UpstreamServiceError } from '../../platform/http/app-error.js';
+import { serializeError } from '../../platform/observability/error-serializer.js';
+import { sendMsg91Otp, verifyMsg91Otp } from './msg91.client.js';
+
+const PHONE = '+919800000071';
+
+function answering(status: number, body: unknown): typeof fetch {
+  return async () =>
+    new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
+}
+
+async function rejection(promise: Promise<unknown>): Promise<unknown> {
+  return promise.then(
+    () => assert.fail('expected a rejection'),
+    (error: unknown) => error,
+  );
+}
 
 test('asks MSG91 for a code that lasts 5 minutes, matching the DLT template text', async () => {
   let requested = '';
@@ -18,4 +34,52 @@ test('asks MSG91 for a code that lasts 5 minutes, matching the DLT template text
   assert.equal(params.get('otp_length'), '6');
   assert.equal(params.get('template_id'), 'tmpl');
   assert.equal(params.get('mobile'), '919845012345');
+});
+
+test('a refused send logs MSG91’s reason, with long digit runs masked', async () => {
+  const error = await rejection(
+    sendMsg91Otp(
+      PHONE,
+      'key',
+      'tmpl',
+      answering(200, {
+        type: 'error',
+        code: '301',
+        message: 'Insufficient balance for 919800000071, +91 98000-00071, otp 482913',
+      }),
+    ),
+  );
+
+  assert.ok(error instanceof UpstreamServiceError);
+  assert.equal(error.detail, 'Could not send a code just now', 'the caller is not told why');
+  const logged = JSON.stringify(serializeError(error));
+  assert.match(logged, /HTTP 200, code 301: Insufficient balance/);
+  assert.doesNotMatch(logged, /98000|00071|482913/);
+});
+
+test('a wrong or expired code, or a refusal we do not know, reads as a wrong code', async () => {
+  const refusals: [number, unknown][] = [
+    [200, { type: 'error', message: 'OTP not match' }],
+    [200, { type: 'error', message: 'OTP expired' }],
+    [400, { type: 'error', message: 'Something new' }],
+  ];
+  for (const [status, body] of refusals) {
+    await assert.rejects(
+      verifyMsg91Otp(PHONE, '000000', 'key', answering(status, body)),
+      UnauthorizedError,
+    );
+  }
+});
+
+test('MSG91 being down or refusing our auth key is not a wrong code', async () => {
+  const faults: [number, unknown][] = [
+    [401, { type: 'error', code: '201', message: 'Invalid authkey' }],
+    [500, { type: 'error', message: 'Server error' }],
+    [503, '<html>Unavailable</html>'],
+  ];
+  for (const [status, body] of faults) {
+    const error = await rejection(verifyMsg91Otp(PHONE, '482913', 'key', answering(status, body)));
+    assert.ok(error instanceof UpstreamServiceError, `HTTP ${status}`);
+    assert.match(JSON.stringify(serializeError(error)), new RegExp(`HTTP ${status}`));
+  }
 });
