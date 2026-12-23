@@ -12,7 +12,7 @@ import { ProductsStep } from '../components/steps/ProductsStep';
 import { ReviewStep } from '../components/steps/ReviewStep';
 import { StatusStep } from '../components/steps/StatusStep';
 import { EMPTY_SELLER_APPLICATION } from '../empty-application';
-import { clearApplicationDraft, loadApplicationDraft, saveApplicationDraft } from '../application-draft';
+import { clearApplicationDraft, loadApplicationDraft, offeredTypes, saveApplicationDraft } from '../application-draft';
 import { useSession } from '../../../shared/stores/session.store';
 import { fetchMySellerApplication, submitSellerApplication } from '../seller.api';
 import type {
@@ -72,6 +72,8 @@ export function SellerPage() {
         if (existing === null) return;
 
         setIsApprovedSeller(existing.status === 'approved');
+        // Nothing left to change, so this browser's copy goes.
+        if (existing.status === 'approved') clearApplicationDraft();
 
         setApplication((prev) => ({
           ...prev,
@@ -79,6 +81,11 @@ export function SellerPage() {
           status: existing.status as SellerApplication['status'],
           submittedAt: existing.submittedAt ?? undefined,
           reviewNotes: existing.reviewerFeedback ?? undefined,
+          // No draft on this device: what they sell still decides the steps.
+          selling:
+            prev.selling.selectedTypes.length > 0
+              ? prev.selling
+              : { ...prev.selling, selectedTypes: offeredTypes(existing.sellerTypes) },
         }));
       })
       /**
@@ -139,6 +146,8 @@ export function SellerPage() {
    * it is given (below), which is what makes "Save Draft" true.
    */
   const userId = session?.user.id ?? null;
+  // Sent back for more, it is being filled in again.
+  const isEditable = application.status === 'draft' || application.status === 'more_info_required';
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
   useEffect(() => {
     if (userId === null || restoredFor === userId) return;
@@ -149,9 +158,9 @@ export function SellerPage() {
 
   useEffect(() => {
     // Not before the stored draft is read: the empty form would overwrite it.
-    if (userId === null || restoredFor !== userId || application.status !== 'draft') return;
+    if (userId === null || restoredFor !== userId || !isEditable) return;
     saveApplicationDraft(userId, application);
-  }, [userId, restoredFor, application]);
+  }, [userId, restoredFor, isEditable, application]);
 
   // A draft that held only 'services' loads with nothing chosen. Past the
   // selling-type step that would let Submit through to an API refusal, so
@@ -159,11 +168,11 @@ export function SellerPage() {
   const hasNoSellingType = application.selling.selectedTypes.length === 0;
   const isPastSellingType = !['account', 'selling-type', 'status'].includes(activeStep);
   useEffect(() => {
-    if (userId === null || restoredFor !== userId || application.status !== 'draft') return;
+    if (userId === null || restoredFor !== userId || !isEditable) return;
     if (isWizardActive && hasNoSellingType && isPastSellingType) {
       setSearchParams({ view: 'wizard', step: 'selling-type' }, { replace: true });
     }
-  }, [userId, restoredFor, application.status, isWizardActive, hasNoSellingType, isPastSellingType, setSearchParams]);
+  }, [userId, restoredFor, isEditable, isWizardActive, hasNoSellingType, isPastSellingType, setSearchParams]);
 
   const handleSaveDraft = () => {
     if (userId !== null) saveApplicationDraft(userId, application);
@@ -295,7 +304,10 @@ export function SellerPage() {
             navigateToStep(stepAfter(after, 'selling-type'));
           }}
           onBack={() => back('selling-type')}
-          onSaveDraft={handleSaveDraft}
+          onSaveDraft={(data) => {
+            setApplication((prev) => ({ ...prev, selling: data }));
+            handleSaveDraft();
+          }}
         />
       )}
 
@@ -319,7 +331,10 @@ export function SellerPage() {
             next('business');
           }}
           onBack={() => back('business')}
-          onSaveDraft={handleSaveDraft}
+          onSaveDraft={(data) => {
+            setApplication((prev) => ({ ...prev, business: data }));
+            handleSaveDraft();
+          }}
         />
       )}
 
@@ -386,13 +401,15 @@ export function SellerPage() {
             setSubmitError('');
             void submitSellerApplication(application)
               .then((saved) => {
-                // Sent: the server has it now, so this browser's copy goes.
-                clearApplicationDraft();
+                // This browser's copy stays until approval: the reviewer may
+                // ask for more, and the server never sends the answers back.
                 setApplication((prev) => ({
                   ...prev,
                   referenceId: saved.referenceNumber,
                   status: saved.status as SellerApplication['status'],
                   submittedAt: saved.submittedAt ?? undefined,
+                  // What the reviewer said last time has been answered.
+                  reviewNotes: saved.reviewerFeedback ?? undefined,
                 }));
                 navigateToStep('status');
               })
@@ -412,7 +429,9 @@ export function SellerPage() {
       {activeStep === 'status' && (
         <StatusStep
           application={application}
-          onUpdateInfo={() => navigateToStep(isMaterialsSelected ? 'business' : 'identity')}
+          // From Identity on: ID numbers are typed again each time, and
+          // skipping them would send the application without them.
+          onUpdateInfo={() => navigateToStep('identity')}
           onCompleteBusiness={() => navigateToStep('business')}
         />
       )}

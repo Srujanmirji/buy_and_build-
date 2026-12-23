@@ -3,6 +3,9 @@ import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import { SELLER_SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../../shared/lib/contact-details';
 import type { SellerApplication } from '../../types';
+import { SELLER_DOCUMENTS } from '../../seller.api';
+import { DocumentUpload } from '../../../../shared/components/DocumentUpload';
+import { MATERIALS_ORDERING } from '../../../../shared/lib/materials-ordering';
 import { describeApplication } from '../../application-state';
 import { useMaterialsOrdering } from '../../../../shared/hooks/use-materials-ordering';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
@@ -11,6 +14,23 @@ interface StatusStepProps {
   application: SellerApplication;
   onUpdateInfo?: () => void;
   onCompleteBusiness?: () => void;
+}
+
+/** Everything the wizard asks for, for somebody who sent the form without it. */
+function documentKinds(isMaterials: boolean) {
+  return [
+    { kind: 'pan', label: 'PAN card copy' },
+    { kind: 'address_proof', label: 'Address proof' },
+    ...(isMaterials
+      ? [
+          { kind: 'gst_certificate', label: 'GST registration certificate', hint: 'If you have a GSTIN' },
+          { kind: 'business_proof', label: 'Business registration proof' },
+        ]
+      : []),
+    ...(isMaterials && MATERIALS_ORDERING
+      ? [{ kind: 'bank_proof', label: 'Cancelled cheque or bank statement' }]
+      : []),
+  ];
 }
 
 const TIMELINE = ['Submitted', 'Identity review', 'Business review', 'Decision'] as const;
@@ -127,6 +147,20 @@ export function StatusStep({ application, onUpdateInfo }: StatusStepProps) {
                 Update my application
               </Button>
             )}
+          </div>
+        )}
+
+        {(application.status === 'submitted' || application.status === 'more_info_required') && (
+          <div className="space-y-3">
+            <p className="text-xs text-slate-600 font-medium leading-relaxed">
+              {application.status === 'submitted'
+                ? 'We check these before we decide. Add any that are missing.'
+                : 'Add or replace a document here, then update your application and send it again so we know it is ready.'}
+            </p>
+            <DocumentUpload
+              api={SELLER_DOCUMENTS}
+              kinds={documentKinds(application.selling.selectedTypes.includes('materials'))}
+            />
           </div>
         )}
 

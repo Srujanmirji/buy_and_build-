@@ -238,7 +238,8 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
     );
 
     expect(screen.getByTestId('step-status')).toBeInTheDocument();
-    expect(screen.getByText(/under review/i)).toBeInTheDocument();
+    // Nothing has been sent, so nothing is under review.
+    expect(screen.getByText('Application not sent yet')).toBeInTheDocument();
     expect(screen.queryByText(/Dev Status Preview/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /PERSONAL APPROVED/i })).not.toBeInTheDocument();
   });

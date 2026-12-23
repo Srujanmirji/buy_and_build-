@@ -31,6 +31,13 @@ const SUBMITTED: ApplicationState = {
 };
 
 const STATES: Record<string, ApplicationState> = {
+  draft: {
+    icon: 'file',
+    title: 'Application not sent yet',
+    body: 'Our team sees your application once you send it from the Review step.',
+    stage: 1,
+    isDecided: false,
+  },
   submitted: SUBMITTED,
   identity_review: {
     icon: 'clock',
