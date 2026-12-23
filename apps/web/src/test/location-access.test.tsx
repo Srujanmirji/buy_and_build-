@@ -164,6 +164,20 @@ describe('Location Access & Geolocation System', () => {
     expect(closed).toBe(true);
   });
 
+  test('5e. a page choosing a city to search takes the named city, with no pincode step', async () => {
+    const { suggestPlaces } = await import('../shared/api/geo.api');
+    vi.mocked(suggestPlaces).mockResolvedValue([PUNE]);
+    const onSelectCity = vi.fn();
+    const onClose = vi.fn();
+    render(<LocationPickerModal isOpen onClose={onClose} onSelectCity={onSelectCity} />);
+    await pickByName('Pune');
+
+    expect(screen.queryByLabelText(/your pincode/i)).not.toBeInTheDocument();
+    expect(onSelectCity).toHaveBeenCalledWith('Pune');
+    expect(getStoredPlace().pincode).toBe('411001');
+    expect(onClose).toHaveBeenCalled();
+  });
+
   test('6. detecting location stores the place the server resolved', async () => {
     const { detectMyPlace } = await import('../shared/api/geo.api');
     vi.mocked(detectMyPlace).mockResolvedValue(BELAGAVI);

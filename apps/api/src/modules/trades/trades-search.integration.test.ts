@@ -265,7 +265,9 @@ async function setupBusinesses(
   await migrate(drizzle(pg), { migrationsFolder });
   await pg.query(
     `insert into geo.pincodes (pincode, district, state) values
-       ('580020', 'Dharwad', 'Karnataka'), ('560066', 'Bengaluru Urban', 'Karnataka')`,
+       ('580020', 'Dharwad', 'Karnataka'), ('560066', 'Bengaluru Urban', 'Karnataka'),
+       ('110001', 'New Delhi', 'Delhi'), ('110092', 'East', 'Delhi'), ('110017', 'South', 'Delhi'),
+       ('122001', 'Gurugram', 'Haryana')`,
   );
   for (const [index, business] of businesses.entries()) {
     const { rows } = await pg.query<{ id: string }>(
@@ -334,4 +336,35 @@ test('a business is found by its city, its other names and its district, with or
   // The group page's counts must agree with the results they lead to.
   assert.deepEqual(await trades.categoryCounts('Bengaluru'), [{ category: 'plumbers', total: 2 }]);
   assert.deepEqual(await trades.categoryCounts('Dharwad'), [{ category: 'plumbers', total: 2 }]);
+});
+
+test('a trade and a city typed together find the businesses in that city', async () => {
+  const { names } = await setupBusinesses([
+    { name: 'No pincode', category: 'plumbers', city: 'Hubballi' },
+    // The form fills the city with the pincode's district.
+    { name: 'By district', category: 'plumbers', city: 'Dharwad', pincode: '580020' },
+    { name: 'Painter', category: 'painting', city: 'Hubballi' },
+    { name: 'Elsewhere', category: 'plumbers', city: 'Bengaluru Urban', pincode: '560066' },
+  ]);
+
+  for (const q of ['plumber hubballi', 'plumbers in hubballi', 'Plumber near Hubli', 'plumber for dharwad'])
+    assert.deepEqual(await names({ q }), ['By district', 'No pincode'], q);
+  assert.deepEqual(await names({ q: 'plumber in bangalore' }), ['Elsewhere']);
+  assert.deepEqual(await names({ q: 'plumber in pune' }), []);
+  // A joining word on its own is still a search, not the whole directory.
+  assert.deepEqual(await names({ q: 'near' }), []);
+});
+
+test('one district of Delhi finds the whole city, and not the towns around it', async () => {
+  const { names } = await setupBusinesses([
+    { name: 'Janpath', category: 'plumbers', city: 'New Delhi', pincode: '110001' },
+    { name: 'Shakarpur', category: 'plumbers', city: 'East', pincode: '110092' },
+    { name: 'Malviya Nagar', category: 'plumbers', city: 'South', pincode: '110017' },
+    { name: 'Sector 14', category: 'plumbers', city: 'Gurugram', pincode: '122001' },
+  ]);
+
+  const delhi = ['Janpath', 'Malviya Nagar', 'Shakarpur'];
+  assert.deepEqual(await names({ city: 'New Delhi' }), delhi);
+  assert.deepEqual(await names({ city: 'East' }), delhi);
+  assert.deepEqual(await names({ city: 'Gurugram' }), ['Sector 14']);
 });

@@ -111,9 +111,12 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
     onClose();
   };
 
-  /** A typed pincode is exact. A name is a whole city, so its pincode is only a stand-in. */
+  /**
+   * A typed pincode is exact. A name is a whole city, so its pincode is only a
+   * stand-in, which matters for sellers but not to a page choosing a city.
+   */
   const handlePick = (place: PlaceSuggestion) => {
-    if (/^\d+$/.test(searchQuery.trim())) handleSelect(place);
+    if (onSelectCity || /^\d+$/.test(searchQuery.trim())) handleSelect(place);
     else setNamedPlace(place);
   };
 

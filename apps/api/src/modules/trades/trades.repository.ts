@@ -132,6 +132,15 @@ function categoriesNamed(word: string): SQL {
   )`;
 }
 
+/** Words that join a trade to a place: "plumbers in Hubballi". */
+const JOINING_WORDS = new Set(['at', 'for', 'in', 'near']);
+
+/** What was typed without its joining words, unless there is nothing else. */
+function withoutJoiningWords(typed: string): string {
+  const kept = typed.split(/[\s,]+/).filter((word) => !JOINING_WORDS.has(word.toLowerCase()));
+  return kept.join(' ').trim() || typed;
+}
+
 export class TradesRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
@@ -215,16 +224,21 @@ export class TradesRepository {
             }),
           )
         : sql`${providers.category} <> 'expert_advisory'`,
-      // Every word must be somewhere: in the name, the area, the description
-      // or a trade the business does. "plumber gokul road" is all three.
-      ...searchWords(filters.q ?? '').map((word) => {
+      // Every word must be somewhere: in the name, the area, the city, the
+      // description or a trade the business does. "plumber gokul road" and
+      // "plumbers in hubli" both name a trade and a place.
+      ...searchWords(withoutJoiningWords(filters.q ?? '')).map((word) => {
         const trades = categoriesNamed(word);
+        // The word itself, out of its pattern.
+        const typed = word.slice(1, -1).replace(/\\([\\%_])/g, '$1');
         return or(
           ilike(providers.businessName, word),
           ilike(providers.locality, word),
           ilike(providers.about, word),
           sql`${providers.category} = any (${trades})`,
           sql`${providers.alsoCategories} && ${trades}`,
+          ilike(providers.city, word),
+          inCity(providers.city, providers.pincode, typed),
         );
       }),
     );

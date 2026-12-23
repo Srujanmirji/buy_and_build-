@@ -14,6 +14,8 @@ import { type SQL, type SQLWrapper, sql } from 'drizzle-orm';
 interface City {
   /** The name to show first, then other names and old spellings. */
   names: string[];
+  /** What else the location picker offers it for, without it being that place. */
+  offeredFor?: string[];
   /** The city's main pincode. A region such as Delhi NCR has none and is not offered as a place. */
   pincode?: string;
   /** Districts by state: Aurangabad, for one, is a district in two of them. */
@@ -43,7 +45,12 @@ const CITIES: City[] = [
       'Uttar Pradesh': ['Gautam Buddha Nagar', 'Ghaziabad'],
     },
   },
-  { names: ['New Delhi', 'Delhi'], pincode: '110001', districts: { Delhi: DELHI_DISTRICTS } },
+  {
+    names: ['New Delhi', 'Delhi'],
+    offeredFor: ['Delhi NCR', 'NCR'],
+    pincode: '110001',
+    districts: { Delhi: DELHI_DISTRICTS },
+  },
   { names: ['Gurugram', 'Gurgaon'], pincode: '122001', districts: { Haryana: ['Gurugram'] } },
   { names: ['Noida'], pincode: '201301', districts: { 'Uttar Pradesh': ['Gautam Buddha Nagar'] } },
   { names: ['Greater Noida'], pincode: '201310', districts: { 'Uttar Pradesh': ['Gautam Buddha Nagar'] } },
@@ -114,8 +121,8 @@ export function escapeLike(typed: string): string {
 /** Cities with a name starting with what was typed: "Bang" and "bengal" both find Bengaluru. */
 export function citiesStartingWith(typed: string): Array<{ name: string; pincode: string }> {
   const prefix = typed.trim().toLowerCase();
-  return CITIES.flatMap(({ names, pincode }) =>
-    pincode && names.some((name) => name.toLowerCase().startsWith(prefix))
+  return CITIES.flatMap(({ names, offeredFor = [], pincode }) =>
+    pincode && [...names, ...offeredFor].some((name) => name.toLowerCase().startsWith(prefix))
       ? [{ name: names[0]!, pincode }]
       : [],
   );
@@ -125,7 +132,13 @@ export function citiesStartingWith(typed: string): Array<{ name: string; pincode
 function expandCity(city: string) {
   const searched = city.trim();
   const key = searched.toLowerCase();
-  const matches = CITIES.filter(({ names }) => names.some((name) => name.toLowerCase() === key));
+  const isSearched = (name: string) => name.toLowerCase() === key;
+  // A pincode or GPS gives a district, not a city: "East" stands for all of
+  // Delhi and "Ranga Reddy" for all of Hyderabad, as their names do.
+  const matches = CITIES.filter(
+    ({ names, pincode, districts }) =>
+      names.some(isSearched) || (pincode && Object.values(districts).flat().some(isSearched)),
+  );
   const districts = matches.flatMap((match) =>
     Object.entries(match.districts).flatMap(([state, names]) => names.map((name) => ({ name, state }))),
   );
@@ -160,6 +173,10 @@ function anyOf(names: string[]): string {
  * True when a row is in the city: by the city somebody typed on it, or by the
  * district of its pincode. A row without a pincode still matches on its city.
  *
+ * Names nobody searched, such as Aurangabad for Sambhajinagar, can belong to
+ * another state's town too. A row with a pincode must be in the right state to
+ * match on one of those.
+ *
  * All the names go in one regular expression, and the pincodes in one
  * uncorrelated array, so Postgres answers each half with a single index scan
  * (listings_city_trgm_idx OR listings_pincode_idx). One ILIKE per name adds up
@@ -168,12 +185,17 @@ function anyOf(names: string[]): string {
 export function inCity(cityColumn: SQLWrapper, pincodeColumn: SQLWrapper, city: string): SQL {
   const { names, districts } = expandCity(city);
   const searched = city.trim();
-  // The searched word itself may be a district, in any state.
+  const states = anyOf([...new Set(districts.map(({ state }) => state))]);
+  // The searched word itself may be a city or a district, in any state.
   const inState = districts.length
-    ? sql` and (gp.state ~* ${anyOf([...new Set(districts.map(({ state }) => state))])}
-        or gp.district ilike ${escapeLike(searched)})`
+    ? sql` and (gp.state ~* ${states} or gp.district ilike ${escapeLike(searched)})`
     : sql``;
-  return sql`(${cityColumn} ~* ${anyOf(names)} or ${pincodeColumn} = any (array(
+  const nameInState = districts.length
+    ? sql` and (${cityColumn} ilike ${escapeLike(searched)} or ${pincodeColumn} is null or exists (
+        select 1 from geo.pincodes gp where gp.pincode = ${pincodeColumn} and gp.state ~* ${states}
+      ))`
+    : sql``;
+  return sql`((${cityColumn} ~* ${anyOf(names)}${nameInState}) or ${pincodeColumn} = any (array(
     select gp.pincode from geo.pincodes gp
     where gp.district ~* ${anyOf([searched, ...districts.map(({ name }) => name)])}${inState}
   )))`;

@@ -109,6 +109,19 @@ test('a wildcard typed in the box is a character, not a match for everything', a
   assert.deepEqual(await geo.suggest('__'), []);
 });
 
+test('"Delhi NCR", the name on the city card, leads to New Delhi, and Delhi is still offered once', async () => {
+  const { geo } = await setup();
+
+  for (const typed of ['Delhi NCR', 'ncr', 'New Delhi']) {
+    assert.deepEqual(
+      (await geo.suggest(typed)).map((place) => `${place.label} ${place.pincode}`),
+      ['New Delhi, Delhi 110001'],
+      typed,
+    );
+  }
+  assert.equal((await geo.suggest('Delhi')).filter((place) => place.pincode === '110001').length, 1);
+});
+
 test('a city whose pincode is not loaded is left out rather than offered broken', async () => {
   const { pg, geo } = await setup();
   await pg.query(`delete from geo.pincodes where pincode = '570001'`);

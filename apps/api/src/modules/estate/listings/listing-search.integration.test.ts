@@ -464,3 +464,49 @@ test('a listing with a typed city and no pincode is found by the city, its other
   assert.deepEqual(await titles({ city: 'Pune' }), []);
   assert.deepEqual(await titles({ city: '%' }), []);
 });
+
+test('any district of a city finds the whole city', async () => {
+  const { pg, post, titles } = await setup();
+  await pg.query(
+    `insert into geo.pincodes (pincode, district, state) values
+       ('500001', 'Hyderabad', 'Telangana'),
+       ('500072', 'Medchal Malkajgiri', 'Telangana'),
+       ('500074', 'Ranga Reddy', 'Telangana'),
+       ('110001', 'New Delhi', 'Delhi'),
+       ('110017', 'South', 'Delhi'),
+       ('122001', 'Gurugram', 'Haryana')`,
+  );
+  await post({ title: 'Abids', city: 'Hyderabad', pincode: '500001' });
+  await post({ title: 'Kukatpally', city: 'Medchal Malkajgiri', pincode: '500072' });
+  await post({ title: 'L B Nagar', city: 'Ranga Reddy', pincode: '500074' });
+  await post({ title: 'Janpath', city: 'New Delhi', pincode: '110001' });
+  await post({ title: 'Malviya Nagar', city: 'South', pincode: '110017' });
+  await post({ title: 'Sector 14', city: 'Gurugram', pincode: '122001' });
+
+  assert.deepEqual(await titles({ city: 'Ranga Reddy' }), ['Abids', 'Kukatpally', 'L B Nagar']);
+  assert.deepEqual(await titles({ city: 'South' }), ['Janpath', 'Malviya Nagar']);
+  assert.deepEqual(await titles({ city: 'Gurugram' }), ['Sector 14']);
+});
+
+test('a city does not bring in a place of the same name in another state', async () => {
+  const { pg, post, titles } = await setup();
+  await pg.query(
+    `insert into geo.pincodes (pincode, district, state) values
+       ('431001', 'Aurangabad', 'Maharashtra'),
+       ('431002', 'Jalna', 'Maharashtra'),
+       ('824101', 'Aurangabad', 'Bihar')`,
+  );
+  await post({ title: 'Maharashtra', city: 'Aurangabad', pincode: '431001' });
+  await post({ title: 'Just outside', city: 'Aurangabad', pincode: '431002' });
+  await post({ title: 'Bihar', city: 'Aurangabad', pincode: '824101' });
+  await post({ title: 'No pincode', city: 'Aurangabad' });
+
+  assert.deepEqual(await titles({ city: 'Sambhajinagar' }), ['Just outside', 'Maharashtra', 'No pincode']);
+  // The bare name says neither state, so it finds both.
+  assert.deepEqual(await titles({ city: 'Aurangabad' }), [
+    'Bihar',
+    'Just outside',
+    'Maharashtra',
+    'No pincode',
+  ]);
+});
