@@ -153,7 +153,7 @@ test('admins see reported listings with counts per reason and the notes', async 
   assert.equal(summary?.listingCode, listing.listingCode);
   assert.equal(summary?.isHidden, true);
   assert.equal(summary?.openReports, 3);
-  assert.deepEqual(summary?.reasons, { listed_by_broker: 2, sold_or_rented: 0, wrong_info: 1 });
+  assert.deepEqual(summary?.reasons, { listed_by_broker: 2, sold_or_rented: 0, wrong_info: 1, not_genuine: 0, abusive: 0 });
   assert.deepEqual(summary?.notes, ['Agent answered', 'No lift']);
 });
 

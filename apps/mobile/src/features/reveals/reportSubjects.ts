@@ -1,7 +1,13 @@
 import type { ReportListingRequest, ReportPageRequest } from '@buybuild/contracts/types';
 
-/** What "Report or block" is about. The kind is also the block's `from`. */
-export type ReportSubject = { kind: 'listing' | 'provider'; code: string };
+/** What a report is about. Except for a lead, the kind is also the block's `from`. */
+export type ReportSubject = {
+  kind: 'listing' | 'provider' | 'requirement' | 'response' | 'lead';
+  code: string;
+};
+
+/** What "Report or block" is about. A lead has its own block button on its sheet. */
+export type BlockableSubject = { kind: Exclude<ReportSubject['kind'], 'lead'>; code: string };
 
 export type ReportBody = ReportListingRequest | ReportPageRequest;
 
@@ -11,44 +17,110 @@ type Copy<Reason extends ReportBody['reason']> = {
   received: string;
   alreadyReported: string;
   hint: string;
+};
+
+type BlockCopy = {
   blockTitle: string;
+  blockText: string;
+  /** The body of the confirmation alert. */
+  confirmText: string;
   /** Completes "Block …?" in the confirmation alert. */
   whom: string;
 };
 
+/** The confirmation for a block made from a lead, a listing or a business. */
+export const CONTACT_CONFIRM =
+  'They won’t be able to reveal your number or send you enquiries, and their leads leave your Leads. They are not told, and nothing is deleted. You can unblock them in Account.';
+
+const CONTACT_BLOCK = 'They can’t reveal your number or send you enquiries. They are not told.';
+
+// A block from the board or from a response hides things only there: never say their leads leave.
+const NO_CONTACT =
+  'They can’t newly get your number, send you enquiries or see your requirements. They are not told, and your Leads don’t change.';
+const BOARD_BLOCK = `Posts like this one from them leave your board. ${NO_CONTACT}`;
+const RESPONSE_BLOCK = `Their responses are hidden. ${NO_CONTACT}`;
+const UNDOABLE = 'You can unblock them in Account.';
+
+/** The three reasons the API takes for anything but a listing. */
+const REASONS: Copy<ReportPageRequest['reason']>['reasons'] = [
+  { id: 'wrong_info', label: 'Wrong details' },
+  { id: 'not_genuine', label: 'Not genuine' },
+  { id: 'abusive', label: 'Abusive or spam' },
+];
+
 export const REPORT_COPY: {
-  listing: Copy<ReportListingRequest['reason']>;
-  provider: Copy<ReportPageRequest['reason']>;
+  listing: Copy<ReportListingRequest['reason']> & BlockCopy;
+  provider: Copy<ReportPageRequest['reason']> & BlockCopy;
+  requirement: Copy<ReportPageRequest['reason']> & BlockCopy;
+  response: Copy<ReportPageRequest['reason']> & BlockCopy;
+  lead: Copy<ReportPageRequest['reason']>;
 } = {
   listing: {
     reasons: [
       { id: 'listed_by_broker', label: 'Listed by a broker' },
       { id: 'sold_or_rented', label: 'Already sold or rented' },
       { id: 'wrong_info', label: 'Wrong details' },
+      { id: 'not_genuine', label: 'Fake or fraud' },
+      { id: 'abusive', label: 'Abusive or spam' },
     ],
     question: 'What is wrong with this listing?',
     received: 'Thanks — our team will check this listing.',
     alreadyReported: 'You have already reported this listing. Our team will check it.',
     hint: 'Only our team reads this. The poster never sees who reported it.',
     blockTitle: 'Block the person who posted it',
+    blockText: CONTACT_BLOCK,
+    confirmText: CONTACT_CONFIRM,
     whom: 'the person who posted it',
   },
   provider: {
-    reasons: [
-      { id: 'wrong_info', label: 'Wrong details' },
-      { id: 'not_genuine', label: 'Not genuine' },
-      { id: 'abusive', label: 'Abusive or spam' },
-    ],
+    reasons: REASONS,
     question: 'What is wrong with this business?',
     received: 'Thanks — our team will check this business.',
     alreadyReported: 'You have already reported this business. Our team will check it.',
     hint: 'Only our team reads this. The business never sees who reported it.',
     blockTitle: 'Block this business',
+    blockText: CONTACT_BLOCK,
+    confirmText: CONTACT_CONFIRM,
     whom: 'this business',
+  },
+  requirement: {
+    reasons: REASONS,
+    question: 'What is wrong with this post?',
+    received: 'Thanks — our team will check this post.',
+    alreadyReported: 'You have already reported this post. Our team will check it.',
+    hint: 'Only our team reads this. The person who posted it never sees who reported it.',
+    blockTitle: 'Block the person who posted it',
+    blockText: BOARD_BLOCK,
+    confirmText: `${BOARD_BLOCK} ${UNDOABLE}`,
+    whom: 'the person who posted it',
+  },
+  response: {
+    reasons: REASONS,
+    question: 'What is wrong with this response?',
+    received: 'Thanks — our team will check this response.',
+    alreadyReported: 'You have already reported this response. Our team will check it.',
+    hint: 'Only our team reads this. The person who sent it never sees who reported it.',
+    blockTitle: 'Block the person who sent it',
+    blockText: RESPONSE_BLOCK,
+    confirmText: `${RESPONSE_BLOCK} ${UNDOABLE}`,
+    whom: 'the person who sent it',
+  },
+  lead: {
+    reasons: REASONS,
+    question: 'What is wrong with this lead?',
+    received: 'Thanks — our team will check this lead.',
+    alreadyReported: 'You have already reported this lead. Our team will check it.',
+    hint: 'Only our team reads this. The buyer never sees who reported it.',
   },
 };
 
-const BASE = { listing: '/v1/listings', provider: '/v1/providers' };
+const BASE: Record<ReportSubject['kind'], string> = {
+  listing: '/v1/listings',
+  provider: '/v1/providers',
+  requirement: '/v1/listings/requirements',
+  response: '/v1/listings/requirement-responses',
+  lead: '/v1/contact-reveals/received',
+};
 
 export function reportPath({ kind, code }: ReportSubject): string {
   return `${BASE[kind]}/${encodeURIComponent(code)}/reports`;

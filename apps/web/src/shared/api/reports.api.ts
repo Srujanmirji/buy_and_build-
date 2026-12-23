@@ -8,10 +8,27 @@ import type {
   ResolveSubjectReportsRequest,
 } from '@buybuild/contracts/types';
 
-/** Reports on materials and service businesses. Projects and builders are in projects.api.ts. */
-export type ReportedKind = 'material' | 'provider';
+/**
+ * Reports on materials, service businesses, buyer requirements, the responses to
+ * them and leads. Projects and builders are in projects.api.ts.
+ */
+export type ReportedKind = 'material' | 'provider' | 'requirement' | 'response' | 'lead';
 
-const BASE: Record<ReportedKind, string> = { material: '/v1/catalogue', provider: '/v1/providers' };
+const BASE: Record<ReportedKind, string> = {
+  material: '/v1/catalogue',
+  provider: '/v1/providers',
+  requirement: '/v1/listings/requirements',
+  response: '/v1/listings/requirement-responses',
+  lead: '/v1/contact-reveals/received',
+};
+
+const LOAD_FAILED: Record<ReportedKind, string> = {
+  material: 'Could not load reported materials.',
+  provider: 'Could not load reported businesses.',
+  requirement: 'Could not load reported requirements.',
+  response: 'Could not load reported responses.',
+  lead: 'Could not load reported leads.',
+};
 
 type Schema<T> = { safeParse: (value: unknown) => { success: boolean; data?: T } };
 
@@ -48,12 +65,33 @@ export function reportProvider(listingCode: string, report: ReportPageRequest): 
   );
 }
 
+function sendReport(kind: 'requirement' | 'response' | 'lead', id: string, report: ReportPageRequest) {
+  return request(
+    `${BASE[kind]}/${encodeURIComponent(id)}/reports`,
+    post(report),
+    zListingReportReceipt,
+    'Could not send your report.',
+  );
+}
+
+export function reportRequirement(id: string, report: ReportPageRequest): Promise<ListingReportReceipt> {
+  return sendReport('requirement', id, report);
+}
+
+export function reportResponse(id: string, report: ReportPageRequest): Promise<ListingReportReceipt> {
+  return sendReport('response', id, report);
+}
+
+export function reportLead(id: string, report: ReportPageRequest): Promise<ListingReportReceipt> {
+  return sendReport('lead', id, report);
+}
+
 export function fetchReportedSubjects(kind: ReportedKind): Promise<ReportedPageSummary[]> {
   return request(
     `${BASE[kind]}/admin/reports`,
     {},
     zReportedPageSummary.array(),
-    kind === 'material' ? 'Could not load reported materials.' : 'Could not load reported businesses.',
+    LOAD_FAILED[kind],
   );
 }
 

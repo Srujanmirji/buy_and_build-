@@ -1,7 +1,7 @@
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, inArray, ne, or } from 'drizzle-orm';
 
 import type { Executor } from '../notifications/notifications.repository.js';
-import { contactReveals, enquiries } from './reveals.schema.js';
+import { contactReveals, enquiries, leadReports } from './reveals.schema.js';
 
 /**
  * Reveals' part of deleting an account, run inside identity's transaction.
@@ -14,6 +14,8 @@ import { contactReveals, enquiries } from './reveals.schema.js';
  * - As an owner: every number other people were given for their listings and
  *   businesses is deleted. That number was their phone, and a history entry
  *   for a listing that is gone, with no number, is of no use to anyone.
+ * - Lead reports they made, and those about their reveals (the rows stay, so
+ *   nothing cascades). Reports about their enquiries go with the enquiries.
  * - As someone else's second number: a listing may have named their phone as
  *   its second contact; every copy disclosed that way is blanked.
  *
@@ -27,6 +29,11 @@ export async function eraseRevealsAccount(tx: Executor, userId: string, phone: s
     .where(and(eq(contactReveals.userId, userId), eq(contactReveals.sharedWithOwner, true)));
 
   await tx.delete(enquiries).where(eq(enquiries.userId, userId));
+
+  const theirReveals = tx.select({ id: contactReveals.id }).from(contactReveals).where(eq(contactReveals.userId, userId));
+  await tx
+    .delete(leadReports)
+    .where(or(eq(leadReports.reporterUserId, userId), inArray(leadReports.revealId, theirReveals)));
 
   await tx
     .delete(contactReveals)

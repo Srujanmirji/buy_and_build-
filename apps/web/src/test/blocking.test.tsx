@@ -68,6 +68,29 @@ describe('Block this buyer, on Leads', () => {
   });
 });
 
+describe('Report, on Leads', () => {
+  test('sits beside Block, names the lead, and sends the report without blocking', async () => {
+    signInAsBuyer();
+    vi.spyOn(reveals, 'fetchReceivedReveals').mockResolvedValue([LEAD]);
+    const send = vi.spyOn(reports, 'reportLead').mockResolvedValue({ status: 'received' });
+    const block = vi.spyOn(blocks, 'blockUser');
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ReceivedReveals />
+      </MemoryRouter>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Report: Ravi, 2 BHK near Vidyanagar' }));
+    await user.click(screen.getByRole('radio', { name: /Not genuine/ }));
+    await user.click(screen.getByRole('button', { name: /^Send report/ }));
+    expect(send).toHaveBeenCalledWith(LEAD.id, { reason: 'not_genuine' });
+    expect(await screen.findByText('Thanks — our team will check this lead.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Block this buyer' })).toBeInTheDocument();
+    expect(block).not.toHaveBeenCalled();
+  });
+});
+
 describe('Blocked people, in the profile', () => {
   test('loading, then each block with an Unblock that removes it', async () => {
     vi.spyOn(blocks, 'fetchBlockedPeople').mockResolvedValue([BLOCK]);
@@ -230,7 +253,7 @@ describe('reported pages, for staff', () => {
 
   test('materials and businesses sit in the same queue, most-reported first, linked to their pages', async () => {
     vi.spyOn(projects, 'fetchReportedPages').mockResolvedValue([REPORTED]);
-    vi.spyOn(reports, 'fetchReportedSubjects').mockImplementation(async (kind) => (kind === 'material' ? [MATERIAL] : [BUSINESS]));
+    vi.spyOn(reports, 'fetchReportedSubjects').mockImplementation(async (kind) => (kind === 'material' ? [MATERIAL] : kind === 'provider' ? [BUSINESS] : []));
     const resolve = vi.spyOn(reports, 'resolveSubjectReports').mockResolvedValue({ reportsClosed: 3 });
     const user = userEvent.setup();
     render(<ReportedPagesQueue />);
@@ -266,10 +289,95 @@ describe('reported pages, for staff', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Hubli Plumbing Works taken down. It is paused');
   });
 
+  test('a queue that fails is named, does not hide the others, and can be tried again', async () => {
+    vi.spyOn(projects, 'fetchReportedPages').mockResolvedValue([]);
+    const fetchSubjects = vi.spyOn(reports, 'fetchReportedSubjects').mockImplementation(async (kind) => {
+      if (kind === 'lead') throw new Error('The server returned an unexpected response.');
+      return kind === 'material' ? [MATERIAL] : [];
+    });
+    const user = userEvent.setup();
+    render(<ReportedPagesQueue />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Leads: The server returned an unexpected response.');
+    expect(screen.getByRole('link', { name: 'UltraTech Cement' })).toBeInTheDocument();
+
+    fetchSubjects.mockResolvedValue([]);
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Nothing reported.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   test('a failed load is shown, not an empty queue', async () => {
     vi.spyOn(projects, 'fetchReportedPages').mockResolvedValue([]);
     vi.spyOn(reports, 'fetchReportedSubjects').mockRejectedValue(new Error('Could not load reported materials.'));
     render(<ReportedPagesQueue />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load reported materials.');
+    expect(screen.queryByText('Nothing reported.')).not.toBeInTheDocument();
+  });
+});
+
+describe('reported requirements, responses and leads, for staff', () => {
+  const reported = (subjectType: 'requirement' | 'response' | 'lead', name: string, extra: object = {}) => ({
+    subjectType,
+    subjectId: `9b2f1c4e-0000-4000-8000-${subjectType.length.toString().padStart(12, '0')}`,
+    code: 'same-as-id',
+    name,
+    openReports: 1,
+    reasons: { wrong_info: 0, not_genuine: 0, abusive: 1 },
+    notes: ['Rude words'],
+    firstReportedAt: '2026-12-15T10:00:00.000Z',
+    content: `Text of the ${subjectType}`,
+    ...extra,
+  });
+  const QUEUES = {
+    requirement: [reported('requirement', 'Requirement in Hubballi')],
+    response: [reported('response', 'Response to a requirement')],
+    lead: [reported('lead', 'Lead on 2 BHK', { writtenBy: { name: 'Ravi', phone: '+919845012345' } })],
+  };
+  const setUp = () => {
+    vi.spyOn(projects, 'fetchReportedPages').mockResolvedValue([]);
+    vi.spyOn(reports, 'fetchReportedSubjects').mockImplementation(async (kind) =>
+      kind === 'material' || kind === 'provider' ? [] : QUEUES[kind],
+    );
+    return {
+      resolve: vi.spyOn(reports, 'resolveSubjectReports').mockResolvedValue({ reportsClosed: 1 }),
+      pages: vi.spyOn(projects, 'resolvePageReports'),
+    };
+  };
+  const rowOf = async (name: string) => (await screen.findByText(name)).closest('li') as HTMLElement;
+
+  test('shows the reported text apart from the notes, with no public link, and only a lead names its writer', async () => {
+    setUp();
+    render(<ReportedPagesQueue />);
+
+    const lead = await rowOf('Lead on 2 BHK');
+    expect(within(lead).getByText('Text of the lead')).toBeInTheDocument();
+    expect(within(lead).getByText('Reporters’ notes')).toBeInTheDocument();
+    expect(within(lead).getByText(/Written by Ravi · \+91 98450 12345/)).toHaveTextContent('block this account in Users');
+    expect(within(lead).queryByRole('button', { name: 'Take down' })).not.toBeInTheDocument();
+    for (const name of ['Requirement in Hubballi', 'Response to a requirement']) {
+      const row = await rowOf(name);
+      expect(within(row).queryByRole('link')).not.toBeInTheDocument();
+      expect(within(row).queryByText(/Written by/)).not.toBeInTheDocument();
+      expect(within(row).getByRole('button', { name: 'Take down' })).toBeInTheDocument();
+    }
+  });
+
+  test('each kind is resolved on its own path, never the project one', async () => {
+    const { resolve, pages } = setUp();
+    vi.spyOn(window, 'prompt').mockReturnValue('Abusive wording in the post');
+    const user = userEvent.setup();
+    render(<ReportedPagesQueue />);
+
+    await user.click(within(await rowOf('Requirement in Hubballi')).getByRole('button', { name: 'Take down' }));
+    await user.click(within(await rowOf('Response to a requirement')).getByRole('button', { name: 'Dismiss' }));
+    await user.click(within(await rowOf('Lead on 2 BHK')).getByRole('button', { name: 'Mark actioned' }));
+
+    expect(resolve.mock.calls).toEqual([
+      ['requirement', { subjectId: QUEUES.requirement[0]!.subjectId, decision: 'take_down', reason: 'Abusive wording in the post' }],
+      ['response', { subjectId: QUEUES.response[0]!.subjectId, decision: 'dismiss' }],
+      ['lead', { subjectId: QUEUES.lead[0]!.subjectId, decision: 'actioned' }],
+    ]);
+    expect(pages).not.toHaveBeenCalled();
   });
 });

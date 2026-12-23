@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReportedPageSummary } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
+import { formatPhone } from '@buybuild/utils/formatters';
 import { fetchReportedPages, moderateProject, resolvePageReports } from '../../../shared/api/projects.api';
 import { fetchReportedSubjects, resolveSubjectReports } from '../../../shared/api/reports.api';
 
@@ -12,7 +13,8 @@ const REASON_LABELS: Record<keyof ReportedPageSummary['reasons'], string> = {
 
 type Kind = ReportedPageSummary['subjectType'];
 
-const KINDS: Record<Kind, { label: string; path: string; takeDown?: string; takenDown?: string }> = {
+/** `path` is the public page; what a person wrote to another has none. */
+const KINDS: Record<Kind, { label: string; path?: string; takeDown?: string; takenDown?: string }> = {
   project: {
     label: 'Project',
     path: '/properties/projects/',
@@ -32,23 +34,50 @@ const KINDS: Record<Kind, { label: string; path: string; takeDown?: string; take
     takeDown: 'Why is this business being paused? The owner will see this. (At least 10 characters.)',
     takenDown: 'It is paused and the owner has been told why.',
   },
+  requirement: {
+    label: 'Requirement',
+    takeDown: 'Why is this requirement being taken down? The buyer will see this. (At least 10 characters.)',
+    takenDown: 'It is off the board and the buyer can see why.',
+  },
+  response: {
+    label: 'Response',
+    takeDown: 'Why is this response being removed? (At least 10 characters.)',
+    takenDown: 'It is removed.',
+  },
+  // A lead cannot be taken down: the account is what staff act on, in Users.
+  lead: { label: 'Lead' },
 };
 
 const keyOf = (item: ReportedPageSummary) => `${item.subjectType}:${item.subjectId}`;
 
-async function fetchAllReported(): Promise<ReportedPageSummary[]> {
-  const lists = await Promise.all([
-    fetchReportedPages(),
-    fetchReportedSubjects('material'),
-    fetchReportedSubjects('provider'),
-  ]);
-  return lists.flat().sort((a, b) => b.openReports - a.openReports);
+const QUEUES: { label: string; fetch: () => Promise<ReportedPageSummary[]> }[] = [
+  { label: 'Projects and builders', fetch: () => fetchReportedPages() },
+  { label: 'Materials', fetch: () => fetchReportedSubjects('material') },
+  { label: 'Businesses', fetch: () => fetchReportedSubjects('provider') },
+  { label: 'Requirements', fetch: () => fetchReportedSubjects('requirement') },
+  { label: 'Responses', fetch: () => fetchReportedSubjects('response') },
+  { label: 'Leads', fetch: () => fetchReportedSubjects('lead') },
+];
+
+/** Every queue that loads, and a line for each that does not: one failing must not hide the rest. */
+async function fetchAllReported(): Promise<{ items: ReportedPageSummary[]; failures: string[] }> {
+  const results = await Promise.allSettled(QUEUES.map((queue) => queue.fetch()));
+  return {
+    items: results
+      .flatMap((result) => (result.status === 'fulfilled' ? result.value : []))
+      .sort((a, b) => b.openReports - a.openReports),
+    failures: results.flatMap((result, index) =>
+      result.status === 'rejected'
+        ? [`${QUEUES[index]!.label}: ${result.reason instanceof Error ? result.reason.message : 'Could not load.'}`]
+        : [],
+    ),
+  };
 }
 
 /** Closes the reports, taking the page down first or in the same call where asked. */
 async function resolveReports(item: ReportedPageSummary, decision: 'dismiss' | 'actioned', takeDownReason?: string) {
   const { subjectType, subjectId } = item;
-  if (subjectType === 'material' || subjectType === 'provider') {
+  if (subjectType !== 'project' && subjectType !== 'builder') {
     await resolveSubjectReports(
       subjectType,
       takeDownReason ? { subjectId, decision: 'take_down', reason: takeDownReason } : { subjectId, decision },
@@ -60,28 +89,25 @@ async function resolveReports(item: ReportedPageSummary, decision: 'dismiss' | '
 }
 
 /**
- * Pages people have reported: projects, builders, materials and service
- * businesses. Nothing is hidden on its own: staff read the page, then dismiss
- * the reports or act. A project, material or business can be taken down from
- * here; a builder is acted on outside this queue, then marked actioned.
+ * What people have reported: projects, builders, materials, service businesses,
+ * buyer requirements, the responses to them and leads. Nothing is hidden on its
+ * own: staff read it, then dismiss the reports or act. All but a builder and a
+ * lead can be taken down from here; those are acted on outside this queue, then
+ * marked actioned.
  */
 export function ReportedPagesQueue() {
   const [items, setItems] = useState<ReportedPageSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
+  const [failures, setFailures] = useState<string[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setIsLoading(true);
-    try {
-      setItems(await fetchAllReported());
-      setLoadError('');
-    } catch (error) {
-      setLoadError(error instanceof Error ? error.message : 'Could not load reported pages.');
-    } finally {
-      setIsLoading(false);
-    }
+    const loaded = await fetchAllReported();
+    setItems(loaded.items);
+    setFailures(loaded.failures);
+    setIsLoading(false);
   }, []);
 
   useEffect(() => {
@@ -122,24 +148,34 @@ export function ReportedPagesQueue() {
     );
   }
 
-  if (loadError) {
-    return (
-      <div role="alert" className="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold">
-        {loadError}
-      </div>
-    );
-  }
-
   return (
     <section className="space-y-4" data-testid="reported-pages" aria-labelledby="reported-pages-heading">
       <div>
         <h2 id="reported-pages-heading" className="font-heading font-black text-lg text-slate-900">
-          Reported projects, builders, materials and businesses
+          Reported projects, builders, materials, businesses, requirements, responses and leads
         </h2>
         <p className="text-xs text-slate-500 font-semibold mt-0.5">
-          {items.length === 0 ? 'Nothing reported.' : `${items.length} with open reports`}
+          {items.length > 0
+            ? `${items.length} with open reports`
+            : failures.length > 0
+              ? 'Some reports did not load.'
+              : 'Nothing reported.'}
         </p>
       </div>
+
+      {failures.length > 0 && (
+        <div role="alert" className="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold">
+          <p>These reports could not be loaded:</p>
+          <ul className="mt-1 mb-3 list-disc pl-5">
+            {failures.map((failure) => (
+              <li key={failure}>{failure}</li>
+            ))}
+          </ul>
+          <Button variant="outline" onClick={() => void load()}>
+            Try again
+          </Button>
+        </div>
+      )}
 
       {notice && (
         <div role="status" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
@@ -165,10 +201,30 @@ export function ReportedPagesQueue() {
                 </div>
 
                 <p className="font-heading font-black text-base text-slate-900 mt-2">
-                  <a href={`${KINDS[item.subjectType].path}${encodeURIComponent(item.code)}`} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
-                    {item.name}
-                  </a>
+                  {KINDS[item.subjectType].path ? (
+                    <a href={`${KINDS[item.subjectType].path}${encodeURIComponent(item.code)}`} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                      {item.name}
+                    </a>
+                  ) : (
+                    item.name
+                  )}
                 </p>
+
+                {item.content ? (
+                  <div className="mt-2">
+                    <p className="text-xs font-bold text-slate-500">Reported text</p>
+                    <blockquote className="mt-1 whitespace-pre-line break-words border-l-2 border-slate-300 pl-3 text-sm text-slate-900">
+                      {item.content}
+                    </blockquote>
+                  </div>
+                ) : null}
+
+                {item.writtenBy ? (
+                  <p className="mt-2 text-xs font-semibold text-slate-700">
+                    Written by {item.writtenBy.name ?? 'a buyer with no name'} · {formatPhone(item.writtenBy.phone)}. You
+                    can block this account in Users.
+                  </p>
+                ) : null}
 
                 <ul className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs font-semibold text-slate-700">
                   {(Object.keys(REASON_LABELS) as (keyof typeof REASON_LABELS)[])
@@ -180,8 +236,9 @@ export function ReportedPagesQueue() {
                     ))}
                 </ul>
 
+                {item.notes.length > 0 && <p className="mt-2 text-xs font-bold text-slate-500">Reporters’ notes</p>}
                 {item.notes.length > 0 && (
-                  <ul className="mt-2 space-y-1">
+                  <ul className="mt-1 space-y-1">
                     {item.notes.map((note, index) => (
                       <li key={index} className="text-xs text-slate-600 italic">
                         “{note}”

@@ -82,6 +82,8 @@ import { TradesService } from './modules/trades/trades.service.js';
 import { GeoRepository } from './modules/geo/geo.repository.js';
 import { PremiumRepository } from './modules/premium/premium.repository.js';
 import { RevealsRepository } from './modules/reveals/reveals.repository.js';
+import { RequirementReportsRepository, ResponseReportsRepository } from './modules/estate/reports/requirement-reports.repository.js';
+import { leadReportsStore } from './modules/reveals/lead-reports.js';
 import { SellerRepository } from './modules/seller/seller.repository.js';
 import { SupportRepository } from './modules/support/support.repository.js';
 import { createSupportRouter } from './modules/support/support.routes.js';
@@ -347,14 +349,27 @@ const savedSearches = new SavedSearchesService(
 estateRouter.use(createSavedSearchesRouter(savedSearches, identityService));
 // What buyers are looking for. The buyer's number comes from reveals, which owns reading phones.
 const requirementPhones = new RevealsRepository(database);
+const requirementsService = new RequirementsService(
+  new RequirementsRepository(database),
+  (userId) => requirementPhones.findPhone(userId),
+  notificationsService,
+  auditRepository,
+);
+estateRouter.use(createRequirementsRouter(requirementsService, identityService));
+// Each on its own path: /v1/listings/admin/reports is the listings queue.
 estateRouter.use(
-  createRequirementsRouter(
-    new RequirementsService(
-      new RequirementsRepository(database),
-      (userId) => requirementPhones.findPhone(userId),
-      notificationsService,
-      auditRepository,
-    ),
+  '/requirements',
+  createSubjectReportsRouter(
+    '/:code/reports',
+    new SubjectReportsService('requirement', new RequirementReportsRepository(database), auditRepository),
+    identityService,
+  ),
+);
+estateRouter.use(
+  '/requirement-responses',
+  createSubjectReportsRouter(
+    '/:code/reports',
+    new SubjectReportsService('response', new ResponseReportsRepository(database), auditRepository),
     identityService,
   ),
 );
@@ -495,9 +510,12 @@ const blocksService: BlocksService = new BlocksService(new BlocksRepository(data
   provider: (ref) => revealsService.ownerOf('provider', ref),
   project: (ref) => revealsService.ownerOf('project', ref),
   builder: (ref) => projectsService.builderOwner(ref),
+  requirement: (ref, blockerUserId) => requirementsService.postAuthor(blockerUserId, ref),
+  response: (ref, blockerUserId) => requirementsService.responder(blockerUserId, ref),
 });
+const revealsRepository = new RevealsRepository(database);
 const revealsService: RevealsService = new RevealsService(
-  new RevealsRepository(database),
+  revealsRepository,
   { listing: estateService, provider: tradesService, project: projectsService },
   notificationsService,
   blocksService,
@@ -511,6 +529,16 @@ const revealsService: RevealsService = new RevealsService(
     // An owner with the owner plan gives their number free: it spends nothing of the asker's.
     ownerGivesFree: (ownerUserId) => billingService.isMember(ownerUserId, 'owner'),
   },
+);
+
+const revealsRouter = createRevealsRouter(revealsService, identityService);
+revealsRouter.use(
+  '/received',
+  createSubjectReportsRouter(
+    '/:code/reports',
+    new SubjectReportsService('lead', leadReportsStore(revealsRepository, revealsService), auditRepository),
+    identityService,
+  ),
 );
 
 const projectsRouter = createProjectsRouter(projectsService, identityService, publicReadCache);
@@ -546,7 +574,7 @@ const server = createApp(
     billingService,
   ),
   createPremiumRouter(premiumService, identityService),
-  createRevealsRouter(revealsService, identityService),
+  revealsRouter,
   createSellerRouter(sellerService, identityService),
   createSupportRouter(supportService, identityService),
   createDeliveryRouter(

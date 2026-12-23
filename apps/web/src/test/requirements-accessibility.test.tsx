@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -75,6 +76,33 @@ describe('buyer requirements accessibility (axe)', () => {
       violations,
       violations.map((v) => `${v.id} (${v.impact}): ${v.help}\n${v.nodes.map((n) => `  ${n.target.join(' ')}`).join('\n')}`).join('\n'),
     ).toEqual([]);
+  });
+
+  it.each([
+    ['/properties/requirements/mine', 'response'],
+    ['/properties/requirements/browse', 'post'],
+  ])('%s has no axe violations with a report form open', async (path, noun) => {
+    vi.spyOn(api, 'fetchRequirementResponses').mockResolvedValue(
+      ['r1', 'r2'].map((id) => ({
+        id,
+        responderName: 'Sunrise Realty',
+        responderKind: 'agent' as const,
+        listingCode: null,
+        message: 'I have a flat.',
+        createdAt: BASE.createdAt,
+      })),
+    );
+    signInAsBuyer();
+    const user = userEvent.setup();
+    render(<RouterProvider router={createMemoryRouter(appRoutes, { initialEntries: [path] })} />);
+    if (noun === 'response') await user.click(await screen.findByRole('button', { name: 'Show responses' }));
+    const [first] = await screen.findAllByRole('button', { name: /^Report or block/ });
+    await user.click(first!);
+    await user.click(screen.getByRole('button', { name: new RegExp(`^Report this ${noun}`) }));
+    await screen.findByRole('radio', { name: /Not genuine/ });
+
+    const { violations } = await axe.run(screen.getByRole('main'), { rules: { 'color-contrast': { enabled: false } } });
+    expect(violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 
   it('sends a signed-out visitor from the lists to sign in, and leaves the form open', async () => {

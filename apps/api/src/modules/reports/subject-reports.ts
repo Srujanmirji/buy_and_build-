@@ -29,6 +29,10 @@ export interface OpenReportRow {
   reason: string;
   note: string | null;
   createdAt: Date;
+  /** The reported text, for kinds with no public page to read it on; each distinct one is shown. */
+  content?: string | null;
+  /** Who wrote it: leads only, where staff need it to block the account. */
+  writtenBy?: { name: string | null; phone: string };
 }
 
 export interface SubjectReportsStore {
@@ -48,16 +52,20 @@ export interface SubjectReportsStore {
   }): Promise<number>;
 }
 
-type SubjectType = 'material' | 'provider';
+type SubjectType = 'material' | 'provider' | 'requirement' | 'response' | 'lead';
 
 const NOT_FOUND: Record<SubjectType, () => NotFoundError> = {
   material: () => new NotFoundError('MATERIAL_NOT_FOUND', 'No such material'),
   provider: () => new NotFoundError('PROVIDER_NOT_FOUND', 'No such business'),
+  requirement: () => new NotFoundError('REQUIREMENT_NOT_FOUND', 'No such requirement'),
+  response: () => new NotFoundError('RESPONSE_NOT_FOUND', 'No such response'),
+  lead: () => new NotFoundError('LEAD_NOT_FOUND', 'No such lead'),
 };
 
 /** Groups report rows into one summary per subject, most-reported first. */
 export function summariseOpenReports(subjectType: ReportedPageSummary['subjectType'], rows: OpenReportRow[]): ReportedPageSummary[] {
   const bySubject = new Map<string, ReportedPageSummary>();
+  const texts = new Map<string, Set<string>>();
   for (const row of rows) {
     const current = bySubject.get(row.subjectId) ?? {
       subjectType,
@@ -68,9 +76,13 @@ export function summariseOpenReports(subjectType: ReportedPageSummary['subjectTy
       reasons: { wrong_info: 0, not_genuine: 0, abusive: 0 },
       notes: [],
       firstReportedAt: row.createdAt.toISOString(),
+      ...(row.writtenBy === undefined ? {} : { writtenBy: row.writtenBy }),
     };
+    const seen = texts.get(row.subjectId) ?? new Set<string>();
+    if (row.content) texts.set(row.subjectId, seen.add(row.content));
     bySubject.set(row.subjectId, {
       ...current,
+      ...(row.content === undefined ? {} : { content: [...seen].join('\n\n') || null }),
       openReports: current.openReports + 1,
       reasons: { ...current.reasons, [row.reason]: current.reasons[row.reason as ReportReason] + 1 },
       notes: row.note ? [...current.notes, row.note] : current.notes,
@@ -106,6 +118,10 @@ export class SubjectReportsService {
   }
 
   async resolve(body: ResolveSubjectReportsRequest, adminUserId: string): Promise<ResolvePageReportsResult> {
+    // Refused before anything is written, the audit entry included.
+    if (this.subjectType === 'lead' && body.decision === 'take_down') {
+      throw new BadRequestError('CANNOT_TAKE_DOWN_LEAD', 'A lead cannot be taken down: mark it actioned or dismiss it');
+    }
     const takeDownReason = body.decision === 'take_down' ? body.reason?.trim() ?? '' : null;
     if (takeDownReason !== null && takeDownReason.length < 10) {
       throw new BadRequestError('TAKE_DOWN_REASON_REQUIRED', 'Say why it is being taken down, in at least 10 characters');

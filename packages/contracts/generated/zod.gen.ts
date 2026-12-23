@@ -3172,7 +3172,9 @@ export const zReportListingRequest = z.object({
     reason: z.enum([
         'listed_by_broker',
         'sold_or_rented',
-        'wrong_info'
+        'wrong_info',
+        'not_genuine',
+        'abusive'
     ]),
     note: z.string().max(500).register(z.globalRegistry, {
         description: 'Optional. Read by our team only, never by the poster.'
@@ -3194,7 +3196,9 @@ export const zReportedListingSummary = z.object({
     reasons: z.object({
         listed_by_broker: z.int(),
         sold_or_rented: z.int(),
-        wrong_info: z.int()
+        wrong_info: z.int(),
+        not_genuine: z.int(),
+        abusive: z.int()
     }),
     notes: z.array(z.string()),
     firstReportedAt: z.iso.datetime()
@@ -3916,12 +3920,14 @@ export const zBlockRequest = z.object({
         'listing',
         'provider',
         'project',
-        'builder'
+        'builder',
+        'requirement',
+        'response'
     ]).register(z.globalRegistry, {
         description: 'Where the user is blocking from.'
     }),
     ref: z.string().min(1).max(200).register(z.globalRegistry, {
-        description: 'The lead id, the listing, provider or project code, or the builder slug.'
+        description: 'The lead, requirement or response id, the listing, provider or project code, or the builder slug.'
     })
 });
 
@@ -3993,11 +3999,14 @@ export const zReportedPageSummary = z.object({
         'project',
         'builder',
         'material',
-        'provider'
+        'provider',
+        'requirement',
+        'response',
+        'lead'
     ]),
     subjectId: z.uuid(),
     code: z.string().register(z.globalRegistry, {
-        description: 'For its public page: the project code, builder slug, product (SKU) code or business listing code.'
+        description: 'For its public page: the project code, builder slug, product (SKU) code or business listing code. For a requirement, response or lead, which have no public page, the same id as `subjectId`.'
     }),
     name: z.string(),
     openReports: z.int(),
@@ -4007,7 +4016,14 @@ export const zReportedPageSummary = z.object({
         abusive: z.int()
     }),
     notes: z.array(z.string()),
-    firstReportedAt: z.iso.datetime()
+    firstReportedAt: z.iso.datetime(),
+    content: z.string().nullish(),
+    writtenBy: z.object({
+        name: z.string().nullable(),
+        phone: z.string()
+    }).register(z.globalRegistry, {
+        description: 'The buyer behind a reported lead. Leads only.'
+    }).optional()
 });
 
 export const zResolvePageReportsRequest = z.object({
@@ -7096,6 +7112,81 @@ export const zShowInterestPath = z.object({
  * Interest recorded. Showing it again updates it.
  */
 export const zShowInterestResponse = zShowInterestResult;
+
+export const zReportRequirementBody = zReportPageRequest;
+
+export const zReportRequirementPath = z.object({
+    code: z.uuid()
+});
+
+/**
+ * The report, received or already on file.
+ */
+export const zReportRequirementResponse = zListingReportReceipt;
+
+/**
+ * The reported items.
+ */
+export const zListReportedRequirementsResponse = z.array(zReportedPageSummary).register(z.globalRegistry, {
+    description: 'The reported items.'
+});
+
+export const zResolveRequirementReportsBody = zResolveSubjectReportsRequest;
+
+/**
+ * The reports are closed.
+ */
+export const zResolveRequirementReportsResponse = zResolvePageReportsResult;
+
+export const zReportRequirementResponseBody = zReportPageRequest;
+
+export const zReportRequirementResponsePath = z.object({
+    code: z.uuid()
+});
+
+/**
+ * The report, received or already on file.
+ */
+export const zReportRequirementResponseResponse = zListingReportReceipt;
+
+/**
+ * The reported items.
+ */
+export const zListReportedRequirementResponsesResponse = z.array(zReportedPageSummary).register(z.globalRegistry, {
+    description: 'The reported items.'
+});
+
+export const zResolveRequirementResponseReportsBody = zResolveSubjectReportsRequest;
+
+/**
+ * The reports are closed.
+ */
+export const zResolveRequirementResponseReportsResponse = zResolvePageReportsResult;
+
+export const zReportLeadBody = zReportPageRequest;
+
+export const zReportLeadPath = z.object({
+    code: z.uuid()
+});
+
+/**
+ * The report, received or already on file.
+ */
+export const zReportLeadResponse = zListingReportReceipt;
+
+/**
+ * The reported items.
+ */
+export const zListReportedLeadsResponse = z.array(zReportedPageSummary).register(z.globalRegistry, {
+    description: 'The reported items.'
+});
+
+export const zResolveLeadReportsBody = zResolveSubjectReportsRequest;
+
+/**
+ * The reports are closed.
+ */
+export const zResolveLeadReportsResponse = zResolvePageReportsResult;
 
 export const zReportProviderBody = zReportPageRequest;
 

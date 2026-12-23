@@ -16,7 +16,7 @@ const report = {
   title: '2 BHK in Vidyanagar',
   isHidden: false,
   openReports: 1,
-  reasons: { listed_by_broker: 1, sold_or_rented: 0, wrong_info: 0 },
+  reasons: { listed_by_broker: 1, sold_or_rented: 0, wrong_info: 0, not_genuine: 0, abusive: 0 },
   notes: [],
   firstReportedAt: '2026-10-18T09:00:00.000Z',
 };
