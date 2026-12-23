@@ -340,29 +340,32 @@ export class OrdersRepository {
    * advertising cement that cannot be delivered.
    */
   async listActiveSkus(pincode: string | null, query: SkuQuery = {}) {
-    const offerHere = this.buyableHere(offers, pincode);
-    const order = this.productOrder(pincode, query.sort ?? 'relevance');
+    const ids = await this.productIdsOn(pincode, query);
+    if (ids.length === 0) return [];
 
-    return this.database
+    const rows = await this.database
       .select(SKU_WITH_OFFER)
       .from(skus)
-      .leftJoin(offers, and(eq(offers.skuId, skus.id), eq(offers.isActive, true), offerHere))
+      .leftJoin(
+        offers,
+        and(eq(offers.skuId, skus.id), eq(offers.isActive, true), this.buyableHere(offers, pincode)),
+      )
       .innerJoin(categories, eq(categories.slug, skus.category))
       .innerJoin(brands, eq(brands.slug, skus.brand))
       .leftJoin(sellers, eq(sellers.id, offers.sellerId))
-      .where(
-        query.page === undefined
-          ? this.productFilter(pincode, query)
-          : inArray(skus.id, this.productIdsOn(pincode, query, query.page)),
-      )
-      .orderBy(...order, skus.id, asc(offers.pricePaise));
+      .where(inArray(skus.id, ids))
+      .orderBy(asc(offers.pricePaise));
+
+    // The products in the order they were chosen, each one's offers cheapest first.
+    const place = new Map(ids.map((id, index) => [id, index]));
+    return rows.toSorted((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0));
   }
 
   /**
    * Whether an offer can actually be bought from here.
    *
-   * The seller check is an `exists` rather than a join so that it can sit in
-   * the offer's own `ON` clause. That placement is the whole trick: a
+   * The seller check is a list of who reaches here, worked out once per query,
+   * rather than a join, so that it can sit in the offer's own `ON` clause. That placement is the whole trick: a
    * condition in the `WHERE` would drop the row, taking the product with it,
    * and a product nobody delivers to would vanish instead of becoming an
    * enquiry — which is the behaviour being replaced.
@@ -374,8 +377,8 @@ export class OrdersRepository {
    * a basket.
    *
    * Takes the offers table as an argument so the same rule can be asked of an
-   * alias inside a subquery — the cheapest price a product sorts by must come
-   * from exactly the offers its card would show.
+   * alias inside a subquery — the price a product sorts by must come from
+   * exactly the offers its card would show.
    */
   private buyableHere(table: { sellerId: AnyPgColumn }, pincode: string | null) {
     const platformStock = this.isOrderingOn() ? isNull(table.sellerId) : sql`false`;
@@ -383,31 +386,16 @@ export class OrdersRepository {
       ? platformStock
       : or(
           platformStock,
-          exists(
+          inArray(
+            table.sellerId,
             this.database
-              .select({ one: sql`1` })
+              .select({ id: sellers.id })
               .from(sellers)
               .innerJoin(users, eq(users.id, sellers.userId))
               .innerJoin(sellerPincodes, eq(sellerPincodes.sellerId, sellers.id))
-              .where(
-                and(
-                  eq(sellers.id, table.sellerId),
-                  SELLER_OPEN,
-                  this.commissionShown(),
-                  eq(sellerPincodes.pincode, pincode),
-                ),
-              ),
+              .where(and(SELLER_OPEN, this.commissionShown(), eq(sellerPincodes.pincode, pincode))),
           ),
         );
-  }
-
-  /** The cheapest live offer on the product that reaches here; null for an enquiry. */
-  private cheapestHere(pincode: string | null) {
-    const best = alias(offers, 'best');
-    return sql<number | null>`(${this.database
-      .select({ price: min(best.pricePaise) })
-      .from(best)
-      .where(and(eq(best.skuId, skus.id), eq(best.isActive, true), this.buyableHere(best, pincode)))})`;
   }
 
   /** Sub-categories and types whose name has a word in it. */
@@ -522,38 +510,6 @@ export class OrdersRepository {
   }
 
   /**
-   * Buyable before enquiry-only, whatever else is asked for: a shop that leads
-   * with things nobody can buy looks broken. Then by price when asked, and by
-   * category and code otherwise, so a page boundary always falls in one place.
-   */
-  private productOrder(pincode: string | null, sort: SkuSort) {
-    const price = this.cheapestHere(pincode);
-    const buyableFirst = sql`(${price}) is null`;
-    if (sort === 'price_asc') return [buyableFirst, asc(price), skus.skuCode];
-    if (sort === 'price_desc') return [buyableFirst, desc(price), skus.skuCode];
-    return [buyableFirst, skus.category, this.groupPlace(), skus.skuCode];
-  }
-
-  /**
-   * Where a product sorts on the shelf: an option of a product with options
-   * sorts at its group's first code, so the sizes sit side by side and a
-   * listing can show them as one card. Anything else sorts at its own code,
-   * which is where it always sorted.
-   *
-   * The `|| ''` changes no value. A bare min() lets Postgres answer by walking
-   * every SKU code in order until it meets the group, once per product: it
-   * chose that with groups of 40, and one page of 20,000 products took 30
-   * seconds. An expression leaves it the index on the group.
-   */
-  private groupPlace() {
-    const sibling = alias(skus, 'sibling');
-    return sql`coalesce((${this.database
-      .select({ code: sql<string>`min(${sibling.skuCode} || '')` })
-      .from(sibling)
-      .where(and(eq(sibling.groupId, skus.groupId), eq(sibling.isActive, true)))}), ${skus.skuCode})`;
-  }
-
-  /**
    * For the products with options on a page: each one's name and how many
    * options it has on sale, and every price a seller who reaches here asks
    * for any of them. Two queries for the whole page, however many groups.
@@ -584,20 +540,74 @@ export class OrdersRepository {
   }
 
   /**
-   * The products on one page, chosen before the offers are joined.
+   * The products the query matches, in shelf order, one page of them when it
+   * asks for a page. Chosen before the offers are joined.
    *
    * A product has a row per seller pricing it, so a `LIMIT` on the joined
    * rows would cut a product's offers in half at the page edge. Paging the
    * products and joining afterwards keeps every offer with its product.
+   *
+   * Buyable before enquiry-only, whatever else is asked for: a shop that leads
+   * with things nobody can buy looks broken. Then by price when asked, and by
+   * category and code otherwise, so a page boundary always falls in one place.
+   *
+   * On the category shelf an option of a product with options sorts at its
+   * group's first code, so the sizes sit side by side and a listing can show
+   * them as one card. Anything else sorts at its own code.
+   *
+   * Cheapest prices and group places are each worked out in one pass over the
+   * products that match, never one lookup per product: only 24 of them are
+   * shown, but all of them have to be sorted.
    */
-  private productIdsOn(pincode: string | null, query: SkuQuery, page: SkuPage) {
-    return this.database
-      .select({ id: skus.id })
+  private async productIdsOn(pincode: string | null, query: SkuQuery) {
+    const matched = this.database.$with('matched').as(
+      this.database
+        .select({ id: skus.id, skuCode: skus.skuCode, category: skus.category, groupId: skus.groupId })
+        .from(skus)
+        .where(this.productFilter(pincode, query)),
+    );
+    const cheapest = this.database
+      .select({ skuId: offers.skuId, price: min(offers.pricePaise).as('price') })
+      .from(offers)
+      .where(
+        and(
+          eq(offers.isActive, true),
+          this.buyableHere(offers, pincode),
+          inArray(offers.skuId, this.database.select({ id: matched.id }).from(matched)),
+        ),
+      )
+      .groupBy(offers.skuId)
+      .as('cheapest');
+    // Every live option counts here, whether or not it matches the query.
+    const firstOption = this.database
+      .select({ groupId: skus.groupId, code: min(skus.skuCode).as('code') })
       .from(skus)
-      .where(this.productFilter(pincode, query))
-      .orderBy(...this.productOrder(pincode, query.sort ?? 'relevance'))
-      .limit(page.limit)
-      .offset(page.offset);
+      .where(
+        and(
+          eq(skus.isActive, true),
+          inArray(skus.groupId, this.database.select({ id: matched.groupId }).from(matched)),
+        ),
+      )
+      .groupBy(skus.groupId)
+      .as('first_option');
+
+    const shelfOrder = {
+      relevance: [matched.category, sql`coalesce(${firstOption.code}, ${matched.skuCode})`],
+      price_asc: [asc(cheapest.price)],
+      price_desc: [desc(cheapest.price)],
+    }[query.sort ?? 'relevance'];
+
+    const ordered = this.database
+      .with(matched)
+      .select({ id: matched.id })
+      .from(matched)
+      .leftJoin(cheapest, eq(cheapest.skuId, matched.id))
+      .leftJoin(firstOption, eq(firstOption.groupId, matched.groupId))
+      .orderBy(sql`${cheapest.price} is null`, ...shelfOrder, matched.skuCode);
+
+    const { page } = query;
+    const rows = await (page === undefined ? ordered : ordered.limit(page.limit).offset(page.offset));
+    return rows.map((row) => row.id);
   }
 
   /** How many products the query matches, for the total a paged client counts from. */
@@ -615,74 +625,74 @@ export class OrdersRepository {
    * this category's brands" turned off.
    */
   async catalogueFacets(pincode: string | null, query: SkuQuery, { allBrands = false } = {}) {
-    const card = sql<number>`count(distinct coalesce(${productGroups.id}::text, ${skus.id}::text))`.mapWith(Number);
+    const card = sql<number>`count(distinct coalesce(${productGroups.id}, ${skus.id}))`.mapWith(Number);
     const activeGroup = and(eq(productGroups.id, skus.groupId), eq(productGroups.isActive, true));
     const { category: _category, brands: _brands, subcategories: _subcategories, ...rest } = query;
 
     const categoryFilters = this.productFilter(pincode, { ...rest, ...(query.brands ? { brands: query.brands } : {}) });
-    const [categoryRows, subcategoryRows, typeRows, brandRows, sellerRows] = await Promise.all([
-      // Every live category, as GoBuildMart lists them all: one with nothing
-      // matching yet reads 0 rather than vanishing. The products join with the
-      // filters in its ON clause, so a category with none still has its row.
-      this.database
-        .select({ slug: categories.slug, name: categories.name, count: card })
-        .from(categories)
-        .leftJoin(skus, and(eq(skus.category, categories.slug), categoryFilters))
-        .leftJoin(productGroups, activeGroup)
-        .where(eq(categories.isActive, true))
-        .groupBy(categories.slug, categories.name, categories.sortOrder)
-        .orderBy(asc(categories.sortOrder), asc(categories.name)),
-      // Every live sub-category the same way, counted under the other filters,
-      // not its own and not the category's.
-      this.database
-        .select({ slug: subcategories.slug, name: subcategories.name, categorySlug: subcategories.categorySlug, count: card })
-        .from(subcategories)
-        .leftJoin(skus, and(eq(skus.subcategory, subcategories.slug), categoryFilters))
-        .leftJoin(productGroups, activeGroup)
-        .where(and(eq(subcategories.isActive, true), isNull(subcategories.parentSlug)))
-        .groupBy(subcategories.slug, subcategories.name, subcategories.categorySlug, subcategories.sortOrder)
-        .orderBy(asc(subcategories.sortOrder), asc(subcategories.name)),
-      // And every live type inside them.
-      this.database
-        .select({ slug: subcategories.slug, name: subcategories.name, parentSlug: subcategories.parentSlug, count: card })
-        .from(subcategories)
-        .leftJoin(skus, and(eq(skus.productType, subcategories.slug), categoryFilters))
-        .leftJoin(productGroups, activeGroup)
-        .where(and(eq(subcategories.isActive, true), isNotNull(subcategories.parentSlug)))
-        .groupBy(subcategories.slug, subcategories.name, subcategories.parentSlug, subcategories.sortOrder)
-        .orderBy(asc(subcategories.sortOrder), asc(subcategories.name)),
-      this.database
-        .select({ slug: brands.slug, name: brands.name, count: card })
-        .from(skus)
-        .innerJoin(brands, eq(brands.slug, skus.brand))
-        .leftJoin(productGroups, activeGroup)
-        .where(
-          this.productFilter(pincode, {
-            ...rest,
-            ...(query.category && !allBrands ? { category: query.category } : {}),
-            ...(query.subcategories && !allBrands ? { subcategories: query.subcategories } : {}),
-          }),
-        )
-        .groupBy(brands.slug, brands.name)
-        .orderBy(desc(card), asc(brands.name)),
-      // The sellers who serve here (GoBuildMart's "Vendor" filter), each
-      // counted under every other filter but its own.
-      this.database
-        .select({ id: sellers.id, name: sellers.businessName, count: card })
-        .from(offers)
-        .innerJoin(sellers, eq(sellers.id, offers.sellerId))
-        .innerJoin(skus, eq(skus.id, offers.skuId))
-        .leftJoin(productGroups, activeGroup)
-        .where(
-          and(
-            eq(offers.isActive, true),
-            this.buyableHere(offers, pincode),
-            this.productFilter(pincode, { ...query, sellers: undefined }),
-          ),
-        )
-        .groupBy(sellers.id, sellers.businessName)
-        .orderBy(desc(card), asc(sellers.businessName)),
-    ]);
+    // One after another: at once, a single visitor's filters would hold every
+    // database connection this process has.
+    // Every live category, as GoBuildMart lists them all: one with nothing
+    // matching yet reads 0 rather than vanishing. The products join with the
+    // filters in its ON clause, so a category with none still has its row.
+    const categoryRows = await this.database
+      .select({ slug: categories.slug, name: categories.name, count: card })
+      .from(categories)
+      .leftJoin(skus, and(eq(skus.category, categories.slug), categoryFilters))
+      .leftJoin(productGroups, activeGroup)
+      .where(eq(categories.isActive, true))
+      .groupBy(categories.slug, categories.name, categories.sortOrder)
+      .orderBy(asc(categories.sortOrder), asc(categories.name));
+    // Every live sub-category the same way, counted under the other filters,
+    // not its own and not the category's.
+    const subcategoryRows = await this.database
+      .select({ slug: subcategories.slug, name: subcategories.name, categorySlug: subcategories.categorySlug, count: card })
+      .from(subcategories)
+      .leftJoin(skus, and(eq(skus.subcategory, subcategories.slug), categoryFilters))
+      .leftJoin(productGroups, activeGroup)
+      .where(and(eq(subcategories.isActive, true), isNull(subcategories.parentSlug)))
+      .groupBy(subcategories.slug, subcategories.name, subcategories.categorySlug, subcategories.sortOrder)
+      .orderBy(asc(subcategories.sortOrder), asc(subcategories.name));
+    // And every live type inside them.
+    const typeRows = await this.database
+      .select({ slug: subcategories.slug, name: subcategories.name, parentSlug: subcategories.parentSlug, count: card })
+      .from(subcategories)
+      .leftJoin(skus, and(eq(skus.productType, subcategories.slug), categoryFilters))
+      .leftJoin(productGroups, activeGroup)
+      .where(and(eq(subcategories.isActive, true), isNotNull(subcategories.parentSlug)))
+      .groupBy(subcategories.slug, subcategories.name, subcategories.parentSlug, subcategories.sortOrder)
+      .orderBy(asc(subcategories.sortOrder), asc(subcategories.name));
+    const brandRows = await this.database
+      .select({ slug: brands.slug, name: brands.name, count: card })
+      .from(skus)
+      .innerJoin(brands, eq(brands.slug, skus.brand))
+      .leftJoin(productGroups, activeGroup)
+      .where(
+        this.productFilter(pincode, {
+          ...rest,
+          ...(query.category && !allBrands ? { category: query.category } : {}),
+          ...(query.subcategories && !allBrands ? { subcategories: query.subcategories } : {}),
+        }),
+      )
+      .groupBy(brands.slug, brands.name)
+      .orderBy(desc(card), asc(brands.name));
+    // The sellers who serve here (GoBuildMart's "Vendor" filter), each
+    // counted under every other filter but its own.
+    const sellerRows = await this.database
+      .select({ id: sellers.id, name: sellers.businessName, count: card })
+      .from(offers)
+      .innerJoin(sellers, eq(sellers.id, offers.sellerId))
+      .innerJoin(skus, eq(skus.id, offers.skuId))
+      .leftJoin(productGroups, activeGroup)
+      .where(
+        and(
+          eq(offers.isActive, true),
+          this.buyableHere(offers, pincode),
+          this.productFilter(pincode, { ...query, sellers: undefined }),
+        ),
+      )
+      .groupBy(sellers.id, sellers.businessName)
+      .orderBy(desc(card), asc(sellers.businessName));
     return {
       categories: categoryRows.map((category) => ({
         ...category,
@@ -710,7 +720,7 @@ export class OrdersRepository {
   async countActiveCards(pincode: string | null = null, query: SkuQuery = {}) {
     const [row] = await this.database
       .select({
-        cards: sql<number>`count(distinct coalesce(${productGroups.id}::text, ${skus.id}::text))`.mapWith(Number),
+        cards: sql<number>`count(distinct coalesce(${productGroups.id}, ${skus.id}))`.mapWith(Number),
       })
       .from(skus)
       .leftJoin(productGroups, and(eq(productGroups.id, skus.groupId), eq(productGroups.isActive, true)))
