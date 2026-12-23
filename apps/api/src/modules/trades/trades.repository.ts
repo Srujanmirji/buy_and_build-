@@ -3,9 +3,11 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { searchWords } from '../../platform/database/search-words.js';
 import { withFreshCode } from '../../platform/database/unique-code.js';
-import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
+import { BadRequestError, ConflictError, NotFoundError, UnauthorizedError } from '../../platform/http/app-error.js';
 import { serviceTypeAliases } from '@buybuild/contracts/service-taxonomy';
 import { inCity } from '../geo/city-names.js';
+import { lockActiveAccounts } from '../identity/account-lock.js';
+import type { Executor } from '../notifications/notifications.repository.js';
 import { closeProviderWork, type ErasureNotifier } from './account-erasure.js';
 import { providerInterests, serviceCategories, providers } from './trades.schema.js';
 
@@ -526,26 +528,45 @@ export class TradesRepository {
       .orderBy(asc(providers.category));
   }
 
-  /** Records "I'm interested". Showing interest again refreshes the service and the time. */
-  async recordInterest(input: {
-    providerId: string;
-    userId: string;
-    service: string;
-    area: string | null;
-  }) {
-    await this.database
-      .insert(providerInterests)
-      .values({ ...input, createdAt: new Date() })
-      .onConflictDoUpdate({
-        target: [providerInterests.providerId, providerInterests.userId],
-        set: { service: input.service, area: input.area, createdAt: new Date() },
-      });
+  /**
+   * Records "I'm interested". Showing interest again refreshes the service and
+   * the time. `tellOwner` runs in the same transaction, unless the owner's
+   * account is closed. Both accounts are locked first, as account deletion does.
+   */
+  async recordInterest(
+    input: {
+      providerId: string;
+      ownerUserId: string;
+      userId: string;
+      service: string;
+      area: string | null;
+    },
+    tellOwner?: (tx: Executor) => Promise<unknown>,
+  ) {
+    const { ownerUserId, ...interest } = input;
+    await this.database.transaction(async (tx) => {
+      const active = await lockActiveAccounts(tx, [interest.userId, ownerUserId]);
+      if (!active.has(interest.userId))
+        throw new UnauthorizedError('ACCOUNT_DISABLED', 'This account is disabled');
+      await tx
+        .insert(providerInterests)
+        .values({ ...interest, createdAt: new Date() })
+        .onConflictDoUpdate({
+          target: [providerInterests.providerId, providerInterests.userId],
+          set: { service: interest.service, area: interest.area, createdAt: new Date() },
+        });
+      if (active.has(ownerUserId)) await tellOwner?.(tx);
+    });
   }
 
-  /** The id, owner and status a published provider needs to accept interest. */
+  /** The id, owner and name a published provider needs to accept interest. */
   async findInterestTarget(listingCode: string) {
     const [row] = await this.database
-      .select({ id: providers.id, ownerUserId: providers.postedByUserId })
+      .select({
+        id: providers.id,
+        ownerUserId: providers.postedByUserId,
+        businessName: providers.businessName,
+      })
       .from(providers)
       .where(and(eq(providers.listingCode, listingCode), eq(providers.status, 'published')))
       .limit(1);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import type { MetaFunction } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
 import { SellerOnboardingLanding } from '../components/SellerOnboardingLanding';
 import { SellerWizardLayout } from '../components/SellerWizardLayout';
@@ -39,6 +40,15 @@ const withProducts = (listing: SellerListingForm | undefined, products: ListedPr
   pincodes: listing?.pincodes ?? [],
   products,
 });
+
+/** On the server, so a link sent to a shop says what it opens. */
+export const meta: MetaFunction = () => [
+  { title: 'Seller & Provider Hub — Buy N Build' },
+  {
+    name: 'description',
+    content: 'Apply to sell construction materials or list properties on Buy N Build, and carry on an application you have started.',
+  },
+];
 
 export function SellerPage() {
   const session = useSession();
@@ -109,10 +119,6 @@ export function SellerPage() {
       isCurrent = false;
     };
   }, [session, lookupAttempt]);
-
-  useEffect(() => {
-    document.title = 'Seller & Provider Hub — Buy N Build';
-  }, []);
 
   const rawStep = searchParams.get('step');
   const viewMode = searchParams.get('view'); // 'landing' or 'wizard'

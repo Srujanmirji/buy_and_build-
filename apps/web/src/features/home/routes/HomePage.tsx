@@ -34,6 +34,10 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => data?.isAdminHost
     ? [
         { tagName: 'link', rel: 'canonical', href: data.canonicalUrl },
         { property: 'og:url', content: data.canonicalUrl },
+        {
+          property: 'og:image',
+          content: new URL('/hd_architectural_villa.jpg', data.canonicalUrl).toString(),
+        },
       ]
     : []),
   { property: 'og:type', content: 'website' },

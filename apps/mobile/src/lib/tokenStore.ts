@@ -15,7 +15,11 @@ export interface TokenStore {
   read: () => Promise<string | null>;
   save: (token: string) => Promise<void>;
   clear: () => Promise<void>;
-  /** Clears a token the server refused, unless the person has signed in again while that request was out. */
+  /**
+   * Clears a token the server refused, unless the person has signed in again
+   * while that request was out. Null is a request that sent none: nothing was
+   * refused, so the app is told and whatever is stored stays.
+   */
   clearRefused: (token: string | null) => Promise<void>;
   /** One listener, because there is one: the session provider. */
   onCleared: (listener: (() => void) | null) => void;
@@ -26,7 +30,10 @@ export function createTokenStore(backend: SecureBackend, key: string): TokenStor
 
   const store: TokenStore = {
     async read() {
-      const token = await backend.getItemAsync(key);
+      // The phone can fail to read what it holds. That is nobody for now, not
+      // an error that stops the app opening, and the token stays: the next
+      // read may work.
+      const token = await backend.getItemAsync(key).catch(() => null);
       // A blank value would send "Bearer " and look signed in until the next
       // request failed. Treat it as nobody.
       return token === null || token.trim() === '' ? null : token;
@@ -40,7 +47,9 @@ export function createTokenStore(backend: SecureBackend, key: string): TokenStor
       notifyCleared?.();
     },
     async clearRefused(token) {
-      if ((await store.read()) === token) await store.clear();
+      if ((await store.read()) !== token) return;
+      if (token === null) notifyCleared?.();
+      else await store.clear();
     },
     onCleared(listener) {
       notifyCleared = listener;

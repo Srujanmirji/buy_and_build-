@@ -5,7 +5,7 @@ import {
   jobMessages,
   jobMeetings,
 } from '../professionals/professionals.schema.js';
-import { and, eq, inArray, ne, or, desc, sql, count } from 'drizzle-orm';
+import { and, eq, gte, inArray, ne, or, desc, sql, count } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { providers, serviceCategories } from '../trades.schema.js';
 import {
@@ -277,6 +277,19 @@ export class ServicesRepository {
       .update(slots)
       .set({ reserved: sql`${slots.reserved}+${delta}` })
       .where(eq(slots.id, id));
+  }
+  /** One customer's new requests wait for each other, so each counts the last. */
+  async lockRequestsBy(userId: string) {
+    await this.db.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`service-requests:${userId}`}, 0))`,
+    );
+  }
+  async countRequestsSince(userId: string, since: Date) {
+    const [row] = await this.db
+      .select({ sent: count() })
+      .from(requests)
+      .where(and(eq(requests.customerId, userId), gte(requests.createdAt, since)));
+    return Number(row?.sent ?? 0);
   }
   async insertRequest(input: typeof requests.$inferInsert, providerIds: string[]) {
     const row = (await this.db.insert(requests).values(input).returning({ id: requests.id }))[0]!;

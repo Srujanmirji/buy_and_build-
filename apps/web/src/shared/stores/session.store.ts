@@ -94,6 +94,9 @@ export interface Session {
   staffRoles?: StaffRole[];
 }
 
+/** The seller application in progress (features/seller/application-draft.ts). */
+const SELLER_DRAFT_KEY = 'buybuild_seller_application_draft_v1';
+
 /**
  * Everything kept per person besides the session itself. Sign-out removes all
  * of it, so the next person on a shared device starts with nothing of theirs.
@@ -104,8 +107,7 @@ const USER_DATA_KEYS = [
   'buybuild_agent_listings_v1',
   'buybuild_owner_listing_draft_v1',
   'buybuild_saved_properties_v1',
-  // The seller application in progress (features/seller/application-draft.ts).
-  'buybuild_seller_application_draft_v1',
+  SELLER_DRAFT_KEY,
   // Listings viewed, compared and searches saved in this browser: a house hunt is the person's.
   RECENTLY_VIEWED.key,
   COMPARE.key,
@@ -239,7 +241,7 @@ export async function verifyStoredSession(): Promise<void> {
     // Signed out or switched accounts while waiting: the answer is about a
     // session that is gone, and must neither restore it nor end the new one.
     if (JSON.stringify(getSession()) !== JSON.stringify(session)) return;
-    if (response.status === 401) clearSession();
+    if (response.status === 401) clearSession({ keepSellerDraft: true });
     if (response.ok) {
       adoptServerRole(session, body);
       void startFromPincode((body as { pincode?: unknown } | null)?.pincode);
@@ -277,10 +279,18 @@ function adoptServerRole(session: Session, body: unknown): void {
   window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
 }
 
-export function clearSession(): void {
+/**
+ * `keepSellerDraft` is for a session that expired: "Save & Continue Later" must
+ * still be there after signing in again. The draft names its account, so nobody
+ * else is shown it; the other keys do not, and always go.
+ */
+export function clearSession({ keepSellerDraft = false } = {}): void {
   try {
     localStorage.removeItem(STORAGE_KEY);
-    USER_DATA_KEYS.forEach((key) => localStorage.removeItem(key));
+    USER_DATA_KEYS.forEach((key) => {
+      if (keepSellerDraft && key === SELLER_DRAFT_KEY) return;
+      localStorage.removeItem(key);
+    });
   } catch {
     // Ignore storage errors — the event below still updates the UI.
   }

@@ -48,6 +48,28 @@ export function enquiryReceived(enquiry: {
   };
 }
 
+/*
+ * What a business is told when a customer taps "I'm interested". Not who, and
+ * not the service they typed, which is their own words: the business sees the
+ * service and the area under My business, and never who asked.
+ */
+export function interestShown(interest: {
+  ownerUserId: string;
+  customerUserId: string;
+  providerId: string;
+  businessName: string;
+}): NotificationInput {
+  return {
+    userId: interest.ownerUserId,
+    kind: 'service_update',
+    title: 'Someone is interested',
+    body: `A customer is interested in ${interest.businessName}. See which service and area under My business.`,
+    link: '/account/business',
+    // Tapping again updates the same interest, so one notice per customer.
+    dedupeKey: `interest:${interest.providerId}:${interest.customerUserId}`,
+  };
+}
+
 /**
  * What a materials seller is told when a buyer asks them to call back. Not
  * the buyer's name or number — the notice can show on a lock screen — only

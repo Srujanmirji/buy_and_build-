@@ -12,6 +12,7 @@ import type {
 import { CONTACT_DETAILS_MESSAGE, hasContactDetails } from '@buybuild/contracts/contact-details';
 
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
+import { interestShown } from '../notifications/lead-messages.js';
 import type { ErasureNotifier } from './account-erasure.js';
 import type { OwnerMove, ProviderSearch, TradesRepository } from './trades.repository.js';
 
@@ -96,7 +97,7 @@ export function toPublicProvider(row: ProviderRow): PublicProvider {
 }
 
 export class TradesService {
-  /** `notifier` tells customers when a business they use is unlisted. */
+  /** `notifier` tells customers when a business they use is unlisted, and owners of new interest. */
   constructor(
     private readonly repository: Repository,
     private readonly notifier?: ErasureNotifier,
@@ -132,12 +133,28 @@ export class TradesService {
     if (target.ownerUserId === userId)
       throw new BadRequestError('OWN_LISTING', 'You cannot show interest in your own business.');
 
-    await this.repository.recordInterest({
-      providerId: target.id,
-      userId,
-      service: input.service.trim(),
-      area: input.area?.trim() || null,
-    });
+    const { notifier } = this;
+    await this.repository.recordInterest(
+      {
+        providerId: target.id,
+        ownerUserId: target.ownerUserId,
+        userId,
+        service: input.service.trim(),
+        area: input.area?.trim() || null,
+      },
+      notifier
+        ? (tx) =>
+            notifier.record(
+              tx,
+              interestShown({
+                ownerUserId: target.ownerUserId,
+                customerUserId: userId,
+                providerId: target.id,
+                businessName: target.businessName,
+              }),
+            )
+        : undefined,
+    );
     const counts = await this.repository.countRecentInterest(
       [target.id],
       new Date(now.getTime() - 30 * DAY_MS),
