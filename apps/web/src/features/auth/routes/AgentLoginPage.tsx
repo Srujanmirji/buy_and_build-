@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { LoginForm } from '../components/LoginForm';
 import { safeRedirect } from '../../../shared/lib/safe-redirect';
@@ -7,6 +6,14 @@ import { setSession, useSession, type SessionRole } from '../../../shared/stores
 import type { UserProfile } from '../../../shared/types/auth';
 
 const AGENT_HOME = '/agent/dashboard';
+
+export const meta = () => [
+  { title: 'Agent / Promoter Login — Buy N Build' },
+  {
+    name: 'description',
+    content: 'Agents and promoters: sign in to Buy N Build with your mobile number to manage your property listings.',
+  },
+];
 
 /**
  * The agent and promoter login portal.
@@ -23,10 +30,6 @@ export function AgentLoginPage() {
   const session = useSession();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-
-  useEffect(() => {
-    document.title = 'Agent / Promoter Login — Buy N Build';
-  }, []);
 
   // Only same-site paths are honoured; see safeRedirect for the ones that look
   // same-site and are not.

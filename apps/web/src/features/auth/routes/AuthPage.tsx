@@ -27,6 +27,14 @@ export function landingFor(role: SessionRole): string {
   return DEFAULT_LANDING;
 }
 
+export const meta = () => [
+  { title: 'Sign In / Register — Buy N Build' },
+  {
+    name: 'description',
+    content: 'Sign in to Buy N Build, or open an account, with your mobile number and a code we text you.',
+  },
+];
+
 export function AuthPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();

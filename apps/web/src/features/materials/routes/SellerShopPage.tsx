@@ -13,7 +13,12 @@ import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { ProductRow } from '../components/ProductRow';
 import { SellerMonogram } from '../components/SellerMonogram';
 
-export const meta: MetaFunction = () => [{ title: 'Seller — Buy N Build Materials' }];
+export const meta: MetaFunction = () => [
+  { title: 'Seller — Buy N Build Materials' },
+  // The shop is read in the browser for the visitor's own pincode, so the
+  // server cannot tell a real seller from an unknown one: neither is indexed.
+  { name: 'robots', content: 'noindex, follow' },
+];
 
 /** The same shell for every visitor; the seller and the place are read in the browser. */
 export function headers() {
