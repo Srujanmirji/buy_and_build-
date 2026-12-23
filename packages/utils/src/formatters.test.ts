@@ -6,6 +6,7 @@ import {
   formatINRRange,
   formatPhone,
   formatPropertyPrice,
+  mobileDigits,
   normaliseCode,
   parseRupeesToPaise,
 } from './formatters.ts';
@@ -90,4 +91,14 @@ test('what is not a price is refused, rather than quietly becoming one', () => {
   for (const text of ['', 'free', '12.345', '-500', 'abc', '0', '0.00', '1e5']) {
     assert.equal(parseRupeesToPaise(text), null, text);
   }
+});
+
+test('a mobile number loses a pasted country code or leading zero, and nothing else', () => {
+  assert.equal(mobileDigits('919000000001'), '9000000001');
+  assert.equal(mobileDigits('+91 90000 00001'), '9000000001');
+  assert.equal(mobileDigits('09000000001'), '9000000001');
+  // Real numbers start with 91 too; an extra digit must not shift the rest.
+  assert.equal(mobileDigits('9190000000'), '9190000000');
+  assert.equal(mobileDigits('91900000001'), '9190000000');
+  assert.equal(mobileDigits('90000'), '90000');
 });

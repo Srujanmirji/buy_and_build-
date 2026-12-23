@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack } from 'expo-router';
 import type { SessionResponse } from '@buybuild/contracts/types';
+import { mobileDigits } from '@buybuild/utils/formatters';
 import { LEGAL_PAGES, OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
 import { sendOtp, signInAsDeveloper, verifyOtp } from '@/features/auth/auth.client';
 import {
@@ -199,14 +200,13 @@ export default function AuthScreen() {
             <TextInput
               style={[textStyles.body, styles.phoneInput, { color: c.ink }]}
               value={phone}
-              onChangeText={(text) => setPhone(text.replace(/\D/g, '').slice(0, 10))}
+              onChangeText={(text) => setPhone(mobileDigits(text))}
               onSubmitEditing={() => void requestCode()}
               placeholder="98450 12345"
               placeholderTextColor={c.placeholder}
               keyboardType="number-pad"
               autoComplete="tel-national"
               textContentType="telephoneNumber"
-              maxLength={10}
               editable={!isBusy}
               accessibilityLabel="Mobile number, India, plus 91"
               // The keyboard would cover the note above that signing in again may not be needed.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { SessionResponse } from '@buybuild/contracts/types';
+import { mobileDigits } from '@buybuild/utils/formatters';
 import type { UserProfile } from '../types/auth';
 import {
   checkOtpAllowance,
@@ -58,10 +59,7 @@ export function usePhoneOtp() {
   }, [cooldown]);
 
   // Stable, so a caller can prefill the number from an effect.
-  const setPhone = useCallback(
-    (raw: string) => setPhoneDigits(raw.replace(/\D/g, '').slice(0, 10)),
-    [],
-  );
+  const setPhone = useCallback((raw: string) => setPhoneDigits(mobileDigits(raw)), []);
 
   const sendCode = async () => {
     if (!isMobileNumber(phone)) {
