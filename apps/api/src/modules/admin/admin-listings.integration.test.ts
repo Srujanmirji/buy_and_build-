@@ -197,6 +197,11 @@ test('an account is found by its number in any form it is read out or pasted', a
     '0091 98450-12345',
     '(98450) 12345',
     '98450',
+    // A digit short, or still being typed.
+    '+91 98450 123',
+    '+91984501234',
+    '9198450123',
+    '+91 (98450) 123',
   ]) {
     assert.deepEqual(
       (await admin.listUsers({ query })).map((user) => user.fullName),

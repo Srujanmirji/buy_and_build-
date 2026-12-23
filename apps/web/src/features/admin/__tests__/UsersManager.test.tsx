@@ -84,6 +84,51 @@ describe('UsersManager', () => {
     await waitFor(() => expect(setUserDisabled).toHaveBeenCalledWith(USER.id, false));
   });
 
+  it('gives focus back to the row once a disabled account is re-read from a slow server', async () => {
+    vi.mocked(fetchAdminUsers)
+      .mockReset()
+      .mockResolvedValueOnce([USER])
+      .mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        return [{ ...USER, disabledAt: '2026-08-20T00:00:00.000Z' }];
+      });
+    vi.mocked(setUserDisabled).mockReset().mockResolvedValue(undefined);
+    render(<UsersManager />);
+
+    await disableWith('Fake listings');
+
+    const restore = await screen.findByRole('button', { name: 'Restore' });
+    await waitFor(() => expect(restore).toHaveFocus());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('starts in the reason box, and gives focus back to Disable when cancelled', async () => {
+    vi.mocked(fetchAdminUsers).mockReset().mockResolvedValue([USER]);
+    render(<UsersManager />);
+    const user = userEvent.setup();
+    const disable = await screen.findByRole('button', { name: 'Disable' });
+
+    await user.click(disable);
+    expect(within(screen.getByRole('dialog')).getByRole('textbox')).toHaveFocus();
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(disable).toHaveFocus());
+  });
+
+  it('closes the dialog and says so when the account is disabled but the list cannot be re-read', async () => {
+    vi.mocked(fetchAdminUsers)
+      .mockReset()
+      .mockResolvedValueOnce([USER])
+      .mockRejectedValue(new Error('Could not load accounts.'));
+    vi.mocked(setUserDisabled).mockReset().mockResolvedValue(undefined);
+    render(<UsersManager />);
+
+    await disableWith('Fake listings');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load accounts.');
+  });
+
   it('offers Restore, not Disable, for an account already disabled', async () => {
     vi.mocked(fetchAdminUsers).mockResolvedValue([
       { ...USER, disabledAt: '2026-08-20T00:00:00.000Z' },

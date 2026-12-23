@@ -105,8 +105,13 @@ export function UsersManager({
   // A refusal is thrown, so the dialog shows it and keeps what was typed.
   const confirmDisable = async (user: AdminUser, reason: string) => {
     await setUserDisabled(user.id, true, reason);
+    setError('');
+    // Saved by now, so a failed re-read is the page's to report, not the dialog's.
+    // The row stays enabled throughout: a disabled button could not take focus back.
+    await reload().catch((cause: unknown) => {
+      setError(cause instanceof Error ? cause.message : 'Could not load accounts.');
+    });
     setDisabling(null);
-    await change(user, async () => undefined);
   };
 
   const toggleVerifier = (user: AdminUser) => {

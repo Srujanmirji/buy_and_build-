@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Button } from '@buybuild/ui/Button';
 import { Modal } from '@buybuild/ui/Modal';
 
@@ -28,11 +28,14 @@ interface ReasonDialogProps {
 export function ReasonDialog(props: ReasonDialogProps) {
   const { isOpen, onClose } = props;
   const opener = useRef<HTMLElement | null>(null);
+  const reasonField = useRef<HTMLTextAreaElement>(null);
 
-  // The control that was focused when the dialog opened gets focus back.
+  // The control that was focused when the dialog opened gets focus back. The reason is
+  // focused here, not by `autoFocus`, which runs first and would be taken for the opener.
   useEffect(() => {
     if (!isOpen) return;
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    reasonField.current?.focus();
     return () => {
       const target = opener.current;
       requestAnimationFrame(() => target?.focus());
@@ -42,7 +45,7 @@ export function ReasonDialog(props: ReasonDialogProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={props.title}>
       {/* Mounted only while open, so every opening starts with an empty reason. */}
-      <ReasonForm {...props} />
+      <ReasonForm {...props} fieldRef={reasonField} />
     </Modal>
   );
 }
@@ -56,7 +59,8 @@ function ReasonForm({
   reasonLabel = 'Reason the poster will see',
   onConfirm,
   onClose,
-}: ReasonDialogProps) {
+  fieldRef,
+}: ReasonDialogProps & { fieldRef: RefObject<HTMLTextAreaElement | null> }) {
   const baseId = useId();
   const reasonId = `${baseId}-reason`;
   const hintId = `${baseId}-hint`;
@@ -108,6 +112,7 @@ function ReasonForm({
         {reasonLabel}
       </label>
       <textarea
+        ref={fieldRef}
         id={reasonId}
         value={reason}
         onChange={(event) => {
@@ -119,7 +124,6 @@ function ReasonForm({
         aria-required="true"
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${hintId} ${errorId}` : hintId}
-        autoFocus
         className="w-full min-h-28 rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
       />
       <p id={hintId} className="text-xs text-slate-600">

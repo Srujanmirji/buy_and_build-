@@ -273,13 +273,11 @@ export class AdminRepository {
     if (input.query) {
       const phone = spokenPhone(input.query);
       // Part of a number: they are stored without the spaces every screen shows them with.
-      const isPhone = /^\+?[\d\s-]+$/.test(input.query);
-      const like = `%${isPhone ? input.query.replace(/[\s-]/g, '') : input.query.toLowerCase()}%`;
-      filters.push(
-        phone === null
-          ? sql`(lower(coalesce(${users.fullName}, '')) like ${like} or ${users.phone} like ${like})`
-          : eq(users.phone, phone),
-      );
+      const isPhone = phone !== null || /^\+?[\d\s-]+$/.test(input.query);
+      const like = `%${isPhone ? input.query.replace(/[\s().-]/g, '') : input.query.toLowerCase()}%`;
+      const partial = sql`(lower(coalesce(${users.fullName}, '')) like ${like} or ${users.phone} like ${like})`;
+      // Ten digits or more can still be part of a number, when they start with the 91.
+      filters.push(phone === null ? partial : or(eq(users.phone, phone), partial)!);
     }
 
     if (input.role === 'staff') {
