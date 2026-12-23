@@ -182,3 +182,26 @@ test('pages follow one another with nothing repeated or skipped', async () => {
   assert.deepEqual([codes(second), second.hasMore], [newestFirst.slice(2, 4), true]);
   assert.deepEqual([codes(last), last.hasMore], [newestFirst.slice(4), false]);
 });
+
+test('an account is found by its number in any form it is read out or pasted', async () => {
+  const { admin, owner } = await setup();
+  await owner('+919845012345', 'Asha Kulkarni');
+  await owner('+919900000000', 'Someone Else');
+
+  for (const query of [
+    '9845012345',
+    '+919845012345',
+    '98450 12345',
+    '09845012345',
+    '+91 98450 12345',
+    '0091 98450-12345',
+    '(98450) 12345',
+    '98450',
+  ]) {
+    assert.deepEqual(
+      (await admin.listUsers({ query })).map((user) => user.fullName),
+      ['Asha Kulkarni'],
+      query,
+    );
+  }
+});

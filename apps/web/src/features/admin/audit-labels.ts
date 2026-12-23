@@ -90,17 +90,24 @@ export function auditActionLabel(action: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+/** The start of the action names the API writes; `seller` covers `seller.` and `seller_application.`. */
 export const AUDIT_ACTION_FILTERS = [
   { prefix: '', label: 'All actions' },
   { prefix: 'user.', label: 'Users & staff' },
-  { prefix: 'seller.', label: 'Sellers & KYC' },
-  { prefix: 'payout.', label: 'Seller payouts' },
+  { prefix: 'seller', label: 'Sellers' },
+  { prefix: 'agent_application.', label: 'Agent applications' },
+  { prefix: 'kyc.', label: 'Identity documents opened' },
+  { prefix: 'payouts.', label: 'Seller payouts' },
   { prefix: 'revenue_sheet.', label: 'Revenue exports' },
   { prefix: 'order.', label: 'Order refunds' },
   { prefix: 'unapplied_payment.', label: 'Unapplied payments' },
   { prefix: 'withdrawal.', label: 'Referral payouts' },
   { prefix: 'listing.', label: 'Listings' },
   { prefix: 'project.', label: 'Projects' },
+  { prefix: 'support_ticket.', label: 'Support tickets' },
+  { prefix: 'service.', label: 'Service catalogue & businesses' },
+  { prefix: 'provider.', label: 'Service business checks & reports' },
   { prefix: 'catalogue.', label: 'Catalogue' },
+  { prefix: 'delivery_area.', label: 'Delivery areas' },
   { prefix: 'premium.', label: 'Settings' },
 ] as const;

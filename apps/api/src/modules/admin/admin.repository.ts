@@ -271,11 +271,14 @@ export class AdminRepository {
     const filters = [];
 
     if (input.query) {
-      // Numbers are stored without the spaces every screen shows them with.
+      const phone = spokenPhone(input.query);
+      // Part of a number: they are stored without the spaces every screen shows them with.
       const isPhone = /^\+?[\d\s-]+$/.test(input.query);
       const like = `%${isPhone ? input.query.replace(/[\s-]/g, '') : input.query.toLowerCase()}%`;
       filters.push(
-        sql`(lower(coalesce(${users.fullName}, '')) like ${like} or ${users.phone} like ${like})`,
+        phone === null
+          ? sql`(lower(coalesce(${users.fullName}, '')) like ${like} or ${users.phone} like ${like})`
+          : eq(users.phone, phone),
       );
     }
 
@@ -551,18 +554,22 @@ export class AdminRepository {
 /** A number as a caller reads it out: digits, with spaces, dashes, brackets or a leading +. */
 const SPOKEN_PHONE = /^\+?[\d\s().-]{10,20}$/;
 
+/** The stored form of a whole number typed into a search box, or null when it is not one. */
+function spokenPhone(query: string): string | null {
+  const digits = query.replace(/\D/g, '');
+  if (!SPOKEN_PHONE.test(query) || digits.length < 10 || digits.length > 15) return null;
+  // A trunk 0 or an international 00 is dialling, not part of the number.
+  return normalisePhone(query.trimStart().startsWith('+') ? query : digits.replace(/^0+/, ''));
+}
+
 /** What a search box query means: a listing code, an owner's number, or words. */
 function listingMatch(query: string): SQL {
   // PROP-2026-482913, however it was read out: any case, spaces or dashes.
   const code = /^PROP[\s-]*(\d{4})[\s-]*(\d+)$/i.exec(query);
   if (code) return eq(listings.listingCode, `PROP-${code[1]}-${code[2]}`);
 
-  const digits = query.replace(/\D/g, '');
-  if (SPOKEN_PHONE.test(query) && digits.length >= 10 && digits.length <= 15) {
-    // A trunk 0 or an international 00 is dialling, not part of the number.
-    const dialled = query.trimStart().startsWith('+') ? query : digits.replace(/^0+/, '');
-    return eq(users.phone, normalisePhone(dialled));
-  }
+  const phone = spokenPhone(query);
+  if (phone !== null) return eq(users.phone, phone);
 
   const like = `%${query.replace(/[\\%_]/g, (match) => `\\${match}`)}%`;
   return or(ilike(listings.title, like), ilike(users.fullName, like))!;
