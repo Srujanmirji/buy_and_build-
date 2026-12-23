@@ -343,8 +343,8 @@ export function ReceivedReveals() {
 }
 
 /**
- * Saves the shown leads as a file. ponytail: the list holds the newest 50, so
- * the file does too; a server-side export when an owner outgrows that.
+ * Saves the shown leads as a file. ponytail: the list holds the newest 500 of
+ * each kind, so the file does too; a server-side export when an owner outgrows that.
  */
 function downloadCsv(leads: ReceivedContactReveal[]) {
   const url = URL.createObjectURL(new Blob([leadsCsv(leads)], { type: 'text/csv;charset=utf-8' }));

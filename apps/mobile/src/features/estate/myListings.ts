@@ -150,13 +150,13 @@ export function askedLabel(count: number): string {
   return count === 1 ? '1 person asked' : `${count} people asked`;
 }
 
-/** The received list is the latest this many; a month with more shows "50+". */
-export const RECEIVED_LIMIT = 50;
+/** The received list is at least the latest this many; a month with more shows "500+". */
+export const RECEIVED_LIMIT = 500;
 
 /**
  * People who asked for the owner's number since the 1st of this month, from
- * the received list. That list holds the latest 50, so when all 50 are this
- * month the true number may be higher, and the dashboard says "50+".
+ * the received list. That list holds the latest 500 of each kind, so past that
+ * the true number may be higher, and the dashboard says "500+".
  */
 export function askedThisMonth(items: readonly Pick<ReceivedContactReveal, 'revealedAt'>[], now: Date): string {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();

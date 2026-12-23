@@ -14,7 +14,7 @@ import { useColors } from '@/lib/useColors';
 
 /**
  * Leads (screen 11), pushed from See all on Sell: buyers who revealed the
- * owner's number or sent an enquiry, newest first (the latest 50). Status chips filter, and the
+ * owner's number or sent an enquiry, newest first (the latest 500). Status chips filter, and the
  * filter lives in the URL (`/sell/leads?status=new`). Tapping a lead opens
  * its sheet: Call, status and a private note.
  */
