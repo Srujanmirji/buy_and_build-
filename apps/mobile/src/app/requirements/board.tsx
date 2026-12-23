@@ -51,7 +51,7 @@ export default function Board() {
           <ScreenState
             kind="empty"
             title="Not open to you yet"
-            message={`Requirements are for agents, builders and owners with a live listing. To answer buyers: ${INELIGIBLE_STEPS.join(' ').toLowerCase()} Then this opens up.`}
+            message={`Requirements are for agents, builders and owners with a listing our team has checked. To answer buyers: ${INELIGIBLE_STEPS.join(' ').toLowerCase()} Then this opens up.`}
             action={{ label: 'Post a property', onPress: () => router.push('/sell/property') }}
             secondaryAction={{ label: 'Post what you are looking for', onPress: () => router.push('/requirements/form') }}
           />

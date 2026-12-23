@@ -320,7 +320,7 @@ export function ReviewStep({
             </Button>
 
             <p className="text-[11px] text-slate-400 text-center font-medium">
-              Processing typically takes 1–2 business days.
+              Our team checks every application before a shop opens.
             </p>
           </div>
         </div>

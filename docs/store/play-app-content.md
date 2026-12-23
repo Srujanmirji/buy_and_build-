@@ -23,7 +23,7 @@ The company name, address and grievance officer are published. The rest of the p
 The fixed-code sign-in is built and works for signing in and for Delete account. The developer still has to set the reviewer number and code on the live server. Then try both on the build you upload.
 
 - The number and code must keep working for every future update too, and from any country. If the code stops working, Google can reject the app.
-- Test sparingly. The number can ask for a code 3 times an hour and 10 times a day, and 5 wrong codes lock it for an hour.
+- Test sparingly. From one network, the number can ask for a code 3 times an hour and 6 times a day, and 5 wrong codes lock it for an hour.
 - Never give this account a staff role, or the fixed code stops working.
 
 | Field                   | Answer                                                                                            |
