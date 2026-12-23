@@ -610,6 +610,16 @@ export class OrdersRepository {
     return rows.map((row) => row.id);
   }
 
+  /** Every live product's code and when it last changed, most recent first. */
+  async listSitemapSkus(limit: number) {
+    return this.database
+      .select({ skuCode: skus.skuCode, updatedAt: skus.updatedAt })
+      .from(skus)
+      .where(eq(skus.isActive, true))
+      .orderBy(desc(skus.updatedAt), asc(skus.skuCode))
+      .limit(limit);
+  }
+
   /** How many products the query matches, for the total a paged client counts from. */
   async countActiveSkus(pincode: string | null = null, query: SkuQuery = {}) {
     return this.database.$count(skus, this.productFilter(pincode, query));

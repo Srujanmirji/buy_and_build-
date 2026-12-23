@@ -1793,6 +1793,13 @@ export type Sitemap = {
     }>;
 };
 
+export type CatalogueSitemap = {
+    products: Array<{
+        skuCode: string;
+        updatedAt: string;
+    }>;
+};
+
 export type PlaceSummaryLink = {
     name: string;
     slug: string;
@@ -13506,6 +13513,22 @@ export type ListCatalogueFacetsResponses = {
 };
 
 export type ListCatalogueFacetsResponse = ListCatalogueFacetsResponses[keyof ListCatalogueFacetsResponses];
+
+export type GetCatalogueSitemapData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/catalogue/sitemap';
+};
+
+export type GetCatalogueSitemapResponses = {
+    /**
+     * The products, and when each last changed.
+     */
+    200: CatalogueSitemap;
+};
+
+export type GetCatalogueSitemapResponse = GetCatalogueSitemapResponses[keyof GetCatalogueSitemapResponses];
 
 export type ListSkusData = {
     body?: never;

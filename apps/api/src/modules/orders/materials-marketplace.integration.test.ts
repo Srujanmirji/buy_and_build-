@@ -568,3 +568,18 @@ test('an order against a shop with no commission is refused, whatever the switch
   const placed = await pg.query(`select 1 from orders.orders`);
   assert.equal(placed.rows.length, 0);
 });
+
+test('the sitemap lists every live product, with or without a seller, and nothing else about it', async () => {
+  const { pg, orders, products } = await setup();
+  await pg.query(`update catalogue.skus set is_active = false where id = $1`, [products.sand.id]);
+  await pg.query(`update catalogue.skus set updated_at = now() + interval '1 hour' where id = $1`, [products.tiles.id]);
+  const live = (await pg.query<{ count: number }>(`select count(*)::int as count from catalogue.skus where is_active`)).rows[0]!.count;
+
+  const { products: listed } = await orders.sitemap();
+
+  assert.equal(listed.length, live);
+  assert.equal(listed[0]?.skuCode, products.tiles.skuCode);
+  assert.ok(!listed.some((row) => row.skuCode === products.sand.skuCode));
+  assert.deepEqual(Object.keys(listed[0]!), ['skuCode', 'updatedAt']);
+  assert.ok(listed.every((row) => !Number.isNaN(Date.parse(row.updatedAt))));
+});

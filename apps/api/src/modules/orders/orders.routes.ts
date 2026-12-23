@@ -33,6 +33,7 @@ type Orders = Pick<
   | 'place'
   | 'quote'
   | 'recordWebhookPayment'
+  | 'sitemap'
   | 'startPayment'
 >;
 
@@ -91,6 +92,11 @@ export function createOrdersRouter(
       .setHeader('X-Total-Count', String(total))
       .setHeader('X-Card-Count', String(cardTotal))
       .json(items);
+  });
+
+  // For the website's /sitemap.xml: codes and dates, which the shelf shows anyway.
+  router.get('/catalogue/sitemap', rareReadCache, async (_request, response) => {
+    response.status(200).json(await orders.sitemap());
   });
 
   // Public for the same reason, and no longer a fixed list — the admin
