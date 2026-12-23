@@ -20,6 +20,7 @@ import {
   sellers,
   users,
 } from '../identity/identity.schema.js';
+import { lockApplicant } from '../identity/lock-applicant.js';
 import { storedListing, type ApplicationListing, type ListedOffer } from './application-listing.js';
 
 /** What a seller may sell: every live product but the demo ones. */
@@ -246,13 +247,20 @@ export class SellerRepository {
       reviewerFeedback: string | null;
       reviewedBy: string;
     },
-    /** Runs in this transaction once the decision is recorded. */
+    /** Runs in this transaction once the decision is recorded, unless the applicant deleted their account. */
     alsoInTransaction?: (
       tx: Executor,
       reviewed: { userId: string; referenceNumber: string; reviewerFeedback: string | null },
     ) => Promise<void>,
   ) {
     return this.database.transaction(async (tx) => {
+      const [application] = await tx
+        .select({ userId: sellerApplications.userId })
+        .from(sellerApplications)
+        .where(eq(sellerApplications.id, input.id));
+      if (application === undefined) return null;
+      const { canBeTold } = await lockApplicant(tx, application.userId, input.status);
+
       const [row] = await tx
         .update(sellerApplications)
         .set({
@@ -275,7 +283,7 @@ export class SellerRepository {
         });
 
       if (row === undefined) return null;
-      if (alsoInTransaction) await alsoInTransaction(tx, row);
+      if (alsoInTransaction && canBeTold) await alsoInTransaction(tx, row);
       if (row.status !== 'approved') return row;
 
       await tx
