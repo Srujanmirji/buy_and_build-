@@ -2,9 +2,18 @@ import { Router } from 'express';
 
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
+import { ipLimit } from '../../platform/http/ip-limit.js';
+import { shareOf } from '../../platform/runtime/workers.js';
 import type { SupportService } from './support.service.js';
 
 type Identity = Pick<IdentityService, 'requireUser'>;
+
+/**
+ * The cap per email address stops nobody who makes addresses up, so each
+ * network has one too. Roomy, because one mobile network address can stand for
+ * many people.
+ */
+export const TICKETS_PER_IP_PER_HOUR = 20;
 
 function newReference(): string {
   return `BNB-HELP-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -23,7 +32,8 @@ function newReference(): string {
 export function createSupportRouter(service: SupportService, identity: Identity): Router {
   const router = Router();
 
-  router.post('/tickets', async (request, response) => {
+  const ticketLimit = ipLimit(60 * 60 * 1000, shareOf(TICKETS_PER_IP_PER_HOUR), 'TICKET_LIMIT');
+  router.post('/tickets', ticketLimit, async (request, response) => {
     let userId: string | null = null;
 
     try {
