@@ -97,7 +97,7 @@ export function SellerWizardLayout({
                         ? 'bg-amber-500 text-brand-ink font-black shadow-sm'
                         : isCompleted
                           ? 'bg-emerald-50 text-emerald-950 hover:bg-emerald-100 cursor-pointer'
-                          : 'text-slate-600 cursor-not-allowed'
+                          : 'text-slate-400 cursor-not-allowed'
                     }`}
                   >
                     <MarketplaceIcon name={st.icon} className="h-4 w-4 shrink-0" />

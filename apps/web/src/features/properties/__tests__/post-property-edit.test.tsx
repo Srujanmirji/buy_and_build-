@@ -173,8 +173,8 @@ describe('editing a posted listing in the post form', () => {
     renderEdit('amenities');
     await screen.findByRole('heading', { name: /Amenities and rules/ });
     const note = screen.getByText(/Continue saves each step to your listing straight away/);
-    expect(note).toHaveTextContent('Buyers see a change to an owner’s live listing at once');
-    expect(note).toHaveTextContent('agent or builder can be hidden until we have checked the change');
+    expect(note).toHaveTextContent('Most owners’ live listings show the change to buyers at once');
+    expect(note).toHaveTextContent('An agent’s or builder’s can be hidden until we have checked it');
 
     await continueTo(user, /Review and finish/);
     expect(screen.queryByText(/before saving/)).not.toBeInTheDocument();

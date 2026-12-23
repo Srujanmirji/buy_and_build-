@@ -542,9 +542,9 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         )}
         {isEditing ? (
           <p className="property-post-hint">
-            Continue saves each step to your listing straight away, and photos are saved as you add them. Buyers see a
-            change to an owner’s live listing at once. A live listing from an agent or builder can be
-            hidden until we have checked the change.
+            Continue saves each step to your listing straight away, and photos are saved as you add them. Most
+            owners’ live listings show the change to buyers at once. An agent’s or builder’s can be hidden until we have
+            checked it.
           </p>
         ) : null}
       </header>
