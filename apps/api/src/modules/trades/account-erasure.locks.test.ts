@@ -401,8 +401,24 @@ test('two requests sent at once cannot both take the last one of the day', { ski
   const x = await withWork(t);
   for (let sent = 0; sent < 9; sent += 1) await x.request();
 
-  const outcomes = await Promise.allSettled([x.request(), x.request(), x.request()]);
+  // Reads go through and inserts wait, so all three are under way, counted or
+  // waiting to count, before any of them is saved.
+  let sending!: Promise<PromiseSettledResult<unknown>[]>;
+  let waiting = 0;
+  await x.db.transaction(async (tx) => {
+    await tx.execute(`lock table trades.service_requests in share mode`);
+    sending = Promise.allSettled([x.request(), x.request(), x.request()]);
+    for (let tries = 0; tries < 250 && waiting < 3; tries += 1) {
+      const locked = await x.pool.query(
+        `select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`,
+      );
+      waiting = locked.rowCount ?? 0;
+      if (waiting < 3) await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  });
+  const outcomes = await sending;
 
+  assert.equal(waiting, 3, 'all three should have been under way at once');
   assert.equal(outcomes.filter((outcome) => outcome.status === 'fulfilled').length, 1);
   const rows = await x.pool.query(`select 1 from trades.service_requests`);
   assert.equal(rows.rowCount, 10);
