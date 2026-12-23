@@ -16,7 +16,7 @@ Buy N Build
 Homes to buy or rent, building material prices and local trades, in one app
 ```
 
-### Full description (limit 4000 characters, now 2189)
+### Full description (limit 4000 characters, now 2210)
 
 ```text
 Buy N Build brings three things you need when you find, build or repair a home into one app: property, building materials and local trades. It is open to people anywhere in India. What you see in each place depends on who has listed there, and new listings are added as people join.
@@ -45,7 +45,7 @@ YOUR NUMBER, YOUR CHOICE
 - Browse without an account. You sign in with your mobile number to contact people, save or post
 - Phone numbers are not shown on public listings. Someone signed in has to ask for them
 - When you ask for a number, or send a seller an enquiry, that person or business gets your number, and your name if you have added it, so they can call you back
-- Report a property or a business page, or block the person behind it
+- Report a property, a business page or a buyer requirement, or block the person behind it
 - Delete your account at any time from the Account tab
 
 Buy N Build connects you with owners, agents, sellers and businesses. It is not a party to your deal, and you cannot order or pay in the app. Prices shown for materials are estimates. Check the property, the papers, the price and the work for yourself before you pay anyone.
@@ -73,12 +73,19 @@ Questions: support@buynbuild.in
 
 Google's help page confirms all three limits: name 30, short description 80, full description 4,000.
 
-## Graphics to make
+## Graphics
+
+The app icon and the feature graphic are made. Upload these two files as they are:
+
+- `images/play-icon-512.png`: the app's own icon. It is a plain full square because Google adds the rounded corners and the shadow.
+- `images/play-feature-graphic-1024x500.png`: the logo, the name and one line, "Property, materials and local services".
+
+To change one, edit the HTML file beside it, then follow the note at the top of `images/render.mjs`. **The phone screenshots are still to take.**
 
 | What              | Size                                                                                                          | Format                                                    | How many                                                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| App icon          | 512 x 512 px                                                                                                  | 32-bit PNG, up to 1 MB (1024 KB)                          | 1                                                                                                                |
-| Feature graphic   | 1024 x 500 px                                                                                                 | JPEG, or 24-bit PNG with no transparency                  | 1                                                                                                                |
+| App icon          | 512 x 512 px                                                                                                  | 32-bit PNG, up to 1 MB (1024 KB)                          | 1. Done                                                                                                          |
+| Feature graphic   | 1024 x 500 px                                                                                                 | JPEG, or 24-bit PNG with no transparency                  | 1. Done                                                                                                          |
 | Phone screenshots | Each side 320 to 3,840 px. The long side can't be more than 2.3 times the short side. Use 1080 x 1920 upright | JPEG, or 24-bit PNG with no transparency, up to 8 MB each | 2 to 8. Make at least 4 at this size: Google asks for that before it will recommend an app in its larger formats |
 
 Tablet screenshots are not needed to start.
@@ -98,4 +105,10 @@ Take them on Android, from the build you are uploading. The Android build shows 
 
 Rules: use real content you are allowed to show. No made-up listings, sellers or reviews. No phone number on screen. Real prices inside the app screen are fine; don't add prices, counts, 'best', 'No. 1' or 'Download now' as extra words on a picture or on the feature graphic. Clear the phone's notification bar first.
 
-Write a short description (alt text, up to 140 characters) for each picture, for example "Property search results with price and size".
+Write a short description (alt text, up to 140 characters) for each picture, for example "Property search results with price and size". For the feature graphic:
+
+```text
+Buy N Build logo on orange with the words Property, materials and local services
+```
+
+Google's rules for these pictures, checked 23 December 2026: [preview assets](https://support.google.com/googleplay/android-developer/answer/9866151), [icon design](https://developer.android.com/distribute/google-play/resources/icon-design-specifications) and [metadata policy](https://support.google.com/googleplay/android-developer/answer/9898842).
