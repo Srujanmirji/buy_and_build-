@@ -78,23 +78,28 @@ test('a lock that has expired is not a lock', async () => {
   assert.equal((await service.requestOtp('+919845012345')).allowed, true);
 });
 
-test('a locked number cannot sign in even with a valid code', async () => {
-  // The gate is a call the client makes about itself, so it can be skipped.
-  // This is the check that cannot be — nothing issues a session past it.
+test('a number MSG91 has already proven signs in even while codes for it are locked', async () => {
+  // Anyone can lock a number they do not own: asking for codes and sending
+  // wrong ones needs no session. The lock stops guessing at a code, and an
+  // access token is not a guess.
   const { service } = buildService({
     async findOtpLock() {
       return new Date(Date.now() + 30 * 60_000);
     },
+    async findOrCreateVerifiedUser() {
+      return { id: 'u1', phone: '+919845012345', role: 'buyer', disabledAt: null,
+               isOnboarded: true, fullName: 'X', buyerRole: null };
+    },
+    async createSession() {},
   });
 
-  await assert.rejects(
-    () =>
-      service.verifyMsg91AndCreateSession({
-        accessToken: 'valid-token',
-        rememberMe: false,
-      }),
-    /Too many sign-in attempts/,
-  );
+  const session = await service.verifyMsg91AndCreateSession({
+    accessToken: 'valid-token',
+    rememberMe: false,
+  });
+
+  assert.equal(session.response.user.id, 'u1');
+  assert.equal(await service.verifyFreshOtp({ accessToken: 'valid-token' }), '+919845012345');
 });
 
 test('signing in successfully clears the counter', async () => {

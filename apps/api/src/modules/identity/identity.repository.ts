@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
+
 import type { StaffRole } from '@buybuild/contracts/types';
-import { and, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import type { Executor } from '../notifications/notifications.repository.js';
@@ -98,6 +100,23 @@ const SELECT_PROFILE = {
   staffRoles: STAFF_ROLES_SQL,
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * What `failed_code_count` holds while wrong codes have a number locked.
+ *
+ * `locked_until` is one column for two locks: out of texts, and too many wrong
+ * codes. Only the second may refuse a code, so this marks which one it is.
+ */
+const LOCKED_BY_WRONG_CODES = -1;
+
+/** How many requests in one window, and in one day. */
+export interface OtpRequestLimits {
+  perWindow: number;
+  windowMinutes: number;
+  perDay: number;
+}
+
 export class IdentityRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
@@ -193,23 +212,74 @@ export class IdentityRepository {
   /**
    * Records an OTP request and says whether it is allowed.
    *
-   * One statement, not read-then-write: two taps on "resend" a few
-   * milliseconds apart would both read a count of 3, both decide they were
-   * fine, and both send. `on conflict do update` makes the increment and the
-   * decision atomic, which is the only version of this that actually holds a
-   * limit.
+   * Counted per number and visitor together, so somebody asking for codes to a
+   * number that is not theirs uses up their own allowance and not its owner's.
+   * A request that will cost a text is also counted against the number as a
+   * whole, whoever asks. A refused request is not recorded: asking again must
+   * not extend the wait.
    *
-   * The window rolls over on its own — once it has passed, the count restarts
-   * rather than needing anything swept up.
+   * One request at a time per number. Two taps on "resend" a few milliseconds
+   * apart would otherwise both read a count of 2, and both send.
    */
   async recordOtpRequest(
     phone: string,
-    maxPerWindow: number,
-    windowMinutes: number,
-    lockMinutes: number,
-    maxPerDay: number,
-  ) {
-    const result = await this.database.execute(sql`
+    visitor: string,
+    perVisitor: OtpRequestLimits,
+    /** Set when this server will send a text. */
+    perNumber?: OtpRequestLimits,
+  ): Promise<{ lockedUntil: Date | null; requestCount: number }> {
+    return this.database.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`otp-request:${phone}`}, 0))`);
+
+      const now = new Date();
+      // MSG91 makes and checks the codes, so `otp_challenges` holds none: a row
+      // is one request, and `code_hash` says which visitor made it. The daily
+      // purge and account deletion already clear the table.
+      const codeHash = createHash('sha256').update(`${phone}|${visitor}`).digest();
+      const requests = await tx
+        .select({ at: otpChallenges.createdAt })
+        .from(otpChallenges)
+        .where(
+          and(
+            eq(otpChallenges.phone, phone),
+            eq(otpChallenges.codeHash, codeHash),
+            gt(otpChallenges.createdAt, new Date(now.getTime() - DAY_MS)),
+          ),
+        )
+        .orderBy(desc(otpChallenges.createdAt))
+        .limit(perVisitor.perDay);
+
+      // The Nth newest request leaving the window is what makes room for one more.
+      const hourMs = perVisitor.windowMinutes * 60_000;
+      const freeAt = Math.max(
+        (requests[perVisitor.perWindow - 1]?.at.getTime() ?? 0) + hourMs,
+        (requests[perVisitor.perDay - 1]?.at.getTime() ?? 0) + DAY_MS,
+      );
+      const requestCount = requests.filter(({ at }) => at.getTime() > now.getTime() - hourMs).length;
+      if (freeAt > now.getTime()) return { lockedUntil: new Date(freeAt), requestCount };
+
+      if (perNumber) {
+        const lockedUntil = await this.countText(tx, phone, perNumber);
+        if (lockedUntil && lockedUntil > now) return { lockedUntil, requestCount };
+      }
+
+      await tx.insert(otpChallenges).values({ phone, codeHash, createdAt: now, expiresAt: now });
+      return { lockedUntil: null, requestCount: requestCount + 1 };
+    });
+  }
+
+  /**
+   * Counts a text against the number, and returns its lock if it has one.
+   *
+   * The windows roll over on their own — once one has passed, the count
+   * restarts rather than needing anything swept up.
+   */
+  private async countText(
+    db: Executor,
+    phone: string,
+    { perWindow, windowMinutes, perDay }: OtpRequestLimits,
+  ): Promise<Date | null> {
+    const result = await db.execute(sql`
       insert into identity.otp_attempts
         (phone, request_count, window_started_at, last_requested_at, day_request_count, day_started_at)
       values (${phone}, 1, now(), now(), 1, now())
@@ -243,36 +313,37 @@ export class IdentityRepository {
         locked_until = case
           when identity.otp_attempts.locked_until > now() then identity.otp_attempts.locked_until
           when identity.otp_attempts.day_started_at >= now() - interval '1 day'
-               and identity.otp_attempts.day_request_count + 1 > ${maxPerDay}
+               and identity.otp_attempts.day_request_count + 1 > ${perDay}
             then identity.otp_attempts.day_started_at + interval '1 day'
           when identity.otp_attempts.window_started_at >= now() - ${sql.raw(`interval '${windowMinutes} minutes'`)}
-               and identity.otp_attempts.request_count + 1 > ${maxPerWindow}
-            then now() + ${sql.raw(`interval '${lockMinutes} minutes'`)}
+               and identity.otp_attempts.request_count + 1 > ${perWindow}
+            then now() + ${sql.raw(`interval '${windowMinutes} minutes'`)}
           else null
         end,
+        failed_code_count = case
+          when identity.otp_attempts.locked_until > now() then identity.otp_attempts.failed_code_count
+          else greatest(identity.otp_attempts.failed_code_count, 0)
+        end,
         last_requested_at = now()
-      returning request_count, locked_until
+      returning locked_until
     `);
 
     // `execute` returns raw driver rows, so the timestamp arrives as a string
     // rather than the Date drizzle's typed queries hand back.
-    const record = result.rows[0] as unknown as {
-      request_count: number | string;
-      locked_until: string | Date | null;
-    };
-
-    return {
-      lockedUntil: record.locked_until === null ? null : new Date(record.locked_until),
-      requestCount: Number(record.request_count),
-    };
+    const record = result.rows[0] as unknown as { locked_until: string | Date | null };
+    return record.locked_until === null ? null : new Date(record.locked_until);
   }
 
-  /** Reads the lock without recording an attempt — used when verifying. */
+  /**
+   * The lock that wrong codes put on a number, without recording anything.
+   * A number that is only out of texts is not locked here: whoever holds the
+   * right code may still use it.
+   */
   async findOtpLock(phone: string) {
     const [row] = await this.database
       .select({ lockedUntil: otpAttempts.lockedUntil })
       .from(otpAttempts)
-      .where(eq(otpAttempts.phone, phone))
+      .where(and(eq(otpAttempts.phone, phone), lt(otpAttempts.failedCodeCount, 0)))
       .limit(1);
 
     return row?.lockedUntil ?? null;
@@ -281,35 +352,55 @@ export class IdentityRepository {
   /**
    * Counts a wrong code, and locks the number once there have been `maxWrong`.
    *
-   * The count restarts with each lock, so the next lock needs as many fresh
+   * The count restarts after each lock, so the next lock needs as many fresh
    * guesses. Returns the lock, or null while guesses remain.
    */
   async recordWrongCode(phone: string, maxWrong: number, lockMinutes: number) {
+    const isLocked = sql`identity.otp_attempts.failed_code_count < 0 and identity.otp_attempts.locked_until > now()`;
+    const wrongCodes = sql`greatest(identity.otp_attempts.failed_code_count, 0) + 1`;
     const result = await this.database.execute(sql`
       insert into identity.otp_attempts (phone, failed_code_count)
       values (${phone}, 1)
       on conflict (phone) do update set
         failed_code_count = case
-          when identity.otp_attempts.failed_code_count + 1 >= ${maxWrong} then 0
-          else identity.otp_attempts.failed_code_count + 1
+          when ${isLocked} then identity.otp_attempts.failed_code_count
+          when ${wrongCodes} >= ${maxWrong} then ${LOCKED_BY_WRONG_CODES}
+          else ${wrongCodes}
         end,
+        -- This may end a longer wait for texts early. The counts behind that
+        -- wait are kept, so the next request for a text starts it again.
         locked_until = case
-          when identity.otp_attempts.failed_code_count + 1 >= ${maxWrong}
-            then greatest(
-              coalesce(identity.otp_attempts.locked_until, now()),
-              now() + ${sql.raw(`interval '${lockMinutes} minutes'`)}
-            )
+          when ${isLocked} then identity.otp_attempts.locked_until
+          when ${wrongCodes} >= ${maxWrong}
+            then now() + ${sql.raw(`interval '${lockMinutes} minutes'`)}
           else identity.otp_attempts.locked_until
         end
-      returning locked_until
+      returning case when failed_code_count < 0 then locked_until end as locked_until
     `);
     const record = result.rows[0] as unknown as { locked_until: string | Date | null };
     return record.locked_until === null ? null : new Date(record.locked_until);
   }
 
-  /** Clears the counter once a number has actually signed in. */
+  /**
+   * Clears the counts once a number has actually signed in.
+   *
+   * A live lock for wrong codes stays. It is no obstacle to the owner on the
+   * website, and lifting it would hand whoever is guessing five more tries.
+   */
   async clearOtpAttempts(phone: string) {
-    await this.database.delete(otpAttempts).where(eq(otpAttempts.phone, phone));
+    await this.database.delete(otpChallenges).where(eq(otpChallenges.phone, phone));
+    await this.database
+      .delete(otpAttempts)
+      .where(
+        and(
+          eq(otpAttempts.phone, phone),
+          or(
+            gte(otpAttempts.failedCodeCount, 0),
+            isNull(otpAttempts.lockedUntil),
+            lt(otpAttempts.lockedUntil, sql`now()`),
+          ),
+        ),
+      );
   }
 
   /** The role and staff roles on this number's account, or null when the number has no account. */
@@ -434,7 +525,7 @@ export class IdentityRepository {
    * several instances at once.
    */
   async purgeExpiredSignIns(now = new Date()) {
-    const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const dayAgo = new Date(now.getTime() - DAY_MS);
     const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     const [deletedSessions, deletedCodes, deletedCounters] = await Promise.all([
       this.database
