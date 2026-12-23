@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { needsAccount, redirectFor } from './routeGuard.ts';
+import { needsAccount, redirectFor, returnPath } from './routeGuard.ts';
 
 const state = (over: Partial<Parameters<typeof redirectFor>[0]> = {}) => ({
   isRestoring: false,
@@ -103,6 +103,20 @@ test('a return address keeps the section it names, for a new account too', () =>
   for (const route of ['auth', 'onboarding']) {
     assert.equal(redirectFor(state({ isSignedIn: true, isOnboarded: true, route, next })), next, route);
   }
+});
+
+test('a session that ends on the inbox comes back to it in the same section', () => {
+  // '/inbox' alone is three screens, and from sign-in the router opens Materials' one.
+  for (const section of ['(properties)', '(materials)', '(services)']) {
+    const inbox = `/${section}/(account)/inbox`;
+    const path = returnPath([section, '(account)', 'inbox'], '/inbox');
+
+    assert.equal(redirectFor(state({ route: 'inbox', path })), `/auth?next=${encodeURIComponent(inbox)}`);
+    assert.equal(redirectFor(state({ isSignedIn: true, isOnboarded: true, route: 'auth', next: path })), inbox);
+  }
+  // Everywhere else the address is one screen, with its real code rather than '[code]'.
+  assert.equal(returnPath(['(materials)', '(orders)', 'order', '[code]'], '/order/BNB-1'), '/order/BNB-1');
+  assert.equal(returnPath(['checkout'], '/checkout'), '/checkout');
 });
 
 test('a return address that is not an in-app path is ignored', () => {

@@ -37,6 +37,15 @@ export function safeNext(value: string | undefined): string | null {
   return value;
 }
 
+/**
+ * The address sign-in comes back to. The Account stack is in all three
+ * sections, so its screens keep their section; without it the router opens
+ * Materials' one.
+ */
+export function returnPath(segments: readonly string[], pathname: string): string {
+  return segments[1] === '(account)' ? `/${segments.join('/')}` : pathname;
+}
+
 function withNext(base: '/auth' | '/onboarding', next: string | null): Redirect {
   return next === null ? base : `${base}?next=${encodeURIComponent(next)}`;
 }
