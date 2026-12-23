@@ -11,7 +11,7 @@ vi.mock('../../../shared/api/provider-checks.api', async (original) => ({
 }));
 
 import type { ServiceProviderReviewItem } from '@buybuild/contracts/types';
-import { ServiceAdminCatalogue } from '../components/ServiceAdminCatalogue';
+import { ProviderReview } from '../components/ServiceAdminCatalogue';
 import { serviceCall } from '../services.api';
 
 const ROW: ServiceProviderReviewItem = {
@@ -29,9 +29,10 @@ const ROW: ServiceProviderReviewItem = {
 const renderList = (
   rows: ServiceProviderReviewItem[],
   run = vi.fn().mockResolvedValue(undefined),
+  canSeeEvidence = true,
 ) => {
   vi.mocked(serviceCall).mockResolvedValue(rows);
-  render(<ServiceAdminCatalogue categories={[]} run={run} busy={false} />);
+  render(<ProviderReview run={run} busy={false} canSeeEvidence={canSeeEvidence} />);
   return run;
 };
 
@@ -45,7 +46,7 @@ describe('the team’s provider review list', () => {
 
   test('says it is loading, not that there is nothing to review', () => {
     vi.mocked(serviceCall).mockReturnValue(new Promise(() => {}));
-    render(<ServiceAdminCatalogue categories={[]} run={vi.fn()} busy={false} />);
+    render(<ProviderReview run={vi.fn()} busy={false} canSeeEvidence />);
     expect(screen.getByRole('status')).toHaveTextContent(/Loading/);
     expect(screen.queryByText('No providers to review.')).toBeNull();
   });
@@ -98,5 +99,11 @@ describe('the team’s provider review list', () => {
     expect(
       await screen.findByRole('region', { name: `Evidence from ${ROW.businessName}` }),
     ).toBeInTheDocument();
+  });
+
+  test('a reviewer who may not open evidence is not shown an empty panel for it', async () => {
+    renderList([ROW], undefined, false);
+    await screen.findByRole('heading', { name: ROW.businessName });
+    expect(screen.queryByRole('region', { name: /Evidence from/ })).toBeNull();
   });
 });

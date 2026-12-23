@@ -55,7 +55,7 @@ export const STAFF_ROLE_LIST: readonly StaffRoleMeta[] = [
     label: 'Moderation & Trust',
     shortLabel: 'Moderator',
     description:
-      'Property listings & projects review, abuse queue, verified agent designations, seller suspend & user block.',
+      'Property listings, projects & service businesses review, abuse queue, verified agent designations, seller suspend & user block.',
   },
   {
     id: 'verifier',
@@ -141,7 +141,7 @@ export const ADMIN_NAV_SECTIONS: readonly AdminNavSectionSpec[] = [
         id: 'services',
         label: 'Service operations',
         icon: 'tool',
-        roles: ['catalogue_ops', 'verifier', 'support'],
+        roles: ['catalogue_ops', 'moderator', 'verifier', 'support'],
       },
       { id: 'ads', label: 'Ads', icon: 'monitor', roles: ['catalogue_ops'] },
     ],
