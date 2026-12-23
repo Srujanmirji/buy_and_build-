@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import type { AddressInfo } from 'node:net';
 import test from 'node:test';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,12 +9,14 @@ import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import express from 'express';
 
 import type { SubmitListingRequest } from '@buybuild/contracts/types';
 
 import { EstateRepository } from '../listings/listings.repository.js';
 import { EstateService } from '../listings/listings.service.js';
 import { PlacesRepository } from './places.repository.js';
+import { createPlacesRouter } from './places.routes.js';
 import { PlacesService } from './places.service.js';
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
 
@@ -212,4 +216,67 @@ test('the sitemap lists published listings and the places that have pages, nothi
       ['hubballi', 'vidyanagar'],
     ],
   );
+});
+
+test('old and new spellings of one city are counted together, on one page', async () => {
+  const { places, post } = await setup();
+
+  await post({ city: 'Bangalore' });
+  await post({ city: 'Bengaluru' });
+  await post({ city: 'Bengaluru Urban' });
+
+  assert.deepEqual(await places.cities(), [{ slug: 'bengaluru', name: 'Bengaluru', total: 3 }]);
+  const city = await places.city('bengaluru');
+  assert.equal(city.total, 3);
+  assert.equal(city.listings.length, 3);
+  assert.equal(city.city, 'Bengaluru', 'the shared name, whatever most sellers typed');
+  assert.deepEqual(
+    (await places.sitemap()).places.map((row) => [row.citySlug, row.localitySlug]),
+    [
+      ['bengaluru', null],
+      ['bengaluru', 'vidyanagar'],
+    ],
+  );
+});
+
+test('an old spelling answers with the page of the city, at its own address', async () => {
+  const { places, post } = await setup();
+  for (let i = 0; i < 3; i += 1) await post();
+
+  assert.equal((await places.city('hubli')).citySlug, 'hubballi');
+  assert.equal((await places.locality('hubli', 'vidyanagar')).citySlug, 'hubballi');
+});
+
+test('a town that shares an old name keeps its own page', async () => {
+  const { places, post } = await setup();
+  for (let i = 0; i < 3; i += 1) await post({ city: 'Vijayapura' });
+  for (let i = 0; i < 3; i += 1) await post({ city: 'Bijapur', state: 'Chhattisgarh' });
+  await post({ city: 'Bijapur', state: 'Karnataka' });
+
+  assert.equal((await places.city('vijayapura')).total, 4);
+  const bijapur = await places.city('bijapur');
+  assert.equal(bijapur.total, 3);
+  assert.equal(bijapur.city, 'Bijapur');
+});
+
+test('a city without a page can be answered empty, for a page that only links to it', async () => {
+  const { places, post } = await setup();
+  await post();
+
+  const empty = await places.cityOrEmpty('hubballi');
+  assert.equal(empty.total, 0);
+  assert.deepEqual(empty.localities, []);
+  assert.deepEqual(empty.listings, []);
+
+  const app = express().use(createPlacesRouter(places));
+  app.use(((_error, _request, response, _next) => response.status(404).end()) as express.ErrorRequestHandler);
+  const server = app.listen(0, '127.0.0.1');
+  try {
+    await once(server, 'listening');
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/places/hubballi`;
+    assert.equal((await fetch(`${url}?ifMissing=empty`)).status, 200);
+    assert.equal((await fetch(url)).status, 404, 'the app and the page itself still hear there is none');
+  } finally {
+    server.close();
+  }
 });

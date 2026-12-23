@@ -130,3 +130,12 @@ test('an unknown or hidden listing is a 404', async () => {
   await assert.rejects(estate.similar('PROP-NOT-REAL'), NotFoundError);
   await assert.rejects(estate.similar(hidden.listingCode), NotFoundError);
 });
+
+test('a city stored under its everyday name and one stored under an older spelling are the same city', async () => {
+  const { similarTitles, post } = await setup();
+  const subject = await post({ title: 'Named by city', city: 'Bengaluru' });
+  await post({ title: 'Named by district', city: 'Bengaluru Urban' });
+  await post({ title: 'Elsewhere', city: 'Pune' });
+
+  assert.deepEqual(await similarTitles(subject.listingCode), ['Named by district']);
+});
