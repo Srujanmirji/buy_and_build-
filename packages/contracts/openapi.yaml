@@ -1526,7 +1526,16 @@ paths:
         - name: citySlug
           in: path
           required: true
+          description: >-
+            Any spelling of the city. An old one, such as bangalore, answers
+            with the city's own page, whose address is its citySlug.
           schema: { type: string }
+        - name: ifMissing
+          in: query
+          description: >-
+            Send empty to be answered 200 with no listings, rather than 404,
+            when the city has too few listings for a page.
+          schema: { type: string, enum: [empty] }
       responses:
         '200':
           description: The city.
@@ -7281,6 +7290,13 @@ paths:
           in: path
           required: true
           schema: { type: string, pattern: '^[1-9][0-9]{5}$' }
+        - name: city
+          in: query
+          description: >-
+            The city the person says the pincode is in. It names the place when
+            the pincode is in one of that city's districts and its areas do not
+            name another town; otherwise it is ignored.
+          schema: { type: string, maxLength: 80 }
       responses:
         '200':
           description: The place that pincode belongs to, and the areas it covers.
@@ -14763,6 +14779,12 @@ components:
       properties:
         pincode: { type: string }
         district: { type: string }
+        city:
+          type: string
+          description: >-
+            The name people use for the city, such as Noida for the district
+            Gautam Buddha Nagar. Absent when the data cannot tell which town a
+            pincode is in; show the district then.
         state: { type: string }
         latitude: { type: number, nullable: true }
         longitude: { type: number, nullable: true }

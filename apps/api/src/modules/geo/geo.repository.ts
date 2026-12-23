@@ -18,6 +18,7 @@ const SELECT_PLACE = {
   latitude: pincodes.latitude,
   longitude: pincodes.longitude,
   isDeliverable: pincodes.isDeliverable,
+  localities: pincodes.localities,
 };
 
 /** A place offered while somebody types. */
@@ -42,7 +43,7 @@ export class GeoRepository {
 
   async findByPincode(pincode: string) {
     const [row] = await this.database
-      .select({ ...SELECT_PLACE, localities: pincodes.localities })
+      .select(SELECT_PLACE)
       .from(pincodes)
       .where(eq(pincodes.pincode, pincode))
       .limit(1);
@@ -116,11 +117,11 @@ export class GeoRepository {
   async searchAreas(query: string, limit = 8) {
     const typed = escapeLike(query);
     const result = await this.database.execute<
-      SuggestedPlaceRow & { area: string } & Record<string, unknown>
+      SuggestedPlaceRow & { area: string; localities: string[] } & Record<string, unknown>
     >(sql`
       select * from (
         select distinct on (pincode) pincode, district, state, latitude, longitude,
-          is_deliverable as "isDeliverable", area
+          is_deliverable as "isDeliverable", localities, area
         from ${pincodes} cross join lateral unnest(localities) as area
         where area ilike ${`${typed}%`}
         order by pincode, length(area), area

@@ -3618,6 +3618,10 @@ export type SetSellerStatusRequest = {
 export type Place = {
     pincode: string;
     district: string;
+    /**
+     * The name people use for the city, such as Noida for the district Gautam Buddha Nagar. Absent when the data cannot tell which town a pincode is in; show the district then.
+     */
+    city?: string;
     state: string;
     latitude?: number | null;
     longitude?: number | null;
@@ -7001,9 +7005,17 @@ export type ListPlacesResponse = ListPlacesResponses[keyof ListPlacesResponses];
 export type GetCityPlaceData = {
     body?: never;
     path: {
+        /**
+         * Any spelling of the city. An old one, such as bangalore, answers with the city's own page, whose address is its citySlug.
+         */
         citySlug: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Send empty to be answered 200 with no listings, rather than 404, when the city has too few listings for a page.
+         */
+        ifMissing?: 'empty';
+    };
     url: '/v1/listings/places/{citySlug}';
 };
 
@@ -13203,7 +13215,12 @@ export type LookupPincodeData = {
     path: {
         pincode: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * The city the person says the pincode is in. It names the place when the pincode is in one of that city's districts and its areas do not name another town; otherwise it is ignored.
+         */
+        city?: string;
+    };
     url: '/v1/geo/pincodes/{pincode}';
 };
 

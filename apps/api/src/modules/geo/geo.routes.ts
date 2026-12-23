@@ -42,7 +42,8 @@ export function createGeoRouter(
         throw new BadRequestError('INVALID_PINCODE', 'An Indian pincode is six digits');
       }
 
-      response.status(200).json(await geo.lookupPincode(pincode));
+      const city = typeof request.query.city === 'string' ? request.query.city : undefined;
+      response.status(200).json(await geo.lookupPincode(pincode, city));
     },
   );
 

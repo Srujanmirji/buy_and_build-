@@ -4366,6 +4366,9 @@ export const zSetSellerStatusRequest = z.object({
 export const zPlace = z.object({
     pincode: z.string(),
     district: z.string(),
+    city: z.string().register(z.globalRegistry, {
+        description: 'The name people use for the city, such as Noida for the district Gautam Buddha Nagar. Absent when the data cannot tell which town a pincode is in; show the district then.'
+    }).optional(),
     state: z.string(),
     latitude: z.number().nullish(),
     longitude: z.number().nullish(),
@@ -6539,7 +6542,15 @@ export const zListPlacesResponse = z.array(zPlaceSummaryLink).register(z.globalR
 });
 
 export const zGetCityPlacePath = z.object({
-    citySlug: z.string()
+    citySlug: z.string().register(z.globalRegistry, {
+        description: 'Any spelling of the city. An old one, such as bangalore, answers with the city\'s own page, whose address is its citySlug.'
+    })
+});
+
+export const zGetCityPlaceQuery = z.object({
+    ifMissing: z.enum(['empty']).register(z.globalRegistry, {
+        description: 'Send empty to be answered 200 with no listings, rather than 404, when the city has too few listings for a page.'
+    }).optional()
 });
 
 /**
@@ -8766,6 +8777,12 @@ export const zFindNearestPlaceResponse = zPlace;
 
 export const zLookupPincodePath = z.object({
     pincode: z.string().regex(/^[1-9][0-9]{5}$/)
+});
+
+export const zLookupPincodeQuery = z.object({
+    city: z.string().max(80).register(z.globalRegistry, {
+        description: 'The city the person says the pincode is in. It names the place when the pincode is in one of that city\'s districts and its areas do not name another town; otherwise it is ignored.'
+    }).optional()
 });
 
 /**
