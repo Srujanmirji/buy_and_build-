@@ -5,9 +5,11 @@ import type { LoaderFunctionArgs } from 'react-router';
  * What crawlers may read, and where the sitemap is.
  *
  * Everything public is open. Closed: screens that are someone's own (account,
- * admin, checkout, the agent and seller workspaces) and the filtered search —
- * `/properties?...` is a near-infinite set of near-duplicate pages, and the
- * city and locality pages are the versions of it that are worth indexing.
+ * admin, checkout, the agent and seller workspaces) and `/properties?...`, a
+ * near-infinite set of near-duplicate pages; the city and locality pages are
+ * the versions of it that are worth indexing. `/properties/search?...` is not
+ * closed here: the page itself says noindex when it is filtered or empty, and a
+ * crawler has to be able to read it to see that.
  */
 export function loader({ request }: LoaderFunctionArgs) {
   const origin = publicUrl(request).origin;

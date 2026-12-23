@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { directorySections, displayLabel, findGroup, groupHref } from '../catalogue-navigation';
 import { ResultsTrail } from '../components/ResultsTrail';
-import { ServiceGroupPage } from '../routes/ServiceGroupPage';
+import { loader as groupLoader, ServiceGroupPage } from '../routes/ServiceGroupPage';
 import ExpertsPage from '../routes/ExpertsPage';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -108,5 +108,14 @@ describe('Results trail', () => {
     expect(
       screen.getAllByRole('listitem').find((chip) => chip.getAttribute('aria-current')),
     ).toHaveTextContent('Mason');
+  });
+});
+
+describe('a service list’s address on the server', () => {
+  const load = (section: string, group: string) => groupLoader({ params: { section, group } } as never);
+
+  it('answers 404 for a list that does not exist, and 200 for one that does', () => {
+    expect(load('foo', 'bar')).toMatchObject({ init: { status: 404 } });
+    expect(load('build-and-repair', 'construction-workers')).toBeNull();
   });
 });

@@ -1,9 +1,11 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { MaterialCategoryPage } from '../routes/MaterialCategoryPage';
+import { loader, MaterialCategoryPage, meta } from '../routes/MaterialCategoryPage';
+import { meta as sellerMeta } from '../routes/SellerShopPage';
 import { MaterialsPage } from '../routes/MaterialsPage';
 import { fetchCataloguePage } from '../../../shared/api/orders.api';
+import { ApiError } from '../../../shared/api/problem';
 
 vi.mock('../../../shared/api/orders.api', () => ({
   fetchCatalogue: vi.fn(),
@@ -127,4 +129,48 @@ describe('Materials home cards', () => {
     await screen.findByTestId('material-filters');
     expect(screen.queryByTestId('category-grid')).toBeNull();
   });
+});
+
+describe('a category’s address on the server', () => {
+  const load = (categorySlug: string) => loader({ params: { categorySlug } } as never);
+  const tagsFor = (data: unknown, categorySlug: string) =>
+    meta({ data, params: { categorySlug } } as never) as { title?: string; name?: string; content?: string }[];
+
+  test('names the category in the title and description, without asking the catalogue', async () => {
+    const tags = tagsFor(await load('cement'), 'cement');
+    expect(fetchCataloguePage).not.toHaveBeenCalled();
+    expect(tags[0]?.title).toBe('Cement — Buy N Build Materials');
+    expect(tags.find((tag) => tag.name === 'description')?.content).toMatch(/white cement/);
+  });
+
+  test('a category an admin added is found by its products', async () => {
+    vi.mocked(fetchCataloguePage).mockResolvedValue({
+      items: [{ ...sku('mat-900', 'acme', 'Acme'), category: 'solar', categoryName: 'Solar & Batteries' }] as never,
+      total: 1,
+      cardTotal: 1,
+    });
+    expect(tagsFor(await load('solar'), 'solar')[0]?.title).toBe('Solar & Batteries — Buy N Build Materials');
+  });
+
+  test('an unknown one is a 404', async () => {
+    vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 0, cardTotal: 0 });
+    await expect(load('nope')).rejects.toMatchObject({ init: { status: 404 } });
+    expect(tagsFor(undefined, 'nope')[0]?.title).toBe('Category not found — Buy N Build');
+  });
+
+  test('one the catalogue refuses as no category at all is a 404 too', async () => {
+    vi.mocked(fetchCataloguePage).mockRejectedValue(
+      new ApiError(400, 'category is not a category.', 'INVALID_FILTER'),
+    );
+    await expect(load('doors-windows')).rejects.toMatchObject({ init: { status: 404 } });
+  });
+
+  test('the catalogue being down is not a missing category', async () => {
+    vi.mocked(fetchCataloguePage).mockRejectedValue(new ApiError(503, 'Try again soon.'));
+    await expect(load('solar')).rejects.toMatchObject({ init: { status: 503 } });
+  });
+});
+
+test('a seller’s page stays out of search engines: what it says depends on the visitor’s pincode', () => {
+  expect(sellerMeta({} as never)).toContainEqual({ name: 'robots', content: 'noindex, follow' });
 });

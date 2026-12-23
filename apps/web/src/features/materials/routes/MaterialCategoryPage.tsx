@@ -1,15 +1,50 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { data, Link, useParams } from 'react-router';
+import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { fetchCataloguePage } from '../../../shared/api/orders.api';
+import { ApiError, loaded } from '../../../shared/api/problem';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { CATEGORY_LABEL } from '../../../shared/lib/catalogue';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { findMaterialCategory } from '../categories';
 
-export const meta = () => [{ title: 'Construction materials by category — Buy N Build' }];
+/**
+ * Only whether the category exists, and its name for the title. One an admin
+ * added is not in our own list, so its products are what say it is real.
+ */
+export async function loader({ params }: LoaderFunctionArgs) {
+  const slug = params.categorySlug ?? '';
+  const known = findMaterialCategory(slug);
+  if (known) return { name: known.label, description: known.description };
+
+  const page = await loaded(
+    fetchCataloguePage({ category: slug, limit: 1 }).catch((error: unknown) => {
+      // The address is all we send that can be wrong: "doors-windows" is refused, not looked up.
+      if (error instanceof ApiError && error.status === 400) return null;
+      throw error;
+    }),
+  );
+  const sku = page?.items[0];
+  if (!sku) throw data('There is no such category.', { status: 404 });
+  return { name: sku.categoryName, description: `All types of ${sku.categoryName} products.` };
+}
+
+export const meta: MetaFunction<typeof loader> = ({ data: category }) =>
+  category
+    ? [
+        { title: `${category.name} — Buy N Build Materials` },
+        {
+          name: 'description',
+          content: `${category.description} Compare sellers and prices near you on Buy N Build.`,
+        },
+      ]
+    : [{ title: 'Category not found — Buy N Build' }];
+
+export { RouteErrorBoundary as ErrorBoundary };
 
 /** The same shell for every visitor, as the shelf itself is. */
 export function headers() {

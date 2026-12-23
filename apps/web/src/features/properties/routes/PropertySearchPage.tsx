@@ -1,3 +1,4 @@
+import { publicUrl } from '../../../shared/lib/public-url';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
@@ -67,9 +68,13 @@ function queryFor(params: URLSearchParams, city: string) {
 }
 
 /** Rendered on the server so the first page of results is in the HTML. */
-export async function loader({ request }: LoaderFunctionArgs): Promise<ListingSearchLoaderData> {
+export async function loader({ request }: LoaderFunctionArgs): Promise<ListingSearchLoaderData & { origin: string }> {
   const query = queryFor(new URL(request.url).searchParams, placeLabel(DEFAULT_PLACE));
-  return { queryKey: JSON.stringify(query), results: await loaded(searchListings(query, visitorHeaders(request))) };
+  return {
+    queryKey: JSON.stringify(query),
+    results: await loaded(searchListings(query, visitorHeaders(request))),
+    origin: publicUrl(request).origin,
+  };
 }
 
 export { shouldRevalidateOnPathOnly as shouldRevalidate };
@@ -78,7 +83,22 @@ export function headers() {
   return { 'Cache-Control': LISTING_PAGE_CACHE };
 }
 
-export const meta: MetaFunction<typeof loader> = ({ location }) => {
+/**
+ * What a search engine may do with a search. A city and a tab is a page worth
+ * ranking, at one address; any filter, order or later page of it is a
+ * near-duplicate, and one with no results is nothing at all.
+ */
+function indexingTags(params: URLSearchParams, city: string, data?: { origin: string; results: { total: number } }) {
+  const isFiltered = [...params.keys()].some((key) => key !== 'city' && key !== 'tab');
+  if (isFiltered || data?.results.total === 0) return [{ name: 'robots', content: 'noindex, follow' }];
+  if (!data) return [];
+
+  const tab = tabFromParams(params);
+  const canonical = new URLSearchParams({ city, ...(tab === 'buy' ? {} : { tab }) });
+  return [{ tagName: 'link', rel: 'canonical', href: `${data.origin}/properties/search?${canonical}` }];
+}
+
+export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
   const params = new URLSearchParams(location.search);
   const city = params.get('city') || placeLabel(DEFAULT_PLACE);
   const noun = TAB_NOUN[tabFromParams(params)];
@@ -88,8 +108,7 @@ export const meta: MetaFunction<typeof loader> = ({ location }) => {
       name: 'description',
       content: `${noun} in ${city}, posted by owners, agents and builders. Filter by budget, BHK, furnishing and possession, and contact the poster.`,
     },
-    // Page 2 of a filter is not a page a search engine should rank.
-    ...(pageFromParams(params) > 1 ? [{ name: 'robots', content: 'noindex, follow' }] : []),
+    ...indexingTags(params, city, data),
   ];
 };
 

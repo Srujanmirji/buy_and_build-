@@ -34,6 +34,8 @@ export function FeaturedDiscovery() {
         // buyable ones first, so a small page is enough.
         (await fetchCataloguePage({ pincode: place.pincode, inStock: true, limit: 4 })).items
           .filter((sku) => sku.offerId !== null && sku.pricePaise !== null)
+          // One row per seller's offer comes back; one card per product goes up.
+          .filter((sku, index, all) => all.findIndex((other) => other.id === sku.id) === index)
           .slice(0, 4)
           .map(toMaterialSKU),
       [place.pincode],

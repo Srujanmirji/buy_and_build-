@@ -271,6 +271,17 @@ describe('Redesigned homepage behavior', () => {
     expect(screen.queryByText(/reviews/)).not.toBeInTheDocument();
   });
 
+  it('shows a product several sellers stock once, not once per seller', async () => {
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      CEMENT,
+      { ...CEMENT, offerId: 'offer-second-seller' },
+      { ...CEMENT, id: 'uuid-steel', skuCode: 'steel-1', offerId: 'offer-steel', name: 'TMT bar' },
+    ]);
+    renderDiscovery();
+    expect(await screen.findByRole('heading', { name: 'TMT bar' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: CEMENT.name })).toHaveLength(1);
+  });
+
   it('does not put an out-of-stock offer in the cart', async () => {
     vi.mocked(fetchCatalogue).mockResolvedValue([{ ...CEMENT, inStock: false }]);
     renderDiscovery();
