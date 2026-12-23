@@ -6,6 +6,7 @@ import {
   agentApplications,
   users,
 } from '../identity/identity.schema.js';
+import { lockApplicant } from '../identity/lock-applicant.js';
 import type { Executor } from '../notifications/notifications.repository.js';
 import { agents } from './referral.schema.js';
 
@@ -408,6 +409,13 @@ export class AgentApplicationsRepository {
     ) => Promise<void>,
   ) {
     return this.database.transaction(async (tx) => {
+      const [application] = await tx
+        .select({ userId: agentApplications.userId })
+        .from(agentApplications)
+        .where(eq(agentApplications.id, input.id));
+      if (application === undefined) return null;
+      const { canBeTold } = await lockApplicant(tx, application.userId, input.status);
+
       const [row] = await tx
         .update(agentApplications)
         .set({
@@ -433,7 +441,7 @@ export class AgentApplicationsRepository {
         });
 
       if (row === undefined) return null;
-      if (alsoInTransaction) await alsoInTransaction(tx, row);
+      if (alsoInTransaction && canBeTold) await alsoInTransaction(tx, row);
       if (row.status !== 'approved') return { ...row, agentCode: null };
 
       const [user] = await tx
