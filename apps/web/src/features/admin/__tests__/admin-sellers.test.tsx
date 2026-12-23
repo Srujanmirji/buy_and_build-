@@ -42,7 +42,7 @@ describe('Sellers in the console', () => {
     expect(screen.queryByText(/Needs a commission rate/i)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Missing rate' })).toBeNull();
     // Still there for the first test orders, and said to do nothing yet.
-    expect(screen.getAllByText(/Not used until buyers can order online/i)).toHaveLength(2);
+    expect(screen.getAllByText(/Only needed for online orders/i)).toHaveLength(2);
 
     fireEvent.click(screen.getByRole('button', { name: 'Live' }));
     expect(screen.getByText('Dharwad Traders')).toBeInTheDocument();

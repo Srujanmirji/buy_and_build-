@@ -290,7 +290,7 @@ function SellerRow({
       )}
 
       {!MATERIALS_ORDERING && (
-        <p className="text-xs text-on-surface-variant">Not used until buyers can order online.</p>
+        <p className="text-xs text-on-surface-variant">Only needed for online orders, which are not open yet.</p>
       )}
 
       {showStatusForm && canSuspendSeller && (
