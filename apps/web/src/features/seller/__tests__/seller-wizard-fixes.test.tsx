@@ -38,6 +38,11 @@ describe('the wizard progress', () => {
     expect(screen.getByText('Step 3 of 8')).toBeInTheDocument();
   });
 
+  test('names the current step beside the count, for phones, where the list is not shown', () => {
+    layout(true, 'identity');
+    expect(screen.getByText('Step 3 of 8')).toHaveTextContent(/^Step 3 of 8: \S/);
+  });
+
   test('is 0% on the first step and 100% on the last', () => {
     const first = layout(true, 'account');
     expect(first.container).toHaveTextContent('0% Completed');

@@ -188,7 +188,7 @@ export function ProductPicker({ chosen, onChange, fetchProducts }: ProductPicker
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-bold text-slate-900">{shelf.name}</span>
-                      <span className="block text-xs text-slate-500">
+                      <span className="block text-xs text-slate-600">
                         {shelf.count} {shelf.count === 1 ? 'product' : 'products'}
                         {picked > 0 && <span className="font-bold text-emerald-700"> · {picked} selected</span>}
                       </span>
@@ -295,7 +295,7 @@ function PickRow({ product, isChosen, onToggle }: { product: SellerProduct; isCh
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-slate-900">{displayName(toListed(product))}</span>
-          <span className="block text-xs text-slate-500">
+          <span className="block text-xs text-slate-600">
             {product.brand} · per {product.unit}
           </span>
         </span>
@@ -352,5 +352,5 @@ function Skeleton({ label }: { label: string }) {
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">{children}</p>;
+  return <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">{children}</p>;
 }

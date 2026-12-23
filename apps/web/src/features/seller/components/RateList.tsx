@@ -48,7 +48,7 @@ export function RateList({ products, onChange }: RateListProps) {
             <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm font-bold text-slate-900">{displayName(product)}</p>
-                <p className="text-xs text-slate-500">{product.brand}</p>
+                <p className="text-xs text-slate-600">{product.brand}</p>
                 <GstHint priceText={product.priceText} gstRateBp={product.gstRateBp} />
               </div>
               <button
@@ -97,7 +97,7 @@ export function RateList({ products, onChange }: RateListProps) {
           </li>
         ))}
       </ul>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-600">
         Type prices without GST. Shops often quote with GST, so take it off first; we add it for the buyer. Leave stock
         blank if you don&apos;t count it, and type 0 when you have none.
       </p>

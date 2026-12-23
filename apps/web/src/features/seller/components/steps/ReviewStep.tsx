@@ -58,7 +58,7 @@ export function ReviewStep({
     <div className="space-y-6" data-testid="step-review">
       <div className="border-b border-slate-200 pb-4">
         <h2 className="font-heading font-black text-2xl text-slate-900">Review Application</h2>
-        <p className="text-xs text-slate-500 font-medium mt-1">
+        <p className="text-xs text-slate-600 font-medium mt-1">
           Please review your submitted information carefully before final submission.
         </p>
       </div>
@@ -83,15 +83,15 @@ export function ReviewStep({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div>
-                <span className="text-slate-400 font-medium block">Full Name</span>
+                <span className="text-slate-600 font-medium block">Full Name</span>
                 <span className="font-bold text-slate-900">{application.account.fullName}</span>
               </div>
               <div>
-                <span className="text-slate-400 font-medium block">Phone Number</span>
+                <span className="text-slate-600 font-medium block">Phone Number</span>
                 <span className="font-bold text-slate-900">{application.account.mobile}</span>
               </div>
               <div>
-                <span className="text-slate-400 font-medium block">National ID (Masked)</span>
+                <span className="text-slate-600 font-medium block">National ID (Masked)</span>
                 <span className="font-bold text-slate-900">
                   {masked(application.identity.aadhaarNumber, '•••• •••• ')}
                 </span>
@@ -118,19 +118,19 @@ export function ReviewStep({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
-                  <span className="text-slate-400 font-medium block">Company Legal Name</span>
+                  <span className="text-slate-600 font-medium block">Company Legal Name</span>
                   <span className="font-bold text-slate-900">
                     {application.business.businessName}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 font-medium block">GSTIN / Registration No</span>
+                  <span className="text-slate-600 font-medium block">GSTIN / Registration No</span>
                   <span className="font-bold text-slate-900">
                     {application.business.gstin || 'Not provided'}
                   </span>
                 </div>
                 <div className="sm:col-span-2">
-                  <span className="text-slate-400 font-medium block">Registered Address</span>
+                  <span className="text-slate-600 font-medium block">Registered Address</span>
                   <span className="font-bold text-slate-900">
                     {application.business.registeredAddress}
                   </span>
@@ -196,7 +196,7 @@ export function ReviewStep({
               ) : (
                 <p className="text-xs font-bold text-slate-900">None added</p>
               )}
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600">
                 Once approved, buyers in these pincodes see your price (with GST), stock and dispatch
                 time beside other sellers&apos;, and can send you enquiries. Your number is shared only
                 through an enquiry.
@@ -223,23 +223,23 @@ export function ReviewStep({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
-                  <span className="text-slate-400 font-medium block">Bank Name</span>
+                  <span className="text-slate-600 font-medium block">Bank Name</span>
                   <span className="font-bold text-slate-900">{application.bank.bankName}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 font-medium block">Account Name</span>
+                  <span className="text-slate-600 font-medium block">Account Name</span>
                   <span className="font-bold text-slate-900">
                     {application.bank.accountHolderName}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 font-medium block">Account Number (Masked)</span>
+                  <span className="text-slate-600 font-medium block">Account Number (Masked)</span>
                   <span className="font-bold text-slate-900">
                     {masked(application.bank.accountNumber, '•••• ')}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 font-medium block">IFSC Code</span>
+                  <span className="text-slate-600 font-medium block">IFSC Code</span>
                   <span className="font-bold text-slate-900">{application.bank.ifscCode}</span>
                 </div>
               </div>
@@ -281,7 +281,7 @@ export function ReviewStep({
                     href="/terms"
                     target="_blank"
                     rel="noopener"
-                    className="text-amber-600 underline font-bold"
+                    className="text-amber-700 underline font-bold"
                   >
                     Terms of Service
                   </a>
@@ -293,7 +293,7 @@ export function ReviewStep({
                     href="/privacy"
                     target="_blank"
                     rel="noopener"
-                    className="text-amber-600 underline font-bold"
+                    className="text-amber-700 underline font-bold"
                   >
                     Privacy Policy
                   </a>
@@ -319,7 +319,7 @@ export function ReviewStep({
               Submit for Review →
             </Button>
 
-            <p className="text-[11px] text-slate-400 text-center font-medium">
+            <p className="text-[11px] text-slate-600 text-center font-medium">
               Our team checks every application before a shop opens.
             </p>
           </div>

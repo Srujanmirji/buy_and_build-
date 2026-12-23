@@ -223,12 +223,12 @@ export function SupportPage() {
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 font-bold text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-800 font-bold text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                 >
                   Clear
                 </button>
               ) : (
-                <span className="hidden sm:block absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
+                <span className="hidden sm:block absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
                   Search FAQs
                 </span>
               )}
@@ -273,7 +273,7 @@ export function SupportPage() {
               <p className="font-bold text-slate-900 text-base font-heading">
                 {SUPPORT_EMAIL}
               </p>
-              <p className="text-xs text-slate-500 font-medium">We reply by email.</p>
+              <p className="text-xs text-slate-600 font-medium">We reply by email.</p>
             </div>
           </Card>
         </div>
@@ -336,7 +336,7 @@ export function SupportPage() {
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-amber-600 flex items-center gap-1 mt-6 group-hover:translate-x-1 transition-transform">
+              <span className="text-xs font-bold text-amber-700 flex items-center gap-1 mt-6 group-hover:translate-x-1 transition-transform">
                 Explore Guides →
               </span>
             </button>
@@ -383,7 +383,7 @@ export function SupportPage() {
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-purple-600 flex items-center gap-1 mt-6 group-hover:translate-x-1 transition-transform">
+              <span className="text-xs font-bold text-purple-700 flex items-center gap-1 mt-6 group-hover:translate-x-1 transition-transform">
                 Explore Guides →
               </span>
             </button>
@@ -441,7 +441,7 @@ export function SupportPage() {
                         >
                           {article.category}
                         </Badge>
-                        <span className="text-[11px] font-semibold text-slate-400">
+                        <span className="text-[11px] font-semibold text-slate-600">
                           {article.readTime}
                         </span>
                       </div>
@@ -465,7 +465,7 @@ export function SupportPage() {
                       <button
                         type="button"
                         onClick={() => setActiveArticleId(isOpen ? null : article.id)}
-                        className="text-xs font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-bold text-amber-700 hover:text-amber-800 flex items-center gap-1 cursor-pointer"
                       >
                         <span>{isOpen ? 'Hide Details' : 'Read Full Guide'}</span>
                         <span>{isOpen ? '▲' : '→'}</span>
@@ -480,7 +480,7 @@ export function SupportPage() {
                 <p className="text-slate-600 text-sm font-bold">
                   No help articles found matching "{searchQuery}".
                 </p>
-                <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                <p className="text-xs text-slate-600 max-w-sm mx-auto">
                   Try searching for keywords like "KYC", "contact reveal", or reset your
                   category filter.
                 </p>
@@ -531,7 +531,7 @@ export function SupportPage() {
                   Support Ticket Generated
                 </h3>
                 <div className="inline-flex items-center gap-2 bg-white px-4 py-2 rounded-xl border border-emerald-200 shadow-sm">
-                  <span className="text-xs text-slate-500 font-bold">Reference ID:</span>
+                  <span className="text-xs text-slate-600 font-bold">Reference ID:</span>
                   <span className="text-sm font-black text-emerald-700 font-mono">
                     {ticketSuccess.id}
                   </span>
