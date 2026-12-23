@@ -1,58 +1,63 @@
 # Play Console: App content and Data safety
 
-Play Console, then **Policy and programs > App content**. Do each card below.
+Play Console, then **Monitor and improve > Policy and programs > App content**. Do each card below.
 
-These answers describe the app as the code is on 16 December 2026, with materials ordering switched off. If ordering, payments, ads, analytics or crash reporting are added later, come back and change them.
+These answers describe version 1.0.0 as the code is on 23 December 2026, with materials ordering, Premium and push notifications switched off. If any of those is turned on, or payments, ads, analytics or crash reporting are added, come back and change them **before** that version goes out.
 
 ## 1. Privacy policy
 
 ```text
-https://web-production-10592ce0.up.railway.app/privacy
+https://www.buynbuild.in/privacy
 ```
 
-Fix the policy first. See `privacy-policy-fixes.md`.
+The company name, address and grievance officer are published. The rest of the policy still has to match this form: see `privacy-policy-fixes.md` before you submit.
 
 ## 2. Ads
 
 **No, my app does not contain ads.**
 
-## 3. App access
+## 3. Sign-in details (older screens say App access)
 
 **All or some functionality is restricted.** Browsing is open. Contacting owners, enquiring, saving and posting need a sign-in.
 
-This cannot be completed until the developer sets up the reviewer number. See `README.md`, "Before you can submit".
+The fixed-code sign-in is built and works for signing in and for Delete account. The developer still has to set the reviewer number and code on the live server. Then try both on the build you upload.
 
-| Field | Answer |
-|---|---|
-| Name of the instruction | Reviewer sign-in |
-| Username / phone number | OWNER: the reviewer phone number |
-| Password | OWNER: the reviewer code. Type it into Play Console only. Never save it in this folder or in chat |
+- The number and code must keep working for every future update too, and from any country. If the code stops working, Google can reject the app.
+- Test sparingly. The number can ask for a code 3 times an hour and 10 times a day, and 5 wrong codes lock it for an hour.
+- Never give this account a staff role, or the fixed code stops working.
 
-Any other instructions (delete the `<!-- OWNER ... -->` line before you paste):
+| Field                   | Answer                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------- |
+| Name of the instruction | Reviewer sign-in                                                                                  |
+| Username / phone number | OWNER: the reviewer phone number                                                                  |
+| Password                | OWNER: the reviewer code. Type it into Play Console only. Never save it in this folder or in chat |
+
+Any other instructions (1099 characters; check the limit the box shows):
 
 ```text
-Browsing needs no account. To sign in: open the Account tab, tap Sign in, enter the 10-digit reviewer number, then the fixed code given here. No SMS is needed. If "A few details" appears, tap Skip for now.
-The app has no payments or in-app purchases. Each account has a free monthly allowance of phone-number reveals (5 at the moment <!-- OWNER: confirm the live "Free monthly reveals" value in admin before pasting; or drop the number -->); numbers are locked until used.
-Open: Properties (home), Materials (pincode 580020), Services, and the Sell tab.
-Please do not publish listings: anything you post may go live straight away.
-Delete account is in the Account tab. Deleting it cannot be undone and signing in again starts a new, empty account, so please do not delete the reviewer account between resubmissions.
-<!-- OWNER: confirm true before submitting. Keep the next line only if it is true. -->
-The phone numbers shown belong to real owners and shops who agreed to be listed.
+Browsing needs no account. The app opens on Properties (Home tab). To open Materials or Services, tap their tiles on Home. For Materials, enter pincode 580020.
+To sign in: open the Account tab, tap Sign in, enter the 10-digit reviewer number and tap Send code. No SMS is sent to this number. Enter the fixed 6-digit code given here. It works each time. If "A few details" appears, tap Skip for now.
+To report or block: open a property or a business page in Services, scroll down and tap Report or block.
+To delete the account: Account tab, Delete account, tap the button that texts a code, then enter the same fixed code. Deletion is immediate. Signing in again with the same number starts a new, empty account.
+To post: Sell tab in Properties. An owner's listing or a business page goes live straight away, so please do not publish test listings.
+Phone numbers are locked until a signed-in user asks for one. The person whose number you ask for can see the reviewer number. Each account has a limited number of free requests a month.
+The app takes no orders or payments and has no in-app purchases.
 ```
 
 ## 4. Content rating
 
 Start the questionnaire. Email: `support@buynbuild.in`. Category: **All other app types** (it is not a game or a social app).
 
-| Question about | Answer |
-|---|---|
-| Violence, fear, sexuality, language, drugs, alcohol, tobacco | No |
-| Gambling | No |
-| Can users interact or exchange content with other users? | **Yes.** Listings and photos are public, and enquiries go to sellers |
-| Does the app share the user's current physical location with other users? | No |
-| Can users buy digital goods? | No |
-| Is the app a web browser or search engine? | No |
-| Can users report content or block other users? | **Yes**, on property listings and on business pages |
+| Question about                                                                                      | Answer                                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Violence, fear, sexuality, language, drugs, alcohol, tobacco                                        | No                                                                                                                                                                                                                                                                   |
+| Gambling                                                                                            | No                                                                                                                                                                                                                                                                   |
+| Can users interact or exchange content with other users?                                            | **Yes.** Listings, business pages and photos are public. Enquiries go to sellers. Buyers can post what they are looking for, and approved agents and builders, and owners with a checked live listing, can answer with a message                                     |
+| If asked: does the app share users' personal information, such as a phone number, with other users? | **Yes**, when a user asks for a number, sends an enquiry, or chooses to share their number on a requirement                                                                                                                                                          |
+| Does the app share the user's current physical location with other users?                           | No                                                                                                                                                                                                                                                                   |
+| Can users buy digital goods?                                                                        | No                                                                                                                                                                                                                                                                   |
+| Is the app a web browser or search engine?                                                          | No                                                                                                                                                                                                                                                                   |
+| Can users report content or block other users?                                                      | **Yes.** "Report or block" is on property pages and on business pages in Services, and an owner can block a buyer from a lead. Material seller pages and buyer requirements have no report button in this version; update this line if the build you upload adds one |
 
 Check when you fill this in: the questions are generated by IARC and change. Answer by meaning.
 
@@ -60,45 +65,51 @@ Check when you fill this in: the questions are generated by IARC and change. Ans
 
 - Target age group: **18 and over** only. The terms and the privacy policy both say 18+.
 - Could the store listing unintentionally appeal to children? **No.**
+- **Restrict Minor Access** (a tick box on the same screen): optional. It stops people Google believes are under 18 from finding or downloading the app. It fits our 18+ terms, but may also hide the app from adults Google has misjudged. OWNER: decide.
 
 ## 6. Data safety
 
 ### Overview questions
 
-| Question | Answer |
-|---|---|
-| Does your app collect or share any of the required user data types? | Yes |
-| Is all of the user data encrypted in transit? | Yes |
-| How can users create an account? | Phone number with a one-time code (choose "Other" and write this if there is no exact option) |
-| Delete account URL | `https://web-production-10592ce0.up.railway.app/delete-account` |
-| Can users ask for some data to be deleted without deleting the account? | Yes, by writing to support@buynbuild.in (Privacy policy, section 6) |
+| Question                                                                | Answer                                                                                        |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Does your app collect or share any of the required user data types?     | Yes                                                                                           |
+| Is all of the user data encrypted in transit?                           | Yes                                                                                           |
+| How can users create an account?                                        | Phone number with a one-time code (choose "Other" and write this if there is no exact option) |
+| Delete account URL                                                      | `https://www.buynbuild.in/delete-account`                                                     |
+| Can users ask for some data to be deleted without deleting the account? | Yes, by writing to support@buynbuild.in (Privacy policy, section 6)                           |
 
 ### Data types
 
 For every row: **Collected: Yes. Processed ephemerally: No.** Leave every data type not in this table unticked.
 
-| Data type | Shared? | Required or optional | Purposes | Where it comes from in the code |
-|---|---|---|---|---|
-| Personal info: **Name** | **Yes**, with the owner or business whose number the user asks for, and sellers the user enquires with | Optional | App functionality, Account management | `apps/mobile/src/features/reveals/ContactPanel.tsx:97`, `apps/api/src/modules/reveals/reveals.repository.ts:181`, `apps/api/src/modules/orders/material-enquiries.service.ts:45` |
-| Personal info: **Phone number** | **Yes**, same people. An owner's or business's number is also given to a signed-in user who asks for it | Required (to have an account) | App functionality, Account management, Fraud prevention, security and compliance | `apps/mobile/src/features/auth/auth.client.ts:12-35`, `apps/api/src/modules/reveals/reveals.repository.ts:182`, `apps/api/src/modules/orders/material-enquiries.service.ts:46` |
-| Personal info: **Email address** | No | Optional | Account management | `apps/mobile/src/app/(properties,materials,services)/(account)/account.tsx:311-320` |
-| Personal info: **User IDs** | No | Required | App functionality, Account management | `apps/api/src/modules/identity/identity.schema.ts` (`users`) |
-| Personal info: **Address** | **Yes**: the pincode goes to sellers with an enquiry | Optional | App functionality | `apps/mobile/src/app/onboarding.tsx:48-54`, `apps/api/src/modules/orders/material-enquiries.service.ts:43` |
-| Personal info: **Other info** | No | Optional | App functionality | GSTIN: `.../(account)/account.tsx:331-339` |
-| Messages: **Other in-app messages** | **Yes**, with the sellers the user chooses | Optional | App functionality | `apps/mobile/src/features/marketplace/enquiry.ts:61-92`, `apps/api/src/modules/orders/material-enquiries.service.ts:44` |
-| Photos and videos: **Photos** | No (the user publishes them on their own listing) | Optional | App functionality | `apps/mobile/src/features/estate/post/steps/photos/MediaSection.tsx` |
-| Photos and videos: **Videos** | No (same) | Optional | App functionality | `apps/mobile/src/features/estate/post/steps/photos/VideoPicker.tsx:25-40` |
-| App activity: **App interactions** | No | Optional | App functionality, Fraud prevention, security and compliance | Numbers asked for, saved homes, blocks: `apps/mobile/src/features/reveals/reveals.client.ts`, `apps/mobile/src/features/estate/useShortlist.ts` |
-| App activity: **In-app search history** | No | Optional | App functionality | Saved searches: `apps/mobile/src/features/estate/savedSearches.client.ts` |
-| App activity: **Other user-generated content** | No (the user publishes it, or sends it to our team) | Optional | App functionality | Listing text, business pages, reports: `apps/mobile/src/app/sell/service.tsx`, `apps/mobile/src/features/reveals/ReportOrBlock.tsx:42` |
-| Device or other IDs: **Device or other IDs** | No | Optional | App functionality | Push token: `apps/mobile/src/features/notifications/pushDevice.ts:95-102` |
+| Data type                                      | Shared?                                                                                                                                                                                                                                   | Required or optional                 | Purposes                                                                         | What it is, and where in the code                                                                                                                                                                                                               |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Personal info: **Name**                        | **Yes**, with the owner or business whose number the user asks for, sellers the user enquires with, and a buyer whose requirement the user answers                                                                                        | Optional                             | App functionality, Account management                                            | First name and last initial also show on a listing the user posts. `reveals/ContactPanel.tsx`, `reveals.repository.ts`, `material-enquiries.service.ts`, `listings.repository.ts`                                                               |
+| Personal info: **Phone number**                | **Yes**, same people. An owner's or business's number, and any second number on a listing, is given to a signed-in user who asks for it. A buyer's number goes to people who answer their requirement only if the buyer chose to share it | Optional (browsing needs no account) | App functionality, Account management, Fraud prevention, security and compliance | `auth/auth.client.ts`, `reveals.repository.ts`, `material-enquiries.service.ts`, `requirements.service.ts`                                                                                                                                      |
+| Personal info: **Email address**               | No                                                                                                                                                                                                                                        | Optional                             | Account management                                                               | `(account)/account.tsx`, `onboarding.tsx`                                                                                                                                                                                                       |
+| Personal info: **User IDs**                    | No                                                                                                                                                                                                                                        | Optional (browsing needs no account) | App functionality, Account management, Fraud prevention, security and compliance | `identity.schema.ts` (`users`, `sessions`)                                                                                                                                                                                                      |
+| Personal info: **Address**                     | **Yes**: only the pincode, which goes to sellers with an enquiry                                                                                                                                                                          | Optional                             | App functionality, Account management                                            | House and street, city and pincode. `onboarding.tsx`, `(account)/account.tsx`, `material-enquiries.service.ts`                                                                                                                                  |
+| Personal info: **Other info**                  | No                                                                                                                                                                                                                                        | Optional                             | App functionality                                                                | GSTIN, which has the holder's PAN inside it. `(account)/account.tsx`                                                                                                                                                                            |
+| Location: **Approximate location**             | **Yes**: the pincode, as above                                                                                                                                                                                                            | Optional                             | App functionality, Account management                                            | The city and pincode the user types. See the note on location below                                                                                                                                                                             |
+| Messages: **Other in-app messages**            | **Yes**, with the sellers the user chooses, and with a buyer whose requirement the user answers                                                                                                                                           | Optional                             | App functionality                                                                | `marketplace/enquiry.ts`, `requirements/RespondSheet.tsx`                                                                                                                                                                                       |
+| Photos and videos: **Photos**                  | No (the user publishes them on their own listing; scans of property papers stay private to our review team)                                                                                                                               | Optional                             | App functionality, Fraud prevention, security and compliance                     | `post/steps/photos/MediaSection.tsx`, `post/steps/review/ListingDocuments.tsx`                                                                                                                                                                  |
+| Photos and videos: **Videos**                  | No (the user publishes them on their own listing)                                                                                                                                                                                         | Optional                             | App functionality                                                                | `post/steps/photos/VideoPicker.tsx`                                                                                                                                                                                                             |
+| Files and docs: **Files and docs**             | No (only the person who posts and our review team can open them)                                                                                                                                                                          | Optional                             | App functionality, Fraud prevention, security and compliance                     | Proof of ownership or authorisation letter, added when posting a property. `post/steps/review/ListingDocuments.tsx`, `estate.schema.ts` (`listing_documents`)                                                                                   |
+| App activity: **App interactions**             | **Yes**: an owner or business sees who asked for their number, for which listing, and when. Saved homes and blocks are not shared                                                                                                         | Optional                             | App functionality, Fraud prevention, security and compliance                     | `reveals/reveals.client.ts`, `reveals/blocks.client.ts`, `estate/useShortlist.ts`                                                                                                                                                               |
+| App activity: **In-app search history**        | No                                                                                                                                                                                                                                        | Optional                             | App functionality                                                                | Only searches the user chooses to save. `estate/savedSearches.client.ts`                                                                                                                                                                        |
+| App activity: **Other user-generated content** | No (the user publishes it, keeps it as a private note, or sends it to our team)                                                                                                                                                           | Optional                             | App functionality, Fraud prevention, security and compliance                     | Listing text (including a RERA number), business pages, buyer requirements, notes on leads, reports. `estate/estate.client.ts`, `sell/service.tsx`, `requirements/requirements.client.ts`, `reveals/LeadSheet.tsx`, `reveals/ReportOrBlock.tsx` |
 
 Notes, so you know why:
 
-- **"Shared".** Google lets you leave out sharing that the user starts themselves and expects. We answer Yes for name, phone, pincode and enquiry notes anyway, because it is the safer answer.
-- **MSG91, Expo, Cloudflare and Railway** work for us (SMS, push, photo storage, servers). Google does not count service providers as "shared".
-- **Location: not collected.** There is no location permission. The user types a pincode.
-- **IP address** is stored with each sign-in for security. It is not used to work out where the user is, so Location stays unticked.
+- **"Shared".** Google lets you leave out sharing that the user starts themselves and expects. We answer Yes for those rows anyway, because it is the safer answer.
+- **"Optional".** Google counts data as optional when the app can be used without signing in and the data is asked for only at sign-in. That is this app.
+- **MSG91, Cloudflare and Railway** work for us (SMS, photo and file storage, servers). Google does not count service providers as "shared". Expo joins this list when push notifications are turned on.
+- **Device or other IDs: leave unticked for 1.0.0.** Push notifications are not set up, so the app never gets or sends a push token. Tick it (Shared: No, Optional, App functionality) before a version with push goes out.
+- **Location.** The app never reads the phone's location and has no location permission. But Google's definition of approximate location includes "the city a user is in" and does not say whether a typed city counts, so we take the cautious answer and tick Approximate location. Leave Precise location unticked.
+- **IP address and app description.** The server keeps the IP address and a short description of the app or phone software with each sign-in, for security, and deletes them about a day after that sign-in ends or expires. It also uses the IP address to limit repeated requests. It does not use it to work out where the user is.
+- **Government ID, bank and payment details: not asked for in the app.** Checks that need Aadhaar, PAN or bank details happen on the website. Leave **Financial info** unticked.
+- **Support tickets** are written on the website, which opens in the browser, so they are not part of this form.
 - **Crash logs and diagnostics: not collected.** There is no crash or analytics SDK.
 
 ## 7. Advertising ID
@@ -107,16 +118,14 @@ Notes, so you know why:
 
 ## 8. The other cards
 
-| Card | Answer |
-|---|---|
-| Government apps | No |
-| Financial features | My app doesn't provide any financial features. Check when you fill this in: we did not confirm on an official page that this card is required for every app |
-| Health | My app does not have any health features. Check when you fill this in, same reason |
-| News app | No |
-| Social or dating features / Child safety standards | Not applicable while the category is House & Home |
+| Card                                               | Answer                                                                                                                                                                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Government apps                                    | No                                                                                                                                                                                                            |
+| Financial features                                 | My app doesn't provide any financial features. Google requires this card from every app                                                                                                                       |
+| Health apps                                        | My app doesn't provide any health features. Google requires this card from every app                                                                                                                          |
+| News app                                           | No                                                                                                                                                                                                            |
+| Social or dating features / Child safety standards | Not applicable: this is for Social and Dating apps and for anonymous or random chat apps. Our Terms must still forbid any content that exploits or endangers children. See `privacy-policy-fixes.md`, item 10 |
 
-## 9. Before production: the 12-tester rule
+## 9. Testing before production
 
-If the Play developer account is a **personal** account created after 13 November 2023, Google requires a closed test with at least 12 testers for 14 days in a row before you can publish to production. An organisation account does not have this rule.
-
-OWNER: is the Play account personal or organisation, and when was it created?
+The 12-tester, 14-day rule is only for personal accounts created after 13 November 2023. Your account is an organisation account, so it does not apply. Internal testing first is still a good idea: Google recommends it, and it is optional.

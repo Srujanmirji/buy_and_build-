@@ -1,60 +1,76 @@
-# Putting Buy N Build on the App Store and Google Play
+# Putting Buy N Build on Google Play
 
-Start here. The other files in this folder are what you copy and paste.
+Start here. The other files in this folder are what you copy and paste. Checked against the app's code and Google's own help pages on 23 December 2026.
 
-| File | What it's for |
-|---|---|
-| `app-store-connect.md` | Apple: all the listing text, links, age rating, notes for the reviewer |
-| `apple-app-privacy.md` | Apple: the privacy questions, with the answers |
-| `play-store-listing.md` | Google: listing text, and the pictures to make |
-| `play-app-content.md` | Google: Data safety form and the other declarations |
-| `privacy-policy-fixes.md` | Your Privacy and Terms pages: what to change, for your client or lawyer to read |
+**We launch on the website and Google Play first.** The two Apple files are for later. Skip them for now, and have them checked again before an Apple launch: they still show the old website address and describe Hubballi only.
+
+| File                                           | What it's for                                                                            |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `play-store-listing.md`                        | Google: listing text, and the pictures to make                                           |
+| `play-app-content.md`                          | Google: Data safety form and the other declarations                                      |
+| `privacy-policy-fixes.md`                      | Your Privacy and Terms pages: what is still to change, for your client or lawyer to read |
+| `app-store-connect.md`, `apple-app-privacy.md` | Apple, later                                                                             |
 
 ## Before you can submit
 
-These are not paperwork. Each one can stop or reject the app.
+Each one of these can stop or reject the app.
 
-- [ ] **Reviewer sign-in.** Sign-in is by SMS code only, and Apple and Google's reviewers can't get your SMS. Ask the developer for a reviewer phone number with a fixed code. The code must work for signing in and for Delete account. The server supports this now; the remaining step is setting REVIEW_LOGIN_PHONE and REVIEW_LOGIN_CODE on the live API. Both stores need it.
-- [ ] **SMS for real users.** Sending the code needs a DLT-approved MSG91 template, which did not exist when this was written. Check with the developer that a normal person can sign in on the live app.
-- [ ] **Privacy and Terms pages.** Get the wording in `privacy-policy-fixes.md` read, then published. The live Privacy page still shows "to be completed before launch" for the grievance officer and address.
-- [ ] **Report and block.** Property listings and business pages in Services both have "Report or block" in the app. Apple's guideline 1.2 asks for a way to report content and to block abusive users, so check both screens once on the build you upload.
-- [ ] **The release settings change (pull request 332).** It was still open when this was written. Ask the developer to merge it before making the build you upload.
-- [ ] **Something to look at.** A reviewer who opens empty sections may reject the app as unfinished. Make sure Properties, Materials (with pincode 580020) and Services each show real content on the live app. Don't add made-up listings.
-- [ ] **12 testers for 14 days.** Only if your Play account is a personal one created after 13 November 2023. It takes two weeks, so find out early.
+- [ ] **Company Play account.** It takes the longest, so start first. See "Setting up the company Play account" below.
+- [ ] **Terms that ban abusive content.** Google removes any app whose terms do not forbid content that exploits children, and wants terms that forbid other abusive content too. Ours say neither yet. See `privacy-policy-fixes.md`, item 10.
+- [ ] **Privacy page.** It still leaves out photos, videos, enquiries, reports and the IP address, and says deletion takes up to 90 days when it is immediate. Get the open points in `privacy-policy-fixes.md` approved and published.
+- [ ] **Photos after an account is deleted.** Today the photos and video on a deleted person's old listings are kept with no end date. Google expects them to be deleted, or a clear reason and period to be published. See `privacy-policy-fixes.md`, item 6.
+- [ ] **Report and block.** Property pages and business pages have "Report or block". Google wants it wherever people can post. Before you submit, ask the developer to confirm it is also on seller pages and buyer requirements, and that the reasons for a property include offensive or abusive content.
+- [ ] **Reviewer sign-in.** Google's reviewers can't get your SMS. The server supports a reviewer number with a fixed code, for signing in and for Delete account. The developer still has to set `REVIEW_LOGIN_PHONE` and `REVIEW_LOGIN_CODE` on the live API, then you try both on the build you upload.
+- [ ] **SMS for real users.** Website codes arrive. The app sends its code a different way, so sign in once on the release build with an ordinary number.
+- [ ] **Something to look at.** A reviewer who opens empty sections may reject the app as unfinished. Properties, Materials (with pincode 580020) and Services must each show real content. Don't add made-up listings.
+- [ ] **The right build.** Ask the developer to confirm, for the exact file you upload: made from the latest code, version 1.0.0, targets Android 16 (API level 36) or higher, is an Android App Bundle (.aab), supports 16 KB memory pages, uses the live server and website addresses, and has ordering switched off.
+- [ ] **Package name.** After creating the app, check on the Play Console home page that `in.buynbuild.app` is registered to the company. It can never be changed or reused.
+
+## Setting up the company Play account
+
+Have these ready before you register. You cannot submit the app until Google has verified the account.
+
+- [ ] The company's D-U-N-S number. You said it has one: check that it is in the name BUY N BUILD INTERNET PRIVATE LIMITED, with the same address as the next line.
+- [ ] The company's legal name and address, written exactly the same in the Google payments profile and at Dun & Bradstreet. If they differ, Google can restrict the account.
+- [ ] An official company document, and a government ID.
+- [ ] The website https://www.buynbuild.in, verified in Google Search Console. Do this early: Google checks your identity and website before it lets you verify phone numbers.
+- [ ] The company's official phone number, used by Google for checking and not shown to users.
+- [ ] A developer phone number that someone answers. Google sends it a code and **shows it publicly**.
+- [ ] A developer email on the company's own domain. Google says it should not be a generic or personal address. Google sends it a code and **shows it publicly**.
+- [ ] A contact name, email and phone for Google to reach you. These are not shown to users.
+- [ ] A way to pay Google's one-time registration fee.
+
+Google Play will show the public the company's legal name, address, D-U-N-S number, developer email and developer phone.
 
 ## The order to do things
 
-1. Find out what kind of Play account you have (see the last item above).
+1. Open the company Play account.
 2. Test that `support@buynbuild.in` receives mail.
-3. Fill in the blanks in the list below.
-4. Send `privacy-policy-fixes.md` to your client or lawyer. Have the developer publish the approved text.
-5. Get the reviewer sign-in from the developer and try it yourself.
-6. Get the build from the developer. Take the screenshots from that build. Make the Play icon and feature graphic.
-7. **Google:** fill in `play-store-listing.md`, then `play-app-content.md`. Upload to internal or closed testing first.
-8. **Apple:** fill in `app-store-connect.md`, then `apple-app-privacy.md`. Try the build in TestFlight first.
-9. Read both listings once more, then submit.
+3. Send `privacy-policy-fixes.md` to your client or lawyer. Have the developer publish the approved text.
+4. Get the reviewer sign-in and the build from the developer. Try both on a real phone.
+5. Take the screenshots from that build. Make the Play icon and feature graphic.
+6. Fill in `play-store-listing.md`, then `play-app-content.md`. Upload to internal testing first.
+7. Read the listing once more, then submit.
 
 ## The blanks only you can fill
 
-Everything marked `OWNER:` in this folder is here.
+Everything marked `OWNER:` in the Google files is here.
 
-| What | Where it goes |
-|---|---|
-| OWNER: the reviewer phone number (from the developer) | Apple sign-in information and review notes; Play App access |
-| OWNER: the reviewer code (from the developer) | Apple Password field; Play App access. Type it into the consoles only. Never into a file or a chat |
-| OWNER: name, phone and email of the person Apple can contact | Apple, App Review information |
-| OWNER: copyright holder's legal name | Apple, Copyright |
-| OWNER: version number for the first release (ask the developer) | Apple, version |
-| OWNER: confirmation that support@buynbuild.in receives mail | Both stores show this address |
-| OWNER: confirmation that support@buynbuild.in receives mail | Privacy page |
-| OWNER: grievance officer's name | Privacy page |
-| OWNER: registered address | Privacy page |
-| OWNER: whether the Play account is personal or organisation, and when it was created | Decides the 12-tester rule |
-| OWNER: developer account details, including the D-U-N-S number for an organisation account | Asked when you register with Apple or Google as a company |
-| OWNER: screenshots, Play icon and Play feature graphic | Both listings. Sizes are in the two listing files |
+| What                                                                                                                 | Where it goes                                                               |
+| -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| OWNER: the reviewer phone number (from the developer)                                                                | Sign-in details                                                             |
+| OWNER: the reviewer code (from the developer)                                                                        | Sign-in details. Type it into the console only. Never into a file or a chat |
+| OWNER: confirmation that support@buynbuild.in receives mail                                                          | The listing and the Privacy page show this address                          |
+| OWNER: D-U-N-S number, company document, ID of the person registering, and a phone number that can be shown publicly | The company Play account                                                    |
+| OWNER: whether to tick Restrict Minor Access                                                                         | Target audience                                                             |
+| OWNER: screenshots, Play icon and Play feature graphic                                                               | The listing. Sizes are in `play-store-listing.md`                           |
 
 ## Three things to remember
 
-- All website links in these files use the temporary Railway address, because `buynbuild.app` doesn't work yet. When the domain changes, update the links in both consoles.
+- Always write website links with the `www`: `https://www.buynbuild.in`. Without it, inner links such as the privacy page don't open.
 - Don't add "verified", numbers of listings or sellers, delivery, or "best" and "No. 1" to any listing text or picture.
-- Lines marked **Check when you fill this in** could not be confirmed on an official Apple or Google page. Read what the console says and go with that.
+- Lines marked **Check when you fill this in** could not be confirmed on an official Google page. Read what the console says and go with that.
+
+## After launch
+
+- [ ] By 15 February 2027: ask the developer to check the app's memory use in Play Console (Android vitals) and its code size (DEX) in the app bundle explorer. If the code is over 10 MB, at least 25% of it must be optimised. Apps that fail may be shown less, or have updates or new installs limited.
