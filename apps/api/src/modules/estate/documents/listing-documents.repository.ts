@@ -1,6 +1,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { lockApplicant } from '../../identity/lock-applicant.js';
 import type { Executor } from '../../notifications/notifications.repository.js';
 import { listingDocuments, listings } from '../estate.schema.js';
 import { hasRoomForMedia, lockMediaQuota } from '../listings/media-quota.js';
@@ -34,9 +35,13 @@ export class ListingDocumentsRepository {
     return row ?? null;
   }
 
-  /** Runs `work` against the database, so a notification can be written without a transaction of ours. */
-  withExecutor<T>(work: (executor: Executor) => Promise<T>): Promise<T> {
-    return work(this.database);
+  /** Runs `tell` under the poster's account lock, unless they have deleted their account. */
+  async tellPoster(userId: string, tell: (tx: Executor) => Promise<unknown>): Promise<void> {
+    await this.database.transaction(async (tx) => {
+      // The rule for telling an applicant: 'rejected' is the decision it never refuses.
+      const { canBeTold } = await lockApplicant(tx, userId, 'rejected');
+      if (canBeTold) await tell(tx);
+    });
   }
 
   /** The code staff and the audit log know a listing by. Null if there is no such listing. */

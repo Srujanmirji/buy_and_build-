@@ -8,7 +8,7 @@ function build() {
   const audits: unknown[] = [];
   const documents = {
     findCodeAndPoster: async (id: string) => (id === 'missing' ? null : { listingCode: 'PROP-1', postedByUserId: 'poster-1' }),
-    withExecutor: async (work: (executor: object) => Promise<unknown>) => work({}),
+    tellPoster: async (_userId: string, tell: (executor: object) => Promise<unknown>) => void (await tell({})),
   };
   const service = new ListingDocumentsService(
     documents as never,

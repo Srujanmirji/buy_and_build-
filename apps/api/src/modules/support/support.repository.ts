@@ -2,6 +2,7 @@ import type { Executor } from '../notifications/notifications.repository.js';
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { lockActiveAccount } from '../identity/account-lock.js';
 import { users } from '../identity/identity.schema.js';
 import { tickets } from './support.schema.js';
 
@@ -84,6 +85,14 @@ export class SupportRepository {
     ) => Promise<void>,
   ) {
     return this.database.transaction(async (tx) => {
+      // The author's account before the ticket, the order its deletion takes
+      // them in. Once deleted, the ticket names nobody to tell.
+      const [ticket] = await tx
+        .select({ userId: tickets.userId })
+        .from(tickets)
+        .where(eq(tickets.id, input.id));
+      if (ticket?.userId) await lockActiveAccount(tx, ticket.userId);
+
       const [row] = await tx
         .update(tickets)
         .set({

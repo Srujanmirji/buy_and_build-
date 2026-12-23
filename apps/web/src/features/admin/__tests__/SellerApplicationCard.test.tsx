@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SellerApplicationCard } from '../components/SellerApplicationCard';
 import * as client from '../admin.api';
@@ -74,6 +74,27 @@ describe('SellerApplicationCard', () => {
 
     expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
     expect(screen.getByText('approved')).toBeInTheDocument();
+  });
+
+  it('offers only Reject while waiting on an applicant, who may never answer', async () => {
+    const onDecide = vi.fn().mockResolvedValue(undefined);
+    render(
+      <SellerApplicationCard
+        application={{ ...APPLICATION, status: 'more_info_required' }}
+        onDecide={onDecide}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ask for more' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Reason (required to reject)'), {
+      target: { value: 'Account deleted' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+
+    await waitFor(() =>
+      expect(onDecide).toHaveBeenCalledWith(APPLICATION.id, 'rejected', 'Account deleted'),
+    );
   });
 
   it('says plainly that documents are missing', async () => {

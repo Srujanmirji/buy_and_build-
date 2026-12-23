@@ -251,3 +251,148 @@ test(
     assert.equal((await x.pool.query('select 1 from trades.professional_portfolio')).rowCount, 0);
   },
 );
+
+/**
+ * The deletion holds only the account so far, and the race starts there: it
+ * must stop at the account too. Holding a job, request or business while it
+ * waits to tell the person leaving would deadlock with the sweep.
+ */
+const RACES = {
+  'the business accepts a booking while the customer leaves': {
+    leaving: 'customer',
+    code: 'SERVICE_ACTION_REFUSED',
+    race: async (x) => {
+      const job = await x.book();
+      return () => x.service.action(x.owner, job.id, { action: 'accept' });
+    },
+  },
+  'a customer books while the business owner leaves': {
+    leaving: 'owner',
+    code: 'SERVICE_NOT_FOUND',
+    race: async (x) => x.book,
+  },
+  'a customer accepts a quote while the business owner leaves': {
+    leaving: 'owner',
+    code: 'SERVICE_ACTION_REFUSED',
+    race: async (x) => {
+      const quote = await x.quote((await x.request()).id);
+      return () => x.service.acceptQuote(x.customer, quote.id, randomUUID());
+    },
+  },
+  'a customer asks for quotes while the business owner leaves': {
+    leaving: 'owner',
+    code: 'SERVICE_ACTION_REFUSED',
+    race: async (x) => x.request,
+  },
+  'the business sends a quote while the customer leaves': {
+    leaving: 'customer',
+    code: 'SERVICE_NOT_FOUND',
+    race: async (x) => {
+      const request = await x.request();
+      return () => x.quote(request.id);
+    },
+  },
+  // A message is not refused: the thread outlives the business.
+  'a customer writes to the business while its owner leaves': {
+    leaving: 'owner',
+    code: 'went through',
+    race: async (x) => {
+      const request = await x.request();
+      return () =>
+        x.service.message(x.customer, request.id, { providerId: x.provider, body: 'Any news?' });
+    },
+  },
+} satisfies Record<
+  string,
+  {
+    leaving: 'customer' | 'owner';
+    code: string;
+    race: (x: Awaited<ReturnType<typeof withWork>>) => Promise<() => Promise<unknown>>;
+  }
+>;
+
+/** `setup`, with a bookable package and the calls the races are made of. */
+async function withWork(t: TestContext) {
+  const x = await setup(t);
+  const offering = await x.service.offering(x.owner, {
+    providerId: x.provider,
+    serviceId: 'plumbers',
+    title: 'Tap inspection',
+    pricePaise: 15_000,
+    unit: 'visit',
+    inclusions: 'Inspect and diagnose the tap',
+    pincodes: ['580021'],
+  });
+  const slot = await x.service.slot(x.owner, offering.id, {
+    startsAt: new Date(Date.now() + 2 * DAY).toISOString(),
+    endsAt: new Date(Date.now() + 2 * DAY + 3_600_000).toISOString(),
+    capacity: 1,
+  });
+  return {
+    ...x,
+    book: () =>
+      x.service.book(x.customer, {
+        offeringId: offering.id,
+        slotId: slot.id,
+        quantity: 1,
+        pincode: '580021',
+        address: 'House 12, Vidyanagar',
+        idempotencyKey: randomUUID(),
+      }),
+    request: () =>
+      x.service.request(x.customer, {
+        serviceId: 'plumbers',
+        providerCodes: ['SRV-LOCK'],
+        brief: 'Fix a leaking kitchen tap',
+        pincode: '580021',
+        address: 'House 12, Vidyanagar',
+      }),
+    quote: (requestId: string) =>
+      x.service.quote(x.owner, requestId, {
+        providerId: x.provider,
+        pricePaise: 50_000,
+        scope: 'Repair tap',
+        exclusions: 'New tap',
+        materials: 'Customer supplies',
+        expiresAt: new Date(Date.now() + DAY).toISOString(),
+      }),
+  };
+}
+
+for (const [name, { leaving, code, race }] of Object.entries(RACES)) {
+  test(`no deadlock when ${name}`, { skip: needsPostgresServer }, async (t) => {
+    const x = await withWork(t);
+    const start = await race(x);
+    const userId = x[leaving];
+
+    let during!: Promise<unknown>;
+    let waited = false;
+    const erasure = x.db.transaction(async (tx) => {
+      await tx.execute(`select 1 from identity.users where id = '${userId}' for update`);
+      during = start();
+      during.catch(() => undefined);
+      for (let tries = 0; tries < 250 && !waited; tries += 1) {
+        const waiting = await x.pool.query(
+          `select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`,
+        );
+        waited = Boolean(waiting.rowCount);
+        if (!waited) await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      const phone = leaving === 'owner' ? '+919800000902' : '+919800000901';
+      await eraseTradesAccount(tx as never, userId, phone, x.notifier);
+      await tx.execute(`update identity.users set disabled_at = now() where id = '${userId}'`);
+    });
+
+    const [erased] = await Promise.allSettled([erasure]);
+    const [raced] = await Promise.allSettled([during]);
+    assert.ok(waited, 'the race should have waited on the account');
+    assert.equal(erased.status, 'fulfilled');
+    // The app's own refusal, not a deadlock surfacing as a 500.
+    const outcome =
+      raced.status === 'rejected'
+        ? (raced.reason.code ?? raced.reason.cause?.message)
+        : 'went through';
+    assert.equal(outcome, code);
+    assert.equal(await x.liveJobs(), 0);
+  });
+}

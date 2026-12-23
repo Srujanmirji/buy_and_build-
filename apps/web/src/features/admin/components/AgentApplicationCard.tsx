@@ -6,8 +6,8 @@ import { ApplicationDocuments, DECIDED, DecisionPanel, type Decision } from './A
 const agentFileUrl = (documentId: string) =>
   `/v1/agent-applications/admin/documents/${documentId}/file`;
 
-/** Reviewable until a decision is made; "more info" waits on the applicant. */
-const OPEN = new Set(['submitted', 'identity_review', 'professional_review']);
+/** Reviewable until a decision is made; "more info" waits on the applicant, so it can only be closed. */
+const OPEN = new Set(['submitted', 'identity_review', 'professional_review', 'more_info_required']);
 
 interface AgentApplicationCardProps {
   application: AgentApplicationReview;
@@ -67,7 +67,13 @@ export function AgentApplicationCard({ application, onDecide }: AgentApplication
       </div>
 
       {OPEN.has(application.status) && (
-        <DecisionPanel applicationId={application.id} onDecide={onDecide} />
+        <DecisionPanel
+          // A new status starts afresh: the last decision's reason must not go out with the next.
+          key={application.status}
+          applicationId={application.id}
+          canOnlyReject={application.status === 'more_info_required'}
+          onDecide={onDecide}
+        />
       )}
     </li>
   );

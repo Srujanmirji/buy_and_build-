@@ -97,21 +97,31 @@ export function ApplicationDocuments({
  * Rejecting or asking for more requires a reason — the server refuses without
  * one, and the field is shown before the buttons so it does not read as
  * optional. An approval needs none.
+ *
+ * `canOnlyReject` is for an application waiting on its applicant: closing it is
+ * the one thing left to staff if they never answer, or deleted their account.
+ * A refusal from the server is shown here, on the application it is about.
  */
 export function DecisionPanel({
   applicationId,
+  canOnlyReject = false,
   onDecide,
 }: {
   applicationId: string;
+  canOnlyReject?: boolean;
   onDecide: (id: string, decision: Decision, feedback: string) => Promise<void>;
 }) {
   const [feedback, setFeedback] = useState('');
   const [isDeciding, setIsDeciding] = useState(false);
+  const [refusal, setRefusal] = useState('');
 
   const decide = async (decision: Decision) => {
     setIsDeciding(true);
+    setRefusal('');
     try {
       await onDecide(applicationId, decision, feedback);
+    } catch (cause) {
+      setRefusal(cause instanceof Error ? cause.message : 'Could not record that decision.');
     } finally {
       setIsDeciding(false);
     }
@@ -123,7 +133,7 @@ export function DecisionPanel({
         htmlFor={`feedback-${applicationId}`}
         className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block"
       >
-        Reason (required to reject or ask for more)
+        {canOnlyReject ? 'Reason (required to reject)' : 'Reason (required to reject or ask for more)'}
       </label>
       <input
         id={`feedback-${applicationId}`}
@@ -134,22 +144,26 @@ export function DecisionPanel({
       />
 
       <div className="flex flex-wrap gap-2 pt-1">
-        <button
-          type="button"
-          disabled={isDeciding}
-          onClick={() => void decide('approved')}
-          className="min-h-[44px] px-4 py-2 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl cursor-pointer border-none"
-        >
-          Approve
-        </button>
-        <button
-          type="button"
-          disabled={isDeciding}
-          onClick={() => void decide('more_info_required')}
-          className="min-h-[44px] px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
-        >
-          Ask for more
-        </button>
+        {!canOnlyReject && (
+          <>
+            <button
+              type="button"
+              disabled={isDeciding}
+              onClick={() => void decide('approved')}
+              className="min-h-[44px] px-4 py-2 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl cursor-pointer border-none"
+            >
+              Approve
+            </button>
+            <button
+              type="button"
+              disabled={isDeciding}
+              onClick={() => void decide('more_info_required')}
+              className="min-h-[44px] px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
+            >
+              Ask for more
+            </button>
+          </>
+        )}
         <button
           type="button"
           disabled={isDeciding}
@@ -159,6 +173,12 @@ export function DecisionPanel({
           Reject
         </button>
       </div>
+
+      {refusal && (
+        <p role="alert" className="text-xs font-bold text-rose-700">
+          {refusal}
+        </p>
+      )}
     </div>
   );
 }

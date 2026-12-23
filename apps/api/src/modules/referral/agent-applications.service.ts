@@ -413,14 +413,23 @@ export class AgentApplicationsService {
     AgentApplicationsService.assertEditable(application.status);
 
     const stored = await this.storage.save('kyc', bytes, contentType);
-    const { document, replacedKey } = await this.repository.saveDocument({
-      applicationId: application.id,
-      kind,
-      storageKey: stored.key,
-      contentType: stored.contentType,
-      sizeBytes: stored.sizeBytes,
-      originalName: originalName.replace(/[/\\]/g, '').trim().slice(0, 120) || 'document',
-    });
+    let saved: Awaited<ReturnType<AgentApplicationsRepository['saveDocument']>>;
+    try {
+      saved = await this.repository.saveDocument({
+        userId,
+        applicationId: application.id,
+        kind,
+        storageKey: stored.key,
+        contentType: stored.contentType,
+        sizeBytes: stored.sizeBytes,
+        originalName: originalName.replace(/[/\\]/g, '').trim().slice(0, 120) || 'document',
+      });
+    } catch (error) {
+      // No row points at this scan, so nothing would ever remove it later.
+      await this.storage.remove(stored.key);
+      throw error;
+    }
+    const { document, replacedKey } = saved;
 
     if (replacedKey !== null) await this.storage.remove(replacedKey);
     return document;

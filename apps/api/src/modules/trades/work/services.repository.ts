@@ -22,6 +22,7 @@ import {
   serviceAttachments as attachments,
 } from './services.schema.js';
 import { ConflictError } from '../../../platform/http/app-error.js';
+import { lockActiveAccounts } from '../../identity/account-lock.js';
 import type { Executor } from '../../notifications/notifications.repository.js';
 
 /** SQL stays here; the service owns transactions and permissions. */
@@ -38,6 +39,10 @@ export class ServicesRepository {
   constructor(private readonly db: NodePgDatabase) {}
   get executor(): Executor {
     return this.db;
+  }
+  /** Locks these accounts, before anything else in the transaction; says which are active. */
+  async lockAccounts(userIds: string[]) {
+    return lockActiveAccounts(this.db, userIds);
   }
   async lockProvider(id: string) {
     return (await this.db.select().from(providers).where(eq(providers.id, id)).for('update'))[0];
