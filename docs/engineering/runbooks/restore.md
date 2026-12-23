@@ -64,8 +64,11 @@ from it loses up to a day (RPO 24 h) unless point-in-time recovery is enabled
 
 ## Drill (once before launch, then every quarter)
 
-Do steps 3 to 5 into a throwaway database and time them. The plan's target is
-a restore under 1 hour (RTO). Record it:
+GitHub → Actions → **Restore drill** → Run workflow. It loads the newest backup
+into a throwaway database on GitHub's runner, never near the live one, and
+checks what came back. Its summary gives the line to add below. The load is
+only part of a real restore (steps 1 to 8 take longer), whose target is under
+1 hour (RTO).
 
 | Date       | Who                         | Backup file | Tables / users rows        | Minutes |
 | ---------- | --------------------------- | ----------- | -------------------------- | ------- |
