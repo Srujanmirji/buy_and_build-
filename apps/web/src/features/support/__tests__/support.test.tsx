@@ -83,4 +83,30 @@ describe('SupportPage', () => {
       'My order was charged twice and only one bag arrived.',
     );
   });
+
+  it('starts a product enquiry on the materials topic, at the form the link names', () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/support?about=UltraTech%20Super%20Cement#ticket']}>
+        <SupportPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByLabelText('Topic / Category')).toHaveValue('Materials & Sellers');
+    expect(screen.getByLabelText(/Message Description/)).toHaveValue(
+      'I would like a quote for: UltraTech Super Cement',
+    );
+    expect(container.querySelector('#ticket')).toContainElement(screen.getByLabelText(/Full Name/));
+  });
+
+  it('leaves the scroll position to the router, which goes to the form', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    render(
+      <MemoryRouter>
+        <SupportPage />
+      </MemoryRouter>,
+    );
+
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Topic / Category')).toHaveValue('General Query');
+  });
 });

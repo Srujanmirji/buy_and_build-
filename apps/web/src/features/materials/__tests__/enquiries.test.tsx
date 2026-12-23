@@ -65,7 +65,7 @@ const CATALOGUE = [offer(SELLER_A, 'Sri Basaveshwar Traders', 36500), offer(SELL
 
 function Where() {
   const location = useLocation();
-  return <p data-testid="where">{location.pathname + location.search}</p>;
+  return <p data-testid="where">{location.pathname + location.search + location.hash}</p>;
 }
 
 function renderAt(path: string) {
@@ -206,6 +206,15 @@ describe('sellers near you', () => {
     expect(await screen.findByText('No sellers serve 580020 yet')).toBeInTheDocument();
     // It may be a stand-in for a city picked by name, so ask for the buyer's own.
     expect(screen.getByText(/If 580020 is not your own pincode/)).toBeInTheDocument();
+  });
+
+  it('sends a bulk enquiry to the support form, not the top of the help page', async () => {
+    renderAt('/materials');
+
+    expect(await screen.findByRole('link', { name: 'Ask for a bulk price' })).toHaveAttribute(
+      'href',
+      '/support?about=Bulk%20order#ticket',
+    );
   });
 });
 
@@ -504,6 +513,17 @@ describe('the product page', () => {
 
     fireEvent.click(within(picker).getByRole('button', { name: 'Show fewer' }));
     expect(shown()).toHaveLength(9);
+  });
+
+  it('takes the buyer to the support form when no seller serves them', async () => {
+    const { fetchSellersStocking } = await import('../../../shared/api/marketplace.api');
+    vi.mocked(fetchSellersStocking).mockResolvedValue({ items: [] });
+    const user = userEvent.setup();
+    renderAt('/materials/mat-101');
+
+    await user.click(await screen.findByRole('button', { name: 'Ask our team' }));
+
+    expect(screen.getByTestId('where')).toHaveTextContent('/support?about=UltraTech%20Super%20Cement#ticket');
   });
 
   it('shows no picker for a product without options', async () => {

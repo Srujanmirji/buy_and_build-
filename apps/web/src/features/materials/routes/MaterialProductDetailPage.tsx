@@ -501,7 +501,7 @@ export function MaterialProductDetailPage() {
                       ...(sellerId ? { preselect: sellerId } : {}),
                     })
                   }
-                  onAskTeam={() => navigate(`/support?about=${encodeURIComponent(product.name)}`)}
+                  onAskTeam={() => navigate(`/support?about=${encodeURIComponent(product.name)}#ticket`)}
                 />
               ) : (
               <>
@@ -597,7 +597,7 @@ export function MaterialProductDetailPage() {
                 type="button"
                 // Sent nothing anywhere: it changed its own label and the request
                 // was lost. Support is a real queue someone answers.
-                onClick={() => navigate(`/support?about=${encodeURIComponent(`Bulk quote: ${product.name}`)}`)}
+                onClick={() => navigate(`/support?about=${encodeURIComponent(`Bulk quote: ${product.name}`)}#ticket`)}
                 className="mt-3 min-h-[48px] w-full rounded-xl border border-outline bg-transparent px-5 text-sm font-extrabold text-brand-ink transition-colors hover:border-primary hover:bg-primary-fixed/60"
               >
                 Ask for a bulk price
