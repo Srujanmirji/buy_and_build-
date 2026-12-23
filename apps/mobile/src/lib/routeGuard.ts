@@ -59,6 +59,9 @@ export function needsAccount(routeName: string): boolean {
   return ACCOUNT_ROUTES.includes(routeName.split('/')[0] ?? '');
 }
 
+/** The Sell tab, unlike the screens behind it, has its own signed-out screen, as Account does. */
+const SELL_TAB = '/sell';
+
 export function redirectFor({
   isRestoring,
   isUnchecked = false,
@@ -74,7 +77,9 @@ export function redirectFor({
   if (isRestoring || isUnchecked) return null;
 
   // Signed out on a screen that needs an account: sign in, and come back.
-  if (!isSignedIn) return ACCOUNT_ROUTES.includes(route) ? withNext('/auth', safeNext(path)) : null;
+  if (!isSignedIn) {
+    return ACCOUNT_ROUTES.includes(route) && path !== SELL_TAB ? withNext('/auth', safeNext(path)) : null;
+  }
 
   const destination = safeNext(next);
 

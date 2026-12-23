@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { router, type Href } from 'expo-router';
+import { useCallback, useState, type ReactNode } from 'react';
+import { router, useFocusEffect, useSegments, type Href } from 'expo-router';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -26,7 +26,7 @@ import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
-import { isTabShown } from '@/features/navigation/sections';
+import { accountPath, isTabShown } from '@/features/navigation/sections';
 import { usePush } from '@/features/notifications/PushProvider';
 import { isPushAvailable } from '@/features/notifications/pushDevice';
 import { ScreenState } from '@/features/ui/ScreenState';
@@ -58,6 +58,10 @@ export default function Account() {
   const [below, setBelow] = useState(0);
   const keyboard = useKeyboardInset(below);
   const { height: windowHeight } = useSafeAreaFrame();
+  const segments = useSegments();
+  // Said until the person leaves this tab, so a later sign-out does not say it again.
+  const [isDeleted, setIsDeleted] = useState(false);
+  useFocusEffect(useCallback(() => () => setIsDeleted(false), []));
 
   if (isRestoring) {
     return (
@@ -81,9 +85,16 @@ export default function Account() {
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
         <ScreenState
           kind="empty"
-          title="Sign in to your account"
-          message="Browse homes, materials and services without one. Sign in to contact owners, save homes or post a property."
-          action={{ label: 'Sign in', onPress: () => router.push('/auth?next=%2Faccount') }}
+          title={isDeleted ? 'Your account has been deleted' : 'Sign in to your account'}
+          message={
+            isDeleted
+              ? 'You are signed out. You can still browse homes, materials and services.'
+              : 'Browse homes, materials and services without one. Sign in to contact owners, save homes or post a property.'
+          }
+          action={{
+            label: 'Sign in',
+            onPress: () => router.push(`/auth?next=${encodeURIComponent(accountPath(segments))}`),
+          }}
         />
         <Legal />
       </ScrollView>
@@ -143,7 +154,14 @@ export default function Account() {
       {/* Last and red: permanent, and it asks first (DESIGN.md, screen 13). */}
       {/* Every session is already revoked on the server; `leave` forgets the
           token and everything cached on the phone. */}
-      <DeleteAccount phone={user.phone} onDeleted={leave} />
+      <DeleteAccount
+        phone={user.phone}
+        onDeleted={() => {
+          setIsDeleted(true);
+          AccessibilityInfo.announceForAccessibility('Your account has been deleted');
+          leave();
+        }}
+      />
     </ScrollView>
   );
 }

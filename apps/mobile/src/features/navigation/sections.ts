@@ -46,6 +46,14 @@ export function sectionOf(segments: readonly string[]): SectionId | null {
   return SECTIONS.find((section) => group === `(${section.id})`)?.id ?? null;
 }
 
+/**
+ * Account in the section you are in. '/account' alone is three screens, and
+ * from sign-in, which is in no section, the router opens Materials' one.
+ */
+export function accountPath(segments: readonly string[]): `/(${SectionId})/(account)/account` {
+  return `/(${sectionOf(segments) ?? 'properties'})/(account)/account`;
+}
+
 /** Tabs whose screens are not built yet (App Review 2.1). Build one, then take its name out. */
 const UNBUILT_TABS: ReadonlySet<string> = new Set(['(categories)', '(find)', '(interests)']);
 

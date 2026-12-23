@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+import * as sections from '../navigation/sections.ts';
+
+const SCREEN = fileURLToPath(
+  new URL('../../app/(properties,materials,services)/(account)/account.tsx', import.meta.url),
+);
+
+interface Drawn {
+  type: unknown;
+  props: Record<string, unknown>;
+}
+
+/** The Account screen with React, the router and the session stood in for: node tests cannot load React Native. */
+function accountScreen(section: string) {
+  const phone = { user: { id: 'u1', phone: '+919845012345' } as object | null, pushed: [] as string[], blur: () => {} };
+  const slots: unknown[] = [];
+  let slot = 0;
+  const useState = (initial: unknown) => {
+    const mine = slot++;
+    if (!(mine in slots)) slots[mine] = initial;
+    return [slots[mine], (value: unknown) => void (slots[mine] = value)];
+  };
+  const stands: Record<string, object> = {
+    react: { useState, useCallback: (each: unknown) => each },
+    'expo-router': {
+      router: { push: (href: string) => phone.pushed.push(href) },
+      useSegments: () => [`(${section})`, '(account)', 'account'],
+      useFocusEffect: (effect: () => () => void) => void (phone.blur = effect()),
+    },
+    'react-native': { StyleSheet: { create: (styles: object) => styles }, ScrollView: 'ScrollView', AccessibilityInfo: { announceForAccessibility: () => {} } },
+    'react-native-safe-area-context': { useSafeAreaFrame: () => ({ height: 800 }) },
+    '@/lib/sessionContext': {
+      useSession: () => ({ user: phone.user, isRestoring: false, uncheckedReason: null, signOut: async () => void (phone.user = null) }),
+    },
+    '@/features/navigation/sections': sections,
+    '@/features/ui/ScreenState': { ScreenState: 'ScreenState' },
+    '@/lib/theme': { colors: {}, fonts: {}, radius: {}, textStyles: {} },
+  };
+  const { outputText } = ts.transpileModule(readFileSync(SCREEN, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, jsxFactory: 'h', jsxFragmentFactory: 'null', target: ts.ScriptTarget.ES2022 },
+  });
+  const h = (type: unknown, props: object | null, ...children: unknown[]): Drawn => ({ type, props: { ...props, children } });
+  const exports: { default?: () => Drawn } = {};
+  new Function('require', 'exports', 'h', outputText)((name: string) => stands[name] ?? new Proxy({}, { get: () => () => 0 }), exports, h);
+
+  const all = (each: unknown): Drawn[] => {
+    if (Array.isArray(each)) return each.flatMap(all);
+    if (typeof each !== 'object' || each === null || !('props' in each)) return [];
+    return [each as Drawn, ...all((each as Drawn).props.children)];
+  };
+  /** Draws the screen as it is now and finds what matches. */
+  const find = (matches: (drawn: Drawn) => boolean): Record<string, unknown> => {
+    slot = 0;
+    const found = all(exports.default?.()).find(matches);
+    assert.ok(found);
+    return found.props;
+  };
+  return { phone, find, signedOut: () => find((drawn) => drawn.type === 'ScreenState') };
+}
+
+test('Sign in from Account comes back to the section it was tapped in', () => {
+  for (const section of ['properties', 'materials', 'services']) {
+    const { phone, signedOut } = accountScreen(section);
+    phone.user = null;
+    (signedOut().action as { onPress: () => void }).onPress();
+    assert.deepEqual(phone.pushed, [`/auth?next=${encodeURIComponent(`/(${section})/(account)/account`)}`]);
+  }
+});
+
+test('deleting the account says so, once', () => {
+  const { phone, find, signedOut } = accountScreen('properties');
+
+  (find((drawn) => 'onDeleted' in drawn.props).onDeleted as () => void)();
+  phone.user = null;
+  assert.equal(signedOut().title, 'Your account has been deleted');
+
+  // Leaving the tab ends it: a later ordinary sign-out must not claim a deletion.
+  phone.blur();
+  assert.equal(signedOut().title, 'Sign in to your account');
+});

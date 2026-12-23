@@ -6,7 +6,7 @@ test('links with a screen in the app open that screen', () => {
   assert.deepEqual(destinationFor('/properties/PROP-2026-000001'), { app: '/properties/PROP-2026-000001' });
   assert.deepEqual(destinationFor('/order/BNB-2026-000123'), { app: '/order/BNB-2026-000123' });
   assert.deepEqual(destinationFor('/sell'), { app: '/sell' });
-  assert.deepEqual(destinationFor('/account'), { app: '/account' });
+  assert.deepEqual(destinationFor('/account'), { app: '/(properties)/(account)/account' });
 });
 
 test('with ordering off the Orders tab is hidden, so an order link opens the website', () => {

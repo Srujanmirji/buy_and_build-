@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isTabShown, sectionMove, sectionOf } from './sections.ts';
+import { accountPath, isTabShown, sectionMove, sectionOf } from './sections.ts';
 
 test('staying in a section is not a move', () => {
   assert.equal(sectionMove('materials', 'materials'), null);
@@ -25,6 +25,13 @@ test('the section comes from the first route group', () => {
   assert.equal(sectionOf(['(properties)', '(home)']), 'properties');
   assert.equal(sectionOf(['auth']), null);
   assert.equal(sectionOf([]), null);
+});
+
+test('Account names its section, because every section has one', () => {
+  assert.equal(accountPath(['(properties)', '(account)', 'account']), '/(properties)/(account)/account');
+  assert.equal(accountPath(['(materials)', '(account)', 'account']), '/(materials)/(account)/account');
+  assert.equal(accountPath(['(services)', '(account)', 'account']), '/(services)/(account)/account');
+  assert.equal(accountPath([]), '/(properties)/(account)/account');
 });
 
 test('the tabs that are not built yet are hidden, whatever the flag', () => {
