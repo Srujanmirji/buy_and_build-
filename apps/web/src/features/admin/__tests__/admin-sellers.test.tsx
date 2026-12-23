@@ -3,6 +3,13 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { SellersView } from '../components/SellersView';
 import * as client from '../admin.api';
 
+const ordering = vi.hoisted(() => ({ on: true }));
+vi.mock('../../../shared/lib/materials-ordering', () => ({
+  get MATERIALS_ORDERING() {
+    return ordering.on;
+  },
+}));
+
 const seller = (over: Record<string, unknown> = {}) => ({
   id: 'seller-1',
   businessName: 'Dharwad Traders',
@@ -17,7 +24,30 @@ const seller = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('Sellers in the console', () => {
-  beforeEach(() => vi.restoreAllMocks());
+  beforeEach(() => {
+    ordering.on = true;
+    vi.restoreAllMocks();
+  });
+
+  test('while buyers only enquire, an approved shop is live without a rate', async () => {
+    ordering.on = false;
+    vi.spyOn(client, 'fetchSellers').mockResolvedValue([
+      seller({ commissionBp: null }),
+      seller({ id: 'seller-2', businessName: 'Nowhere Stores', commissionBp: null, pincodeCount: 0 }),
+    ] as never);
+
+    render(<SellersView />);
+
+    expect(await screen.findByText('Live', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.queryByText(/Needs a commission rate/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Missing rate' })).toBeNull();
+    // Still there for the first test orders, and said to do nothing yet.
+    expect(screen.getAllByText(/Not used until buyers can order online/i)).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Live' }));
+    expect(screen.getByText('Dharwad Traders')).toBeInTheDocument();
+    expect(screen.queryByText('Nowhere Stores')).toBeNull();
+  });
 
   test('an empty list says nobody has been approved, not that something broke', async () => {
     vi.spyOn(client, 'fetchSellers').mockResolvedValue([]);

@@ -84,7 +84,7 @@ export function SellerKycQueue({
           Seller applications
         </h3>
 
-        <LoadError message={sellerError} />
+        <LoadError message={sellerError} onRetry={loadSellers} />
 
         {sellers === null && !sellerError && (
           <p role="status" className="text-sm font-bold text-slate-500 py-6">
@@ -94,7 +94,7 @@ export function SellerKycQueue({
 
         {sellers?.length === 0 && (
           <p className="text-sm font-semibold text-slate-500 py-6" data-testid="sellers-empty">
-            No seller applications yet.
+            No seller applications waiting for review.
           </p>
         )}
 
@@ -117,7 +117,7 @@ export function SellerKycQueue({
           Agent applications
         </h3>
 
-        <LoadError message={agentError} />
+        <LoadError message={agentError} onRetry={loadAgents} />
 
         {agents === null && !agentError && (
           <p role="status" className="text-sm font-bold text-slate-500 py-6">
@@ -147,14 +147,17 @@ export function SellerKycQueue({
   );
 }
 
-function LoadError({ message }: { message: string }) {
+function LoadError({ message, onRetry }: { message: string; onRetry: () => Promise<void> }) {
   if (message === '') return null;
   return (
     <div
       role="alert"
       className="mb-3 p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
     >
-      {message}
+      <p>{message}</p>
+      <button type="button" onClick={() => void onRetry()} className="min-h-11 underline cursor-pointer">
+        Try again
+      </button>
     </div>
   );
 }
