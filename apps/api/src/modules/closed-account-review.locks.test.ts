@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { needsPostgresServer, scratchPostgres } from '../platform/database/scratch-postgres.js';
-import { erasedPhone } from './identity/identity.repository.js';
+import { erasedPhone } from './identity/erased-phone.js';
 import { AgentApplicationsRepository } from './referral/agent-applications.repository.js';
 import { SellerRepository } from './seller/seller.repository.js';
 

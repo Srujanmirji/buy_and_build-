@@ -3672,6 +3672,9 @@ export const zAdminUser = z.object({
     city: z.string().nullable(),
     isOnboarded: z.boolean(),
     disabledAt: z.iso.datetime().nullable(),
+    isDeleted: z.boolean().register(z.globalRegistry, {
+        description: 'The owner deleted this account, so it can never be restored.'
+    }).optional(),
     createdAt: z.iso.datetime(),
     listingCount: z.int(),
     providerCount: z.int(),
