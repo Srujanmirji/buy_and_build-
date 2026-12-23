@@ -5,6 +5,7 @@ import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
 import { inlineDisposition } from '../../platform/http/content-disposition.js';
 import { BadRequestError } from '../../platform/http/app-error.js';
+import { sendStream } from '../../platform/http/send-stream.js';
 import type { AgentApplicationsService } from './agent-applications.service.js';
 import { logIdentityAccessFirst } from '../admin/identity-access-log.js';
 
@@ -180,7 +181,7 @@ export function createAgentApplicationsRouter(
     response.setHeader('Cache-Control', 'private, no-store');
     response.setHeader('Content-Disposition', inlineDisposition(file.originalName));
 
-    file.stream.pipe(response);
+    await sendStream(file.stream, response);
   });
 
   router.post('/admin/:id/review', async (request, response) => {

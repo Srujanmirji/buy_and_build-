@@ -1,5 +1,6 @@
 import express, { Router } from 'express';
 
+import { sendStream } from '../../platform/http/send-stream.js';
 import type { AuditRepository } from '../admin/audit.repository.js';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
@@ -97,7 +98,7 @@ export function createBulkProductsRouter(
       // A new photo is a new address, so this one never changes.
       'Cache-Control': 'public, max-age=31536000, immutable',
     });
-    file.stream.pipe(response);
+    await sendStream(file.stream, response);
   });
 
   return router;

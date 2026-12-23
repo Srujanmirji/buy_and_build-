@@ -11,6 +11,7 @@ import type { z } from 'zod';
 
 import { noCache } from '../../../platform/cache/response-cache.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
+import { sendStream } from '../../../platform/http/send-stream.js';
 import type { IdentityService } from '../../identity/identity.service.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
 import type { ProjectsService } from './projects.service.js';
@@ -123,7 +124,7 @@ export function createProjectsRouter(
         'X-Content-Type-Options': 'nosniff',
         'Cache-Control': viewer ? 'private, max-age=300' : 'public, max-age=86400',
       });
-    file.stream.pipe(response);
+    await sendStream(file.stream, response);
   });
 
   // --- staff ----------------------------------------------------------------
