@@ -5,6 +5,8 @@ import { Card } from '@buybuild/ui/Card';
 import { formatPhone } from '@buybuild/utils/formatters';
 import { fetchReceivedReveals, updateLead } from '../../../shared/api/reveals.api';
 import { blockUser, unblockUser } from '../../../shared/api/blocks.api';
+import { reportLead } from '../../../shared/api/reports.api';
+import { CONTENT_REASONS, ReportOrBlock } from '../../../shared/components/ReportOrBlock';
 import {
   LEAD_SINCE_OPTIONS,
   LEAD_STATUS_LABELS as STATUS_LABELS,
@@ -280,43 +282,51 @@ export function ReceivedReveals() {
                     </a>
                   </div>
                   <LeadNote note={lead.note ?? null} onSave={(note) => saveNote(lead, note)} />
-                  {confirmingBlock === lead.id ? (
-                    <div className="basis-full rounded-xl border border-outline-variant p-4">
-                      <p className="text-sm font-bold text-on-surface">
-                        Block {lead.buyerName ?? 'this buyer'}?
-                      </p>
-                      <p className="mt-1 text-xs text-on-surface-variant">
-                        Their leads leave this list, and they can’t reveal your number or send you
-                        enquiries. They are not told, and nothing is deleted. You can unblock them in
-                        your profile.
-                      </p>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          disabled={isBlocking}
-                          onClick={() => void blockBuyer(lead)}
-                          className="min-h-[44px] rounded-xl bg-brand-ink px-4 text-sm font-black text-white border-none cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
-                        >
-                          {isBlocking ? 'Blocking…' : 'Block'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmingBlock(null)}
-                          className="min-h-[44px] rounded-xl px-3 text-sm font-bold text-on-surface-variant bg-transparent border-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
-                        >
-                          Cancel
-                        </button>
+                  <div className="basis-full flex flex-wrap items-start gap-x-4">
+                    {confirmingBlock === lead.id ? (
+                      <div className="basis-full rounded-xl border border-outline-variant p-4">
+                        <p className="text-sm font-bold text-on-surface">
+                          Block {lead.buyerName ?? 'this buyer'}?
+                        </p>
+                        <p className="mt-1 text-xs text-on-surface-variant">
+                          Their leads leave this list, and they can’t reveal your number or send you
+                          enquiries. They are not told, and nothing is deleted. You can unblock them in
+                          your profile.
+                        </p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={isBlocking}
+                            onClick={() => void blockBuyer(lead)}
+                            className="min-h-[44px] rounded-xl bg-brand-ink px-4 text-sm font-black text-white border-none cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+                          >
+                            {isBlocking ? 'Blocking…' : 'Block'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmingBlock(null)}
+                            className="min-h-[44px] rounded-xl px-3 text-sm font-bold text-on-surface-variant bg-transparent border-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+                          >
+                            Cancel
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmingBlock(lead.id)}
-                      className="min-h-[44px] text-xs font-bold text-on-surface-variant underline underline-offset-2 bg-transparent border-none cursor-pointer px-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container rounded"
-                    >
-                      Block this buyer
-                    </button>
-                  )}
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingBlock(lead.id)}
+                        className="min-h-[44px] text-xs font-bold text-on-surface-variant underline underline-offset-2 bg-transparent border-none cursor-pointer px-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container rounded"
+                      >
+                        Block this buyer
+                      </button>
+                    )}
+                    <ReportOrBlock
+                      noun="lead"
+                      about={`${lead.buyerName ?? 'A buyer'}, ${lead.subjectName === '' ? lead.subjectCode : lead.subjectName}`}
+                      className=""
+                      report={{ reasons: CONTENT_REASONS, send: (body) => reportLead(lead.id, body) }}
+                    />
+                  </div>
                   {saveErrors[lead.id] ? (
                     <p role="alert" className="basis-full text-xs font-bold text-error">
                       {saveErrors[lead.id]}

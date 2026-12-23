@@ -152,6 +152,22 @@ export class RequirementsService {
     return { buyerPhone: recorded.sharesPhone ? await this.phoneOf(requirement.userId) : null };
   }
 
+  /**
+   * The buyer behind a requirement, for a block. The label names the city only:
+   * the post is anonymous, and Blocked people must not say who wrote it.
+   */
+  async postAuthor(viewerId: string, id: string) {
+    const post = await this.repository.findPostSeen(id, viewerId, { evenIfBlocked: false });
+    if (!post) return null;
+    return { userId: post.userId, label: `Buyer looking in ${post.city}`, place: post.place, postId: post.id };
+  }
+
+  /** Who sent a response to this buyer, for a block, named as the buyer saw them. */
+  async responder(buyerUserId: string, responseId: string): Promise<{ userId: string; label: string } | null> {
+    const response = await this.repository.findReceivedResponse(responseId, buyerUserId);
+    return response && { userId: response.responderUserId, label: response.responderName ?? 'A Buy N Build member' };
+  }
+
   async responses(userId: string, id: string): Promise<RequirementResponse[]> {
     if (!(await this.repository.findOwned(id, userId))) {
       throw new NotFoundError('REQUIREMENT_NOT_FOUND', 'No such requirement');

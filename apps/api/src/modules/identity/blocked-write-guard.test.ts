@@ -56,6 +56,9 @@ const MOUNTS: Record<string, readonly Mount[]> = {
   'modules/reports/subject-reports.ts': [
     { prefix: '/catalogue', values: { reportPath: "'/skus/:code/reports'" } },
     { prefix: '/providers', values: { reportPath: "'/:code/reports'" } },
+    { prefix: '/listings/requirements', values: { reportPath: "'/:code/reports'" } },
+    { prefix: '/listings/requirement-responses', values: { reportPath: "'/:code/reports'" } },
+    { prefix: '/contact-reveals/received', values: { reportPath: "'/:code/reports'" } },
   ],
   'modules/reveals/reveals.routes.ts': [{ prefix: '/contact-reveals' }],
   'modules/seller/seller.routes.ts': [{ prefix: '/seller' }],
@@ -97,7 +100,7 @@ const EXEMPT = [
   'POST /client-errors',
 ];
 
-const isAdminRoute = (path: string) => /^(\/[^/]+)?\/admin(\/|$)/.test(path);
+const isAdminRoute = (path: string) => /^(\/[^/]+){0,2}\/admin(\/|$)/.test(path);
 
 function routerFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

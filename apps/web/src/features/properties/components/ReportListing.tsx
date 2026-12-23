@@ -18,6 +18,16 @@ const REASONS: ReportReason<ReportListingRequest['reason']>[] = [
     label: 'Wrong details',
     hint: 'The price, size, photos or place do not match.',
   },
+  {
+    value: 'not_genuine',
+    label: 'Fake or fraud',
+    hint: 'The property or the poster is not real, or it looks like a scam.',
+  },
+  {
+    value: 'abusive',
+    label: 'Abusive or spam',
+    hint: 'Rude, threatening or repeated unwanted calls or messages.',
+  },
 ];
 
 /**

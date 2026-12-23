@@ -2464,7 +2464,7 @@ export type RemoveListingPhotoRequest = {
 };
 
 export type ReportListingRequest = {
-    reason: 'listed_by_broker' | 'sold_or_rented' | 'wrong_info';
+    reason: 'listed_by_broker' | 'sold_or_rented' | 'wrong_info' | 'not_genuine' | 'abusive';
     /**
      * Optional. Read by our team only, never by the poster.
      */
@@ -2488,6 +2488,8 @@ export type ReportedListingSummary = {
         listed_by_broker: number;
         sold_or_rented: number;
         wrong_info: number;
+        not_genuine: number;
+        abusive: number;
     };
     notes: Array<string>;
     firstReportedAt: string;
@@ -3192,9 +3194,9 @@ export type BlockRequest = {
     /**
      * Where the user is blocking from.
      */
-    from: 'lead' | 'listing' | 'provider' | 'project' | 'builder';
+    from: 'lead' | 'listing' | 'provider' | 'project' | 'builder' | 'requirement' | 'response';
     /**
-     * The lead id, the listing, provider or project code, or the builder slug.
+     * The lead, requirement or response id, the listing, provider or project code, or the builder slug.
      */
     ref: string;
 };
@@ -3265,10 +3267,10 @@ export type ReportPageRequest = {
 };
 
 export type ReportedPageSummary = {
-    subjectType: 'project' | 'builder' | 'material' | 'provider';
+    subjectType: 'project' | 'builder' | 'material' | 'provider' | 'requirement' | 'response' | 'lead';
     subjectId: string;
     /**
-     * For its public page: the project code, builder slug, product (SKU) code or business listing code.
+     * For its public page: the project code, builder slug, product (SKU) code or business listing code. For a requirement, response or lead, which have no public page, the same id as `subjectId`.
      */
     code: string;
     name: string;
@@ -3280,6 +3282,17 @@ export type ReportedPageSummary = {
     };
     notes: Array<string>;
     firstReportedAt: string;
+    /**
+     * The reported text: a requirement's note, a response's or enquiry's message. Null or absent when there is none.
+     */
+    content?: string | null;
+    /**
+     * The buyer behind a reported lead. Leads only.
+     */
+    writtenBy?: {
+        name: string | null;
+        phone: string;
+    };
 };
 
 export type ResolvePageReportsRequest = {
@@ -8335,6 +8348,309 @@ export type ShowInterestResponses = {
 };
 
 export type ShowInterestResponse = ShowInterestResponses[keyof ShowInterestResponses];
+
+export type ReportRequirementData = {
+    body: ReportPageRequest;
+    path: {
+        code: string;
+    };
+    query?: never;
+    url: '/v1/listings/requirements/{code}/reports';
+};
+
+export type ReportRequirementErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ReportRequirementError = ReportRequirementErrors[keyof ReportRequirementErrors];
+
+export type ReportRequirementResponses = {
+    /**
+     * The report, received or already on file.
+     */
+    201: ListingReportReceipt;
+};
+
+export type ReportRequirementResponse = ReportRequirementResponses[keyof ReportRequirementResponses];
+
+export type ListReportedRequirementsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/requirements/admin/reports';
+};
+
+export type ListReportedRequirementsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListReportedRequirementsError = ListReportedRequirementsErrors[keyof ListReportedRequirementsErrors];
+
+export type ListReportedRequirementsResponses = {
+    /**
+     * The reported items.
+     */
+    200: Array<ReportedPageSummary>;
+};
+
+export type ListReportedRequirementsResponse = ListReportedRequirementsResponses[keyof ListReportedRequirementsResponses];
+
+export type ResolveRequirementReportsData = {
+    body: ResolveSubjectReportsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/requirements/admin/reports/resolve';
+};
+
+export type ResolveRequirementReportsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ResolveRequirementReportsError = ResolveRequirementReportsErrors[keyof ResolveRequirementReportsErrors];
+
+export type ResolveRequirementReportsResponses = {
+    /**
+     * The reports are closed.
+     */
+    200: ResolvePageReportsResult;
+};
+
+export type ResolveRequirementReportsResponse = ResolveRequirementReportsResponses[keyof ResolveRequirementReportsResponses];
+
+export type ReportRequirementResponseData = {
+    body: ReportPageRequest;
+    path: {
+        code: string;
+    };
+    query?: never;
+    url: '/v1/listings/requirement-responses/{code}/reports';
+};
+
+export type ReportRequirementResponseErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ReportRequirementResponseError = ReportRequirementResponseErrors[keyof ReportRequirementResponseErrors];
+
+export type ReportRequirementResponseResponses = {
+    /**
+     * The report, received or already on file.
+     */
+    201: ListingReportReceipt;
+};
+
+export type ReportRequirementResponseResponse = ReportRequirementResponseResponses[keyof ReportRequirementResponseResponses];
+
+export type ListReportedRequirementResponsesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/requirement-responses/admin/reports';
+};
+
+export type ListReportedRequirementResponsesErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListReportedRequirementResponsesError = ListReportedRequirementResponsesErrors[keyof ListReportedRequirementResponsesErrors];
+
+export type ListReportedRequirementResponsesResponses = {
+    /**
+     * The reported items.
+     */
+    200: Array<ReportedPageSummary>;
+};
+
+export type ListReportedRequirementResponsesResponse = ListReportedRequirementResponsesResponses[keyof ListReportedRequirementResponsesResponses];
+
+export type ResolveRequirementResponseReportsData = {
+    body: ResolveSubjectReportsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/requirement-responses/admin/reports/resolve';
+};
+
+export type ResolveRequirementResponseReportsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ResolveRequirementResponseReportsError = ResolveRequirementResponseReportsErrors[keyof ResolveRequirementResponseReportsErrors];
+
+export type ResolveRequirementResponseReportsResponses = {
+    /**
+     * The reports are closed.
+     */
+    200: ResolvePageReportsResult;
+};
+
+export type ResolveRequirementResponseReportsResponse = ResolveRequirementResponseReportsResponses[keyof ResolveRequirementResponseReportsResponses];
+
+export type ReportLeadData = {
+    body: ReportPageRequest;
+    path: {
+        code: string;
+    };
+    query?: never;
+    url: '/v1/contact-reveals/received/{code}/reports';
+};
+
+export type ReportLeadErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ReportLeadError = ReportLeadErrors[keyof ReportLeadErrors];
+
+export type ReportLeadResponses = {
+    /**
+     * The report, received or already on file.
+     */
+    201: ListingReportReceipt;
+};
+
+export type ReportLeadResponse = ReportLeadResponses[keyof ReportLeadResponses];
+
+export type ListReportedLeadsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/contact-reveals/received/admin/reports';
+};
+
+export type ListReportedLeadsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListReportedLeadsError = ListReportedLeadsErrors[keyof ListReportedLeadsErrors];
+
+export type ListReportedLeadsResponses = {
+    /**
+     * The reported items.
+     */
+    200: Array<ReportedPageSummary>;
+};
+
+export type ListReportedLeadsResponse = ListReportedLeadsResponses[keyof ListReportedLeadsResponses];
+
+export type ResolveLeadReportsData = {
+    body: ResolveSubjectReportsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/contact-reveals/received/admin/reports/resolve';
+};
+
+export type ResolveLeadReportsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ResolveLeadReportsError = ResolveLeadReportsErrors[keyof ResolveLeadReportsErrors];
+
+export type ResolveLeadReportsResponses = {
+    /**
+     * The reports are closed.
+     */
+    200: ResolvePageReportsResult;
+};
+
+export type ResolveLeadReportsResponse = ResolveLeadReportsResponses[keyof ResolveLeadReportsResponses];
 
 export type ReportProviderData = {
     body: ReportPageRequest;

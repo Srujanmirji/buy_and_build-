@@ -1,18 +1,24 @@
 import type { BlockRequest, BlockedPerson } from '@buybuild/contracts/types';
 
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
-import type { BlocksRepository, BlockRow } from './blocks.repository.js';
+import type { BlockPlace, BlocksRepository, BlockRow } from './blocks.repository.js';
 
 type Repository = Pick<BlocksRepository, 'block' | 'blockedBy' | 'isBlocked' | 'list' | 'unblock'>;
 
-/** The person behind what the blocker saw, and what to call the block, or null when there is none. */
-export type BlockTarget = (ref: string, blockerUserId: string) => Promise<{ userId: string; label: string } | null>;
+/**
+ * The person behind what the blocker saw, and what to call the block, or null
+ * when there is none. `place`, and the post itself, only for a requirement.
+ */
+export type BlockTarget = (
+  ref: string,
+  blockerUserId: string,
+) => Promise<{ userId: string; label: string; place?: BlockPlace; postId?: string } | null>;
 
 /**
  * Who blocked whom, for reveals to check before giving a number out.
  *
- * Targets are named by what the blocker saw (a lead, a listing code, a builder
- * slug) and resolved by the module that owns it, so no user id ever has to
+ * Targets are named by what the blocker saw (a lead, a requirement, a listing
+ * code, a builder slug) and resolved by the module that owns it, so no user id ever has to
  * reach a client.
  */
 export class BlocksService {
@@ -28,7 +34,9 @@ export class BlocksService {
       throw new BadRequestError('CANNOT_BLOCK_SELF', 'You cannot block yourself.');
     }
 
-    return toBlockedPerson(await this.repository.block(blockerUserId, target.userId, target.label.trim().slice(0, 200) || 'Someone'));
+    const label = target.label.trim().slice(0, 200) || 'Someone';
+    const place = target.place ?? (request.from === 'response' ? 'response' : 'contact');
+    return toBlockedPerson(await this.repository.block(blockerUserId, target.userId, label, place, target.postId));
   }
 
   async unblock(blockerUserId: string, blockId: string): Promise<void> {
@@ -39,8 +47,11 @@ export class BlocksService {
     return (await this.repository.list(blockerUserId)).map(toBlockedPerson);
   }
 
-  /** Has `blockerUserId` blocked `otherUserId`? One way: the other direction is not asked. */
-  async isBlocked(blockerUserId: string, otherUserId: string): Promise<boolean> {
+  /**
+   * Has `blockerUserId` blocked `otherUserId`, and was any such block a contact
+   * one? One way: the other direction is not asked.
+   */
+  async isBlocked(blockerUserId: string, otherUserId: string) {
     return this.repository.isBlocked(blockerUserId, otherUserId);
   }
 

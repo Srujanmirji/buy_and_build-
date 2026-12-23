@@ -1,7 +1,8 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, index, pgSchema, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, index, pgSchema, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 import { users } from '../identity/identity.schema.js';
+import { reportReasonCheck } from '../reports/report-reasons.js';
 
 export const revealsSchema = pgSchema('reveals');
 
@@ -113,5 +114,41 @@ export const enquiries = revealsSchema.table(
     index('enquiries_by_user_idx').on(table.userId, table.createdAt.desc()),
     index('enquiries_by_subject_idx').on(table.subjectType, table.subjectCode, table.createdAt.desc()),
     check('enquiries_message_check', sql`char_length(${table.message}) between 10 and 1000`),
+  ],
+);
+
+/**
+ * An owner reporting one of their leads: a reveal or an enquiry, so exactly one
+ * of the two. The same rules as page reports.
+ */
+export const leadReports = revealsSchema.table(
+  'lead_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    revealId: uuid('reveal_id').references(() => contactReveals.id, { onDelete: 'cascade' }),
+    enquiryId: uuid('enquiry_id').references(() => enquiries.id, { onDelete: 'cascade' }),
+    reporterUserId: uuid('reporter_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolution: text('resolution'),
+  },
+  (table) => [
+    check('lead_reports_one_subject', sql`num_nonnulls(${table.revealId}, ${table.enquiryId}) = 1`),
+    check('lead_reports_reason_check', reportReasonCheck),
+    check('lead_reports_note_check', sql`length(${table.note}) <= 500`),
+    check('lead_reports_resolution_check', sql`${table.resolution} in ('dismissed', 'actioned')`),
+    check('lead_reports_resolved_together', sql`(${table.resolvedAt} is null) = (${table.resolution} is null)`),
+    uniqueIndex('lead_reports_one_open_per_person_reveal_idx')
+      .on(table.revealId, table.reporterUserId)
+      .where(sql`${table.resolvedAt} is null and ${table.revealId} is not null`),
+    uniqueIndex('lead_reports_one_open_per_person_enquiry_idx')
+      .on(table.enquiryId, table.reporterUserId)
+      .where(sql`${table.resolvedAt} is null and ${table.enquiryId} is not null`),
+    index('lead_reports_open_idx').on(table.createdAt).where(sql`${table.resolvedAt} is null`),
   ],
 );

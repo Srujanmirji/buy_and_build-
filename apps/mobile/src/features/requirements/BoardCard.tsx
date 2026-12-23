@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import type { BuyerRequirementForSeller } from '@buybuild/contracts/types';
 import { formatPhone } from '@buybuild/utils/formatters';
+import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { Button } from '@/features/ui/Button';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
@@ -49,6 +50,11 @@ export function BoardCard({ requirement, onResponded, onStale }: Props) {
       ) : (
         <Button label="Respond" accessibilityHint={title} onPress={() => setIsResponding(true)} />
       )}
+
+      <ReportOrBlock
+        subject={{ kind: 'requirement', code: requirement.id }}
+        about={`the post, ${title}, posted ${postedOn(requirement.createdAt)}`}
+      />
 
       {isResponding ? (
         <RespondSheet

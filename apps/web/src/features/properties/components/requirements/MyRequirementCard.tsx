@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Modal } from '@buybuild/ui/Modal';
-import type { MyBuyerRequirement, RequirementResponse } from '@buybuild/contracts/types';
+import type { BlockedPerson, MyBuyerRequirement, RequirementResponse } from '@buybuild/contracts/types';
 import {
   deleteRequirement,
   fetchRequirementResponses,
   updateRequirement,
 } from '../../../../shared/api/requirements.api';
+import { reportResponse } from '../../../../shared/api/reports.api';
+import { BlockedNotice, CONTENT_REASONS, ReportOrBlock } from '../../../../shared/components/ReportOrBlock';
 import { RequirementFacts, requirementTitle } from './RequirementFacts';
 
 const STATUS_WORDS = { open: 'Open', closed: 'Closed', removed: 'Removed by our team' } as const;
@@ -18,6 +20,9 @@ interface MyRequirementCardProps {
   requirement: MyBuyerRequirement;
   onChanged: (next: MyBuyerRequirement) => void;
   onDeleted: (id: string) => void;
+  /** Goes up after any block or unblock: one person may have answered several requirements. */
+  blocksVersion: number;
+  onBlocksChanged: () => void;
 }
 
 /**
@@ -26,12 +31,19 @@ interface MyRequirementCardProps {
  * the API does not return them, and the buyer's own is shared only if they
  * chose so when posting.
  */
-export function MyRequirementCard({ requirement, onChanged, onDeleted }: MyRequirementCardProps) {
+export function MyRequirementCard({
+  requirement,
+  onChanged,
+  onDeleted,
+  blocksVersion,
+  onBlocksChanged,
+}: MyRequirementCardProps) {
   const [responses, setResponses] = useState<RequirementResponse[] | null>(null);
   const [isLoadingResponses, setIsLoadingResponses] = useState(false);
   const [problem, setProblem] = useState('');
   const [isBusy, setIsBusy] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
+  const [blocked, setBlocked] = useState<BlockedPerson | null>(null);
   const isRemoved = requirement.status === 'removed';
   const heading = `heading-${requirement.id}`;
 
@@ -47,15 +59,26 @@ export function MyRequirementCard({ requirement, onChanged, onDeleted }: MyRequi
     }
   };
 
+  // Only the newest read counts: one from a block can arrive after the one from its Undo.
+  const latestRead = useRef(0);
   const loadResponses = () =>
     run(async () => {
+      const thisRead = (latestRead.current += 1);
       setIsLoadingResponses(true);
       try {
-        setResponses(await fetchRequirementResponses(requirement.id));
+        const next = await fetchRequirementResponses(requirement.id);
+        if (thisRead === latestRead.current) setResponses(next);
+      } catch (cause: unknown) {
+        if (thisRead === latestRead.current) throw cause;
       } finally {
-        setIsLoadingResponses(false);
+        if (thisRead === latestRead.current) setIsLoadingResponses(false);
       }
     });
+
+  useEffect(() => {
+    if (blocksVersion > 0 && responses !== null) void loadResponses();
+    // Only a block or an unblock reads them again.
+  }, [blocksVersion]);
 
   const toggleOpen = () =>
     run(async () => {
@@ -98,7 +121,11 @@ export function MyRequirementCard({ requirement, onChanged, onDeleted }: MyRequi
         </p>
       ) : null}
 
-      {requirement.responseCount > 0 && responses === null ? (
+      {blocked ? (
+        <BlockedNotice key={blocked.id} blocked={blocked} whom="the person who responded" onUndone={onBlocksChanged} />
+      ) : null}
+
+      {requirement.responseCount > 0 && !responses?.length ? (
         <div className="requirements-actions">
           <button type="button" onClick={() => void loadResponses()} disabled={isLoadingResponses}>
             {isLoadingResponses ? 'Loading…' : `Show ${requirement.responseCount === 1 ? 'the response' : 'responses'}`}
@@ -106,7 +133,7 @@ export function MyRequirementCard({ requirement, onChanged, onDeleted }: MyRequi
         </div>
       ) : null}
 
-      {responses ? (
+      {responses && responses.length > 0 ? (
         <>
           <ul className="requirements-responses" aria-label="Responses">
             {responses.map((response) => (
@@ -123,6 +150,23 @@ export function MyRequirementCard({ requirement, onChanged, onDeleted }: MyRequi
                     </Link>
                   </p>
                 ) : null}
+                <ReportOrBlock
+                  noun="response"
+                  about={`response from ${response.responderName ?? 'A Buy N Build member'}, ${when(response.createdAt)}`}
+                  className="mt-2"
+                  report={{ reasons: CONTENT_REASONS, send: (body) => reportResponse(response.id, body) }}
+                  block={{
+                    from: 'response',
+                    ref: response.id,
+                    whom: 'the person who responded',
+                    effect:
+                      'Their responses are hidden. They can’t newly get your number, send you enquiries or see your requirements. They are not told, and your Leads don’t change.',
+                    onBlocked: (person) => {
+                      setBlocked(person);
+                      onBlocksChanged();
+                    },
+                  }}
+                />
               </li>
             ))}
           </ul>
@@ -136,7 +180,7 @@ export function MyRequirementCard({ requirement, onChanged, onDeleted }: MyRequi
 
       {requirement.responseCount === 0 && !isRemoved ? (
         <p className="property-post-hint">
-          No responses yet. We notify you when an approved agent, builder or owner responds.
+          No responses to show. We notify you when an approved agent, builder or owner responds.
         </p>
       ) : null}
 

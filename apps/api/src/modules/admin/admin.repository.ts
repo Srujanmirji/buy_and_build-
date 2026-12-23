@@ -130,7 +130,9 @@ export class AdminRepository {
             (select count(*)::int from estate.listing_reports where resolved_at is null) +
             (select count(*)::int from estate.page_reports where resolved_at is null) +
             (select count(*)::int from catalogue.product_reports where resolved_at is null) +
-            (select count(*)::int from trades.provider_reports where resolved_at is null)
+            (select count(*)::int from trades.provider_reports where resolved_at is null) +
+            (select count(*)::int from estate.requirement_reports where resolved_at is null) +
+            (select count(*)::int from reveals.lead_reports where resolved_at is null)
           ) as open_abuse,
           (select count(*)::int from support.tickets where status = 'open') as open_support,
           (select count(*)::int from support.tickets where status = 'open' and priority = 'urgent') as urgent_support,
@@ -269,7 +271,9 @@ export class AdminRepository {
     const filters = [];
 
     if (input.query) {
-      const like = `%${input.query.toLowerCase()}%`;
+      // Numbers are stored without the spaces every screen shows them with.
+      const isPhone = /^\+?[\d\s-]+$/.test(input.query);
+      const like = `%${isPhone ? input.query.replace(/[\s-]/g, '') : input.query.toLowerCase()}%`;
       filters.push(
         sql`(lower(coalesce(${users.fullName}, '')) like ${like} or ${users.phone} like ${like})`,
       );

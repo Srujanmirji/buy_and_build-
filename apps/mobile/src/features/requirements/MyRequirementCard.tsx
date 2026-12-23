@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
+import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { Button } from '@/features/ui/Button';
 import { StatusPill } from '@/features/ui/StatusPill';
 import { useColors } from '@/lib/useColors';
@@ -99,7 +100,7 @@ export function MyRequirementCard({ requirement, all }: Props) {
 
       {requirement.responseCount === 0 && requirement.status !== 'removed' ? (
         <Text style={[textStyles.footnote, { color: c.muted }]}>
-          No responses yet. We notify you when an approved agent, builder or owner responds.
+          No responses to show. We notify you when an approved agent, builder or owner responds.
         </Text>
       ) : null}
 
@@ -147,9 +148,13 @@ export function MyRequirementCard({ requirement, all }: Props) {
                   <Text style={[textStyles.headline, { color: c.actionText }]}>View listing {response.listingCode}</Text>
                 </Pressable>
               ) : null}
+              <ReportOrBlock
+                subject={{ kind: 'response', code: response.id }}
+                about={`the response from ${response.responderName ?? 'A Buy N Build member'}, ${postedOn(response.createdAt)}, to ${title}`}
+              />
             </View>
           ))}
-          {responses.data ? (
+          {responses.data?.length ? (
             <Text style={[textStyles.footnote, { color: c.muted }]}>{responsesNote(requirement.contactPreference)}</Text>
           ) : null}
         </View>

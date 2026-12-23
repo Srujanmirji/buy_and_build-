@@ -80,6 +80,23 @@ describe('reporting a listing', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('our team will check');
   });
 
+  test.each([
+    ['Fake or fraud', 'not_genuine'],
+    ['Abusive or spam', 'abusive'],
+  ])('“%s” is sent as %s', async (label, reason) => {
+    signInAsBuyer();
+    const { reportListing } = await client();
+    vi.mocked(reportListing).mockResolvedValue({ status: 'received' });
+    const user = userEvent.setup();
+    renderReport();
+
+    await openReport(user);
+    await user.click(screen.getByRole('radio', { name: new RegExp(label) }));
+    await user.click(screen.getByRole('button', { name: 'Send report' }));
+
+    expect(reportListing).toHaveBeenCalledWith('PROP-2026-000001', { reason });
+  });
+
   test('no note sends no note', async () => {
     signInAsBuyer();
     const { reportListing } = await client();
@@ -130,7 +147,7 @@ const REPORTED = {
   title: '2 BHK near Vidyanagar',
   isHidden: true,
   openReports: 3,
-  reasons: { listed_by_broker: 2, sold_or_rented: 0, wrong_info: 1 },
+  reasons: { listed_by_broker: 2, sold_or_rented: 0, wrong_info: 1, not_genuine: 0, abusive: 0 },
   notes: ['Asked for brokerage'],
   firstReportedAt: '2026-10-15T10:00:00.000Z',
 };
@@ -150,6 +167,17 @@ describe('the admin view of reports', () => {
     expect(within(row).getByText('Wrong details: 1')).toBeInTheDocument();
     expect(within(row).queryByText(/Sold or rented/)).not.toBeInTheDocument();
     expect(within(row).getByText('“Asked for brokerage”')).toBeInTheDocument();
+  });
+
+  test('names the fraud and abuse reasons', async () => {
+    const { fetchReportedListings } = await client();
+    vi.mocked(fetchReportedListings).mockResolvedValue([
+      { ...REPORTED, reasons: { ...REPORTED.reasons, not_genuine: 2, abusive: 1 } },
+    ]);
+    render(<ReportedListingsQueue />);
+
+    expect(await screen.findByText('Fake or fraud: 2')).toBeInTheDocument();
+    expect(screen.getByText('Abusive or spam: 1')).toBeInTheDocument();
   });
 
   test('dismissing a hidden listing restores it and leaves the list', async () => {

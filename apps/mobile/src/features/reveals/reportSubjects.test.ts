@@ -1,19 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { REPORT_COPY, reportPath } from './reportSubjects.ts';
+import { CONTACT_CONFIRM, REPORT_COPY, reportPath } from './reportSubjects.ts';
 
-test('a listing keeps the reasons and wording it has always had', () => {
+test('a listing keeps its wording and adds two reasons', () => {
   assert.deepEqual(REPORT_COPY.listing, {
     reasons: [
       { id: 'listed_by_broker', label: 'Listed by a broker' },
       { id: 'sold_or_rented', label: 'Already sold or rented' },
       { id: 'wrong_info', label: 'Wrong details' },
+      { id: 'not_genuine', label: 'Fake or fraud' },
+      { id: 'abusive', label: 'Abusive or spam' },
     ],
     question: 'What is wrong with this listing?',
     received: 'Thanks — our team will check this listing.',
     alreadyReported: 'You have already reported this listing. Our team will check it.',
     hint: 'Only our team reads this. The poster never sees who reported it.',
     blockTitle: 'Block the person who posted it',
+    blockText: 'They can’t reveal your number or send you enquiries. They are not told.',
+    confirmText: CONTACT_CONFIRM,
     whom: 'the person who posted it',
   });
 });
@@ -41,4 +45,35 @@ test('each kind is reported to its own endpoint', () => {
     '/v1/providers/SRV-2026-1/reports',
   );
   assert.equal(reportPath({ kind: 'provider', code: 'a/b' }), '/v1/providers/a%2Fb/reports');
+  assert.equal(
+    reportPath({ kind: 'requirement', code: 'r1' }),
+    '/v1/listings/requirements/r1/reports',
+  );
+  assert.equal(
+    reportPath({ kind: 'response', code: 's1' }),
+    '/v1/listings/requirement-responses/s1/reports',
+  );
+  assert.equal(reportPath({ kind: 'lead', code: 'l1' }), '/v1/contact-reveals/received/l1/reports');
+});
+
+test('a post, a response and a lead offer the same three reasons as a business', () => {
+  for (const kind of ['requirement', 'response', 'lead'] as const) {
+    assert.deepEqual(REPORT_COPY[kind].reasons, REPORT_COPY.provider.reasons);
+    assert.match(REPORT_COPY[kind].received, /^Thanks — our team will check this /);
+  }
+});
+
+test('blocking from the board or a response never says their leads or Leads change', () => {
+  for (const kind of ['requirement', 'response'] as const) {
+    const { blockText, confirmText } = REPORT_COPY[kind];
+    for (const text of [blockText, confirmText]) {
+      assert.match(text, /your Leads don’t change/);
+      assert.doesNotMatch(text, /leave your Leads/);
+    }
+  }
+  assert.match(
+    REPORT_COPY.requirement.blockText,
+    /^Posts like this one from them leave your board\./,
+  );
+  assert.match(REPORT_COPY.response.blockText, /^Their responses are hidden\./);
 });

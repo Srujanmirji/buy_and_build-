@@ -1,7 +1,8 @@
-import { and, count, desc, eq, ne, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { userBlocks } from '../../blocks/blocks.schema.js';
+import { lockActiveAccount } from '../../identity/account-lock.js';
 import type { Executor } from '../../notifications/notifications.repository.js';
 import { buyerRequirements, listings, requirementResponses } from '../estate.schema.js';
 
@@ -72,8 +73,46 @@ const notBlocked = (viewerId: string) => sql`not exists (
   where b.blocker_user_id = estate.buyer_requirements.user_id and b.blocked_user_id = ${viewerId}
 )`;
 
+/**
+ * Which kind of block takes a post off this viewer's board. `board_phone` when
+ * the viewer has its number or could ask for it by responding, even if the
+ * buyer has since stopped sharing it; `board` when they cannot know who wrote it.
+ *
+ * ponytail: a response from before the cap has no record of the number it was
+ * given, so if that post was later switched to in-app it counts as `board`.
+ */
+const boardPlace = (viewerId: string) => sql<'board' | 'board_phone'>`(case
+  when estate.buyer_requirements.contact_preference = 'share_phone' or exists (
+    select 1 from audit.entries e
+    where e.actor_user_id = ${viewerId} and e.action = 'requirement.phone_shared'
+      and e.subject_id = estate.buyer_requirements.id::text
+  ) then 'board_phone' else 'board' end)`;
+
+/**
+ * A buyer this viewer blocked from the board is left off it. Board blocks only:
+ * hiding the post after a named block would tell the viewer who wrote it. And
+ * only the post blocked, whatever becomes of it, and others of the same kind:
+ * losing a numbered post along with an anonymous one would name the anonymous writer.
+ */
+const notBoardBlocked = (viewerId: string) => sql`not exists (
+  select 1 from ${userBlocks} b
+  where b.blocker_user_id = ${viewerId} and b.blocked_user_id = estate.buyer_requirements.user_id
+    and (b.post_id = estate.buyer_requirements.id or b.place = ${boardPlace(viewerId)})
+)`;
+
+/**
+ * A response the buyer still sees: not taken down, and not from someone they
+ * blocked from a response. `response` names the response row in the query.
+ */
+const responseShown = (response: SQL) => sql`(${response}.removed_at is null and not exists (
+  select 1 from ${userBlocks} b
+  join estate.buyer_requirements asked on asked.user_id = b.blocker_user_id
+  where asked.id = ${response}.requirement_id and b.blocked_user_id = ${response}.responder_user_id
+    and b.place = 'response'
+))`;
+
 /** The responder as the buyer sees them: an approved agent's business name, else "Ramesh K.". */
-const RESPONDER_NAME = sql<string | null>`coalesce(
+export const RESPONDER_NAME = sql<string | null>`coalesce(
   (
     select nullif(trim(aa.wizard_data -> 'professional' ->> 'publicDisplayName'), '')
     from identity.agent_applications aa
@@ -96,6 +135,8 @@ const IS_AGENT = sql<boolean>`exists (
 
 /** Qualified: inside a subquery over responses, a bare "id" would mean the response's own. */
 const REQUIREMENT_ID = sql.raw('"buyer_requirements"."id"');
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface BrowseFilters {
   city?: string;
@@ -143,7 +184,64 @@ export class RequirementsRepository {
     const [row] = await this.database
       .select()
       .from(buyerRequirements)
-      .where(and(eq(buyerRequirements.id, id), eq(buyerRequirements.status, 'open'), notBlocked(viewerId)))
+      .where(
+        and(eq(buyerRequirements.id, id), eq(buyerRequirements.status, 'open'), notBlocked(viewerId), notBoardBlocked(viewerId)),
+      )
+      .limit(1);
+    return row ?? null;
+  }
+
+  /**
+   * An open requirement this viewer may report or block: their own, or one the
+   * board would show them. With `evenIfBlocked`, one they have since blocked
+   * too, so blocking first does not stop a report. Narrower than who may read
+   * the board: a moderator without agent or owner standing is left out on
+   * purpose, and has Remove instead.
+   */
+  async findPostSeen(id: string, viewerId: string, { evenIfBlocked }: { evenIfBlocked: boolean }) {
+    if (!UUID.test(id)) return null;
+    const [row] = await this.database
+      .select({
+        id: buyerRequirements.id,
+        userId: buyerRequirements.userId,
+        city: buyerRequirements.city,
+        localities: buyerRequirements.localities,
+        note: buyerRequirements.note,
+        place: boardPlace(viewerId),
+      })
+      .from(buyerRequirements)
+      .where(
+        and(
+          eq(buyerRequirements.id, id),
+          eq(buyerRequirements.status, 'open'),
+          notBlocked(viewerId),
+          evenIfBlocked ? undefined : notBoardBlocked(viewerId),
+          sql`(${buyerRequirements.userId} = ${viewerId} or ${canRespond(viewerId)})`,
+        ),
+      )
+      .limit(1);
+    return row ?? null;
+  }
+
+  /** A response to one of this buyer's requirements, unless it was taken down. */
+  async findReceivedResponse(id: string, buyerUserId: string) {
+    if (!UUID.test(id)) return null;
+    const [row] = await this.database
+      .select({
+        id: requirementResponses.id,
+        responderUserId: requirementResponses.responderUserId,
+        responderName: RESPONDER_NAME,
+        message: requirementResponses.message,
+      })
+      .from(requirementResponses)
+      .innerJoin(buyerRequirements, eq(buyerRequirements.id, requirementResponses.requirementId))
+      .where(
+        and(
+          eq(requirementResponses.id, id),
+          eq(buyerRequirements.userId, buyerUserId),
+          isNull(requirementResponses.removedAt),
+        ),
+      )
       .limit(1);
     return row ?? null;
   }
@@ -152,7 +250,8 @@ export class RequirementsRepository {
     return this.database
       .select({
         requirement: buyerRequirements,
-        responseCount: sql<number>`(select count(*)::int from ${requirementResponses} r where r.requirement_id = ${REQUIREMENT_ID})`,
+        responseCount: sql<number>`(select count(*)::int from ${requirementResponses} r
+          where r.requirement_id = ${REQUIREMENT_ID} and ${responseShown(sql.raw('r'))})`,
       })
       .from(buyerRequirements)
       .where(eq(buyerRequirements.userId, userId))
@@ -207,9 +306,15 @@ export class RequirementsRepository {
     return row ?? null;
   }
 
-  /** Open requirements, newest first, with whether this viewer already responded. */
+  /** Other people's open requirements, newest first, with whether this viewer already responded. */
   async browse(viewerId: string, filters: BrowseFilters) {
-    const where: SQL[] = [eq(buyerRequirements.status, 'open'), notBlocked(viewerId)];
+    const where: SQL[] = [
+      eq(buyerRequirements.status, 'open'),
+      // Nobody can respond to, report or block their own.
+      ne(buyerRequirements.userId, viewerId),
+      notBlocked(viewerId),
+      notBoardBlocked(viewerId),
+    ];
     if (filters.city) where.push(sql`lower(${buyerRequirements.city}) = lower(${filters.city})`);
     if (filters.intent) where.push(eq(buyerRequirements.intent, filters.intent));
     if (filters.propertyType) where.push(sql`${filters.propertyType} = any(${buyerRequirements.propertyTypes})`);
@@ -268,6 +373,9 @@ export class RequirementsRepository {
    * Records a response, unless this responder already answered or the buyer
    * shares their number and the responder has had their day's numbers. The
    * buyer's notification is written in the same transaction.
+   *
+   * Both accounts are locked before the requirement, the order their deletion
+   * uses, so neither deadlocks and nothing is written for an account that is gone.
    */
   async respond(
     input: { requirementId: string; responderUserId: string; listingId: string | null; message: string },
@@ -275,6 +383,14 @@ export class RequirementsRepository {
   ): Promise<RespondOutcome> {
     return this.database.transaction(async (tx) => {
       await lockResponder(tx, input.responderUserId);
+      const [post] = await tx
+        .select({ buyerUserId: buyerRequirements.userId })
+        .from(buyerRequirements)
+        .where(eq(buyerRequirements.id, input.requirementId));
+      if (!post) return { outcome: 'gone' };
+      for (const userId of [post.buyerUserId, input.responderUserId]) {
+        if (!(await lockActiveAccount(tx, userId))) return { outcome: 'gone' };
+      }
       const [requirement] = await tx
         .select({ contactPreference: buyerRequirements.contactPreference })
         .from(buyerRequirements)
@@ -313,7 +429,12 @@ export class RequirementsRepository {
       })
       .from(requirementResponses)
       .leftJoin(listings, eq(listings.id, requirementResponses.listingId))
-      .where(eq(requirementResponses.requirementId, requirementId))
+      .where(
+        and(
+          eq(requirementResponses.requirementId, requirementId),
+          responseShown(sql.raw('"estate"."requirement_responses"')),
+        ),
+      )
       .orderBy(desc(requirementResponses.createdAt));
   }
 }

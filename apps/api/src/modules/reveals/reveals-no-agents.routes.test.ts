@@ -68,6 +68,8 @@ async function setup() {
     provider: (ref) => reveals.ownerOf('provider', ref),
     project: (ref) => reveals.ownerOf('project', ref),
     builder: async () => null,
+    requirement: async () => null,
+    response: async () => null,
   });
   const reveals: RevealsService = new RevealsService(
     new RevealsRepository(db as never),

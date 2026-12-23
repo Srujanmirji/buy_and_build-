@@ -218,6 +218,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
         'Upload forged, altered, or borrowed identity or authorisation documents.',
         'Use revealed contact details for unsolicited marketing unrelated to the enquiry.',
         'Interfere with the platform’s operation, security, or availability.',
+        'Post or send content that is abusive, threatening, hateful, sexually explicit, fraudulent or spam.',
       ],
     },
     {

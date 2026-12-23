@@ -21,6 +21,7 @@ import {
 
 import { pincodes } from '../geo/geo.schema.js';
 import { users } from '../identity/identity.schema.js';
+import { reportReasonCheck } from '../reports/report-reasons.js';
 
 export const estateSchema = pgSchema('estate');
 
@@ -600,7 +601,7 @@ export const listingDocuments = estateSchema.table(
   ],
 );
 
-export const LISTING_REPORT_REASONS = ['listed_by_broker', 'sold_or_rented', 'wrong_info'] as const;
+export const LISTING_REPORT_REASONS = ['listed_by_broker', 'sold_or_rented', 'wrong_info', 'not_genuine', 'abusive'] as const;
 export type ListingReportReason = (typeof LISTING_REPORT_REASONS)[number];
 
 /**
@@ -773,11 +774,56 @@ export const requirementResponses = estateSchema.table(
     listingId: uuid('listing_id').references(() => listings.id, { onDelete: 'set null' }),
     message: text('message').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Taken down by staff after a report. The row stays, so its author cannot post it again. */
+    removedAt: timestamp('removed_at', { withTimezone: true }),
   },
   (table) => [
     uniqueIndex('requirement_responses_once_idx').on(table.requirementId, table.responderUserId),
     index('requirement_responses_responder_idx').on(table.responderUserId),
     check('requirement_responses_message_check', sql`char_length(${table.message}) between 1 and 1000`),
+  ],
+);
+
+/**
+ * Reports on a buyer's requirement or on a response to one. The same rules as
+ * page reports: one open report per person, the reporter is never shown, and
+ * staff close every open report with one decision.
+ */
+export const requirementReports = estateSchema.table(
+  'requirement_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    requirementId: uuid('requirement_id').references(() => buyerRequirements.id, { onDelete: 'cascade' }),
+    responseId: uuid('response_id').references(() => requirementResponses.id, { onDelete: 'cascade' }),
+    reporterUserId: uuid('reporter_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    note: text('note'),
+    /**
+     * The reported text as it read then: the author can edit a requirement
+     * afterwards. Cut to size in code, so a report never fails on its length.
+     */
+    content: text('content'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolution: text('resolution'),
+  },
+  (table) => [
+    check('requirement_reports_one_subject', sql`num_nonnulls(${table.requirementId}, ${table.responseId}) = 1`),
+    check('requirement_reports_reason_check', reportReasonCheck),
+    check('requirement_reports_note_check', sql`length(${table.note}) <= 500`),
+    check('requirement_reports_resolution_check', sql`${table.resolution} in ('dismissed', 'actioned')`),
+    check('requirement_reports_resolved_together', sql`(${table.resolvedAt} is null) = (${table.resolution} is null)`),
+    uniqueIndex('requirement_reports_one_open_per_person_requirement_idx')
+      .on(table.requirementId, table.reporterUserId)
+      .where(sql`${table.resolvedAt} is null and ${table.requirementId} is not null`),
+    uniqueIndex('requirement_reports_one_open_per_person_response_idx')
+      .on(table.responseId, table.reporterUserId)
+      .where(sql`${table.resolvedAt} is null and ${table.responseId} is not null`),
+    // The queue reads only open reports.
+    index('requirement_reports_open_idx').on(table.createdAt).where(sql`${table.resolvedAt} is null`),
   ],
 );
 

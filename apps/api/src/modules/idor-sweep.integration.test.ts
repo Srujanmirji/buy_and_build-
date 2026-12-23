@@ -162,6 +162,7 @@ async function seedRivals(pg: PGlite, ids: Awaited<ReturnType<typeof seed>>) {
     ownerId: owner,
     savedSearchId: await one(`select id from estate.saved_searches`),
     blockId: await one(`select id from blocks.user_blocks`),
+    responseId: await one(`select id from estate.requirement_responses where requirement_id = $1`, [ids.requirementId]),
     notificationId: await one(`select id from notifications.notifications where user_id = $1`, [owner]),
     revealId: await one(
       `select r.id from reveals.contact_reveals r join identity.users u on u.id = r.user_id
@@ -369,6 +370,30 @@ function guarded(ids: Ids, uploads: Record<'video' | 'voice-over', string>): Gua
       path: `/v1/listings/requirements/${ids.requirementId}`,
       as: 'buyer2',
       proof: { as: 'buyer' },
+    },
+
+    // Reports on what only some people can see. A requirement needs the board,
+    // a response its buyer, a lead its owner.
+    {
+      method: 'POST',
+      path: `/v1/listings/requirements/${ids.requirementId}/reports`,
+      as: 'buyer2',
+      body: { reason: 'abusive' },
+      proof: { as: 'owner2', status: 201, why: 'the capability: a lister with a live listing' },
+    },
+    {
+      method: 'POST',
+      path: `/v1/listings/requirement-responses/${ids.responseId}/reports`,
+      as: 'buyer2',
+      body: { reason: 'abusive' },
+      proof: { as: 'buyer', status: 201 },
+    },
+    {
+      method: 'POST',
+      path: `/v1/contact-reveals/received/${ids.revealId}/reports`,
+      as: 'owner2',
+      body: { reason: 'abusive' },
+      proof: { as: 'owner', status: 201 },
     },
 
     // Routes scoped by "where owner = caller": somebody else's id is a no-op, answered 204
