@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  OFFLINE_MESSAGE,
   RESEND_COOLDOWN_SECONDS,
   isNetworkFailure,
   isPlausiblePhone,
@@ -10,6 +9,7 @@ import {
   sentNotice,
   signInErrorMessage,
 } from './signIn.ts';
+import { OFFLINE_MESSAGE } from '../../lib/network.ts';
 
 /** The shape `ApiError` has: an Error with the HTTP status. */
 function serverError(status: number, message: string): Error {

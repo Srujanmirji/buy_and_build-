@@ -8,6 +8,7 @@ import {
 import { Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
 import { useFonts } from 'expo-font';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Appearance } from 'react-native';
 import { Stack, router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -20,6 +21,13 @@ import { PremiumPurchaseProvider } from '@/features/premium/PremiumPurchaseProvi
 import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
 import { SessionProvider, useSession } from '@/lib/sessionContext';
+
+/**
+ * The app ships light only. app.json's `userInterfaceStyle` does this on
+ * iPhone, but Android ignores it without expo-system-ui and follows the
+ * phone's dark setting, which mixes dark and light on one screen.
+ */
+Appearance.setColorScheme('light');
 
 /**
  * Created once, outside the component, so a re-render does not throw away the

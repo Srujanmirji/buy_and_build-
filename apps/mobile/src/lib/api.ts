@@ -1,5 +1,6 @@
 import { zProblem } from '@buybuild/contracts/schemas';
 import { API_BASE_URL } from './config';
+import { reachServer } from './network';
 import { clearSessionToken, readSessionToken } from './session';
 
 /**
@@ -70,11 +71,13 @@ export async function apiRequest<T>(
     if (token) headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  const response = await reachServer(() =>
+    fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }),
+  );
 
   const json: unknown = await response.json().catch(() => null);
 
@@ -125,7 +128,7 @@ export async function apiUpload<T>(
   const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': contentType };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(`${API_BASE_URL}${path}`, { method, headers, body });
+  const response = await reachServer(() => fetch(`${API_BASE_URL}${path}`, { method, headers, body }));
   const json: unknown = await response.json().catch(() => null);
   if (response.ok) return parse(json);
 
