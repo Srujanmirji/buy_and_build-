@@ -60,7 +60,7 @@ const CITIES: City[] = [
   { names: ['Mohali'], pincode: '160062', districts: { Punjab: ['S.a.s Nagar'] } },
 
   { names: ['Bengaluru', 'Bangalore'], pincode: '560001', districts: { Karnataka: ['Bengaluru Urban', 'Bengaluru Rural'] } },
-  { names: ['Hubballi', 'Hubli', 'Hubballi-Dharwad', 'Hubli-Dharwad'], pincode: '580020', districts: { Karnataka: ['Dharwad'] } },
+  { names: ['Hubballi', 'Hubli', 'Huballi', 'Hubballi-Dharwad', 'Hubli-Dharwad'], pincode: '580020', districts: { Karnataka: ['Dharwad'] } },
   { names: ['Mysuru', 'Mysore'], pincode: '570001', districts: { Karnataka: ['Mysuru'] } },
   { names: ['Belagavi', 'Belgaum'], pincode: '590001', districts: { Karnataka: ['Belagavi'] } },
   { names: ['Mangaluru', 'Mangalore'], pincode: '575001', districts: { Karnataka: ['Dakshina Kannada'] } },

@@ -292,7 +292,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
 
           <DetailSection id="locality" icon="pin" title={showsMap ? 'Locality & nearby places' : 'Locality'}>
             <p className="property-locality-name">
-              {place}, {listing.city}
+              {place}
               {listing.pincode ? ` – ${listing.pincode}` : ''}
             </p>
             {nearby.length > 0 && <FactList facts={nearby} />}

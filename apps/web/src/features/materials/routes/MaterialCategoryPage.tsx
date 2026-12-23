@@ -162,7 +162,7 @@ export function MaterialCategoryPage() {
               <p className="mt-1 text-sm text-slate-600">{description}</p>
               {state.status === 'ready' && state.total > 0 && (
                 <p className="mt-2 text-xs font-bold text-slate-500">
-                  {state.total} {state.total === 1 ? 'product' : 'products'}. Open one to see who sells it in {place.pincode}.
+                  {state.total} {state.total === 1 ? 'product' : 'products'}. Open one to see whether anyone sells it in {place.pincode}.
                 </p>
               )}
             </div>

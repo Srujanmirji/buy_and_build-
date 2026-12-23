@@ -90,9 +90,9 @@ const STEP_TITLES: Record<PostStep, string> = {
 const RETURN_PATHS = ['/account/listings', '/agent/listings'];
 
 /** The step names in the edit form, where they differ from posting. */
-const EDIT_TITLES: Partial<Record<PostStep, string>> = { review: 'Review and save' };
+const EDIT_TITLES: Partial<Record<PostStep, string>> = { review: 'Review and finish' };
 const EDIT_LEADS: Partial<Record<PostStep, string>> = {
-  review: 'When people can visit, your papers, then one last look before saving.',
+  review: 'When people can visit, your papers, then one last look. The steps you continued from are already saved.',
 };
 
 /** Opening a posted listing in the form: loading it, or why it cannot be opened. */
@@ -540,6 +540,13 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
             Back to my listings
           </Link>
         )}
+        {isEditing ? (
+          <p className="property-post-hint">
+            Continue saves each step to your listing straight away, and photos are saved as you add them. Buyers see a
+            change to an owner’s live listing at once. A changed live listing from an agent or builder is hidden until
+            we have checked it.
+          </p>
+        ) : null}
       </header>
 
       <div className="property-post-layout">
@@ -704,7 +711,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
               disabled={isSending}
               aria-disabled={isSending}
             >
-              {isSending ? submission.message : step === 'review' ? (isEditing ? 'Save changes' : 'Post listing') : 'Continue'}
+              {isSending ? submission.message : step === 'review' ? (isEditing ? 'Save and finish' : 'Post listing') : 'Continue'}
               {isSending ? null : <MarketplaceIcon name="arrow" className="h-4 w-4" />}
             </button>
           </div>
@@ -713,7 +720,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
             {isSending
               ? ''
               : isEditing
-                ? 'Each step is saved to your listing when you continue.'
+                ? 'Continue saves this step to your listing straight away.'
                 : draft.serverId
                 ? 'Saved to your account as you go, photos too, so you can finish on any device.'
                 : canSave

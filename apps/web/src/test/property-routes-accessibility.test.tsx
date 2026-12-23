@@ -208,7 +208,7 @@ describe('the edit page, step by step (axe)', () => {
   it.each(POST_STEPS)('/properties/edit/l-1, the %s step, has no violations', async (step) => {
     renderRoute(`/properties/edit/l-1?step=${step}`);
     await screen.findByRole('heading', { level: 1 });
-    await screen.findByRole('button', { name: step === 'review' ? 'Save changes' : 'Continue' });
+    await screen.findByRole('button', { name: step === 'review' ? 'Save and finish' : 'Continue' });
     await expectNoViolations(screen.getByRole('main'));
   });
 });
