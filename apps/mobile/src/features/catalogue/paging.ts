@@ -1,5 +1,8 @@
 import type { Sku } from '@buybuild/contracts/types';
 
+/** Offers one request may name: the server refuses more (MAX_LISTED in orders.service.ts). */
+const MAX_NAMED = 50;
+
 /** Products per request. One product is several rows when several sellers stock it. */
 export const PAGE_SIZE = 24;
 
@@ -17,7 +20,7 @@ export interface SkuPage {
 
 /**
  * The query string for one page of the shelf. It always carries a limit:
- * without one the server sends the whole catalogue, tens of thousands of rows.
+ * without one the server picks its own page size, and paging here would skip rows.
  */
 export function shelfQuery({ pincode, q, category }: ShelfFilters, offset: number): string {
   const params = [`limit=${PAGE_SIZE}`, `offset=${offset}`];
@@ -26,6 +29,32 @@ export function shelfQuery({ pincode, q, category }: ShelfFilters, offset: numbe
   if (words) params.push(`q=${encodeURIComponent(words)}`);
   if (category) params.push(`category=${encodeURIComponent(category)}`);
   return params.join('&');
+}
+
+/**
+ * The query strings that fetch a basket's own offers: none for an empty basket,
+ * and more than one when it holds more offers than a request may name.
+ */
+export function basketQueries(pincode: string | null, offerIds: readonly string[]): string[] {
+  const where = pincode ? `&pincode=${encodeURIComponent(pincode)}` : '';
+  return Array.from(
+    { length: Math.ceil(offerIds.length / MAX_NAMED) },
+    (_, index) =>
+      `offerIds=${offerIds.slice(index * MAX_NAMED, (index + 1) * MAX_NAMED).join(',')}${where}`,
+  );
+}
+
+/**
+ * Which offers to have prices for, given those already asked for. A basket that
+ * only shrank keeps the same list: checkout takes out each seller's lines as
+ * their order is placed, and a new request then could fail or blank the rest.
+ */
+export function offersToAsk(
+  asked: readonly string[],
+  wanted: readonly string[],
+): readonly string[] {
+  if (wanted.length === 0) return asked.length === 0 ? asked : wanted;
+  return wanted.every((offerId) => asked.includes(offerId)) ? asked : wanted;
 }
 
 /** Where the next page starts, or undefined at the end. The server pages by product, not by row. */

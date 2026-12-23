@@ -60,7 +60,7 @@ const EDITABLE = ['draft', 'changes_required'] as const;
  * that asks once per row is the slowest page on the site.
  */
 /**
- * Every write to a project's images takes this lock first, as account deletion
+ * Every write to a project's images or status takes this lock first, as account deletion
  * does (account-lock.ts), so the two never deadlock. False when the account is gone.
  */
 async function lockProjectOwner(tx: Executor, projectId: string): Promise<boolean> {
@@ -201,6 +201,7 @@ export class ProjectsRepository {
     send?: (tx: Executor, row: ProjectRow) => Promise<void>,
   ): Promise<{ row: ProjectRow; previousStatus: ProjectRow['status'] } | null> {
     return this.database.transaction(async (tx) => {
+      await lockProjectOwner(tx, projectId);
       const [before] = await tx
         .select({ status: projects.status })
         .from(projects)

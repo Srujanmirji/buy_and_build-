@@ -610,11 +610,15 @@ function buildCatalogueService() {
   return { service: new OrdersService(repository), seen };
 }
 
-test('the catalogue without a limit is the whole catalogue, as installed apps expect', async () => {
+test('the catalogue without a limit is one page, and the totals still count everything', async () => {
   const { service, seen } = buildCatalogueService();
 
   assert.deepEqual(await service.catalogue({}), { items: [], total: 613, cardTotal: 600 });
-  assert.equal(seen.query?.page, undefined);
+  assert.deepEqual(seen.query?.page, { limit: 100, offset: 0 });
+  assert.equal(seen.counted?.page, undefined);
+
+  await service.catalogue({ q: 'cement', pincode: '580001' });
+  assert.deepEqual(seen.query?.page, { limit: 100, offset: 0 });
 });
 
 test('a limit pages the catalogue and is capped at 100', async () => {
@@ -664,9 +668,12 @@ test('a product page and a basket ask by code and by offer', async () => {
 
   await service.catalogue({ code: 'mat-101' });
   assert.deepEqual(seen.query?.codes, ['mat-101']);
+  // Bounded by how many may be named, so never cut short by a page.
+  assert.equal(seen.query?.page, undefined);
 
   await service.catalogue({ offerIds: '3f1c1d6e-2222-4a4a-9b9b-000000000002' });
   assert.deepEqual(seen.query?.offerIds, ['3f1c1d6e-2222-4a4a-9b9b-000000000002']);
+  assert.equal(seen.query?.page, undefined);
 });
 
 test('a malformed filter is refused, so a broken link shows an error instead of everything', async () => {

@@ -282,8 +282,7 @@ export const MAX_SKU_PAGE_SIZE = 100;
 /**
  * `limit` and `offset` from a query string, or no page at all.
  *
- * No `limit` means the whole catalogue, which is what every client already in
- * people's hands asks for — cart and checkout look products up by id in it.
+ * No `limit` is no page here; `toSkuQuery` decides what that means.
  * A `limit` that is not a whole number is refused rather than ignored, because
  * a client that thinks it is paging and is not will hold six hundred rows
  * without knowing.
@@ -344,7 +343,12 @@ function toSkuQuery(query: Record<string, unknown>): SkuQuery {
   if (sort !== undefined && !SORTS.includes(sort as SkuSort)) {
     throw new BadRequestError('INVALID_FILTER', `sort is one of ${SORTS.join(', ')}.`);
   }
-  const page = toSkuPage(query.limit, query.offset);
+  // Anyone can ask, and the whole catalogue is 60,000 rows, so no `limit` is
+  // the first page. Not for products asked for by name: MAX_LISTED bounds those,
+  // and cutting them short would drop lines from a basket without a word.
+  const isNamed = query.code !== undefined || query.offerIds !== undefined;
+  const page =
+    toSkuPage(query.limit, query.offset) ?? (isNamed ? null : { limit: MAX_SKU_PAGE_SIZE, offset: 0 });
   const minPricePaise = toPricePaise(query.minPrice, 'minPrice');
   const maxPricePaise = toPricePaise(query.maxPrice, 'maxPrice');
 

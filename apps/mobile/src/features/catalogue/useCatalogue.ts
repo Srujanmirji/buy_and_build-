@@ -1,21 +1,30 @@
+import { useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useLocation } from '@/features/location/locationStore';
-import { getProduct, getShelfPage, listCategories, listSkus } from './catalogue.client';
-import { nextOffset, shelfRows, type ShelfFilters } from './paging';
+import { getProduct, getShelfPage, listBasketSkus, listCategories } from './catalogue.client';
+import { nextOffset, offersToAsk, shelfRows, type ShelfFilters } from './paging';
 
 /**
- * The whole catalogue, for wherever the buyer is. Cart and checkout only: a
- * screen that browses uses `useShelf`.
+ * The products in a basket, for wherever the buyer is. An empty basket makes
+ * no request, and answers with nothing.
  *
  * The pincode belongs in every cache key here: without it, screens would serve
  * each other a shelf from a different town, and the cart would price against it.
  */
-export function useCatalogue() {
+export function useBasketSkus(lines: readonly { offerId: string }[]) {
   const { pincode } = useLocation();
+  // Adjusted during render, not in an effect, so no render prices a new line
+  // against rows that don't have it.
+  const [asked, setAsked] = useState<readonly string[]>([]);
+  const offerIds = offersToAsk(
+    asked,
+    lines.map((line) => line.offerId),
+  );
+  if (offerIds !== asked) setAsked(offerIds);
 
   return useQuery({
-    queryKey: ['catalogue', pincode],
-    queryFn: () => listSkus(pincode),
+    queryKey: ['basket-skus', pincode, offerIds],
+    queryFn: () => listBasketSkus(pincode, offerIds),
   });
 }
 

@@ -2,11 +2,12 @@ import { render, screen } from '@testing-library/react';
 import axe from 'axe-core';
 import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Listing, OwnedListing, PublicListing } from '@buybuild/contracts/types';
+import type { Listing, ListingSearchResult, OwnedListing, PublicListing } from '@buybuild/contracts/types';
 import { toListingRequest } from '@buybuild/utils/listing-form/listing-request';
 import { EMPTY_DRAFT, POST_STEPS, toFields, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { PublicListingDetail } from '../features/properties/components/PublicListingDetail';
 import { saveDraft } from '../features/properties/post-draft-storage';
+import { PropertySearchPage } from '../features/properties/routes/PropertySearchPage';
 import * as geoApi from '../shared/api/geo.api';
 import * as listingsApi from '../shared/api/listings.api';
 import * as notificationsApi from '../shared/api/notifications.api';
@@ -102,17 +103,8 @@ function violationsText(violations: axe.Result[]): string {
     .join('\n');
 }
 
-/**
- * Known defects, found by these checks and left for their own fix (this PR is
- * test-only): search result cards are <h3> straight under the page's <h1>
- * (properties-results.test.tsx asserts level 3), and the edit page's photos step
- * skips a level. Only heading-order is skipped, and only for these named cases.
- * TODO: fix the heading levels in product code, then drop knownHeadingOrder (no issue filed yet).
- */
-async function expectNoViolations(root: Element, options: { knownHeadingOrder?: boolean } = {}) {
-  const { violations } = await axe.run(root, {
-    rules: { 'color-contrast': { enabled: false }, 'heading-order': { enabled: !options.knownHeadingOrder } },
-  });
+async function expectNoViolations(root: Element) {
+  const { violations } = await axe.run(root, { rules: { 'color-contrast': { enabled: false } } });
   expect(violations, violationsText(violations)).toEqual([]);
 }
 
@@ -140,9 +132,25 @@ describe('property routes with data (axe)', () => {
     async (path) => {
       renderRoute(path);
       await screen.findAllByRole('heading', { level: 3 });
-      await expectNoViolations(screen.getByRole('main'), { knownHeadingOrder: path.startsWith('/properties/search') });
+      await expectNoViolations(screen.getByRole('main'));
     },
   );
+
+  // The browser's own searches, after a filter changes: the page without the loader's first results.
+  it.each<[string, string, () => Promise<ListingSearchResult>]>([
+    ['loading', 'Loading listings…', () => new Promise(() => {})],
+    ['empty', 'No properties match this search yet.', () => Promise.resolve({ items: [], total: 0 })],
+    ['error', 'Search is down.', () => Promise.reject(new Error('Search is down.'))],
+  ])('the search page has no violations in its %s state', async (_state, text, answer) => {
+    vi.spyOn(search, 'searchListings').mockImplementation(answer);
+    const { container } = render(
+      <MemoryRouter initialEntries={['/properties/search?city=Hubballi']}>
+        <PropertySearchPage />
+      </MemoryRouter>,
+    );
+    await screen.findByText(text);
+    await expectNoViolations(container);
+  });
 
   it('/properties/compare has no violations with two listings in the table', async () => {
     writeList(COMPARE.key, [BASE.listingCode]);
@@ -201,7 +209,7 @@ describe('the edit page, step by step (axe)', () => {
     renderRoute(`/properties/edit/l-1?step=${step}`);
     await screen.findByRole('heading', { level: 1 });
     await screen.findByRole('button', { name: step === 'review' ? 'Save changes' : 'Continue' });
-    await expectNoViolations(screen.getByRole('main'), { knownHeadingOrder: step === 'photos' });
+    await expectNoViolations(screen.getByRole('main'));
   });
 });
 

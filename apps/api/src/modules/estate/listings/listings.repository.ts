@@ -2160,6 +2160,7 @@ export class EstateRepository {
     send?: (tx: Executor, listing: ExpiringListing) => Promise<void>,
   ): Promise<boolean> {
     return this.database.transaction(async (tx) => {
+      await lockListingOwner(tx, eq(listings.id, id));
       const [listing] = await tx
         .update(listings)
         .set(step === 'remind' ? { expiryRemindedAt: now } : { status: 'expired', updatedAt: now })
@@ -2280,6 +2281,7 @@ export class EstateRepository {
     ) => Promise<void>,
   ) {
     return this.database.transaction(async (tx) => {
+      await lockListingOwner(tx, eq(listings.id, id));
       const [row] = await tx
         .update(listings)
         .set({
@@ -2314,7 +2316,7 @@ export class EstateRepository {
    * live, paused, sold or rented, hidden by reports, or expired (so it cannot
    * be renewed). Open reports on it close in the same transaction.
    *
-   * The row is locked first so the audit can say what the listing was; null
+   * The row is locked before it changes so the audit can say what the listing was; null
    * when it is in none of those states, including after a take-down.
    */
   async takeDown(
@@ -2328,6 +2330,7 @@ export class EstateRepository {
     ) => Promise<void>,
   ) {
     return this.database.transaction(async (tx) => {
+      await lockListingOwner(tx, eq(listings.id, id));
       const [before] = await tx
         .select({ status: listings.status })
         .from(listings)
@@ -2431,15 +2434,25 @@ async function handCoverOn(tx: Pick<NodePgDatabase, 'select' | 'update'>, listin
 }
 
 /**
+ * Locks the account of the listing's poster. Take it before anything that
+ * locks the listing in a transaction that also writes to the poster: account
+ * deletion locks them in that order, and a notification locks the account
+ * through its foreign key, so the other way round the two can deadlock.
+ *
+ * Reading the poster without a lock is safe, as a listing never changes hands.
+ * Its status can change while this waits: check it afterwards, under the
+ * listing's own lock. False when the account is deleted or suspended.
+ */
+export async function lockListingOwner(tx: Executor, listing: SQL): Promise<boolean> {
+  const [row] = await tx.select({ ownerId: listings.postedByUserId }).from(listings).where(listing);
+  return row !== undefined && lockActiveAccount(tx, row.ownerId);
+}
+
+/**
  * Every write to a listing's photos takes this lock first, so cover changes
- * never interleave. The poster's account comes before the listing, the order
- * account deletion locks them in, so the two never deadlock.
+ * never interleave. The poster's account comes before the listing.
  */
 async function lockListing(tx: Executor, listingId: string) {
-  const [listing] = await tx
-    .select({ ownerId: listings.postedByUserId })
-    .from(listings)
-    .where(eq(listings.id, listingId));
-  if (listing) await lockActiveAccount(tx, listing.ownerId);
+  await lockListingOwner(tx, eq(listings.id, listingId));
   await tx.select({ id: listings.id }).from(listings).where(eq(listings.id, listingId)).for('update');
 }
