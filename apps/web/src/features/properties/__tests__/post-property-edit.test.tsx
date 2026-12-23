@@ -174,7 +174,7 @@ describe('editing a posted listing in the post form', () => {
     await screen.findByRole('heading', { name: /Amenities and rules/ });
     const note = screen.getByText(/Continue saves each step to your listing straight away/);
     expect(note).toHaveTextContent('Buyers see a change to an owner’s live listing at once');
-    expect(note).toHaveTextContent('agent or builder is hidden until we have checked it');
+    expect(note).toHaveTextContent('agent or builder can be hidden until we have checked the change');
 
     await continueTo(user, /Review and finish/);
     expect(screen.queryByText(/before saving/)).not.toBeInTheDocument();
