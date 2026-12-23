@@ -8,6 +8,8 @@
 export interface GuardState {
   /** The token is still being read from the Keychain. Nobody knows anything yet. */
   isRestoring: boolean;
+  /** There is a saved sign-in, but the server could not be asked about it. */
+  isUnchecked?: boolean;
   isSignedIn: boolean;
   isOnboarded: boolean;
   /** The first path segment. '' is the home route. */
@@ -52,8 +54,14 @@ function withNext(base: '/auth' | '/onboarding', next: string | null): Redirect 
  */
 const ACCOUNT_ROUTES = ['onboarding', 'checkout', 'order', 'orders', 'sell', 'notifications', 'requirements'];
 
+/** Whether a screen, by its name in any stack ('sell/property'), means nothing without an account. */
+export function needsAccount(routeName: string): boolean {
+  return ACCOUNT_ROUTES.includes(routeName.split('/')[0] ?? '');
+}
+
 export function redirectFor({
   isRestoring,
+  isUnchecked = false,
   isSignedIn,
   isOnboarded,
   route,
@@ -62,7 +70,8 @@ export function redirectFor({
 }: GuardState): Redirect | null {
   // Redirecting during the restore throws every returning user back to
   // sign-in for the half-second before their session is known.
-  if (isRestoring) return null;
+  // Nor does a check that could not be made: their sign-in may still be good.
+  if (isRestoring || isUnchecked) return null;
 
   // Signed out on a screen that needs an account: sign in, and come back.
   if (!isSignedIn) return ACCOUNT_ROUTES.includes(route) ? withNext('/auth', safeNext(path)) : null;

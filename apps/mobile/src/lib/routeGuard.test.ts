@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { redirectFor } from './routeGuard.ts';
+import { needsAccount, redirectFor } from './routeGuard.ts';
 
 const state = (over: Partial<Parameters<typeof redirectFor>[0]> = {}) => ({
   isRestoring: false,
@@ -98,4 +98,20 @@ test('a return address that is not an in-app path is ignored', () => {
 
 test('no return address still means home', () => {
   assert.equal(redirectFor(state({ isSignedIn: true, isOnboarded: true, route: 'auth' })), '/');
+});
+
+test('a session that could not be checked sends nobody to sign in', () => {
+  for (const route of ['sell', 'notifications', 'requirements', 'auth', '']) {
+    assert.equal(redirectFor(state({ isUnchecked: true, route })), null, route);
+  }
+});
+
+test('screens that need an account are known by their route name in any stack', () => {
+  for (const name of ['sell/index', 'sell/property', 'sell/service', 'notifications', 'requirements', 'checkout']) {
+    assert.equal(needsAccount(name), true, name);
+  }
+  // Account and Saved explain themselves; the rest is public.
+  for (const name of ['(properties)', 'index', 'account', 'saved', 'properties/[code]', 'auth', 'materials']) {
+    assert.equal(needsAccount(name), false, name);
+  }
 });

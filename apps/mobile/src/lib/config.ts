@@ -30,6 +30,9 @@ export const ASSET_BASE_URL =
   (Constants.expoConfig?.extra?.assetBaseUrl as string | undefined) ??
   '';
 
+/** This version of the app, sent with every request so the API can ask an old one to update. */
+export const APP_VERSION = Constants.expoConfig?.version ?? '';
+
 const problem = releaseConfigProblem({
   isDev: __DEV__,
   apiBaseUrl: API_BASE_URL,

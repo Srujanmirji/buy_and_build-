@@ -2,6 +2,8 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SavedHomes } from '@/features/estate/SavedHomes';
 import { SavedSearches } from '@/features/estate/SavedSearches';
+import { SessionUnchecked } from '@/features/session/SessionUnchecked';
+import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { Segmented } from '@/features/ui/Segmented';
 import { useSession } from '@/lib/sessionContext';
@@ -22,11 +24,27 @@ const PARTS: readonly { id: Part; label: string }[] = [
  */
 export default function Saved() {
   const c = useColors();
-  const { user, isRestoring } = useSession();
+  const { user, isRestoring, uncheckedReason } = useSession();
   const { show } = useLocalSearchParams<{ show?: string }>();
   const part: Part = show === 'searches' ? 'searches' : 'homes';
 
-  if (isRestoring) return null;
+  if (isRestoring) {
+    return (
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.signedOut}>
+        <Stack.Screen options={{ title: 'Saved' }} />
+        <LoadingSkeleton label="Checking your sign-in" variant="row" count={3} />
+      </ScrollView>
+    );
+  }
+
+  if (uncheckedReason !== null) {
+    return (
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.signedOut}>
+        <Stack.Screen options={{ title: 'Saved' }} />
+        <SessionUnchecked />
+      </ScrollView>
+    );
+  }
 
   if (!user) {
     return (
