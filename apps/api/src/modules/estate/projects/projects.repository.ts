@@ -1,8 +1,7 @@
-import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { lockActiveAccount } from '../../identity/account-lock.js';
-import { users } from '../../identity/identity.schema.js';
+import { isActiveAccount, lockActiveAccount } from '../../identity/account-lock.js';
 import type { Executor } from '../../notifications/notifications.repository.js';
 import { builders, listings, projectConfigurations, projectMedia, projects } from '../estate.schema.js';
 
@@ -88,21 +87,14 @@ export class ProjectsRepository {
 
   /** Null too when its account is gone and nothing of its is live: a deleted account's page comes down. */
   async findBuilderBySlug(slug: string): Promise<BuilderRow | null> {
-    const [row] = await this.database
-      .select({ builder: builders })
-      .from(builders)
-      .innerJoin(users, eq(users.id, builders.managedByUserId))
-      .where(
-        and(
-          eq(builders.slug, slug),
-          or(
-            isNull(users.disabledAt),
-            sql`exists (select 1 from ${projects} where ${projects.builderId} = ${builders.id} and ${projects.status} = 'published')`,
-          ),
-        ),
-      )
+    const [builder] = await this.database.select().from(builders).where(eq(builders.slug, slug)).limit(1);
+    if (!builder || (await isActiveAccount(this.database, builder.managedByUserId))) return builder ?? null;
+    const [live] = await this.database
+      .select({ id: projects.id })
+      .from(projects)
+      .where(and(eq(projects.builderId, builder.id), eq(projects.status, 'published')))
       .limit(1);
-    return row?.builder ?? null;
+    return live ? builder : null;
   }
 
   async isSlugTaken(slug: string, exceptUserId: string): Promise<boolean> {
