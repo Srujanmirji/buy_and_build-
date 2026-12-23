@@ -22,5 +22,11 @@ export function ModalCloseButton() {
 }
 
 const styles = StyleSheet.create({
-  button: { minHeight: minTouch, minWidth: minTouch, justifyContent: 'center' },
+  // Android starts the title right where this ends; iPhone centres it.
+  button: {
+    minHeight: minTouch,
+    minWidth: minTouch,
+    justifyContent: 'center',
+    marginRight: process.env.EXPO_OS === 'android' ? 16 : 0,
+  },
 });

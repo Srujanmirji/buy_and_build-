@@ -12,8 +12,11 @@ import { keyboardOverlap } from './keyboard';
  * (docs.expo.dev/guides/keyboard-handling). Measured up from the bottom of the
  * window, so it needs no header height and is the same in a `Modal`. Always 0
  * on iPhone, which reports the keyboard its own way.
+ *
+ * `below` is for a view above the tab bar: the height under it, which the
+ * keyboard covers without covering the view.
  */
-export function useKeyboardInset(): number {
+export function useKeyboardInset(below = 0): number {
   const { bottom } = useSafeAreaInsets();
   const [height, setHeight] = useState(() => Keyboard.metrics()?.height ?? 0);
 
@@ -25,5 +28,5 @@ export function useKeyboardInset(): number {
     return () => subscriptions.forEach((subscription) => subscription.remove());
   }, []);
 
-  return process.env.EXPO_OS === 'android' ? keyboardOverlap(height, bottom) : 0;
+  return process.env.EXPO_OS === 'android' ? keyboardOverlap(height, bottom, below) : 0;
 }

@@ -13,6 +13,7 @@ import {
   View,
   type KeyboardTypeOptions,
 } from 'react-native';
+import { useSafeAreaFrame } from 'react-native-safe-area-context';
 import type { UserProfile } from '@buybuild/contracts/types';
 import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
 import { usePremiumAccess } from '@/features/premium/useMembership';
@@ -53,7 +54,10 @@ import { colors, fonts, minTouch, radius, textStyles } from '@/lib/theme';
  */
 export default function Account() {
   const { user, isRestoring, uncheckedReason, signOut } = useSession();
-  const keyboard = useKeyboardInset();
+  // How far above the bottom of the window this page ends: the tab bar's height.
+  const [below, setBelow] = useState(0);
+  const keyboard = useKeyboardInset(below);
+  const { height: windowHeight } = useSafeAreaFrame();
 
   if (isRestoring) {
     return (
@@ -90,7 +94,16 @@ export default function Account() {
   const leave = () => void signOut();
 
   return (
-    <ScrollView style={{ marginBottom: keyboard }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={{ marginBottom: keyboard }}
+      onLayout={(event) => {
+        if (keyboard > 0) return;
+        event.currentTarget.measureInWindow((_x, y, _width, height) => setBelow(Math.max(0, windowHeight - y - height)));
+      }}
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={styles.page}
+      keyboardShouldPersistTaps="handled"
+    >
       <Profile userId={user.id} />
 
       <Group title="Your activity">
