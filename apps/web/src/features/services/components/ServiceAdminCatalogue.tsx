@@ -190,6 +190,9 @@ export function ProviderReview({
                 {p.editedSinceReview ? (
                   <p className="text-sm font-bold">Edited since last review</p>
                 ) : null}
+                {p.pendingCheckCount > 0 ? (
+                  <p className="text-sm font-bold">Evidence waiting</p>
+                ) : null}
               </div>
               <div>
                 <label>
@@ -235,7 +238,11 @@ export function ProviderReview({
               </Button>
             </form>
             {canSeeEvidence ? (
-              <ProviderEvidencePanel providerId={p.id} businessName={p.businessName} />
+              <ProviderEvidencePanel
+                providerId={p.id}
+                businessName={p.businessName}
+                setProviders={setPeople}
+              />
             ) : null}
           </div>
         ))

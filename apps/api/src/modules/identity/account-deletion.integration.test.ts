@@ -174,6 +174,24 @@ test('a deleted owner’s number leaves the reveals other people hold, and the l
   assert.ok(all.rows.every((row) => row.phone !== OWNER));
 });
 
+test('a deleted owner’s private address and unit number leave their published listings', async () => {
+  const { pg, signIn, deletion, post } = await setup();
+  const owner = await signIn(OWNER);
+  await post(owner.id);
+  await pg.query(
+    `update estate.listings set exact_address_private = '12 Example Road', unit_no_private = 'B-404'`,
+  );
+
+  await deletion.deleteAccount(owner.token, { accessToken: OWNER });
+
+  const { rows } = await pg.query(
+    'select status, exact_address_private, unit_no_private from estate.listings',
+  );
+  assert.deepEqual(rows, [
+    { status: 'archived', exact_address_private: null, unit_no_private: null },
+  ]);
+});
+
 test('a deleted person’s number leaves every second-number copy: their listings, others’ listings and reveals', async () => {
   const { pg, signIn, reveals, deletion, post } = await setup();
   const RELATIVE = '+919800000103';

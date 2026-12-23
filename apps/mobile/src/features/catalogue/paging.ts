@@ -3,8 +3,12 @@ import type { Sku } from '@buybuild/contracts/types';
 /** Offers one request may name: the server refuses more (MAX_LISTED in orders.service.ts). */
 const MAX_NAMED = 50;
 
-/** Products per request. One product is several rows when several sellers stock it. */
-export const PAGE_SIZE = 24;
+/**
+ * Products per request: the most the server gives. One product is several rows
+ * when several sellers stock it, and its sizes share a card, so a page of 24
+ * often added one card or none.
+ */
+export const PAGE_SIZE = 100;
 
 export interface ShelfFilters {
   pincode: string | null;

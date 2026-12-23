@@ -9,6 +9,7 @@ import { ServicesMegaMenu } from './ServicesMegaMenu';
 import { ProfessionalOnboardingMenu } from './ProfessionalOnboardingMenu';
 import { usePremium } from '../../shared/api/premium.api';
 import { MarketplaceIcon } from '../../shared/components/MarketplaceIcon';
+import { UnreadBadge } from '../../shared/components/UnreadBadge';
 
 export function Header() {
   const premium = usePremium();
@@ -93,7 +94,10 @@ export function Header() {
             <MarketplaceIcon name="chevron" />
           </button>
           <Link className="marketplace-header-account" to={session ? '/account' : '/auth'}>
-            {session ? (session.user.name?.split(' ')[0] ?? 'Account') : 'Sign In'}
+            <span className="truncate">
+              {session ? (session.user.name?.split(' ')[0] ?? 'Account') : 'Sign In'}
+            </span>
+            <UnreadBadge className="relative ml-1.5 shrink-0" />
           </Link>
           {premium?.isEnabled && (
             <Link to="/premium" className="marketplace-button" aria-label="Go Premium">

@@ -18,6 +18,15 @@ const MSG91_TIMEOUT_MS = 5_000;
 const OTP_EXPIRY_MINUTES = 5;
 /** MSG91 sends four digits unless told; the app's code box takes exactly six. */
 const OTP_LENGTH = 6;
+/**
+ * "Invalid authkey": the one answer to a code check that MSG91 documents as our
+ * account's fault. A wrong or expired code comes back without a code.
+ * https://docs.msg91.com/otp/verify-otp
+ */
+const MSG91_INVALID_AUTH_KEY = '201';
+/** Long enough to be a phone number or a sign-in code, spaced or not. */
+const LONG_DIGIT_RUN = /\d(?:[\s-]?\d){5,}/g;
+const MAX_REASON_LENGTH = 200;
 
 type Fetch = typeof fetch;
 
@@ -112,11 +121,19 @@ function toMsg91Mobile(phone: string): string {
   return phone.replace(/^\+/, '');
 }
 
-async function callMsg91(
-  url: string,
-  authKey: string,
-  fetchRequest: Fetch,
-): Promise<Record<string, unknown>> {
+interface Msg91Answer {
+  status: number;
+  body: Record<string, unknown>;
+}
+
+/** What MSG91 said, for our log only: never a phone number or a sign-in code. */
+function msg91Reason({ status, body }: Msg91Answer): Error {
+  const said = `code ${String(body.code ?? 'none')}: ${String(body.message ?? 'no message')}`;
+  const masked = said.replace(LONG_DIGIT_RUN, '[digits removed]').slice(0, MAX_REASON_LENGTH);
+  return new Error(`MSG91 answered HTTP ${status}, ${masked}`);
+}
+
+async function callMsg91(url: string, authKey: string, fetchRequest: Fetch): Promise<Msg91Answer> {
   let response: Response;
 
   try {
@@ -128,6 +145,12 @@ async function callMsg91(
   } catch (error) {
     throw new UpstreamServiceError('OTP_PROVIDER_UNAVAILABLE', 'Could not send a code just now', {
       cause: error,
+    });
+  }
+
+  if (response.status >= 500) {
+    throw new UpstreamServiceError('OTP_PROVIDER_UNAVAILABLE', 'Could not send a code just now', {
+      cause: new Error(`MSG91 answered HTTP ${response.status}`),
     });
   }
 
@@ -148,7 +171,7 @@ async function callMsg91(
     );
   }
 
-  return body as Record<string, unknown>;
+  return { status: response.status, body: body as Record<string, unknown> };
 }
 
 /**
@@ -164,10 +187,12 @@ export async function sendMsg91Otp(
   fetchRequest: Fetch = fetch,
 ): Promise<void> {
   const url = `${MSG91_SEND_URL}?template_id=${encodeURIComponent(templateId)}&otp_expiry=${OTP_EXPIRY_MINUTES}&otp_length=${OTP_LENGTH}&mobile=${encodeURIComponent(toMsg91Mobile(phone))}`;
-  const body = await callMsg91(url, authKey, fetchRequest);
+  const answer = await callMsg91(url, authKey, fetchRequest);
 
-  if (body.type !== 'success') {
-    throw new UpstreamServiceError('OTP_PROVIDER_UNAVAILABLE', 'Could not send a code just now');
+  if (answer.body.type !== 'success') {
+    throw new UpstreamServiceError('OTP_PROVIDER_UNAVAILABLE', 'Could not send a code just now', {
+      cause: msg91Reason(answer),
+    });
   }
 }
 
@@ -185,11 +210,19 @@ export async function verifyMsg91Otp(
   fetchRequest: Fetch = fetch,
 ): Promise<string> {
   const url = `${MSG91_CHECK_URL}?otp=${encodeURIComponent(code)}&mobile=${encodeURIComponent(toMsg91Mobile(phone))}`;
-  const body = await callMsg91(url, authKey, fetchRequest);
+  const answer = await callMsg91(url, authKey, fetchRequest);
 
-  // A wrong or expired code is a 4xx with type "error". It is the ordinary
-  // case, not an outage, and must not read as one.
-  if (body.type !== 'success') {
+  if (answer.body.type !== 'success') {
+    if (String(answer.body.code) === MSG91_INVALID_AUTH_KEY) {
+      throw new UpstreamServiceError(
+        'OTP_PROVIDER_UNAVAILABLE',
+        'OTP verification is temporarily unavailable',
+        { cause: msg91Reason(answer) },
+      );
+    }
+
+    // Everything else reads as a wrong or expired code, the ordinary case, so
+    // an answer we do not recognise still counts towards the lock on guesses.
     throw new UnauthorizedError('OTP_VERIFICATION_INVALID', 'That code is wrong or has expired.');
   }
 

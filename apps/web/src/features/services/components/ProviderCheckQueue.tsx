@@ -67,6 +67,9 @@ export function ProviderCheckQueue() {
               <p className="text-xs font-semibold text-slate-500">
                 {provider.city} · {provider.listingCode}
               </p>
+              {provider.pendingCheckCount > 0 ? (
+                <p className="text-sm font-bold text-slate-900">Evidence waiting</p>
+              ) : null}
               <Button
                 variant="ghost"
                 aria-expanded={shown[provider.id] === true}
@@ -80,6 +83,7 @@ export function ProviderCheckQueue() {
                   <ProviderEvidencePanel
                     providerId={provider.id}
                     businessName={provider.businessName}
+                    setProviders={setProviders}
                   />
                 </div>
               )}

@@ -37,6 +37,15 @@ export function safeNext(value: string | undefined): string | null {
   return value;
 }
 
+/**
+ * The address sign-in comes back to. The Account stack is in all three
+ * sections, so its screens keep their section; without it the router opens
+ * Materials' one.
+ */
+export function returnPath(segments: readonly string[], pathname: string): string {
+  return segments[1] === '(account)' ? `/${segments.join('/')}` : pathname;
+}
+
 function withNext(base: '/auth' | '/onboarding', next: string | null): Redirect {
   return next === null ? base : `${base}?next=${encodeURIComponent(next)}`;
 }
@@ -52,7 +61,7 @@ function withNext(base: '/auth' | '/onboarding', next: string | null): Redirect 
  * Not Account: it is a tab, and signed out it shows its own Sign in button and
  * the legal links (screen 13, App Review 5.1.1(i) and (v)).
  */
-const ACCOUNT_ROUTES = ['onboarding', 'checkout', 'order', 'orders', 'sell', 'notifications', 'requirements'];
+const ACCOUNT_ROUTES = ['onboarding', 'checkout', 'order', 'orders', 'sell', 'notifications', 'inbox', 'requirements'];
 
 /** Whether a screen, by its name in any stack ('sell/property'), means nothing without an account. */
 export function needsAccount(routeName: string): boolean {

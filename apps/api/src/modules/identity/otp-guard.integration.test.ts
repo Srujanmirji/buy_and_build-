@@ -14,6 +14,7 @@ import {
   BadRequestError,
   TooManyRequestsError,
   UnauthorizedError,
+  UpstreamServiceError,
 } from '../../platform/http/app-error.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
 import { IdentityRepository } from './identity.repository.js';
@@ -26,6 +27,7 @@ import {
   OTP_MAX_TEXTS_PER_DAY,
   OTP_MAX_WRONG_CODES,
 } from './identity.service.js';
+import { verifyMsg91Otp } from './msg91.client.js';
 
 /**
  * The sign-in code limits against real migrations: wrong codes lock a number,
@@ -70,6 +72,30 @@ test('the fifth wrong code locks the number, and the sixth never reaches MSG91',
   await assert.rejects(signIn(), TooManyRequestsError);
 
   assert.equal(calls.verify, OTP_MAX_WRONG_CODES);
+});
+
+test('MSG91’s wrong-code answers count towards the lock, and its faults do not', async () => {
+  const { pg } = await setup();
+  let answer = { status: 401, body: { type: 'error', code: '201', message: 'Invalid authkey' } };
+  const msg91: typeof fetch = async () =>
+    new Response(JSON.stringify(answer.body), { status: answer.status });
+  const service = new IdentityService(
+    new IdentityRepository(drizzle(pg) as never),
+    async () => PHONE,
+    { send: async () => {}, verify: (phone, code) => verifyMsg91Otp(phone, code, 'key', msg91) },
+  );
+  const signIn = () =>
+    service.verifyMsg91AndCreateSession({ phone: PHONE, code: CODE, rememberMe: false });
+
+  for (let attempt = 0; attempt <= OTP_MAX_WRONG_CODES; attempt += 1) {
+    await assert.rejects(signIn(), UpstreamServiceError);
+  }
+
+  answer = { status: 200, body: { type: 'error', code: '', message: 'OTP not match' } };
+  for (let attempt = 1; attempt < OTP_MAX_WRONG_CODES; attempt += 1) {
+    await assert.rejects(signIn(), UnauthorizedError);
+  }
+  await assert.rejects(signIn(), TooManyRequestsError);
 });
 
 test('a correct code sent with a burst of wrong ones is refused once the number locks', async () => {

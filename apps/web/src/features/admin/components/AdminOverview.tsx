@@ -176,6 +176,15 @@ export function AdminOverview({
         urgent: true,
       });
     }
+    if (caps.canCheckProviders && (overview.providersToCheckCount ?? 0) > 0) {
+      items.push({
+        id: 'providers',
+        tab: 'services',
+        label: 'Service businesses to check',
+        count: overview.providersToCheckCount ?? 0,
+        detail: 'New, asking for review or evidence sent',
+      });
+    }
     return items;
   }, [overview, caps]);
 

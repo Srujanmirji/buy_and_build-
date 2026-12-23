@@ -9,6 +9,15 @@ const HOP_BY_HOP = ['connection', 'keep-alive', 'transfer-encoding', 'upgrade'];
 const UPSTREAM_TIMEOUT_MS = 30_000;
 
 /**
+ * The limit covers sending the body too, and an 8 MB photo on a weak mobile
+ * connection takes minutes. Under the five minutes Node gives a whole request.
+ */
+const UPLOAD_TIMEOUT_MS = 4 * 60_000;
+
+/** A file sent as itself: photos, papers, and video whole or in pieces. */
+const FILE_BODY = /^(?:(?:image|audio|video)\/|application\/(?:pdf|octet-stream)\b)/i;
+
+/**
  * Forward `/v1/*` to the API, unchanged.
  *
  * The browser talks to this origin so the session cookie is first-party and
@@ -30,6 +39,8 @@ async function forward({ request }: LoaderFunctionArgs | ActionFunctionArgs): Pr
   headers.set('x-request-id', requestId);
 
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
+  const isUpload = hasBody && FILE_BODY.test(request.headers.get('content-type') ?? '');
+  const timeoutMs = isUpload ? UPLOAD_TIMEOUT_MS : UPSTREAM_TIMEOUT_MS;
 
   let upstream: Response;
   try {
@@ -41,7 +52,7 @@ async function forward({ request }: LoaderFunctionArgs | ActionFunctionArgs): Pr
       ...(hasBody ? { duplex: 'half' } : {}),
       // A redirect is for the browser to follow, not for us.
       redirect: 'manual',
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)]),
     });
   } catch (error) {
     if (request.signal.aborted) throw error;

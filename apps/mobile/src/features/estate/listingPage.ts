@@ -15,6 +15,17 @@ export function shouldRecordView(listing: Pick<PublicListing, 'isAvailable'> | u
   return listing?.isAvailable === true && !isOwn;
 }
 
+/**
+ * What sharing a home sends: its title and the website's page for it; without a
+ * site address set, the words alone. The link is in the words because Android
+ * shares only those and drops `url`.
+ */
+export function shareMessage(listing: Pick<PublicListing, 'title' | 'listingCode'>, siteUrl: string): string {
+  return siteUrl
+    ? `${listing.title} — ${siteUrl.replace(/\/+$/, '')}/properties/${listing.listingCode}`
+    : `${listing.title} (${listing.listingCode}) on Buy N Build`;
+}
+
 /** What the "no longer available" page says: a link or saved item may land here long after the poster paused it. */
 export function unavailableCopy(stub: UnavailableListing): { title: string; message: string } {
   const place = `${stub.localityPublic}, ${stub.city}`;

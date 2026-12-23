@@ -374,3 +374,63 @@ test('reviewing documents tells the poster, but not one who has deleted their ac
   assert.equal(result.outcome, 'more_needed');
   assert.equal(await notices(), 1);
 });
+
+test('proof added to a reviewed live listing sends it back to the queue, still live', async () => {
+  const { pg, poster, admin, estate, documents, listing, root } = await setup();
+  const queued = async () => (await estate.moderationQueue()).map((item) => item.id);
+  await pg.query('update estate.listings set reviewed_by = $2, reviewed_at = now() where id = $1', [listing.id, admin]);
+  assert.deepEqual(await queued(), []);
+
+  await documents.save(listing.id, poster, 'ownership_proof', PNG, 'image/png', 'deed.png');
+
+  assert.deepEqual(await queued(), [listing.id]);
+  const { rows } = await pg.query<{ status: string }>('select status from estate.listings where id = $1', [listing.id]);
+  assert.equal(rows[0]!.status, 'published');
+  await rm(root, { recursive: true, force: true });
+});
+
+test('proof added to a rejected listing keeps its review date, which holds back the next one', async () => {
+  const { pg, poster, admin, documents, listing, root } = await setup();
+  await pg.query(`update estate.listings set status = 'rejected', reviewed_by = $2, reviewed_at = now() where id = $1`, [
+    listing.id,
+    admin,
+  ]);
+  const review = async () =>
+    (
+      await pg.query<{ status: string; reviewed_at: Date | null }>(
+        'select status, reviewed_at from estate.listings where id = $1',
+        [listing.id],
+      )
+    ).rows[0]!;
+  const before = await review();
+  assert.ok(before.reviewed_at);
+
+  await documents.save(listing.id, poster, 'ownership_proof', PNG, 'image/png', 'deed.png');
+
+  assert.deepEqual(await review(), before);
+  await rm(root, { recursive: true, force: true });
+});
+
+test('a document refused for lack of space changes nothing on the listing', async () => {
+  const { pg, poster, admin, documents, listing, badge, root } = await setup();
+  await documents.save(listing.id, poster, 'ownership_proof', PNG, 'image/png', 'deed.png');
+  await documents.verify(listing.id, true, admin);
+  await pg.query('update estate.listings set reviewed_by = $2, reviewed_at = now() where id = $1', [listing.id, admin]);
+  await pg.query(
+    `insert into estate.listing_media (listing_id, kind, url, sort_order, size_bytes)
+     select $1, 'photo', '/filler-' || n, n, 2000000000 from generate_series(1, 2) n`,
+    [listing.id],
+  );
+  const row = async () => (await pg.query('select * from estate.listings where id = $1', [listing.id])).rows[0];
+  const before = await row();
+
+  await assert.rejects(
+    () => documents.save(listing.id, poster, 'ownership_proof', PNG, 'image/png', 'newer.png'),
+    { code: 'STORAGE_QUOTA_EXCEEDED' },
+  );
+
+  assert.equal(await badge(), true);
+  assert.deepEqual(await row(), before);
+  assert.equal((await documents.listMine(listing.id, poster))[0]!.fileName, 'deed.png');
+  await rm(root, { recursive: true, force: true });
+});

@@ -18,9 +18,10 @@ export function useNotifications(userId: string | null) {
 }
 
 /**
- * The bell's badge: the unread count from the first page. Home stays mounted
- * behind other tabs and pushed screens, so it asks again each time Home is
- * back in front; otherwise new notifications would never reach the badge.
+ * The unread count from the first page, for the bell's badge and Account's
+ * row. Both screens stay mounted behind other tabs and pushed screens, so it
+ * asks again each time one is back in front; otherwise new notifications would
+ * never reach the count.
  */
 export function useUnreadCount(userId: string | null): number {
   const inbox = useNotifications(userId);

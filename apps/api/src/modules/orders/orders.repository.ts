@@ -1551,6 +1551,19 @@ export class OrdersRepository {
     return { items, total: Number(counted?.total ?? 0), newCount: Number(fresh?.total ?? 0) };
   }
 
+  /** How many enquiries each seller has yet to call back, and since when. Only sellers with one. */
+  async countNewEnquiriesBySeller() {
+    return this.database
+      .select({
+        sellerId: materialEnquiries.sellerId,
+        total: count(materialEnquiries.id),
+        oldestAt: min(materialEnquiries.createdAt),
+      })
+      .from(materialEnquiries)
+      .where(eq(materialEnquiries.status, 'new'))
+      .groupBy(materialEnquiries.sellerId);
+  }
+
   /** Sets an enquiry's status, only if it is this seller's. Null when it is not. */
   async setEnquiryStatus(sellerId: string, enquiryId: string, status: EnquiryStatus) {
     const [updated] = await this.database

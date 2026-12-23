@@ -3484,6 +3484,10 @@ export type AdminOverview = {
     openUnappliedPaymentsCount?: number;
     pendingWithdrawalsCount?: number;
     disputedServiceJobsCount?: number;
+    /**
+     * Service businesses our team should look at: waiting for review, live but never reviewed, or with evidence nobody has decided on. Each counts once.
+     */
+    providersToCheckCount?: number;
     sellersMissingCommissionCount?: number;
     netRevenuePaise?: number;
     refundedPaise?: number;
@@ -3983,6 +3987,18 @@ export type Sku = {
 export type AdminSeller = {
     id: string;
     businessName: string;
+    /**
+     * The shop owner's own number. Left out for finance, who may not see it, and for an owner whose account is deleted.
+     */
+    ownerPhone?: string;
+    /**
+     * Enquiries from buyers the shop has not marked called or closed.
+     */
+    newEnquiryCount: number;
+    /**
+     * When the longest-waiting of them was sent. Null when there are none.
+     */
+    oldestNewEnquiryAt: string | null;
     gstin?: string | null;
     status: 'active' | 'suspended';
     /**
@@ -5440,6 +5456,10 @@ export type ServiceProviderReviewItem = {
      * The owner changed it after our team last reviewed it.
      */
     editedSinceReview: boolean;
+    /**
+     * Pieces of evidence the owner sent that nobody has decided on yet.
+     */
+    pendingCheckCount: number;
 };
 
 export type ServiceOfferingActive = {

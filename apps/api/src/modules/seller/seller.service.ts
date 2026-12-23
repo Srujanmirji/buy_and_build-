@@ -18,6 +18,7 @@ import type {
 } from './seller.repository.js';
 import { panContext, sealPan } from '../identity/identity-numbers.js';
 import { parseListing, parseOffers, storedListing, type ApplicationListing } from './application-listing.js';
+import { erasedPhone } from '../identity/erased-phone.js';
 import { refuseOwnReview } from '../identity/refuse-own-review.js';
 
 type Repository = Pick<
@@ -168,8 +169,8 @@ export class SellerService {
     private readonly orderBook?: Pick<OrdersService, 'listForSeller'>,
     /** Payouts are the payouts module's; this only asks it for one seller's statement. */
     private readonly earnings?: Pick<PayoutsService, 'statement'>,
-    /** Enquiries are the orders module's too; this only asks for one seller's. */
-    private readonly enquiryBook?: Pick<MaterialEnquiriesService, 'listForSeller' | 'setStatus'>,
+    /** Enquiries are the orders module's too; this asks for one seller's, or how many each has waiting. */
+    private readonly enquiryBook?: Pick<MaterialEnquiriesService, 'listForSeller' | 'newBySeller' | 'setStatus'>,
   ) {}
 
   async mine(userId: string) {
@@ -942,13 +943,22 @@ export class SellerService {
     return { removed: skuIds.length };
   }
 
-  /** Every seller, for the console. */
-  async listSellers() {
-    const rows = await this.repository.listSellers();
+  /**
+   * Every seller, for the console, with how many buyers wait for a call back.
+   *
+   * The owner's phone is left out unless the caller says this viewer may have
+   * it, and always for a deleted account, whose number is a placeholder.
+   */
+  async listSellers({ withOwnerPhone = false } = {}) {
+    if (!this.enquiryBook) throw new Error('SellerService was built without the enquiries service.');
+    const [rows, waiting] = await Promise.all([this.repository.listSellers(), this.enquiryBook.newBySeller()]);
 
-    return rows.map((row) => ({
+    return rows.map(({ ownerId, ownerPhone, ...row }) => ({
       ...row,
       createdAt: row.createdAt.toISOString(),
+      newEnquiryCount: waiting.get(row.id)?.total ?? 0,
+      oldestNewEnquiryAt: waiting.get(row.id)?.oldestAt?.toISOString() ?? null,
+      ...(withOwnerPhone && ownerPhone !== erasedPhone(ownerId) ? { ownerPhone } : {}),
       /**
        * Said here rather than worked out in the browser, so the console and
        * the seller's own screen cannot disagree about whether he is trading.

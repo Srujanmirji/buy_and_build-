@@ -4227,6 +4227,9 @@ export const zAdminOverview = z.object({
     openUnappliedPaymentsCount: z.int().optional(),
     pendingWithdrawalsCount: z.int().optional(),
     disputedServiceJobsCount: z.int().optional(),
+    providersToCheckCount: z.int().register(z.globalRegistry, {
+        description: 'Service businesses our team should look at: waiting for review, live but never reviewed, or with evidence nobody has decided on. Each counts once.'
+    }).optional(),
     sellersMissingCommissionCount: z.int().optional(),
     netRevenuePaise: z.int().optional(),
     refundedPaise: z.int().optional()
@@ -4587,6 +4590,13 @@ export const zCatalogueFacets = z.object({
 export const zAdminSeller = z.object({
     id: z.uuid(),
     businessName: z.string(),
+    ownerPhone: z.string().register(z.globalRegistry, {
+        description: 'The shop owner\'s own number. Left out for finance, who may not see it, and for an owner whose account is deleted.'
+    }).optional(),
+    newEnquiryCount: z.int().register(z.globalRegistry, {
+        description: 'Enquiries from buyers the shop has not marked called or closed.'
+    }),
+    oldestNewEnquiryAt: z.iso.datetime().nullable(),
     gstin: z.string().nullish(),
     status: z.enum(['active', 'suspended']),
     commissionBp: z.int().nullish(),
@@ -6099,6 +6109,9 @@ export const zServiceProviderReviewItem = z.object({
     reviewerFeedback: z.string().nullable(),
     editedSinceReview: z.boolean().register(z.globalRegistry, {
         description: 'The owner changed it after our team last reviewed it.'
+    }),
+    pendingCheckCount: z.int().register(z.globalRegistry, {
+        description: 'Pieces of evidence the owner sent that nobody has decided on yet.'
     })
 });
 

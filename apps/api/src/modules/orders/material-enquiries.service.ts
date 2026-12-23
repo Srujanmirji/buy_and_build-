@@ -17,6 +17,7 @@ type Repository = Pick<
   | 'findEnquiryTargets'
   | 'sendMaterialEnquiries'
   | 'listSellerEnquiries'
+  | 'countNewEnquiriesBySeller'
   | 'setEnquiryStatus'
 >;
 
@@ -171,6 +172,12 @@ export class MaterialEnquiriesService {
       limit,
       newCount: result.newCount,
     };
+  }
+
+  /** For staff, who phone sellers with buyers waiting: numbers and a date, nothing about the buyers. */
+  async newBySeller(): Promise<Map<string, { total: number; oldestAt: Date | null }>> {
+    const rows = await this.repository.countNewEnquiriesBySeller();
+    return new Map(rows.map(({ sellerId, total, oldestAt }) => [sellerId, { total, oldestAt }]));
   }
 
   /** Marks one of this seller's enquiries. Not found when it is someone else's. */

@@ -7,6 +7,7 @@ import { API_BASE_URL, ASSET_BASE_URL } from '@/lib/config';
 import { useColors } from '@/lib/useColors';
 import { minTouch, textStyles } from '@/lib/theme';
 import { photoUrls } from './listingDisplay';
+import { shareMessage } from './listingPage';
 import { SaveHeart } from './SaveHeart';
 
 const HERO_HEIGHT = 340;
@@ -25,13 +26,7 @@ export function DetailHero({ listing }: { listing: PublicListing }) {
   const photos = photoUrls(listing, API_BASE_URL);
   const [cover] = photos;
 
-  // The website's page for this home; without a site address set, the words alone.
-  const share = () =>
-    void Share.share({
-      message: ASSET_BASE_URL
-        ? `${listing.title} — ${ASSET_BASE_URL.replace(/\/+$/, '')}/properties/${listing.listingCode}`
-        : `${listing.title} (${listing.listingCode}) on Buy N Build`,
-    });
+  const share = () => void Share.share({ message: shareMessage(listing, ASSET_BASE_URL) });
 
   return (
     // Only iOS insets the scroll view below the status bar, so only there is there anything to pull up.

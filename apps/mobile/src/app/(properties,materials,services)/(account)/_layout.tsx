@@ -11,6 +11,7 @@ export default function AccountStack() {
   return (
     <TabStack anchor={unstable_settings.anchor}>
       <Stack.Screen name="account" options={{ title: 'Account', headerLargeTitleEnabled: true }} />
+      <Stack.Screen name="inbox" options={{ title: 'Notifications' }} />
       <Stack.Screen name="premium" options={{ title: 'Premium' }} />
     </TabStack>
   );

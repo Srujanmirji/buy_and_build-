@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { needsAccount, redirectFor } from './routeGuard.ts';
+import { needsAccount, redirectFor, returnPath } from './routeGuard.ts';
 
 const state = (over: Partial<Parameters<typeof redirectFor>[0]> = {}) => ({
   isRestoring: false,
@@ -20,7 +20,7 @@ test('browsing signed out is allowed', () => {
 });
 
 test('the screens that need an account send you to sign in', () => {
-  for (const route of ['onboarding', 'checkout', 'order', 'orders', 'sell', 'notifications', 'requirements']) {
+  for (const route of ['onboarding', 'checkout', 'order', 'orders', 'sell', 'notifications', 'inbox', 'requirements']) {
     assert.equal(redirectFor(state({ route })), '/auth', route);
   }
 });
@@ -105,6 +105,20 @@ test('a return address keeps the section it names, for a new account too', () =>
   }
 });
 
+test('a session that ends on the inbox comes back to it in the same section', () => {
+  // '/inbox' alone is three screens, and from sign-in the router opens Materials' one.
+  for (const section of ['(properties)', '(materials)', '(services)']) {
+    const inbox = `/${section}/(account)/inbox`;
+    const path = returnPath([section, '(account)', 'inbox'], '/inbox');
+
+    assert.equal(redirectFor(state({ route: 'inbox', path })), `/auth?next=${encodeURIComponent(inbox)}`);
+    assert.equal(redirectFor(state({ isSignedIn: true, isOnboarded: true, route: 'auth', next: path })), inbox);
+  }
+  // Everywhere else the address is one screen, with its real code rather than '[code]'.
+  assert.equal(returnPath(['(materials)', '(orders)', 'order', '[code]'], '/order/BNB-1'), '/order/BNB-1');
+  assert.equal(returnPath(['checkout'], '/checkout'), '/checkout');
+});
+
 test('a return address that is not an in-app path is ignored', () => {
   // It arrives in the URL, so it is untrusted: never another host, and never
   // back into sign-in, which would loop.
@@ -125,7 +139,7 @@ test('a session that could not be checked sends nobody to sign in', () => {
 });
 
 test('screens that need an account are known by their route name in any stack', () => {
-  for (const name of ['sell/index', 'sell/property', 'sell/service', 'notifications', 'requirements', 'checkout']) {
+  for (const name of ['sell/index', 'sell/property', 'sell/service', 'notifications', 'inbox', 'requirements', 'checkout']) {
     assert.equal(needsAccount(name), true, name);
   }
   // Account and Saved explain themselves; the rest is public.

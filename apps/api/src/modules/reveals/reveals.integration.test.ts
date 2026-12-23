@@ -94,8 +94,8 @@ async function setup() {
     },
   );
   const inbox = async () =>
-    (await pg.query<{ user_id: string; kind: string; title: string; body: string }>(
-      'select user_id, kind, title, body from notifications.notifications order by created_at',
+    (await pg.query<{ user_id: string; kind: string; title: string; body: string; link: string | null }>(
+      'select user_id, kind, title, body, link from notifications.notifications order by created_at',
     )).rows;
 
   /** An account registered as a professional: an application in this status and type. */
@@ -163,6 +163,7 @@ test('the owner is told, and sees who asked with their number', async () => {
   const [notice] = await inbox();
   assert.equal(notice?.user_id, owner);
   assert.equal(notice?.kind, 'contact_revealed');
+  assert.equal(notice?.link, '/account/leads', 'opens where the buyer is listed');
   assert.match(notice!.body, /2 BHK near Vidyanagar/);
   assert.doesNotMatch(`${notice!.title} ${notice!.body}`, /Ravi|98000/, 'no name or number on a lock screen');
 

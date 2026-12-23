@@ -11,6 +11,7 @@ import {
   missingView,
   fireAndForget,
   nullWhenNotFound,
+  shareMessage,
   shouldRecordView,
   unavailableCopy,
 } from './listingPage.ts';
@@ -103,4 +104,12 @@ test('a view that fails, 5xx or throws outright, never reaches the caller', asyn
   fireAndForget(() => { calls += 1; throw new Error('offline'); });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(calls, 2);
+});
+
+test('sharing a home sends its title and its website page in the words, the only part Android keeps', () => {
+  const listing = { title: '2 BHK in Vidyanagar', listingCode: 'PROP-2026-000001' };
+  const link = '2 BHK in Vidyanagar — https://site.example/properties/PROP-2026-000001';
+  assert.equal(shareMessage(listing, 'https://site.example'), link);
+  assert.equal(shareMessage(listing, 'https://site.example/'), link);
+  assert.equal(shareMessage(listing, ''), '2 BHK in Vidyanagar (PROP-2026-000001) on Buy N Build');
 });

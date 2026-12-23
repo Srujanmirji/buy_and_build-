@@ -14,27 +14,25 @@ const row = (id: string, offerId = `${id}-offer`): Sku => ({ id, offerId, skuCod
 
 test('a shelf request is always a page, never the whole catalogue', () => {
   // The failure this guards: 60,434 rows, about 106 MB, on opening a tab.
-  assert.equal(
-    shelfQuery({ pincode: null, q: '', category: null }, 0),
-    `limit=${PAGE_SIZE}&offset=0`,
-  );
+  // 100 is the most the server gives: a page of 24 was often all sizes of one card.
+  assert.equal(shelfQuery({ pincode: null, q: '', category: null }, 0), 'limit=100&offset=0');
 });
 
 test('the pincode, the words and the category travel with the page', () => {
   assert.equal(
-    shelfQuery({ pincode: '580020', q: ' opc & ppc ', category: 'cement' }, 24),
-    `limit=${PAGE_SIZE}&offset=24&pincode=580020&q=opc%20%26%20ppc&category=cement`,
+    shelfQuery({ pincode: '580020', q: ' opc & ppc ', category: 'cement' }, PAGE_SIZE),
+    `limit=${PAGE_SIZE}&offset=${PAGE_SIZE}&pincode=580020&q=opc%20%26%20ppc&category=cement`,
   );
 });
 
 test('the next page starts after the products asked for, and stops at the total', () => {
-  assert.equal(nextOffset({ rows: [row('a')], total: 30 }, 0), PAGE_SIZE);
-  assert.equal(nextOffset({ rows: [row('a')], total: 30 }, 24), undefined);
+  assert.equal(nextOffset({ rows: [row('a')], total: PAGE_SIZE + 1 }, 0), PAGE_SIZE);
+  assert.equal(nextOffset({ rows: [row('a')], total: PAGE_SIZE + 1 }, PAGE_SIZE), undefined);
   assert.equal(nextOffset({ rows: [row('a')], total: PAGE_SIZE }, 0), undefined);
 });
 
 test('an empty page ends the list even if the total says otherwise', () => {
-  assert.equal(nextOffset({ rows: [], total: 500 }, 24), undefined);
+  assert.equal(nextOffset({ rows: [], total: 500 }, PAGE_SIZE), undefined);
 });
 
 test('a product a later page repeats is not listed, or its sellers counted, twice', () => {

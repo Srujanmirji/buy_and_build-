@@ -6,6 +6,7 @@ import { BrandLogo } from '../../shared/components/BrandLogo';
 import { useSession } from '../../shared/stores/session.store';
 import { usePremium } from '../../shared/api/premium.api';
 import { MarketplaceIcon } from '../../shared/components/MarketplaceIcon';
+import { UnreadBadge } from '../../shared/components/UnreadBadge';
 import { ProfessionalOnboardingMenu } from './ProfessionalOnboardingMenu';
 
 export function MobileHeader() {
@@ -45,11 +46,7 @@ export function MobileHeader() {
             <MarketplaceIcon name="pin" />
             <span>{selectedCity}</span>
           </button>
-          <Link
-            to={session ? '/account' : '/auth'}
-            aria-label={session ? 'My account' : 'Sign in'}
-            className="marketplace-icon-button"
-          >
+          <Link to={session ? '/account' : '/auth'} className="marketplace-icon-button relative">
             <svg
               aria-hidden="true"
               width="20"
@@ -62,6 +59,8 @@ export function MobileHeader() {
               <circle cx="12" cy="8" r="3.5" />
               <path d="M5 21c0-8 14-8 14 0" />
             </svg>
+            <span className="sr-only">{session ? 'My account' : 'Sign in'}</span>
+            <UnreadBadge className="absolute right-0 top-0.5" />
           </Link>
           <button
             ref={menuButton}

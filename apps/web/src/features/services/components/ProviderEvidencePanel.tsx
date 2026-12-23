@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type {
   ProviderCheckKind,
   ProviderVerificationCheck,
   ProviderVerificationChecks,
+  ServiceProviderReviewItem,
 } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import {
@@ -31,9 +32,12 @@ const MIN_NOTE = 10;
 export function ProviderEvidencePanel({
   providerId,
   businessName,
+  setProviders,
 }: {
   providerId: string;
   businessName: string;
+  /** The list this business is on: its waiting count follows the evidence each time that loads. */
+  setProviders: Dispatch<SetStateAction<ServiceProviderReviewItem[] | null>>;
 }) {
   const [summary, setSummary] = useState<ProviderVerificationChecks | null>(null);
   const [failed, setFailed] = useState('');
@@ -43,7 +47,16 @@ export function ProviderEvidencePanel({
     let isCurrent = true;
     setFailed('');
     checksForReview(providerId)
-      .then((next) => isCurrent && setSummary(next))
+      .then((next) => {
+        if (!isCurrent) return;
+        setSummary(next);
+        const pendingCheckCount = next.checks.filter((check) => check.status === 'pending').length;
+        setProviders(
+          (list) =>
+            list?.map((item) => (item.id === providerId ? { ...item, pendingCheckCount } : item)) ??
+            null,
+        );
+      })
       .catch((cause: unknown) => {
         if (isCurrent)
           setFailed(cause instanceof Error ? cause.message : 'Could not load the evidence.');
@@ -51,7 +64,7 @@ export function ProviderEvidencePanel({
     return () => {
       isCurrent = false;
     };
-  }, [providerId, attempt]);
+  }, [providerId, attempt, setProviders]);
 
   return (
     <section

@@ -29,6 +29,7 @@ import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { accountPath, isTabShown } from '@/features/navigation/sections';
 import { usePush } from '@/features/notifications/PushProvider';
 import { isPushAvailable } from '@/features/notifications/pushDevice';
+import { useUnreadCount } from '@/features/notifications/useNotifications';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { isOffline } from '@/lib/network';
@@ -119,6 +120,7 @@ export default function Account() {
       <Profile userId={user.id} />
 
       <Group title="Your activity">
+        <InboxRow userId={user.id} />
         <Row label="My listings" href="/sell/listings" />
         <Row label="Leads" detail="People who asked for your number" href="/sell/leads" />
         <Row label="Saved" detail="Homes and searches" href="/saved" />
@@ -141,7 +143,7 @@ export default function Account() {
           <>
             <PushSwitch />
             {/* No in-app preferences API: the phone's own settings hold them. */}
-            <Row label="Notifications" detail="Opens Settings" onPress={() => void Linking.openSettings()} />
+            <Row label="Notification settings" detail="Opens Settings" onPress={() => void Linking.openSettings()} />
           </>
         ) : null}
         <Row label="Help and support" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/support')} />
@@ -260,6 +262,12 @@ function PremiumRow({ userId }: { userId: string }) {
       <Row label="Premium" detail="Owner numbers, subscription" href="/premium" />
     </Group>
   );
+}
+
+/** The inbox and how much of it is new: the only way there from Materials and Services, which have no bell. */
+function InboxRow({ userId }: { userId: string }) {
+  const unreadCount = useUnreadCount(userId);
+  return <Row label="Notifications" detail={unreadCount > 0 ? `${unreadCount} unread` : undefined} href="/inbox" />;
 }
 
 /** One tappable row: a screen in the app (`href`) or something outside it (`onPress`). */

@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router';
+import { UnreadBadge } from '../../shared/components/UnreadBadge';
 
 export function BottomNav() {
   const items = [
@@ -85,7 +86,7 @@ export function BottomNav() {
           to={item.to}
           end={item.to === '/'}
           className={({ isActive }) =>
-            `flex min-h-[52px] min-w-0 flex-1 flex-col items-center justify-center rounded-xl p-1.5 text-[11px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            `relative flex min-h-[52px] min-w-0 flex-1 flex-col items-center justify-center rounded-xl p-1.5 text-[11px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
               isActive
                 ? 'bg-blue-50 font-bold text-primary'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-primary'
@@ -94,6 +95,9 @@ export function BottomNav() {
         >
           {item.icon}
           <span>{item.label}</span>
+          {item.to === '/account' ? (
+            <UnreadBadge className="absolute left-1/2 top-0.5 ml-1" />
+          ) : null}
         </NavLink>
       ))}
     </nav>

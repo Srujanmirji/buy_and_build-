@@ -97,7 +97,6 @@ export function SupportPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [category, setCategory] = useState<SupportTopic>('General Query');
   const [priority, setPriority] = useState<'Standard' | 'Urgent'>('Standard');
   /**
    * An enquiry from the materials page arrives as `?about=`.
@@ -108,6 +107,9 @@ export function SupportPage() {
    */
   const [params] = useSearchParams();
   const askingAbout = params.get('about');
+  const [category, setCategory] = useState<SupportTopic>(
+    askingAbout ? 'Materials & Sellers' : 'General Query',
+  );
   const [message, setMessage] = useState(
     askingAbout ? `I would like a quote for: ${askingAbout}` : '',
   );
@@ -121,7 +123,6 @@ export function SupportPage() {
 
   useEffect(() => {
     document.title = 'Help & Support Center — Buy N Build';
-    window.scrollTo(0, 0);
   }, []);
 
   const categories = [
@@ -511,7 +512,10 @@ export function SupportPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-lg max-w-4xl mx-auto space-y-8 relative overflow-hidden">
+        <div
+          id="ticket"
+          className="scroll-mt-24 bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-lg max-w-4xl mx-auto space-y-8 relative overflow-hidden"
+        >
           <div className="absolute top-0 right-0 w-40 h-40 bg-amber-500/5 rounded-full blur-2xl pointer-events-none" />
 
           <div className="border-b border-slate-100 pb-6 space-y-2">

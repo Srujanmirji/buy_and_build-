@@ -14,7 +14,7 @@ const LINK = /^\/[A-Za-z0-9/_-]*$/;
 
 /** Website paths whose screen lives somewhere else in the app. */
 const MOVED: Record<string, string> = {
-  // Three sections have an Account; the inbox is in Properties, so that is the one it opens.
+  // Three sections have an Account; a link names none, so it opens the one in Properties.
   '/account': accountPath(['(properties)']),
   '/sell/listed': '/sell/listings',
   '/account/leads': '/sell/leads',

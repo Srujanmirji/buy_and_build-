@@ -14,7 +14,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CartProvider } from '@/features/cart/cartStore';
 import { LocationProvider } from '@/features/location/locationStore';
-import { redirectFor } from '@/lib/routeGuard';
+import { redirectFor, returnPath } from '@/lib/routeGuard';
 import { ModalCloseButton } from '@/features/navigation/ModalCloseButton';
 import { PushProvider } from '@/features/notifications/PushProvider';
 import { PremiumPurchaseProvider } from '@/features/premium/PremiumPurchaseProvider';
@@ -63,7 +63,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
   const segments = useSegments();
   // The first real segment: a group like "(tabs)" names no screen.
   const route = segments.find((segment) => !segment.startsWith('(')) ?? '';
-  const path = usePathname();
+  const path = returnPath(segments, usePathname());
   const params = useGlobalSearchParams<{ next?: string | string[] }>();
   const next = typeof params.next === 'string' ? params.next : undefined;
 

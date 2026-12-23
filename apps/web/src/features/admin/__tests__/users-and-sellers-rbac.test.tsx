@@ -51,6 +51,8 @@ const SELLER = {
   pincodeCount: 5,
   offerCount: 10,
   canSell: true,
+  newEnquiryCount: 0,
+  oldestNewEnquiryAt: null,
   createdAt: '2026-08-01T00:00:00.000Z',
 };
 
