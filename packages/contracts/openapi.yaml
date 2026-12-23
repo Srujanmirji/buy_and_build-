@@ -10313,6 +10313,9 @@ components:
             - contractor_pro
             - property_investor
             - service_seeker
+            # Listed as well as nullable, as in UserProfile: without it the
+            # generated schema refuses the null sent for an unanswered question.
+            - null
         pincode:
           type: string
           nullable: true
@@ -10320,7 +10323,6 @@ components:
             Where this account said it is, from onboarding. What a buyer sees
             in the materials catalogue depends on it, so it travels with the
             session rather than being asked for again on every device.
-            - null
         isOnboarded:
           type: boolean
         staffRoles:

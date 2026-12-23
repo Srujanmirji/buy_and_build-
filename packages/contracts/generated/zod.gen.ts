@@ -494,7 +494,7 @@ export const zSessionUser = z.object({
         'contractor_pro',
         'property_investor',
         'service_seeker'
-    ]).optional(),
+    ]).nullish(),
     pincode: z.string().nullish(),
     isOnboarded: z.boolean(),
     staffRoles: z.array(zStaffRole).optional(),

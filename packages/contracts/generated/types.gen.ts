@@ -425,9 +425,9 @@ export type SessionUser = {
      * `agent` is a referral agent, not a delivery one — that word was already spent when delivery staff arrived, so they are `driver`.
      */
     role: 'buyer' | 'agent' | 'admin' | 'driver' | 'verifier';
-    buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
+    buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker' | null;
     /**
-     * Where this account said it is, from onboarding. What a buyer sees in the materials catalogue depends on it, so it travels with the session rather than being asked for again on every device. - null
+     * Where this account said it is, from onboarding. What a buyer sees in the materials catalogue depends on it, so it travels with the session rather than being asked for again on every device.
      */
     pincode?: string | null;
     isOnboarded: boolean;
