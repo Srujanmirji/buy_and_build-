@@ -91,9 +91,9 @@ export function ListingVideoManager({ listingId, media = 'video' }: { listingId:
 
   return (
     <section aria-labelledby={`${inputId}-heading`} className="space-y-2">
-      <h3 id={`${inputId}-heading`} className="text-sm font-bold text-on-surface">
+      <h2 id={`${inputId}-heading`} className="text-sm font-bold text-on-surface">
         {look.heading} <span className="font-normal text-on-surface-variant">(optional)</span>
-      </h3>
+      </h2>
       <p className="text-xs text-on-surface-variant">{look.hint}</p>
 
       {video && media === 'video' && (

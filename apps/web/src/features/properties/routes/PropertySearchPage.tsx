@@ -340,6 +340,8 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
 
           {!isLoading && !loadError && results.items.length > 0 && (
             <>
+              {/* The cards are <h3>, as on every page that shows them, so they need an <h2> above. */}
+              <h2 className="sr-only">Search results</h2>
               <div className="property-card-grid" data-view={view}>
                 {results.items.map((listing, index) => (
                   <Fragment key={listing.id}>
