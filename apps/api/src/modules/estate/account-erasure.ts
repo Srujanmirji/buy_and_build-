@@ -36,9 +36,10 @@ import {
 export async function eraseEstateAccount(tx: Executor, userId: string, phone: string): Promise<string[]> {
   const now = new Date();
 
-  // Every file goes, on archived listings too. An upload in flight waits on
-  // identity's account lock, then finds the account gone (account-lock.ts). Before the drafts: deleting one
+  // Every file goes, on archived listings too. Before the drafts: deleting one
   // cascades to its rows, and the files' keys would be lost with them.
+  // Whatever else writes media takes identity's account lock first, so it waits
+  // for this and then finds the account gone (account-lock.ts).
   const theirListings = tx.select({ id: listings.id }).from(listings).where(eq(listings.postedByUserId, userId));
   const documents = await tx
     .delete(listingDocuments)

@@ -85,3 +85,60 @@ for (const kind of ['listing', 'project'] as const) {
     },
   );
 }
+
+const PHOTO_ACTIONS = {
+  'the owner picks a cover': (r: EstateRepository, listingId: string, photoId: string) =>
+    r.setCoverPhoto(listingId, photoId),
+  'the owner removes a photo': (r: EstateRepository, listingId: string, photoId: string) =>
+    r.removePhoto(listingId, photoId),
+  'the owner deletes the listing': (
+    r: EstateRepository,
+    listingId: string,
+    _photoId: string,
+    owner: string,
+  ) => r.deleteOwned(listingId, owner),
+  'a moderator removes a photo': (
+    r: EstateRepository,
+    listingId: string,
+    photoId: string,
+    owner: string,
+  ) => r.removePhotoByAdmin(listingId, photoId, owner, 'Not this property'),
+};
+
+for (const [name, action] of Object.entries(PHOTO_ACTIONS)) {
+  test(
+    `the deletion does not deadlock when ${name} at the same moment`,
+    { skip: needsPostgresServer },
+    async (t) => {
+      const { db, pool, owner, listingId } = await setup(t);
+      const photo = await pool.query<{ id: string }>(
+        `insert into estate.listing_media (listing_id, kind, url, storage_key)
+         values ($1, 'photo', '/v1/x', 'listings/a.jpg') returning id`,
+        [listingId],
+      );
+
+      let during!: Promise<unknown>;
+      const erasure = db.transaction(async (tx) => {
+        await tx.execute(`select 1 from identity.users where id = '${owner}' for update`);
+        // The erasure is part-way: the photo is deleted, the listing not yet touched.
+        await tx.execute(`delete from estate.listing_media where listing_id = '${listingId}'`);
+        during = action(new EstateRepository(db as never), listingId, photo.rows[0]!.id, owner);
+        during.catch(() => undefined);
+        for (let tries = 0; tries < 50; tries += 1) {
+          const waiting = await pool.query(
+            `select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`,
+          );
+          if (waiting.rowCount) break;
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        await eraseEstateAccount(tx as never, owner, PHONE);
+        await tx.execute(`update identity.users set disabled_at = now() where id = '${owner}'`);
+      });
+
+      // `during` exists only once the erasure has run.
+      const [erased] = await Promise.allSettled([erasure]);
+      const [acted] = await Promise.allSettled([during]);
+      assert.deepEqual([erased.status, acted.status], ['fulfilled', 'fulfilled']);
+    },
+  );
+}

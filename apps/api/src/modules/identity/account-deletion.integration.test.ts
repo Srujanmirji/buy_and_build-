@@ -706,3 +706,20 @@ test('a project sent back for changes with its RERA number cleared does not bloc
   const { rows } = await pg.query<{ status: string }>('select status from estate.projects where id = $1', [id]);
   assert.equal(rows[0]!.status, 'changes_required', 'never public, so nothing to take down');
 });
+
+test('a deleted builder’s own page goes, unless it still has a live project', async () => {
+  const { pg, db, signIn, deletion } = await setup();
+  const owner = await signIn(OWNER);
+  await insertProject(pg, 1, owner.id, 'published');
+  const repository = new ProjectsRepository(db as never);
+  assert.ok(await repository.findBuilderBySlug('builder-1'));
+
+  // Suspended by staff, not deleted: the live project still links to the page.
+  await pg.query('update identity.users set disabled_at = now() where id = $1', [owner.id]);
+  assert.ok(await repository.findBuilderBySlug('builder-1'));
+  await pg.query('update identity.users set disabled_at = null where id = $1', [owner.id]);
+
+  await deletion.deleteAccount(owner.token, { accessToken: OWNER });
+
+  assert.equal(await repository.findBuilderBySlug('builder-1'), null);
+});

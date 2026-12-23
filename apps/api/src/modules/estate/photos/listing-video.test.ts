@@ -25,7 +25,7 @@ test('reads the byte ranges players ask for', () => {
 });
 
 function build(
-  options: { owner?: string; status?: string; arrived?: number; upload?: { listingId: string } | null; isVoiceOver?: boolean } = {},
+  options: { owner?: string; status?: string; arrived?: number; upload?: { listingId: string } | null; isVoiceOver?: boolean; isGoneAfterPiece?: boolean } = {},
 ) {
   const calls: Record<string, unknown[]> = { appendPiece: [], startVideo: [], finishVideo: [], remove: [] };
   const repository = {
@@ -37,7 +37,7 @@ function build(
       return { id: 'up-1', staleKeys: ['uploads/old.mp4'] };
     },
     async findVideoUpload() {
-      return options.upload === null
+      return options.upload === null || (options.isGoneAfterPiece && calls.appendPiece.length > 0)
         ? null
         : {
             listingId: options.upload?.listingId ?? 'lst-1',
@@ -225,4 +225,13 @@ test('a finished video on disk is served without the place it was filmed', async
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('a piece that lands after its upload was deleted is removed, not left behind', async () => {
+  const { service, calls } = build({ isGoneAfterPiece: true });
+
+  await assert.rejects(() => service.piece('lst-1', 'owner-1', 'up-1', 0, Buffer.alloc(1000)), /Start again/);
+
+  assert.equal(calls.appendPiece.length, 1);
+  assert.deepEqual(calls.remove, ['uploads/a.mp4']);
 });

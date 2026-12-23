@@ -167,6 +167,12 @@ export class ListingVideoService {
       throw new BadRequestError('PIECE_INVALID', 'That piece runs past the end of the video.');
     }
     await this.storage.appendPiece(upload.storageKey, offset, bytes);
+    // Deleted while the piece was on its way (the account, the listing, a newer
+    // start): no row points at the file now, so nothing else would clear it.
+    if ((await this.repository.findVideoUpload(uploadId, this.media.kind)) === null) {
+      await this.storage.remove(upload.storageKey);
+      throw new NotFoundError('UPLOAD_NOT_FOUND', 'That upload is not here. Start again.');
+    }
   }
 
   async complete(listingId: string, userId: string, uploadId: string): Promise<ListingVideo> {

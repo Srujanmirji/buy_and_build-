@@ -14,6 +14,7 @@ import type { StorageService } from '../../../platform/storage/storage.service.j
 import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
 import { scrubContactDetails as clean } from '@buybuild/contracts/contact-details';
 import { toPublicProvider } from '../trades.service.js';
+import { lockActiveAccount } from '../../identity/account-lock.js';
 import type { ServicesRepository } from '../work/services.repository.js';
 import type { ServicesService } from '../work/services.service.js';
 import { VerificationRepository } from '../verification/verification.repository.js';
@@ -139,7 +140,7 @@ export class ProfessionalsService {
     await this.own(userId, id);
     if ((await this.store.portfolio(id)).length >= 50)
       refuse('A portfolio can contain up to 50 projects.');
-    return this.store.addPortfolio({
+    const item = {
       providerId: id,
       ...input,
       title: clean(input.title),
@@ -147,6 +148,11 @@ export class ProfessionalsService {
       imageUrl: safeImage(input.imageUrl),
       city: clean(input.city),
       category: clean(input.category),
+    };
+    return this.store.transaction(async (store) => {
+      // Their account was deleted while this was on its way: write nothing back.
+      if (!(await lockActiveAccount(store.executor, userId))) return missing();
+      return store.addPortfolio(item);
     });
   }
   async removePortfolio(userId: string, id: string) {
