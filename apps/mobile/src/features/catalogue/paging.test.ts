@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Sku } from '@buybuild/contracts/types';
-import { PAGE_SIZE, nextOffset, shelfQuery, shelfRows } from './paging.ts';
+import {
+  PAGE_SIZE,
+  basketQueries,
+  nextOffset,
+  offersToAsk,
+  shelfQuery,
+  shelfRows,
+} from './paging.ts';
 
 const row = (id: string, offerId = `${id}-offer`): Sku => ({ id, offerId, skuCode: id }) as Sku;
 
@@ -39,4 +46,31 @@ test('a product a later page repeats is not listed, or its sellers counted, twic
     rows.map((each) => each.offerId),
     ['a1', 'a2', 'b-offer', 'c-offer'],
   );
+});
+
+test('an empty basket asks the server for nothing', () => {
+  assert.deepEqual(basketQueries('580020', []), []);
+});
+
+test('a basket asks for its own offers, where the buyer is', () => {
+  assert.deepEqual(basketQueries('580020', ['a', 'b']), ['offerIds=a,b&pincode=580020']);
+  assert.deepEqual(basketQueries(null, ['a']), ['offerIds=a']);
+});
+
+test('a basket bigger than one request may name is asked for in several, with nothing left out', () => {
+  const ids = Array.from({ length: 101 }, (_, index) => `o${index}`);
+  const named = basketQueries(null, ids).map((query) => query.replace('offerIds=', '').split(','));
+  assert.deepEqual(
+    named.map((each) => each.length),
+    [50, 50, 1],
+  );
+  assert.deepEqual(named.flat(), ids);
+});
+
+test('taking a line out asks for nothing new, adding one asks again, and emptying asks for nothing', () => {
+  const asked = ['a', 'b'];
+  // The same array back: a seller's lines leave mid-checkout, and the prices on screen must stay.
+  assert.equal(offersToAsk(asked, ['b']), asked);
+  assert.deepEqual(offersToAsk(asked, ['b', 'c']), ['b', 'c']);
+  assert.deepEqual(offersToAsk(asked, []), []);
 });

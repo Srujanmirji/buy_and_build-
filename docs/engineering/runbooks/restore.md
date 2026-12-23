@@ -71,7 +71,7 @@ checks what came back. Its summary gives the line to add below. The load is
 only part of a real restore (steps 1 to 8 take longer), whose target is under
 1 hour (RTO).
 
-| Date       | Who                         | Backup file | Tables / users rows        | Minutes |
-| ---------- | --------------------------- | ----------- | -------------------------- | ------- |
-| 2026-11-09 | (recorded in db-backup.yml) |             | 44 / — (21,131 rows total) |         |
-|            |                             |             |                            |         |
+| Date       | Who                         | Backup file                     | Tables / users rows        | Minutes       |
+| ---------- | --------------------------- | ------------------------------- | -------------------------- | ------------- |
+| 2026-11-09 | (recorded in db-backup.yml) |                                 | 44 / — (21,131 rows total) |               |
+| 2026-12-23 | Srujanmirji                 | railway-2026-12-23T0548Z.sql.gz | 81 tables, 117500 rows     | load took 3 s |

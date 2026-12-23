@@ -1,7 +1,7 @@
 import { zCategory, zSku } from '@buybuild/contracts/schemas';
 import type { Category, Sku } from '@buybuild/contracts/types';
 import { apiRequest, parsedWith } from '@/lib/api';
-import { shelfQuery, type ShelfFilters, type SkuPage } from './paging';
+import { basketQueries, shelfQuery, shelfRows, type ShelfFilters, type SkuPage } from './paging';
 
 const parseSku = parsedWith<Sku>(zSku);
 const parseCategory = parsedWith<Category>(zCategory);
@@ -14,7 +14,7 @@ function listOf<T>(parse: (json: unknown) => T) {
 }
 
 /**
- * The catalogue as it looks from one pincode.
+ * The products a basket's offers are on, as they look from one pincode.
  *
  * Sellers register the areas they deliver to, so what is on sale depends on
  * where the buyer is. Without a pincode the server sends only the platform's
@@ -23,17 +23,21 @@ function listOf<T>(parse: (json: unknown) => T) {
  *
  * These are the same rows checkout bills from — the website learned the slow
  * way what happens when a shelf keeps its own copy of a price.
- *
- * ponytail: the whole catalogue in one response, for cart and checkout only,
- * which are closed while MATERIALS_ORDERING is off. Before it is turned on,
- * they should ask for the basket's own offers with `offerIds`.
  */
-export function listSkus(pincode: string | null): Promise<Sku[]> {
-  return apiRequest(
-    `/v1/catalogue/skus${pincode === null ? '' : `?pincode=${encodeURIComponent(pincode)}`}`,
-    listOf(parseSku),
-    { anonymous: true, fallbackError: 'Could not load the catalogue.' },
+export async function listBasketSkus(
+  pincode: string | null,
+  offerIds: readonly string[],
+): Promise<Sku[]> {
+  const pages = await Promise.all(
+    basketQueries(pincode, offerIds).map((query) =>
+      apiRequest(`/v1/catalogue/skus?${query}`, listOf(parseSku), {
+        anonymous: true,
+        fallbackError: 'Could not load the catalogue.',
+      }),
+    ),
   );
+  // Each request brings every offer on its products, so two can bring the same product.
+  return shelfRows(pages.map((rows) => ({ rows, total: rows.length })));
 }
 
 /** One page of the shelf, searched and filtered on the server. */

@@ -3,7 +3,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { alias } from 'drizzle-orm/pg-core';
 
 import type { Executor } from '../../notifications/notifications.repository.js';
-import { freshPeriod } from '../listings/listings.repository.js';
+import { freshPeriod, lockListingOwner } from '../listings/listings.repository.js';
 import { listingReports, listings, type ListingReportReason } from '../estate.schema.js';
 
 /** What the poster is told about, and what the hooks below receive. */
@@ -34,8 +34,8 @@ export class ListingReportsRepository {
    * Records a report, and hides the listing once enough different people
    * have reported it.
    *
-   * The listing row is locked first, so the reports that cross the threshold
-   * together cannot each see one short of it and leave the listing up.
+   * The listing row is locked before counting, so the reports that cross the
+   * threshold together cannot each see one short of it and leave the listing up.
    */
   async report(
     input: {
@@ -49,6 +49,7 @@ export class ListingReportsRepository {
     onHidden?: (tx: Executor, listing: ReportedListing) => Promise<void>,
   ): Promise<ReportOutcome> {
     return this.database.transaction(async (tx) => {
+      await lockListingOwner(tx, eq(listings.listingCode, input.listingCode));
       const [listing] = await tx
         .select({
           id: listings.id,
@@ -175,6 +176,10 @@ export class ListingReportsRepository {
    * Dismissing puts a hidden listing back up; a listing still live because it
    * never reached the threshold simply stays live. Taking down rejects it with
    * a note the poster can read. Null when there was nothing open.
+   *
+   * Reports outlive the poster's account: closing them on a listing that went
+   * down with it still works, but `alsoInTransaction` does not run, as there
+   * is nobody left to tell.
    */
   async resolve(
     input: {
@@ -190,6 +195,7 @@ export class ListingReportsRepository {
     ) => Promise<void>,
   ) {
     return this.database.transaction(async (tx) => {
+      const isOwnerActive = await lockListingOwner(tx, eq(listings.id, input.listingId));
       const [listing] = await tx
         .select({
           id: listings.id,
@@ -233,15 +239,20 @@ export class ListingReportsRepository {
         )
         .where(eq(listings.id, listing.id));
 
-      await alsoInTransaction?.(tx, {
-        wasHidden,
-        listing: {
-          listingCode: listing.listingCode,
-          postedByUserId: listing.postedByUserId,
-          title: listing.title,
-          reviewerFeedback: input.reviewerFeedback,
-        },
-      });
+      // Deletion archives every listing; a suspended owner's stay as they were,
+      // and they are still told, as staff can restore the account.
+      const isOwnerDeleted = !isOwnerActive && listing.status === 'archived';
+      if (!isOwnerDeleted) {
+        await alsoInTransaction?.(tx, {
+          wasHidden,
+          listing: {
+            listingCode: listing.listingCode,
+            postedByUserId: listing.postedByUserId,
+            title: listing.title,
+            reviewerFeedback: input.reviewerFeedback,
+          },
+        });
+      }
 
       return { listingCode: listing.listingCode, status, reportsClosed: closed.length };
     });
