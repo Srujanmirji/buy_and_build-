@@ -4,7 +4,7 @@ import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { fetchCataloguePage } from '../../../shared/api/orders.api';
-import { loaded } from '../../../shared/api/problem';
+import { ApiError, loaded } from '../../../shared/api/problem';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
@@ -21,8 +21,14 @@ export async function loader({ params }: LoaderFunctionArgs) {
   const known = findMaterialCategory(slug);
   if (known) return { name: known.label, description: known.description };
 
-  const { items } = await loaded(fetchCataloguePage({ category: slug, limit: 1 }));
-  const sku = items[0];
+  const page = await loaded(
+    fetchCataloguePage({ category: slug, limit: 1 }).catch((error: unknown) => {
+      // The address is all we send that can be wrong: "doors-windows" is refused, not looked up.
+      if (error instanceof ApiError && error.status === 400) return null;
+      throw error;
+    }),
+  );
+  const sku = page?.items[0];
   if (!sku) throw data('There is no such category.', { status: 404 });
   return { name: sku.categoryName, description: `All types of ${sku.categoryName} products.` };
 }

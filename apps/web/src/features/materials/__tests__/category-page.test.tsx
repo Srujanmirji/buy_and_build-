@@ -5,6 +5,7 @@ import { loader, MaterialCategoryPage, meta } from '../routes/MaterialCategoryPa
 import { meta as sellerMeta } from '../routes/SellerShopPage';
 import { MaterialsPage } from '../routes/MaterialsPage';
 import { fetchCataloguePage } from '../../../shared/api/orders.api';
+import { ApiError } from '../../../shared/api/problem';
 
 vi.mock('../../../shared/api/orders.api', () => ({
   fetchCatalogue: vi.fn(),
@@ -155,6 +156,18 @@ describe('a category’s address on the server', () => {
     vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 0, cardTotal: 0 });
     await expect(load('nope')).rejects.toMatchObject({ init: { status: 404 } });
     expect(tagsFor(undefined, 'nope')[0]?.title).toBe('Category not found — Buy N Build');
+  });
+
+  test('one the catalogue refuses as no category at all is a 404 too', async () => {
+    vi.mocked(fetchCataloguePage).mockRejectedValue(
+      new ApiError(400, 'category is not a category.', 'INVALID_FILTER'),
+    );
+    await expect(load('doors-windows')).rejects.toMatchObject({ init: { status: 404 } });
+  });
+
+  test('the catalogue being down is not a missing category', async () => {
+    vi.mocked(fetchCataloguePage).mockRejectedValue(new ApiError(503, 'Try again soon.'));
+    await expect(load('solar')).rejects.toMatchObject({ init: { status: 503 } });
   });
 });
 
