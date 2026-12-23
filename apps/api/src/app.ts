@@ -8,9 +8,9 @@ import type { Logger } from 'pino';
 import { createBlockedWriteGuard } from './modules/identity/blocked-write-guard.js';
 import type { IdentityService } from './modules/identity/identity.service.js';
 import { NotFoundError, ServiceUnavailableError } from './platform/http/app-error.js';
+import { requireCurrentApp } from './platform/http/app-version.js';
 import { ipLimit } from './platform/http/ip-limit.js';
 import { shareOf } from './platform/runtime/workers.js';
-import { APPLE_WEBHOOK_PATH } from './modules/billing/apple-webhook.routes.js';
 import { PAYMENT_WEBHOOK_PATH } from './modules/orders/orders.routes.js';
 import { createErrorHandler } from './platform/http/error.middleware.js';
 
@@ -161,12 +161,15 @@ export function createApp(
     response.status(200).json(body);
   });
 
+  app.use('/v1', requireCurrentApp(logger));
+
   // Cashfree signs the exact bytes of its webhook, so that one route reads its
   // body raw (orders.routes.ts) and the JSON parser leaves it alone.
-  const parseJson = express.json({ limit: '16kb' });
-  // Apple's notifications carry three certificates per signed part, so a
-  // single one can pass 16kb. Only that route reads a larger body.
-  const parseAppleNotification = express.json({ limit: '128kb' });
+  //
+  // Everything else fits in 128kb: a shop saving prices for all 500 products it
+  // may pick (about 52kb), a full project description in an Indian script at
+  // three bytes a letter, Apple's notifications with their certificates.
+  const parseJson = express.json({ limit: '128kb' });
   // The product sheets are sent up to a hundred rows at a time.
   const parseDetailsSheet = express.json({ limit: '512kb' });
   // With or without a trailing slash: Express routes both to the webhook, and a
@@ -174,11 +177,9 @@ export function createApp(
   app.use((request, response, next) =>
     request.path.replace(/\/$/, '') === PAYMENT_WEBHOOK_PATH
       ? next()
-      : request.path.replace(/\/$/, '') === `/v1${APPLE_WEBHOOK_PATH}`
-        ? parseAppleNotification(request, response, next)
-        : PRODUCT_SHEET_PATHS.has(request.path)
-          ? parseDetailsSheet(request, response, next)
-          : parseJson(request, response, next),
+      : PRODUCT_SHEET_PATHS.has(request.path)
+        ? parseDetailsSheet(request, response, next)
+        : parseJson(request, response, next),
   );
 
   // Reads and writes are counted apart. Indian mobile carriers put many

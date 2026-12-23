@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { Writable } from 'node:stream';
 import test from 'node:test';
 
-import express from 'express';
+import express, { Router } from 'express';
 import pino from 'pino';
 
 import { createApp } from '../../app.js';
@@ -169,4 +169,88 @@ test('a broken query on a healthy connection is still a 500', async () => {
   const wrapped = new Error('Failed query', { cause: withCode('column "nope" does not exist', '42703') });
 
   assert.equal((await statusFor(wrapped)).status, 500);
+});
+
+/** Calls the real app, with a stand-in router that answers what it was sent. */
+async function callApp(path: string, init: RequestInit) {
+  const router = Router();
+  router.get('/:code', (_request, response) => void response.status(200).json({}));
+  router.put('/products', (request, response) => {
+    response.status(200).json({ count: (request.body as { offers: unknown[] }).offers.length });
+  });
+  router.post('/photo', express.raw({ type: 'image/*', limit: 1000 }), (_request, response) => {
+    response.status(200).json({});
+  });
+  const app = createApp(
+    silentLogger, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+    undefined, undefined, undefined, router,
+  );
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const address = server.address();
+    assert(address && typeof address === 'object');
+    const response = await fetch(`http://127.0.0.1:${address.port}${path}`, init);
+    return {
+      status: response.status,
+      body: (await response.json()) as { code?: string; count?: number; detail?: string },
+    };
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+}
+
+const json = (method: string, body: string) => ({
+  method,
+  body,
+  headers: { 'content-type': 'application/json' },
+});
+
+test('a shop can save its prices for all 500 products at once', async () => {
+  const offers = Array.from({ length: 500 }, (_, index) => ({
+    skuCode: `SKU-${String(index).padStart(6, '0')}`,
+    pricePaise: 12_345_678,
+    minimumOrderQuantity: 100,
+    stockQuantity: 100_000,
+    leadTimeDays: 14,
+  }));
+
+  const { status, body } = await callApp('/v1/seller/products', json('PUT', JSON.stringify({ offers })));
+
+  assert.equal(status, 200);
+  assert.equal(body.count, 500);
+});
+
+test('a request that is too large is a 413 that says so, whether text or a file', async () => {
+  const text = await callApp('/v1/seller/products', json('PUT', JSON.stringify({ text: 'x'.repeat(200_000) })));
+  assert.equal(text.status, 413);
+  assert.equal(text.body.code, 'PAYLOAD_TOO_LARGE');
+  assert.match(text.body.detail ?? '', /too large/i);
+
+  const file = await callApp('/v1/seller/photo', {
+    method: 'POST',
+    body: Buffer.alloc(2000),
+    headers: { 'content-type': 'image/png' },
+  });
+  assert.equal(file.status, 413);
+  assert.equal(file.body.code, 'PAYLOAD_TOO_LARGE');
+});
+
+test('an address or body that cannot be decoded is a 400, not a server error', async () => {
+  const path = await callApp('/v1/seller/%E0%A4%A', {});
+  assert.equal(path.status, 400);
+  assert.equal(path.body.code, 'INVALID_REQUEST');
+
+  const encoding = await callApp('/v1/seller/products', {
+    ...json('PUT', '{}'),
+    headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' },
+  });
+  assert.equal(encoding.status, 400);
+});
+
+test("an upstream failure that carries a 4xx status is never shown as the caller's fault", async () => {
+  const upstream = Object.assign(new Error('bucket says no'), { status: 403, statusCode: 403, type: 'AccessDenied' });
+
+  assert.equal((await statusFor(upstream)).status, 500);
 });

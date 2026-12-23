@@ -58,6 +58,18 @@ export class PaymentRequiredError extends AppError {
   }
 }
 
+export class PayloadTooLargeError extends AppError {
+  constructor(code: string, detail?: string) {
+    super(413, code, 'Payload Too Large', detail);
+  }
+}
+
+export class UpgradeRequiredError extends AppError {
+  constructor(code: string, detail?: string) {
+    super(426, code, 'Upgrade Required', detail);
+  }
+}
+
 export class TooManyRequestsError extends AppError {
   constructor(
     code: string,

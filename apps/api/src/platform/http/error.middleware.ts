@@ -2,7 +2,13 @@ import type { Problem } from '@buybuild/contracts/types';
 import type { ErrorRequestHandler, Response } from 'express';
 import type { Logger } from 'pino';
 
-import { AppError, BadRequestError, ServiceUnavailableError, TooManyRequestsError } from './app-error.js';
+import {
+  AppError,
+  BadRequestError,
+  PayloadTooLargeError,
+  ServiceUnavailableError,
+  TooManyRequestsError,
+} from './app-error.js';
 
 const INTERNAL_ERROR_CODE = 'INTERNAL_ERROR';
 
@@ -40,6 +46,33 @@ function isDatabaseUnreachable(error: unknown): boolean {
   return false;
 }
 
+/**
+ * A request Express itself refused before any route saw it: a body too large
+ * or undecodable, or an address with a bad percent sign.
+ *
+ * `expose` is how Express's body parser marks a message meant for the caller.
+ * A `status` alone is not enough: errors from other services carry one too,
+ * and those are not the caller's fault.
+ */
+function refusedRequest(error: unknown): AppError | undefined {
+  if (!(error instanceof Error) || !('status' in error) || typeof error.status !== 'number') {
+    return undefined;
+  }
+  const isOurs = error instanceof URIError || ('expose' in error && error.expose === true);
+  if (!isOurs || error.status < 400 || error.status >= 500) return undefined;
+
+  if (error.status === 413) {
+    return new PayloadTooLargeError(
+      'PAYLOAD_TOO_LARGE',
+      'That is too large to send. Shorten the text or choose a smaller file, and try again.',
+    );
+  }
+  if (error instanceof SyntaxError) {
+    return new BadRequestError('INVALID_JSON', 'Request body must be valid JSON');
+  }
+  return new BadRequestError('INVALID_REQUEST', 'That request could not be read');
+}
+
 function getRequestId(response: Response): string | undefined {
   const value = response.getHeader('x-request-id');
 
@@ -47,29 +80,31 @@ function getRequestId(response: Response): string | undefined {
 }
 
 export function createErrorHandler(logger: Logger): ErrorRequestHandler {
-  return (error: unknown, request, response, next) => {
+  return (error: unknown, request, response, _next) => {
+    const requestId = getRequestId(response);
+
+    // Part of the answer has gone out, so there is no taking it back: cut the
+    // connection, and the client can tell the answer is not whole.
     if (response.headersSent) {
-      next(error);
+      logger.error(
+        { err: error, method: request.method, path: request.path, requestId },
+        'response failed part-way',
+      );
+      response.destroy();
       return;
     }
-
-    const requestId = getRequestId(response);
 
     const appError =
       error instanceof AppError
         ? error
-        : error instanceof SyntaxError &&
-            'status' in error &&
-            error.status === 400 &&
-            'body' in error
-          ? new BadRequestError('INVALID_JSON', 'Request body must be valid JSON')
-          : isDatabaseUnreachable(error)
+        : (refusedRequest(error) ??
+          (isDatabaseUnreachable(error)
             ? new ServiceUnavailableError(
                 'SERVICE_UNAVAILABLE',
                 'The service is temporarily unavailable. Please try again in a few minutes.',
                 { cause: error },
               )
-            : undefined;
+            : undefined));
 
     if (appError) {
       if (appError instanceof TooManyRequestsError && appError.retryAfterSeconds !== undefined) {
