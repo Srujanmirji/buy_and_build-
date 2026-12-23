@@ -3,7 +3,6 @@ import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, not, or, 
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { searchWords } from '../../platform/database/search-words.js';
-import { UnauthorizedError } from '../../platform/http/app-error.js';
 import {
   brands,
   categories,
@@ -21,7 +20,7 @@ import {
   sellers,
   users,
 } from '../identity/identity.schema.js';
-import { lockActiveAccount } from '../identity/account-lock.js';
+import { requireActiveAccount } from '../identity/account-lock.js';
 import { lockApplicant } from '../identity/lock-applicant.js';
 import { storedListing, type ApplicationListing, type ListedOffer } from './application-listing.js';
 
@@ -83,9 +82,7 @@ export class SellerRepository {
   async submit(input: NewSellerApplication) {
     return this.database.transaction(async (tx) => {
       // Their account was deleted while this was on its way: keep none of it.
-      if (!(await lockActiveAccount(tx, input.userId))) {
-        throw new UnauthorizedError('ACCOUNT_DISABLED', 'This account is disabled');
-      }
+      await requireActiveAccount(tx, input.userId);
       const [row] = await tx
         .insert(sellerApplications)
         .values({ ...input, status: 'submitted' })
@@ -158,7 +155,12 @@ export class SellerRepository {
    * the row, and without the key that came back the bytes would stay on disk
    * forever with nothing pointing at them.
    */
-  async saveDocument(input: {
+  async saveDocument({
+    userId,
+    ...input
+  }: {
+    /** Whose application it is. */
+    userId: string;
     applicationId: string;
     kind: string;
     storageKey: string;
@@ -167,6 +169,8 @@ export class SellerRepository {
     originalName: string;
   }) {
     return this.database.transaction(async (tx) => {
+      // Their account was deleted during the upload: its scans are already swept.
+      await requireActiveAccount(tx, userId);
       const [previous] = await tx
         .select({ storageKey: sellerApplicationDocuments.storageKey })
         .from(sellerApplicationDocuments)

@@ -169,3 +169,72 @@ for (const kind of ['seller', 'agent'] as const) {
     },
   );
 }
+
+for (const kind of ['seller', 'agent'] as const) {
+  test(
+    `${kind}: a scan saved while the account is being deleted is refused, not kept`,
+    { skip: needsPostgresServer },
+    async (t) => {
+      const { db, pool } = await scratchPostgres(t);
+      const one = async (statement: string, params: unknown[] = []) =>
+        (await pool.query<{ id: string }>(statement, params)).rows[0]!.id;
+      const userId = await one(
+        `insert into identity.users (phone) values ('+919800000314') returning id`,
+      );
+      const applicationId =
+        kind === 'seller'
+          ? await one(
+              `insert into identity.seller_applications (user_id, reference_number, status, submitted_at, business_name)
+               values ($1, 'BNB-SELLER-2026-300014', 'submitted', now(), 'Dharwad Traders') returning id`,
+              [userId],
+            )
+          : await one(
+              `insert into identity.agent_applications (user_id, reference_number, agent_type, status)
+               values ($1, 'BNB-AGENT-2026-300014', 'independent_agent', 'draft') returning id`,
+              [userId],
+            );
+      const repository =
+        kind === 'seller' ? new SellerRepository(db) : new AgentApplicationsRepository(db);
+
+      const deletion = await pool.connect();
+      try {
+        await deletion.query('begin');
+        await deletion.query('select 1 from identity.users where id = $1 for update', [userId]);
+        const saving = repository
+          .saveDocument({
+            userId,
+            applicationId,
+            kind: 'pan',
+            storageKey: 'kyc/late',
+            contentType: 'application/pdf',
+            sizeBytes: 8,
+            originalName: 'pan.pdf',
+          })
+          .then(
+            () => 'saved',
+            (error: Error & { code?: string }) => error.code,
+          );
+        for (let tries = 0; tries < 250; tries += 1) {
+          const { rowCount } = await pool.query(
+            `select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`,
+          );
+          if (rowCount) break;
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        await deletion.query(
+          'update identity.users set phone = $2, disabled_at = now() where id = $1',
+          [userId, erasedPhone(userId)],
+        );
+        await deletion.query('commit');
+
+        assert.equal(await saving, 'ACCOUNT_DISABLED');
+      } finally {
+        deletion.release();
+      }
+      assert.equal(
+        (await pool.query(`select 1 from identity.${kind}_application_documents`)).rowCount,
+        0,
+      );
+    },
+  );
+}
