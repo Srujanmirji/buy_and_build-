@@ -35,7 +35,10 @@ jobs:
         run: curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 10 --max-time 30 --output /dev/null "$WEB_URL/"
 
       - name: Website reaches the API
-        run: curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 10 --max-time 30 --output /dev/null "$WEB_URL/v1/geo/areas?district=Bengaluru"
+        # Dharwad has areas. A district with none answers 200 with an empty list, which proves nothing.
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 10 --max-time 30 "$WEB_URL/v1/geo/areas?district=Dharwad" \
+            | grep '"areas":\["' > /dev/null
 
       - name: Open an issue when production fails
         if: failure()
