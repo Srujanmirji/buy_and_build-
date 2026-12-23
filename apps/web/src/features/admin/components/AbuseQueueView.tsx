@@ -13,7 +13,7 @@ export function AbuseQueueView({ onDecided }: { onDecided?: () => void }) {
         <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
           Abuse Queue
         </h2>
-        <p className="text-xs text-slate-500 font-medium mt-1">
+        <p className="text-xs text-slate-600 font-medium mt-1">
           People can report a property listing, a project, a builder, a material, a service
           business, a buyer requirement, a response to one or a lead. Reports about a seller arrive
           as reports on the material, with a note.

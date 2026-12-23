@@ -100,7 +100,7 @@ test('an owner posts a flat, edits its rent and title, saves, and the public pag
   await expect(page.getByRole('heading', { name: /Where is it/ })).toBeVisible();
   const pincode = page.getByLabel('Pincode', { exact: true });
   await pincode.fill('580020');
-  await expect(pincode).toHaveAccessibleDescription(/dharwad/i);
+  await expect(pincode).toHaveAccessibleDescription(/hubballi/i);
   await page.getByLabel('Locality', { exact: true }).fill('Vidyanagar');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
@@ -153,10 +153,10 @@ test('an owner posts a flat, edits its rent and title, saves, and the public pag
   await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
-  await expect(page.getByRole('heading', { name: /Review and save/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Review and finish/ })).toBeVisible();
   // Editing saves; it never posts a second listing.
   await expect(page.getByRole('button', { name: 'Post listing' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await page.getByRole('button', { name: 'Save and finish', exact: true }).click();
   await expect(page).toHaveURL(/\/account\/listings/);
 
   await page.goto(listingPath ?? '');

@@ -80,7 +80,12 @@ test('a pincode is named by its town where the data says so, and by nothing wher
        ('203207', 'GAUTAM BUDDHA NAGAR', 'UTTAR PRADESH', 28.55, 77.55, array['Dadri']),
        ('560066', 'BENGALURU URBAN', 'KARNATAKA', 12.97, 77.75, array['Whitefield']),
        ('110092', 'EAST', 'DELHI', 28.63, 77.30, array['Shakarpur']),
-       ('494444', 'BIJAPUR', 'CHHATTISGARH', 18.79, 80.81, array['Bijapur'])`,
+       ('494444', 'BIJAPUR', 'CHHATTISGARH', 18.79, 80.81, array['Bijapur']),
+       ('686691', 'ERNAKULAM', 'KERALA', 10.06, 76.63, array['Kothamangalam SO Ernakulam']),
+       ('682018', 'ERNAKULAM', 'KERALA', 9.99, 76.28, array['Ernakulam North']),
+       ('500072', 'MEDCHAL MALKAJGIRI', 'TELANGANA', 17.49, 78.40, array['Kukatpally']),
+       ('500074', 'RANGA REDDY', 'TELANGANA', 17.34, 78.55, array['Lal Bahadurnagar']),
+       ('501401', 'MEDCHAL MALKAJGIRI', 'TELANGANA', 17.62, 78.48, array['Girmapur'])`,
   );
 
   for (const [pincode, city] of [
@@ -95,10 +100,37 @@ test('a pincode is named by its town where the data says so, and by nothing wher
     ['560066', 'Bengaluru'],
     ['110092', 'New Delhi'],
     ['494444', undefined],
+    ['686691', undefined],
+    ['682018', 'Kochi'],
+    ['500072', 'Hyderabad'],
+    ['500074', 'Hyderabad'],
+    ['501401', undefined],
   ] as const) {
     assert.equal((await geo.lookupPincode(pincode)).city, city, pincode);
   }
   assert.equal((await geo.nearest(28.54, 77.39)).city, 'Noida');
+});
+
+test('a pincode India Post gives no district takes the one of its nearest neighbour', async () => {
+  const { pg, geo } = await setup();
+  await pg.query(
+    `insert into geo.pincodes (pincode, district, state, latitude, longitude, localities) values
+       ('201319', 'NA', 'NA', 28.530, 77.390, array['NDC NEPZ']),
+       ('201304', 'GAUTAM BUDDHA NAGAR', 'UTTAR PRADESH', 28.540, 77.395, array['Sec 50 Noida']),
+       ('473106', 'NA', 'NA', null, null, array['Fatehgarh'])`,
+  );
+
+  assert.equal((await geo.nearest(28.53, 77.39)).pincode, '201304');
+  const place = await geo.lookupPincode('201319');
+  assert.deepEqual(
+    [place.pincode, place.district, place.state, place.localities],
+    ['201319', 'Gautam Buddha Nagar', 'Uttar Pradesh', ['NDC NEPZ']],
+  );
+  assert.equal((await geo.suggest('201319'))[0]?.label, '201319 — Gautam Buddha Nagar, Uttar Pradesh');
+  await assert.rejects(geo.lookupPincode('473106'), /recognise/);
+  for (const typed of ['NDC', 'Fatehgarh']) assert.deepEqual(await geo.suggest(typed), [], typed);
+  // "Na" still finds the "Nagar" in a real district's name.
+  assert.deepEqual((await geo.suggest('Na')).map((found) => found.district), ['Gautam Buddha Nagar']);
 });
 
 test('the city somebody picked names their pincode in it, unless its areas are in another town', async () => {

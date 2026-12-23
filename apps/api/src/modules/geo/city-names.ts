@@ -22,6 +22,8 @@ interface City {
   districts: Record<string, string[]>;
   /** Those of its districts that carry its name from end to end: "Bengaluru Urban", or an old spelling. */
   whole?: string[];
+  /** How the city's own pincodes start, where its suburbs are filed under districts that reach far outside it. */
+  pincodesFrom?: string;
 }
 
 const DELHI_DISTRICTS = [
@@ -108,6 +110,7 @@ const CITIES: City[] = [
     names: ['Hyderabad'],
     pincode: '500001',
     districts: { Telangana: ['Hyderabad', 'Medchal Malkajgiri', 'Ranga Reddy'] },
+    pincodesFrom: '500',
   },
   { names: ['Secunderabad'], pincode: '500003', districts: { Telangana: ['Hyderabad'] } },
   { names: ['Warangal'], pincode: '506002', districts: { Telangana: ['Warangal', 'Hanumakonda'] } },
@@ -197,7 +200,8 @@ function townsNamedIn(localities: string[], cities: City[], district: string): S
 
   const towns = new Set<string>();
   for (const locality of localities) {
-    let rest = locality;
+    // "Kothamangalam SO Ernakulam" is a post office in Kothamangalam: what follows is its district, not its town.
+    let rest = locality.replace(/\s[SHB]O\s.*$/, '');
     for (const [name, town] of spellings) {
       const word = new RegExp(`(?<!\\p{L})${escapeRegex(name)}(?!\\p{L}|[\\s.-]+(?:road|rd|cross|highway)\\b)`, 'giu');
       const without = rest.replace(word, ' ');
@@ -237,7 +241,11 @@ export function everydayCity(
     const [town] = towns;
     return isSame(town!, place.district) ? undefined : town;
   }
-  return cities.find(({ whole }) => whole?.some((name) => isSame(name, place.district)))?.names[0];
+  return cities.find(
+    ({ whole, pincodesFrom }) =>
+      whole?.some((name) => isSame(name, place.district)) ||
+      (pincodesFrom !== undefined && place.pincode.startsWith(pincodesFrom)),
+  )?.names[0];
 }
 
 /** A name as it stands in a page's address: "Navi Mumbai" → "navi-mumbai". */
