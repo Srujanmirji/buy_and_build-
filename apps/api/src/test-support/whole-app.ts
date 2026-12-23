@@ -521,6 +521,14 @@ export async function seed(pg: PGlite, storageDir: string) {
     business_name: 'Audit Traders',
     pan_number: PRIVATE[2],
   });
+  // Still waiting, so it is on the staff review queue.
+  await insert('identity.seller_applications', {
+    user_id: builder2,
+    reference_number: 'SELW-7Q',
+    submitted_at: '2026-01-01',
+    status: 'submitted',
+    pan_number: PRIVATE[2],
+  });
   const sellerDocumentId = await insert('identity.seller_application_documents', {
     application_id: sellerApplicationId,
     kind: (await enumOfCheck(pg, 'identity.seller_application_documents', 'kind')) ?? 'pan',

@@ -348,3 +348,127 @@ test('products are browsed by shelf, three levels deep, with brand names and no 
     { code: 'SKU_NOT_FOUND' },
   );
 });
+
+/** Private storage that remembers what it holds. */
+function rememberingStorage() {
+  const files = new Map<string, Buffer>();
+  let count = 0;
+  return {
+    files,
+    async save(folder: string, bytes: Buffer, contentType: string) {
+      const key = `${folder}/file-${++count}`;
+      files.set(key, bytes);
+      return { key, contentType, sizeBytes: bytes.length };
+    },
+    async remove(key: string) {
+      files.delete(key);
+    },
+  };
+}
+
+const SCAN = Buffer.from('%PDF-1.4');
+
+test('a first-time applicant uploads, applies, is asked for more, uploads again and resubmits', async () => {
+  const { pg, cement, applicant, admin, repository } = await setup();
+  const storage = rememberingStorage();
+  const service = new SellerService(repository, storage as never);
+  const listing = { pincodes: ['580020'], offers: [{ skuId: cement, pricePaise: 36500 }] };
+  const upload = (kind: string, name: string) =>
+    service.saveDocument(applicant, kind, SCAN, 'application/pdf', name);
+
+  // Opening the Identity step before sending anything is not an error.
+  assert.deepEqual(await service.myDocuments(applicant), []);
+
+  // Two scans at once, as somebody quick would send them: one application holds both.
+  const [pan] = await Promise.all([upload('pan', 'blurry.pdf'), upload('gst_certificate', 'gst.pdf')]);
+  assert.equal('storageKey' in pan, false, 'the applicant is told nothing about where the file is');
+  const draft = await service.mine(applicant);
+  assert.equal(draft?.status, 'draft');
+  assert.deepEqual(await service.listForReview(), [], 'a draft is not in the staff queue');
+
+  const sent = await service.submit(application(listing), applicant, 'BNB-SELLER-2026-999999');
+  assert.equal(sent.status, 'submitted');
+  assert.equal(sent.referenceNumber, draft?.referenceNumber, 'the reference does not change on sending');
+
+  const [queued] = await service.listForReview();
+  const forReviewer = await service.documentsForReview(queued!.id);
+  assert.deepEqual(forReviewer.map((document) => document.kind), ['gst_certificate', 'pan']);
+
+  await service.review({
+    id: queued!.id,
+    decision: 'more_info_required',
+    feedback: 'The PAN card is blurry.',
+    adminUserId: admin,
+  });
+  assert.equal((await service.mine(applicant))?.reviewerFeedback, 'The PAN card is blurry.');
+
+  await upload('pan', 'clear.pdf');
+  assert.equal(storage.files.size, 2, 'the blurry scan is gone from storage');
+  const again = await service.submit(
+    { ...application(listing), business: { businessName: 'Dharwad Traders and Sons' } },
+    applicant,
+    'BNB-SELLER-2026-999998',
+  );
+  assert.deepEqual(
+    [again.status, again.reviewerFeedback, again.businessName, again.referenceNumber],
+    ['submitted', null, 'Dharwad Traders and Sons', draft?.referenceNumber],
+  );
+
+  await approve(pg, service, admin);
+  await assert.rejects(upload('pan', 'late.pdf'), { code: 'APPLICATION_LOCKED' });
+  const kept = await service.documentsForReview(queued!.id);
+  assert.deepEqual(kept.map((document) => document.originalName), ['gst.pdf', 'clear.pdf']);
+});
+
+test('an applicant who sent no documents can add them afterwards', async () => {
+  const { cement, applicant, repository } = await setup();
+  const service = new SellerService(repository, rememberingStorage() as never);
+  await service.submit(
+    application({ pincodes: ['580020'], offers: [{ skuId: cement, pricePaise: 36500 }] }),
+    applicant,
+    'BNB-SELLER-2026-100020',
+  );
+
+  await service.saveDocument(applicant, 'pan', SCAN, 'application/pdf', 'pan.pdf');
+
+  const [queued] = await service.listForReview();
+  assert.equal(queued?.status, 'submitted');
+  assert.equal((await service.documentsForReview(queued!.id)).length, 1);
+});
+
+test('a deleted account cannot start an application by uploading, and keeps no scan', async () => {
+  const { pg, applicant, repository } = await setup();
+  const storage = rememberingStorage();
+  await pg.query('update identity.users set disabled_at = now() where id = $1', [applicant]);
+
+  await assert.rejects(
+    new SellerService(repository, storage as never).saveDocument(applicant, 'pan', SCAN, 'application/pdf', 'pan.pdf'),
+    { code: 'ACCOUNT_DISABLED' },
+  );
+  assert.equal(storage.files.size, 0);
+  assert.equal((await pg.query('select 1 from identity.seller_applications')).rows.length, 0);
+});
+
+test('the review queue holds only what is waiting: longest wait first, those waiting on the applicant last', async () => {
+  const { pg, service } = await setup();
+  // 60 newer decided applications, which used to push the waiting ones out.
+  await pg.exec(`
+    with people as (
+      insert into identity.users (phone)
+      select '+9197' || lpad(n::text, 8, '0') from generate_series(1, 64) n returning id, phone
+    )
+    insert into identity.seller_applications (user_id, reference_number, status, submitted_at)
+    select id, 'REF-' || right(phone, 2)::int,
+      (case right(phone, 2)::int
+        when 61 then 'more_info_required' when 62 then 'submitted' when 63 then 'submitted' when 64 then 'draft'
+        else case when right(phone, 2)::int % 2 = 0 then 'approved' else 'rejected' end
+      end)::identity.application_status,
+      case right(phone, 2)::int
+        when 61 then now() - interval '9 days' when 62 then now() - interval '2 days'
+        when 63 then now() - interval '3 days' when 64 then null else now()
+      end
+    from people`);
+
+  const queue = await service.listForReview();
+  assert.deepEqual(queue.map((row) => row.referenceNumber), ['REF-63', 'REF-62', 'REF-61']);
+});

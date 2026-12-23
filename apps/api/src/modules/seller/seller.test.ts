@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 
 import { randomBytes } from 'node:crypto';
 
@@ -351,13 +351,37 @@ test('a suspended seller cannot change his prices', async () => {
   );
 });
 
-test('a seller with no commission rate is told he cannot sell yet', async () => {
+/** Runs with ordering on or off, and puts the setting back afterwards. */
+function setOrdering(t: TestContext, value: 'true' | 'false') {
+  const saved = process.env.MATERIALS_ORDERING;
+  t.after(() => {
+    if (saved === undefined) delete process.env.MATERIALS_ORDERING;
+    else process.env.MATERIALS_ORDERING = saved;
+  });
+  process.env.MATERIALS_ORDERING = value;
+}
+
+test('while buyers only enquire, a shop needs no commission rate to be live', async (t) => {
+  setOrdering(t, 'false');
+  const { service } = buildService({ status: 'approved' }, {
+    id: 'seller-1', businessName: 'Dharwad Traders', status: 'active',
+    commissionBp: null, deliveryFeePaise: null, freeAbovePaise: null,
+  });
+
+  assert.equal((await service.workspace('user-1')).canSell, false, 'not before it says where it delivers');
+  await service.replacePincodes('user-1', { pincodes: ['580020'] });
+  assert.equal((await service.workspace('user-1')).canSell, true);
+});
+
+test('a seller with no commission rate is told he cannot sell yet', async (t) => {
+  setOrdering(t, 'true');
   // Rather than leaving him to work it out from an empty shop: he can list
   // goods that nobody can buy, which looks like a broken site.
   const { service } = buildService({ status: 'approved' }, {
     id: 'seller-1', businessName: 'Dharwad Traders', status: 'active',
     commissionBp: null, deliveryFeePaise: null, freeAbovePaise: null,
   });
+  await service.replacePincodes('user-1', { pincodes: ['580020'] });
 
   const workspace = await service.workspace('user-1');
   assert.equal(workspace.canSell, false);

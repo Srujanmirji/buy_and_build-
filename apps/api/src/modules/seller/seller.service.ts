@@ -44,6 +44,7 @@ type Repository = Pick<
   | 'setCommission'
   | 'setDeliveryTerms'
   | 'setStatus'
+  | 'startDraft'
   | 'submit'
 >;
 
@@ -51,6 +52,21 @@ type Repository = Pick<
 type Storage = Pick<StorageService, 'read' | 'remove' | 'save'>;
 
 const SELLER_TYPES = new Set(['materials', 'properties', 'services']);
+
+/** Matches the order and listing codes: BNB-SELLER-2026-123456. */
+export function newSellerReference(): string {
+  const year = new Date().getFullYear();
+  return `BNB-SELLER-${year}-${Math.floor(100000 + Math.random() * 900000)}`;
+}
+
+/**
+ * Whether a shop is live. A commission rate is needed only while buyers can
+ * order: until then an approved shop is shown without one (orders.repository.ts).
+ */
+function isLive(commissionBp: number | null, pincodeCount: number): boolean {
+  const isOrdering = process.env.MATERIALS_ORDERING?.trim() === 'true';
+  return pincodeCount > 0 && (commissionBp !== null || !isOrdering);
+}
 
 /** Digits only, so "•••• •••• 8890" and "1234-5678" both give "8890". */
 function lastFourDigits(raw: unknown): string | null {
@@ -202,27 +218,17 @@ export class SellerService {
     'approved',
   ]);
 
-  private async ownApplication(userId: string) {
+  /** None before the first upload: an application starts with whichever comes first. */
+  async myDocuments(userId: string) {
     const application = await this.repository.findForUser(userId);
 
-    if (application === null) {
-      throw new NotFoundError(
-        'APPLICATION_NOT_FOUND',
-        'Start your application before adding documents to it.',
-      );
-    }
-
-    return application;
-  }
-
-  async myDocuments(userId: string) {
-    const application = await this.ownApplication(userId);
-
-    return this.repository.listDocuments(application.id);
+    return application === null ? [] : this.repository.listDocuments(application.id);
   }
 
   /**
-   * Stores one scan against the signed-in account's own application.
+   * Stores one scan against the signed-in account's own application, opening
+   * a draft of it if there is none: the wizard asks for scans before the
+   * application is sent.
    *
    * The bytes go to storage first and the row second. The other order would
    * leave a row pointing at a file that does not exist if the write failed —
@@ -247,7 +253,9 @@ export class SellerService {
       );
     }
 
-    const application = await this.ownApplication(userId);
+    const application =
+      (await this.repository.findForUser(userId)) ??
+      (await this.repository.startDraft({ userId, referenceNumber: newSellerReference() }));
 
     if (SellerService.LOCKED_STATUSES.has(application.status)) {
       throw new ConflictError(
@@ -286,12 +294,12 @@ export class SellerService {
   }
 
   async removeDocument(userId: string, documentId: string) {
-    const application = await this.ownApplication(userId);
+    const application = await this.repository.findForUser(userId);
     const document = await this.repository.findDocument(documentId);
 
     // Same message either way: telling a stranger "that exists but is not
     // yours" confirms a document id belongs to somebody.
-    if (document === null || document.applicationId !== application.id) {
+    if (application === null || document === null || document.applicationId !== application.id) {
       throw new NotFoundError('DOCUMENT_NOT_FOUND', 'That document is not here.');
     }
     if (SellerService.LOCKED_STATUSES.has(application.status)) {
@@ -633,11 +641,11 @@ export class SellerService {
         seller.deliveryFeePaise === null ? null : Number(seller.deliveryFeePaise),
       freeAbovePaise: seller.freeAbovePaise === null ? null : Number(seller.freeAbovePaise),
       /**
-       * Said plainly rather than left for the seller to work out from a null
-       * commission: he can list goods and nobody can buy them, which looks
+       * Said plainly rather than left for the seller to work out from what
+       * is missing: he can list goods and nobody can buy them, which looks
        * like a broken shop rather than a missing setting.
        */
-      canSell: seller.commissionBp !== null && pincodes.length > 0,
+      canSell: isLive(seller.commissionBp, pincodes.length),
       pincodes,
       offers: offers.map((offer) => ({
         ...offer,
@@ -933,7 +941,7 @@ export class SellerService {
        * Said here rather than worked out in the browser, so the console and
        * the seller's own screen cannot disagree about whether he is trading.
        */
-      canSell: row.status === 'active' && row.commissionBp !== null && row.pincodeCount > 0,
+      canSell: row.status === 'active' && isLive(row.commissionBp, row.pincodeCount),
     }));
   }
 

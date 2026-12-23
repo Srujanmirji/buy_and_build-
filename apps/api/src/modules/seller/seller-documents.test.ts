@@ -187,18 +187,6 @@ test("somebody else's document cannot be deleted, and is not confirmed to exist"
   );
 });
 
-test('starting with no application says so rather than failing on a missing id', async () => {
-  const service = new SellerService(
-    { async findForUser() { return null; } } as never,
-    {} as never,
-  );
-
-  await assert.rejects(
-    () => service.saveDocument('user-1', 'pan', PDF, 'application/pdf', 'pan.pdf'),
-    /Start your application/i,
-  );
-});
-
 test('an Aadhaar card image is refused and nothing is stored', async () => {
   // Collecting a copy of the card breaks PRD.md:63 and the Aadhaar Act.
   const { service, files } = build();
