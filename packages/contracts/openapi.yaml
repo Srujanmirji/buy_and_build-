@@ -82,8 +82,10 @@ paths:
       description: >-
         For the mobile app, which cannot run MSG91's browser widget. The server
         asks MSG91 to send the code, so the code never reaches this server and
-        the client never holds anything proving it verified. Rate limited by
-        the same gate as /otp/request — a locked number costs no SMS.
+        the client never holds anything proving it verified. Limited as
+        /otp/request is, and also to six texts an hour and ten a day to one
+        number, whoever asks. Five wrong codes lock the number for an hour,
+        and no text is sent meanwhile. A refused request costs no SMS.
       tags: [auth]
       requestBody:
         required: true
@@ -93,7 +95,7 @@ paths:
               $ref: '#/components/schemas/RequestOtpRequest'
       responses:
         '200':
-          description: Whether a code was sent, or how long the number is locked
+          description: Whether a code was sent, or how long to wait before asking again
           content:
             application/json:
               schema:
@@ -107,12 +109,13 @@ paths:
       operationId: requestOtp
       summary: Ask whether a code may be sent to this number
       description: >-
-        Called before the OTP widget sends anything. Three codes per number per
-        hour; the fourth locks the number for an hour. Counted server-side
-        because the widget sends from the browser, so a counter in the page
-        would reset on refresh.
+        Called before the OTP widget sends anything. Each network address may
+        ask three times an hour and six times a day for one number. A refusal
+        applies to that address only and never locks the number. Counted
+        server-side because the widget sends from the browser, so a counter in
+        the page would reset on refresh.
 
-        A locked number is a 200 with `allowed: false`, not an error — the
+        Being over the limit is a 200 with `allowed: false`, not an error — the
         caller asked a question and the answer is no.
       requestBody:
         required: true
@@ -10161,10 +10164,10 @@ components:
         allowed: { type: boolean }
         remaining:
           type: integer
-          description: Codes left before this number is locked.
+          description: Codes this address may still ask for this hour.
         retryAfterSeconds:
           type: integer
-          description: Zero unless locked.
+          description: How long to wait before asking again. Zero when allowed.
 
     UserProfile:
       type: object

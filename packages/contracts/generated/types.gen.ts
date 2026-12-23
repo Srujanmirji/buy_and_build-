@@ -352,11 +352,11 @@ export type RequestOtpRequest = {
 export type OtpRequestResult = {
     allowed: boolean;
     /**
-     * Codes left before this number is locked.
+     * Codes this address may still ask for this hour.
      */
     remaining: number;
     /**
-     * Zero unless locked.
+     * How long to wait before asking again. Zero when allowed.
      */
     retryAfterSeconds: number;
 };
@@ -5505,7 +5505,7 @@ export type SendOtpError = SendOtpErrors[keyof SendOtpErrors];
 
 export type SendOtpResponses = {
     /**
-     * Whether a code was sent, or how long the number is locked
+     * Whether a code was sent, or how long to wait before asking again
      */
     200: OtpRequestResult;
 };
