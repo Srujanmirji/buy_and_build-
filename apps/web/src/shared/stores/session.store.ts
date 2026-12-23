@@ -1,9 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import type { StaffRole } from '@buybuild/contracts/types';
 import type { UserProfile } from '../types/auth';
+import { lookupPincode } from '../api/geo.api';
 import { announceBrowserListsChanged, COMPARE, RECENTLY_VIEWED, SAVED_SEARCHES } from '../lib/browser-lists';
 import { clearCart } from './cart.store';
 import { clearCheckoutAttempt } from './checkout-attempt.store';
+import { getStoredPlace, hasChosenPlace, setProfilePlace } from './location.store';
 
 /**
  * Single source of truth for "who is signed in".
@@ -133,7 +135,8 @@ export function getSession(): Session | null {
 }
 
 export function setSession(
-  user: SessionUser,
+  /** The pincode is not kept with the session: it only sets the starting place. */
+  user: SessionUser & { pincode?: string | null },
   role: SessionRole = 'buyer',
   staffRoles?: readonly StaffRole[],
 ): void {
@@ -155,6 +158,25 @@ export function setSession(
     // for this page only, which is the safe direction to fail.
   }
   window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
+  void startFromPincode(user.pincode);
+}
+
+/**
+ * Starts the signed-in person at their own pincode when nobody has chosen a
+ * place on this device. Without it someone who had just typed theirs at
+ * sign-up was still shown the default city.
+ */
+export async function startFromPincode(pincode: unknown): Promise<void> {
+  const userId = getSession()?.user.id;
+  if (!userId || typeof pincode !== 'string' || pincode === '' || hasChosenPlace()) return;
+  if (getStoredPlace().pincode === pincode) return;
+  try {
+    const { localities: _localities, ...place } = await lookupPincode(pincode);
+    // Signed out, or someone else in, while waiting: it is not their place.
+    if (getSession()?.user.id === userId) setProfilePlace(place);
+  } catch {
+    // Offline, or not a pincode we know. The place in the header can still be chosen.
+  }
 }
 
 /**
@@ -218,7 +240,10 @@ export async function verifyStoredSession(): Promise<void> {
     // session that is gone, and must neither restore it nor end the new one.
     if (JSON.stringify(getSession()) !== JSON.stringify(session)) return;
     if (response.status === 401) clearSession();
-    if (response.ok) adoptServerRole(session, body);
+    if (response.ok) {
+      adoptServerRole(session, body);
+      void startFromPincode((body as { pincode?: unknown } | null)?.pincode);
+    }
   } catch {
     // Offline. Keep what we have; the next privileged request will fail
     // honestly on its own.
@@ -259,6 +284,7 @@ export function clearSession(): void {
   } catch {
     // Ignore storage errors — the event below still updates the UI.
   }
+  setProfilePlace(null);
   clearCart();
   announceBrowserListsChanged();
   window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));

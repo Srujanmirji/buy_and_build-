@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { Place, PlaceSuggestion } from '@buybuild/contracts/types';
-import { getStoredPlace, setStoredPlace } from '../stores/location.store';
+import { setStoredPlace, useSelectedPlace } from '../stores/location.store';
 import { detectMyPlace, suggestPlaces } from '../api/geo.api';
 import { Button } from '@buybuild/ui/Button';
 import { MarketplaceIcon } from './MarketplaceIcon';
@@ -18,7 +18,7 @@ const MIN_QUERY_LENGTH = 2;
 const DEBOUNCE_MS = 250;
 
 export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationPickerModalProps) {
-  const [currentPlace, setCurrentPlace] = useState<Place>(getStoredPlace());
+  const currentPlace = useSelectedPlace();
   const [searchQuery, setSearchQuery] = useState('');
   const [results, setResults] = useState<PlaceSuggestion[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -106,7 +106,6 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
 
   const handleSelect = (place: Place) => {
     setStoredPlace(place);
-    setCurrentPlace(place);
     if (onSelectCity) onSelectCity(place.district);
     onClose();
   };
