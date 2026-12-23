@@ -1,6 +1,4 @@
-import { Stack } from 'expo-router';
-import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
-import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
+import { TabStack } from '@/features/navigation/TabStack';
 
 /** One stack per Services tab, so a pro's profile keeps the Services tab bar. */
 export const unstable_settings = {
@@ -9,6 +7,6 @@ export const unstable_settings = {
   interests: { anchor: 'interests' },
 };
 
-export default function ServicesTabStack() {
-  return <Stack screenOptions={useStackScreenOptions()} screenLayout={sideSafeScreenLayout} />;
+export default function ServicesTabStack({ segment }: { segment: string }) {
+  return <TabStack anchor={unstable_settings[segment.slice(1, -1) as keyof typeof unstable_settings].anchor} />;
 }

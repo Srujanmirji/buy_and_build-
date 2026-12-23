@@ -1,6 +1,4 @@
-import { Stack } from 'expo-router';
-import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
-import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
+import { TabStack } from '@/features/navigation/TabStack';
 
 /**
  * One stack per Materials tab. `material/[code]` and `shop/[id]` live in `(shop)`
@@ -14,6 +12,6 @@ export const unstable_settings = {
   orders: { anchor: 'orders/index' },
 };
 
-export default function MaterialsTabStack() {
-  return <Stack screenOptions={useStackScreenOptions()} screenLayout={sideSafeScreenLayout} />;
+export default function MaterialsTabStack({ segment }: { segment: string }) {
+  return <TabStack anchor={unstable_settings[segment.slice(1, -1) as keyof typeof unstable_settings].anchor} />;
 }

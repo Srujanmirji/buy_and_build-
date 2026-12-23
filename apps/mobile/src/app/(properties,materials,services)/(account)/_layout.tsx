@@ -1,6 +1,5 @@
 import { Stack } from 'expo-router';
-import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
-import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
+import { TabStack } from '@/features/navigation/TabStack';
 
 /**
  * Account is the same screen in every section (DESIGN.md), so this one stack
@@ -10,9 +9,9 @@ export const unstable_settings = { anchor: 'account' };
 
 export default function AccountStack() {
   return (
-    <Stack screenOptions={useStackScreenOptions()} screenLayout={sideSafeScreenLayout}>
+    <TabStack anchor={unstable_settings.anchor}>
       <Stack.Screen name="account" options={{ title: 'Account', headerLargeTitleEnabled: true }} />
       <Stack.Screen name="premium" options={{ title: 'Premium' }} />
-    </Stack>
+    </TabStack>
   );
 }
