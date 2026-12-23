@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { SellerPage } from '../features/seller/routes/SellerPage';
 import { Header } from '../app/layouts/Header';
-import { setSession } from '../shared/stores/session.store';
+import { clearSession, setSession } from '../shared/stores/session.store';
 import * as sellerClient from '../features/seller/seller.api';
 
 describe('Seller Onboarding UI/UX & Compliance System', () => {
@@ -219,6 +219,8 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
     const submitBtn = screen.getByRole('button', { name: /Submit for Review →/i });
     fireEvent.click(submitBtn);
     expect(screen.queryByText(/Submit Application for Review?/i)).not.toBeInTheDocument();
+    // The reason is beside the button, not at the top of a long step.
+    expect(submitBtn.previousElementSibling).toHaveTextContent('Please check both required confirmation boxes');
 
     for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box);
     fireEvent.click(submitBtn);
@@ -226,22 +228,37 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
     expect(screen.getByText(/Submit Application for Review?/i)).toBeInTheDocument();
   });
 
-  test('13, 14 & 15. The status screen shows what the server says, and nothing else', () => {
+  test('13, 14 & 15. The status screen shows what the server says, and nothing else', async () => {
     // This used to drive a "Dev Status Preview Simulator" that shipped to real
     // applicants and let them change their own displayed status. The states it
     // switched between — personal_approved, full_approved — were words the API
     // has never sent.
+    setSession({ id: 'u1', name: 'Srujan', isOnboarded: true } as never, 'buyer');
+    const check = vi.spyOn(sellerClient, 'fetchMySellerApplication').mockResolvedValue(null);
     render(
       <MemoryRouter initialEntries={['/seller?view=wizard&step=status']}>
         <SellerPage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId('step-status')).toBeInTheDocument();
+    expect(await screen.findByTestId('step-status')).toBeInTheDocument();
     // Nothing has been sent, so nothing is under review.
     expect(screen.getByText('Application not sent yet')).toBeInTheDocument();
     expect(screen.queryByText(/Dev Status Preview/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /PERSONAL APPROVED/i })).not.toBeInTheDocument();
+    check.mockRestore();
+  });
+
+  test('16. Signed out, the status screen claims nothing about an application', () => {
+    clearSession();
+    render(
+      <MemoryRouter initialEntries={['/seller?view=wizard&step=status']}>
+        <SellerPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Sign in to see your application.')).toBeInTheDocument();
+    expect(screen.queryByText('Application not sent yet')).not.toBeInTheDocument();
   });
 
   test('17. Properties and Services remain contact-only throughout seller onboarding', () => {

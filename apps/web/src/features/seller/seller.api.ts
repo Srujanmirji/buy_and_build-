@@ -70,16 +70,14 @@ export async function submitSellerApplication(
   return parsed.data;
 }
 
-/** Null when this account has never applied. */
+/** Null only when the server says this account has never applied; anything else it cannot tell throws. */
 export async function fetchMySellerApplication(): Promise<SellerApplicationStatus | null> {
   const response = await fetch('/v1/seller/applications/mine', { credentials: 'include' });
-  if (!response.ok) return null;
+  if (!response.ok) throw await problemFrom(response, 'Could not check your application.');
 
-  const json: unknown = await response.json();
-  if (json === null) return null;
-
-  const parsed = zSellerApplicationStatus.safeParse(json);
-  return parsed.success ? parsed.data : null;
+  const parsed = zSellerApplicationStatus.nullable().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
 }
 
 /**

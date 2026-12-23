@@ -121,6 +121,39 @@ describe('documents', () => {
   });
 });
 
+describe('before the server has answered', () => {
+  test('a pending check is not "not sent yet"', async () => {
+    vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise(() => {}));
+    visit('status');
+
+    expect(await screen.findByText('Checking your application…')).toBeInTheDocument();
+    expect(screen.queryByText('Application not sent yet')).toBeNull();
+  });
+
+  test.each([500, 503, 401])('a %i says it could not check, and Try again shows the application', async (status) => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({}, { status }));
+    visit('status');
+
+    expect(await screen.findByText(/could not check whether you have already applied/i)).toBeInTheDocument();
+    expect(screen.queryByTestId('step-status')).toBeNull();
+    expect(screen.queryByText('Application not sent yet')).toBeNull();
+
+    vi.restoreAllMocks();
+    serve(APPLICATION);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Application under review')).toBeInTheDocument();
+    expect(screen.queryByText(/could not check/i)).toBeNull();
+  });
+
+  test('an account that never applied is told nothing has been sent', async () => {
+    serve(null);
+    visit('status');
+
+    expect(await screen.findByText('Application not sent yet')).toBeInTheDocument();
+  });
+});
+
 describe('asked for more information', () => {
   test('the applicant finds every answer in a new visit, and can send it again', async () => {
     localStorage.setItem(APPLICATION_DRAFT_KEY, JSON.stringify(DRAFT));
@@ -183,7 +216,13 @@ describe('asked for more information', () => {
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Submit|Confirm/ }));
 
     expect(await screen.findByTestId('step-identity')).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('Type your Aadhaar and PAN numbers again');
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Type your Aadhaar and PAN numbers again');
+    // Above the form and in view, or a phone shows only a blank form.
+    expect(alert.compareDocumentPosition(screen.getByTestId('step-identity'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    await waitFor(() => expect(alert).toHaveFocus());
     expect(sent).toEqual([]);
   });
 

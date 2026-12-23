@@ -190,7 +190,7 @@ function DocumentRow({
         )}
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
         {!isRetired && (
           <input
             id={inputId}
@@ -205,7 +205,7 @@ function DocumentRow({
               event.target.value = '';
               if (file) send(file);
             }}
-            className="max-w-[190px] text-[11px] text-on-surface-variant file:mr-2 file:min-h-[44px] file:rounded-lg file:border-0 file:bg-on-surface file:px-3 file:py-2 file:text-[11px] file:font-bold file:text-white"
+            className="w-[190px] min-w-0 max-w-full text-[11px] text-on-surface-variant file:mr-2 file:min-h-[44px] file:rounded-lg file:border-0 file:bg-on-surface file:px-3 file:py-2 file:text-[11px] file:font-bold file:text-white"
           />
         )}
 

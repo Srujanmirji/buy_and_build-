@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Button } from '@buybuild/ui/Button';
 import { SellerOnboardingLanding } from '../components/SellerOnboardingLanding';
 import { SellerWizardLayout } from '../components/SellerWizardLayout';
 import { AccountStep } from '../components/steps/AccountStep';
@@ -45,7 +46,10 @@ export function SellerPage() {
   const [application, setApplication] = useState<SellerApplication>(EMPTY_SELLER_APPLICATION);
   const [isSavedNoticeOpen, setIsSavedNoticeOpen] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [couldNotCheck, setCouldNotCheck] = useState(false);
+  const submitErrorRef = useRef<HTMLDivElement>(null);
+  /** Until this is 'done', `application.status` is only the blank form's 'draft'. */
+  const [lookup, setLookup] = useState<'pending' | 'done' | 'failed'>('pending');
+  const [lookupAttempt, setLookupAttempt] = useState(0);
   /**
    * Read from the server's own answer rather than from `application.status`.
    *
@@ -68,7 +72,7 @@ export function SellerPage() {
     void fetchMySellerApplication()
       .then((existing) => {
         if (!isCurrent) return;
-        setCouldNotCheck(false);
+        setLookup('done');
         if (existing === null) return;
 
         setIsApprovedSeller(existing.status === 'approved');
@@ -97,13 +101,14 @@ export function SellerPage() {
        * application they have already sent.
        */
       .catch(() => {
-        if (isCurrent) setCouldNotCheck(true);
+        // Not over a "done": sending the form while this waited settles it.
+        if (isCurrent) setLookup((now) => (now === 'pending' ? 'failed' : now));
       });
 
     return () => {
       isCurrent = false;
     };
-  }, [session]);
+  }, [session, lookupAttempt]);
 
   useEffect(() => {
     document.title = 'Seller & Provider Hub — Buy N Build';
@@ -118,6 +123,12 @@ export function SellerPage() {
   const steps = wizardSteps({ isMaterials: isMaterialsSelected, isOrdering: MATERIALS_ORDERING });
   const activeStep = stepFromUrl(steps, rawStep);
   const isWizardActive = viewMode === 'wizard' || Boolean(rawStep);
+
+  // The step changes as the message appears, and on a phone the progress card
+  // comes first: without this the applicant sees a blank form and no reason.
+  useEffect(() => {
+    if (submitError) submitErrorRef.current?.focus();
+  }, [submitError, activeStep]);
 
   const navigateToStep = (step: WizardStepName) => {
     setSearchParams({ view: 'wizard', step });
@@ -187,13 +198,27 @@ export function SellerPage() {
    * is precisely where being unable to tell whether they already have one
    * matters.
    */
-  const couldNotCheckNotice = couldNotCheck ? (
+  const couldNotCheckNotice = session && lookup === 'failed' ? (
     <div
       role="status"
       className="mb-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-bold"
     >
-      We could not check whether you have already applied. If you have, please do not send a second
-      application — refresh and try again.
+      <p>
+        We could not check whether you have already applied. If you have, please do not send a second
+        application.
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          setLookup('pending');
+          setLookupAttempt((attempt) => attempt + 1);
+        }}
+        className="mt-3 text-xs font-bold"
+      >
+        Try again
+      </Button>
     </div>
   ) : null;
 
@@ -278,6 +303,21 @@ export function SellerPage() {
           >
             <MarketplaceIcon name="close" className="h-4 w-4" />
           </button>
+        </div>
+      )}
+
+      {couldNotCheckNotice}
+
+      {submitError && (
+        <div
+          // A new one per step: focus on one already focused does not scroll to it.
+          key={activeStep}
+          ref={submitErrorRef}
+          role="alert"
+          tabIndex={-1}
+          className="scroll-mt-28 mb-4 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+        >
+          {submitError}
         </div>
       )}
 
@@ -381,17 +421,7 @@ export function SellerPage() {
         />
       )}
 
-      {couldNotCheckNotice}
       {approvedSellerLink}
-
-      {submitError && (
-        <div
-          role="alert"
-          className="mb-4 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
-        >
-          {submitError}
-        </div>
-      )}
 
       {activeStep === 'review' && (
         <ReviewStep
@@ -409,6 +439,7 @@ export function SellerPage() {
             }
             void submitSellerApplication(application)
               .then((saved) => {
+                setLookup('done');
                 // This browser's copy stays until approval: the reviewer may
                 // ask for more, and the server never sends the answers back.
                 setApplication((prev) => ({
@@ -434,7 +465,15 @@ export function SellerPage() {
         />
       )}
 
-      {activeStep === 'status' && (
+      {activeStep === 'status' && !session && (
+        <p className="text-sm text-slate-600">Sign in to see your application.</p>
+      )}
+      {activeStep === 'status' && session && lookup === 'pending' && (
+        <p role="status" className="text-sm text-slate-600">
+          Checking your application…
+        </p>
+      )}
+      {activeStep === 'status' && session && lookup === 'done' && (
         <StatusStep
           application={application}
           // From Identity on: ID numbers are typed again each time, and
