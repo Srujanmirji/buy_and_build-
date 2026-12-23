@@ -60,6 +60,18 @@ const EDITABLE = ['draft', 'changes_required'] as const;
  * from correlated subqueries rather than a query per project, because a list
  * that asks once per row is the slowest page on the site.
  */
+/**
+ * Every write to a project's images takes this lock first, as account deletion
+ * does (account-lock.ts), so the two never deadlock. False when the account is gone.
+ */
+async function lockProjectOwner(tx: Executor, projectId: string): Promise<boolean> {
+  const [project] = await tx
+    .select({ ownerId: projects.postedByUserId })
+    .from(projects)
+    .where(eq(projects.id, projectId));
+  return project !== undefined && lockActiveAccount(tx, project.ownerId);
+}
+
 export class ProjectsRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
@@ -276,12 +288,8 @@ export class ProjectsRepository {
     urlFor: (id: string) => string,
   ): Promise<MediaRow | null> {
     return this.database.transaction(async (tx) => {
-      const [project] = await tx
-        .select({ ownerId: projects.postedByUserId })
-        .from(projects)
-        .where(eq(projects.id, input.projectId));
       // Its owner's account was deleted while the image was uploading: keep nothing.
-      if (!project || !(await lockActiveAccount(tx, project.ownerId))) return null;
+      if (!(await lockProjectOwner(tx, input.projectId))) return null;
 
       const existing = await tx
         .select({ kind: projectMedia.kind })
@@ -307,6 +315,7 @@ export class ProjectsRepository {
   /** Removes one image; if it was the cover, the next photo takes over. */
   async removeMedia(projectId: string, mediaId: string): Promise<MediaRow | null> {
     return this.database.transaction(async (tx) => {
+      if (!(await lockProjectOwner(tx, projectId))) return null;
       const [removed] = await tx
         .delete(projectMedia)
         .where(and(eq(projectMedia.id, mediaId), eq(projectMedia.projectId, projectId)))

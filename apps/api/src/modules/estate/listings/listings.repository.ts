@@ -1550,6 +1550,7 @@ export class EstateRepository {
     kind: StreamedMediaKind = 'video',
   ): Promise<string[] | null> {
     return this.database.transaction(async (tx) => {
+      await lockListing(tx, listingId);
       const finished = await tx
         .update(listingMedia)
         .set({ storageKey, url })

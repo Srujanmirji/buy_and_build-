@@ -142,3 +142,60 @@ for (const [name, action] of Object.entries(PHOTO_ACTIONS)) {
     },
   );
 }
+
+for (const kind of ['replacement video', 'project photo'] as const) {
+  test(
+    `the deletion does not deadlock with a ${kind} change at the same moment`,
+    { skip: needsPostgresServer },
+    async (t) => {
+      const { db, pool, owner, listingId, projectId } = await setup(t);
+      const isVideo = kind === 'replacement video';
+      // What the change touches first, then what it touches second.
+      const rows = isVideo
+        ? await pool.query<{ id: string }>(
+            `insert into estate.listing_media (listing_id, kind, url, storage_key)
+             values ($1, 'video', '', 'uploads/new.mp4'), ($1, 'video', '/v1/x', 'listings/old.mp4') returning id`,
+            [listingId],
+          )
+        : await pool.query<{ id: string }>(
+            `insert into estate.project_media (project_id, kind, url, storage_key, content_type, size_bytes, is_cover, sort_order)
+             values ($1, 'photo', '/v1/x', 'projects/a.jpg', 'image/jpeg', 1, true, 0),
+                    ($1, 'photo', '/v1/x', 'projects/b.jpg', 'image/jpeg', 1, false, 1) returning id`,
+            [projectId],
+          );
+      const [first, second] = rows.rows.map((row) => row.id);
+
+      let during!: Promise<unknown>;
+      const erasure = db.transaction(async (tx) => {
+        await tx.execute(`select 1 from identity.users where id = '${owner}' for update`);
+        // The erasure is part-way: it reached the second row before the first.
+        const table = isVideo ? 'listing_media' : 'project_media';
+        await tx.execute(`delete from estate.${table} where id = '${second}'`);
+        during = isVideo
+          ? new EstateRepository(db as never).finishVideo(
+              first!,
+              listingId,
+              'listings/new.mp4',
+              '/v1/y',
+            )
+          : new ProjectsRepository(db as never).removeMedia(projectId, first!);
+        during.catch(() => undefined);
+        for (let tries = 0; tries < 50; tries += 1) {
+          const waiting = await pool.query(
+            `select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`,
+          );
+          if (waiting.rowCount) break;
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        await eraseEstateAccount(tx as never, owner, PHONE);
+        await tx.execute(`update identity.users set disabled_at = now() where id = '${owner}'`);
+      });
+
+      const [erased] = await Promise.allSettled([erasure]);
+      const [acted] = await Promise.allSettled([during]);
+      assert.equal(erased.status, 'fulfilled');
+      // Null is what makes the video's caller remove the file it had just stored.
+      assert.deepEqual(acted, { status: 'fulfilled', value: null });
+    },
+  );
+}
