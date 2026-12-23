@@ -97,6 +97,8 @@ test('a mobile number loses a pasted country code or leading zero, and nothing e
   assert.equal(mobileDigits('919000000001'), '9000000001');
   assert.equal(mobileDigits('+91 90000 00001'), '9000000001');
   assert.equal(mobileDigits('09000000001'), '9000000001');
+  // Both prefixes together: ten digits from the front would be 9109000000, a valid number.
+  assert.equal(mobileDigits('+91 090000 00001'), '9000000001');
   // Real numbers start with 91 too; an extra digit must not shift the rest.
   assert.equal(mobileDigits('9190000000'), '9190000000');
   assert.equal(mobileDigits('91900000001'), '9190000000');
