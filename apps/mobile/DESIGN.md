@@ -191,6 +191,12 @@ Newest first.
 **2026-12-23 — Launch fixes from the final audit.** No new pattern; every state is
 the existing ScreenState, sheet or field.
 
+- **Notifications in Account.** The first "Your activity" row, "Notifications" with
+  "3 unread" when there are any, opens the inbox inside that section's Account tab, so
+  Back returns to Account; Materials and Services had no way to it. Its route is
+  `/inbox`: `/notifications` from there would switch the person to Properties. Signed
+  out there is no row, as with the rest of the group. The Settings row that opens the
+  phone's settings is now "Notification settings".
 - **Keyboard on Android.** Expo apps run edge to edge, so the window no longer
   shrinks for the keyboard ([Expo: Keyboard handling](https://docs.expo.dev/guides/keyboard-handling/)).
   A sheet now sits on top of the keyboard with its footer button showing, and a

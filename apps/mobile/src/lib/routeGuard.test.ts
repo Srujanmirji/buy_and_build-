@@ -20,7 +20,7 @@ test('browsing signed out is allowed', () => {
 });
 
 test('the screens that need an account send you to sign in', () => {
-  for (const route of ['onboarding', 'checkout', 'order', 'orders', 'sell', 'notifications', 'requirements']) {
+  for (const route of ['onboarding', 'checkout', 'order', 'orders', 'sell', 'notifications', 'inbox', 'requirements']) {
     assert.equal(redirectFor(state({ route })), '/auth', route);
   }
 });
@@ -125,7 +125,7 @@ test('a session that could not be checked sends nobody to sign in', () => {
 });
 
 test('screens that need an account are known by their route name in any stack', () => {
-  for (const name of ['sell/index', 'sell/property', 'sell/service', 'notifications', 'requirements', 'checkout']) {
+  for (const name of ['sell/index', 'sell/property', 'sell/service', 'notifications', 'inbox', 'requirements', 'checkout']) {
     assert.equal(needsAccount(name), true, name);
   }
   // Account and Saved explain themselves; the rest is public.

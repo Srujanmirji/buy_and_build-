@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -14,9 +14,11 @@ interface Drawn {
   props: Record<string, unknown>;
 }
 
+const nameOf = (drawn: Drawn) => (typeof drawn.type === 'function' ? drawn.type.name : drawn.type);
+
 /** The Account screen with React, the router and the session stood in for: node tests cannot load React Native. */
 function accountScreen(section: string) {
-  const phone = { user: { id: 'u1', phone: '+919845012345' } as object | null, pushed: [] as string[], blur: () => {} };
+  const phone = { user: { id: 'u1', phone: '+919845012345' } as object | null, pushed: [] as string[], blur: () => {}, unread: 0 };
   const slots: unknown[] = [];
   let slot = 0;
   const useState = (initial: unknown) => {
@@ -37,6 +39,7 @@ function accountScreen(section: string) {
       useSession: () => ({ user: phone.user, isRestoring: false, uncheckedReason: null, signOut: async () => void (phone.user = null) }),
     },
     '@/features/navigation/sections': sections,
+    '@/features/notifications/useNotifications': { useUnreadCount: (userId: string | null) => (userId === null ? 0 : phone.unread) },
     '@/features/ui/ScreenState': { ScreenState: 'ScreenState' },
     '@/lib/theme': { colors: {}, fonts: {}, radius: {}, textStyles: {} },
   };
@@ -59,7 +62,14 @@ function accountScreen(section: string) {
     assert.ok(found);
     return found.props;
   };
-  return { phone, find, signedOut: () => find((drawn) => drawn.type === 'ScreenState') };
+  /** The rows drawn, with the inbox's own component opened up. */
+  const rows = () => {
+    slot = 0;
+    return all(exports.default?.())
+      .map((drawn) => (nameOf(drawn) === 'InboxRow' ? (drawn.type as (props: object) => Drawn)(drawn.props) : drawn))
+      .filter((drawn) => nameOf(drawn) === 'Row');
+  };
+  return { phone, find, rows, signedOut: () => find((drawn) => drawn.type === 'ScreenState') };
 }
 
 test('Sign in from Account comes back to the section it was tapped in', () => {
@@ -81,4 +91,22 @@ test('deleting the account says so, once', () => {
   // Leaving the tab ends it: a later ordinary sign-out must not claim a deletion.
   phone.blur();
   assert.equal(signedOut().title, 'Sign in to your account');
+});
+
+test('Account opens the inbox from every section and says how many are unread', () => {
+  for (const section of ['properties', 'materials', 'services']) {
+    const { phone, rows } = accountScreen(section);
+    // Exactly one: the phone's own settings are named apart from the inbox.
+    const inbox = () => rows().filter((row) => row.props.label === 'Notifications');
+
+    assert.deepEqual(inbox().map(({ props }) => [props.href, props.detail]), [['/inbox', undefined]], section);
+    phone.unread = 2;
+    assert.deepEqual(inbox().map(({ props }) => [props.href, props.detail]), [['/inbox', '2 unread']], section);
+
+    // It opens in this section's own Account stack, so Back returns to Account.
+    assert.ok(existsSync(SCREEN.replace('account.tsx', 'inbox.tsx')));
+
+    phone.user = null;
+    assert.deepEqual(inbox(), [], `${section}, signed out`);
+  }
 });
