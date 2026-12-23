@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ShouldRevalidateFunctionArgs } from 'react-router';
 import type { ListingSearchResult } from '@buybuild/contracts/types';
 import { searchListings, type ListingFilters } from '../../shared/api/listings-search.api';
 
@@ -7,14 +6,6 @@ export interface ListingSearchLoaderData {
   /** The query these results answer, so the browser knows not to repeat it. */
   queryKey: string;
   results: ListingSearchResult;
-}
-
-/**
- * Same route, new filters: the browser runs the search itself (below), so the
- * server loader is not asked to run it a second time.
- */
-export function shouldRevalidateOnPathOnly({ currentUrl, nextUrl }: ShouldRevalidateFunctionArgs) {
-  return currentUrl.pathname !== nextUrl.pathname;
 }
 
 /**

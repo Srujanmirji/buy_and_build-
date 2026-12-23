@@ -21,7 +21,8 @@ export async function sendStream(stream: Readable, response: Response): Promise<
   // the other, so who went first is noted as it happens.
   let hasVisitorLeft = false;
   response.once('close', () => {
-    hasVisitorLeft = !stream.destroyed;
+    // A stream that gave everything closes itself too, so ending counts as storage doing its part.
+    hasVisitorLeft = !stream.destroyed || stream.readableEnded;
   });
 
   try {

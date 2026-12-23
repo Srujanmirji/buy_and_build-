@@ -1,7 +1,7 @@
+import { shouldRevalidateOnPathOnly } from '../../../shared/lib/revalidate';
 import { Link, useSearchParams } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import {
-  shouldRevalidateOnPathOnly,
   useListingSearch,
   type ListingSearchLoaderData,
 } from '../use-listing-search';

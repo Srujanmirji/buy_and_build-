@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ProjectCard } from '@buybuild/contracts/types';
 import { lookupPincode } from '../../../../shared/api/geo.api';
 import { searchProjects } from '../../../../shared/api/projects.api';
-import { DEFAULT_PLACE, getStoredPlace, placeLabel } from '../../../../shared/stores/location.store';
+import { getStoredPlace, hasChosenPlace, placeLabel } from '../../../../shared/stores/location.store';
 import { LocationPin } from '../../../../shared/components/LocationPin';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import type { StepProps } from './BasicsStep';
@@ -254,13 +254,13 @@ type Lookup =
 
 /**
  * The city chosen in the header, for a pincode the data alone cannot name:
- * Kukatpally is in Hyderabad to anyone but the post office. Not the starting
- * place nobody chose, and not for a pincode in another postal area (its first
+ * Kukatpally is in Hyderabad to anyone but the post office. Not a place
+ * nobody chose (the starting one, or the account's), and not for a pincode in another postal area (its first
  * three digits): Kalyan shares a district with Navi Mumbai and is not in it.
  */
 function chosenCityFor(pincode: string): string | undefined {
   const place = getStoredPlace();
-  const isNear = place !== DEFAULT_PLACE && place.pincode.slice(0, 3) === pincode.slice(0, 3);
+  const isNear = hasChosenPlace() && place.pincode.slice(0, 3) === pincode.slice(0, 3);
   return isNear ? placeLabel(place) : undefined;
 }
 
