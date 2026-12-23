@@ -67,13 +67,13 @@ export interface ListingFilters {
  * Unauthenticated by design — this is the page a stranger lands on from a
  * search engine, and the endpoint returns only what is safe to show one.
  */
-export async function searchListings(filters: ListingFilters): Promise<ListingSearchResult> {
+export async function searchListings(filters: ListingFilters, headers?: HeadersInit): Promise<ListingSearchResult> {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value !== undefined && value !== '') params.set(key, String(value));
   }
 
-  const response = await fetch(apiUrl(`/v1/listings/search?${params}`));
+  const response = await fetch(apiUrl(`/v1/listings/search?${params}`), { headers });
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
@@ -86,8 +86,8 @@ export async function searchListings(filters: ListingFilters): Promise<ListingSe
 }
 
 /** One published listing, by its code. Null when there is no such listing. */
-export async function fetchPublicListing(listingCode: string): Promise<PublicListing | null> {
-  const response = await fetch(apiUrl(`/v1/listings/public/${encodeURIComponent(listingCode)}`));
+export async function fetchPublicListing(listingCode: string, headers?: HeadersInit): Promise<PublicListing | null> {
+  const response = await fetch(apiUrl(`/v1/listings/public/${encodeURIComponent(listingCode)}`), { headers });
   if (response.status === 404) return null;
 
   const json: unknown = await response.json().catch(() => null);
@@ -101,8 +101,11 @@ export async function fetchPublicListing(listingCode: string): Promise<PublicLis
 }
 
 /** The stub of a paused or expired listing, for its "no longer available" page. Null for any other listing. */
-export async function fetchUnavailableListing(listingCode: string): Promise<UnavailableListing | null> {
-  const response = await fetch(apiUrl(`/v1/listings/public/${encodeURIComponent(listingCode)}/unavailable`));
+export async function fetchUnavailableListing(
+  listingCode: string,
+  headers?: HeadersInit,
+): Promise<UnavailableListing | null> {
+  const response = await fetch(apiUrl(`/v1/listings/public/${encodeURIComponent(listingCode)}/unavailable`), { headers });
   if (response.status === 404) return null;
 
   const json: unknown = await response.json().catch(() => null);
@@ -124,9 +127,10 @@ export function recordListingView(listingCode: string): void {
 }
 
 /** Live listings like this one, for the bottom of its page. */
-export async function fetchSimilarListings(listingCode: string): Promise<PublicListing[]> {
+export async function fetchSimilarListings(listingCode: string, headers?: HeadersInit): Promise<PublicListing[]> {
   const response = await fetch(
     apiUrl(`/v1/listings/public/${encodeURIComponent(listingCode)}/similar`),
+    { headers },
   );
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {

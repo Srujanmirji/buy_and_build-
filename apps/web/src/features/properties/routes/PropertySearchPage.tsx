@@ -5,6 +5,7 @@ import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { LISTING_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { DEFAULT_PLACE, placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
+import { visitorHeaders } from '../../../shared/api/api-origin';
 import { loaded } from '../../../shared/api/problem';
 import { searchListings } from '../../../shared/api/listings-search.api';
 import type { SavedSearch as AccountSavedSearch } from '@buybuild/contracts/types';
@@ -68,7 +69,7 @@ function queryFor(params: URLSearchParams, city: string) {
 /** Rendered on the server so the first page of results is in the HTML. */
 export async function loader({ request }: LoaderFunctionArgs): Promise<ListingSearchLoaderData> {
   const query = queryFor(new URL(request.url).searchParams, placeLabel(DEFAULT_PLACE));
-  return { queryKey: JSON.stringify(query), results: await loaded(searchListings(query)) };
+  return { queryKey: JSON.stringify(query), results: await loaded(searchListings(query, visitorHeaders(request))) };
 }
 
 export { shouldRevalidateOnPathOnly as shouldRevalidate };

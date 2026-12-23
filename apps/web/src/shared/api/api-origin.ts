@@ -18,3 +18,16 @@ export function apiUrl(path: string): string {
 
   return new URL(path, origin).toString();
 }
+
+/**
+ * The visitor's address, for a loader to send with its own API calls.
+ *
+ * The API counts requests per address. A loader's call comes from this server,
+ * so without this every page rendered here would spend one shared allowance.
+ * Railway's edge sets X-Real-IP on the way in, replacing any the visitor sent,
+ * and it is the only header passed on (app/proxy/api-proxy.ts trusts it too).
+ */
+export function visitorHeaders(request: Request): Record<string, string> {
+  const address = request.headers.get('x-real-ip');
+  return address ? { 'x-real-ip': address } : {};
+}

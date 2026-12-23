@@ -245,8 +245,12 @@ export async function fetchCatalogueFacets(
  */
 export async function fetchCataloguePage(
   query: CatalogueQuery,
+  headers?: HeadersInit,
 ): Promise<{ items: Sku[]; total: number; cardTotal: number }> {
-  const response = await fetch(apiUrl(`/v1/catalogue/skus${catalogueSearch(query)}`), { credentials: 'include' });
+  const response = await fetch(apiUrl(`/v1/catalogue/skus${catalogueSearch(query)}`), {
+    credentials: 'include',
+    headers,
+  });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, 'Could not load the materials catalogue.');
 
