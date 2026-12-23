@@ -13,13 +13,15 @@ interface ReasonDialogProps {
   maxLength: number;
   /** Common reasons, offered as a start the reviewer can still edit. */
   presets?: readonly string[];
+  /** Says who reads it, when that is not the poster. */
+  reasonLabel?: string;
   /** Saves the decision. A thrown error is shown in the dialog and the dialog stays open. */
   onConfirm: (reason: string) => Promise<void>;
   onClose: () => void;
 }
 
 /**
- * Asks staff for the reason behind a decision the poster will read. It replaces
+ * Asks staff for the reason behind a decision, which the poster usually reads. It replaces
  * `window.prompt`: the reason is required, its limits are said and enforced, a
  * refusal is announced, and focus goes back to the button that opened it.
  */
@@ -51,6 +53,7 @@ function ReasonForm({
   minLength,
   maxLength,
   presets = [],
+  reasonLabel = 'Reason the poster will see',
   onConfirm,
   onClose,
 }: ReasonDialogProps) {
@@ -66,7 +69,7 @@ function ReasonForm({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (trimmed.length < minLength) {
-      setError(`Write at least ${minLength} characters so the poster knows what to fix.`);
+      setError(`Write at least ${minLength} characters.`);
       return;
     }
     setIsBusy(true);
@@ -102,7 +105,7 @@ function ReasonForm({
       )}
 
       <label htmlFor={reasonId} className="block text-sm font-bold text-slate-800">
-        Reason the poster will see
+        {reasonLabel}
       </label>
       <textarea
         id={reasonId}

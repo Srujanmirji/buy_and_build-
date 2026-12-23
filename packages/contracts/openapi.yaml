@@ -3382,7 +3382,7 @@ paths:
       tags: [reveals]
       responses:
         '200':
-          description: The most recent 50
+          description: The most recent 500 reveals and the most recent 500 enquiries
           content:
             application/json:
               schema:
@@ -6795,6 +6795,11 @@ paths:
               properties:
                 isDisabled:
                   type: boolean
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+                  description: Required to disable. Kept in the audit log; the account is not shown it.
       responses:
         '200':
           description: The account's new state
@@ -12749,6 +12754,25 @@ components:
           type: array
           items: { type: string }
         firstReportedAt: { type: string, format: date-time }
+        details:
+          description: >-
+            The listing as the public page reads it, so staff judge what buyers
+            saw even while it is hidden. No private address or number.
+          allOf:
+            - $ref: '#/components/schemas/PublicListing'
+        photos:
+          type: array
+          description: Live photos, cover first, then live floor plans, as in the moderation queue.
+          items:
+            $ref: '#/components/schemas/ListingPhoto'
+        video:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ListingVideo'
+        voiceOver:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ListingVoiceOver'
 
     ResolveListingReportsRequest:
       type: object

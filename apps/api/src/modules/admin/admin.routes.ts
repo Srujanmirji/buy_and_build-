@@ -809,6 +809,7 @@ export function createAdminRouter(
    * request on an existing session refuses it too. Strictly Head Admin only,
    * and no Head Admin account can ever be disabled. An account its owner deleted
    * stays deleted: its details are gone, so there is nobody to restore.
+   * Disabling needs a reason, kept in the audit entry; the account is not shown it.
    */
   router.post('/users/:userId/disabled', async (request, response) => {
     const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
@@ -817,6 +818,13 @@ export function createAdminRouter(
 
     if (typeof body.isDisabled !== 'boolean') {
       throw new BadRequestError('INVALID_STATE', 'Say whether the account should be disabled.');
+    }
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+    if (body.isDisabled && (reason.length < 3 || reason.length > 500)) {
+      throw new BadRequestError(
+        'REASON_REQUIRED',
+        'Give a reason of 3 to 500 characters for disabling this account.',
+      );
     }
 
     const target = await repository.findUser(userId);
@@ -853,7 +861,7 @@ export function createAdminRouter(
       action: body.isDisabled ? 'user.disabled' : 'user.restored',
       subjectType: 'user',
       subjectId: userId,
-      detail: { phone: target.phone, role: target.role },
+      detail: { phone: target.phone, role: target.role, ...(body.isDisabled ? { reason } : {}) },
     });
 
     const saved = await repository.setUserDisabled(target.id, body.isDisabled ? new Date() : null);

@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../admin.api');
@@ -19,6 +20,16 @@ const USER = {
   providerCount: 0,
   orderCount: 1,
 };
+
+/** Presses Disable, writes the reason asked for, and confirms. */
+async function disableWith(reason: string) {
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Disable' }));
+  const dialog = screen.getByRole('dialog');
+  if (reason) await user.type(within(dialog).getByRole('textbox'), reason);
+  await user.click(within(dialog).getByRole('button', { name: 'Disable account' }));
+  return dialog;
+}
 
 describe('UsersManager', () => {
   it('shows real accounts and what they have done', async () => {
@@ -41,16 +52,36 @@ describe('UsersManager', () => {
     expect(await screen.findByText('Nothing yet')).toBeInTheDocument();
   });
 
-  it('disables an account through the API, then re-reads the list', async () => {
+  it('disables an account only after naming the person and taking a reason', async () => {
     vi.mocked(fetchAdminUsers).mockResolvedValue([USER]);
-    vi.mocked(setUserDisabled).mockResolvedValue(undefined);
+    vi.mocked(setUserDisabled).mockReset().mockResolvedValue(undefined);
     render(<UsersManager />);
 
-    (await screen.findByRole('button', { name: 'Disable' })).click();
+    const dialog = await disableWith('');
+    expect(dialog).toHaveTextContent('Rajesh Kumar (+919845012345)');
+    expect(dialog).toHaveTextContent('listings and service pages stay on the site');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('at least 3 characters');
+    expect(dialog).not.toHaveTextContent(/poster/i);
+    expect(setUserDisabled).not.toHaveBeenCalled();
 
-    await waitFor(() =>
-      expect(vi.mocked(setUserDisabled)).toHaveBeenCalledWith(USER.id, true),
-    );
+    const user = userEvent.setup();
+    await user.type(within(dialog).getByLabelText(/Reason/), ' Fake listings ');
+    await user.click(within(dialog).getByRole('button', { name: 'Disable account' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(setUserDisabled).toHaveBeenCalledWith(USER.id, true, 'Fake listings');
+  });
+
+  it('restores an account on one press', async () => {
+    vi.mocked(fetchAdminUsers).mockResolvedValue([
+      { ...USER, disabledAt: '2026-08-20T00:00:00.000Z' },
+    ]);
+    vi.mocked(setUserDisabled).mockReset().mockResolvedValue(undefined);
+    render(<UsersManager />);
+
+    (await screen.findByRole('button', { name: 'Restore' })).click();
+
+    await waitFor(() => expect(setUserDisabled).toHaveBeenCalledWith(USER.id, false));
   });
 
   it('offers Restore, not Disable, for an account already disabled', async () => {
@@ -89,10 +120,10 @@ describe('UsersManager', () => {
     );
     render(<UsersManager />);
 
-    (await screen.findByRole('button', { name: 'Disable' })).click();
+    const dialog = await disableWith('Fake listings');
 
     await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent('cannot disable your own account'),
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('cannot disable your own account'),
     );
   });
 });

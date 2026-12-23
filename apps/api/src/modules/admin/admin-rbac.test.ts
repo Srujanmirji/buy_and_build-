@@ -205,6 +205,8 @@ function makeApp(
   } as unknown as AdminRepository;
 
   const audits: string[] = [];
+  /** The same entries in full, for what they keep. */
+  const entries: { action: string; detail?: Record<string, unknown> }[] = [];
   const audit = {
     async list() {
       return [];
@@ -212,9 +214,10 @@ function makeApp(
     async record(e: { action: string }) {
       audits.push(e.action);
     },
-    async recordBefore(e: { action: string }) {
+    async recordBefore(e: { action: string; detail?: Record<string, unknown> }) {
       if (auditDown) throw new Error('audit table unreachable');
       audits.push(e.action);
+      entries.push(e);
     },
   } as unknown as AuditRepository;
 
@@ -323,7 +326,7 @@ function makeApp(
   app.use(express.json());
   app.use('/v1/admin', router);
   app.use(createErrorHandler(pino({ level: 'silent' })));
-  return { app, audits, writes };
+  return { app, audits, entries, writes };
 }
 
 async function call(app: express.Express, method: string, path: string, body?: unknown) {
@@ -359,7 +362,7 @@ test('finance can view ledger and sellers, but cannot edit commission, premium, 
   assert.equal((await call(app, 'POST', '/v1/admin/payouts/settings', { holdDays: 2 })).status, 403);
   assert.equal((await call(app, 'PUT', '/v1/admin/premium', {})).status, 403);
   assert.equal(
-    (await call(app, 'POST', `/v1/admin/users/${USER_ID}/disabled`, { isDisabled: true })).status,
+    (await call(app, 'POST', `/v1/admin/users/${USER_ID}/disabled`, { isDisabled: true, reason: 'Fake listings' })).status,
     403,
   );
   assert.equal((await call(app, 'GET', '/v1/admin/audit-log')).status, 403);
@@ -383,6 +386,7 @@ test('support can block a buyer with a reason, cannot block staff, and cannot di
 
   const disable = await call(app, 'POST', `/v1/admin/users/${USER_ID}/disabled`, {
     isDisabled: true,
+    reason: 'Fake listings',
   });
   assert.equal(disable.status, 403);
 });
@@ -426,13 +430,14 @@ test('head_admin can set commission and staff roles, and protected head_admin ca
     200,
   );
   assert.equal(
-    (await call(app, 'POST', `/v1/admin/users/${USER_ID}/disabled`, { isDisabled: true })).status,
+    (await call(app, 'POST', `/v1/admin/users/${USER_ID}/disabled`, { isDisabled: true, reason: 'Fake listings' })).status,
     200,
   );
 
   // Nobody can disable any head_admin
   const disableHead = await call(app, 'POST', `/v1/admin/users/${HEAD_ADMIN_ID}/disabled`, {
     isDisabled: true,
+    reason: 'Fake listings',
   });
   assert.equal(disableHead.status, 409);
 
@@ -486,7 +491,7 @@ test('the overview sends money figures to finance and head admins only', async (
 test('block, disable, seller status and commission change nothing when the audit entry cannot be written', async () => {
   const changes = [
     ['POST', `/v1/admin/users/${USER_ID}/blocked`, { isBlocked: true, reason: 'Abusive messages' }],
-    ['POST', `/v1/admin/users/${USER_ID}/disabled`, { isDisabled: true }],
+    ['POST', `/v1/admin/users/${USER_ID}/disabled`, { isDisabled: true, reason: 'Fake listings' }],
     ['PATCH', `/v1/admin/sellers/${SELLER_ID}/status`, { status: 'suspended', reason: 'Complaints' }],
     ['PATCH', `/v1/admin/sellers/${SELLER_ID}/commission`, { commissionBp: 250 }],
   ] as const;
@@ -600,4 +605,29 @@ test('sub-category suggestions are the catalogue team\u2019s alone', async () =>
     const body = { ids: ['44444444-4444-4444-8444-444444444444'], decision: 'approve' };
     assert.equal((await call(makeApp([role]).app, 'POST', '/v1/admin/subcategory-suggestions/decide', body)).status, 403, role);
   }
+});
+
+test('disabling an account needs a reason, which the audit entry keeps; restoring does not', async () => {
+  const { app, entries, writes } = makeApp(['head_admin']);
+  const path = `/v1/admin/users/${USER_ID}/disabled`;
+
+  for (const reason of [undefined, '  a ', 'x'.repeat(501), 7]) {
+    const refused = await call(app, 'POST', path, { isDisabled: true, reason });
+    assert.equal(refused.status, 400);
+    assert.equal((refused.json as { code?: string }).code, 'REASON_REQUIRED');
+  }
+  assert.deepEqual([entries, writes], [[], []]);
+
+  assert.equal(
+    (await call(app, 'POST', path, { isDisabled: true, reason: ' Fake listings ' })).status,
+    200,
+  );
+  assert.equal((await call(app, 'POST', path, { isDisabled: false })).status, 200);
+  assert.deepEqual(
+    entries.map((entry) => [entry.action, entry.detail?.reason]),
+    [
+      ['user.disabled', 'Fake listings'],
+      ['user.restored', undefined],
+    ],
+  );
 });
