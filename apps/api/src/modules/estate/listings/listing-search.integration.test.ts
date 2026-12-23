@@ -341,7 +341,8 @@ test('a place matches the city the seller typed or the district of its pincode',
     titles: ['Typed Dharwad, no pincode', 'Typed Hubballi, Dharwad pincode'],
     total: 2,
   });
-  assert.deepEqual(await found('hubballi'), { titles: ['Typed Hubballi, Dharwad pincode'], total: 1 });
+  // Hubballi is filed under Dharwad district, so it finds what choosing Dharwad finds.
+  assert.deepEqual(await found('hubballi'), await found('Dharwad'));
   assert.deepEqual(await found('bengaluru urban'), { titles: ['Bengaluru flat'], total: 1 });
   assert.deepEqual(await found('Mysuru'), { titles: [], total: 0 });
 });
@@ -414,4 +415,52 @@ test('"agent" is every agent without the Buy N Build designation, approved or no
     'bnb_verified_agent',
     'agent',
   ]);
+});
+
+test('a city finds the homes in its districts, however India Post spells them', async () => {
+  const { pg, post, titles } = await setup();
+  await pg.query(
+    `insert into geo.pincodes (pincode, district, state) values
+       ('560066', 'Bengaluru Urban', 'Karnataka'),
+       ('562123', 'Bengaluru Rural', 'Karnataka'),
+       ('380001', 'Ahmadabad', 'Gujarat'),
+       ('400050', 'Mumbai Suburban', 'Maharashtra'),
+       ('110092', 'East', 'Delhi'),
+       ('201301', 'Gautam Buddha Nagar', 'Uttar Pradesh'),
+       ('580020', 'Dharwad', 'Karnataka')`,
+  );
+  // The posting form fills the city with the pincode's district.
+  await post({ title: 'Whitefield', city: 'Bengaluru Urban', pincode: '560066' });
+  await post({ title: 'Nelamangala', city: 'Bengaluru Rural', pincode: '562123' });
+  await post({ title: 'Lal Darwaja', city: 'Ahmadabad', pincode: '380001' });
+  await post({ title: 'Bandra', city: 'Mumbai Suburban', pincode: '400050' });
+  await post({ title: 'Shakarpur', city: 'East', pincode: '110092' });
+  await post({ title: 'Noida', city: 'Gautam Buddha Nagar', pincode: '201301' });
+  await post({ title: 'Hubballi', city: 'Dharwad', pincode: '580020' });
+
+  assert.deepEqual(await titles({ city: 'Bengaluru' }), ['Nelamangala', 'Whitefield']);
+  assert.deepEqual(await titles({ city: 'bangalore' }), ['Nelamangala', 'Whitefield']);
+  assert.deepEqual(await titles({ city: 'Ahmedabad' }), ['Lal Darwaja']);
+  assert.deepEqual(await titles({ city: 'Mumbai' }), ['Bandra']);
+  assert.deepEqual(await titles({ city: 'Delhi NCR' }), ['Noida', 'Shakarpur']);
+  assert.deepEqual(await titles({ city: 'Delhi' }), ['Shakarpur']);
+  assert.deepEqual(await titles({ city: 'Noida' }), ['Noida']);
+  assert.deepEqual(await titles({ city: 'Hubballi' }), ['Hubballi']);
+});
+
+test('a listing with a typed city and no pincode is found by the city, its other name and its district', async () => {
+  const { post, titles } = await setup();
+  await post({ title: 'Old spelling', city: 'Bangalore' });
+  await post({ title: 'Hubli flat', city: 'Hubli' });
+  await post({ title: 'Delhi flat', city: 'Delhi' });
+
+  assert.deepEqual(await titles({ city: 'Bengaluru' }), ['Old spelling']);
+  assert.deepEqual(await titles({ city: 'Bengaluru Urban' }), ['Old spelling']);
+  assert.deepEqual(await titles({ city: 'Dharwad' }), ['Hubli flat']);
+  assert.deepEqual(await titles({ city: 'Delhi NCR' }), ['Delhi flat']);
+  // One city of the region is not the whole region.
+  assert.deepEqual(await titles({ city: 'Gurugram' }), []);
+  // A city nobody has listed in is still nothing, and a wildcard is not every city.
+  assert.deepEqual(await titles({ city: 'Pune' }), []);
+  assert.deepEqual(await titles({ city: '%' }), []);
 });
