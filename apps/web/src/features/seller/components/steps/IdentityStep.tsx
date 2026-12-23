@@ -3,7 +3,7 @@ import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerIdentityForm } from '../../types';
 import { DocumentUpload } from '../../../../shared/components/DocumentUpload';
-import { SELLER_DOCUMENTS } from '../../seller.api';
+import { SELLER_DOCUMENTS, WIZARD_DOCUMENT_KINDS } from '../../seller.api';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface IdentityStepProps {
@@ -185,6 +185,7 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
 
       <DocumentUpload
           api={SELLER_DOCUMENTS}
+          askedElsewhere={WIZARD_DOCUMENT_KINDS}
         // No Aadhaar card image: the number's last four digits are all we keep.
         kinds={[
           { kind: 'pan', label: 'PAN card copy' },

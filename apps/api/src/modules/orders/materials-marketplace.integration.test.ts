@@ -189,7 +189,11 @@ test("a seller's page is not found from a pincode they do not serve, or once the
   await assert.rejects(shops.sellerShop(sellers.basaveshwar.id, { pincode: '580001' }), { code: 'SELLER_NOT_HERE' });
   await assert.rejects(shops.sellerShop(sellers.suspended.id, { pincode: HERE }), { code: 'SELLER_NOT_HERE' });
   await assert.rejects(shops.sellerShop(sellers.unready.id, { pincode: HERE }), { code: 'SELLER_NOT_HERE' });
-  await assert.rejects(shops.sellerShop('not-a-uuid', { pincode: HERE }), { code: 'SELLER_NOT_HERE' });
+  // No such shop at all, anywhere, is a different answer.
+  await assert.rejects(shops.sellerShop('not-a-uuid', { pincode: HERE }), { code: 'SELLER_NOT_FOUND' });
+  await assert.rejects(shops.sellerShop('11111111-1111-4111-8111-111111111111', { pincode: HERE }), {
+    code: 'SELLER_NOT_FOUND',
+  });
   await assert.rejects(shops.sellerShop(sellers.basaveshwar.id, {}), { code: 'INVALID_PINCODE' });
 });
 

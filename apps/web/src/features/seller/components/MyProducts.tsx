@@ -4,14 +4,17 @@ import type { SellerProduct, SellerProductPage } from '@buybuild/contracts/types
 import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
 import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
-import { displayName, problemIn, toListed, toOffers } from '../listed-products';
+import { displayName, problemIn, toOffers } from '../listed-products';
 import { fetchSellableProducts, removeSellerProducts, saveSellerOffer, saveSellerProducts } from '../seller.api';
 import type { ListedProduct } from '../types';
+import { asTyped, changedBoxes, savedMinimum, useUnsavedPrices, type Typed, type UnsavedPrices } from '../use-unsaved-prices';
 import { GstHint } from './GstHint';
 import { ProductPicker } from './ProductPicker';
 import { RateList } from './RateList';
 
 const PAGE_SIZE = 50;
+/** The most products the server saves at once. */
+const SAVE_AT_ONCE = 500;
 
 type Show = 'all' | 'price' | 'stock';
 
@@ -26,6 +29,7 @@ const messageOf = (cause: unknown, fallback: string) => (cause instanceof Error 
  */
 export function MyProducts() {
   const [params, setParams] = useSearchParams();
+  const prices = useUnsavedPrices();
   const isSelecting = params.get('products') === 'select';
   const shown = params.get('products');
   const show: Show = shown === 'price' || shown === 'stock' ? shown : 'all';
@@ -45,7 +49,13 @@ export function MyProducts() {
       {isSelecting ? (
         <SelectMore onDone={(added) => go(added ? 'price' : null)} />
       ) : (
-        <Shop key={show} show={show} onShow={(next) => go(next === 'all' ? null : next)} onSelect={() => go('select')} />
+        <Shop
+          key={show}
+          show={show}
+          prices={prices}
+          onShow={(next) => go(next === 'all' ? null : next)}
+          onSelect={() => go('select')}
+        />
       )}
     </section>
   );
@@ -89,7 +99,17 @@ function SelectMore({ onDone }: { onDone: (added: boolean) => void }) {
   );
 }
 
-function Shop({ show, onShow, onSelect }: { show: Show; onShow: (show: Show) => void; onSelect: () => void }) {
+function Shop({
+  show,
+  prices,
+  onShow,
+  onSelect,
+}: {
+  show: Show;
+  prices: UnsavedPrices;
+  onShow: (show: Show) => void;
+  onSelect: () => void;
+}) {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -201,7 +221,7 @@ function Shop({ show, onShow, onSelect }: { show: Show; onShow: (show: Show) => 
               : 'Nothing is out of stock.'}
         </p>
       ) : show === 'price' ? (
-        <Unpriced key={found.items.map((item) => item.id).join()} items={found.items} onSaved={reload} />
+        <Unpriced key={found.items.map((item) => item.id).join()} items={found.items} prices={prices} onSaved={reload} />
       ) : (
         <ul className="divide-y divide-outline-variant rounded-2xl border border-outline-variant">
           {found.items.map((product) => (
@@ -209,7 +229,13 @@ function Shop({ show, onShow, onSelect }: { show: Show; onShow: (show: Show) => 
               // What was saved is a new row, so its form starts from it.
               key={`${product.id}-${product.myPricePaise}-${product.myStockQty}-${product.myDispatchDays}-${product.myInStock}`}
               product={product}
-              onSaved={reload}
+              typed={prices.unsaved.get(product.id)?.typed ?? {}}
+              onType={(typed) => prices.keep(product, typed)}
+              onSaved={() => {
+                prices.forget([product.id]);
+                reload();
+              }}
+              onSwitched={reload}
             />
           ))}
         </ul>
@@ -232,24 +258,56 @@ function Shop({ show, onShow, onSelect }: { show: Show; onShow: (show: Show) => 
   );
 }
 
-/** Products waiting for a price, all in one list to fill in and save together. */
-function Unpriced({ items, onSaved }: { items: SellerProduct[]; onSaved: () => void }) {
-  const [products, setProducts] = useState(() => items.map(toListed));
+/** Products waiting for a price, all in one list to fill in and save together, whichever page they are on. */
+function Unpriced({ items, prices, onSaved }: { items: SellerProduct[]; prices: UnsavedPrices; onSaved: () => void }) {
+  const [removed, setRemoved] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
-  const priced = products.filter((product) => product.priceText.trim() !== '');
+  const products = items
+    .filter((product) => !removed.includes(product.id))
+    .map((product) => asTyped({ product, typed: prices.unsaved.get(product.id)?.typed ?? {} }));
+  const priced = [...prices.unsaved.values()]
+    .filter(({ product }) => product.myPricePaise == null)
+    .map(asTyped)
+    .filter((product) => product.priceText.trim() !== '');
+  const elsewhere = priced.filter((product) => !items.some((item) => item.id === product.skuId)).length;
+
+  // Typed in the other list, where each product has a box for it.
+  const minimumOf = ({ skuId }: { skuId: string }) => prices.unsaved.get(skuId)?.typed.minimumText;
+
+  // Off the list as it is saved, so if a later one fails he sees only what is left.
+  const saved = (offers: { skuId: string }[]) => {
+    const ids = offers.map((offer) => offer.skuId);
+    prices.forget(ids);
+    setRemoved((current) => [...current, ...ids]);
+  };
 
   const save = async () => {
-    const problem = problemIn(products);
+    const problem = problemIn(priced);
     if (problem) {
       setError(problem.message);
       document.getElementById(problem.fieldId)?.focus();
       return;
     }
+    const tooFew = priced.find((product) => Number(minimumOf(product) ?? 1) < 1);
+    if (tooFew) {
+      setError(`The minimum order for ${displayName(tooFew)} is at least one. Change it in the All list.`);
+      return;
+    }
     setIsSaving(true);
     setError('');
     try {
-      await saveSellerProducts(toOffers(priced));
+      const together = toOffers(priced.filter((product) => minimumOf(product) === undefined));
+      for (let from = 0; from < together.length; from += SAVE_AT_ONCE) {
+        const batch = together.slice(from, from + SAVE_AT_ONCE);
+        await saveSellerProducts(batch);
+        saved(batch);
+      }
+      // Saving many at once takes no minimum order, so these go one by one.
+      for (const offer of toOffers(priced.filter((product) => minimumOf(product) !== undefined))) {
+        await saveSellerOffer({ ...offer, pricePaise: offer.pricePaise!, minOrderQty: Number(minimumOf(offer)) });
+        saved([offer]);
+      }
       onSaved();
     } catch (cause) {
       setError(messageOf(cause, 'Could not save your prices.'));
@@ -260,15 +318,20 @@ function Unpriced({ items, onSaved }: { items: SellerProduct[]; onSaved: () => v
 
   // Taking one off the list takes it out of the shop.
   const change = (next: ListedProduct[]) => {
-    const gone = products.filter((product) => !next.some((each) => each.skuId === product.skuId));
-    setProducts(next);
+    for (const now of next) {
+      const product = items.find((item) => item.id === now.skuId);
+      if (product) prices.keep(product, changedBoxes(product, now, prices.unsaved.get(product.id)?.typed));
+    }
+    const gone = products.filter((product) => !next.some((each) => each.skuId === product.skuId)).map((product) => product.skuId);
     if (gone.length === 0) return;
-    removeSellerProducts(gone.map((product) => product.skuId))
+    setRemoved([...removed, ...gone]);
+    removeSellerProducts(gone)
       .then(() => {
+        prices.forget(gone);
         if (next.length === 0) onSaved();
       })
       .catch((cause: unknown) => {
-        setProducts(products);
+        setRemoved(removed);
         setError(messageOf(cause, 'Could not remove that product.'));
       });
   };
@@ -278,6 +341,11 @@ function Unpriced({ items, onSaved }: { items: SellerProduct[]; onSaved: () => v
       <p className="text-sm text-on-surface-variant">Buyers can&apos;t see these until you add a price.</p>
       <RateList products={products} onChange={change} />
       {error !== '' && <Problem>{error}</Problem>}
+      {elsewhere > 0 && (
+        <p className="text-sm text-on-surface-variant">
+          Saving includes {elsewhere} typed on another page.
+        </p>
+      )}
       <Button className="w-full" disabled={priced.length === 0} isLoading={isSaving} onClick={() => void save()}>
         {priced.length === 0 ? 'Type a price to save' : `Save ${priced.length} ${priced.length === 1 ? 'price' : 'prices'}`}
       </Button>
@@ -286,10 +354,23 @@ function Unpriced({ items, onSaved }: { items: SellerProduct[]; onSaved: () => v
 }
 
 /** One product in the shop, with its stock to switch and its terms to change. */
-function ProductRow({ product, onSaved }: { product: SellerProduct; onSaved: () => void }) {
-  const [draft, setDraft] = useState(() => toListed(product));
-  const [minimum, setMinimum] = useState(String(product.myMinOrderQty ?? 1));
-  const [isOpen, setIsOpen] = useState(false);
+function ProductRow({
+  product,
+  typed,
+  onType,
+  onSaved,
+  onSwitched,
+}: {
+  product: SellerProduct;
+  typed: Typed;
+  onType: (typed: Typed) => void;
+  onSaved: () => void;
+  onSwitched: () => void;
+}) {
+  const draft = asTyped({ product, typed });
+  const minimum = typed.minimumText ?? savedMinimum(product);
+  const setDraft = (next: ListedProduct) => onType(changedBoxes(product, next, typed));
+  const [isOpen, setIsOpen] = useState(Object.keys(typed).length > 0);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const name = displayName(draft);
@@ -297,12 +378,12 @@ function ProductRow({ product, onSaved }: { product: SellerProduct; onSaved: () 
   const isInStock = product.myInStock !== false;
   const typedPaise = parseRupeesToPaise(draft.priceText);
 
-  const run = async (work: () => Promise<void>, fallback: string) => {
+  const run = async (work: () => Promise<void>, fallback: string, done = onSaved) => {
     setIsSaving(true);
     setError('');
     try {
       await work();
-      onSaved();
+      done();
     } catch (cause) {
       setError(messageOf(cause, fallback));
       setIsSaving(false);
@@ -335,6 +416,7 @@ function ProductRow({ product, onSaved }: { product: SellerProduct; onSaved: () 
           { skuId: product.id, pricePaise: product.myPricePaise ?? null, stockQty: isInStock ? 0 : null, dispatchDays: product.myDispatchDays ?? null },
         ]).then(() => undefined),
       'Could not change the stock.',
+      onSwitched,
     );
 
   return (
@@ -382,7 +464,7 @@ function ProductRow({ product, onSaved }: { product: SellerProduct; onSaved: () 
             <Box label={`Price without GST (₹) per ${product.unit}`} name={`Your price for ${name}, without GST`} mode="decimal" value={draft.priceText} onChange={(priceText) => setDraft({ ...draft, priceText: priceText.replace(/[^\d.,]/g, '') })} />
             <Box label="Stock in hand (optional)" name={`Stock of ${name}`} placeholder="Leave empty" value={draft.stockText ?? ''} onChange={(text) => setDraft({ ...draft, stockText: text.replace(/\D/g, '') })} />
             <Box label="Dispatch in days" name={`Days to dispatch ${name}`} placeholder="–" value={draft.dispatchText ?? ''} onChange={(text) => setDraft({ ...draft, dispatchText: text.replace(/\D/g, '').slice(0, 2) })} />
-            <Box label="Minimum order" name={`Minimum order for ${name}`} value={minimum} onChange={(text) => setMinimum(text.replace(/\D/g, ''))} />
+            <Box label="Minimum order" name={`Minimum order for ${name}`} value={minimum} onChange={(text) => onType(changedBoxes(product, draft, { minimumText: text.replace(/\D/g, '') }))} />
           </div>
           <GstHint priceText={draft.priceText} gstRateBp={product.gstRateBp} />
           <div className="flex items-center justify-between gap-3">

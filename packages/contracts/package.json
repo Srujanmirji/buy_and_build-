@@ -10,7 +10,8 @@
     "./service-taxonomy": "./service-taxonomy.ts",
     "./contact-details": "./contact-details.ts",
     "./youtube": "./youtube.ts",
-    "./expert-roles": "./expert-roles.ts"
+    "./expert-roles": "./expert-roles.ts",
+    "./support-topics": "./support-topics.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

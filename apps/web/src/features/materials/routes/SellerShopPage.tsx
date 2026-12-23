@@ -1,22 +1,45 @@
 import { useEffect, useState } from 'react';
-import type { MetaFunction } from 'react-router';
-import { Link, useParams, useSearchParams } from 'react-router';
+import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import { data, Link, useParams, useSearchParams } from 'react-router';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import type { SellerStorePage } from '@buybuild/contracts/types';
+import { visitorHeaders } from '../../../shared/api/api-origin';
 import { fetchSellerShop } from '../../../shared/api/marketplace.api';
-import { ApiError } from '../../../shared/api/problem';
+import { ApiError, loaded } from '../../../shared/api/problem';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
-import { useSelectedPlace } from '../../../shared/stores/location.store';
+import { DEFAULT_PLACE, useSelectedPlace } from '../../../shared/stores/location.store';
+import { shouldRevalidateOnPathOnly } from '../../properties/use-listing-search';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { ProductRow } from '../components/ProductRow';
 import { SellerMonogram } from '../components/SellerMonogram';
 
+/**
+ * Only whether the shop exists. The place asked about does not matter: a shop
+ * that is real but serves somewhere else is told apart by its code.
+ */
+export async function loader({ params, request }: LoaderFunctionArgs) {
+  await loaded(
+    fetchSellerShop(params.sellerId ?? '', { pincode: DEFAULT_PLACE.pincode, limit: 1 }, visitorHeaders(request)).catch(
+      (error: unknown) => {
+        if (!(error instanceof ApiError) || error.status !== 404) throw error;
+        if (error.code === 'SELLER_NOT_FOUND') throw data('There is no such seller.', { status: 404 });
+      },
+    ),
+  );
+  return null;
+}
+
+/** A new category or page is the same shop, and the page asks for its products itself. */
+export { shouldRevalidateOnPathOnly as shouldRevalidate };
+
+export { RouteErrorBoundary as ErrorBoundary };
+
 export const meta: MetaFunction = () => [
   { title: 'Seller — Buy N Build Materials' },
-  // The shop is read in the browser for the visitor's own pincode, so the
-  // server cannot tell a real seller from an unknown one: neither is indexed.
+  // What the page says depends on the visitor's own pincode, so it is not indexed.
   { name: 'robots', content: 'noindex, follow' },
 ];
 
@@ -99,6 +122,8 @@ export function SellerShopPage() {
             </li>
           </ol>
         </nav>
+
+        {state.status !== 'ready' && <h1 className="sr-only">Seller</h1>}
 
         {state.status === 'not-here' && (
           <EmptyState

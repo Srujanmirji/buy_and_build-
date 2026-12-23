@@ -1,6 +1,10 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { DocumentUpload } from '../../../shared/components/DocumentUpload';
+import { BankStep } from '../components/steps/BankStep';
+import { BusinessStep } from '../components/steps/BusinessStep';
+import { IdentityStep } from '../components/steps/IdentityStep';
+import { EMPTY_SELLER_APPLICATION } from '../empty-application';
 import * as client from '../seller.api';
 
 // Through the namespace, so the spies each test installs are the ones called.
@@ -126,5 +130,37 @@ describe('sending a document with the application', () => {
 
     expect(screen.getByLabelText(/aadhaar card copy/i)).toHaveAttribute('type', 'file');
     expect(screen.getByLabelText(/pan card copy/i)).toHaveAttribute('type', 'file');
+  });
+});
+
+describe('each step of the application', () => {
+  const sentAll = [
+    'aadhaar',
+    'pan',
+    'address_proof',
+    'gst_certificate',
+    'business_proof',
+    'bank_proof',
+  ].map((kind, index) =>
+    stored({ id: `1111111${index}-1111-4111-8111-111111111111`, kind, originalName: `${kind}.pdf` }),
+  );
+  const step = { onNext: vi.fn(), onBack: vi.fn(), onSaveDraft: vi.fn() };
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json(sentAll));
+  });
+
+  test.each([
+    ['Identity', <IdentityStep key="i" {...step} initialData={EMPTY_SELLER_APPLICATION.identity} />, ['pan', 'address_proof']],
+    ['Business', <BusinessStep key="b" {...step} />, ['gst_certificate', 'business_proof']],
+    ['Bank', <BankStep key="k" {...step} />, ['bank_proof']],
+  ])('%s shows its own scans and the retired one, not those another step asks for', async (_name, element, own) => {
+    // They were labelled "no longer needed", with a Remove button.
+    render(element);
+
+    await screen.findByText(/aadhaar\.pdf/);
+    expect(screen.getAllByText(/no longer needed/i)).toHaveLength(1);
+    expect(screen.getAllByText(/_proof\.pdf|_certificate\.pdf|pan\.pdf/).map((el) => el.textContent?.split('.')[0])).toEqual(own);
   });
 });

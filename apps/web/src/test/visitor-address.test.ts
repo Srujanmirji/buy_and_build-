@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import * as categoryPage from '../features/materials/routes/MaterialCategoryPage';
 import * as materialPage from '../features/materials/routes/MaterialProductDetailPage';
+import * as sellerPage from '../features/materials/routes/SellerShopPage';
 import * as builderPage from '../features/properties/routes/BuilderPage';
 import * as buildersPage from '../features/properties/routes/BuildersPage';
 import * as placePage from '../features/properties/routes/PlacePage';
@@ -19,6 +21,8 @@ import * as sitemap from '../seo/sitemap';
  * country would share one visitor's allowance.
  */
 const LOADERS = {
+  categoryPage,
+  sellerPage,
   materialPage,
   builderPage,
   buildersPage,
@@ -33,6 +37,9 @@ const LOADERS = {
   sitemap,
 };
 const params = {
+  // Not in the built-in list, so its loader asks the catalogue.
+  categorySlug: 'solar',
+  sellerId: '11111111-1111-4111-8111-111111111111',
   productId: 'mat-101',
   slug: 'sai-builders',
   citySlug: 'hubballi',

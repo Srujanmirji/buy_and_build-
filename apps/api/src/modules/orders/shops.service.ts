@@ -12,7 +12,7 @@ import { priceRange, withGst } from './price-range.js';
 
 type Repository = Pick<
   OrdersRepository,
-  'listSellersNearby' | 'findSellerHere' | 'listSellerShop' | 'listSellersStocking' | 'findProductOptions'
+  'listSellersNearby' | 'findSellerHere' | 'sellerExists' | 'listSellerShop' | 'listSellersStocking' | 'findProductOptions'
 >;
 
 const PINCODE = /^[1-9][0-9]{5}$/;
@@ -101,12 +101,16 @@ export class ShopsService {
   /**
    * A seller's own page. Not found when the seller cannot sell to this
    * pincode, so a link shared from another town says so rather than listing
-   * goods that cannot reach the buyer.
+   * goods that cannot reach the buyer. No such seller at all has its own code,
+   * so the website can answer a mistyped link with a 404 page.
    */
   async sellerShop(sellerId: string, query: Record<string, unknown>): Promise<SellerStorePage> {
     const pincode = requirePincode(query.pincode);
     const seller = UUID.test(sellerId) ? await this.repository.findSellerHere(sellerId, pincode) : null;
     if (!seller) {
+      if (!UUID.test(sellerId) || !(await this.repository.sellerExists(sellerId))) {
+        throw new NotFoundError('SELLER_NOT_FOUND', 'There is no such seller.');
+      }
       throw new NotFoundError('SELLER_NOT_HERE', 'This seller does not deliver to your pincode.');
     }
 
