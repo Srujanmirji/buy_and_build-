@@ -14,8 +14,10 @@ export const TRADES: readonly { id: Trade; label: string; plural: string }[] = [
   { id: 'contractors', label: 'Contractor', plural: 'Contractors' },
 ];
 
+/** Staff can add a trade before the app has a name for it: 'interior_designers' reads "Interior designers". */
 export function tradeLabel(id: Trade): string {
-  return TRADES.find((trade) => trade.id === id)?.label ?? id;
+  const words = id.replace(/[_-]+/g, ' ').trim();
+  return TRADES.find((trade) => trade.id === id)?.label ?? words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /**
