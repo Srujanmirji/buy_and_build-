@@ -127,6 +127,7 @@ import { readSealKey } from './platform/crypto/seal.js';
 import { ReferralService } from './modules/referral/referral.service.js';
 import { createApp } from './app.js';
 import { database, databasePool, pingDatabase } from './platform/database/database.js';
+import { logLostConnections } from './platform/database/lost-connections.js';
 import { serializeError } from './platform/observability/error-serializer.js';
 import { startRuntimeStats } from './platform/observability/runtime-stats.js';
 import { UpstreamServiceError } from './platform/http/app-error.js';
@@ -135,6 +136,7 @@ const logger = pino({
   level: process.env.LOG_LEVEL ?? 'info',
   serializers: { err: serializeError },
 });
+logLostConnections(databasePool, logger);
 const port = Number.parseInt(process.env.PORT ?? '4000', 10);
 const msg91AuthKey = process.env.MSG91_AUTH_KEY?.trim();
 
