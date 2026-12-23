@@ -22,7 +22,8 @@ export interface ShopProductRowProps {
   /** For a product with options: how many more sizes or grades this card stands for. */
   moreOptions?: number;
   onOpen?: () => void;
-  onEnquire: () => void;
+  /** Left out where no seller near the buyer has it: there is nobody to ask. */
+  onEnquire?: () => void;
 }
 
 /**
@@ -96,7 +97,7 @@ export function ShopProductRow({
           {note ? <Text style={[textStyles.caption, { color: c.muted }]}>{note}</Text> : null}
         </View>
       </Pressable>
-      <Button label="Enquire now" onPress={onEnquire} variant="secondary" />
+      {onEnquire ? <Button label="Enquire now" onPress={onEnquire} variant="secondary" /> : null}
     </View>
   );
 }

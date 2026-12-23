@@ -19,6 +19,7 @@ import { RefreshError } from '@/features/estate/RefreshError';
 import { PincodeBox } from '@/features/location/PincodeBox';
 import { useLocation } from '@/features/location/locationStore';
 import { EnquireSheet, type EnquireTarget } from '@/features/marketplace/EnquireSheet';
+import { canEnquire } from '@/features/marketplace/enquiry';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { SellersNearYou } from '@/features/marketplace/SellersNearYou';
 import { ShopProductRow } from '@/features/marketplace/ShopProductRow';
@@ -328,10 +329,13 @@ export default function Materials() {
             hasSeller={item.sellerCount > 0}
             isDimmed={item.isUnavailable}
             onOpen={() => router.push(`/material/${item.product.skuCode}`)}
-            onEnquire={() =>
-              setEnquiry({
-                product: { skuCode: item.product.skuCode, name: item.product.name, unit: item.product.unit },
-              })
+            onEnquire={
+              canEnquire(pincode, item.sellerCount)
+                ? () =>
+                    setEnquiry({
+                      product: { skuCode: item.product.skuCode, name: item.product.name, unit: item.product.unit },
+                    })
+                : undefined
             }
           />
         );
