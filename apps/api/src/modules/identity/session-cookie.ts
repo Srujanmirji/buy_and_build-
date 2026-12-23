@@ -54,7 +54,11 @@ export function readSessionCookie(header: string | undefined): string | undefine
     if (separator === -1) continue;
     const name = part.slice(0, separator).trim();
     if (name === SESSION_COOKIE || name === FALLBACK_COOKIE) {
-      found.set(name, decodeURIComponent(part.slice(separator + 1).trim()));
+      try {
+        found.set(name, decodeURIComponent(part.slice(separator + 1).trim()));
+      } catch {
+        // Not a cookie this server set: the same as not having one.
+      }
     }
   }
 

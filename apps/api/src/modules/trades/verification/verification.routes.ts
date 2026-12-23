@@ -2,6 +2,7 @@ import { zProviderCheckDecision } from '@buybuild/contracts/schemas';
 import { raw, type Response, type Router } from 'express';
 
 import { BadRequestError } from '../../../platform/http/app-error.js';
+import { sendStream } from '../../../platform/http/send-stream.js';
 import type { IdentityService } from '../../identity/identity.service.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
 import type { VerificationService } from './verification.service.js';
@@ -37,7 +38,7 @@ function fileNameFrom(raw: string | undefined) {
 }
 
 /** Evidence files hold PAN and GST details: private, never cached, never sniffed. */
-function sendFile(response: Response, file: Awaited<ReturnType<VerificationService['file']>>) {
+async function sendFile(response: Response, file: Awaited<ReturnType<VerificationService['file']>>) {
   response.status(200).set({
     'Content-Type': file.contentType,
     'Content-Length': String(file.sizeBytes),
@@ -45,7 +46,7 @@ function sendFile(response: Response, file: Awaited<ReturnType<VerificationServi
     'Content-Disposition': `inline; filename="${encodeURIComponent(file.fileName)}"`,
     'Cache-Control': 'private, no-store',
   });
-  file.stream.pipe(response);
+  await sendStream(file.stream, response);
 }
 
 /**
@@ -88,7 +89,7 @@ export function addVerificationRoutes(
   });
   router.get('/admin/providers/:id/checks/:kind/file', async (r, s) => {
     const admin = await identity.requireVerifier(readSessionToken(r));
-    sendFile(s, await checks.file(admin, providerId(String(r.params.id)), String(r.params.kind)));
+    await sendFile(s, await checks.file(admin, providerId(String(r.params.id)), String(r.params.kind)));
   });
 
   router.get('/providers/:id/checks', async (r, s) => {
@@ -120,6 +121,6 @@ export function addVerificationRoutes(
   );
   router.get('/providers/:id/checks/:kind/file', async (r, s) => {
     const user = await identity.requireUser(readSessionToken(r));
-    sendFile(s, await checks.file(user, providerId(String(r.params.id)), String(r.params.kind)));
+    await sendFile(s, await checks.file(user, providerId(String(r.params.id)), String(r.params.kind)));
   });
 }

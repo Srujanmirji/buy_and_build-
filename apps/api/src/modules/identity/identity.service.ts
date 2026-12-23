@@ -10,7 +10,12 @@ import {
   TooManyRequestsError,
   UnauthorizedError,
 } from '../../platform/http/app-error.js';
-import type { IdentityRepository, OnboardingInput, ProfilePatch } from './identity.repository.js';
+import type {
+  IdentityRepository,
+  OnboardingInput,
+  OtpRequestLimits,
+  ProfilePatch,
+} from './identity.repository.js';
 import type { ReviewerLogin } from './reviewer-login.js';
 import { effectiveStaffRoles, hasAnyStaffRole } from './staff-roles.js';
 
@@ -78,12 +83,6 @@ function pickProfileFields(patch: ProfilePatch): ProfilePatch {
 }
 
 /**
- * Three codes per number, then an hour's lock.
- *
- * The window matches the lock so the counter cannot be outlasted by waiting
- * fifty minutes and asking again — after an hour everything resets together.
- */
-/**
  * One number, one key.
  *
  * "9845012345", "+91 98450 12345" and "+919845012345" are the same person, and
@@ -98,11 +97,20 @@ export function normalisePhone(raw: string): string {
   return `+${digits}`;
 }
 
+/**
+ * What one visitor may ask of one number in an hour, and in a day.
+ *
+ * Anyone can ask for codes to a number that is not theirs, so these are below
+ * the limits on the number itself: a stranger who uses up their own allowance
+ * leaves the owner some.
+ */
 export const OTP_MAX_REQUESTS = 3;
+export const OTP_MAX_REQUESTS_PER_DAY = 6;
 export const OTP_WINDOW_MINUTES = 60;
 export const OTP_LOCK_MINUTES = 60;
-/** Sends per number per day: the hourly limit alone still allows dozens a day. */
-export const OTP_MAX_REQUESTS_PER_DAY = 10;
+/** Texts to one number in an hour, and in a day, whoever asks. Each is paid for. */
+export const OTP_MAX_TEXTS = 6;
+export const OTP_MAX_TEXTS_PER_DAY = 10;
 /** Wrong codes per number before a lock. A six-digit code cannot be guessed in five. */
 export const OTP_MAX_WRONG_CODES = 5;
 
@@ -199,11 +207,11 @@ export class IdentityService {
   /**
    * Texts a code, if this number is allowed one.
    *
-   * The same gate the widget path asks first, and for the same reason: it
-   * counts requests and refuses a locked number. Here it also stops the send,
-   * so a locked number costs nothing in SMS.
+   * The same gate the widget path asks first, plus a limit on the number as a
+   * whole. Both are checked before the send, so a locked number costs nothing
+   * in SMS.
    */
-  async sendOtp(phone: string): Promise<OtpRequestResult> {
+  async sendOtp(phone: string, visitor?: string): Promise<OtpRequestResult> {
     const sender = (await this.reviewerSenderFor(phone)) ?? this.otpSender;
     if (!sender) {
       throw new UpstreamServiceError(
@@ -212,7 +220,11 @@ export class IdentityService {
       );
     }
 
-    const allowance = await this.requestOtp(phone);
+    const allowance = await this.recordOtpRequest(phone, visitor, {
+      perWindow: OTP_MAX_TEXTS,
+      windowMinutes: OTP_WINDOW_MINUTES,
+      perDay: OTP_MAX_TEXTS_PER_DAY,
+    });
     if (!allowance.allowed) return allowance;
 
     await sender.send(indianMobileOrRefuse(phone));
@@ -225,24 +237,17 @@ export class IdentityService {
      *
      * The website sends an access token its widget obtained; the app sends the
      * number and the code it received. Both resolve to a verified phone, and
-     * everything below — the lock, the account, the session — is identical.
+     * everything below — the account, the session — is identical.
+     *
+     * Only the code path has a lock, inside verifyCodeOrRefuse. The lock stops
+     * guessing at a code, and a token is not a guess: MSG91 has already seen
+     * the right code. Refusing one would only let a stranger keep an owner out
+     * by asking for codes to their number, or sending wrong ones.
      */
     const phone =
       input.code !== undefined && input.phone !== undefined
         ? await this.verifyCodeOrRefuse(input.phone, input.code, true)
         : await this.verifyAccessToken(input.accessToken ?? '');
-
-    /**
-     * The lock is enforced here, not only at the request gate.
-     *
-     * Nothing forces a client to call /otp/request — it is a call the client
-     * makes about itself. Someone driving MSG91's widget directly would sail
-     * past a gate that only counted. Checking again at the point a session
-     * would be issued is what makes the lock worth having, and it is the last
-     * place a bypass has to get through.
-     */
-    const lockedUntil = await this.repository.findOtpLock(normalisePhone(phone));
-    if (lockedUntil && lockedUntil.getTime() > Date.now()) throw lockedError(lockedUntil);
 
     const user = await this.repository.findOrCreateVerifiedUser(phone);
 
@@ -441,8 +446,7 @@ export class IdentityService {
    * Checks a fresh OTP and returns the number it proves, normalised.
    *
    * For confirming something serious while already signed in, such as deleting
-   * the account. The same two paths as signing in, and the same lock: a locked
-   * number gets no further here than it would at sign-in.
+   * the account. The same two paths as signing in, and the same lock on codes.
    *
    * The reviewers' fixed code is refused unless the caller asks for it. Only
    * account deletion does.
@@ -455,14 +459,13 @@ export class IdentityService {
       input.code !== undefined && input.phone !== undefined
         ? await this.verifyCodeOrRefuse(input.phone, input.code, allowReviewerCode)
         : await this.verifyAccessToken(input.accessToken ?? '');
-    const normalised = normalisePhone(phone);
+    return normalisePhone(phone);
+  }
 
-    const lockedUntil = await this.repository.findOtpLock(normalised);
-    if (lockedUntil && lockedUntil.getTime() > Date.now()) {
-      throw new TooManyRequestsError('OTP_LOCKED', 'Too many attempts. Try again later.');
-    }
-
-    return normalised;
+  /** Refuses a number that wrong codes have locked. */
+  private async refuseIfLocked(phone: string): Promise<void> {
+    const lockedUntil = await this.repository.findOtpLock(phone);
+    if (lockedUntil && lockedUntil.getTime() > Date.now()) throw lockedError(lockedUntil);
   }
 
   private async verifyCodeOrRefuse(
@@ -481,11 +484,14 @@ export class IdentityService {
     const normalised = indianMobileOrRefuse(phone);
 
     // Checked before MSG91 is asked, so a locked number cannot keep guessing.
-    const lockedUntil = await this.repository.findOtpLock(normalised);
-    if (lockedUntil && lockedUntil.getTime() > Date.now()) throw lockedError(lockedUntil);
+    await this.refuseIfLocked(normalised);
 
     try {
-      return await sender.verify(normalised, code);
+      const verified = await sender.verify(normalised, code);
+      // Again, because a burst of guesses sent together all pass the first
+      // check before any of them has been counted.
+      await this.refuseIfLocked(normalised);
+      return verified;
     } catch (error) {
       // Only a wrong code is a guess. MSG91 being down is not the caller's fault.
       if (error instanceof UnauthorizedError) {
@@ -504,20 +510,31 @@ export class IdentityService {
    * Records a request for a code and says whether to send one.
    *
    * MSG91's widget sends the OTP from the browser, so the server never sees
-   * the send itself. This is the gate the client asks first — and it is not the
-   * only enforcement, because a client can skip a call it makes itself. The
-   * lock is checked again when the code is verified, which is the point a
-   * bypass would actually have to get through.
+   * the send itself. This is the gate the client asks first. A client can skip
+   * a call it makes itself, so it holds back our own page and no more: guessing
+   * at a widget code is MSG91's to stop.
+   *
+   * `visitor` is whose allowance is spent, their network address. Callers that
+   * cannot say who is asking share one allowance.
    */
-  async requestOtp(phone: string): Promise<OtpRequestResult> {
-    const normalised = indianMobileOrRefuse(phone);
+  async requestOtp(phone: string, visitor?: string): Promise<OtpRequestResult> {
+    return this.recordOtpRequest(phone, visitor);
+  }
 
+  private async recordOtpRequest(
+    phone: string,
+    visitor = 'unknown',
+    perNumber?: OtpRequestLimits,
+  ): Promise<OtpRequestResult> {
     const { lockedUntil, requestCount } = await this.repository.recordOtpRequest(
-      normalised,
-      OTP_MAX_REQUESTS,
-      OTP_WINDOW_MINUTES,
-      OTP_LOCK_MINUTES,
-      OTP_MAX_REQUESTS_PER_DAY,
+      indianMobileOrRefuse(phone),
+      visitor,
+      {
+        perWindow: OTP_MAX_REQUESTS,
+        windowMinutes: OTP_WINDOW_MINUTES,
+        perDay: OTP_MAX_REQUESTS_PER_DAY,
+      },
+      perNumber,
     );
 
     if (lockedUntil && lockedUntil.getTime() > Date.now()) {

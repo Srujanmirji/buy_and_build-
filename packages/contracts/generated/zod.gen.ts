@@ -382,10 +382,10 @@ export const zRequestOtpRequest = z.object({
 export const zOtpRequestResult = z.object({
     allowed: z.boolean(),
     remaining: z.int().register(z.globalRegistry, {
-        description: 'Codes left before this number is locked.'
+        description: 'Codes this address may still ask for this hour.'
     }),
     retryAfterSeconds: z.int().register(z.globalRegistry, {
-        description: 'Zero unless locked.'
+        description: 'How long to wait before asking again. Zero when allowed.'
     })
 });
 
@@ -6105,7 +6105,7 @@ export const zVerifyMsg91AccessTokenResponse = zSessionResponse;
 export const zSendOtpBody = zRequestOtpRequest;
 
 /**
- * Whether a code was sent, or how long the number is locked
+ * Whether a code was sent, or how long to wait before asking again
  */
 export const zSendOtpResponse = zOtpRequestResult;
 

@@ -4,6 +4,7 @@ import type { z } from 'zod';
 
 import { noCache } from '../../platform/cache/response-cache.js';
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
+import { sendStream } from '../../platform/http/send-stream.js';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
 import { type AdsService, isAdPlacement } from './ads.service.js';
@@ -135,7 +136,7 @@ export function createAdsRouter(
       // The URL carries a version that changes with the image.
       'Cache-Control': 'public, max-age=86400',
     });
-    file.stream.pipe(response);
+    await sendStream(file.stream, response);
   });
 
   return router;

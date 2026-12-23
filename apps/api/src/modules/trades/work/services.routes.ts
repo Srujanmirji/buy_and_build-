@@ -30,6 +30,7 @@ import {
   zServiceOfferingActive,
 } from '@buybuild/contracts/schemas';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
+import { sendStream } from '../../../platform/http/send-stream.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
 import type { IdentityService } from '../../identity/identity.service.js';
 import type { ServicesService } from './services.service.js';
@@ -250,7 +251,7 @@ export function createServicesRouter(
       'Cache-Control': 'private, no-store',
       'Content-Disposition': 'attachment',
     });
-    data.stream.pipe(s);
+    await sendStream(data.stream, s);
   });
 
   router.get('/experts', async (r, s) => {
@@ -338,7 +339,7 @@ export function createServicesRouter(
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'public, max-age=86400',
     });
-    file.stream.pipe(s);
+    await sendStream(file.stream, s);
   });
   router.delete('/portfolio/:id', async (r, s) => {
     const u = await user(r);

@@ -5,6 +5,7 @@ import {
 import express, { Router } from 'express';
 
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
+import { sendStream } from '../../../platform/http/send-stream.js';
 import type { IdentityService } from '../../identity/identity.service.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
 import type { ListingDocumentsService } from './listing-documents.service.js';
@@ -51,7 +52,7 @@ export function createListingDocumentsRouter(documents: Documents, identity: Ide
       'Content-Disposition': `inline; filename="${encodeURIComponent(file.fileName)}"`,
       'Cache-Control': 'private, no-store',
     });
-    file.stream.pipe(response);
+    await sendStream(file.stream, response);
   });
 
   const requireModerator = (token: string | undefined) =>
