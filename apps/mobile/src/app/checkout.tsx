@@ -26,7 +26,7 @@ import { PINCODE_NOT_SERVICEABLE, placeOrder, quoteOrder } from '@/features/orde
 import { placeEachSeller, placeFailureMessage, type PlacedOrder, type SellerRequest } from '@/features/orders/placeGroups';
 import { basketSummary, checkoutSummary, deliveryLine, quoteStateOf } from '@/features/orders/quote';
 import { ApiError } from '@/lib/api';
-import { useCatalogue } from '@/features/catalogue/useCatalogue';
+import { useBasketSkus } from '@/features/catalogue/useCatalogue';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { usePush } from '@/features/notifications/PushProvider';
 import { within } from '@/features/notifications/push';
@@ -80,7 +80,7 @@ function Checkout() {
   } = useCart();
   const queryClient = useQueryClient();
   const { offer: offerPush } = usePush();
-  const { data, isPending: isCatalogueLoading, error: catalogueError } = useCatalogue();
+  const { data, isPending: isCatalogueLoading, error: catalogueError } = useBasketSkus(lines);
 
   const totals = priceCart(lines, data ?? []);
 

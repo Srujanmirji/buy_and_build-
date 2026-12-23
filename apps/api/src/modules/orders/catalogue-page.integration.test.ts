@@ -46,5 +46,11 @@ test('a page of a big catalogue stays quick when one product has many sizes', as
   // Admins may put an underscore in a code; its page must still open.
   await pg.exec(`update catalogue.skus set sku_code = 'ultra_opc_53' where sku_code = 'gen-1'`);
   assert.equal((await orders.catalogue({ code: 'ultra_opc_53' })).items.length, 1);
+  // No limit is a page too, still counted in full; products asked for by name all come back.
+  const unasked = await orders.catalogue({});
+  assert.equal(new Set(unasked.items.map((item) => item.id)).size, 100);
+  assert.equal(unasked.total, 10_040);
+  const codes = Array.from({ length: 50 }, (_, index) => `gen-${index + 2}`).join(',');
+  assert.equal((await orders.catalogue({ code: codes })).items.length, 50);
   assert.ok(tookMs < TOO_SLOW_MS, `one page took ${Math.round(tookMs)} ms`);
 });

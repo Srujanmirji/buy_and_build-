@@ -2,7 +2,7 @@ import { Redirect, Stack, router } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { priceCart, type PricedLine } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cartStore';
-import { useCatalogue } from '@/features/catalogue/useCatalogue';
+import { useBasketSkus } from '@/features/catalogue/useCatalogue';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { formatINR } from '@buybuild/utils/formatters';
 import { colors, fonts, minTouch, radius } from '@/lib/theme';
@@ -20,7 +20,7 @@ import { colors, fonts, minTouch, radius } from '@/lib/theme';
  */
 function Cart() {
   const { lines, setLineQuantity, remove, heldSellers, attempts } = useCart();
-  const { data, error, isPending } = useCatalogue();
+  const { data, error, isPending } = useBasketSkus(lines);
 
   const totals = priceCart(lines, data ?? []);
 

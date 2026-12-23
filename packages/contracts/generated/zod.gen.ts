@@ -8775,7 +8775,7 @@ export const zListSkusQuery = z.object({
         description: 'The buyer\'s delivery pincode.'
     }).optional(),
     limit: z.int().gte(1).lte(100).register(z.globalRegistry, {
-        description: 'Products per page; above 100 is treated as 100. Omitted, the whole catalogue is returned, as it was before paging existed. Paging is by product, so every offer on a product comes back on the same page.'
+        description: 'Products per page; above 100 is treated as 100. Omitted, the first 100 are returned, or every product named by code or offerIds. Paging is by product, so every offer on a product comes back on the same page.'
     }).optional(),
     offset: z.int().gte(0).register(z.globalRegistry, {
         description: 'Products to skip. Only accepted with a limit.'
@@ -8812,10 +8812,10 @@ export const zListSkusQuery = z.object({
         description: 'Buyable products always come before enquiry-only ones; within each, by the cheapest price that reaches this pincode, or by category and code.'
     }).optional().default('relevance'),
     code: z.string().register(z.globalRegistry, {
-        description: 'Comma-separated SKU codes, e.g. mat-101. A product page asks for one.'
+        description: 'Comma-separated SKU codes, e.g. mat-101. A product page asks for one. Up to 50.'
     }).optional(),
     offerIds: z.string().register(z.globalRegistry, {
-        description: 'Comma-separated offer ids. The products those offers are on, with every offer; a basket being priced.'
+        description: 'Comma-separated offer ids. The products those offers are on, with every offer; a basket being priced. Up to 50.'
     }).optional()
 });
 
