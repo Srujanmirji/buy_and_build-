@@ -80,6 +80,8 @@ export function AccountOverviewPage() {
     };
   }, [isSeller]);
 
+  const waitingEnquiries = enquiries.state === 'ready' ? enquiries.value : 0;
+
   const { listings, askedCounts, savedCount, allowance, leads } = overview;
   const live = listings.state === 'ready' ? listings.value.filter((listing) => listing.status === 'published') : [];
   const asked =
@@ -128,11 +130,12 @@ export function AccountOverviewPage() {
           <p role="alert" className="text-sm font-bold text-error">
             Could not check your listings. <Link to="/account/listings">Open your listings</Link> to try again.
           </p>
-        ) : (
+        ) : null}
+        {(listings.state === 'ready' || waitingEnquiries > 0) && (
           <ActionList
-            listings={listings.value}
+            listings={listings.state === 'ready' ? listings.value : []}
             isOnboarded={session?.user.isOnboarded ?? true}
-            waitingEnquiries={enquiries.state === 'ready' ? enquiries.value : 0}
+            waitingEnquiries={waitingEnquiries}
           />
         )}
       </section>

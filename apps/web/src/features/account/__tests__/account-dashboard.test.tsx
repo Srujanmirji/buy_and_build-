@@ -75,6 +75,18 @@ describe('a shop owner', () => {
     expect(link.closest('ul')?.querySelector('a')).toBe(link);
   });
 
+  test('is told about them even when his listings cannot be checked', async () => {
+    signInAsBuyer();
+    mockApis();
+    vi.spyOn(listingsApi, 'fetchMyListings').mockRejectedValue(new Error('offline'));
+    serveSeller('approved');
+    vi.spyOn(marketplaceApi, 'fetchWaitingEnquiryCount').mockResolvedValue(1);
+    renderAt('/account');
+
+    expect(await screen.findByRole('link', { name: /^1 buyer is waiting/ })).toBeInTheDocument();
+    expect(screen.getByText(/Could not check your listings/)).toBeInTheDocument();
+  });
+
   test('is told when the enquiries could not be checked', async () => {
     signInAsBuyer();
     mockApis();
