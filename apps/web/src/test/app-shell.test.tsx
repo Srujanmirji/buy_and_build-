@@ -45,7 +45,7 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
     // The home route has a loader, so the first render is a tick away.
     await screen.findByRole('main');
 
-    expect(screen.getAllByText('Dharwad').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Hubballi').length).toBeGreaterThanOrEqual(1);
     expect(await screen.findByRole('link', { name: 'Go Premium' })).toHaveAttribute(
       'href',
       '/premium',
@@ -60,7 +60,7 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
 
     // The location indicator proves the header rendered — the button is absent
     // because membership is off, not because the shell failed to mount.
-    expect(screen.getAllByText('Dharwad').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Hubballi').length).toBeGreaterThanOrEqual(1);
     await waitFor(() =>
       expect(screen.queryByRole('link', { name: 'Go Premium' })).not.toBeInTheDocument(),
     );

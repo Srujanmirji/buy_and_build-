@@ -155,6 +155,26 @@ describe('posting a property', () => {
     expect(screen.getByText(/Areas in 580029 appear as you type/)).toBeInTheDocument();
   });
 
+  test('a new listing is stored under the city people know, not the postal district', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, pincode: '', city: '', state: '' });
+    const noida = { district: 'Gautam Buddha Nagar', state: 'Uttar Pradesh', isDeliverable: true, localities: [] };
+    vi.mocked(geoApi.lookupPincode).mockImplementation(async (pincode) =>
+      pincode === '201301' ? { ...noida, pincode, city: 'Noida' } : { ...noida, pincode },
+    );
+    renderAt('location');
+
+    const pincode = await screen.findByLabelText('Pincode');
+    await user.type(pincode, '201301');
+    expect(await screen.findByText('Noida, Uttar Pradesh')).toBeInTheDocument();
+
+    // Where the server cannot tell the town, the district is shown rather than a guess.
+    await user.clear(pincode);
+    await user.type(pincode, '203207');
+    expect(await screen.findByText('Gautam Buddha Nagar, Uttar Pradesh')).toBeInTheDocument();
+  });
+
   test('signed out, the first step asks to sign in over the page, worded for posting', async () => {
     const user = userEvent.setup();
     saveDraft(READY);

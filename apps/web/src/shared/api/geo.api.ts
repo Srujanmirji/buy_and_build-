@@ -49,9 +49,11 @@ export function suggestPlaces(query: string): Promise<PlaceSuggestion[]> {
   );
 }
 
-export function lookupPincode(pincode: string): Promise<PincodePlace> {
+/** `city` is the one the person picked, which names a pincode the data alone cannot. */
+export function lookupPincode(pincode: string, city?: string): Promise<PincodePlace> {
+  const query = city ? `?${new URLSearchParams({ city })}` : '';
   return get(
-    `/v1/geo/pincodes/${encodeURIComponent(pincode)}`,
+    `/v1/geo/pincodes/${encodeURIComponent(pincode)}${query}`,
     zPincodePlace,
     'Could not look up that pincode.',
   );

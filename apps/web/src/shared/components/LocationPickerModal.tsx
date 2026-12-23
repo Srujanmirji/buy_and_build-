@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { Place, PlaceSuggestion } from '@buybuild/contracts/types';
-import { getStoredPlace, setStoredPlace } from '../stores/location.store';
+import { getStoredPlace, placeLabel, setStoredPlace } from '../stores/location.store';
 import { detectMyPlace, suggestPlaces } from '../api/geo.api';
 import { Button } from '@buybuild/ui/Button';
 import { MarketplaceIcon } from './MarketplaceIcon';
@@ -107,7 +107,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
   const handleSelect = (place: Place) => {
     setStoredPlace(place);
     setCurrentPlace(place);
-    if (onSelectCity) onSelectCity(place.district);
+    if (onSelectCity) onSelectCity(placeLabel(place));
     onClose();
   };
 
@@ -132,7 +132,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
     setStatusMessage('Asking your browser where you are…');
     try {
       const place = await detectMyPlace();
-      setStatusMessage(`${place.district}, ${place.state} — ${place.pincode}`);
+      setStatusMessage(`${placeLabel(place)}, ${place.state} — ${place.pincode}`);
       handleSelect(place);
     } catch (error) {
       setStatusMessage(
@@ -302,7 +302,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
                       <MarketplaceIcon name="pin" className="h-5 w-5 shrink-0 text-amber-700" />
                       <div>
                         <span className="text-xs font-extrabold text-slate-900 block">
-                          {currentPlace.district}
+                          {placeLabel(currentPlace)}
                         </span>
                         <span className="text-[10px] text-slate-500 font-medium">
                           {currentPlace.state} &bull; Pin {currentPlace.pincode}
