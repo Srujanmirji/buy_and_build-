@@ -26,6 +26,10 @@ export function apiUrl(path: string): string {
  * so without this every page rendered here would spend one shared allowance.
  * Railway's edge sets X-Real-IP on the way in, replacing any the visitor sent,
  * and it is the only header passed on (app/proxy/api-proxy.ts trusts it too).
+ *
+ * It arrives only when API_ORIGIN is the API's private address. Over its
+ * public one the edge replaces the header again, with this server's address,
+ * and every visitor is counted as one.
  */
 export function visitorHeaders(request: Request): Record<string, string> {
   const address = request.headers.get('x-real-ip');
