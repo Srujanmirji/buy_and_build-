@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, not, or, 
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { searchWords } from '../../platform/database/search-words.js';
+import { UnauthorizedError } from '../../platform/http/app-error.js';
 import {
   brands,
   categories,
@@ -20,6 +21,7 @@ import {
   sellers,
   users,
 } from '../identity/identity.schema.js';
+import { lockActiveAccount } from '../identity/account-lock.js';
 import { lockApplicant } from '../identity/lock-applicant.js';
 import { storedListing, type ApplicationListing, type ListedOffer } from './application-listing.js';
 
@@ -79,37 +81,43 @@ export class SellerRepository {
    * a state anybody wants to review.
    */
   async submit(input: NewSellerApplication) {
-    const [row] = await this.database
-      .insert(sellerApplications)
-      .values({ ...input, status: 'submitted' })
-      .onConflictDoUpdate({
-        target: sellerApplications.userId,
-        set: {
-          sellerTypes: input.sellerTypes,
-          businessName: input.businessName,
-          businessType: input.businessType,
-          gstin: input.gstin,
-          primaryCity: input.primaryCity,
-          aadhaarLast4: input.aadhaarLast4,
-          panNumber: input.panNumber,
-          panEnc: input.panEnc,
-          panLast4: input.panLast4,
-          bankAccountLast4: input.bankAccountLast4,
-          ifscCode: input.ifscCode,
-          accountHolderName: input.accountHolderName,
-          wizardData: input.wizardData,
-          status: 'submitted',
-          submittedAt: input.submittedAt,
-          // A resubmission is not yet re-reviewed.
-          reviewerFeedback: null,
-          reviewedBy: null,
-          reviewedAt: null,
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
+    return this.database.transaction(async (tx) => {
+      // Their account was deleted while this was on its way: keep none of it.
+      if (!(await lockActiveAccount(tx, input.userId))) {
+        throw new UnauthorizedError('ACCOUNT_DISABLED', 'This account is disabled');
+      }
+      const [row] = await tx
+        .insert(sellerApplications)
+        .values({ ...input, status: 'submitted' })
+        .onConflictDoUpdate({
+          target: sellerApplications.userId,
+          set: {
+            sellerTypes: input.sellerTypes,
+            businessName: input.businessName,
+            businessType: input.businessType,
+            gstin: input.gstin,
+            primaryCity: input.primaryCity,
+            aadhaarLast4: input.aadhaarLast4,
+            panNumber: input.panNumber,
+            panEnc: input.panEnc,
+            panLast4: input.panLast4,
+            bankAccountLast4: input.bankAccountLast4,
+            ifscCode: input.ifscCode,
+            accountHolderName: input.accountHolderName,
+            wizardData: input.wizardData,
+            status: 'submitted',
+            submittedAt: input.submittedAt,
+            // A resubmission is not yet re-reviewed.
+            reviewerFeedback: null,
+            reviewedBy: null,
+            reviewedAt: null,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
 
-    return row;
+      return row;
+    });
   }
 
   async findById(id: string) {

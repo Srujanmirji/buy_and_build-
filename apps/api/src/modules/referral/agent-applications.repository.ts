@@ -1,11 +1,13 @@
 import { and, asc, eq, exists, isNotNull, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { UnauthorizedError } from '../../platform/http/app-error.js';
 import {
   agentApplicationDocuments,
   agentApplications,
   users,
 } from '../identity/identity.schema.js';
+import { lockActiveAccount } from '../identity/account-lock.js';
 import { lockApplicant } from '../identity/lock-applicant.js';
 import type { Executor } from '../notifications/notifications.repository.js';
 import { agents } from './referral.schema.js';
@@ -150,32 +152,38 @@ export class AgentApplicationsRepository {
   /** One application per account, replaced on resubmission — as for sellers. */
   async submit(input: NewAgentApplication & { rera?: AgentRera }) {
     const { rera, ...application } = input;
-    const [row] = await this.database
-      .insert(agentApplications)
-      .values({ ...application, ...reraValues(rera), status: 'submitted' })
-      .onConflictDoUpdate({
-        target: agentApplications.userId,
-        set: {
-          ...reraColumns(rera),
-          agentType: input.agentType,
-          aadhaarLast4: input.aadhaarLast4,
-          panNumber: input.panNumber,
-          panEnc: input.panEnc,
-          panLast4: input.panLast4,
-          primaryCity: input.primaryCity,
-          wizardData: input.wizardData,
-          status: 'submitted',
-          submittedAt: input.submittedAt,
-          // A resubmission is not yet re-reviewed.
-          reviewerFeedback: null,
-          reviewedBy: null,
-          reviewedAt: null,
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
+    return this.database.transaction(async (tx) => {
+      // Their account was deleted while this was on its way: keep none of it.
+      if (!(await lockActiveAccount(tx, input.userId))) {
+        throw new UnauthorizedError('ACCOUNT_DISABLED', 'This account is disabled');
+      }
+      const [row] = await tx
+        .insert(agentApplications)
+        .values({ ...application, ...reraValues(rera), status: 'submitted' })
+        .onConflictDoUpdate({
+          target: agentApplications.userId,
+          set: {
+            ...reraColumns(rera),
+            agentType: input.agentType,
+            aadhaarLast4: input.aadhaarLast4,
+            panNumber: input.panNumber,
+            panEnc: input.panEnc,
+            panLast4: input.panLast4,
+            primaryCity: input.primaryCity,
+            wizardData: input.wizardData,
+            status: 'submitted',
+            submittedAt: input.submittedAt,
+            // A resubmission is not yet re-reviewed.
+            reviewerFeedback: null,
+            reviewedBy: null,
+            reviewedAt: null,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
 
-    return row;
+      return row;
+    });
   }
 
   /** An approved agent's own change. Null when the application is not approved. */

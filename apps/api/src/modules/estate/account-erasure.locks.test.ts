@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import test, { type TestContext } from 'node:test';
 
 import { needsPostgresServer, scratchPostgres } from '../../platform/database/scratch-postgres.js';
+import { NotificationsRepository } from '../notifications/notifications.repository.js';
 import { eraseEstateAccount } from './account-erasure.js';
 import { EstateRepository } from './listings/listings.repository.js';
 import { ProjectsRepository } from './projects/projects.repository.js';
@@ -199,3 +200,66 @@ for (const kind of ['replacement video', 'project photo'] as const) {
     },
   );
 }
+
+test(
+  'the deletion does not deadlock with an alert to the people who saved a listing',
+  { skip: needsPostgresServer },
+  async (t) => {
+    const { db, pool, owner, listingId } = await setup(t);
+    const saver = async (phone: string) => {
+      const { rows } = await pool.query<{ id: string }>(
+        `insert into identity.users (phone) values ($1) returning id`,
+        [phone],
+      );
+      await pool.query(
+        `insert into estate.shortlisted_listings (user_id, listing_id) values ($1, $2)`,
+        [rows[0]!.id, listingId],
+      );
+      return rows[0]!.id;
+    };
+    const leaving = await saver('+919800000903');
+    const staying = await saver('+919800000904');
+
+    let telling!: Promise<number>;
+    let waited = false;
+    const erasure = db.transaction(async (tx) => {
+      await tx.execute(`select 1 from identity.users where id = '${leaving}' for update`);
+      telling = new EstateRepository(db as never).notifySavers(
+        listingId,
+        owner,
+        [],
+        'price_drop',
+        (executor, userIds) =>
+          new NotificationsRepository().insertMany(
+            executor,
+            userIds.map((userId) => ({
+              userId,
+              kind: 'service_update' as const,
+              title: 'Price dropped',
+              body: 'A saved listing costs less now.',
+              link: null,
+              dedupeKey: null,
+            })),
+          ),
+      );
+      telling.catch(() => undefined);
+      for (let tries = 0; tries < 250 && !waited; tries += 1) {
+        const waiting = await pool.query(
+          `select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`,
+        );
+        waited = Boolean(waiting.rowCount);
+        if (!waited) await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      await eraseEstateAccount(tx as never, leaving, '+919800000903');
+      await tx.execute(`update identity.users set disabled_at = now() where id = '${leaving}'`);
+    });
+
+    const [erased] = await Promise.allSettled([erasure]);
+    const [told] = await Promise.allSettled([telling]);
+    assert.ok(waited, 'the alert should have waited on the account');
+    assert.equal(erased.status, 'fulfilled');
+    assert.deepEqual(told, { status: 'fulfilled', value: 1 });
+    const { rows } = await pool.query('select user_id from notifications.notifications');
+    assert.deepEqual(rows, [{ user_id: staying }]);
+  },
+);

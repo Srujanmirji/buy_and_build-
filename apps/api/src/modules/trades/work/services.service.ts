@@ -59,6 +59,16 @@ export class ServicesService {
       link: '/services/workspace',
     });
   }
+  /**
+   * Locks the accounts of everyone the transaction writes to or tells. Call it
+   * before locking a business, request, slot or job: account deletion takes the
+   * account first and those after, so the other way round the two deadlock.
+   * Refuses someone whose own account was deleted while this was on its way.
+   */
+  private async lockPeople(store: ServicesRepository, userId: string, others: (string | undefined)[]) {
+    const active = await store.lockAccounts([userId, ...others.filter((id) => id !== undefined)]);
+    if (!active.has(userId)) missing();
+  }
   private async event(
     store: ServicesRepository,
     id: string,
@@ -221,6 +231,8 @@ export class ServicesService {
       const d = await this.definition(store, input.serviceId);
       if (d.niche === 'consultation')
         refuse('Choose an expert consultation and available appointment.');
+      const asked = await store.providersByCodes(input.providerCodes);
+      await this.lockPeople(store, userId, asked.map((p) => p.postedByUserId));
       const people = await store.providersByCodes(input.providerCodes);
       if (
         people.length !== input.providerCodes.length ||
@@ -248,6 +260,7 @@ export class ServicesService {
   }
   async quote(userId: string, id: string, input: CreateServiceQuote) {
     return this.repository.transaction(async (store) => {
+      await this.lockPeople(store, userId, [(await store.request(id))?.customerId]);
       const r = await store.lockRequest(id);
       if (!r || r.status !== 'open') missing();
       await this.provider(store, input.providerId, userId, true);
@@ -271,6 +284,7 @@ export class ServicesService {
     return this.repository.transaction(async (store) => {
       let q = await store.quote(id);
       if (!q) missing();
+      await this.lockPeople(store, userId, [(await store.provider(q.providerId))?.postedByUserId]);
       const r = await store.lockRequest(q.requestId);
       if (!r || r.customerId !== userId) missing();
       q = await store.quote(id);
@@ -310,8 +324,10 @@ export class ServicesService {
     consultation?: { mode: 'video' | 'chat' | 'site_visit'; notes: string },
   ) {
     return this.repository.transaction(async (store) => {
-      // The business first, then the slot: the order account erasure takes them in.
+      // The accounts, the business, then the slot: the order account erasure takes them in.
       const offered = await store.offering(input.offeringId);
+      const business = offered && (await store.provider(offered.providerId));
+      await this.lockPeople(store, userId, [business?.postedByUserId]);
       if (offered) await store.provider(offered.providerId, true);
       const slot = await store.lockSlot(input.slotId);
       if (!slot || slot.offeringId !== input.offeringId) missing();
@@ -387,11 +403,16 @@ export class ServicesService {
   }
   async action(userId: string, id: string, input: ServiceJobAction, admin = false) {
     const result = await this.repository.transaction(async (store) => {
+      const known = await store.job(id);
+      if (!known) missing();
+      await this.lockPeople(store, userId, [
+        known.customerId,
+        (await store.provider(known.providerId))?.postedByUserId,
+      ]);
       // Scheduling locks the business; take it before the job, the order
       // unlisting and account deletion use, or the two can deadlock.
       if (input.action === 'schedule' || input.action === 'next_visit') {
-        const known = await store.job(id);
-        if (known) await store.lockProvider(known.providerId);
+        await store.lockProvider(known.providerId);
       }
       const j = await store.lockJob(id);
       if (!j) missing();
@@ -603,6 +624,7 @@ export class ServicesService {
     const recipient = people.find((p) => p.id === input.providerId);
     if (!recipient || (r.customerId !== userId && recipient.ownerId !== userId)) return missing();
     return this.repository.transaction(async (store) => {
+      await this.lockPeople(store, userId, [r.customerId, recipient.ownerId]);
       const result = await store.message({
         requestId: id,
         providerId: input.providerId,

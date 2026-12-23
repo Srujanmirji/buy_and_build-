@@ -13,6 +13,9 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { StorageService } from '../../../platform/storage/storage.service.js';
 import { EstateRepository } from '../listings/listings.repository.js';
 import { EstateService } from '../listings/listings.service.js';
+import { erasedPhone } from '../../identity/erased-phone.js';
+import { NotificationsRepository } from '../../notifications/notifications.repository.js';
+import { NotificationsService } from '../../notifications/notifications.service.js';
 import { ListingDocumentsRepository } from './listing-documents.repository.js';
 import { ListingDocumentsService } from './listing-documents.service.js';
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
@@ -107,7 +110,15 @@ async function setup({ auditFails = false } = {}) {
   const badge = async () =>
     (await estate.findPublic(listing.listingCode)).isVerified;
 
-  return { pg, user, poster, admin, estate, documents, listing, audit, badge, root, events, logged };
+  const documentsWithNotices = new ListingDocumentsService(
+    repository,
+    estateRepository,
+    storage,
+    undefined,
+    new NotificationsService(new NotificationsRepository()),
+  );
+
+  return { pg, user, poster, admin, estate, documents, documentsWithNotices, listing, audit, badge, root, events, logged };
 }
 
 test('an ownership document is stored against the listing', async () => {
@@ -346,4 +357,20 @@ test('documents of a listing that does not exist: not found, and nothing logged'
   );
   assert.deepEqual(logged, []);
   await rm(root, { recursive: true, force: true });
+});
+
+test('reviewing documents tells the poster, but not one who has deleted their account', async () => {
+  const { pg, poster, admin, listing, documentsWithNotices } = await setup();
+  const notices = async () =>
+    (await pg.query('select 1 from notifications.notifications where user_id = $1', [poster])).rows.length;
+
+  // Suspended is not deleted: they can come back, and need to know what to fix.
+  await pg.query('update identity.users set disabled_at = now() where id = $1', [poster]);
+  await documentsWithNotices.review(listing.id, 'rejected', 'The deed is for another plot.', admin);
+  assert.equal(await notices(), 1);
+
+  await pg.query('update identity.users set phone = $2 where id = $1', [poster, erasedPhone(poster)]);
+  const result = await documentsWithNotices.review(listing.id, 'more_needed', 'Add the tax receipt.', admin);
+  assert.equal(result.outcome, 'more_needed');
+  assert.equal(await notices(), 1);
 });
