@@ -33,6 +33,7 @@ const FULL_OVERVIEW = {
   openUnappliedPaymentsCount: 3,
   pendingWithdrawalsCount: 2,
   disputedServiceJobsCount: 1,
+  providersToCheckCount: 4,
   sellersMissingCommissionCount: 2,
 };
 
@@ -97,7 +98,7 @@ describe('AdminPage role-filtered grouped navigation', () => {
     expect(nav.getByRole('button', { name: /Support\s*5/ })).toBeInTheDocument();
     expect(nav.getByRole('button', { name: /Payments to refund\s*3/ })).toBeInTheDocument();
     expect(nav.getByRole('button', { name: /Referrals\s*2/ })).toBeInTheDocument();
-    expect(nav.getByRole('button', { name: /Service operations\s*1/ })).toBeInTheDocument();
+    expect(nav.getByRole('button', { name: /Service operations\s*5/ })).toBeInTheDocument();
   });
 
   it('counts again when staff change tab, so a cleared queue loses its badge', async () => {
@@ -115,6 +116,18 @@ describe('AdminPage role-filtered grouped navigation', () => {
     renderWithRoles(['moderator']);
     const nav = within(screen.getByRole('navigation', { name: 'Admin Navigation' }));
     expect(nav.getByRole('button', { name: /Service operations/ })).toBeInTheDocument();
+  });
+
+  it('counts businesses to check only for staff who can check them', async () => {
+    renderWithRoles(['support']);
+    const nav = within(screen.getByRole('navigation', { name: 'Admin Navigation' }));
+    expect(await nav.findByRole('button', { name: /Service operations\s*1$/ })).toBeInTheDocument();
+    expect(screen.queryByText('Service businesses to check')).not.toBeInTheDocument();
+  });
+
+  it.each(['moderator', 'verifier'] as const)('puts businesses to check in front of a %s', async (role) => {
+    renderWithRoles([role]);
+    expect(await screen.findByRole('button', { name: /Service businesses to check.*4$/ })).toBeInTheDocument();
   });
 
   it.each([

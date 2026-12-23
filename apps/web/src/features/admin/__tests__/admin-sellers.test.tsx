@@ -20,6 +20,8 @@ const seller = (over: Record<string, unknown> = {}) => ({
   offerCount: 4,
   canSell: true,
   createdAt: '2026-08-27T10:00:00Z',
+  newEnquiryCount: 0,
+  oldestNewEnquiryAt: null,
   ...over,
 });
 
@@ -47,6 +49,42 @@ describe('Sellers in the console', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Live' }));
     expect(screen.getByText('Dharwad Traders')).toBeInTheDocument();
     expect(screen.queryByText('Nowhere Stores')).toBeNull();
+  });
+
+  test('shops with buyers waiting come first, longest wait at the top, with a number to ring', async () => {
+    vi.spyOn(client, 'fetchSellers').mockResolvedValue([
+      seller({ id: 's-1', businessName: 'Nobody Waiting' }),
+      seller({
+        id: 's-2',
+        businessName: 'One Waiting',
+        newEnquiryCount: 1,
+        oldestNewEnquiryAt: '2026-12-21T10:00:00Z',
+        ownerPhone: '+919800000902',
+      }),
+      seller({
+        id: 's-3',
+        businessName: 'Waiting Longest',
+        newEnquiryCount: 3,
+        oldestNewEnquiryAt: '2026-12-18T10:00:00Z',
+      }),
+    ] as never);
+
+    render(<SellersView />);
+
+    const rows = await screen.findAllByRole('listitem');
+    expect(rows.map((row) => row.querySelector('p')?.textContent)).toEqual([
+      'Waiting Longest',
+      'One Waiting',
+      'Nobody Waiting',
+    ]);
+    expect(rows[0]).toHaveTextContent('3 buyer enquiries waiting, oldest from 18 Dec 2026');
+    expect(rows[1]).toHaveTextContent('1 buyer enquiry waiting, oldest from 21 Dec 2026');
+    expect(rows[2]).not.toHaveTextContent('waiting,');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Call One Waiting on +91 98000 00902' })).toHaveAttribute(
+      'href',
+      'tel:+919800000902',
+    );
   });
 
   test('an empty list says nobody has been approved, not that something broke', async () => {

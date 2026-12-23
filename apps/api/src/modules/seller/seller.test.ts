@@ -619,6 +619,9 @@ function enquiryBook(asked: { sellerId: string; args: unknown[] }[]) {
       asked.push({ sellerId, args: [query] });
       return { items: [], total: 0, page: 1, limit: 20, newCount: 0 };
     },
+    async newBySeller() {
+      return new Map();
+    },
     async setStatus(sellerId: string, enquiryId: string, body: unknown) {
       asked.push({ sellerId, args: [enquiryId, body] });
       return {

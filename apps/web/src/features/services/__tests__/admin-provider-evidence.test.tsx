@@ -42,7 +42,13 @@ const summary = (
 });
 
 const renderPanel = () =>
-  render(<ProviderEvidencePanel providerId={ID} businessName="Hubli Plumbing Works" />);
+  render(
+    <ProviderEvidencePanel
+      providerId={ID}
+      businessName="Hubli Plumbing Works"
+      setProviders={vi.fn()}
+    />,
+  );
 const panel = () => screen.getByRole('region', { name: 'Evidence from Hubli Plumbing Works' });
 const row = (name: string) => within(panel()).findByRole('listitem', { name });
 

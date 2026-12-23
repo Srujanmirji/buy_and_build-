@@ -94,11 +94,20 @@ export class ListingDocumentsRepository {
           ),
         )
         .for('update');
-      // A new or replaced document has not been checked: the badge waits for a moderator again.
-      await tx.update(listings).set({ isVerified: false, updatedAt: new Date() }).where(eq(listings.id, input.listingId));
-
       // A replaced file's bytes go, so they do not count against the new one.
       if (!(await hasRoomForMedia(tx, postedByUserId, row.sizeBytes - (existing?.sizeBytes ?? 0)))) return 'over_quota';
+
+      // A new or replaced document has not been checked: the badge waits for a moderator again,
+      // so the listing goes back to the queue, live or not as it was. A rejected one is not in the queue
+      // and keeps its review date: that is what holds back the poster's next listing (recentlyTakenDown).
+      await tx
+        .update(listings)
+        .set({
+          isVerified: false,
+          reviewedAt: sql`case when ${listings.status} = 'rejected' then ${listings.reviewedAt} end`,
+          updatedAt: new Date(),
+        })
+        .where(eq(listings.id, input.listingId));
 
       if (existing) {
         const [updated] = await tx

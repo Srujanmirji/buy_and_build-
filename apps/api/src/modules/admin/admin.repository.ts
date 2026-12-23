@@ -138,7 +138,12 @@ export class AdminRepository {
           (select count(*)::int from support.tickets where status = 'open' and priority = 'urgent') as urgent_support,
           (select count(*)::int from orders.unapplied_payments where status in ('open', 'refunding')) as open_unapplied,
           (select count(*)::int from referral.withdrawals where status = 'requested') as pending_withdrawals,
-          (select count(*)::int from trades.service_jobs where status = 'disputed') as disputed_jobs
+          (select count(*)::int from trades.service_jobs where status = 'disputed') as disputed_jobs,
+          (select count(*)::int from trades.providers p where p.status <> 'archived' and (
+            p.status = 'pending_review' or
+            (p.status = 'published' and p.reviewed_at is null) or
+            exists (select 1 from trades.provider_verification_checks c where c.provider_id = p.id and c.status = 'pending')
+          )) as providers_to_check
       `),
     ]);
 
@@ -163,6 +168,7 @@ export class AdminRepository {
       openUnappliedPaymentsCount: Number(q.open_unapplied ?? 0),
       pendingWithdrawalsCount: Number(q.pending_withdrawals ?? 0),
       disputedServiceJobsCount: Number(q.disputed_jobs ?? 0),
+      providersToCheckCount: Number(q.providers_to_check ?? 0),
       sellersMissingCommissionCount: sellersMissingCommission?.value ?? 0,
       providerCount: providerCount?.value ?? 0,
       publishedListings: publishedListings?.value ?? 0,

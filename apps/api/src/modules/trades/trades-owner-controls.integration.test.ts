@@ -9,6 +9,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { closeAfterEach } from '../../platform/database/test-databases.js';
+import { AdminRepository } from '../admin/admin.repository.js';
 import { NotificationsRepository } from '../notifications/notifications.repository.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { ProviderReportsRepository } from './provider-reports.repository.js';
@@ -76,6 +77,7 @@ async function setup() {
   return {
     reviewedEarlier,
     pg,
+    db,
     owner,
     stranger,
     customer,
@@ -369,6 +371,55 @@ test('the review list puts waiting businesses first, then edited ones, and leave
 
   const codes = (await services.providerReviewList()).map((p) => p.listingCode);
   assert.deepEqual(codes, ['SRV-WAITING', CODE, 'SRV-NEWEST']);
+});
+
+test('evidence nobody has decided on is flagged, listed after re-check requests, and counted for staff', async () => {
+  const { pg, db, owner, services, review } = await setup();
+  const add = async (
+    code: string,
+    status: string,
+    isReviewed: boolean,
+    checks: Record<string, string> = {},
+  ) => {
+    const id = (
+      await pg.query<{ id: string }>(
+        `insert into trades.providers(listing_code,posted_by_user_id,business_name,category,city,locality,status,created_at,reviewed_at)
+         values ($1,$2,'Another','electricians','Hubballi','Gokul',$3, now() - interval '30 days', case when $4 then now() end)
+         returning id`,
+        [code, owner, status, isReviewed],
+      )
+    ).rows[0]!.id;
+    for (const [kind, decision] of Object.entries(checks))
+      await pg.query(
+        `insert into trades.provider_verification_checks(provider_id,kind,reference,storage_key,file_name,status,reviewer_note)
+         values ($1,$2,'REF-1','services/x','x.pdf',$3,'The scan is unreadable')`,
+        [id, kind, decision],
+      );
+  };
+  const toCheck = async () =>
+    (await new AdminRepository(db as never).getOverview()).providersToCheckCount;
+  await review('published');
+  await add('SRV-DECIDED', 'published', true, { gstin: 'approved', trade_licence: 'rejected' });
+  await add('SRV-PAUSED', 'paused', true);
+  assert.equal(await toCheck(), 0);
+
+  await add('SRV-EVIDENCE', 'published', true, { gstin: 'pending', trade_licence: 'pending' });
+  await add('SRV-WAITING', 'pending_review', false, { gstin: 'pending' });
+  await add('SRV-NEVER-REVIEWED', 'published', false);
+  await add('SRV-GONE', 'archived', false, { gstin: 'pending' });
+
+  // Waiting for two reasons at once is still one business; an unlisted one is not waiting.
+  assert.equal(await toCheck(), 3);
+  const list = await services.providerReviewList();
+  assert.deepEqual(
+    list.slice(0, 2).map((p) => [p.listingCode, p.pendingCheckCount]),
+    [
+      ['SRV-WAITING', 1],
+      ['SRV-EVIDENCE', 2],
+    ],
+  );
+  assert.equal(list.length, 6, 'every business but the unlisted one');
+  assert.ok(list.slice(2).every((p) => p.pendingCheckCount === 0));
 });
 
 test('a business our team paused, or one waiting for review, can’t be unlisted to dodge that review', async () => {

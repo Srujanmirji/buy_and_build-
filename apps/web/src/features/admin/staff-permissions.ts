@@ -212,6 +212,7 @@ export interface StaffCapabilities {
   canViewKyc: boolean;
   canModerateListings: boolean;
   canManageSupport: boolean;
+  canCheckProviders: boolean;
 }
 
 export function getStaffCapabilities(roles: readonly StaffRole[]): StaffCapabilities {
@@ -233,5 +234,6 @@ export function getStaffCapabilities(roles: readonly StaffRole[]): StaffCapabili
     canViewKyc: isHeadAdmin || roles.includes('verifier'),
     canModerateListings: isHeadAdmin || roles.includes('moderator'),
     canManageSupport: isHeadAdmin || roles.includes('support'),
+    canCheckProviders: isHeadAdmin || roles.includes('moderator') || roles.includes('verifier'),
   };
 }

@@ -644,9 +644,11 @@ export function createAdminRouter(
   });
 
   router.get('/sellers', async (request, response) => {
-    await requireRoles(identity, readSessionToken(request), ['finance', 'moderator', 'catalogue_ops']);
+    const viewer = await requireRoles(identity, readSessionToken(request), ['finance', 'moderator', 'catalogue_ops']);
 
-    response.status(200).json(await seller.listSellers());
+    // The phone goes only to those who may look it up in Users already, which finance may not.
+    const withOwnerPhone = hasAnyStaffRole(viewer.staffRoles, ['moderator', 'catalogue_ops']);
+    response.status(200).json(await seller.listSellers({ withOwnerPhone }));
   });
 
   /**
