@@ -164,12 +164,15 @@ describe('the notifications inbox', () => {
   test('offers a retry when the inbox cannot load', async () => {
     const user = userEvent.setup();
     signInAsBuyer();
-    vi.spyOn(notificationsApi, 'fetchNotifications')
-      .mockRejectedValueOnce(new Error('Could not load your notifications.'))
-      .mockResolvedValue(page([MATCH]));
+    // The count in the header is a request of its own, so fail every one until the retry.
+    const fetchPage = vi
+      .spyOn(notificationsApi, 'fetchNotifications')
+      .mockRejectedValue(new Error('Could not load your notifications.'));
     renderAt('/account/notifications');
 
-    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    fetchPage.mockResolvedValue(page([MATCH]));
+    await user.click(retry);
 
     expect(await screen.findByText(MATCH.title)).toBeInTheDocument();
   });

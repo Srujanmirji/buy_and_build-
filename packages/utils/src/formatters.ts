@@ -85,6 +85,20 @@ export function formatPhone(phone: string): string {
   return national.length === 10 ? `+91 ${national.slice(0, 5)} ${national.slice(5)}` : phone;
 }
 
+/**
+ * What was typed or pasted into a mobile number field, as its ten digits.
+ *
+ * Contacts and keyboards offer "+91 90000 00001" or "09000000001". Keeping the
+ * first ten digits of 919000000001 gives a stranger's valid number. 91, 0 or both are
+ * dropped only when exactly ten digits follow it: real numbers start with 91 too.
+ */
+export function mobileDigits(text: string): string {
+  return text
+    .replace(/\D/g, '')
+    .replace(/^(?:91)?0?(?=\d{10}$)/, '')
+    .slice(0, 10);
+}
+
 /** Referral codes are typed by hand, so case and stray spaces must not matter. */
 export function normaliseCode(code: string): string {
   return code.trim().toUpperCase();

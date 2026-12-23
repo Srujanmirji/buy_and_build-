@@ -204,7 +204,7 @@ export function BulkStrip() {
           </p>
         </div>
         <Link
-          to="/support?about=Bulk%20order"
+          to="/support?about=Bulk%20order#ticket"
           className="inline-flex shrink-0 items-center justify-center rounded-xl bg-amber-400 hover:bg-amber-500 px-5 py-2.5 text-xs font-black text-slate-950 no-underline transition-colors"
         >
           Ask for a bulk price

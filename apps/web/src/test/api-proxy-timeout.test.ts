@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LoaderFunctionArgs } from 'react-router';
 
-import { loader } from '../app/proxy/api-proxy';
+import { action, loader } from '../app/proxy/api-proxy';
 
 /** A fetch that never answers, the way a hung API looks from here. */
 function hangingFetch() {
@@ -44,5 +44,36 @@ describe('the /v1 proxy', () => {
     const response = await answer;
 
     expect(response.status).toBe(504);
+  });
+
+  it.each([
+    ['image/jpeg', null],
+    ['application/pdf', null],
+    ['application/octet-stream', null],
+    ['video/mp4', null],
+    ['application/json', 504],
+  ])('sending %s has the answer %s after 30 seconds', async (contentType, expected) => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation(fakeableTimeout);
+    vi.stubGlobal('fetch', hangingFetch());
+    const request = new Request('http://localhost/v1/listings/x/photos', {
+      method: 'POST',
+      headers: { 'Content-Type': contentType },
+      body: '{}',
+    });
+
+    let status: number | null = null;
+    const args = { request, params: {}, context: {} } as LoaderFunctionArgs;
+    const answer = action(args).then((response) => {
+      status = response.status;
+    });
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(status).toBe(expected);
+
+    // A hung API still ends an upload, before Node's own five minutes do.
+    await vi.advanceTimersByTimeAsync(4 * 60_000);
+    await answer;
+    expect(status).toBe(504);
   });
 });

@@ -56,8 +56,11 @@ export function headers() {
   return { 'Cache-Control': PUBLIC_PAGE_CACHE };
 }
 
-/** Products per request, and per press of "Show more". */
-const PAGE_SIZE = 24;
+/**
+ * Products per request, and per press of "Show more": the most the server gives.
+ * Sizes of one product share a card, so a page of 24 often added one card or none.
+ */
+const PAGE_SIZE = 100;
 
 
 /** Category cards shown before "Show all", so the products are not pushed off the screen. */
