@@ -97,8 +97,9 @@ export default function Account() {
     <ScrollView
       style={{ marginBottom: keyboard }}
       onLayout={(event) => {
-        if (keyboard > 0) return;
-        event.currentTarget.measureInWindow((_x, y, _width, height) => setBelow(Math.max(0, windowHeight - y - height)));
+        // The height comes from the event: the measured one can be a layout behind.
+        const end = event.nativeEvent.layout.height + keyboard;
+        event.currentTarget.measureInWindow((_x, y) => setBelow(Math.max(0, windowHeight - y - end)));
       }}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.page}
