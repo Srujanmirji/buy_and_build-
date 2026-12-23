@@ -87,9 +87,13 @@ test('new trades are registerable and specific cleaning filters match active off
         "insert into identity.users(phone) values ('+919800009999') returning id",
       )
     ).rows[0]!.id;
+    await pg.query(
+      "insert into geo.pincodes (pincode, district, state) values ('580031', 'Dharwad', 'Karnataka')",
+    );
     const base = {
       businessName: 'Local specialist',
       city: 'Hubballi',
+      pincode: '580031',
       locality: 'Vidyanagar',
       experienceYears: 1,
       projectsCompleted: 0,
@@ -138,7 +142,15 @@ test('a business is found under the other sub-services it also does, which must 
         "insert into identity.users(phone) values ('+919800009998') returning id",
       )
     ).rows[0]!.id;
-    const base = { businessName: 'Patil Home Repairs', city: 'Hubballi', locality: 'Vidyanagar' };
+    await pg.query(
+      "insert into geo.pincodes (pincode, district, state) values ('580031', 'Dharwad', 'Karnataka')",
+    );
+    const base = {
+      businessName: 'Patil Home Repairs',
+      city: 'Hubballi',
+      locality: 'Vidyanagar',
+      pincode: '580031',
+    };
 
     // Sheet1 trades that only migration 0054 adds: registrable as main or extra.
     const listed = await trades.list(
@@ -243,4 +255,83 @@ test('a minimum rating leaves out lower-rated and unrated providers', async () =
   );
   assert.equal((await trades.search({ minRating: 3 })).total, 2);
   assert.equal((await trades.search({})).total, 3);
+});
+
+/** One published business per entry, each with its own owner. */
+async function setupBusinesses(
+  businesses: Array<{ name: string; category: string; also?: string[]; city?: string; pincode?: string; about?: string }>,
+) {
+  const pg = new PGlite({ extensions: { pg_trgm } });
+  await migrate(drizzle(pg), { migrationsFolder });
+  await pg.query(
+    `insert into geo.pincodes (pincode, district, state) values
+       ('580020', 'Dharwad', 'Karnataka'), ('560066', 'Bengaluru Urban', 'Karnataka')`,
+  );
+  for (const [index, business] of businesses.entries()) {
+    const { rows } = await pg.query<{ id: string }>(
+      `insert into identity.users (phone) values ($1) returning id`,
+      [`+91980001${String(index).padStart(4, '0')}`],
+    );
+    await pg.query(
+      `insert into trades.providers
+         (listing_code, posted_by_user_id, status, business_name, category, also_categories,
+          locality, city, pincode, about, published_at)
+       values ($1, $2, 'published', $3, $4, $5, 'Gokul Road', $6, $7, $8, now())`,
+      [
+        `SRV-2026-${String(index).padStart(6, '0')}`,
+        rows[0]!.id,
+        business.name,
+        business.category,
+        business.also ?? [],
+        business.city ?? 'Dharwad',
+        business.pincode ?? null,
+        business.about ?? '',
+      ],
+    );
+  }
+  const trades = new TradesService(new TradesRepository(drizzle(pg) as never));
+  const names = async (filters: Parameters<TradesService['search']>[0]) =>
+    (await trades.search(filters)).items.map((item) => item.businessName).sort();
+  return { trades, names };
+}
+
+test('typing a trade finds the people who do it, whichever form of the word is used', async () => {
+  const { names } = await setupBusinesses([
+    { name: 'Prakash Works', category: 'plumbers' },
+    { name: 'Colour House', category: 'painting' },
+    { name: 'Wood Craft', category: 'carpenters', also: ['painting'] },
+    { name: 'Spark', category: 'electricians', about: 'Inverter fitting' },
+  ]);
+
+  assert.deepEqual(await names({ q: 'plumber' }), ['Prakash Works']);
+  assert.deepEqual(await names({ q: 'Plumbers' }), ['Prakash Works']);
+  assert.deepEqual(await names({ q: 'plumbing' }), ['Prakash Works']);
+  assert.deepEqual(await names({ q: 'painter' }), ['Colour House', 'Wood Craft']);
+  assert.deepEqual(await names({ q: 'carpenter' }), ['Wood Craft']);
+  assert.deepEqual(await names({ q: 'electrician' }), ['Spark']);
+  assert.deepEqual(await names({ q: 'inverter' }), ['Spark']);
+  // A trade and an area together, and the searches that worked before.
+  assert.deepEqual(await names({ q: 'plumber gokul road' }), ['Prakash Works']);
+  assert.deepEqual(await names({ q: 'prakash' }), ['Prakash Works']);
+  assert.deepEqual(await names({ q: 'gokul' }), ['Colour House', 'Prakash Works', 'Spark', 'Wood Craft']);
+  assert.deepEqual(await names({ q: 'astrologer' }), []);
+  assert.deepEqual(await names({ q: '%' }), []);
+});
+
+test('a business is found by its city, its other names and its district, with or without a pincode', async () => {
+  const { names, trades } = await setupBusinesses([
+    { name: 'No pincode', category: 'plumbers', city: 'Hubballi' },
+    { name: 'With pincode', category: 'plumbers', city: 'Hubballi', pincode: '580020' },
+    { name: 'Whitefield', category: 'plumbers', city: 'Bengaluru Urban', pincode: '560066' },
+    { name: 'Old spelling', category: 'plumbers', city: 'Bangalore' },
+  ]);
+
+  assert.deepEqual(await names({ city: 'Dharwad' }), ['No pincode', 'With pincode']);
+  assert.deepEqual(await names({ city: 'Hubli' }), ['No pincode', 'With pincode']);
+  assert.deepEqual(await names({ city: 'Bengaluru' }), ['Old spelling', 'Whitefield']);
+  assert.deepEqual(await names({ city: 'Bengaluru Urban' }), ['Old spelling', 'Whitefield']);
+  assert.equal((await names({ city: 'Hubballi, Bangalore' })).length, 4);
+  // The group page's counts must agree with the results they lead to.
+  assert.deepEqual(await trades.categoryCounts('Bengaluru'), [{ category: 'plumbers', total: 2 }]);
+  assert.deepEqual(await trades.categoryCounts('Dharwad'), [{ category: 'plumbers', total: 2 }]);
 });
