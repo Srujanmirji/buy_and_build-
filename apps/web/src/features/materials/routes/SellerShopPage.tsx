@@ -11,6 +11,7 @@ import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { DEFAULT_PLACE, useSelectedPlace } from '../../../shared/stores/location.store';
+import { shouldRevalidateOnPathOnly } from '../../properties/use-listing-search';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { ProductRow } from '../components/ProductRow';
 import { SellerMonogram } from '../components/SellerMonogram';
@@ -30,6 +31,9 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
   );
   return null;
 }
+
+/** A new category or page is the same shop, and the page asks for its products itself. */
+export { shouldRevalidateOnPathOnly as shouldRevalidate };
 
 export { RouteErrorBoundary as ErrorBoundary };
 
