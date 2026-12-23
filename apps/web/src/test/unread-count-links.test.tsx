@@ -6,7 +6,10 @@ import { Header } from '../app/layouts/Header';
 import { MobileHeader } from '../app/layouts/MobileHeader';
 import * as notificationsApi from '../shared/api/notifications.api';
 import { clearSession } from '../shared/stores/session.store';
-import { resetUnreadNotificationsForTests } from '../shared/stores/unread-notifications.store';
+import {
+  resetUnreadNotificationsForTests,
+  setUnreadNotifications,
+} from '../shared/stores/unread-notifications.store';
 import { signInAsBuyer } from './sessionTestUtils';
 
 /** Push is off at launch, so the count on the account links is how a shop owner learns of an enquiry. */
@@ -63,6 +66,24 @@ describe('the unread count on the account links', () => {
       await screen.findByRole('link', { name: /^My account,\s*1\s*unread notification$/ }),
     ).toBeInTheDocument();
     expect(fetchPage).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps what the inbox learned when an older count arrives after it', async () => {
+    const fetchPage = mockUnread(2);
+    const { id } = signInAsBuyer();
+    renderNavigation();
+    await screen.findByRole('link', { name: /^My account,\s*2\s*unread notifications$/ });
+
+    type Page = Awaited<ReturnType<typeof notificationsApi.fetchNotifications>>;
+    let answer: (page: Page) => void = () => undefined;
+    fetchPage.mockReturnValue(new Promise<Page>((resolve) => (answer = resolve)));
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    act(() => setUnreadNotifications(id, 0));
+    await act(async () => answer({ items: [], page: 1, limit: 1, hasMore: false, unreadCount: 2 }));
+
+    expect(screen.queryByText(/unread/)).not.toBeInTheDocument();
   });
 
   it('is absent when everything is read', async () => {

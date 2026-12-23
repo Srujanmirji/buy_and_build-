@@ -36,19 +36,24 @@ async function ensureLoaded(userId: string | null): Promise<void> {
   await refresh(userId);
 }
 
-/** Whose count is being read: every place that shows it asks on return to the tab, and one request serves all. */
-let refreshing: string | null = null;
+/**
+ * The count being read. Every place that shows it asks on return to the tab, and
+ * one request serves all. Cleared when the inbox learns a newer count, so a slow
+ * answer cannot put the old one back.
+ */
+let inFlight: { userId: string } | null = null;
 
 async function refresh(userId: string): Promise<void> {
-  if (refreshing === userId) return;
-  refreshing = userId;
+  if (inFlight?.userId === userId) return;
+  const request = { userId };
+  inFlight = request;
   try {
     const { unreadCount } = await fetchNotifications(1, 1);
-    if (state.userId === userId) setState({ userId, count: unreadCount });
+    if (inFlight === request && state.userId === userId) setState({ userId, count: unreadCount });
   } catch {
     // No count is better than a wrong one; the inbox still loads on its own.
   } finally {
-    if (refreshing === userId) refreshing = null;
+    if (inFlight === request) inFlight = null;
   }
 }
 
@@ -73,15 +78,18 @@ export function useUnreadNotifications(): number | null {
 
 /** What the inbox learned from the server, or after marking some read. */
 export function setUnreadNotifications(userId: string, count: number): void {
+  inFlight = null;
   setState({ userId, count: Math.max(0, count) });
 }
 
 /** One notification read: counted from the latest value, so quick clicks each count. */
 export function decrementUnreadNotifications(userId: string): void {
-  if (state.userId === userId && state.count !== null) setState({ userId, count: Math.max(0, state.count - 1) });
+  if (state.userId !== userId || state.count === null) return;
+  inFlight = null;
+  setState({ userId, count: Math.max(0, state.count - 1) });
 }
 
 export function resetUnreadNotificationsForTests(): void {
   state = EMPTY;
-  refreshing = null;
+  inFlight = null;
 }
