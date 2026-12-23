@@ -64,7 +64,9 @@ test('with --yes only a shop’s own price is left, and the products stay on the
   await switchOffPlatformPrices(db as never, { commit: true });
 
   assert.deepEqual(await live(), [{ code: 'mat-1', shop: true }]);
-  const products = await pg.query(`select 1 from catalogue.skus where is_active and sku_code like 'mat-%'`);
+  const products = await pg.query(
+    `select 1 from catalogue.skus where is_active and sku_code like 'mat-%'`,
+  );
   assert.equal(products.rows.length, 3);
 });
 

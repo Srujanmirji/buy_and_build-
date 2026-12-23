@@ -23,7 +23,10 @@ export interface PlatformPrice {
   pricePaise: number;
 }
 
-export async function switchOffPlatformPrices(db: Db, { commit }: { commit: boolean }): Promise<PlatformPrice[]> {
+export async function switchOffPlatformPrices(
+  db: Db,
+  { commit }: { commit: boolean },
+): Promise<PlatformPrice[]> {
   // One transaction with the rows locked, so what is listed is what changes.
   return db.transaction(async (tx) => {
     const prices = (
@@ -45,8 +48,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { database, databasePool } = await import('../platform/database/database.js');
   switchOffPlatformPrices(database, { commit })
     .then((prices) => {
-      const lines = prices.map(({ skuCode, name, pricePaise }) => `  ${skuCode}  ${pricePaise} paise  ${name}\n`);
-      process.stdout.write(`${commit ? 'Switched off' : 'Would switch off'}: ${prices.length} prices with no seller\n${lines.join('')}`);
+      const lines = prices.map(
+        ({ skuCode, name, pricePaise }) => `  ${skuCode}  ${pricePaise} paise  ${name}\n`,
+      );
+      process.stdout.write(
+        `${commit ? 'Switched off' : 'Would switch off'}: ${prices.length} prices with no seller\n${lines.join('')}`,
+      );
       process.stdout.write(commit ? 'Done.\n' : 'Nothing changed: run again with --yes.\n');
     })
     .catch((error: unknown) => {
