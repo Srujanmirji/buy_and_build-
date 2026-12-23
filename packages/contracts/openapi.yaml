@@ -7382,8 +7382,8 @@ paths:
             minimum: 1
             maximum: 100
           description: >-
-            Products per page; above 100 is treated as 100. Omitted, the whole
-            catalogue is returned, as it was before paging existed. Paging is by
+            Products per page; above 100 is treated as 100. Omitted, the first
+            100 are returned, or every product named by code or offerIds. Paging is by
             product, so every offer on a product comes back on the same page.
         - name: offset
           in: query
@@ -7459,13 +7459,13 @@ paths:
           required: false
           schema:
             type: string
-          description: Comma-separated SKU codes, e.g. mat-101. A product page asks for one.
+          description: Comma-separated SKU codes, e.g. mat-101. A product page asks for one. Up to 50.
         - name: offerIds
           in: query
           required: false
           schema:
             type: string
-          description: Comma-separated offer ids. The products those offers are on, with every offer; a basket being priced.
+          description: Comma-separated offer ids. The products those offers are on, with every offer; a basket being priced. Up to 50.
       responses:
         '400':
           description: The pincode is not a pincode, limit/offset are not whole numbers, or a filter is malformed.

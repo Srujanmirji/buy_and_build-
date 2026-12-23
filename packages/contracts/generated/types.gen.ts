@@ -13196,7 +13196,7 @@ export type ListSkusData = {
          */
         pincode?: string;
         /**
-         * Products per page; above 100 is treated as 100. Omitted, the whole catalogue is returned, as it was before paging existed. Paging is by product, so every offer on a product comes back on the same page.
+         * Products per page; above 100 is treated as 100. Omitted, the first 100 are returned, or every product named by code or offerIds. Paging is by product, so every offer on a product comes back on the same page.
          */
         limit?: number;
         /**
@@ -13240,11 +13240,11 @@ export type ListSkusData = {
          */
         sort?: 'relevance' | 'price_asc' | 'price_desc';
         /**
-         * Comma-separated SKU codes, e.g. mat-101. A product page asks for one.
+         * Comma-separated SKU codes, e.g. mat-101. A product page asks for one. Up to 50.
          */
         code?: string;
         /**
-         * Comma-separated offer ids. The products those offers are on, with every offer; a basket being priced.
+         * Comma-separated offer ids. The products those offers are on, with every offer; a basket being priced. Up to 50.
          */
         offerIds?: string;
     };
