@@ -3,10 +3,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { mediaUrls } from '@/features/estate/listingPage';
+import { mediaUrls, shareMessage } from '@/features/estate/listingPage';
 import { useListing } from '@/features/estate/useListings';
 import { Icon, type IconName } from '@/features/ui/Icon';
-import { API_BASE_URL } from '@/lib/config';
+import { API_BASE_URL, ASSET_BASE_URL } from '@/lib/config';
 import { minTouch, textStyles } from '@/lib/theme';
 
 /** Black in both themes so photos read true (screen 6); these are not theme colours. */
@@ -47,7 +47,8 @@ export default function PhotoViewer() {
   };
   const share = () => {
     const uri = photos[current];
-    if (uri) void Share.share({ url: uri, message: listing.data?.title ?? '' });
+    // iPhone attaches the photo from `url`; Android shares only the message, so the link is in it.
+    if (uri && listing.data) void Share.share({ url: uri, message: shareMessage(listing.data, ASSET_BASE_URL) });
   };
 
   return (
