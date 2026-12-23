@@ -31,6 +31,14 @@ test('the Account tab stays put signed out and offers sign-in itself', () => {
   assert.equal(redirectFor(state({ route: 'account' })), null);
 });
 
+test('the Sell tab stays put signed out too, but the screens behind it ask', () => {
+  // Its own screen says what selling needs; Close on sign-in used to land on Home.
+  assert.equal(redirectFor(state({ route: 'sell', path: '/sell' })), null);
+  for (const path of ['/sell/property', '/sell/listings', '/sell/leads', '/sell/service', '/sell/posted']) {
+    assert.equal(redirectFor(state({ route: 'sell', path })), `/auth?next=${encodeURIComponent(path)}`, path);
+  }
+});
+
 test('the cart is this phone\'s own until it is ordered', () => {
   assert.equal(redirectFor(state({ route: 'cart' })), null);
   assert.equal(redirectFor(state({ route: 'material' })), null);
@@ -85,6 +93,16 @@ test('a new account keeps the return address through onboarding', () => {
     redirectFor(state({ isSignedIn: true, isOnboarded: true, route: 'onboarding', next: '/services/srv-102' })),
     '/services/srv-102',
   );
+});
+
+test('a return address keeps the section it names, for a new account too', () => {
+  const next = '/(properties)/(account)/account';
+  const carried = `/onboarding?next=${encodeURIComponent(next)}`;
+
+  assert.equal(redirectFor(state({ isSignedIn: true, route: 'auth', next })), carried);
+  for (const route of ['auth', 'onboarding']) {
+    assert.equal(redirectFor(state({ isSignedIn: true, isOnboarded: true, route, next })), next, route);
+  }
 });
 
 test('a return address that is not an in-app path is ignored', () => {
