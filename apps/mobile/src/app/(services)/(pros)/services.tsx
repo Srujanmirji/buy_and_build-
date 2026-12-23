@@ -45,6 +45,8 @@ export default function Services() {
     isFetchingNextPage,
     isFetchNextPageError,
   } = useProviders({ trade, city: area.city }, area.isReady);
+  // While the district is unknown, that is what to ask for again: the list follows it.
+  const refresh = () => void (area.canRetry && !isAll ? area.retry() : refetch());
   const showAll = () => router.setParams({ all: pincode ?? '' });
   const chips: readonly { id: Trade | null; label: string }[] = [
     { id: null, label: 'All' },
@@ -57,7 +59,7 @@ export default function Services() {
       keyExtractor={(provider) => provider.listingCode}
       contentContainerStyle={styles.page}
       keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
+      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={styles.header}>
           <Stack.Screen options={{ headerShown: true, title: 'Services' }} />
@@ -89,6 +91,15 @@ export default function Services() {
               <Text style={styles.areaSwitchText}>
                 {isAll ? `Show only ${area.district}` : 'Show all areas'}
               </Text>
+            </Pressable>
+          ) : area.canRetry ? (
+            <Pressable
+              onPress={() => void area.retry()}
+              style={styles.areaSwitch}
+              accessibilityRole="button"
+              accessibilityLabel="Try looking up your pincode again"
+            >
+              <Text style={styles.areaSwitchText}>Try again</Text>
             </Pressable>
           ) : null}
 
@@ -124,12 +135,12 @@ export default function Services() {
         </View>
       }
       ListEmptyComponent={
-        isPending ? (
+        isPending || !area.isReady ? (
           <ActivityIndicator style={styles.state} />
         ) : error ? (
           <View style={styles.state}>
             <Text style={styles.errorText}>{error.message}</Text>
-            <Pressable onPress={() => void refetch()} style={styles.retry} accessibilityRole="button">
+            <Pressable onPress={refresh} style={styles.retry} accessibilityRole="button">
               <Text style={styles.retryText}>Try again</Text>
             </Pressable>
           </View>

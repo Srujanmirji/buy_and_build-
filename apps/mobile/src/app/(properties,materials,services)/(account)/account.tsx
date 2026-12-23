@@ -17,7 +17,6 @@ import type { UserProfile } from '@buybuild/contracts/types';
 import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
 import { usePremiumAccess } from '@/features/premium/useMembership';
 import { LEGAL_PAGES, OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
-import { isNetworkFailure } from '@/features/auth/signIn';
 import { draftFrom, profilePatch, validateProfile, type ProfileDraft } from '@/features/account/profileForm';
 import { useProfile, useUpdateProfile } from '@/features/account/useProfile';
 import { formatPhone } from '@/features/reveals/contactState';
@@ -31,6 +30,7 @@ import { usePush } from '@/features/notifications/PushProvider';
 import { isPushAvailable } from '@/features/notifications/pushDevice';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
+import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
 import { BlockedPeople } from '@/features/reveals/BlockedPeople';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
@@ -155,13 +155,13 @@ function Profile({ userId }: { userId: string }) {
   if (profile.isPending) return <LoadingSkeleton label="Loading your profile" variant="row" count={1} />;
 
   if (profile.error) {
-    const isOffline = isNetworkFailure(profile.error);
+    const isUnsent = isOffline(profile.error);
     return (
       <ScreenState
-        kind={isOffline ? 'offline' : 'error'}
-        title={isOffline ? 'You’re offline' : 'Couldn’t load your profile'}
+        kind={isUnsent ? 'offline' : 'error'}
+        title={isUnsent ? 'You’re offline' : 'Couldn’t load your profile'}
         message={
-          isOffline
+          isUnsent
             ? 'Your details need a connection. The rows below still open what this phone has already loaded.'
             : profile.error.message
         }

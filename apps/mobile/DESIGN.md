@@ -201,9 +201,13 @@ the existing ScreenState, sheet or field.
 - **Unknown links** open "We can’t find that page" with Go to Home, not the router's own page.
 - **Couldn’t check your sign-in.** Opened without a connection, the app keeps the saved
   sign-in: screens that need the account say so and offer Try again, never Sign in, and
-  it asks again by itself.
+  it asks again by itself. The sign-in screen shows the same note above the number, so
+  Enquire, Contact and Save do not cost a signed-in person a new code.
+- **Offline or slow.** "You’re offline" is only for a request that never left the phone; one
+  that timed out says it is taking too long.
 - **Services near you.** The pincode box from Materials is on Services too. With a
   pincode the list starts with that district, and Show all areas is one tap away.
+  If the pincode could not be looked up, Try again takes that link's place.
 - **Post a property.** Android's Back goes to the previous step, as the Back button does;
   on the first step it closes the form.
 - **Account → Your activity → Sell materials** opens the website's seller page.

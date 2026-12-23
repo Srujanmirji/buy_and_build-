@@ -1,15 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
 
 /**
  * Shown where a screen needs the account and the saved sign-in could not be
  * checked: Try again, never Sign in, because nobody has been signed out. It
- * goes by itself once the session provider's own retry gets an answer.
+ * goes by itself once the session provider's own retry gets an answer, and
+ * asks on arrival rather than waiting for that retry.
  */
 export function SessionUnchecked() {
   const { uncheckedReason, recheck } = useSession();
   const [isChecking, setIsChecking] = useState(false);
+
+  // Once per visit: `recheck` never changes, and a failed check does not take this away.
+  useEffect(() => {
+    void recheck();
+  }, [recheck]);
 
   const tryAgain = async () => {
     if (isChecking) return;

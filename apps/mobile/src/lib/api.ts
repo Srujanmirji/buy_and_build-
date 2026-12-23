@@ -60,6 +60,8 @@ interface RequestOptions {
   fallbackError?: string;
   /** Extra request headers, such as an order's Idempotency-Key. */
   headers?: Record<string, string>;
+  /** For a request the server needs longer than usual to answer. */
+  limitMs?: number;
 }
 
 export async function apiRequest<T>(
@@ -74,6 +76,7 @@ export async function apiRequest<T>(
     anonymous = false,
     fallbackError = 'Something went wrong.',
     headers: extraHeaders = {},
+    limitMs,
   } = options;
 
   const headers: Record<string, string> = { ...extraHeaders, ...APP_HEADERS, Accept: 'application/json' };
@@ -83,11 +86,11 @@ export async function apiRequest<T>(
   // The app never uses cookies. See docs/architecture/DECISIONS.md.
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const { response, json } = await send(path, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  const { response, json } = await send(
+    path,
+    { method, headers, body: body === undefined ? undefined : JSON.stringify(body) },
+    limitMs,
+  );
 
   if (!response.ok) {
     // A dead session is the one failure worth acting on here rather than

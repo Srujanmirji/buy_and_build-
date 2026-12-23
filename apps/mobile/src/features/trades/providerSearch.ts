@@ -18,6 +18,11 @@ export function providerSearchPath({ trade, city }: ProviderFilter, offset = 0):
   return `/v1/providers/search?${query.toString()}`;
 }
 
+/** Whether asking about the pincode again may work: not once the server has said there is no such pincode. */
+export function canRetryLookup(cause: Error | null): boolean {
+  return cause !== null && (cause as { status?: unknown }).status !== 404;
+}
+
 /** Which district the directory is for, and whether that is known yet. */
 export function searchArea({
   pincode,

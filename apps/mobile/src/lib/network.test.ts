@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isNetworkFailure, signInErrorMessage } from '../features/auth/signIn.ts';
 import { isUnanswered } from '../features/orders/checkoutAttempt.ts';
-import { OFFLINE_MESSAGE, TIMEOUT_MESSAGE, reachServer } from './network.ts';
+import { OFFLINE_MESSAGE, TIMEOUT_MESSAGE, isOffline, reachServer } from './network.ts';
 
 test('a request that never reached the server says so in words for a person', async () => {
   const noSignal = new TypeError('Network request failed');
@@ -39,6 +39,15 @@ test('a stalled request is given up, says so, and is still an unanswered one', a
   assert.equal(signal?.aborted, true);
   assert.equal(isNetworkFailure(failure), true);
   assert.equal(isUnanswered(failure), true);
+});
+
+test('only a request that never reached the server is called offline, not a slow one', async () => {
+  const unsent: unknown = await reachServer(() => Promise.reject(new TypeError('x'))).catch((cause: unknown) => cause);
+  const slow: unknown = await reachServer(() => new Promise<never>(() => {}), 10).catch((cause: unknown) => cause);
+
+  assert.equal(isOffline(unsent), true);
+  assert.equal(isOffline(slow), false);
+  assert.equal(isOffline(Object.assign(new Error('Down for repairs.'), { status: 503 })), false);
 });
 
 test('the limit covers reading the answer, not only its headers', async () => {

@@ -7,6 +7,11 @@ const REQUEST_LIMIT_MS = 20_000;
 /** An 8 MB photo or video piece on a slow connection takes a couple of minutes. */
 export const UPLOAD_LIMIT_MS = 180_000;
 
+/** It never reached the server. A timeout is not that: the phone may have a good connection to a slow server. */
+export function isOffline(cause: unknown): boolean {
+  return cause instanceof Error && cause.message === OFFLINE_MESSAGE;
+}
+
 /**
  * Runs a request, reading its answer included. One that never reached the
  * server, or was not answered in time, is reworded here, once: React Native

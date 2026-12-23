@@ -12,6 +12,7 @@ import {
   sentNotice,
   signInErrorMessage,
 } from '@/features/auth/signIn';
+import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Button } from '@/features/ui/Button';
 import { useSession } from '@/lib/sessionContext';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
@@ -36,7 +37,7 @@ const CODE_LENGTH = 6;
 export default function AuthScreen() {
   const c = useColors();
   const keyboard = useKeyboardInset();
-  const { signIn } = useSession();
+  const { signIn, uncheckedReason } = useSession();
   const [step, setStep] = useState<Step>('phone');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -166,6 +167,8 @@ export default function AuthScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <Stack.Screen options={{ title: '' }} />
+      {/* Sent here while the saved sign-in is unchecked: no new code may be needed. Once it is confirmed, the route guard goes on to `?next=`. */}
+      {uncheckedReason !== null && step === 'phone' ? <SessionUnchecked /> : null}
       <Text style={[textStyles.largeTitle, { color: c.ink }]} accessibilityRole="header">
         Sign in
       </Text>
@@ -206,7 +209,8 @@ export default function AuthScreen() {
               maxLength={10}
               editable={!isBusy}
               accessibilityLabel="Mobile number, India, plus 91"
-              autoFocus
+              // The keyboard would cover the note above that signing in again may not be needed.
+              autoFocus={uncheckedReason === null}
             />
           </View>
         </View>

@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { lookupPincode } from '@/features/estate/estate.client';
 import { mergePages } from '@/lib/pages';
 import type { BusinessAction } from './myBusinesses';
-import { searchArea, type ProviderFilter } from './providerSearch';
+import { canRetryLookup, searchArea, type ProviderFilter } from './providerSearch';
 import {
   changeBusinessStatus,
   getPublicProvider,
@@ -22,6 +22,9 @@ export function useSearchArea(pincode: string | null, isAll: boolean) {
     ...searchArea({ pincode, isAll, district: place.data?.district, hasFailed: place.isError }),
     district: place.data?.district ?? null,
     hasFailed: place.isError,
+    canRetry: canRetryLookup(place.error),
+    /** Looks the pincode up again; the list then loads for its district by itself. */
+    retry: place.refetch,
   };
 }
 
