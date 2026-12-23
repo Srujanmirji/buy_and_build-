@@ -2,7 +2,7 @@
   "expo": {
     "name": "Buy N Build",
     "slug": "buy-and-build",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon/icon.png",
     "scheme": "buynbuild",
@@ -13,7 +13,9 @@
       "versionCode": 1,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "com.android.vending.BILLING"
       ],
       "edgeToEdgeEnabled": true,
       "adaptiveIcon": {

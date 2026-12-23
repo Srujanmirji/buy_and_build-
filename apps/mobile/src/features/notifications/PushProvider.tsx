@@ -158,7 +158,7 @@ export function PushProvider({ children }: { children: ReactNode }) {
 
   const offerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const offer = useCallback(() => {
-    if (prefs === null || permission === null || !shouldOffer(prefs, permission)) return;
+    if (!isPushAvailable || prefs === null || permission === null || !shouldOffer(prefs, permission)) return;
     // An order and a saved search close together show one card, not two.
     if (offerTimer.current !== null) return;
     offerTimer.current = setTimeout(() => setIsOffering(true), OFFER_DELAY_MS);

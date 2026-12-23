@@ -178,7 +178,7 @@ error and filled.
 ## 5. Play Store release
 
 - [ ] **5.1 Play Console account** as an organisation, which needs a D-U-N-S number (see `TASKS-app.md`), plus the package name.
-- [~] **5.2 Google Play billing rules for Premium:** researched and recorded in DESIGN.md (19 Dec). Play Billing is required; Cashfree only beside it under the India programme. Left: choose Play Billing only, Cashfree beside it, or no Android purchase.
+- [~] **5.2 Google Play billing rules for Premium:** researched and recorded in DESIGN.md (19 Dec). Play Billing is required; Cashfree only beside it under the India programme. Left: choose Play Billing only, Cashfree beside it, or no Android purchase. To sell with Play Billing, first remove `com.android.vending.BILLING` from `blockedPermissions` in `app.json`; while it is there the store cannot connect.
 - [ ] **5.3 Data safety form** and the account-deletion link that Play requires. Check the rules on Google's pages.
 - [ ] **5.4 Device testing:** TalkBack, largest font size and dark mode on a real Android phone.
 - [ ] **5.5 Closed test,** then production.

@@ -3,6 +3,7 @@
  * be checked without a phone: which number is plausible, what to say when the
  * server refuses, and when Resend may be pressed again.
  */
+import { OFFLINE_MESSAGE } from '../../lib/network.ts';
 
 /** Ten digits, as they are written in India. The +91 is added on send. */
 export function isPlausiblePhone(digits: string): boolean {
@@ -47,8 +48,6 @@ export function sentNotice(phone: string, remaining: number): string {
 export function isNetworkFailure(cause: unknown): boolean {
   return !(cause instanceof Error && typeof (cause as { status?: unknown }).status === 'number');
 }
-
-export const OFFLINE_MESSAGE = 'You seem to be offline. Check your connection and try again.';
 
 /**
  * What to show when sending or checking a code fails.

@@ -28,6 +28,7 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { isTabShown } from '@/features/navigation/sections';
 import { usePush } from '@/features/notifications/PushProvider';
+import { isPushAvailable } from '@/features/notifications/pushDevice';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
 import { BlockedPeople } from '@/features/reveals/BlockedPeople';
@@ -99,9 +100,13 @@ export default function Account() {
       <BlockedPeople />
 
       <Group title="Settings">
-        <PushSwitch />
-        {/* No in-app preferences API: the phone's own settings hold them. */}
-        <Row label="Notifications" detail="Opens Settings" onPress={() => void Linking.openSettings()} />
+        {isPushAvailable ? (
+          <>
+            <PushSwitch />
+            {/* No in-app preferences API: the phone's own settings hold them. */}
+            <Row label="Notifications" detail="Opens Settings" onPress={() => void Linking.openSettings()} />
+          </>
+        ) : null}
         <Row label="Help and support" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/support')} />
       </Group>
 

@@ -15,13 +15,18 @@ const PLATFORM = process.env.EXPO_OS === 'ios' ? 'ios' : 'android';
 /** Must match the server's `channelId` (N2), and its importance is fixed once created. */
 const CHANNEL_ID = 'default';
 
+/** Empty until push is set up (the client's EAS project, PHASE1_PLAN §4). */
+const PROJECT_ID: string =
+  Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId ?? '';
+
 /**
- * Expo Go on Android has no remote push since SDK 53, and its token listener
- * throws there. Everywhere else a build can have push.
+ * Whether this build can receive push at all. Where it cannot, nothing asks
+ * for permission and Account shows no switch. Expo Go on Android has had no
+ * remote push since SDK 53, and its token listener throws there.
  */
-export const isPushAvailable = !(
-  PLATFORM === 'android' && Constants.executionEnvironment === ExecutionEnvironment.StoreClient
-);
+export const isPushAvailable =
+  PROJECT_ID !== '' &&
+  !(PLATFORM === 'android' && Constants.executionEnvironment === ExecutionEnvironment.StoreClient);
 
 export const pushPrefs = createPushPrefs(SecureStore);
 export const pushRegistrar = createRegistrar((token) => registerPushDevice(token, PLATFORM));
@@ -95,8 +100,6 @@ export function requestPermission(): Promise<Permission> {
 export async function pushToken(
   devicePushToken?: Notifications.DevicePushToken,
 ): Promise<string | null> {
-  const projectId: unknown =
-    Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
-  if (!isPushAvailable || typeof projectId !== 'string' || projectId === '') return null;
-  return (await Notifications.getExpoPushTokenAsync({ projectId, devicePushToken })).data;
+  if (!isPushAvailable) return null;
+  return (await Notifications.getExpoPushTokenAsync({ projectId: PROJECT_ID, devicePushToken })).data;
 }
