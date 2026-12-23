@@ -1,19 +1,36 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { lookupPincode } from '@/features/estate/estate.client';
 import { mergePages } from '@/lib/pages';
 import type { BusinessAction } from './myBusinesses';
+import { searchArea, type ProviderFilter } from './providerSearch';
 import {
   changeBusinessStatus,
   getPublicProvider,
   listMyProviders,
   searchProviders,
-  type Trade,
 } from './trades.client';
 
-/** The directory a page at a time; `data` is every loaded page as one list. */
-export function useProviders(trade: Trade | null) {
+/** The district the directory is for, from the buyer's pincode; see `searchArea`. */
+export function useSearchArea(pincode: string | null, isAll: boolean) {
+  const place = useQuery({
+    queryKey: ['pincode', pincode],
+    queryFn: () => lookupPincode(pincode ?? ''),
+    enabled: pincode !== null,
+    staleTime: Infinity,
+  });
+  return {
+    ...searchArea({ pincode, isAll, district: place.data?.district, hasFailed: place.isError }),
+    district: place.data?.district ?? null,
+    hasFailed: place.isError,
+  };
+}
+
+/** The directory a page at a time, once its area is known; `data` is every loaded page as one list. */
+export function useProviders({ trade, city }: ProviderFilter, isReady: boolean) {
   return useInfiniteQuery({
-    queryKey: ['providers', trade],
-    queryFn: ({ pageParam }) => searchProviders(trade, pageParam),
+    queryKey: ['providers', trade, city],
+    queryFn: ({ pageParam }) => searchProviders({ trade, city }, pageParam),
+    enabled: isReady,
     initialPageParam: 0,
     getNextPageParam: (_last, pages) => mergePages(pages).nextOffset ?? undefined,
     select: (data) => mergePages(data.pages),

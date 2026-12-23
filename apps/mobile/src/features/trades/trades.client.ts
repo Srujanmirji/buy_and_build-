@@ -6,6 +6,7 @@ import type {
   PublicProvider,
 } from '@buybuild/contracts/types';
 import { apiRequest, parsedWith } from '@/lib/api';
+import { providerSearchPath, type ProviderFilter } from './providerSearch';
 import { parseMyBusinesses, type BusinessAction } from './myBusinesses';
 
 /**
@@ -28,23 +29,14 @@ export const PROVIDER_ALREADY_LISTED = 'PROVIDER_ALREADY_LISTED';
 
 export type Trade = PublicProvider['category'];
 
-/** One screenful and a bit; the next page is a button press away. */
-export const PROVIDER_PAGE_SIZE = 24;
-
 /**
  * Published providers, for anybody. The server sends only the stranger-safe
  * fields — never the owner's name or phone number, which is what a contact
  * reveal is for — so nothing on the browse screens can leak a contact.
- *
- * Null means every trade. `offset` is how many are already on screen.
+
  */
-export function searchProviders(
-  trade: Trade | null,
-  offset = 0,
-): Promise<ProviderSearchResult> {
-  const filter = trade === null ? '' : `&category=${trade}`;
-  const path = `/v1/providers/search?limit=${PROVIDER_PAGE_SIZE}&offset=${offset}${filter}`;
-  return apiRequest(path, parsedWith(zProviderSearchResult), {
+export function searchProviders(filter: ProviderFilter, offset = 0): Promise<ProviderSearchResult> {
+  return apiRequest(providerSearchPath(filter, offset), parsedWith(zProviderSearchResult), {
     anonymous: true,
     fallbackError: 'Could not load services.',
   });

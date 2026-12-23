@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { PincodeBox } from '@/features/location/PincodeBox';
+import { useLocation } from '@/features/location/locationStore';
 import { SectionSwitch } from '@/features/navigation/SectionSwitch';
 import {
   ActivityIndicator,
@@ -14,7 +16,7 @@ import {
 import type { PublicProvider } from '@buybuild/contracts/types';
 import { TRADES, providerFacts, providerPlace, tradeLabel } from '@/features/trades/providerDisplay';
 import type { Trade } from '@/features/trades/trades.client';
-import { useProviders } from '@/features/trades/useProviders';
+import { useProviders, useSearchArea } from '@/features/trades/useProviders';
 import { colors, fonts, radius } from '@/lib/theme';
 
 /**
@@ -22,10 +24,16 @@ import { colors, fonts, radius } from '@/lib/theme';
  *
  * Like properties, the app could list a business and not show one. The
  * filter is the trade, because that is the first thing somebody looking for
- * help knows: they need a plumber, not "a service".
+ * help knows: they need a plumber, not "a service". With a pincode it starts
+ * with their own district, and all of India is one tap away.
  */
 export default function Services() {
   const [trade, setTrade] = useState<Trade | null>(null);
+  const { pincode } = useLocation();
+  // The pincode it was asked for, so a new pincode shows its own district again.
+  const { all } = useLocalSearchParams<{ all?: string }>();
+  const isAll = pincode !== null && all === pincode;
+  const area = useSearchArea(pincode, isAll);
   const {
     data,
     error,
@@ -36,7 +44,8 @@ export default function Services() {
     fetchNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
-  } = useProviders(trade);
+  } = useProviders({ trade, city: area.city }, area.isReady);
+  const showAll = () => router.setParams({ all: pincode ?? '' });
   const chips: readonly { id: Trade | null; label: string }[] = [
     { id: null, label: 'All' },
     ...TRADES.map((option) => ({ id: option.id, label: option.plural })),
@@ -47,11 +56,41 @@ export default function Services() {
       data={data?.items ?? []}
       keyExtractor={(provider) => provider.listingCode}
       contentContainerStyle={styles.page}
+      keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
       ListHeaderComponent={
         <View style={styles.header}>
           <Stack.Screen options={{ headerShown: true, title: 'Services' }} />
           <SectionSwitch current="services" />
+
+          <PincodeBox
+            // Remounted when the pincode changes elsewhere, so the box never shows an old one.
+            key={pincode ?? ''}
+            label="Your pincode"
+            inputLabel="Your pincode"
+            note={
+              pincode === null
+                ? 'Enter your pincode to see businesses in your district.'
+                : area.hasFailed
+                  ? 'We could not look up that pincode, so businesses from all areas are listed.'
+                  : area.district === null
+                    ? 'Finding your district…'
+                    : isAll
+                      ? 'Businesses from all areas.'
+                      : `Businesses in ${area.district}.`
+            }
+          />
+          {pincode !== null && area.district !== null ? (
+            <Pressable
+              onPress={isAll ? () => router.setParams({ all: '' }) : showAll}
+              style={styles.areaSwitch}
+              accessibilityRole="button"
+            >
+              <Text style={styles.areaSwitchText}>
+                {isAll ? `Show only ${area.district}` : 'Show all areas'}
+              </Text>
+            </Pressable>
+          ) : null}
 
           <ScrollView
             horizontal
@@ -97,11 +136,14 @@ export default function Services() {
         ) : (
           <View style={styles.state}>
             <Text style={styles.emptyTitle}>
-              {trade === null
-                ? 'No businesses listed yet.'
-                : `No ${TRADES.find((option) => option.id === trade)?.plural.toLowerCase()} listed yet.`}
+              {`No ${trade === null ? 'businesses' : TRADES.find((option) => option.id === trade)?.plural.toLowerCase()} listed ${area.city === null ? 'yet' : `in ${area.city} yet`}.`}
             </Text>
             <Text style={styles.muted}>New businesses appear here as soon as they are listed.</Text>
+            {area.city !== null ? (
+              <Pressable onPress={showAll} style={styles.retry} accessibilityRole="button">
+                <Text style={styles.retryText}>Show all areas</Text>
+              </Pressable>
+            ) : null}
           </View>
         )
       }
@@ -161,6 +203,8 @@ function ProviderCard({ provider }: { provider: PublicProvider }) {
 const styles = StyleSheet.create({
   page: { padding: 20, paddingBottom: 40, gap: 12, backgroundColor: colors.page, flexGrow: 1 },
   header: { gap: 12, marginBottom: 4 },
+  areaSwitch: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  areaSwitchText: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink, textDecorationLine: 'underline' },
   chips: { gap: 8 },
   chip: {
     minHeight: 44,

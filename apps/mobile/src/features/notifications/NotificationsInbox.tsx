@@ -88,7 +88,7 @@ export function NotificationsInbox() {
           title={isOffline ? 'You’re offline' : 'Couldn’t load notifications'}
           message={
             isOffline
-              ? 'Notifications need a connection. Saved homes and your orders still open from this phone.'
+              ? 'Notifications need a connection. Check it and try again.'
               : inbox.error.message
           }
           action={{ label: 'Try again', onPress: () => void inbox.refetch() }}

@@ -16,6 +16,7 @@ import { useCart } from '@/features/cart/cartStore';
 import { groupByProduct, mergeOptions, type GroupedProduct } from '@/features/catalogue/grouping';
 import { useCategories, useShelf } from '@/features/catalogue/useCatalogue';
 import { RefreshError } from '@/features/estate/RefreshError';
+import { PincodeBox } from '@/features/location/PincodeBox';
 import { useLocation } from '@/features/location/locationStore';
 import { EnquireSheet, type EnquireTarget } from '@/features/marketplace/EnquireSheet';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
@@ -107,36 +108,16 @@ function ProductRow({ group }: { group: GroupedProduct }) {
  * setting, because a buyer looking at a short list deserves to see why.
  */
 function DeliverTo() {
-  const { pincode, isFromAccount, setPincode } = useLocation();
-  const [draft, setDraft] = useState(pincode ?? '');
-
-  const isReady = /^[1-9][0-9]{5}$/.test(draft);
+  const { pincode, isFromAccount } = useLocation();
 
   return (
-    <View style={styles.deliverTo}>
-      <View style={styles.deliverRow}>
-        <Text style={styles.label}>{MATERIALS_ORDERING ? 'Delivering to' : 'Your pincode'}</Text>
-        <TextInput
-          style={styles.pincodeInput}
-          value={draft}
-          onChangeText={(text) => setDraft(text.replace(/\D/g, '').slice(0, 6))}
-          onBlur={() => isReady && setPincode(draft)}
-          placeholder="580020"
-          keyboardType="number-pad"
-          maxLength={6}
-          accessibilityLabel={MATERIALS_ORDERING ? 'Delivery pincode' : 'Your pincode'}
-        />
-        <Pressable
-          onPress={() => setPincode(isReady ? draft : null)}
-          disabled={!isReady && pincode === null}
-          accessibilityRole="button"
-        >
-          <Text style={styles.sessionAction}>{isReady ? 'Show' : 'Clear'}</Text>
-        </Pressable>
-      </View>
-
-      <Text style={styles.muted}>
-        {pincode === null
+    <PincodeBox
+      // Remounted when the pincode changes elsewhere, so the box never shows an old one.
+      key={pincode ?? ''}
+      label={MATERIALS_ORDERING ? 'Delivering to' : 'Your pincode'}
+      inputLabel={MATERIALS_ORDERING ? 'Delivery pincode' : 'Your pincode'}
+      note={
+        pincode === null
           ? MATERIALS_ORDERING
             ? 'Without a pincode you only see what we stock ourselves.'
             : 'Enter your site’s pincode to see the sellers who serve it.'
@@ -144,9 +125,9 @@ function DeliverTo() {
             ? MATERIALS_ORDERING
               ? 'From your account. Change it here to order somewhere else.'
               : 'From your account. Change it here for a site somewhere else.'
-            : `Sellers who serve ${pincode}.`}
-      </Text>
-    </View>
+            : `Sellers who serve ${pincode}.`
+      }
+    />
   );
 }
 
@@ -380,29 +361,6 @@ const styles = StyleSheet.create({
   clearSearch: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center', marginRight: -14 },
   chips: { gap: 8 },
   more: { marginVertical: 16 },
-  deliverTo: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 6,
-  },
-  deliverRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  label: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
-  pincodeInput: {
-    flex: 1,
-    borderColor: colors.control,
-    borderWidth: 1,
-    borderRadius: radius.control,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 15, fontFamily: fonts.regular,
-    letterSpacing: 2,
-    color: colors.ink,
-  },
-  sessionAction: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
   row: {
     flexDirection: 'row',
     gap: 12,
