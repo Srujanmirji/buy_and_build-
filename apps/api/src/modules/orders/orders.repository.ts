@@ -300,6 +300,11 @@ export interface SellerOrderFilter {
 export class OrdersRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
+  /** Whether buyers can order materials, rather than only send enquiries. */
+  private isOrderingOn() {
+    return process.env.MATERIALS_ORDERING?.trim() === 'true';
+  }
+
   /**
    * Whether a seller needs a commission rate to be shown.
    *
@@ -309,7 +314,7 @@ export class OrdersRepository {
    * with no rate (`SELLER_NOT_READY`), whatever is listed here.
    */
   private commissionShown() {
-    return process.env.MATERIALS_ORDERING?.trim() === 'true' ? isNotNull(sellers.commissionBp) : undefined;
+    return this.isOrderingOn() ? isNotNull(sellers.commissionBp) : undefined;
   }
 
   /**
@@ -322,13 +327,15 @@ export class OrdersRepository {
    * products the platform stocked itself; with six hundred it hides almost the
    * whole range from a buyer who would happily ask for a quote.
    *
-   * An offer with no seller is the platform's own stock and reaches everywhere.
-   * A seller's offer reaches only the pincodes he registered, and only while he
-   * is active — a suspended or disabled seller disappears from every shelf at
-   * once, which is the point of taking him off.
+   * An offer with no seller is the platform's own stock and reaches everywhere,
+   * but only while buyers can order: an enquiry about it would reach nobody, so
+   * with ordering off it counts as no offer at all. A seller's offer reaches
+   * only the pincodes he registered, and only while he is active — a suspended
+   * or disabled seller disappears from every shelf at once, which is the point
+   * of taking him off.
    *
-   * With no pincode, only the platform's own stock is priced. Everything else
-   * is an enquiry, because with no location there is no way to say which
+   * With no pincode, only the platform's own stock can be priced. Everything
+   * else is an enquiry, because with no location there is no way to say which
    * sellers can reach the buyer, and quoting one of their prices would be
    * advertising cement that cannot be delivered.
    */
@@ -371,10 +378,11 @@ export class OrdersRepository {
    * from exactly the offers its card would show.
    */
   private buyableHere(table: { sellerId: AnyPgColumn }, pincode: string | null) {
+    const platformStock = this.isOrderingOn() ? isNull(table.sellerId) : sql`false`;
     return pincode === null
-      ? isNull(table.sellerId)
+      ? platformStock
       : or(
-          isNull(table.sellerId),
+          platformStock,
           exists(
             this.database
               .select({ one: sql`1` })
