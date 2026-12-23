@@ -27,7 +27,8 @@ import {
  * and projects are deleted, and their storage keys returned for identity to
  * remove after commit. A YouTube link goes with them.
  *
- * The listings' second numbers are cleared too, in any status, and so is the
+ * The listings' private addresses, unit numbers and second numbers are cleared
+ * too, in any status, and so is the
  * erased person's number wherever another poster named it as their second
  * number. `phone` is the account's real number, read before identity
  * anonymises it.
@@ -62,7 +63,10 @@ export async function eraseEstateAccount(tx: Executor, userId: string, phone: st
   await tx.delete(requirementReports).where(eq(requirementReports.reporterUserId, userId));
 
   await tx.delete(listings).where(and(eq(listings.postedByUserId, userId), eq(listings.status, 'draft')));
-  await tx.update(listings).set({ secondaryPhone: null, videoUrl: null }).where(eq(listings.postedByUserId, userId));
+  await tx
+    .update(listings)
+    .set({ secondaryPhone: null, videoUrl: null, exactAddressPrivate: null, unitNoPrivate: null })
+    .where(eq(listings.postedByUserId, userId));
   await tx.update(listings).set({ secondaryPhone: null }).where(eq(listings.secondaryPhone, phone));
 
   await tx
