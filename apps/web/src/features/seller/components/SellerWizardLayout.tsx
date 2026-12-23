@@ -55,19 +55,20 @@ export function SellerWizardLayout({
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
-          <aside className="lg:col-span-1 bg-white rounded-2xl border border-slate-200 p-5 space-y-6 shadow-sm lg:sticky lg:top-24">
-            <div className="text-center space-y-2 border-b border-slate-100 pb-4">
-              <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-900 mx-auto flex items-center justify-center text-xl font-black">
+          <aside className="lg:col-span-1 bg-white rounded-2xl border border-slate-200 p-4 lg:p-5 lg:space-y-6 shadow-sm lg:sticky lg:top-24">
+            <div className="lg:text-center space-y-2 lg:border-b border-slate-100 lg:pb-4">
+              <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-900 mx-auto hidden lg:flex items-center justify-center text-xl font-black">
                 <MarketplaceIcon name="file" className="h-6 w-6" />
               </div>
-              <h3 className="font-heading font-extrabold text-sm text-slate-900">
+              <h3 className="hidden lg:block font-heading font-extrabold text-sm text-slate-900">
                 Onboarding Progress
               </h3>
-              <p className="text-xs text-slate-500 font-semibold">{progressPercent}% Completed</p>
+              <p className="text-xs text-slate-600 font-semibold">{progressPercent}% Completed</p>
               {/* The count comes from the steps this application has, so it is
                   never "Step 4 of 6" in a wizard with eight. */}
-              <p className="text-[11px] text-slate-400 font-semibold">
+              <p className="text-[11px] text-slate-600 font-semibold">
                 Step {currentStepIndex + 1} of {steps.length}
+                <span className="lg:hidden">: {steps[currentStepIndex]?.label}</span>
               </p>
               <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                 <div
@@ -77,7 +78,9 @@ export function SellerWizardLayout({
               </div>
             </div>
 
-            <nav className="space-y-1">
+            {/* On a phone the list came before every step and pushed it off the
+                screen. Each step has its own Back, and the bar above saves. */}
+            <nav className="hidden lg:block space-y-1">
               {steps.map((st) => {
                 const isActive = st.name === activeStep;
                 const isCompleted = isStepDone(steps, st.name, activeStep);
@@ -107,7 +110,7 @@ export function SellerWizardLayout({
               })}
             </nav>
 
-            <div className="pt-4 border-t border-slate-100 text-center">
+            <div className="hidden lg:block pt-4 border-t border-slate-100 text-center">
               <button
                 type="button"
                 onClick={onSaveAndContinueLater}

@@ -65,7 +65,7 @@ describe('Material category page', () => {
     renderCategory('cement');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Cement' })).toBeInTheDocument();
-    expect(screen.getByText(/2 products\. Open one/)).toBeInTheDocument();
+    expect(screen.getByText(/2 products\. Open one to see whether anyone sells it in \d{6}/)).toBeInTheDocument();
     expect(vi.mocked(fetchCataloguePage)).toHaveBeenCalledWith(
       expect.objectContaining({ category: 'cement', limit: 100 }),
     );

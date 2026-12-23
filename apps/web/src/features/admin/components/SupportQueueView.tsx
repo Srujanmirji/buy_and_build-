@@ -21,7 +21,7 @@ const STATUS_STYLE: Record<string, string> = {
 
 type TicketFilter = 'all' | 'open' | 'urgent' | 'answered' | 'closed';
 
-export function SupportQueueView() {
+export function SupportQueueView({ onDecided }: { onDecided?: () => void }) {
   const [tickets, setTickets] = useState<SupportTicket[] | null>(null);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<TicketFilter>('open');
@@ -61,7 +61,7 @@ export function SupportQueueView() {
           <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
             Support
           </h2>
-          <p className="text-xs text-slate-500 font-medium mt-1">
+          <p className="text-xs text-slate-600 font-medium mt-1">
             {waiting === 0
               ? 'Nobody is waiting on a reply.'
               : `${waiting} ${waiting === 1 ? 'person is' : 'people are'} waiting on a reply. Urgent first, then oldest.`}
@@ -104,7 +104,7 @@ export function SupportQueueView() {
       )}
 
       {tickets === null && !error && (
-        <p role="status" className="py-16 text-center text-sm font-bold text-slate-500">
+        <p role="status" className="py-16 text-center text-sm font-bold text-slate-600">
           Loading the queue…
         </p>
       )}
@@ -130,6 +130,7 @@ export function SupportQueueView() {
               setError('');
               try {
                 await respondToTicket(ticket.id, status, note);
+                onDecided?.();
                 await load();
               } catch (cause) {
                 setError(
@@ -181,7 +182,7 @@ function TicketCard({
         >
           {ticket.status}
         </span>
-        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+        <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
           {ticket.category}
         </span>
       </div>
@@ -199,7 +200,7 @@ function TicketCard({
             ? ` · account ${ticket.accountPhone}`
             : ''}
         </p>
-        <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+        <p className="text-[11px] text-slate-600 font-medium mt-0.5">
           {new Date(ticket.createdAt).toLocaleString('en-IN')}
         </p>
       </div>
@@ -218,7 +219,7 @@ function TicketCard({
         <div className="pt-3 border-t border-slate-100 space-y-2">
           <label
             htmlFor={`note-${ticket.id}`}
-            className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block"
+            className="text-[10px] font-bold text-slate-600 uppercase tracking-wider block"
           >
             What you told them (required to answer)
           </label>

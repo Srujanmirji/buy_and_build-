@@ -199,8 +199,8 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
             <div className="service-results-toolbar">
               <div>
                 <p role="status">
-                  <strong>{total}</strong> {expert ? 'expert advisors' : 'service professionals'}{' '}
-                  found
+                  <strong>{total}</strong> {expert ? 'expert advisor' : 'service professional'}
+                  {total === 1 ? '' : 's'} found
                 </p>
                 <small>
                   {loading

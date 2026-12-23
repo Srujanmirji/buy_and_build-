@@ -53,18 +53,52 @@ describe('Block this buyer, on Leads', () => {
     );
 
     await user.click(await screen.findByRole('button', { name: 'Block this buyer' }));
+    expect(screen.getByRole('group', { name: 'Block Ravi?' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Block this buyer' })).toHaveFocus();
+    await user.keyboard('{Enter}');
     expect(block).not.toHaveBeenCalled();
     expect(screen.getByText('Block Ravi?')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Block' }));
 
     expect(block).toHaveBeenCalledWith({ from: 'lead', ref: LEAD.id });
     expect(await screen.findByRole('status')).toHaveTextContent('Blocked Ravi');
+    expect(screen.getByRole('status')).toHaveFocus();
     await waitFor(() => expect(fetchLeads).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByText('2 BHK near Vidyanagar')).not.toBeInTheDocument());
 
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(unblock).toHaveBeenCalledWith(BLOCK.id);
     expect(await screen.findByText('2 BHK near Vidyanagar')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveFocus();
+  });
+
+  test('a second block, with no Undo in between, takes focus to its own result', async () => {
+    const asha = { ...LEAD, id: '9b2f1c4e-0000-4000-8000-000000000002', buyerName: 'Asha' };
+    vi.spyOn(reveals, 'fetchReceivedReveals')
+      .mockResolvedValueOnce([LEAD, asha])
+      .mockResolvedValueOnce([asha])
+      .mockResolvedValueOnce([]);
+    vi.spyOn(blocks, 'blockUser')
+      .mockResolvedValueOnce(BLOCK)
+      .mockResolvedValueOnce({ ...BLOCK, id: '9b2f1c4e-0000-4000-8000-0000000000b2', label: 'Asha' });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ReceivedReveals />
+      </MemoryRouter>,
+    );
+
+    await user.click((await screen.findAllByRole('button', { name: 'Block this buyer' }))[0]!);
+    await user.click(screen.getByRole('button', { name: 'Block' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Blocked Ravi'));
+    expect(screen.getByRole('status')).toHaveFocus();
+
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Block this buyer' })).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: 'Block this buyer' }));
+    await user.click(screen.getByRole('button', { name: 'Block' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Blocked Asha'));
+    expect(screen.getByRole('status')).toHaveFocus();
   });
 });
 
@@ -102,6 +136,7 @@ describe('Blocked people, in the profile', () => {
     await user.click(await screen.findByRole('button', { name: 'Unblock Ravi' }));
     expect(unblock).toHaveBeenCalledWith(BLOCK.id);
     expect(await screen.findByRole('status')).toHaveTextContent('Unblocked Ravi.');
+    expect(screen.getByRole('status')).toHaveFocus();
     expect(screen.getByText(/You haven’t blocked anyone/)).toBeInTheDocument();
   });
 
@@ -190,6 +225,62 @@ describe('Report or block, on a page', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('You have already reported this business');
   });
 
+  test('focus goes into each panel, back to the button on Cancel or Escape, and to the result', async () => {
+    signInAsBuyer();
+    const send = vi.fn().mockResolvedValue({ status: 'received' });
+    vi.spyOn(blocks, 'blockUser').mockResolvedValue({ ...BLOCK, label: 'Sky Homes' });
+    vi.spyOn(blocks, 'unblockUser').mockResolvedValue();
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ReportOrBlock
+          noun="project"
+          returnPath="/properties/projects/PRJ-1"
+          report={{ reasons: [{ value: 'not_genuine', label: 'Not genuine', hint: '' }], send }}
+          block={{ from: 'project', ref: 'PRJ-1', whom: 'this builder' }}
+        />
+      </MemoryRouter>,
+    );
+    // Nothing is moved until the control is used: a page can have twenty of these.
+    expect(document.body).toHaveFocus();
+    const trigger = () => screen.getByRole('button', { name: 'Report or block' });
+
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('group', { name: 'Report or block' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(trigger()).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Report this project' }));
+    const form = screen.getByRole('form', { name: 'What is wrong with this project?' });
+    expect(form).toHaveFocus();
+    await user.click(within(form).getByRole('button', { name: 'Cancel' }));
+    expect(trigger()).toHaveFocus();
+
+    // Block, then report: the line from the first must not take focus out of the second.
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Block this builder' }));
+    expect(screen.getByRole('group', { name: 'Block this builder?' })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Block' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+    expect(screen.getByRole('form')).toHaveFocus();
+    // Escape works from a field too, not only from the panel itself.
+    await user.click(screen.getByRole('textbox'));
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Report' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('radio', { name: /Not genuine/ }));
+    await user.click(screen.getByRole('button', { name: 'Send report' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('our team will check'));
+    expect(screen.getByRole('status')).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Unblocked this builder.'));
+    expect(screen.getByRole('status')).toHaveFocus();
+  });
+
   test('signed out, a material asks to sign in to report', () => {
     render(
       <MemoryRouter>
@@ -275,18 +366,28 @@ describe('reported pages, for staff', () => {
     vi.spyOn(projects, 'fetchReportedPages').mockResolvedValue([]);
     vi.spyOn(reports, 'fetchReportedSubjects').mockImplementation(async (kind) => (kind === 'provider' ? [BUSINESS] : []));
     const resolve = vi.spyOn(reports, 'resolveSubjectReports').mockResolvedValue({ reportsClosed: 1 });
-    vi.spyOn(window, 'prompt').mockReturnValue('Threatening customers on calls');
     const user = userEvent.setup();
     render(<ReportedPagesQueue />);
 
     const row = (await screen.findByRole('link', { name: 'Hubli Plumbing Works' })).closest('li') as HTMLElement;
     await user.click(within(row).getByRole('button', { name: 'Take down' }));
+    const dialog = screen.getByRole('dialog', { name: 'Take down Hubli Plumbing Works' });
+    const reason = within(dialog).getByLabelText('Reason the owner will see');
+    await user.type(reason, 'short');
+    await user.click(within(dialog).getByRole('button', { name: 'Take down' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Write at least 10 characters.');
+    expect(reason).toHaveValue('short');
+    expect(resolve).not.toHaveBeenCalled();
+    await user.clear(reason);
+    await user.type(reason, 'Threatening customers on calls');
+    await user.click(within(dialog).getByRole('button', { name: 'Take down' }));
     expect(resolve).toHaveBeenCalledWith('provider', {
       subjectId: BUSINESS.subjectId,
       decision: 'take_down',
       reason: 'Threatening customers on calls',
     });
     expect(await screen.findByRole('status')).toHaveTextContent('Hubli Plumbing Works taken down. It is paused');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
   });
 
   test('a queue that fails is named, does not hide the others, and can be tried again', async () => {
@@ -365,12 +466,15 @@ describe('reported requirements, responses and leads, for staff', () => {
 
   test('each kind is resolved on its own path, never the project one', async () => {
     const { resolve, pages } = setUp();
-    vi.spyOn(window, 'prompt').mockReturnValue('Abusive wording in the post');
     const user = userEvent.setup();
     render(<ReportedPagesQueue />);
 
     await user.click(within(await rowOf('Requirement in Hubballi')).getByRole('button', { name: 'Take down' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Reason the buyer will see'), 'Abusive wording in the post');
+    await user.click(within(dialog).getByRole('button', { name: 'Take down' }));
     await user.click(within(await rowOf('Response to a requirement')).getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
     await user.click(within(await rowOf('Lead on 2 BHK')).getByRole('button', { name: 'Mark actioned' }));
 
     expect(resolve.mock.calls).toEqual([

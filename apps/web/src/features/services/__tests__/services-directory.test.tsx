@@ -89,6 +89,7 @@ describe('Services directory', () => {
     );
     await screen.findByText('Patil Home Repairs');
     expect(screen.getByText(/electricians • Handyman • Locksmith/)).toBeInTheDocument();
+    expect(screen.getByText(/service professional found/)).toHaveTextContent('1 service professional found');
   });
 
   test('6. Verification shows on the providers that are verified, not as invented totals', async () => {

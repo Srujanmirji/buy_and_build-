@@ -47,7 +47,7 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
         <h2 className="font-heading font-black text-2xl text-slate-900">
           Personal Identity Verification
         </h2>
-        <p className="text-xs text-slate-500 font-medium mt-1">
+        <p className="text-xs text-slate-600 font-medium mt-1">
           Who is applying: checked against your ID before your application is approved.
         </p>
       </div>

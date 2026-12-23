@@ -53,6 +53,14 @@ function renderPage(listing: PublicListing) {
   );
 }
 
+it('the locality line names the city once', () => {
+  const { container, unmount } = renderPage({ ...FLAT, pincode: '580031' });
+  expect(container.querySelector('.property-locality-name')).toHaveTextContent('Unkal, Hubballi – 580031');
+  unmount();
+  const own = renderPage({ ...FLAT, localityPublic: 'Hubballi Unkal' }).container;
+  expect(own.querySelector('.property-locality-name')).toHaveTextContent(/^Hubballi Unkal$/);
+});
+
 describe('the listing gallery', () => {
   const openViewer = async (user: ReturnType<typeof userEvent.setup>) => {
     // The phone strip and the wide-screen mosaic both open it; either will do.

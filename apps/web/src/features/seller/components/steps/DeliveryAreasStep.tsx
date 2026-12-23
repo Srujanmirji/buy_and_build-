@@ -86,7 +86,7 @@ export function DeliveryAreasStep({ initialPincodes = [], onNext, onBack, onSave
             Add
           </Button>
         </div>
-        <p id="pincode-hint" className="text-xs text-slate-500">
+        <p id="pincode-hint" className="text-xs text-slate-600">
           Add several at once by separating them with commas or spaces.
         </p>
         {error ? (
@@ -121,7 +121,7 @@ export function DeliveryAreasStep({ initialPincodes = [], onNext, onBack, onSave
           </ul>
         </div>
       ) : (
-        <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">
+        <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">
           No pincodes yet. Start with the one your shop is in.
         </p>
       )}

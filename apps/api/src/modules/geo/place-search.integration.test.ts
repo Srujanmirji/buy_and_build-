@@ -56,6 +56,7 @@ test('everyday city names and old spellings lead to the pincode of that city', a
     ['Bengaluru', '560001', 'Bengaluru Urban'],
     ['hubballi', '580020', 'Dharwad'],
     ['Hubli', '580020', 'Dharwad'],
+    ['Huballi', '580020', 'Dharwad'],
     ['Ahmedabad', '380001', 'Ahmadabad'],
     ['Delhi', '110001', 'New Delhi'],
     ['Gurgaon', '122001', 'Gurugram'],

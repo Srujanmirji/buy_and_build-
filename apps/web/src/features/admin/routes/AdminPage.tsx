@@ -76,9 +76,11 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
     });
   };
 
-  // The same figures the dashboard shows, counted again on each change of tab, so
-  // a queue staff have just cleared does not keep its old badge.
+  // The same figures the dashboard shows, counted again on each change of tab and
+  // after each decision, so a queue staff have just cleared does not keep its old badge.
   const [overview, setOverview] = useState<AdminOverviewData | null>(null);
+  const [decisions, setDecisions] = useState(0);
+  const countAgain = () => setDecisions((count) => count + 1);
 
   useEffect(() => {
     let isCurrent = true;
@@ -94,7 +96,7 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
     return () => {
       isCurrent = false;
     };
-  }, [currentTab]);
+  }, [currentTab, decisions]);
 
   const badgeCount = (tabId: AdminTab): string | undefined => {
     if (!overview) return undefined;
@@ -122,14 +124,14 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
               <h1 className="font-heading font-black text-base text-brand-ink leading-tight">
                 BuildAdmin
               </h1>
-              <p className="text-[11px] font-semibold text-slate-400">Ops Portal v2.0</p>
+              <p className="text-[11px] font-semibold text-slate-600">Ops Portal v2.0</p>
             </div>
           </div>
 
           <nav className="space-y-4" aria-label="Admin Navigation">
             {sections.map((section) => (
               <div key={section.id} className="space-y-1">
-                <p className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                <p className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-600">
                   {section.title}
                 </p>
                 {section.items.map((item) => {
@@ -169,7 +171,7 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
 
         {/* Active staff roles footer */}
         <div className="p-4 border-t border-slate-100 space-y-1.5 bg-slate-50/50">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
             Signed in as
           </p>
           <p className="text-xs font-black text-brand-ink truncate">
@@ -229,14 +231,14 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
 
           {currentTab === 'revenue' && <RevenueSheetsView />}
 
-          {currentTab === 'kyc' && <SellerKycQueue />}
+          {currentTab === 'kyc' && <SellerKycQueue onDecided={countAgain} />}
 
           {currentTab === 'moderation' && (
             <div className="space-y-10">
               {/* Reports first: a hidden listing is costing its poster enquiries. */}
-              <ReportedListingsQueue />
-              <ListingModerationQueue />
-              <ProjectReviewQueue />
+              <ReportedListingsQueue onDecided={countAgain} />
+              <ListingModerationQueue onDecided={countAgain} />
+              <ProjectReviewQueue onDecided={countAgain} />
             </div>
           )}
 
@@ -256,7 +258,7 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
           {currentTab === 'ledger' && <LedgerView />}
           {currentTab === 'deliveries' && <DeliveriesView />}
           {currentTab === 'payouts' && <PayoutsView staffRoles={staffRoles} />}
-          {currentTab === 'unapplied' && <UnappliedPaymentsView />}
+          {currentTab === 'unapplied' && <UnappliedPaymentsView onDecided={countAgain} />}
           {currentTab === 'brands' && <BrandsView />}
           {currentTab === 'ads' && <AdsManagerView />}
           {currentTab === 'services' &&
@@ -277,13 +279,13 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
               </div>
             ))}
 
-          {currentTab === 'referrals' && <ReferralAdminView staffRoles={staffRoles} />}
+          {currentTab === 'referrals' && <ReferralAdminView staffRoles={staffRoles} onDecided={countAgain} />}
 
-          {currentTab === 'abuse' && <AbuseQueueView />}
+          {currentTab === 'abuse' && <AbuseQueueView onDecided={countAgain} />}
 
           {currentTab === 'localities' && <DeliveryAreasView />}
 
-          {currentTab === 'support' && <SupportQueueView />}
+          {currentTab === 'support' && <SupportQueueView onDecided={countAgain} />}
           {currentTab === 'premium' && <PremiumSettingsView />}
           {currentTab === 'memberships' && <MembershipsView />}
           {currentTab === 'audit' && <AuditLogView />}

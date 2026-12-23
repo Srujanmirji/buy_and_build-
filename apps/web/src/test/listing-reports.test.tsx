@@ -243,7 +243,7 @@ describe('the admin view of reports', () => {
     expect(screen.getByRole('status')).toHaveTextContent('back in search');
   });
 
-  test('taking down asks for the reason the poster will read, and sends nothing without one', async () => {
+  test('taking down asks for the reason in a dialog, keeps one that is too short, and moves focus to the result', async () => {
     const { fetchReportedListings, resolveListingReports } = await client();
     vi.mocked(fetchReportedListings).mockResolvedValue([REPORTED]);
     vi.mocked(resolveListingReports).mockResolvedValue({
@@ -251,22 +251,43 @@ describe('the admin view of reports', () => {
       status: 'rejected',
       reportsClosed: 3,
     });
-    const prompt = vi.spyOn(window, 'prompt');
     const user = userEvent.setup();
     render(<ReportedListingsQueue />);
-    const takeDown = await screen.findByRole('button', { name: 'Take down' });
+    await user.click(await screen.findByRole('button', { name: 'Take down' }));
 
-    prompt.mockReturnValueOnce('   ');
-    await user.click(takeDown);
+    const dialog = screen.getByRole('dialog', { name: 'Take down PROP-2026-000001' });
+    const reason = within(dialog).getByLabelText('Reason the poster will see');
+    await user.type(reason, 'short');
+    await user.click(within(dialog).getByRole('button', { name: 'Take down' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Write at least 10 characters.');
+    expect(reason).toHaveValue('short');
     expect(resolveListingReports).not.toHaveBeenCalled();
 
-    prompt.mockReturnValueOnce('Let through an agent');
-    await user.click(takeDown);
+    await user.clear(reason);
+    await user.type(reason, 'Let through an agent');
+    await user.click(within(dialog).getByRole('button', { name: 'Take down' }));
     expect(resolveListingReports).toHaveBeenCalledWith(REPORTED.listingId, {
       decision: 'take_down',
       reviewerFeedback: 'Let through an agent',
     });
-    prompt.mockRestore();
+    expect(await screen.findByRole('status')).toHaveTextContent('PROP-2026-000001 taken down');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
+  });
+
+  test('a refused take-down stays in the dialog with the reason still there', async () => {
+    const { fetchReportedListings, resolveListingReports } = await client();
+    vi.mocked(fetchReportedListings).mockResolvedValue([REPORTED]);
+    vi.mocked(resolveListingReports).mockRejectedValue(new Error('That listing has no open reports'));
+    const user = userEvent.setup();
+    render(<ReportedListingsQueue />);
+    await user.click(await screen.findByRole('button', { name: 'Take down' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByRole('textbox'), 'Let through an agent');
+    await user.click(within(dialog).getByRole('button', { name: 'Take down' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('no open reports');
+    expect(within(dialog).getByRole('textbox')).toHaveValue('Let through an agent');
   });
 
   test('nothing reported says so', async () => {

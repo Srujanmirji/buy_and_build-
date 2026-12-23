@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { BlockedPerson, LeadStatus, ReceivedContactReveal } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
@@ -6,7 +6,7 @@ import { formatPhone } from '@buybuild/utils/formatters';
 import { fetchReceivedReveals, updateLead } from '../../../shared/api/reveals.api';
 import { blockUser, unblockUser } from '../../../shared/api/blocks.api';
 import { reportLead } from '../../../shared/api/reports.api';
-import { CONTENT_REASONS, ReportOrBlock } from '../../../shared/components/ReportOrBlock';
+import { CONTENT_REASONS, focusOnMount, ReportOrBlock } from '../../../shared/components/ReportOrBlock';
 import { useIsApprovedSeller } from '../../../shared/hooks/use-is-approved-seller';
 import {
   LEAD_SINCE_OPTIONS,
@@ -45,11 +45,18 @@ export function ReceivedReveals() {
   const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
   const [confirmingBlock, setConfirmingBlock] = useState<string | null>(null);
   const [isBlocking, setIsBlocking] = useState(false);
+  /** The lead whose Block button takes focus back when its question is cancelled. */
+  const cancelledBlock = useRef<string | null>(null);
   const [blocked, setBlocked] = useState<BlockedPerson | null>(null);
   const [blockNotice, setBlockNotice] = useState('');
   // Bumped to read the leads again: a block or an unblock changes which are shown.
   const [reloads, setReloads] = useState(0);
   const isSeller = useIsApprovedSeller();
+
+  const cancelBlock = (lead: ReceivedContactReveal) => {
+    cancelledBlock.current = lead.id;
+    setConfirmingBlock(null);
+  };
 
   const blockBuyer = async (lead: ReceivedContactReveal) => {
     setIsBlocking(true);
@@ -183,7 +190,14 @@ export function ReceivedReveals() {
       ) : null}
 
       {blocked || blockNotice ? (
-        <p role="status" className="text-sm font-bold text-on-surface">
+        // A new line for each outcome: it takes focus, as the button that was pressed is gone.
+        <p
+          key={blocked?.id ?? 'unblocked'}
+          ref={focusOnMount}
+          tabIndex={-1}
+          role="status"
+          className="text-sm font-bold text-on-surface"
+        >
           {blocked
             ? `Blocked ${blocked.label}. Their leads are hidden and they can’t reveal your number. They are not told. `
             : blockNotice}
@@ -295,7 +309,16 @@ export function ReceivedReveals() {
                   <LeadNote note={lead.note ?? null} onSave={(note) => saveNote(lead, note)} />
                   <div className="basis-full flex flex-wrap items-start gap-x-4">
                     {confirmingBlock === lead.id ? (
-                      <div className="basis-full rounded-xl border border-outline-variant p-4">
+                      <div
+                        ref={focusOnMount}
+                        tabIndex={-1}
+                        role="group"
+                        aria-label={`Block ${lead.buyerName ?? 'this buyer'}?`}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Escape') cancelBlock(lead);
+                        }}
+                        className="basis-full rounded-xl border border-outline-variant p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+                      >
                         <p className="text-sm font-bold text-on-surface">
                           Block {lead.buyerName ?? 'this buyer'}?
                         </p>
@@ -315,7 +338,7 @@ export function ReceivedReveals() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => setConfirmingBlock(null)}
+                            onClick={() => cancelBlock(lead)}
                             className="min-h-[44px] rounded-xl px-3 text-sm font-bold text-on-surface-variant bg-transparent border-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
                           >
                             Cancel
@@ -324,6 +347,11 @@ export function ReceivedReveals() {
                       </div>
                     ) : (
                       <button
+                        ref={(button) => {
+                          if (!button || cancelledBlock.current !== lead.id) return;
+                          cancelledBlock.current = null;
+                          button.focus();
+                        }}
                         type="button"
                         onClick={() => setConfirmingBlock(lead.id)}
                         className="min-h-[44px] text-xs font-bold text-on-surface-variant underline underline-offset-2 bg-transparent border-none cursor-pointer px-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container rounded"

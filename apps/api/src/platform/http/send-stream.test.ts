@@ -114,3 +114,53 @@ test('a whole download arrives, and a storage failure part-way is logged', { tim
     await broken.close();
   }
 });
+
+test('a file storage cuts off part-way without an error is logged', { timeout: 10_000 }, async () => {
+  const logLines: string[] = [];
+  const server = await serve((_request, response) => {
+    let isFirst = true;
+    const stream = new Readable({
+      read() {
+        if (isFirst) this.push(Buffer.alloc(1000));
+        else setTimeout(() => this.destroy(), 20);
+        isFirst = false;
+      },
+    });
+    return sendStream(stream, response);
+  }, logLines);
+  try {
+    await assert.rejects(async () => (await fetch(server.url)).arrayBuffer());
+    const deadline = Date.now() + 2000;
+    while (logLines.length === 0 && Date.now() < deadline) await setImmediate();
+    assert.match(logLines.join(''), /response failed part-way/);
+  } finally {
+    await server.close();
+  }
+});
+
+test('a visitor leaving once storage has sent everything is not an error', { timeout: 10_000 }, async () => {
+  const logLines: string[] = [];
+  // More than the sockets buffer, so the answer is still going out when storage is done.
+  const stream = Readable.from([Buffer.alloc(32 * 1024 * 1024)]);
+  const storageDone = once(stream, 'close');
+  let hasSettled = () => {};
+  const settled = new Promise<void>((resolve) => {
+    hasSettled = resolve;
+  });
+  const server = await serve(async (_request, response) => {
+    await sendStream(stream, response).finally(hasSettled);
+  }, logLines);
+  try {
+    const request = get(server.url);
+    request.on('error', () => {});
+    const [reply] = await once(request, 'response');
+    reply.on('error', () => {});
+    await storageDone;
+    request.destroy();
+    await settled;
+    await setImmediate();
+    assert.deepEqual(logLines, []);
+  } finally {
+    await server.close();
+  }
+});

@@ -397,7 +397,7 @@ export function SellerOnboardingLanding({
                   className="w-full p-4 text-left flex items-center justify-between font-heading font-bold text-sm text-slate-900 hover:bg-slate-100 transition-colors"
                 >
                   <span>{faq.q}</span>
-                  <span className="text-slate-400 font-extrabold text-lg">
+                  <span className="text-slate-600 font-extrabold text-lg">
                     {openFaq === idx ? '−' : '+'}
                   </span>
                 </button>

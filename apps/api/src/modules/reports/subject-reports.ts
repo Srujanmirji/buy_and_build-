@@ -172,7 +172,7 @@ export function createSubjectReportsRouter(reportPath: string, reports: Reports,
       : identity.requireAdmin(readSessionToken(request)));
     const parsed = zResolveSubjectReportsRequest.safeParse(request.body);
     if (!parsed.success) {
-      throw new BadRequestError('INVALID_REQUEST_BODY', 'Say which page, and decide dismiss, actioned or take down');
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'Say which page, and decide dismiss, actioned or take down. A take-down needs a reason of at least 10 characters');
     }
     response.status(200).json(await reports.resolve(parsed.data, admin.id));
   });

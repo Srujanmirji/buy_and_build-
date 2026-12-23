@@ -22,9 +22,12 @@ import { SellerApplicationCard } from './SellerApplicationCard';
  */
 export function SellerKycQueue({
   showDesignations = true,
+  onDecided,
 }: {
   /** Designations are an admin's to grant, so the verification page leaves them out. */
   showDesignations?: boolean;
+  /** An application was decided, so the menu's count is out of date. */
+  onDecided?: () => void;
 } = {}) {
   const [agents, setAgents] = useState<AgentApplicationReview[] | null>(null);
   const [sellers, setSellers] = useState<SellerApplicationReview[] | null>(null);
@@ -56,6 +59,7 @@ export function SellerKycQueue({
     (review: typeof reviewSellerApplication, reload: () => Promise<void>) =>
     async (id: string, decision: Decision, feedback: string) => {
       await review(id, decision, feedback);
+      onDecided?.();
       await reload();
     };
 

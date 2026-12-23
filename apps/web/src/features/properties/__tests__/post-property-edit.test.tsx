@@ -168,14 +168,27 @@ describe('editing a posted listing in the post form', () => {
     expect(listingsApi.updateListing).not.toHaveBeenCalled();
   });
 
-  test('the last step says Save changes, goes back to the list with a message, and never publishes', async () => {
+  test('editing says every step is saved, and shown, as it is continued, and the last step does not promise otherwise', async () => {
     const user = userEvent.setup();
     renderEdit('amenities');
     await screen.findByRole('heading', { name: /Amenities and rules/ });
-    await continueTo(user, /Review and save/);
+    const note = screen.getByText(/Continue saves each step to your listing straight away/);
+    expect(note).toHaveTextContent('Most owners’ live listings show the change to buyers at once');
+    expect(note).toHaveTextContent('An agent’s or builder’s can be hidden until we have checked it');
+
+    await continueTo(user, /Review and finish/);
+    expect(screen.queryByText(/before saving/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
+  });
+
+  test('the last step says Save and finish, goes back to the list with a message, and never publishes', async () => {
+    const user = userEvent.setup();
+    renderEdit('amenities');
+    await screen.findByRole('heading', { name: /Amenities and rules/ });
+    await continueTo(user, /Review and finish/);
     expect(screen.queryByRole('button', { name: 'Post listing' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await user.click(screen.getByRole('button', { name: 'Save and finish' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Your changes are saved.');
     expect(listingsApi.publishListingDraft).not.toHaveBeenCalled();
@@ -190,9 +203,9 @@ describe('editing a posted listing in the post form', () => {
     await user.clear(title);
     await user.type(title, 'Bright three bedroom flat near the park');
     await continueTo(user, /Amenities and rules/);
-    await continueTo(user, /Review and save/);
+    await continueTo(user, /Review and finish/);
 
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await user.click(screen.getByRole('button', { name: 'Save and finish' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Our team checks them before your listing shows again.');
   });

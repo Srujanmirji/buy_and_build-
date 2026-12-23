@@ -20,6 +20,8 @@ import {
 } from '../estate/reports/requirement-reports.repository.js';
 import { RequirementsRepository } from '../estate/requirements/requirements.repository.js';
 import { eraseRevealsAccount } from '../reveals/account-erasure.js';
+import { NotificationsRepository } from '../notifications/notifications.repository.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { RevealsRepository } from '../reveals/reveals.repository.js';
 
 /** Reporting and blocking buyer requirements, responses and leads, over the whole app. */
@@ -78,6 +80,7 @@ async function setup(t: TestContext, logQuery?: (query: string) => void) {
   const app = buildApp(
     (logQuery ? drizzle(pg, { logger: { logQuery } }) : db) as never,
     storageDir,
+    new NotificationsService(new NotificationsRepository()),
   );
   const server = app.listen(0);
   t.after(() => server.close());
@@ -397,10 +400,29 @@ test('a taken-down requirement is removed, even if closed meanwhile; the older r
   assert.equal(mine.status, 'removed');
   assert.equal(mine.removedReason, REASON);
   assert.deepEqual(await queue(), []);
+  const { rows: told } = await s.pg.query(
+    `select user_id, body, link from notifications.notifications where title = 'Your requirement was removed'`,
+  );
+  assert.deepEqual(told, [
+    { user_id: await s.one(`select id from identity.users where full_name = 'Person buyer'`), body: REASON, link: '/properties/requirements/mine' },
+  ]);
   assert.equal(
     await s.one(`select action from audit.entries where subject_type = 'requirement'`),
     'requirement.taken_down',
   );
+});
+
+test('a take-down reason that is too short is refused with the length it needs', async (t) => {
+  const s = await setup(t);
+  const id = s.ids.requirementId;
+  await s.call('owner', 'POST', `/listings/requirements/${id}/reports`, { reason: 'abusive' });
+  const refused = await s.call('admin', 'POST', '/listings/requirements/admin/reports/resolve', {
+    subjectId: id,
+    decision: 'take_down',
+    reason: 'short',
+  });
+  assert.equal(refused.status, 400);
+  assert.match((refused.body as unknown as { detail: string }).detail, /at least 10 characters/);
 });
 
 test('a taken-down response is hidden, leaves the count, and cannot be posted again', async (t) => {

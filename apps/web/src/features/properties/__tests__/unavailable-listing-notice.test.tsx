@@ -48,4 +48,24 @@ describe('the unavailable listing page', () => {
     expect(status).toContain('Expired flat in Vidyanagar, Hubballi is no longer listed');
     expect(status).not.toContain('paused');
   });
+
+  it.each(['paused', 'expired'] as const)('names the city once when the locality carries it (%s)', (reason) => {
+    render(
+      <MemoryRouter>
+        <UnavailableListingNotice
+          listing={{
+            listingCode: 'PROP-2026-000011',
+            title: 'Corner flat',
+            city: 'Dharwad',
+            localityPublic: 'Dharwad Vidyagiri',
+            propertyType: 'apartment',
+            reason,
+          }}
+          similar={[]}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('status').textContent).toContain('Corner flat in Dharwad Vidyagiri is ');
+  });
 });

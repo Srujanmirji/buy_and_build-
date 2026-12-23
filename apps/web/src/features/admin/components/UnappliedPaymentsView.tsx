@@ -35,7 +35,7 @@ type Notice = { tone: 'success'; text: string };
 /** A refused action, kept by the page so it outlives a row that left the list. */
 type Refusal = { label: string; text: string };
 
-export function UnappliedPaymentsView() {
+export function UnappliedPaymentsView({ onDecided }: { onDecided?: () => void }) {
   const [items, setItems] = useState<UnappliedPayment[] | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -76,6 +76,7 @@ export function UnappliedPaymentsView() {
   const done = (text: string) => {
     shouldFocusNotice.current = true;
     setNotice({ tone: 'success', text });
+    onDecided?.();
     load(true);
   };
 

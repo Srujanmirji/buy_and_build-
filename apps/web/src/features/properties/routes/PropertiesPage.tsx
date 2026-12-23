@@ -112,9 +112,11 @@ function PropertyResults({ loaderData }: { loaderData?: ListingSearchLoaderData 
             <p aria-live="polite">
               {isLoading
                 ? 'Loading listings…'
-                : `The newest of ${results.total} published ${
-                    results.total === 1 ? 'listing' : 'listings'
-                  }, straight from owners, agents and builders.`}
+                : results.total === 0
+                  ? ''
+                  : `The newest of ${results.total} published ${
+                      results.total === 1 ? 'listing' : 'listings'
+                    }, straight from owners, agents and builders.`}
             </p>
           </div>
           {results.total > 0 && (

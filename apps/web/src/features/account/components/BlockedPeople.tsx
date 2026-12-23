@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { BlockedPerson } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { fetchBlockedPeople, unblockUser } from '../../../shared/api/blocks.api';
@@ -15,6 +15,11 @@ export function BlockedPeople() {
   const [error, setError] = useState('');
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState('');
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  // The Unblock button that was pressed goes with its row.
+  useEffect(() => {
+    if (notice) noticeRef.current?.focus();
+  }, [notice, people]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -58,7 +63,7 @@ export function BlockedPeople() {
         and one on a response hides their responses. They are not told.
       </p>
       {notice ? (
-        <p role="status" className="text-sm font-bold text-on-surface">
+        <p ref={noticeRef} tabIndex={-1} role="status" className="text-sm font-bold text-on-surface">
           {notice}
         </p>
       ) : null}
