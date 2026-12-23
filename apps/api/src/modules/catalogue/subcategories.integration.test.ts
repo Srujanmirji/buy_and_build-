@@ -259,3 +259,20 @@ test('the shelf takes either level in one filter, and counts types inside their 
     { slug: 'opc_53_grade', name: 'OPC 53 Grade', count: 1 },
   ]);
 });
+
+test('the staff list counts each product once on every shelf it is on, and an empty shelf as nought', async () => {
+  const { pg, catalogue, product } = await setup();
+  await catalogue.saveSubcategory({ slug: 'opc_test', categorySlug: 'cement', name: 'OPC' });
+  await catalogue.saveSubcategory({ slug: 'opc_53_test', categorySlug: 'cement', parentSlug: 'opc_test', name: 'OPC 53' });
+  await catalogue.saveSubcategory({ slug: 'empty_test', categorySlug: 'cement', name: 'Empty' });
+  await product('cem-1', { subcategory: 'opc_test' });
+  await product('cem-2', { productType: 'opc_53_test' });
+  await product('cem-3');
+  // Retired products count too; one named twice for the same shelf counts once.
+  const both = await product('cem-4', { subcategory: 'opc_test' });
+  await pg.query(`update catalogue.skus set product_type = subcategory, is_active = false where id = $1`, [both.id]);
+
+  const counts = new Map((await catalogue.subcategories()).map((row) => [row.slug, row.productCount]));
+
+  assert.deepEqual([counts.get('opc_test'), counts.get('opc_53_test'), counts.get('empty_test')], [3, 1, 0]);
+});

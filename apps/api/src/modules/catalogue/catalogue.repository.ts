@@ -326,6 +326,11 @@ export class CatalogueRepository {
 
   /** Every sub-category and type, retired included, in each category's order. */
   async listSubcategories() {
+    // One pass over the products, not one per shelf. `union` counts a product
+    // once on a shelf it names as both sub-category and type.
+    const products = sql`(select shelf.slug, count(*)::int as total from ${skus}
+      cross join lateral (select ${skus.subcategory} union select ${skus.productType}) as shelf(slug)
+      group by shelf.slug) as products`;
     return this.database
       .select({
         slug: subcategories.slug,
@@ -334,9 +339,10 @@ export class CatalogueRepository {
         name: subcategories.name,
         sortOrder: subcategories.sortOrder,
         isActive: subcategories.isActive,
-        productCount: sql<number>`(select count(*)::int from ${skus} where ${subcategories.slug} in (${skus.subcategory}, ${skus.productType}))`,
+        productCount: sql<number>`coalesce(products.total, 0)`,
       })
       .from(subcategories)
+      .leftJoin(products, sql`products.slug = ${subcategories.slug}`)
       .orderBy(asc(subcategories.categorySlug), asc(subcategories.sortOrder), asc(subcategories.name));
   }
 
