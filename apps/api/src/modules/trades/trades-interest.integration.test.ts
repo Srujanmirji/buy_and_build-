@@ -8,6 +8,8 @@ import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
+import { NotificationsRepository } from '../notifications/notifications.repository.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { TradesRepository } from './trades.repository.js';
 import { TradesService } from './trades.service.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
@@ -47,7 +49,10 @@ async function setup() {
     pg,
     owner,
     customers,
-    trades: new TradesService(new TradesRepository(drizzle(pg) as never)),
+    trades: new TradesService(
+      new TradesRepository(drizzle(pg) as never),
+      new NotificationsService(new NotificationsRepository()),
+    ),
   };
 }
 
@@ -81,6 +86,52 @@ test('interest counts people, not taps, and the owner sees no one by name', asyn
     assert.equal(serialised.includes(id), false, 'no customer id reaches the owner');
   }
   assert.equal(serialised.includes('+91'), false, 'no phone number reaches the owner');
+});
+
+test('the owner is told once per interested person, and never who', async () => {
+  const { pg, owner, customers, trades } = await setup();
+  const [ravi, sneha] = customers as [string, string];
+  await pg.query(`update identity.users set full_name = 'Ravi Customer' where id = $1`, [ravi]);
+
+  // The service is the customer's own words, so it stays off the lock screen too.
+  await trades.showInterest(
+    'SRV-2026-000001',
+    { service: 'Drainage for Ravi', area: 'Saptapur' },
+    ravi,
+  );
+  await trades.showInterest('SRV-2026-000001', { service: 'Leak repair' }, ravi);
+  await trades.showInterest('SRV-2026-000001', { service: 'Leak repair' }, sneha);
+
+  const { rows } = await pg.query<{ user_id: string; title: string; body: string; link: string }>(
+    `select user_id, kind, title, body, link from notifications.notifications`,
+  );
+  assert.equal(rows.length, 2, 'two people, though three taps');
+  for (const row of rows) {
+    assert.equal(row.user_id, owner);
+    assert.equal(row.link, '/account/business');
+    assert.match(row.body, /Hubli Plumbing Works/);
+  }
+  const shown = JSON.stringify(rows);
+  for (const secret of ['Ravi', 'Saptapur', '98000001', ravi, sneha])
+    assert.equal(shown.includes(secret), false, `${secret} must not reach the owner`);
+});
+
+test('an owner whose account is closed is told nothing, and a closed account shows no interest', async () => {
+  const { pg, owner, customers, trades } = await setup();
+  const [ravi, sneha] = customers as [string, string];
+  await pg.query(`update identity.users set disabled_at = now() where id = any($1::uuid[])`, [
+    [owner, sneha],
+  ]);
+
+  await trades.showInterest('SRV-2026-000001', { service: 'Leak repair' }, ravi);
+  await assert.rejects(trades.showInterest('SRV-2026-000001', { service: 'Leak repair' }, sneha), {
+    code: 'ACCOUNT_DISABLED',
+  });
+
+  const count = async (table: string) =>
+    (await pg.query<{ n: number }>(`select count(*)::int as n from ${table}`)).rows[0]!.n;
+  assert.equal(await count('notifications.notifications'), 0);
+  assert.equal(await count('trades.provider_interests'), 1);
 });
 
 test('only the owner reads the summary, and nobody shows interest in their own business', async () => {
