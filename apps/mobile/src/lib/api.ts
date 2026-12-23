@@ -1,7 +1,7 @@
 import { zProblem } from '@buybuild/contracts/schemas';
 import { API_BASE_URL, APP_VERSION } from './config';
 import { UPLOAD_LIMIT_MS, reachServer } from './network';
-import { clearSessionToken, readSessionToken } from './session';
+import { clearRefusedToken, readSessionToken } from './session';
 import { noteFailure } from './updateRequired';
 
 /**
@@ -33,11 +33,6 @@ function send(path: string, init: RequestInit, limitMs?: number): Promise<{ resp
     const json: unknown = await response.json().catch(() => null);
     return { response, json };
   }, limitMs);
-}
-
-/** Forgets a refused token, unless the person has signed in again while the request was out. */
-async function forgetRefused(token: string | null): Promise<void> {
-  if ((await readSessionToken()) === token) await clearSessionToken();
 }
 
 /**
@@ -100,7 +95,7 @@ export async function apiRequest<T>(
     // session ended, so only a 401 clears it. An anonymous request sent no
     // session: a wrong sign-in code answers 401 too, and must not sign out
     // the app or empty its cache.
-    if (response.status === 401 && !anonymous) await forgetRefused(token);
+    if (response.status === 401 && !anonymous) await clearRefusedToken(token);
 
     throw problemFrom(json, response.status, fallbackError);
   }
@@ -144,6 +139,6 @@ export async function apiUpload<T>(
   const { response, json } = await send(path, { method, headers, body }, UPLOAD_LIMIT_MS);
   if (response.ok) return parse(json);
 
-  if (response.status === 401) await forgetRefused(token);
+  if (response.status === 401) await clearRefusedToken(token);
   throw problemFrom(json, response.status, fallbackError);
 }

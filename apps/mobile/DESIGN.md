@@ -194,7 +194,7 @@ the existing ScreenState, sheet or field.
 - **Keyboard on Android.** Expo apps run edge to edge, so the window no longer
   shrinks for the keyboard ([Expo: Keyboard handling](https://docs.expo.dev/guides/keyboard-handling/)).
   A sheet now sits on top of the keyboard with its footer button showing, and a
-  full-screen form's scroll area (`KeyboardSafeView`) ends where the keyboard starts.
+  full-screen form's scroll area (`useKeyboardInset`) ends where the keyboard starts.
 - **Sheet header.** Close and Clear all keep their width on one line; a long title wraps.
 - **Please update.** When the API refuses this version (426 `APP_UPDATE_REQUIRED`), one
   page replaces the whole app, with a button to the Play Store.

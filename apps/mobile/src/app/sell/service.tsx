@@ -15,8 +15,8 @@ import { ChoiceGroup } from '@/features/forms/ChoiceGroup';
 import { buildBusiness } from '@/features/trades/businessForm';
 import { TRADES } from '@/features/trades/providerDisplay';
 import { PROVIDER_ALREADY_LISTED, listProvider } from '@/features/trades/trades.client';
-import { KeyboardSafeView } from '@/features/ui/KeyboardSafeView';
 import { ApiError } from '@/lib/api';
+import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { colors, fonts, radius } from '@/lib/theme';
 
 type Trade = ListProviderRequest['category'];
@@ -31,6 +31,7 @@ type Trade = ListProviderRequest['category'];
  */
 export default function ListService() {
   const [businessName, setBusinessName] = useState('');
+  const keyboard = useKeyboardInset();
   const [category, setCategory] = useState<Trade | ''>('');
   const [about, setAbout] = useState('');
   const [locality, setLocality] = useState('');
@@ -83,115 +84,113 @@ export default function ListService() {
   };
 
   return (
-    <KeyboardSafeView>
-      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-        <Stack.Screen options={{ headerShown: true, title: 'List your business' }} />
+    <ScrollView style={{ marginBottom: keyboard }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      <Stack.Screen options={{ headerShown: true, title: 'List your business' }} />
 
-        <Text style={styles.label}>Business name</Text>
-        <TextInput
-          style={styles.input}
-          value={businessName}
-          onChangeText={setBusinessName}
-          placeholder="Sharma Plumbing Works"
-          editable={!isPosting}
-        />
+      <Text style={styles.label}>Business name</Text>
+      <TextInput
+        style={styles.input}
+        value={businessName}
+        onChangeText={setBusinessName}
+        placeholder="Sharma Plumbing Works"
+        editable={!isPosting}
+      />
 
-        <ChoiceGroup
-          label="Trade"
-          choices={TRADES}
-          value={category}
-          onChange={setCategory}
-          disabled={isPosting}
-        />
+      <ChoiceGroup
+        label="Trade"
+        choices={TRADES}
+        value={category}
+        onChange={setCategory}
+        disabled={isPosting}
+      />
 
-        <Text style={styles.label}>About the business (optional)</Text>
-        <TextInput
-          style={[styles.input, styles.multiline]}
-          value={about}
-          onChangeText={setAbout}
-          placeholder="What you do, and what you are known for."
-          multiline
-          editable={!isPosting}
-        />
+      <Text style={styles.label}>About the business (optional)</Text>
+      <TextInput
+        style={[styles.input, styles.multiline]}
+        value={about}
+        onChangeText={setAbout}
+        placeholder="What you do, and what you are known for."
+        multiline
+        editable={!isPosting}
+      />
 
-        <Text style={styles.label}>Locality</Text>
-        <TextInput
-          style={styles.input}
-          value={locality}
-          onChangeText={setLocality}
-          placeholder="Vidyanagar"
-          editable={!isPosting}
-        />
+      <Text style={styles.label}>Locality</Text>
+      <TextInput
+        style={styles.input}
+        value={locality}
+        onChangeText={setLocality}
+        placeholder="Vidyanagar"
+        editable={!isPosting}
+      />
 
-        <Text style={styles.label}>City</Text>
-        <TextInput
-          style={styles.input}
-          value={city}
-          onChangeText={setCity}
-          placeholder="Hubballi"
-          editable={!isPosting}
-        />
+      <Text style={styles.label}>City</Text>
+      <TextInput
+        style={styles.input}
+        value={city}
+        onChangeText={setCity}
+        placeholder="Hubballi"
+        editable={!isPosting}
+      />
 
-        <Text style={styles.label}>Pincode</Text>
-        <TextInput
-          style={styles.input}
-          value={pincode}
-          onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
-          placeholder="580020"
-          keyboardType="number-pad"
-          maxLength={6}
-          editable={!isPosting}
-        />
+      <Text style={styles.label}>Pincode</Text>
+      <TextInput
+        style={styles.input}
+        value={pincode}
+        onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
+        placeholder="580020"
+        keyboardType="number-pad"
+        maxLength={6}
+        editable={!isPosting}
+      />
 
-        <Text style={styles.label}>Years of experience (optional)</Text>
-        <TextInput
-          style={styles.input}
-          value={experienceYears}
-          onChangeText={(text) => setExperienceYears(text.replace(/\D/g, '').slice(0, 2))}
-          placeholder="12"
-          keyboardType="number-pad"
-          editable={!isPosting}
-        />
+      <Text style={styles.label}>Years of experience (optional)</Text>
+      <TextInput
+        style={styles.input}
+        value={experienceYears}
+        onChangeText={(text) => setExperienceYears(text.replace(/\D/g, '').slice(0, 2))}
+        placeholder="12"
+        keyboardType="number-pad"
+        editable={!isPosting}
+      />
 
-        <Text style={styles.label}>Projects completed (optional)</Text>
-        <TextInput
-          style={styles.input}
-          value={projectsCompleted}
-          onChangeText={(text) => setProjectsCompleted(text.replace(/\D/g, '').slice(0, 6))}
-          placeholder="140"
-          keyboardType="number-pad"
-          editable={!isPosting}
-        />
+      <Text style={styles.label}>Projects completed (optional)</Text>
+      <TextInput
+        style={styles.input}
+        value={projectsCompleted}
+        onChangeText={(text) => setProjectsCompleted(text.replace(/\D/g, '').slice(0, 6))}
+        placeholder="140"
+        keyboardType="number-pad"
+        editable={!isPosting}
+      />
 
-        {error !== '' && (
-          <View style={styles.error} accessibilityRole="alert">
-            <Text style={styles.errorText}>{error}</Text>
-          </View>
+      {error !== '' && (
+        <View style={styles.error} accessibilityRole="alert">
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      )}
+
+      <Pressable
+        style={[styles.button, isPosting && styles.busy]}
+        onPress={() => void submit()}
+        disabled={isPosting}
+        accessibilityRole="button"
+      >
+        {isPosting ? (
+          <ActivityIndicator color={colors.onAction} />
+        ) : (
+          <Text style={styles.buttonText}>List my business</Text>
         )}
+      </Pressable>
 
-        <Pressable
-          style={[styles.button, isPosting && styles.busy]}
-          onPress={() => void submit()}
-          disabled={isPosting}
-          accessibilityRole="button"
-        >
-          {isPosting ? (
-            <ActivityIndicator color={colors.onAction} />
-          ) : (
-            <Text style={styles.buttonText}>List my business</Text>
-          )}
-        </Pressable>
-
-        {/*
-          The rating, the verified badge and the listing code are the server's.
-          Saying so here stops the form implying that filling it in earns one.
-        */}
-        <Text style={styles.muted}>
-          Your business appears in the directory straight away. Being listed is not being verified —
-          the verified badge is added after a check, and nothing on this form grants it.
-        </Text>
-      </ScrollView>
-    </KeyboardSafeView>
+      {/*
+        The rating, the verified badge and the listing code are the server's.
+        Saying so here stops the form implying that filling it in earns one.
+      */}
+      <Text style={styles.muted}>
+        Your business appears in the directory straight away. Being listed is not being verified —
+        the verified badge is added after a check, and nothing on this form grants it.
+      </Text>
+    </ScrollView>
   );
 }
 

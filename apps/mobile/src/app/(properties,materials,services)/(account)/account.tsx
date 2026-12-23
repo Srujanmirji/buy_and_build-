@@ -30,10 +30,10 @@ import { isTabShown } from '@/features/navigation/sections';
 import { usePush } from '@/features/notifications/PushProvider';
 import { isPushAvailable } from '@/features/notifications/pushDevice';
 import { ScreenState } from '@/features/ui/ScreenState';
-import { KeyboardSafeView } from '@/features/ui/KeyboardSafeView';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { useSession } from '@/lib/sessionContext';
 import { BlockedPeople } from '@/features/reveals/BlockedPeople';
+import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { colors, fonts, minTouch, radius, textStyles } from '@/lib/theme';
 
 /**
@@ -54,6 +54,7 @@ import { colors, fonts, minTouch, radius, textStyles } from '@/lib/theme';
 export default function Account() {
   const { user, isRestoring, uncheckedReason, signOut } = useSession();
   const [isDeleting, setIsDeleting] = useState(false);
+  const keyboard = useKeyboardInset();
 
   if (isRestoring) {
     return (
@@ -90,61 +91,59 @@ export default function Account() {
   const leave = () => void signOut();
 
   return (
-    <KeyboardSafeView>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-        <Profile userId={user.id} />
+    <ScrollView style={{ marginBottom: keyboard }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      <Profile userId={user.id} />
 
-        <Group title="Your activity">
-          <Row label="My listings" href="/sell/listings" />
-          <Row label="Leads" detail="People who asked for your number" href="/sell/leads" />
-          <Row label="Saved" detail="Homes and searches" href="/saved" />
-          <Row label="My requirements" detail="What you are looking for" href="/requirements" />
-          {isTabShown('(orders)', { isOrdering: MATERIALS_ORDERING }) ? (
-            <Row label="Orders" detail="Building materials" href="/orders" />
-          ) : null}
-          {isTabShown('(interests)', { isOrdering: MATERIALS_ORDERING }) ? (
-            <Row label="Service interests" href="/interests" />
-          ) : null}
-          <Row label="Sell materials" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/seller')} />
-        </Group>
-
-        <RevealedNumbers />
-        <PremiumRow userId={user.id} />
-        <BlockedPeople />
-
-        <Group title="Settings">
-          {isPushAvailable ? (
-            <>
-              <PushSwitch />
-              {/* No in-app preferences API: the phone's own settings hold them. */}
-              <Row label="Notifications" detail="Opens Settings" onPress={() => void Linking.openSettings()} />
-            </>
-          ) : null}
-          <Row label="Help and support" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/support')} />
-        </Group>
-
-        <Legal />
-
-        <Button label="Sign out" variant="secondary" onPress={leave} />
-
-        {/* Last and red: permanent, and it asks first (DESIGN.md, screen 13). */}
-        <Button label="Delete account" variant="destructive" onPress={() => setIsDeleting(true)} />
-
-        {isDeleting ? (
-          <DeleteAccountSheet
-            isVisible
-            phone={user.phone}
-            onClose={() => setIsDeleting(false)}
-            onDeleted={() => {
-              setIsDeleting(false);
-              // Every session is already revoked on the server; this forgets the
-              // token and everything cached on the phone.
-              leave();
-            }}
-          />
+      <Group title="Your activity">
+        <Row label="My listings" href="/sell/listings" />
+        <Row label="Leads" detail="People who asked for your number" href="/sell/leads" />
+        <Row label="Saved" detail="Homes and searches" href="/saved" />
+        <Row label="My requirements" detail="What you are looking for" href="/requirements" />
+        {isTabShown('(orders)', { isOrdering: MATERIALS_ORDERING }) ? (
+          <Row label="Orders" detail="Building materials" href="/orders" />
         ) : null}
-      </ScrollView>
-    </KeyboardSafeView>
+        {isTabShown('(interests)', { isOrdering: MATERIALS_ORDERING }) ? (
+          <Row label="Service interests" href="/interests" />
+        ) : null}
+        <Row label="Sell materials" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/seller')} />
+      </Group>
+
+      <RevealedNumbers />
+      <PremiumRow userId={user.id} />
+      <BlockedPeople />
+
+      <Group title="Settings">
+        {isPushAvailable ? (
+          <>
+            <PushSwitch />
+            {/* No in-app preferences API: the phone's own settings hold them. */}
+            <Row label="Notifications" detail="Opens Settings" onPress={() => void Linking.openSettings()} />
+          </>
+        ) : null}
+        <Row label="Help and support" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/support')} />
+      </Group>
+
+      <Legal />
+
+      <Button label="Sign out" variant="secondary" onPress={leave} />
+
+      {/* Last and red: permanent, and it asks first (DESIGN.md, screen 13). */}
+      <Button label="Delete account" variant="destructive" onPress={() => setIsDeleting(true)} />
+
+      {isDeleting ? (
+        <DeleteAccountSheet
+          isVisible
+          phone={user.phone}
+          onClose={() => setIsDeleting(false)}
+          onDeleted={() => {
+            setIsDeleting(false);
+            // Every session is already revoked on the server; this forgets the
+            // token and everything cached on the phone.
+            leave();
+          }}
+        />
+      ) : null}
+    </ScrollView>
   );
 }
 
