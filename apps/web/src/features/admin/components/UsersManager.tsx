@@ -344,7 +344,7 @@ export function UsersManager({
                           )
                         )}
 
-                        {caps.canDisableUser && !isHeadAdminAccount && (
+                        {caps.canDisableUser && !isHeadAdminAccount && !(user.isDeleted && user.disabledAt !== null) && (
                           <button
                             type="button"
                             onClick={() => void toggleDisabled(user)}
@@ -466,10 +466,10 @@ function ActivitySummary({ user }: { user: AdminUser }) {
 }
 
 function StatusBadge({ user }: { user: AdminUser }) {
-  if (user.disabledAt !== null) {
+  if (user.isDeleted || user.disabledAt !== null) {
     return (
       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black border bg-rose-50 text-rose-800 border-rose-200">
-        Disabled
+        {user.isDeleted ? 'Deleted' : 'Disabled'}
       </span>
     );
   }

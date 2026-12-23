@@ -2942,6 +2942,10 @@ export type AdminUser = {
     city: string | null;
     isOnboarded: boolean;
     disabledAt: string | null;
+    /**
+     * The owner deleted this account, so it can never be restored.
+     */
+    isDeleted?: boolean;
     createdAt: string;
     listingCount: number;
     providerCount: number;

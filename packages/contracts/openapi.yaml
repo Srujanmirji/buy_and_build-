@@ -13334,6 +13334,9 @@ components:
           type: string
           format: date-time
           nullable: true
+        isDeleted:
+          type: boolean
+          description: The owner deleted this account, so it can never be restored.
         createdAt:
           type: string
           format: date-time

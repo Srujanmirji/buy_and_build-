@@ -9,6 +9,7 @@ import {
 import type { FiscalMode, RevenueGranularity, StaffRole } from '@buybuild/contracts/types';
 import { Router } from 'express';
 
+import { erasedPhone } from '../identity/erased-phone.js';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
 import { effectiveStaffRoles, hasAnyStaffRole } from '../identity/staff-roles.js';
@@ -789,6 +790,7 @@ export function createAdminRouter(
           city: row.city,
           isOnboarded: row.isOnboarded,
           disabledAt: row.disabledAt?.toISOString() ?? null,
+          isDeleted: row.phone === erasedPhone(row.id),
           blockedAt: row.blockedAt?.toISOString() ?? null,
           blockedReason: row.blockedReason ?? null,
           createdAt: row.createdAt.toISOString(),
@@ -805,7 +807,8 @@ export function createAdminRouter(
   /**
    * Disabling an account ends it immediately: sign-in refuses it and every
    * request on an existing session refuses it too. Strictly Head Admin only,
-   * and no Head Admin account can ever be disabled.
+   * and no Head Admin account can ever be disabled. An account its owner deleted
+   * stays deleted: its details are gone, so there is nobody to restore.
    */
   router.post('/users/:userId/disabled', async (request, response) => {
     const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
@@ -818,6 +821,13 @@ export function createAdminRouter(
 
     const target = await repository.findUser(userId);
     if (target === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
+
+    if (!body.isDisabled && target.phone === erasedPhone(target.id)) {
+      throw new ConflictError(
+        'ACCOUNT_DELETED',
+        'The owner deleted this account, so it cannot be restored. They can sign up again with their number.',
+      );
+    }
 
     if (body.isDisabled && target.id === admin.id) {
       throw new ConflictError('CANNOT_DISABLE_SELF', 'You cannot disable your own account.');
@@ -846,7 +856,7 @@ export function createAdminRouter(
       detail: { phone: target.phone, role: target.role },
     });
 
-    const saved = await repository.setUserDisabled(userId, body.isDisabled ? new Date() : null);
+    const saved = await repository.setUserDisabled(target.id, body.isDisabled ? new Date() : null);
     if (saved === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
 
     response.status(200).json({ id: saved.id, disabledAt: saved.disabledAt?.toISOString() ?? null });

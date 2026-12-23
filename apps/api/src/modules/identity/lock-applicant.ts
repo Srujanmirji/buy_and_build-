@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 
 import { ConflictError } from '../../platform/http/app-error.js';
 import type { Executor } from '../notifications/notifications.repository.js';
-import { erasedPhone } from './identity.repository.js';
+import { erasedPhone } from './erased-phone.js';
 import { users } from './identity.schema.js';
 
 /**

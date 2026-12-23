@@ -63,6 +63,25 @@ describe('UsersManager', () => {
     expect(screen.getByText('Disabled')).toBeInTheDocument();
   });
 
+  it('says Deleted and offers no Restore for an account its owner deleted', async () => {
+    vi.mocked(fetchAdminUsers).mockResolvedValue([
+      { ...USER, fullName: null, disabledAt: '2026-08-20T00:00:00.000Z', isDeleted: true },
+    ]);
+    render(<UsersManager />);
+
+    expect(await screen.findByText('Deleted')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Restore' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Disable' })).not.toBeInTheDocument();
+  });
+
+  it('still offers Disable for a deleted account that was restored by mistake', async () => {
+    vi.mocked(fetchAdminUsers).mockResolvedValue([{ ...USER, fullName: null, isDeleted: true }]);
+    render(<UsersManager />);
+
+    expect(await screen.findByText('Deleted')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Disable' })).toBeInTheDocument();
+  });
+
   it('surfaces a refusal from the server, such as disabling yourself', async () => {
     vi.mocked(fetchAdminUsers).mockResolvedValue([USER]);
     vi.mocked(setUserDisabled).mockImplementation(() =>

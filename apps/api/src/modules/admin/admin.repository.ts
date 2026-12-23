@@ -9,6 +9,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  ne,
   or,
   type SQL,
   sql,
@@ -16,6 +17,7 @@ import {
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { AWAITING_REVIEW, listings } from '../estate/estate.schema.js';
+import { erasedPhone } from '../identity/erased-phone.js';
 import {
   agentApplications,
   sellerApplications,
@@ -436,11 +438,17 @@ export class AdminRepository {
     return row ?? null;
   }
 
+  /** Never restores a deleted account, even one deleted since the caller looked. */
   async setUserDisabled(userId: string, disabledAt: Date | null) {
     const [row] = await this.database
       .update(users)
       .set({ disabledAt, updatedAt: new Date() })
-      .where(eq(users.id, userId))
+      .where(
+        and(
+          eq(users.id, userId),
+          disabledAt === null ? ne(users.phone, erasedPhone(userId)) : undefined,
+        ),
+      )
       .returning({ id: users.id, disabledAt: users.disabledAt });
 
     return row ?? null;
