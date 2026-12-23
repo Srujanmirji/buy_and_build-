@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { completeOnboarding } from '@/features/auth/onboarding.client';
@@ -27,6 +28,7 @@ import { colors, fonts, radius } from '@/lib/theme';
  */
 export default function OnboardingScreen() {
   const { user, setUser } = useSession();
+  const queryClient = useQueryClient();
   const keyboard = useKeyboardInset();
   // No header here, so nothing else keeps the text from scrolling behind the clock.
   const { top } = useSafeAreaInsets();
@@ -60,6 +62,8 @@ export default function OnboardingScreen() {
         ...(email.trim() ? { email: email.trim() } : {}),
         ...(addressLine.trim() ? { addressLine: addressLine.trim() } : {}),
       });
+      // The account screen behind this one read the profile before there was a name.
+      void queryClient.invalidateQueries({ queryKey: ['profile'] });
       setUser(session.user);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Something went wrong.');
