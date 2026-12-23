@@ -1,13 +1,13 @@
 import { publicUrl } from '../shared/lib/public-url';
-import { zSitemap } from '@buybuild/contracts/schemas';
+import { zCatalogueSitemap, zSitemap } from '@buybuild/contracts/schemas';
 import type { LoaderFunctionArgs } from 'react-router';
-import { apiUrl } from '../shared/api/api-origin';
+import { apiUrl, visitorHeaders } from '../shared/api/api-origin';
 import { listBuilders, searchProjects } from '../shared/api/projects.api';
 
 /**
  * Every page worth a crawler's time, generated from the database.
  *
- * Listings and place pages come from the API, which applies the same rules the
+ * Listings, products and place pages come from the API, which applies the same rules the
  * pages do — so nothing listed here answers 404. Static pages are the public
  * ones that render their content on the server.
  */
@@ -66,10 +66,30 @@ async function collect<T>(page: (offset: number) => Promise<{ items: T[]; total:
   return found;
 }
 
+/** Every live product, or none if they cannot be read: extras, like projects. */
+async function readProducts(headers: HeadersInit) {
+  try {
+    const response = await fetch(apiUrl('/v1/catalogue/sitemap'), { headers });
+    const parsed = zCatalogueSitemap.safeParse(await response.json());
+    return response.ok && parsed.success ? parsed.data.products : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The most addresses one sitemap file may hold.
+ *
+ * ponytail: past this the products that changed longest ago are left out;
+ * split into a sitemap index when the catalogue gets there.
+ */
+const MAX_URLS = 50_000;
+
 export async function loader({ request }: LoaderFunctionArgs) {
   const origin = publicUrl(request).origin;
+  const headers = visitorHeaders(request);
 
-  const response = await fetch(apiUrl('/v1/listings/sitemap'));
+  const response = await fetch(apiUrl('/v1/listings/sitemap'), { headers });
   const parsed = zSitemap.safeParse(await response.json().catch(() => null));
 
   // A sitemap that silently drops every listing would read to a crawler as
@@ -78,9 +98,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
     throw new Response('Sitemap unavailable', { status: 503 });
   }
 
-  const [projects, builders] = await Promise.all([
-    collect((offset) => searchProjects({ limit: PAGE_SIZE, offset })),
-    collect((offset) => listBuilders({ limit: PAGE_SIZE, offset })),
+  const [projects, builders, products] = await Promise.all([
+    collect((offset) => searchProjects({ limit: PAGE_SIZE, offset }, headers)),
+    collect((offset) => listBuilders({ limit: PAGE_SIZE, offset }, headers)),
+    readProducts(headers),
   ]);
 
   const urls = [
@@ -103,10 +124,15 @@ export async function loader({ request }: LoaderFunctionArgs) {
     ...builders.map((builder) => entry(`${origin}/properties/builders/${encodeURIComponent(builder.slug)}`)),
   ];
 
+  const productUrls = products
+    .slice(0, Math.max(0, MAX_URLS - urls.length))
+    .map((product) => entry(`${origin}/materials/${encodeURIComponent(product.skuCode)}`, product.updatedAt));
+
   const body = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ...urls,
+    ...productUrls,
     '</urlset>',
     '',
   ].join('\n');

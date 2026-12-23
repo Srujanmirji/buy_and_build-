@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { data, Link, Navigate, useNavigate, useParams } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import { visitorHeaders } from '../../../shared/api/api-origin';
 import { loaded } from '../../../shared/api/problem';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { ReportMaterial } from '../components/ReportMaterial';
@@ -15,6 +16,7 @@ import { CATEGORY_SLUG, toMaterialSKU, withGstPaise } from '../../../shared/lib/
 import type { MaterialSKU } from '../../../shared/types/materials';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
+import { publicUrl } from '../../../shared/lib/public-url';
 import { photoAt } from '../../../shared/lib/photo-size';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { ProductDescription } from '../components/ProductDescription';
@@ -118,28 +120,43 @@ function SpecTable({ rows }: { rows: [string, string][] }) {
 }
 
 /**
- * Only whether the product exists, and its name for the title. Prices depend
+ * Only whether the product exists, and what a search result or a shared link
+ * shows of it: its name, picture and one address. Prices depend
  * on the buyer's pincode, which only the browser knows, so the page itself
  * still loads them there. An unknown code is a real 404 rather than a page
  * that redirects after it has loaded.
  */
-export async function loader({ params }: LoaderFunctionArgs) {
-  const { items } = await loaded(fetchCataloguePage({ codes: [params.productId ?? ''], limit: 1 }));
+export async function loader({ params, request }: LoaderFunctionArgs) {
+  const { items } = await loaded(
+    fetchCataloguePage({ codes: [params.productId ?? ''], limit: 1 }, visitorHeaders(request)),
+  );
   const sku = items[0];
   if (!sku) throw data('This product is not in the catalogue.', { status: 404 });
-  return { name: sku.name, brand: sku.brandName };
+  return {
+    name: sku.name,
+    brand: sku.brandName,
+    imageUrl: sku.imageUrl,
+    canonicalUrl: `${publicUrl(request).origin}/materials/${encodeURIComponent(sku.skuCode)}`,
+  };
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data: product }) =>
-  product
-    ? [
-        { title: `${product.name} — Buy N Build` },
-        {
-          name: 'description',
-          content: `${product.name} by ${product.brand}: compare sellers and prices near you on Buy N Build.`,
-        },
-      ]
-    : [{ title: 'Product not found — Buy N Build' }];
+export const meta: MetaFunction<typeof loader> = ({ data: product }) => {
+  if (!product) return [{ title: 'Product not found — Buy N Build' }];
+
+  const description = `${product.name} by ${product.brand}: compare sellers and prices near you on Buy N Build.`;
+  return [
+    { title: `${product.name} — Buy N Build` },
+    { name: 'description', content: description },
+    { tagName: 'link', rel: 'canonical', href: product.canonicalUrl },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:title', content: product.name },
+    { property: 'og:description', content: description },
+    { property: 'og:url', content: product.canonicalUrl },
+    ...(product.imageUrl
+      ? [{ property: 'og:image', content: new URL(product.imageUrl, product.canonicalUrl).toString() }]
+      : []),
+  ];
+};
 
 export { RouteErrorBoundary as ErrorBoundary };
 
