@@ -199,7 +199,7 @@ export function ReceivedReveals() {
           className="text-sm font-bold text-on-surface"
         >
           {blocked
-            ? `Blocked ${blocked.label}. Their leads are hidden and they can’t reveal your number. They are not told. `
+            ? `Blocked ${blocked.label}. Their leads are hidden and they can’t reveal your number. They are not told. ${blockNotice} `
             : blockNotice}
           {blocked ? (
             <button
