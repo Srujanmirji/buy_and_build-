@@ -234,6 +234,20 @@ describe('asked for more information', () => {
 
     expect(screen.getByText('Step 3 of 8')).toBeInTheDocument();
     await waitFor(() => expect(storedDraft().selling.selectedTypes).toEqual(['materials']));
+    // The form is blank here, so it says why and where the answers are.
+    expect(screen.getByTestId('blank-form-notice')).toHaveTextContent(/only on the phone or computer you applied from/);
+  });
+
+  test('on the same device only the ID details are said to be missing', async () => {
+    localStorage.setItem(APPLICATION_DRAFT_KEY, JSON.stringify(DRAFT));
+    serve(ASKED);
+    visit('status');
+    await screen.findByText('The PAN card is blurry.');
+    expect(screen.queryByTestId('blank-form-notice')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Update my application' }));
+
+    expect(screen.getByTestId('blank-form-notice')).toHaveTextContent(/^Type your name, .* again/);
   });
 
   test('the copy on this device goes once the application is approved', async () => {

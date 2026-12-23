@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { SUPPORT_TOPICS } from '@buybuild/contracts/support-topics';
+
 import { MAX_TICKETS_PER_HOUR, SupportService } from './support.service.js';
 import type { NewTicket } from './support.repository.js';
 
@@ -102,10 +104,30 @@ test('stops one address opening an unlimited number of tickets', async () => {
   await assert.rejects(() => service.open(TICKET, null, 'BNB-HELP-2026-1'), /several tickets/i);
 });
 
-test('falls back to a known category rather than storing anything sent', async () => {
+test('every topic the forms offer is stored as it was chosen', async () => {
+  for (const category of SUPPORT_TOPICS) {
+    const { service, stored } = buildService();
+    await service.open({ ...TICKET, category }, null, 'BNB-HELP-1');
+    assert.equal(stored()?.category, category);
+  }
+});
+
+test('refuses a topic it does not know, rather than filing it as something else', async () => {
+  // "Seller Account" used to be saved as "General Query", and nobody could tell.
   const { service, stored } = buildService();
 
-  await service.open({ ...TICKET, category: '<script>alert(1)</script>' }, null, 'BNB-HELP-1');
+  for (const category of ['Seller Account', '<script>alert(1)</script>']) {
+    await assert.rejects(() => service.open({ ...TICKET, category }, null, 'BNB-HELP-1'), {
+      code: 'UNKNOWN_TOPIC',
+    });
+  }
+  assert.equal(stored(), undefined);
+});
+
+test('a message sent with no topic is a general query', async () => {
+  const { service, stored } = buildService();
+
+  await service.open({ ...TICKET, category: undefined }, null, 'BNB-HELP-1');
 
   assert.equal(stored()?.category, 'General Query');
 });

@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import type { PublicListing, UnavailableListing } from '@buybuild/contracts/types';
 
+import { placeName } from '../../../shared/lib/place-name';
 import { SimilarListings } from './DetailExtras';
 
 /**
@@ -15,7 +16,7 @@ export function UnavailableListingNotice({
   listing: UnavailableListing;
   similar: PublicListing[];
 }) {
-  const place = `${listing.localityPublic}, ${listing.city}`;
+  const place = placeName(listing.localityPublic, listing.city);
 
   return (
     <div className="property-detail-page">

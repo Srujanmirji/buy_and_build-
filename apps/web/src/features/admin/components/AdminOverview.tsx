@@ -43,9 +43,9 @@ function Kpi({
         <MarketplaceIcon name={icon} className="h-5 w-5" />
       </div>
       <div>
-        <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">{label}</p>
+        <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">{label}</p>
         <p className="font-heading font-black text-3xl text-slate-900 mt-1 tabular-nums">{value}</p>
-        <p className="text-[11px] font-semibold text-slate-400 mt-1">{note}</p>
+        <p className="text-[11px] font-semibold text-slate-600 mt-1">{note}</p>
       </div>
     </div>
   );
@@ -188,7 +188,7 @@ export function AdminOverview({
           <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
             Admin Dashboard - Overview
           </h2>
-          <p className="text-slate-500 font-medium text-xs md:text-sm mt-1">
+          <p className="text-slate-600 font-medium text-xs md:text-sm mt-1">
             Real-time platform metrics and pending action queue.
           </p>
         </div>
@@ -277,7 +277,7 @@ export function AdminOverview({
         >
           <div className="flex items-center justify-between">
             <h3 className="font-heading font-black text-base text-slate-900">Needs Attention</h3>
-            <span className="text-xs font-bold text-slate-500">
+            <span className="text-xs font-bold text-slate-600">
               {actionItems.length} active {actionItems.length === 1 ? 'queue' : 'queues'}
             </span>
           </div>
@@ -295,7 +295,7 @@ export function AdminOverview({
               >
                 <div className="min-w-0">
                   <p className="text-xs font-black text-slate-900 truncate">{item.label}</p>
-                  <p className="text-[11px] font-medium text-slate-500 mt-0.5 truncate">
+                  <p className="text-[11px] font-medium text-slate-600 mt-0.5 truncate">
                     {item.detail}
                   </p>
                 </div>
@@ -318,7 +318,7 @@ export function AdminOverview({
         </h3>
         <dl className="mt-4 grid grid-cols-3 gap-4">
           <div>
-            <dt className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+            <dt className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
               Properties
             </dt>
             <dd className="font-heading font-black text-2xl text-slate-900 mt-1">
@@ -326,7 +326,7 @@ export function AdminOverview({
             </dd>
           </div>
           <div>
-            <dt className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+            <dt className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
               Services
             </dt>
             <dd className="font-heading font-black text-2xl text-slate-900 mt-1">
@@ -334,7 +334,7 @@ export function AdminOverview({
             </dd>
           </div>
           <div>
-            <dt className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+            <dt className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
               Orders
             </dt>
             <dd className="font-heading font-black text-2xl text-slate-900 mt-1">
@@ -364,7 +364,7 @@ export function AdminOverview({
               </button>
             </div>
 
-            <div data-testid="kyc-summary" className="text-sm font-semibold text-slate-500">
+            <div data-testid="kyc-summary" className="text-sm font-semibold text-slate-600">
               {overview === null ? (
                 loadError ? (
                   'Could not load the queue.'
@@ -435,19 +435,19 @@ function RecentAdminActivity() {
   }, []);
 
   if (failed) {
-    return <p className="text-xs font-semibold text-slate-500">Could not load recent activity.</p>;
+    return <p className="text-xs font-semibold text-slate-600">Could not load recent activity.</p>;
   }
 
   if (entries === null) {
     return (
-      <p role="status" className="text-xs font-semibold text-slate-500">
+      <p role="status" className="text-xs font-semibold text-slate-600">
         Loading…
       </p>
     );
   }
 
   if (entries.length === 0) {
-    return <p className="text-xs font-semibold text-slate-500">No admin actions recorded yet.</p>;
+    return <p className="text-xs font-semibold text-slate-600">No admin actions recorded yet.</p>;
   }
 
   return (
@@ -460,7 +460,7 @@ function RecentAdminActivity() {
               {auditActionLabel(entry.action)} ({entry.subjectId})
             </span>
           </p>
-          <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
+          <p className="text-[10px] text-slate-600 font-semibold mt-0.5">
             {new Date(entry.createdAt).toLocaleString('en-IN')}
           </p>
         </li>

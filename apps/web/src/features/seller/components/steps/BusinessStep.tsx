@@ -3,7 +3,7 @@ import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerBusinessForm } from '../../types';
 import { DocumentUpload } from '../../../../shared/components/DocumentUpload';
-import { SELLER_DOCUMENTS } from '../../seller.api';
+import { SELLER_DOCUMENTS, WIZARD_DOCUMENT_KINDS } from '../../seller.api';
 
 interface BusinessStepProps {
   initialData?: SellerBusinessForm;
@@ -67,7 +67,7 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
           <span>Materials Business Verification</span>
         </div>
         <h2 className="font-heading font-black text-2xl text-slate-900">Business Verification</h2>
-        <p className="text-xs text-slate-500 font-medium mt-1">
+        <p className="text-xs text-slate-600 font-medium mt-1">
           Please provide your business details and upload necessary documents for materials
           verification.
         </p>
@@ -124,7 +124,7 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
 
               <div>
                 <label htmlFor="gstin" className="block text-xs font-bold text-slate-800 mb-1">
-                  GSTIN <span className="text-slate-400 font-normal">(optional, 15 characters)</span>
+                  GSTIN <span className="text-slate-600 font-normal">(optional, 15 characters)</span>
                 </label>
                 <Input
                   id="gstin"
@@ -218,6 +218,7 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
 
         <DocumentUpload
           api={SELLER_DOCUMENTS}
+          askedElsewhere={WIZARD_DOCUMENT_KINDS}
           kinds={[
             { kind: 'gst_certificate', label: 'GST registration certificate' },
             { kind: 'business_proof', label: 'Business registration proof' },

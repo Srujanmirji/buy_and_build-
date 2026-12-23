@@ -828,7 +828,7 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
     '/requirements',
     createSubjectReportsRouter(
       '/:code/reports',
-      new SubjectReportsService('requirement', new RequirementReportsRepository(db), audit),
+      new SubjectReportsService('requirement', new RequirementReportsRepository(db, notifications), audit),
       identity,
     ),
   );

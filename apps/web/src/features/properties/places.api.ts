@@ -35,9 +35,11 @@ export async function fetchPlace(
   localitySlug?: string,
   headers?: HeadersInit,
 ): Promise<PlaceSummary | null> {
+  if (!citySlug) return null;
   const path = localitySlug
     ? `/v1/listings/places/${encodeURIComponent(citySlug)}/${encodeURIComponent(localitySlug)}`
-    : `/v1/listings/places/${encodeURIComponent(citySlug)}`;
+    : // Most cities have no page yet, and a browser logs every 404 as an error.
+      `/v1/listings/places/${encodeURIComponent(citySlug)}?ifMissing=empty`;
 
   const response = await fetch(apiUrl(path), { headers });
   if (response.status === 404) return null;
@@ -47,5 +49,5 @@ export async function fetchPlace(
 
   const parsed = zPlaceSummary.safeParse(json);
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
-  return parsed.data;
+  return parsed.data.total === 0 ? null : parsed.data;
 }

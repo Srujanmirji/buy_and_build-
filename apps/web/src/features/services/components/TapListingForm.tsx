@@ -97,7 +97,7 @@ function Chips<T extends string | number>({
 export function TapListingForm({ initialCategory }: { initialCategory?: string }) {
   const session = useSession();
   const place = useSelectedPlace();
-  const city = place.district || placeLabel(place);
+  const city = placeLabel(place);
 
   const [categories, setCategories] = useState<{ slug: string; name: string }[] | null>(null);
   const [categoryError, setCategoryError] = useState('');

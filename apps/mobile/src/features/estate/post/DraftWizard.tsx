@@ -232,7 +232,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
     };
   }, [attempt, draftId, editId, accountPhone]);
 
-  const place = usePincodeLookup(draft.pincode, step === 'location', update);
+  const place = usePincodeLookup(draft, step === 'location', update);
 
   // A new step moves the screen reader to its heading, as the website moves focus.
   useEffect(() => {

@@ -47,3 +47,8 @@ test('every trade the API can send has a label', () => {
     assert.notEqual(tradeLabel(id), id, id);
   }
 });
+
+test('a trade this version does not know reads as words, not as a code', () => {
+  assert.equal(tradeLabel('painting'), 'Painting');
+  assert.equal(tradeLabel('interior_designers'), 'Interior designers');
+});

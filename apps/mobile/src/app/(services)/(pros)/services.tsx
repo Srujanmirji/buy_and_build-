@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import type { PublicProvider } from '@buybuild/contracts/types';
 import { TRADES, providerFacts, providerPlace, tradeLabel } from '@/features/trades/providerDisplay';
+import { areaNote } from '@/features/trades/providerSearch';
 import type { Trade } from '@/features/trades/trades.client';
 import { useProviders, useSearchArea } from '@/features/trades/useProviders';
 import { colors, fonts, radius } from '@/lib/theme';
@@ -45,6 +46,8 @@ export default function Services() {
     isFetchingNextPage,
     isFetchNextPageError,
   } = useProviders({ trade, city: area.city }, area.isReady);
+  // With nothing listed, the list itself says why, and its Try again asks for both.
+  const isListed = data !== undefined;
   // While the district is unknown, that is what to ask for again: the list follows it.
   const refresh = () => void (area.canRetry && !isAll ? area.retry() : refetch());
   const showAll = () => router.setParams({ all: pincode ?? '' });
@@ -70,17 +73,7 @@ export default function Services() {
             key={pincode ?? ''}
             label="Your pincode"
             inputLabel="Your pincode"
-            note={
-              pincode === null
-                ? 'Enter your pincode to see businesses in your district.'
-                : area.hasFailed
-                  ? 'We could not look up that pincode, so businesses from all areas are listed.'
-                  : area.district === null
-                    ? 'Finding your district…'
-                    : isAll
-                      ? 'Businesses from all areas.'
-                      : `Businesses in ${area.district}.`
-            }
+            note={areaNote({ pincode, isAll, district: area.district, hasFailed: area.hasFailed, isListed })}
           />
           {pincode !== null && area.district !== null ? (
             <Pressable
@@ -92,7 +85,7 @@ export default function Services() {
                 {isAll ? `Show only ${area.district}` : 'Show all areas'}
               </Text>
             </Pressable>
-          ) : area.canRetry ? (
+          ) : area.canRetry && isListed ? (
             <Pressable
               onPress={() => void area.retry()}
               style={styles.areaSwitch}

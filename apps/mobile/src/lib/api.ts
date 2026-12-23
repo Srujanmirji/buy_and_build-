@@ -2,6 +2,7 @@ import { zProblem } from '@buybuild/contracts/schemas';
 import { API_BASE_URL, APP_VERSION } from './config';
 import { UPLOAD_LIMIT_MS, reachServer } from './network';
 import { clearRefusedToken, readSessionToken } from './session';
+import { endsSession } from './sessionCheck';
 import { noteFailure } from './updateRequired';
 
 /**
@@ -95,12 +96,12 @@ export async function apiRequest<T>(
   if (!response.ok) {
     // A dead session is the one failure worth acting on here rather than
     // leaving to every caller. An unreachable server is not evidence that a
-    // session ended, so only a 401 clears it. An anonymous request sent no
-    // session: a wrong sign-in code answers 401 too, and must not sign out
-    // the app or empty its cache.
-    if (response.status === 401 && !anonymous) await clearRefusedToken(token);
+    // session ended, and neither is a wrong code (see endsSession). An
+    // anonymous request sent no session, so it never clears one.
+    const problem = problemFrom(json, response.status, fallbackError);
+    if (!anonymous && endsSession(problem.status, problem.code)) await clearRefusedToken(token);
 
-    throw problemFrom(json, response.status, fallbackError);
+    throw problem;
   }
 
   return parse(json, response);
@@ -142,6 +143,7 @@ export async function apiUpload<T>(
   const { response, json } = await send(path, { method, headers, body }, UPLOAD_LIMIT_MS);
   if (response.ok) return parse(json);
 
-  if (response.status === 401) await clearRefusedToken(token);
-  throw problemFrom(json, response.status, fallbackError);
+  const problem = problemFrom(json, response.status, fallbackError);
+  if (endsSession(problem.status, problem.code)) await clearRefusedToken(token);
+  throw problem;
 }

@@ -170,7 +170,7 @@ export function UsersManager({
         <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
           Accounts
         </h2>
-        <p className="text-xs text-slate-500 font-medium mt-1">
+        <p className="text-xs text-slate-600 font-medium mt-1">
           Marketplace blocks stop posting, orders and reveals while allowing invoice reads and
           support tickets. Disabling signs the account out immediately (Head Admin only).
         </p>
@@ -213,7 +213,7 @@ export function UsersManager({
       </div>
 
       {users === null && !error && (
-        <p role="status" className="py-16 text-center text-sm font-bold text-slate-500">
+        <p role="status" className="py-16 text-center text-sm font-bold text-slate-600">
           Loading accounts…
         </p>
       )}
@@ -226,8 +226,9 @@ export function UsersManager({
 
       {users && users.length > 0 && (
         <div className="overflow-x-auto bg-white rounded-2xl border border-slate-200/90 shadow-sm">
-          <table className="w-full text-left text-xs">
-            <thead className="text-[10px] uppercase tracking-wider text-slate-400 font-bold border-b border-slate-100">
+          {/* Below lg each account is a card: seven columns do not fit a phone. */}
+          <table className="block lg:table w-full text-left text-xs">
+            <thead className="hidden lg:table-header-group text-[10px] uppercase tracking-wider text-slate-600 font-bold border-b border-slate-100">
               <tr>
                 <th className="px-5 py-3">Account</th>
                 <th className="px-5 py-3">Role</th>
@@ -237,7 +238,7 @@ export function UsersManager({
                 <th className="px-5 py-3" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="block lg:table-row-group divide-y divide-slate-100">
               {users.map((user) => {
                 const userStaffRoles = user.staffRoles ?? [];
                 const isStaffAccount =
@@ -247,12 +248,12 @@ export function UsersManager({
                 const isBlocked = Boolean(user.blockedAt);
 
                 return (
-                  <tr key={user.id}>
-                    <td className="px-5 py-3">
+                  <tr key={user.id} className="block lg:table-row px-4 py-3 lg:p-0">
+                    <td className="block lg:table-cell py-1 lg:px-5 lg:py-3">
                       <p className="font-bold text-slate-900">{user.fullName ?? 'Unnamed'}</p>
-                      <p className="text-[11px] text-slate-500 font-semibold">{user.phone}</p>
+                      <p className="text-[11px] text-slate-600 font-semibold">{user.phone}</p>
                       {user.city && (
-                        <p className="text-[11px] text-slate-400 font-medium">{user.city}</p>
+                        <p className="text-[11px] text-slate-600 font-medium">{user.city}</p>
                       )}
                       {user.isProtectedHeadAdmin && (
                         <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-50 text-indigo-800 border border-indigo-200">
@@ -260,7 +261,7 @@ export function UsersManager({
                         </span>
                       )}
                     </td>
-                    <td className="px-5 py-3 font-semibold text-slate-700">
+                    <td className="block lg:table-cell py-1 lg:px-5 lg:py-3 font-semibold text-slate-700">
                       {userStaffRoles.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
                           {userStaffRoles.map((sr) => (
@@ -276,17 +277,18 @@ export function UsersManager({
                         ROLE_LABEL[user.role] ?? user.role
                       )}
                     </td>
-                    <td className="px-5 py-3 font-semibold text-slate-600">
+                    <td className="block lg:table-cell py-1 lg:px-5 lg:py-3 font-semibold text-slate-600">
                       {user.listingCount + user.providerCount + user.orderCount === 0 ? (
-                        <span className="text-slate-400">Nothing yet</span>
+                        <span className="text-slate-600">Nothing yet</span>
                       ) : (
                         <ActivitySummary user={user} />
                       )}
                     </td>
-                    <td className="px-5 py-3 font-semibold text-slate-500">
+                    <td className="block lg:table-cell py-1 lg:px-5 lg:py-3 font-semibold text-slate-600">
+                      <span className="lg:hidden">Joined </span>
                       {new Date(user.createdAt).toLocaleDateString('en-IN')}
                     </td>
-                    <td className="px-5 py-3 space-y-1">
+                    <td className="block lg:table-cell py-1 lg:px-5 lg:py-3 space-y-1">
                       <StatusBadge user={user} />
                       {user.blockedReason && (
                         <p className="text-[10px] text-amber-800 max-w-[180px] truncate" title={user.blockedReason}>
@@ -294,14 +296,14 @@ export function UsersManager({
                         </p>
                       )}
                     </td>
-                    <td className="px-5 py-3 text-right">
-                      <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
+                    <td className="block lg:table-cell py-1 lg:px-5 lg:py-3 lg:text-right">
+                      <div className="flex flex-wrap lg:justify-end gap-x-5 lg:gap-x-3 lg:gap-y-1">
                         {caps.canManageStaffRoles && (
                           <button
                             type="button"
                             onClick={() => openRoleEditor(user)}
                             disabled={busyId === user.id}
-                            className="text-[11px] font-bold cursor-pointer bg-transparent border-none text-indigo-700 hover:text-indigo-900 disabled:opacity-50"
+                            className="min-h-11 lg:min-h-6 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none text-indigo-700 hover:text-indigo-900 disabled:opacity-50"
                           >
                             Staff roles
                           </button>
@@ -313,7 +315,7 @@ export function UsersManager({
                               type="button"
                               onClick={() => toggleVerifier(user)}
                               disabled={busyId === user.id}
-                              className="text-[11px] font-bold cursor-pointer bg-transparent border-none text-slate-500 hover:text-brand-ink disabled:opacity-50"
+                              className="min-h-11 lg:min-h-6 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none text-slate-600 hover:text-brand-ink disabled:opacity-50"
                             >
                               {user.role === 'verifier' ? 'Remove verifier' : 'Make verifier'}
                             </button>
@@ -326,7 +328,7 @@ export function UsersManager({
                               type="button"
                               onClick={() => void toggleDriver(user)}
                               disabled={busyId === user.id}
-                              className="text-[11px] font-bold cursor-pointer bg-transparent border-none text-slate-500 hover:text-brand-ink disabled:opacity-50"
+                              className="min-h-11 lg:min-h-6 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none text-slate-600 hover:text-brand-ink disabled:opacity-50"
                             >
                               {user.role === 'driver' ? 'Remove driver' : 'Make driver'}
                             </button>
@@ -338,7 +340,7 @@ export function UsersManager({
                               type="button"
                               onClick={() => void handleUnblock(user)}
                               disabled={busyId === user.id}
-                              className="text-[11px] font-bold cursor-pointer bg-transparent border-none text-emerald-700 hover:text-emerald-900 disabled:opacity-50"
+                              className="min-h-11 lg:min-h-6 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none text-emerald-700 hover:text-emerald-900 disabled:opacity-50"
                             >
                               Unblock
                             </button>
@@ -350,7 +352,7 @@ export function UsersManager({
                                 setBlockReason('');
                               }}
                               disabled={busyId === user.id}
-                              className="text-[11px] font-bold cursor-pointer bg-transparent border-none text-amber-700 hover:text-amber-900 disabled:opacity-50"
+                              className="min-h-11 lg:min-h-6 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none text-amber-700 hover:text-amber-900 disabled:opacity-50"
                             >
                               Block
                             </button>
@@ -364,9 +366,9 @@ export function UsersManager({
                               user.disabledAt === null ? setDisabling(user) : void restore(user)
                             }
                             disabled={busyId === user.id}
-                            className={`text-[11px] font-bold cursor-pointer bg-transparent border-none disabled:opacity-50 ${
+                            className={`min-h-11 lg:min-h-6 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none disabled:opacity-50 ${
                               user.disabledAt === null
-                                ? 'text-slate-500 hover:text-rose-700'
+                                ? 'text-slate-600 hover:text-rose-700'
                                 : 'text-emerald-700 hover:text-emerald-900'
                             }`}
                           >
@@ -431,7 +433,7 @@ export function UsersManager({
                                   />
                                   <span>
                                     <strong className="text-slate-900">{meta.label}</strong>
-                                    <span className="block text-[10px] text-slate-500">
+                                    <span className="block text-[10px] text-slate-600">
                                       {meta.description}
                                     </span>
                                   </span>

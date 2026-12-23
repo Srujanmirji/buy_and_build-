@@ -17,11 +17,20 @@ export async function sendStream(stream: Readable, response: Response): Promise<
     return;
   }
 
+  // Either side closing early gives the same error, and `pipeline` then closes
+  // the other, so who went first is noted as it happens.
+  let hasVisitorLeft = false;
+  response.once('close', () => {
+    // A stream that gave everything closes itself too, so ending counts as storage doing its part.
+    hasVisitorLeft = !stream.destroyed || stream.readableEnded;
+  });
+
   try {
     await pipeline(stream, response);
   } catch (error) {
     // The visitor closed the page or moved the video on. Nothing went wrong.
-    if ((error as NodeJS.ErrnoException).code === 'ERR_STREAM_PREMATURE_CLOSE') return;
+    // Storage hanging up without saying why is a broken file: thrown, so it is logged.
+    if (hasVisitorLeft && (error as NodeJS.ErrnoException).code === 'ERR_STREAM_PREMATURE_CLOSE') return;
     throw error;
   }
 }

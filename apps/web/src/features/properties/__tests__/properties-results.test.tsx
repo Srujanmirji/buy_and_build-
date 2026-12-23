@@ -54,6 +54,18 @@ const resultsRegion = () =>
   screen.getByRole('region', { name: /^Properties (for sale|to rent) in/ });
 
 describe('Properties results', () => {
+  test('with nothing published, it does not offer the newest of 0', async () => {
+    const { searchListings } = await import('../../../shared/api/listings-search.api');
+    vi.mocked(searchListings).mockResolvedValue({ items: [], total: 0 });
+    render(
+      <MemoryRouter initialEntries={['/properties']}>
+        <PropertiesPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByTestId('listings-empty')).toBeInTheDocument();
+    expect(screen.queryByText(/newest of 0/)).not.toBeInTheDocument();
+  });
+
   test('3. The first result is the first listing the server returned', async () => {
     await renderPageWithResults();
 

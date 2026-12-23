@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canRetryLookup, providerSearchPath, searchArea } from './providerSearch.ts';
+import { areaNote, canRetryLookup, providerSearchPath, searchArea } from './providerSearch.ts';
 
 test('the search names the trade and the district only when there is one', () => {
   assert.equal(providerSearchPath({ trade: null, city: null }), '/v1/providers/search?limit=24&offset=0');
@@ -28,4 +28,18 @@ test('a failed pincode lookup can be tried again, unless the pincode is unknown'
   assert.equal(canRetryLookup(new TypeError('offline')), true);
   assert.equal(canRetryLookup(Object.assign(new Error('Down'), { status: 503 })), true);
   assert.equal(canRetryLookup(Object.assign(new Error('Unknown pincode'), { status: 404 })), false);
+});
+
+test('the note never says businesses are listed when none could be loaded', () => {
+  const failed = { pincode: '580020', isAll: false, district: null, hasFailed: true };
+  assert.match(areaNote({ ...failed, isListed: true }), /businesses from all areas are listed/);
+  assert.equal(areaNote({ ...failed, isListed: false }), 'We could not look up that pincode.');
+});
+
+test('the note says which businesses are listed', () => {
+  const base = { pincode: '580020', isAll: false, district: 'Dharwad', hasFailed: false, isListed: true };
+  assert.equal(areaNote({ ...base, pincode: null, district: null }), 'Enter your pincode to see businesses in your district.');
+  assert.equal(areaNote({ ...base, district: null }), 'Finding your district…');
+  assert.equal(areaNote(base), 'Businesses in Dharwad.');
+  assert.equal(areaNote({ ...base, isAll: true }), 'Businesses from all areas.');
 });

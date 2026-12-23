@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReportedPageSummary } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { formatPhone } from '@buybuild/utils/formatters';
 import { fetchReportedPages, moderateProject, resolvePageReports } from '../../../shared/api/projects.api';
 import { fetchReportedSubjects, resolveSubjectReports } from '../../../shared/api/reports.api';
+import { ReasonDialog } from './ReasonDialog';
 
 const REASON_LABELS: Record<keyof ReportedPageSummary['reasons'], string> = {
   wrong_info: 'Wrong details',
@@ -13,36 +14,64 @@ const REASON_LABELS: Record<keyof ReportedPageSummary['reasons'], string> = {
 
 type Kind = ReportedPageSummary['subjectType'];
 
+/** What the API takes as the reason for a take-down. */
+const TAKE_DOWN_REASON_MIN = 10;
+const TAKE_DOWN_REASON_MAX = 2000;
+
+const AUDIT_ONLY = 'Reason, kept in the audit log';
+
+/** What the take-down dialog says, and the notice after it. */
+interface TakeDown {
+  description: string;
+  reasonLabel: string;
+  done: string;
+}
+
 /** `path` is the public page; what a person wrote to another has none. */
-const KINDS: Record<Kind, { label: string; path?: string; takeDown?: string; takenDown?: string }> = {
+const KINDS: Record<Kind, { label: string; path?: string; takeDown?: TakeDown }> = {
   project: {
     label: 'Project',
     path: '/properties/projects/',
-    takeDown: 'Why is this project being taken down? The builder will see this.',
-    takenDown: 'The builder has been told why.',
+    takeDown: {
+      description: 'The project comes off the site and its reports are closed. The builder is sent your reason, so write it for them.',
+      reasonLabel: 'Reason the builder will see',
+      done: 'The builder has been told why.',
+    },
   },
   builder: { label: 'Builder', path: '/properties/builders/' },
   material: {
     label: 'Material',
     path: '/materials/',
-    takeDown: 'Why is this material being taken out of the catalogue? (At least 10 characters.)',
-    takenDown: 'It is out of the catalogue.',
+    takeDown: {
+      description: 'The material leaves the catalogue for every seller, and its reports are closed. Nobody is sent the reason.',
+      reasonLabel: AUDIT_ONLY,
+      done: 'It is out of the catalogue.',
+    },
   },
   provider: {
     label: 'Business',
     path: '/services/',
-    takeDown: 'Why is this business being paused? The owner will see this. (At least 10 characters.)',
-    takenDown: 'It is paused and the owner has been told why.',
+    takeDown: {
+      description: 'The business page is paused and its reports are closed. The owner sees your reason, so write it for them.',
+      reasonLabel: 'Reason the owner will see',
+      done: 'It is paused and the owner can see why.',
+    },
   },
   requirement: {
     label: 'Requirement',
-    takeDown: 'Why is this requirement being taken down? The buyer will see this. (At least 10 characters.)',
-    takenDown: 'It is off the board and the buyer can see why.',
+    takeDown: {
+      description: 'The requirement comes off the board and its reports are closed. The buyer is sent your reason, so write it for them.',
+      reasonLabel: 'Reason the buyer will see',
+      done: 'It is off the board and the buyer has been told why.',
+    },
   },
   response: {
     label: 'Response',
-    takeDown: 'Why is this response being removed? (At least 10 characters.)',
-    takenDown: 'It is removed.',
+    takeDown: {
+      description: 'The buyer no longer sees this response, and its reports are closed. Nobody is sent the reason.',
+      reasonLabel: AUDIT_ONLY,
+      done: 'It is removed.',
+    },
   },
   // A lead cannot be taken down: the account is what staff act on, in Users.
   lead: { label: 'Lead' },
@@ -84,8 +113,15 @@ async function resolveReports(item: ReportedPageSummary, decision: 'dismiss' | '
     );
     return;
   }
-  if (takeDownReason) await moderateProject(subjectId, { decision: 'reject', reviewerFeedback: takeDownReason });
-  await resolvePageReports({ subjectType, subjectId, decision });
+  if (!takeDownReason) {
+    await resolvePageReports({ subjectType, subjectId, decision });
+    return;
+  }
+  await moderateProject(subjectId, { decision: 'reject', reviewerFeedback: takeDownReason });
+  await resolvePageReports({ subjectType, subjectId, decision }).catch(() => {
+    // It is down already, so a second try here would be refused.
+    throw new Error('It is taken down, but its reports are still open. Cancel, then choose Mark actioned.');
+  });
 }
 
 /**
@@ -95,12 +131,19 @@ async function resolveReports(item: ReportedPageSummary, decision: 'dismiss' | '
  * lead can be taken down from here; those are acted on outside this queue, then
  * marked actioned.
  */
-export function ReportedPagesQueue() {
+export function ReportedPagesQueue({ onDecided }: { onDecided?: () => void }) {
   const [items, setItems] = useState<ReportedPageSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [failures, setFailures] = useState<string[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [takingDown, setTakingDown] = useState<ReportedPageSummary | null>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+
+  // The row that held the pressed button leaves the list, so the result takes focus.
+  useEffect(() => {
+    if (notice) noticeRef.current?.focus();
+  }, [notice]);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -114,35 +157,50 @@ export function ReportedPagesQueue() {
     void load();
   }, [load]);
 
-  const close = async (item: ReportedPageSummary, decision: 'dismiss' | 'actioned', takeDownReason?: string) => {
+  /** Returns why it could not be saved, or null once it is. */
+  const resolve = async (
+    item: ReportedPageSummary,
+    decision: 'dismiss' | 'actioned',
+    takeDownReason?: string,
+  ): Promise<string | null> => {
     setBusyId(keyOf(item));
     setNotice(null);
     try {
       await resolveReports(item, decision, takeDownReason);
       setNotice(
         takeDownReason
-          ? `${item.name} taken down. ${KINDS[item.subjectType].takenDown ?? ''}`
+          ? `${item.name} taken down. ${KINDS[item.subjectType].takeDown?.done ?? ''}`
           : decision === 'dismiss'
             ? `Reports on ${item.name} dismissed.`
             : `Reports on ${item.name} marked actioned.`,
       );
       setItems((prev) => prev.filter((entry) => keyOf(entry) !== keyOf(item)));
+      onDecided?.();
+      return null;
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'Could not resolve these reports.');
+      return error instanceof Error ? error.message : 'Could not resolve these reports.';
     } finally {
       setBusyId(null);
     }
   };
 
-  const handleTakeDown = (item: ReportedPageSummary) => {
-    const reason = window.prompt(KINDS[item.subjectType].takeDown ?? '');
-    if (!reason?.trim()) return;
-    void close(item, 'actioned', reason.trim());
+  const close = async (item: ReportedPageSummary, decision: 'dismiss' | 'actioned') => {
+    const failure = await resolve(item, decision);
+    if (failure) setNotice(failure);
   };
+
+  // A refusal is thrown, so the dialog shows it and keeps what was typed.
+  const confirmTakeDown = async (item: ReportedPageSummary, reason: string) => {
+    const failure = await resolve(item, 'actioned', reason);
+    if (failure) throw new Error(failure);
+    setTakingDown(null);
+  };
+
+  const takeDown = takingDown ? KINDS[takingDown.subjectType].takeDown : undefined;
 
   if (isLoading) {
     return (
-      <div role="status" className="py-8 text-center text-sm font-bold text-slate-500">
+      <div role="status" className="py-8 text-center text-sm font-bold text-slate-600">
         Loading reported pages…
       </div>
     );
@@ -154,7 +212,7 @@ export function ReportedPagesQueue() {
         <h2 id="reported-pages-heading" className="font-heading font-black text-lg text-slate-900">
           Reported projects, builders, materials, businesses, requirements, responses and leads
         </h2>
-        <p className="text-xs text-slate-500 font-semibold mt-0.5">
+        <p className="text-xs text-slate-600 font-semibold mt-0.5">
           {items.length > 0
             ? `${items.length} with open reports`
             : failures.length > 0
@@ -178,7 +236,7 @@ export function ReportedPagesQueue() {
       )}
 
       {notice && (
-        <div role="status" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
+        <div ref={noticeRef} tabIndex={-1} role="status" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
           {notice}
         </div>
       )}
@@ -212,7 +270,7 @@ export function ReportedPagesQueue() {
 
                 {item.content ? (
                   <div className="mt-2">
-                    <p className="text-xs font-bold text-slate-500">Reported text</p>
+                    <p className="text-xs font-bold text-slate-600">Reported text</p>
                     <blockquote className="mt-1 whitespace-pre-line break-words border-l-2 border-slate-300 pl-3 text-sm text-slate-900">
                       {item.content}
                     </blockquote>
@@ -236,7 +294,7 @@ export function ReportedPagesQueue() {
                     ))}
                 </ul>
 
-                {item.notes.length > 0 && <p className="mt-2 text-xs font-bold text-slate-500">Reporters’ notes</p>}
+                {item.notes.length > 0 && <p className="mt-2 text-xs font-bold text-slate-600">Reporters’ notes</p>}
                 {item.notes.length > 0 && (
                   <ul className="mt-1 space-y-1">
                     {item.notes.map((note, index) => (
@@ -247,7 +305,7 @@ export function ReportedPagesQueue() {
                   </ul>
                 )}
 
-                <p className="text-xs text-slate-500 font-medium mt-2">
+                <p className="text-xs text-slate-600 font-medium mt-2">
                   First reported {new Date(item.firstReportedAt).toLocaleDateString('en-IN')}
                 </p>
               </div>
@@ -258,7 +316,7 @@ export function ReportedPagesQueue() {
                     variant="outline"
                     size="sm"
                     disabled={busyId === keyOf(item)}
-                    onClick={() => handleTakeDown(item)}
+                    onClick={() => setTakingDown(item)}
                     className="text-xs font-black"
                   >
                     Take down
@@ -287,6 +345,18 @@ export function ReportedPagesQueue() {
           ))}
         </ul>
       )}
+
+      <ReasonDialog
+        isOpen={takingDown !== null}
+        title={`Take down ${takingDown?.name ?? ''}`}
+        description={takeDown?.description ?? ''}
+        reasonLabel={takeDown?.reasonLabel}
+        confirmLabel="Take down"
+        minLength={TAKE_DOWN_REASON_MIN}
+        maxLength={TAKE_DOWN_REASON_MAX}
+        onConfirm={(reason) => (takingDown ? confirmTakeDown(takingDown, reason) : Promise.resolve())}
+        onClose={() => setTakingDown(null)}
+      />
     </section>
   );
 }

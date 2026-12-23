@@ -3,6 +3,7 @@ import type { UpdateProfileRequest, UserProfile } from '@buybuild/contracts/type
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { startFromPincode } from '../../../shared/stores/session.store';
 import { fetchProfile, updateProfile } from '../profile.api';
 
 /**
@@ -76,7 +77,9 @@ export function ProfileForm() {
     setIsSaving(true);
     setError('');
     try {
-      setProfile(await updateProfile(draft));
+      const saved = await updateProfile(draft);
+      setProfile(saved);
+      void startFromPincode(saved.pincode);
       setDraft({});
       setSavedAt(new Date().toLocaleTimeString('en-IN'));
     } catch (cause) {

@@ -3,6 +3,8 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { lockActiveAccount } from '../../identity/account-lock.js';
 import type { Executor } from '../../notifications/notifications.repository.js';
+import type { NotificationsService } from '../../notifications/notifications.service.js';
+import { requirementRemoved } from '../../notifications/requirement-messages.js';
 import type {
   OpenReportRow,
   ReportOutcome,
@@ -75,7 +77,10 @@ const lockResponse = (tx: Executor, id: string, strength: 'update' | 'key share'
 
 /** Reports on buyers' requirements, and closing them. */
 export class RequirementReportsRepository implements SubjectReportsStore {
-  constructor(private readonly database: NodePgDatabase) {}
+  constructor(
+    private readonly database: NodePgDatabase,
+    private readonly notifications?: Pick<NotificationsService, 'record'>,
+  ) {}
 
   async report(input: Parameters<SubjectReportsStore['report']>[0]): Promise<ReportOutcome> {
     const post = await new RequirementsRepository(this.database).findPostSeen(
@@ -121,9 +126,21 @@ export class RequirementReportsRepository implements SubjectReportsStore {
     }));
   }
 
-  /** A take-down removes the requirement, closed by its buyer or not, and shows them why. */
+  /**
+   * A take-down removes the requirement, closed by its buyer or not, and tells
+   * them why. Their account is locked first, the order its deletion uses: the
+   * notification locks it too, through its foreign key.
+   */
   async resolve(input: Resolve): Promise<number> {
     return this.database.transaction(async (tx) => {
+      const [post] = await tx
+        .select({ buyerUserId: buyerRequirements.userId })
+        .from(buyerRequirements)
+        .where(eq(buyerRequirements.id, input.subjectId));
+      const isBuyerActive =
+        input.takeDownReason !== null &&
+        post !== undefined &&
+        (await lockActiveAccount(tx, post.buyerUserId));
       await lockRequirement(tx, input.subjectId, 'update');
       const closed = await tx
         .update(requirementReports)
@@ -140,6 +157,12 @@ export class RequirementReportsRepository implements SubjectReportsStore {
           .update(buyerRequirements)
           .set({ status: 'removed', removedReason: input.takeDownReason, updatedAt: new Date() })
           .where(eq(buyerRequirements.id, input.subjectId));
+        if (post && isBuyerActive) {
+          await this.notifications?.record(
+            tx,
+            requirementRemoved({ buyerUserId: post.buyerUserId, reason: input.takeDownReason }),
+          );
+        }
       }
       return closed.length;
     });

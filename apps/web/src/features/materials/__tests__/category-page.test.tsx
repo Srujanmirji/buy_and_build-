@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { loader, MaterialCategoryPage, meta } from '../routes/MaterialCategoryPage';
-import { meta as sellerMeta } from '../routes/SellerShopPage';
+import { loader as sellerLoader, meta as sellerMeta } from '../routes/SellerShopPage';
 import { MaterialsPage } from '../routes/MaterialsPage';
 import { fetchCataloguePage } from '../../../shared/api/orders.api';
 import { ApiError } from '../../../shared/api/problem';
@@ -65,7 +65,7 @@ describe('Material category page', () => {
     renderCategory('cement');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Cement' })).toBeInTheDocument();
-    expect(screen.getByText(/2 products\. Open one/)).toBeInTheDocument();
+    expect(screen.getByText(/2 products\. Open one to see whether anyone sells it in \d{6}/)).toBeInTheDocument();
     expect(vi.mocked(fetchCataloguePage)).toHaveBeenCalledWith(
       expect.objectContaining({ category: 'cement', limit: 100 }),
     );
@@ -132,7 +132,7 @@ describe('Materials home cards', () => {
 });
 
 describe('a category’s address on the server', () => {
-  const load = (categorySlug: string) => loader({ params: { categorySlug } } as never);
+  const load = (categorySlug: string) => loader({ params: { categorySlug }, request: new Request('https://buynbuild.app/') } as never);
   const tagsFor = (data: unknown, categorySlug: string) =>
     meta({ data, params: { categorySlug } } as never) as { title?: string; name?: string; content?: string }[];
 
@@ -173,4 +173,26 @@ describe('a category’s address on the server', () => {
 
 test('a seller’s page stays out of search engines: what it says depends on the visitor’s pincode', () => {
   expect(sellerMeta({} as never)).toContainEqual({ name: 'robots', content: 'noindex, follow' });
+});
+
+describe('a seller’s address on the server', () => {
+  const load = () =>
+    sellerLoader({ params: { sellerId: 'nope' }, request: new Request('https://buynbuild.app/') } as never);
+  const answer = (status: number, code: string) =>
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ type: 'about:blank', title: 'No', status, code }, { status }));
+
+  test('a shop that does not exist is a 404', async () => {
+    answer(404, 'SELLER_NOT_FOUND');
+    await expect(load()).rejects.toMatchObject({ init: { status: 404 } });
+  });
+
+  test('one that serves another place still opens', async () => {
+    answer(404, 'SELLER_NOT_HERE');
+    await expect(load()).resolves.toBeNull();
+  });
+
+  test('the service being down is not a missing shop', async () => {
+    answer(503, 'UNAVAILABLE');
+    await expect(load()).rejects.toMatchObject({ init: { status: 503 } });
+  });
 });

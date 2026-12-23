@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { completeOnboarding } from '@/features/auth/onboarding.client';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { safeNext } from '@/lib/routeGuard';
@@ -27,6 +28,8 @@ import { colors, fonts, radius } from '@/lib/theme';
 export default function OnboardingScreen() {
   const { user, setUser } = useSession();
   const keyboard = useKeyboardInset();
+  // No header here, so nothing else keeps the text from scrolling behind the clock.
+  const { top } = useSafeAreaInsets();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [fullName, setFullName] = useState(user?.fullName ?? '');
   const [email, setEmail] = useState('');
@@ -66,7 +69,7 @@ export default function OnboardingScreen() {
   };
 
   return (
-    <ScrollView style={{ marginBottom: keyboard }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ marginTop: top, marginBottom: keyboard }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>A few details</Text>
       <Text style={styles.subtitle}>
         {MATERIALS_ORDERING
@@ -158,7 +161,7 @@ export default function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   skip: { minHeight: 44, justifyContent: 'center' },
-  page: { padding: 24, paddingTop: 72, gap: 10, backgroundColor: colors.page },
+  page: { padding: 24, paddingTop: 32, gap: 10, backgroundColor: colors.page },
   title: { fontSize: 30, fontFamily: fonts.heading, color: colors.ink },
   subtitle: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted, lineHeight: 19, marginBottom: 6 },
   label: {

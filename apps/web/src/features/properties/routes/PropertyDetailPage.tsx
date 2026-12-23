@@ -5,6 +5,7 @@ import type { PlaceSummary, PublicListing, UnavailableListing } from '@buybuild/
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { LISTING_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { breadcrumbs } from '../../../shared/lib/breadcrumbs';
+import { placeName } from '../../../shared/lib/place-name';
 import { listingMeta } from '../../../shared/lib/listing-structured-data';
 import { formatArea, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
 import { visitorHeaders } from '../../../shared/api/api-origin';
@@ -106,7 +107,7 @@ function summarise(listing: PublicListing): string {
     listing.bedrooms ? `${listing.bedrooms} BHK` : null,
     listing.propertyType.replace(/_/g, ' '),
     listing.purpose === 'sale' ? 'for sale' : 'for rent',
-    `in ${listing.localityPublic}, ${listing.city}`,
+    `in ${placeName(listing.localityPublic, listing.city)}`,
   ];
 
   const facts = [

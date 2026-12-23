@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ProjectCard } from '@buybuild/contracts/types';
 import { lookupPincode } from '../../../../shared/api/geo.api';
 import { searchProjects } from '../../../../shared/api/projects.api';
+import { getStoredPlace, hasChosenPlace, placeLabel } from '../../../../shared/stores/location.store';
 import { LocationPin } from '../../../../shared/components/LocationPin';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import type { StepProps } from './BasicsStep';
@@ -12,7 +13,7 @@ import { TextArea, TextField } from './PostFields';
  * and the unit number and full address are kept private.
  */
 export function LocationStep({ draft, errors, update }: StepProps) {
-  const lookup = usePincodePlace(draft.pincode, update);
+  const lookup = usePincodePlace(draft, update);
   const localities = lookup.status === 'idle' ? lookup.localities : [];
   const projects = useProjectSuggestions(draft.city, draft.projectName);
   const isLand = draft.category === 'plot';
@@ -27,7 +28,10 @@ export function LocationStep({ draft, errors, update }: StepProps) {
           autoComplete="postal-code"
           maxLength={6}
           value={draft.pincode}
-          onChange={(text) => update({ pincode: text.replace(/\D/g, '').slice(0, 6) })}
+          onChange={(text) =>
+            // A changed pincode forgets the old city, so a stale one cannot pass this step.
+            update({ pincode: text.replace(/\D/g, '').slice(0, 6), city: '', state: '' })
+          }
           hint={
             lookup.status === 'looking'
               ? 'Finding your area…'
@@ -249,12 +253,34 @@ type Lookup =
   | { status: 'failed'; message: string };
 
 /**
- * City and state from India Post's pincode list, so nobody types "Bangalore"
- * where the listings say "Bengaluru Urban" and becomes unfindable — and the
- * areas that pincode covers, to suggest as the locality.
+ * The city chosen in the header, for a pincode the data alone cannot name:
+ * Kukatpally is in Hyderabad to anyone but the post office. Not a place
+ * nobody chose (the starting one, or the account's), and not for a pincode in another postal area (its first
+ * three digits): Kalyan shares a district with Navi Mumbai and is not in it.
  */
-function usePincodePlace(pincode: string, update: StepProps['update']): Lookup {
+function chosenCityFor(pincode: string): string | undefined {
+  const place = getStoredPlace();
+  const isNear = hasChosenPlace() && place.pincode.slice(0, 3) === pincode.slice(0, 3);
+  return isNear ? placeLabel(place) : undefined;
+}
+
+/**
+ * City and state from India Post's pincode list, so nobody types a spelling
+ * no search knows and becomes unfindable — and the areas that pincode covers,
+ * to suggest as the locality.
+ *
+ * A listing that already has a city keeps it while its pincode stays the same:
+ * a changed city undoes its document check.
+ */
+function usePincodePlace(draft: StepProps['draft'], update: StepProps['update']): Lookup {
+  const { pincode } = draft;
+  const latest = useRef(draft);
+  const kept = useRef(draft);
   const [lookup, setLookup] = useState<Lookup>({ status: 'idle', localities: NO_LOCALITIES });
+
+  useEffect(() => {
+    latest.current = draft;
+  }, [draft]);
 
   useEffect(() => {
     if (!/^[1-9]\d{5}$/.test(pincode)) {
@@ -262,12 +288,18 @@ function usePincodePlace(pincode: string, update: StepProps['update']): Lookup {
       return;
     }
 
+    if (latest.current.city) kept.current = latest.current;
     let isCurrent = true;
     setLookup({ status: 'looking' });
-    lookupPincode(pincode)
+    lookupPincode(pincode, chosenCityFor(pincode))
       .then((place) => {
         if (!isCurrent) return;
-        update({ city: place.district, state: place.state });
+        const { city, state } = kept.current;
+        update(
+          city && kept.current.pincode === pincode
+            ? { city, state }
+            : { city: placeLabel(place), state: place.state },
+        );
         setLookup({ status: 'idle', localities: place.localities });
       })
       .catch((cause: unknown) => {

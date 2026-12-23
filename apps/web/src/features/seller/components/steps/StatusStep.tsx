@@ -106,7 +106,7 @@ export function StatusStep({ application, onUpdateInfo }: StatusStepProps) {
                         ? 'bg-emerald-600 text-white'
                         : isHere
                           ? 'bg-amber-400 text-brand-ink ring-2 ring-amber-200'
-                          : 'bg-slate-200 text-slate-500'
+                          : 'bg-slate-200 text-slate-600'
                     }`}
                   >
                     {isDone ? <MarketplaceIcon name="check" className="h-4 w-4" /> : step}
@@ -115,7 +115,7 @@ export function StatusStep({ application, onUpdateInfo }: StatusStepProps) {
                   {/* Said only where it is known: a date under a step nobody
                       has reached yet is an invented date. */}
                   {step === 1 && submittedDate !== null && (
-                    <span className="text-[10px] text-slate-400 font-medium block">
+                    <span className="text-[10px] text-slate-600 font-medium block">
                       {submittedDate}
                     </span>
                   )}

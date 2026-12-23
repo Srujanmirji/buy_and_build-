@@ -1,3 +1,4 @@
+import { shouldRevalidateOnPathOnly } from '../../../shared/lib/revalidate';
 import { publicUrl } from '../../../shared/lib/public-url';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
@@ -28,7 +29,6 @@ import {
   writeList,
 } from '../../../shared/lib/browser-lists';
 import {
-  shouldRevalidateOnPathOnly,
   useListingSearch,
   type ListingSearchLoaderData,
 } from '../use-listing-search';

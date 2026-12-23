@@ -32,7 +32,7 @@ export function useUpdateProfile() {
           ...user,
           fullName: profile.fullName,
           pincode: profile.pincode,
-          buyerRole: profile.buyerRole ?? undefined,
+          buyerRole: profile.buyerRole,
         });
       }
     },

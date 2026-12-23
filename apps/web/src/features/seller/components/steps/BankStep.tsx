@@ -3,7 +3,7 @@ import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerBankForm } from '../../types';
 import { DocumentUpload } from '../../../../shared/components/DocumentUpload';
-import { SELLER_DOCUMENTS } from '../../seller.api';
+import { SELLER_DOCUMENTS, WIZARD_DOCUMENT_KINDS } from '../../seller.api';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface BankStepProps {
@@ -64,7 +64,7 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
           <span>Settlement Account Details</span>
         </div>
         <h2 className="font-heading font-black text-2xl text-slate-900">Bank Account Details</h2>
-        <p className="text-xs text-slate-500 font-medium mt-1">
+        <p className="text-xs text-slate-600 font-medium mt-1">
           Enter your registered bank details for construction material order payouts and
           settlements.
         </p>
@@ -85,7 +85,7 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
             className="block text-xs font-bold text-slate-800 mb-1"
           >
             Account Holder Name *{' '}
-            <span className="text-slate-400 font-normal">(Must match GSTIN/Business Name)</span>
+            <span className="text-slate-600 font-normal">(Must match GSTIN/Business Name)</span>
           </label>
           <Input
             id="accountHolderName"
@@ -169,6 +169,7 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
 
         <DocumentUpload
           api={SELLER_DOCUMENTS}
+          askedElsewhere={WIZARD_DOCUMENT_KINDS}
           kinds={[{ kind: 'bank_proof', label: 'Cancelled cheque or bank statement' }]}
         />
       </div>

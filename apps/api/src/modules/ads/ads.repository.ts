@@ -1,6 +1,7 @@
-import { and, desc, eq, gt, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { namesCovering } from '../geo/city-names.js';
 import { type AdPlacement, type AdRow, ads } from './ads.schema.js';
 
 export type NewAd = Pick<
@@ -22,14 +23,14 @@ export class AdsRepository {
 
   /**
    * The one ad live in a placement at `now`. A single indexed query, whatever
-   * the page: an ad aimed at this city beats one aimed everywhere, then the
-   * newest start wins.
+   * the page: an ad aimed at this city beats one aimed at its district or an
+   * old name of it, which beats one aimed everywhere, then the newest start wins.
    */
   async findLive(placement: AdPlacement, city: string | null, now: Date): Promise<AdRow | null> {
     const cityMatch =
       city === null
         ? isNull(ads.city)
-        : or(isNull(ads.city), sql`lower(${ads.city}) = lower(${city})`);
+        : or(isNull(ads.city), inArray(sql`lower(${ads.city})`, namesCovering(city)));
     const [row] = await this.database
       .select()
       .from(ads)
@@ -43,7 +44,11 @@ export class AdsRepository {
           cityMatch,
         ),
       )
-      .orderBy(sql`${ads.city} IS NULL`, desc(ads.startsAt))
+      .orderBy(
+        sql`${ads.city} IS NULL`,
+        sql`lower(${ads.city}) = lower(${city}::text) DESC`,
+        desc(ads.startsAt),
+      )
       .limit(1);
     return row ?? null;
   }

@@ -13,11 +13,29 @@ export interface AccountAction {
 const MAX_ACTIONS = 4;
 
 /**
- * What needs the owner's attention, most pressing first: a listing taken down
+ * What needs the owner's attention, most pressing first: buyers waiting for a
+ * call about their materials, then a listing taken down
  * or hidden for a check, then one they paused, before an unfinished profile, before a badge they could earn.
  * Only what they can act on — nothing is listed that needs our team instead.
  */
-export function accountActions(listings: readonly Listing[], isOnboarded: boolean): AccountAction[] {
+export function accountActions(
+  listings: readonly Listing[],
+  isOnboarded: boolean,
+  /** Material enquiries an approved seller has not called back yet. */
+  waitingEnquiries = 0,
+): AccountAction[] {
+  const enquiries =
+    waitingEnquiries === 0
+      ? []
+      : [
+          {
+            key: 'enquiries',
+            text: `${waitingEnquiries} ${waitingEnquiries === 1 ? 'buyer is' : 'buyers are'} waiting for you to call about your materials.`,
+            to: '/seller/enquiries?status=new',
+            isUrgent: false,
+          },
+        ];
+
   const takenDown = listings
     .filter((listing) => listing.status === 'rejected')
     .map((listing) => ({
@@ -88,5 +106,5 @@ export function accountActions(listings: readonly Listing[], isOnboarded: boolea
       isUrgent: false,
     }));
 
-  return [...takenDown, ...hidden, ...expired, ...paused, ...dueSoon, ...profile, ...unverified].slice(0, MAX_ACTIONS);
+  return [...enquiries, ...takenDown, ...hidden, ...expired, ...paused, ...dueSoon, ...profile, ...unverified].slice(0, MAX_ACTIONS);
 }

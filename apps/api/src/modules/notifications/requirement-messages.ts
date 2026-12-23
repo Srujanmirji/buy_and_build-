@@ -20,3 +20,20 @@ export function requirementResponded(response: {
     dedupeKey: `requirement:${response.requirementId}:${response.responderUserId}`,
   };
 }
+
+/**
+ * Staff took the buyer's requirement off the board. The reason is written for
+ * the buyer; their requirements page shows it in full.
+ *
+ * Reuses `requirement_response`: the kind list is a database check, and a new
+ * kind is a migration this notice does not justify. The title says what happened.
+ */
+export function requirementRemoved(requirement: { buyerUserId: string; reason: string }): NotificationInput {
+  return {
+    userId: requirement.buyerUserId,
+    kind: 'requirement_response',
+    title: 'Your requirement was removed',
+    body: requirement.reason,
+    link: '/properties/requirements/mine',
+  };
+}

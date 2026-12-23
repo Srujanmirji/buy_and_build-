@@ -112,7 +112,7 @@ export function ListingDocuments({ listingId }: { listingId: string }) {
           })
         : null}
       <Text style={[textStyles.footnote, { color: c.muted }]}>
-        Photos and scans only here (JPEG, PNG or WebP, up to 8MB). To send a PDF, add it from the website.
+        Photos and scans only here, up to 8 MB each once compressed. To send a PDF, add it from the website.
       </Text>
     </View>
   );

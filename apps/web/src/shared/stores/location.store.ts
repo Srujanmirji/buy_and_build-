@@ -13,6 +13,12 @@ import type { Place } from '@buybuild/contracts/types';
  * is one answer and it covers all 19,586 pincodes in the database.
  */
 const STORAGE_KEY = 'buybuild_location_v2';
+/**
+ * The place on the signed-in account, used only while nobody has chosen one.
+ * Kept apart from the choice, so it can never replace it, and it is the
+ * person's rather than the device's: signing out removes it.
+ */
+const PROFILE_PLACE_KEY = 'buybuild_profile_place_v1';
 const LOCATION_CHANGED_EVENT = 'buybuild:location-changed';
 
 /**
@@ -23,21 +29,35 @@ const LOCATION_CHANGED_EVENT = 'buybuild:location-changed';
 export const DEFAULT_PLACE: Place = {
   pincode: '580020',
   district: 'Dharwad',
+  city: 'Hubballi',
   state: 'Karnataka',
   latitude: 15.3647,
   longitude: 75.124,
   isDeliverable: true,
 };
 
-/** What the header shows: "Dharwad" rather than "580020". */
-export function placeLabel(place: Place): string {
-  return place.district;
+/**
+ * What the header and headings show: "Noida", the name people use. The postal
+ * district, "Gautam Buddha Nagar", stands in when the town is not known, and
+ * for places saved in the browser before cities were.
+ */
+export function placeLabel(place: Pick<Place, 'city' | 'district'>): string {
+  return place.city || place.district;
 }
 
+/** The place chosen on this device; else the account's own; else where everybody starts. */
 export function getStoredPlace(): Place {
+  return readPlace(STORAGE_KEY) ?? readPlace(PROFILE_PLACE_KEY) ?? DEFAULT_PLACE;
+}
+
+export function hasChosenPlace(): boolean {
+  return readPlace(STORAGE_KEY) !== null;
+}
+
+function readPlace(key: string): Place | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_PLACE;
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
 
     // Storage is user-writable, so this is untrusted input rather than a value
     // we can assume kept its shape.
@@ -48,19 +68,20 @@ export function getStoredPlace(): Place {
       typeof parsed.district !== 'string' ||
       typeof parsed.state !== 'string'
     ) {
-      return DEFAULT_PLACE;
+      return null;
     }
 
     return {
       pincode: parsed.pincode,
       district: parsed.district,
+      ...(typeof parsed.city === 'string' ? { city: parsed.city } : {}),
       state: parsed.state,
       latitude: typeof parsed.latitude === 'number' ? parsed.latitude : null,
       longitude: typeof parsed.longitude === 'number' ? parsed.longitude : null,
       isDeliverable: parsed.isDeliverable !== false,
     };
   } catch {
-    return DEFAULT_PLACE;
+    return null;
   }
 }
 
@@ -72,6 +93,17 @@ export function setStoredPlace(place: Place): void {
     // agrees with itself even when nothing can be written down.
   }
   window.dispatchEvent(new CustomEvent(LOCATION_CHANGED_EVENT, { detail: place }));
+}
+
+/** Null when the account signs out. */
+export function setProfilePlace(place: Place | null): void {
+  try {
+    if (place === null) localStorage.removeItem(PROFILE_PLACE_KEY);
+    else localStorage.setItem(PROFILE_PLACE_KEY, JSON.stringify(place));
+  } catch {
+    // Storage unavailable: the default place stands.
+  }
+  window.dispatchEvent(new CustomEvent(LOCATION_CHANGED_EVENT));
 }
 
 function subscribe(onChange: () => void): () => void {
@@ -92,7 +124,7 @@ let cachedPlace: Place = DEFAULT_PLACE;
 function getSnapshot(): Place {
   let raw: string | null;
   try {
-    raw = localStorage.getItem(STORAGE_KEY);
+    raw = `${localStorage.getItem(STORAGE_KEY)}|${localStorage.getItem(PROFILE_PLACE_KEY)}`;
   } catch {
     raw = null;
   }

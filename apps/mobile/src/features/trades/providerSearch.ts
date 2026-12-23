@@ -40,3 +40,28 @@ export function searchArea({
   if (pincode === null || isAll) return { city: null, isReady: true };
   return { city: district ?? null, isReady: district !== undefined || hasFailed };
 }
+
+/** What the pincode box says about the list below it, which speaks for itself until it is loaded. */
+export function areaNote({
+  pincode,
+  isAll,
+  district,
+  hasFailed,
+  isListed,
+}: {
+  pincode: string | null;
+  isAll: boolean;
+  district: string | null;
+  hasFailed: boolean;
+  /** The list below has loaded, even if it is empty. */
+  isListed: boolean;
+}): string {
+  if (pincode === null) return 'Enter your pincode to see businesses in your district.';
+  if (hasFailed) {
+    return isListed
+      ? 'We could not look up that pincode, so businesses from all areas are listed.'
+      : 'We could not look up that pincode.';
+  }
+  if (district === null) return 'Finding your district…';
+  return isAll ? 'Businesses from all areas.' : `Businesses in ${district}.`;
+}

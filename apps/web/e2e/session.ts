@@ -22,7 +22,7 @@ export async function signIn(page: Page, digits: string, name: string): Promise<
   await expect(page).toHaveURL(/mode=onboarding/);
   await page.getByLabel('Full name').fill(name);
   await page.getByLabel('Pincode').fill('580020');
-  await expect(page.getByText('Dharwad, Karnataka')).toBeVisible();
+  await expect(page.getByText('Hubballi, Karnataka')).toBeVisible();
   await page.getByRole('button', { name: 'Save and continue' }).click();
   await expect(page).not.toHaveURL(/\/auth/);
 }
@@ -44,7 +44,7 @@ export async function signInSeeded(page: Page, digits: string, name: string): Pr
   if (new URL(page.url()).searchParams.get('mode') === 'onboarding') {
     await page.getByLabel('Full name').fill(name);
     await page.getByLabel('Pincode').fill('580020');
-    await expect(page.getByText('Dharwad, Karnataka')).toBeVisible();
+    await expect(page.getByText('Hubballi, Karnataka')).toBeVisible();
     await page.getByRole('button', { name: 'Save and continue' }).click();
   }
   await expect(page).not.toHaveURL(/\/auth/);

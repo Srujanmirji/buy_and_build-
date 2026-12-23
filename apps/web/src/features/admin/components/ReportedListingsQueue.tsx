@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReportedListingSummary } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { formatINR } from '@buybuild/utils/formatters';
 import { fetchReportedListings, resolveListingReports } from '../../../shared/api/listings.api';
 import { ListingReviewContent } from './ListingReviewContent';
+import { ReasonDialog } from './ReasonDialog';
 
 const REASON_LABELS: Record<keyof ReportedListingSummary['reasons'], string> = {
   listed_by_broker: 'Listed by a broker',
@@ -13,6 +14,10 @@ const REASON_LABELS: Record<keyof ReportedListingSummary['reasons'], string> = {
   abusive: 'Abusive or spam',
 };
 
+/** The same length every report queue asks for; the most the API takes. */
+const TAKE_DOWN_REASON_MIN = 10;
+const REVIEWER_FEEDBACK_MAX = 1000;
+
 /**
  * Listings buyers have reported.
  *
@@ -21,12 +26,19 @@ const REASON_LABELS: Record<keyof ReportedListingSummary['reasons'], string> = {
  * search, taking down rejects it with a reason the poster reads. Who
  * reported is never shown here either — only how many, why, and their notes.
  */
-export function ReportedListingsQueue() {
+export function ReportedListingsQueue({ onDecided }: { onDecided?: () => void }) {
   const [items, setItems] = useState<ReportedListingSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [takingDown, setTakingDown] = useState<ReportedListingSummary | null>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+
+  // The row that held the pressed button leaves the list, so the result takes focus.
+  useEffect(() => {
+    if (notice) noticeRef.current?.focus();
+  }, [notice]);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -44,11 +56,12 @@ export function ReportedListingsQueue() {
     void load();
   }, [load]);
 
+  /** Returns why it could not be saved, or null once it is. */
   const resolve = async (
     item: ReportedListingSummary,
     decision: 'dismiss' | 'take_down',
     reviewerFeedback?: string,
-  ) => {
+  ): Promise<string | null> => {
     setBusyId(item.listingId);
     setNotice(null);
     try {
@@ -61,24 +74,30 @@ export function ReportedListingsQueue() {
             : `Reports on ${item.listingCode} dismissed. It stays live.`,
       );
       setItems((prev) => prev.filter((entry) => entry.listingId !== item.listingId));
+      onDecided?.();
+      return null;
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'Could not resolve these reports.');
+      return error instanceof Error ? error.message : 'Could not resolve these reports.';
     } finally {
       setBusyId(null);
     }
   };
 
-  const handleTakeDown = (item: ReportedListingSummary) => {
-    const reason = window.prompt(
-      'Why is this listing being taken down? The poster will see this.',
-    );
-    if (!reason?.trim()) return;
-    void resolve(item, 'take_down', reason.trim());
+  const dismiss = async (item: ReportedListingSummary) => {
+    const failure = await resolve(item, 'dismiss');
+    if (failure) setNotice(failure);
+  };
+
+  // A refusal is thrown, so the dialog shows it and keeps what was typed.
+  const confirmTakeDown = async (item: ReportedListingSummary, reason: string) => {
+    const failure = await resolve(item, 'take_down', reason);
+    if (failure) throw new Error(failure);
+    setTakingDown(null);
   };
 
   if (isLoading) {
     return (
-      <div role="status" className="py-8 text-center text-sm font-bold text-slate-500">
+      <div role="status" className="py-8 text-center text-sm font-bold text-slate-600">
         Loading reported listings…
       </div>
     );
@@ -101,7 +120,7 @@ export function ReportedListingsQueue() {
         <h2 id="reported-heading" className="font-heading font-black text-lg text-slate-900">
           Reported listings
         </h2>
-        <p className="text-xs text-slate-500 font-semibold mt-0.5">
+        <p className="text-xs text-slate-600 font-semibold mt-0.5">
           {items.length === 0
             ? 'Nothing reported.'
             : `${items.length} with open reports · three reports from different people hide a listing until it is checked`}
@@ -110,6 +129,8 @@ export function ReportedListingsQueue() {
 
       {notice && (
         <div
+          ref={noticeRef}
+          tabIndex={-1}
           role="status"
           className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold"
         >
@@ -164,7 +185,7 @@ export function ReportedListingsQueue() {
                   </ul>
                 )}
 
-                <p className="text-xs text-slate-500 font-medium mt-2">
+                <p className="text-xs text-slate-600 font-medium mt-2">
                   First reported {new Date(item.firstReportedAt).toLocaleDateString('en-IN')}
                 </p>
 
@@ -176,7 +197,7 @@ export function ReportedListingsQueue() {
                   variant="outline"
                   size="sm"
                   disabled={busyId === item.listingId}
-                  onClick={() => handleTakeDown(item)}
+                  onClick={() => setTakingDown(item)}
                   className="text-xs font-bold"
                 >
                   Take down
@@ -185,7 +206,7 @@ export function ReportedListingsQueue() {
                   variant="primary"
                   size="sm"
                   isLoading={busyId === item.listingId}
-                  onClick={() => void resolve(item, 'dismiss')}
+                  onClick={() => void dismiss(item)}
                   className="text-xs font-black"
                 >
                   {item.isHidden ? 'Dismiss & restore' : 'Dismiss'}
@@ -195,6 +216,17 @@ export function ReportedListingsQueue() {
           ))}
         </ul>
       )}
+
+      <ReasonDialog
+        isOpen={takingDown !== null}
+        title={`Take down ${takingDown?.listingCode ?? ''}`}
+        description="It comes off the site, or stays off if the reports have hidden it, and its reports are closed. The poster is sent your reason, so write it for them."
+        confirmLabel="Take down"
+        minLength={TAKE_DOWN_REASON_MIN}
+        maxLength={REVIEWER_FEEDBACK_MAX}
+        onConfirm={(reason) => (takingDown ? confirmTakeDown(takingDown, reason) : Promise.resolve())}
+        onClose={() => setTakingDown(null)}
+      />
     </section>
   );
 }

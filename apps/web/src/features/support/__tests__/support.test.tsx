@@ -1,9 +1,10 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../shared/api/support.api');
 
+import { isSupportTopic } from '@buybuild/contracts/support-topics';
 import { openSupportTicket } from '../../../shared/api/support.api';
 import { SupportPage } from '../routes/SupportPage';
 
@@ -44,6 +45,24 @@ describe('SupportPage', () => {
     );
     expect(await screen.findByText(/BNB-HELP-2026-309881/)).toBeInTheDocument();
     expect(screen.queryByText(/#TICKET-/)).not.toBeInTheDocument();
+  });
+
+  it('offers only topics the help desk files as chosen, and sends the one picked', async () => {
+    render(
+      <MemoryRouter>
+        <SupportPage />
+      </MemoryRouter>,
+    );
+    const topic = screen.getByLabelText('Topic / Category');
+    const offered = within(topic).getAllByRole<HTMLOptionElement>('option');
+    expect(offered.filter((option) => !isSupportTopic(option.value)).map((option) => option.value)).toEqual([]);
+
+    fireEvent.change(topic, { target: { value: offered.find((option) => /Verification/.test(option.text))?.value } });
+    fillAndSubmit();
+
+    await waitFor(() =>
+      expect(vi.mocked(openSupportTicket)).toHaveBeenCalledWith(expect.objectContaining({ category: 'Seller Help' })),
+    );
   });
 
   it('keeps what they wrote when sending fails, and says so', async () => {

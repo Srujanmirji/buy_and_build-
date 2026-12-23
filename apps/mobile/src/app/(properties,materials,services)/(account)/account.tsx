@@ -13,6 +13,7 @@ import {
   View,
   type KeyboardTypeOptions,
 } from 'react-native';
+import { useSafeAreaFrame } from 'react-native-safe-area-context';
 import type { UserProfile } from '@buybuild/contracts/types';
 import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
 import { usePremiumAccess } from '@/features/premium/useMembership';
@@ -53,8 +54,10 @@ import { colors, fonts, minTouch, radius, textStyles } from '@/lib/theme';
  */
 export default function Account() {
   const { user, isRestoring, uncheckedReason, signOut } = useSession();
-  const [isDeleting, setIsDeleting] = useState(false);
-  const keyboard = useKeyboardInset();
+  // How far above the bottom of the window this page ends: the tab bar's height.
+  const [below, setBelow] = useState(0);
+  const keyboard = useKeyboardInset(below);
+  const { height: windowHeight } = useSafeAreaFrame();
 
   if (isRestoring) {
     return (
@@ -91,7 +94,17 @@ export default function Account() {
   const leave = () => void signOut();
 
   return (
-    <ScrollView style={{ marginBottom: keyboard }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={{ marginBottom: keyboard }}
+      onLayout={(event) => {
+        // The height comes from the event: the measured one can be a layout behind.
+        const end = event.nativeEvent.layout.height + keyboard;
+        event.currentTarget.measureInWindow((_x, y) => setBelow(Math.max(0, windowHeight - y - end)));
+      }}
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={styles.page}
+      keyboardShouldPersistTaps="handled"
+    >
       <Profile userId={user.id} />
 
       <Group title="Your activity">
@@ -128,22 +141,33 @@ export default function Account() {
       <Button label="Sign out" variant="secondary" onPress={leave} />
 
       {/* Last and red: permanent, and it asks first (DESIGN.md, screen 13). */}
-      <Button label="Delete account" variant="destructive" onPress={() => setIsDeleting(true)} />
+      {/* Every session is already revoked on the server; `leave` forgets the
+          token and everything cached on the phone. */}
+      <DeleteAccount phone={user.phone} onDeleted={leave} />
+    </ScrollView>
+  );
+}
 
-      {isDeleting ? (
+/** Its own component so that signing out, however it happens, closes the sheet for good. */
+function DeleteAccount({ phone, onDeleted }: { phone: string; onDeleted: () => void }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const close = () => setIsOpen(false);
+
+  return (
+    <>
+      <Button label="Delete account" variant="destructive" onPress={() => setIsOpen(true)} />
+      {isOpen ? (
         <DeleteAccountSheet
           isVisible
-          phone={user.phone}
-          onClose={() => setIsDeleting(false)}
+          phone={phone}
+          onClose={close}
           onDeleted={() => {
-            setIsDeleting(false);
-            // Every session is already revoked on the server; this forgets the
-            // token and everything cached on the phone.
-            leave();
+            close();
+            onDeleted();
           }}
         />
       ) : null}
-    </ScrollView>
+    </>
   );
 }
 

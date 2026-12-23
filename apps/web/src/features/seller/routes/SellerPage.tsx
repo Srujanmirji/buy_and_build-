@@ -266,6 +266,22 @@ export function SellerPage() {
       </div>
     ) : null;
 
+  /** Sent back for more, the form opens with blanks: say why, and where the answers are. */
+  const isBlankHere = isMaterialsSelected && !application.business?.businessName;
+  const blankFormNotice =
+    application.status === 'more_info_required' &&
+    activeStep !== 'status' &&
+    (isBlankHere || activeStep === 'identity') ? (
+      <p
+        data-testid="blank-form-notice"
+        className="mb-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-medium"
+      >
+        {isBlankHere
+          ? 'This form fills itself in only on the phone or computer you applied from, while you are still signed in there. Open this page on it to carry on, or fill the form in again here. The documents you sent are still with us.'
+          : 'Type your name, date of birth, address and ID numbers again: we never keep them on this device. Your other answers are filled in.'}
+      </p>
+    ) : null;
+
   if (!isWizardActive) {
     return (
       <>
@@ -307,6 +323,7 @@ export function SellerPage() {
       )}
 
       {couldNotCheckNotice}
+      {blankFormNotice}
 
       {submitError && (
         <div

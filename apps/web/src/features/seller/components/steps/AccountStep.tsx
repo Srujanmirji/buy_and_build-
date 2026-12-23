@@ -28,7 +28,7 @@ export function AccountStep({ onNext }: AccountStepProps) {
       <div className="space-y-6" data-testid="step-account">
         <div className="border-b border-slate-200 pb-4">
           <h2 className="font-heading font-black text-2xl text-slate-900">Sign in to apply</h2>
-          <p className="text-xs text-slate-500 font-medium mt-1">
+          <p className="text-xs text-slate-600 font-medium mt-1">
             Your seller application belongs to your Buy N Build account. We send a code to your
             phone to confirm the number is yours.
           </p>
@@ -59,18 +59,18 @@ export function AccountStep({ onNext }: AccountStepProps) {
     <div className="space-y-6" data-testid="step-account">
       <div className="border-b border-slate-200 pb-4">
         <h2 className="font-heading font-black text-2xl text-slate-900">Your account</h2>
-        <p className="text-xs text-slate-500 font-medium mt-1">
+        <p className="text-xs text-slate-600 font-medium mt-1">
           This application will be sent from the account you are signed in to.
         </p>
       </div>
 
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
         <div>
-          <dt className="text-slate-500 font-medium">Name</dt>
+          <dt className="text-slate-600 font-medium">Name</dt>
           <dd className="font-bold text-slate-900">{name}</dd>
         </div>
         <div>
-          <dt className="text-slate-500 font-medium">Mobile number</dt>
+          <dt className="text-slate-600 font-medium">Mobile number</dt>
           <dd className="font-bold text-slate-900 flex items-center gap-2">
             {formatPhone(phone)}
             <span className="inline-flex items-center text-emerald-800">

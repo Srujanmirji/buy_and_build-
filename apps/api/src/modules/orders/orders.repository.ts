@@ -1335,6 +1335,12 @@ export class OrdersRepository {
     return row ?? null;
   }
 
+  /** Whether there is such a seller, wherever they serve and whether or not they can sell now. */
+  async sellerExists(sellerId: string): Promise<boolean> {
+    const [row] = await this.database.select({ id: sellers.id }).from(sellers).where(eq(sellers.id, sellerId)).limit(1);
+    return row !== undefined;
+  }
+
   /**
    * One page of everything a seller sells, in stock first, then in the
    * catalogue's category order. With the seller's categories for the filters.

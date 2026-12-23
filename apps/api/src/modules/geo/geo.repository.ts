@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { escapeLike } from './city-names.js';
@@ -18,7 +18,11 @@ const SELECT_PLACE = {
   latitude: pincodes.latitude,
   longitude: pincodes.longitude,
   isDeliverable: pincodes.isDeliverable,
+  localities: pincodes.localities,
 };
+
+/** India Post's own mark on the 120 pincodes it gives no district or state. */
+const NO_DISTRICT = 'NA';
 
 /** A place offered while somebody types. */
 export interface SuggestedPlaceRow {
@@ -40,14 +44,21 @@ export interface DeliveryRateRow {
 export class GeoRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
+  /**
+   * A pincode without a district takes its nearest neighbour's: some are parcel
+   * centres, others villages people live in. Null when it has no position either.
+   */
   async findByPincode(pincode: string) {
     const [row] = await this.database
-      .select({ ...SELECT_PLACE, localities: pincodes.localities })
+      .select(SELECT_PLACE)
       .from(pincodes)
       .where(eq(pincodes.pincode, pincode))
       .limit(1);
 
-    return row ?? null;
+    if (row?.district !== NO_DISTRICT) return row ?? null;
+    if (row.latitude === null || row.longitude === null) return null;
+    const neighbour = await this.findNearest(row.latitude, row.longitude);
+    return neighbour && { ...row, district: neighbour.district, state: neighbour.state };
   }
 
   /**
@@ -90,7 +101,7 @@ export class GeoRepository {
           power(latitude - avg(latitude) over district_rows, 2)
             + power(longitude - avg(longitude) over district_rows, 2) as from_middle
         from ${pincodes}
-        where district ilike ${`${typed}%`} or district ilike ${`% ${typed}%`}
+        where (district ilike ${`${typed}%`} or district ilike ${`% ${typed}%`}) and district <> ${NO_DISTRICT}
         window district_rows as (partition by district, state)
       ), chosen as (
         select distinct on (district, state) *
@@ -116,13 +127,13 @@ export class GeoRepository {
   async searchAreas(query: string, limit = 8) {
     const typed = escapeLike(query);
     const result = await this.database.execute<
-      SuggestedPlaceRow & { area: string } & Record<string, unknown>
+      SuggestedPlaceRow & { area: string; localities: string[] } & Record<string, unknown>
     >(sql`
       select * from (
         select distinct on (pincode) pincode, district, state, latitude, longitude,
-          is_deliverable as "isDeliverable", area
+          is_deliverable as "isDeliverable", localities, area
         from ${pincodes} cross join lateral unnest(localities) as area
-        where area ilike ${`${typed}%`}
+        where area ilike ${`${typed}%`} and district <> ${NO_DISTRICT}
         order by pincode, length(area), area
       ) as found
       order by length(area), area, pincode
@@ -156,6 +167,7 @@ export class GeoRepository {
       .from(pincodes)
       .where(
         and(
+          ne(pincodes.district, NO_DISTRICT),
           isNotNull(pincodes.latitude),
           isNotNull(pincodes.longitude),
           sql`abs(${pincodes.latitude} - ${latitude}) < ${MAX_DEGREES}`,

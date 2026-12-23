@@ -34,7 +34,7 @@ test('an owner posts a flat to rent through every step, and the public page show
   const pincode = page.getByLabel('Pincode', { exact: true });
   await pincode.fill('580020');
   // The lookup has answered once the field says where it is.
-  await expect(pincode).toHaveAccessibleDescription(/dharwad/i);
+  await expect(pincode).toHaveAccessibleDescription(/hubballi/i);
   await page.getByLabel('Locality', { exact: true }).fill('Vidyanagar');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
 

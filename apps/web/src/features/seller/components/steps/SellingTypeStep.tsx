@@ -45,7 +45,7 @@ export function SellingTypeStep({
     <form onSubmit={handleSubmit} className="space-y-6" data-testid="step-selling-type">
       <div className="border-b border-slate-200 pb-4">
         <h2 className="font-heading font-black text-2xl text-slate-900">Choose What to Sell</h2>
-        <p className="text-xs text-slate-500 font-medium mt-1">
+        <p className="text-xs text-slate-600 font-medium mt-1">
           Tell us what you supply. Service businesses list from Services instead.
         </p>
       </div>
@@ -81,7 +81,7 @@ export function SellingTypeStep({
               <h3 className="font-heading font-bold text-base text-slate-900">
                 Construction Materials
               </h3>
-              <p className="text-xs text-slate-500 mt-1 font-medium leading-relaxed">
+              <p className="text-xs text-slate-600 mt-1 font-medium leading-relaxed">
                 Raw materials, prefabricated components, steel, cement, and finishing supplies.
               </p>
             </div>

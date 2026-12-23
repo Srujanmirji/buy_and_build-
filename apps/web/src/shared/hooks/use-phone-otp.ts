@@ -28,7 +28,7 @@ export function toUserProfile(session: SessionResponse): UserProfile {
     email: '',
     role: session.user.buyerRole ?? 'home_builder',
     city: '',
-    pincode: '',
+    pincode: session.user.pincode ?? '',
     deliverySpeed: 'standard',
     interestedCategories: [],
     whatsappNotifications: false,

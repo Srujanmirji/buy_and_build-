@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes, useLocation } from 'react-router';
 import { MaterialsPage } from '../routes/MaterialsPage';
 import { MaterialProductDetailPage } from '../routes/MaterialProductDetailPage';
-import { SellerShopPage } from '../routes/SellerShopPage';
+import * as sellerShopRoute from '../routes/SellerShopPage';
 import { ApiError } from '../../../shared/api/problem';
 import { clearSession } from '../../../shared/stores/session.store';
 import { signInAsBuyer } from '../../../test/sessionTestUtils';
@@ -27,6 +27,8 @@ vi.mock('../../../shared/api/marketplace.api', () => ({
   fetchProductOptions: vi.fn(),
   sendMaterialEnquiry: vi.fn(),
 }));
+
+const { SellerShopPage } = sellerShopRoute;
 
 const SELLER_A = '6f1c2a54-1d1e-4a37-9b55-0c8f7d3e2a10';
 const SELLER_B = '7a2d3b65-2e2f-4b48-8c66-1d9f8e4f3b21';
@@ -253,6 +255,26 @@ describe("a seller's page", () => {
       page: 1,
       limit: 24,
     });
+  });
+
+  it('changes category without asking the server again whether the shop exists', async () => {
+    const { fetchSellerShop } = await import('../../../shared/api/marketplace.api');
+    vi.mocked(fetchSellerShop).mockResolvedValue(page);
+    const user = userEvent.setup();
+    const { default: Component, ...route } = sellerShopRoute;
+    const router = createMemoryRouter(
+      [{ path: '/materials/sellers/:sellerId', ...route, Component, HydrateFallback: () => null }],
+      { initialEntries: [`/materials/sellers/${SELLER_A}`] },
+    );
+    render(<RouterProvider router={router} />);
+    await screen.findByRole('heading', { name: 'Sri Basaveshwar Traders' });
+    const existenceChecks = () => vi.mocked(fetchSellerShop).mock.calls.filter(([, query]) => query.limit === 1).length;
+    expect(existenceChecks()).toBe(1);
+
+    await user.click(screen.getByRole('button', { name: /Steel & TMT/ }));
+    expect(await screen.findByRole('heading', { name: 'Sri Basaveshwar Traders' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?category=steel');
+    expect(existenceChecks()).toBe(1);
   });
 
   it('enquires about one product with that seller only', async () => {

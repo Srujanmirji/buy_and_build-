@@ -118,6 +118,8 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
     !stocking.isPending &&
     !stocking.error &&
     sellers.length === 0;
+  // Then there is nothing to fill in or send, only the reason why.
+  const isNobodyToAsk = isNobodySelling || (!target.seller && !pincode);
   const label = !user
     ? 'Sign in to send'
     : `Send to ${count} ${count === 1 ? 'seller' : 'sellers'}`;
@@ -128,12 +130,14 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
       title={title}
       onClose={onClose}
       footer={
-        <Button
-          label={label}
-          onPress={submit}
-          isLoading={send.isPending}
-          disabled={Boolean(user) && count === 0}
-        />
+        isNobodyToAsk ? undefined : (
+          <Button
+            label={label}
+            onPress={submit}
+            isLoading={send.isPending}
+            disabled={Boolean(user) && count === 0}
+          />
+        )
       }
     >
       {!target.seller ? (
@@ -193,7 +197,7 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
         </View>
       ) : null}
 
-      {target.product ? (
+      {target.product && !isNobodyToAsk ? (
         <TextField
           label={`Quantity, in ${target.product.unit} (optional)`}
           value={quantityText}
@@ -202,20 +206,21 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
           maxLength={7}
         />
       ) : null}
-      <TextField
-        label="Anything else? (optional)"
-        value={message}
-        onChangeText={setMessage}
-        multiline
-        maxLength={MAX_MESSAGE}
-        placeholder="When you need it, grade or size, site location…"
-      />
-
-      {isNobodySelling ? null : (
-        <Text style={[textStyles.footnote, { color: c.muted }]}>
-          Sending shares your name and phone number with the sellers you picked, so they can call
-          you with a price.
-        </Text>
+      {isNobodyToAsk ? null : (
+        <>
+          <TextField
+            label="Anything else? (optional)"
+            value={message}
+            onChangeText={setMessage}
+            multiline
+            maxLength={MAX_MESSAGE}
+            placeholder="When you need it, grade or size, site location…"
+          />
+          <Text style={[textStyles.footnote, { color: c.muted }]}>
+            Sending shares your name and phone number with the sellers you picked, so they can call
+            you with a price.
+          </Text>
+        </>
       )}
       {problem ? (
         <Text style={[textStyles.footnote, { color: c.error }]} accessibilityRole="alert">

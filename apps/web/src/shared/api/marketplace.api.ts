@@ -2,6 +2,7 @@ import {
   zMaterialEnquiryResult,
   zNearbySellerList,
   zProductOptions,
+  zSellerEnquiryPage,
   zSellerStorePage,
   zStockingSellerList,
 } from '@buybuild/contracts/schemas';
@@ -57,7 +58,11 @@ export interface SellerShopQuery {
 }
 
 /** One seller's page: everything they sell to this pincode, a page at a time. */
-export function fetchSellerShop(sellerId: string, query: SellerShopQuery): Promise<SellerStorePage> {
+export function fetchSellerShop(
+  sellerId: string,
+  query: SellerShopQuery,
+  headers?: HeadersInit,
+): Promise<SellerStorePage> {
   const params = new URLSearchParams({ pincode: query.pincode });
   if (query.category) params.set('category', query.category);
   if (query.page !== undefined) params.set('page', String(query.page));
@@ -67,7 +72,18 @@ export function fetchSellerShop(sellerId: string, query: SellerShopQuery): Promi
     `/v1/catalogue/sellers/${encodeURIComponent(sellerId)}?${params}`,
     zSellerStorePage,
     'Could not load this seller.',
+    { headers },
   );
+}
+
+/** How many buyers this approved seller has not called back yet. Refused for anybody else. */
+export async function fetchWaitingEnquiryCount(): Promise<number> {
+  const page = await read(
+    '/v1/seller/enquiries?status=new&limit=1',
+    zSellerEnquiryPage,
+    'Could not load your enquiries.',
+  );
+  return page.newCount;
 }
 
 /** The options of the product this one belongs to, for the pickers on its page. */

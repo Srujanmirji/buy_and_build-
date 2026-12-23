@@ -137,7 +137,7 @@ test('an owner posts a throwaway flat and deletes it for good', async () => {
   await expect(owner.getByRole('heading', { name: /Where is it/ })).toBeVisible();
   const pincode = owner.getByLabel('Pincode', { exact: true });
   await pincode.fill('580020');
-  await expect(pincode).toHaveAccessibleDescription(/dharwad/i);
+  await expect(pincode).toHaveAccessibleDescription(/hubballi/i);
   await owner.getByLabel('Locality', { exact: true }).fill('Hosur');
   await owner.getByRole('button', { name: 'Continue', exact: true }).click();
 

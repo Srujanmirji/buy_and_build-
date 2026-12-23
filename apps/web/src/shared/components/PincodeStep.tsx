@@ -4,6 +4,7 @@ import type { Place, PlaceSuggestion } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
 import { lookupPincode } from '../api/geo.api';
+import { placeLabel } from '../stores/location.store';
 
 interface PincodeStepProps {
   /** The city or area picked by name; its pincode only stands in for it. */
@@ -37,7 +38,7 @@ export function PincodeStep({ place, onBack, onChoose }: PincodeStepProps) {
     setIsChecking(true);
     setError('');
     try {
-      onChoose(await lookupPincode(pincode));
+      onChoose(await lookupPincode(pincode, placeLabel(place)));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not look up that pincode.');
       setIsChecking(false);

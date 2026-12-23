@@ -15,7 +15,7 @@ export function loader({ request }: LoaderFunctionArgs) {
 
 // The console keeps its tab, search and page in the query string; none of that
 // changes what the loader answers, so none of it should wait for the server.
-export { shouldRevalidateOnPathOnly as shouldRevalidate } from '../../features/properties/use-listing-search';
+export { shouldRevalidateOnPathOnly as shouldRevalidate } from '../../shared/lib/revalidate';
 export { RouteErrorBoundary as ErrorBoundary } from '../../shared/components/RouteErrorBoundary';
 
 /**

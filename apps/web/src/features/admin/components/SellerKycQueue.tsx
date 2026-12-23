@@ -22,9 +22,12 @@ import { SellerApplicationCard } from './SellerApplicationCard';
  */
 export function SellerKycQueue({
   showDesignations = true,
+  onDecided,
 }: {
   /** Designations are an admin's to grant, so the verification page leaves them out. */
   showDesignations?: boolean;
+  /** An application was decided, so the menu's count is out of date. */
+  onDecided?: () => void;
 } = {}) {
   const [agents, setAgents] = useState<AgentApplicationReview[] | null>(null);
   const [sellers, setSellers] = useState<SellerApplicationReview[] | null>(null);
@@ -56,6 +59,7 @@ export function SellerKycQueue({
     (review: typeof reviewSellerApplication, reload: () => Promise<void>) =>
     async (id: string, decision: Decision, feedback: string) => {
       await review(id, decision, feedback);
+      onDecided?.();
       await reload();
     };
 
@@ -71,7 +75,7 @@ export function SellerKycQueue({
         <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
           Verification queue
         </h2>
-        <p className="text-xs text-slate-500 font-medium mt-1">
+        <p className="text-xs text-slate-600 font-medium mt-1">
           Seller and agent applications waiting on a decision.
         </p>
       </div>
@@ -87,13 +91,13 @@ export function SellerKycQueue({
         <LoadError message={sellerError} onRetry={loadSellers} />
 
         {sellers === null && !sellerError && (
-          <p role="status" className="text-sm font-bold text-slate-500 py-6">
+          <p role="status" className="text-sm font-bold text-slate-600 py-6">
             Loading…
           </p>
         )}
 
         {sellers?.length === 0 && (
-          <p className="text-sm font-semibold text-slate-500 py-6" data-testid="sellers-empty">
+          <p className="text-sm font-semibold text-slate-600 py-6" data-testid="sellers-empty">
             No seller applications waiting for review.
           </p>
         )}
@@ -120,13 +124,13 @@ export function SellerKycQueue({
         <LoadError message={agentError} onRetry={loadAgents} />
 
         {agents === null && !agentError && (
-          <p role="status" className="text-sm font-bold text-slate-500 py-6">
+          <p role="status" className="text-sm font-bold text-slate-600 py-6">
             Loading…
           </p>
         )}
 
         {agents?.length === 0 && (
-          <p className="text-sm font-semibold text-slate-500 py-6" data-testid="kyc-queue-empty">
+          <p className="text-sm font-semibold text-slate-600 py-6" data-testid="kyc-queue-empty">
             No agent applications waiting for review.
           </p>
         )}

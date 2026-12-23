@@ -32,8 +32,9 @@ export class AuditRepository {
    * describes has already happened — the withdrawal is settled, the listing is
    * approved — so throwing here would turn a completed action into an error
    * the admin sees, and tempt them to do it twice. A missing log line is bad;
-   * a double payout is worse. A missing line is still logged, with everything
-   * the row would have held, so it can be written back by hand.
+   * a double payout is worse. A missing line is still logged, with what the row
+   * would have held, so it can be written back by hand. Only a phone number is
+   * left out: logs do not hold them, and `subjectId` says whose account it was.
    */
   async record(entry: NewAuditEntry): Promise<void> {
     try {
@@ -46,7 +47,8 @@ export class AuditRepository {
       });
     } catch (error) {
       // Nothing to do here that would help the caller. The action stands.
-      this.logger.error({ err: error, auditEntry: entry }, 'admin audit entry not recorded');
+      const { phone: _phone, ...detail } = entry.detail ?? {};
+      this.logger.error({ err: error, auditEntry: { ...entry, detail } }, 'admin audit entry not recorded');
     }
   }
 

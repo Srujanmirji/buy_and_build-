@@ -25,6 +25,8 @@ interface DocumentUploadProps {
   /** Which scans this step asks for, in the order the step asks for them. */
   kinds: { kind: string; label: string; hint?: string }[];
   api: DocumentApi;
+  /** Scans another step of the same form asks for: still needed, so not listed here as an old upload. */
+  askedElsewhere?: readonly string[];
   /** Told whenever the set of stored documents changes. */
   onDocumentsChange?: (documents: ApplicationDocument[]) => void;
 }
@@ -35,6 +37,7 @@ const MAX_BYTES = 8 * 1024 * 1024;
 export function DocumentUpload({
   kinds,
   api,
+  askedElsewhere = [],
   onDocumentsChange,
 }: DocumentUploadProps) {
   const [documents, setDocuments] = useState<ApplicationDocument[]>([]);
@@ -99,7 +102,7 @@ export function DocumentUpload({
         {/* Sent before the form stopped asking for it (an Aadhaar card image):
             still stored, so it stays visible and its owner can take it back. */}
         {documents
-          .filter((d) => !kinds.some(({ kind }) => kind === d.kind))
+          .filter((d) => !kinds.some(({ kind }) => kind === d.kind) && !askedElsewhere.includes(d.kind))
           .map((d) => (
             <DocumentRow
               key={d.id}

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   buildEnquiry,
+  canEnquire,
   enquiryOutcome,
   initialPick,
   parseQuantity,
@@ -98,4 +99,11 @@ test('the outcome names who will call, and who already had it', () => {
     }),
     'You’d already asked Sri Basaveshwar Traders about this, so it wasn’t sent again.',
   );
+});
+
+test('nothing offers an enquiry that would reach nobody', () => {
+  assert.equal(canEnquire('590001', 0), false);
+  assert.equal(canEnquire('580020', 1), true);
+  // Without a pincode the sellers are not known yet, and the sheet asks for it.
+  assert.equal(canEnquire(null, 0), true);
 });

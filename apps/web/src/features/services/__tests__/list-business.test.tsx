@@ -5,7 +5,9 @@ import { MemoryRouter } from 'react-router';
 import { ListYourBusinessPage } from '../routes/ListYourBusinessPage';
 import { catalogue, mutateService, serviceCall } from '../services.api';
 import { myBusinesses } from '../../../shared/api/businesses.api';
+import { listDistrictAreas } from '../../../shared/api/geo.api';
 import { listProvider } from '../providers-search.api';
+import { setStoredPlace } from '../../../shared/stores/location.store';
 import { useSession } from '../../../shared/stores/session.store';
 
 vi.mock('../services.api', () => ({
@@ -91,6 +93,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   sessionStorage.clear();
   localStorage.clear();
+  setStoredPlace({ pincode: '580001', district: 'Dharwad', state: 'Karnataka', isDeliverable: true });
   vi.mocked(useSession).mockReturnValue({
     user: { id: 'owner-one', name: 'Owner', phone: '+919800000001' },
     role: 'buyer',
@@ -119,6 +122,15 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+  it('starts with the city shown in the header, not its postal district', async () => {
+    setStoredPlace({
+      pincode: '201301', district: 'Gautam Buddha Nagar', city: 'Noida', state: 'Uttar Pradesh', isDeliverable: true,
+    });
+    mount();
+    expect(await screen.findByLabelText('City')).toHaveValue('Noida');
+    expect(await screen.findByRole('option', { name: 'Saptapur' })).toBeInTheDocument();
+    expect(listDistrictAreas).toHaveBeenCalledWith(expect.objectContaining({ district: 'Gautam Buddha Nagar' }));
   });
   it('opens an isolated local preview without signing in and cannot publish', async () => {
     vi.mocked(useSession).mockReturnValue(null);

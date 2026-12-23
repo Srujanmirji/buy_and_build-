@@ -22,6 +22,8 @@ interface MediaSectionProps {
 }
 
 const ADD = 'add';
+/** The picker hands over a compressed JPEG or PNG copy, whatever the photo was; the limit is on that. */
+const LIMITS = 'Any photo on your phone, up to 8 MB each once compressed';
 
 /**
  * Photos, or floor plans: picked from the library (several at once), each sent
@@ -108,11 +110,11 @@ export function MediaSection({ photos, kind, items, max, title, hint, onTag }: M
         onPress={() => void pick()}
         accessibilityRole="button"
         accessibilityLabel={`Add ${noun}`}
-        accessibilityHint="JPEG, PNG or WebP, up to 8 MB each"
+        accessibilityHint={LIMITS}
         style={({ pressed }) => [styles.add, { borderColor: c.control, backgroundColor: pressed ? c.actionPale : c.surface }]}
       >
         <Text style={[textStyles.headline, { color: c.ink }]}>{items.length ? `Add more ${noun}` : `Add ${noun}`}</Text>
-        <Text style={[textStyles.footnote, { color: c.muted }]}>JPEG, PNG or WebP, up to 8 MB each</Text>
+        <Text style={[textStyles.footnote, { color: c.muted }]}>{LIMITS}</Text>
       </Pressable>
       <FieldError message={note} isLive />
       {items.map((photo, index) => {

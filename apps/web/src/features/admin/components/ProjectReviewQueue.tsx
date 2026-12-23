@@ -17,7 +17,7 @@ type Load = { state: 'loading' } | { state: 'error'; message: string } | { state
  * builder verification are separate ticks, given only after checking the
  * state register or a registration document.
  */
-export function ProjectReviewQueue() {
+export function ProjectReviewQueue({ onDecided }: { onDecided?: () => void }) {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
 
   const refresh = useCallback(async () => {
@@ -57,7 +57,7 @@ export function ProjectReviewQueue() {
         <p className="py-10 text-center text-sm font-bold text-slate-600">No projects waiting. All caught up.</p>
       ) : null}
       {load.state === 'ready'
-        ? load.projects.map((project) => <ProjectReview key={JSON.stringify([project.id, project.reraNumber, project.reraState])} project={project} onDone={() => void refresh()} />)
+        ? load.projects.map((project) => <ProjectReview key={JSON.stringify([project.id, project.reraNumber, project.reraState])} project={project} onDone={() => { onDecided?.(); void refresh(); }} />)
         : null}
     </section>
   );

@@ -204,6 +204,33 @@ describe('User Login & Personalization Onboarding System', () => {
     });
   });
 
+  test('the pincode fills in the city people know, not its postal district', async () => {
+    const { completeOnboarding } = await import('../onboarding.api');
+    const { lookupPincode } = await import('../../../shared/api/geo.api');
+    vi.mocked(lookupPincode).mockResolvedValueOnce({
+      pincode: '201301',
+      district: 'Gautam Buddha Nagar',
+      city: 'Noida',
+      state: 'Uttar Pradesh',
+      isDeliverable: true,
+      localities: [],
+    });
+    render(
+      <MemoryRouter initialEntries={['/auth?mode=onboarding']}>
+        <AuthPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Srujan User' } });
+    fireEvent.change(screen.getByLabelText('Pincode'), { target: { value: '201301' } });
+    expect(await screen.findByText('Noida, Uttar Pradesh')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+
+    await waitFor(() =>
+      expect(completeOnboarding).toHaveBeenLastCalledWith({ fullName: 'Srujan User', city: 'Noida', pincode: '201301' }),
+    );
+  });
+
   test('the details can be skipped, and nothing is saved', async () => {
     const { completeOnboarding } = await import('../onboarding.api');
     vi.mocked(completeOnboarding).mockClear();

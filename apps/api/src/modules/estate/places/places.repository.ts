@@ -1,6 +1,7 @@
 import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { CITY_PAGE_SLUGS } from '../../geo/city-names.js';
 import { COVER_PHOTO_JOIN, SELECT_PUBLIC } from '../listings/listings.repository.js';
 import { listingMedia, listings } from '../estate.schema.js';
 
@@ -11,7 +12,7 @@ import { listingMedia, listings } from '../estate.schema.js';
  * database, not pulled into memory to be slugged.
  *
  * ponytail: case and punctuation fold together ("Gokul Road", "gokul road."),
- * spelling does not ("Gokul Rd" is its own place), and a name with no ASCII
+ * a locality's spelling does not ("Gokul Rd" is its own place), and a name with no ASCII
  * letters slugs to nothing and gets no page. A curated place table replaces
  * this when sellers pick their locality from a list instead of typing it.
  */
@@ -19,7 +20,12 @@ function slugOf(column: typeof listings.city | typeof listings.localityPublic): 
   return sql<string>`trim(both '-' from regexp_replace(lower(trim(${column})), '[^a-z0-9]+', '-', 'g'))`;
 }
 
-const CITY_SLUG = slugOf(listings.city);
+/**
+ * One city, one address: "Bangalore" and "Bengaluru Urban" are both
+ * "bengaluru". The table is written into the query, not sent beside it, so
+ * Postgres sees the same expression in the select and the group by.
+ */
+const CITY_SLUG = sql<string>`coalesce(${sql.raw(`'${JSON.stringify(CITY_PAGE_SLUGS)}'`)}::jsonb ->> (lower(trim(${listings.state})) || '|' || ${slugOf(listings.city)}), ${slugOf(listings.city)})`;
 const LOCALITY_SLUG = slugOf(listings.localityPublic);
 
 const IS_LIVE = eq(listings.status, 'published');

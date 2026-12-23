@@ -14,6 +14,14 @@ export const MAX_SELLERS = 5;
 const MAX_QUANTITY = 1_000_000;
 export const MAX_MESSAGE = 500;
 
+/**
+ * Whether to offer an enquiry about a product: not where no seller near the
+ * buyer has it. Without a pincode nobody knows yet, and the sheet asks for one.
+ */
+export function canEnquire(pincode: string | null, sellerCount: number): boolean {
+  return pincode === null || sellerCount > 0;
+}
+
 /** "₹430 – ₹480 / bag incl. GST": every range has GST in it, and says so. */
 export function rangeLabel(range: PriceRange, unit: string): string {
   return `${formatINRRange(range)} / ${unit} incl. GST`;

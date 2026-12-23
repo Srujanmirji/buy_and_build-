@@ -207,6 +207,8 @@ test('taking a listing down needs a note, rejects it, and the poster reads the n
   const [told] = await inbox();
   assert.equal(told?.user_id, poster);
   assert.equal(told?.kind, 'listing_rejected');
+  // It was live, so "not approved" would be the wrong story.
+  assert.equal(told?.title, 'Listing taken down');
   assert.equal(told?.body, 'This flat is being let through an agent.');
 });
 
