@@ -109,6 +109,8 @@ import { ServicesRepository } from '../modules/trades/work/services.repository.j
 import { createServicesRouter } from '../modules/trades/work/services.routes.js';
 import { ServicesService } from '../modules/trades/work/services.service.js';
 import { RevealsRepository } from '../modules/reveals/reveals.repository.js';
+import { RequirementReportsRepository, ResponseReportsRepository } from '../modules/estate/reports/requirement-reports.repository.js';
+import { leadReportsStore } from '../modules/reveals/lead-reports.js';
 import { createRevealsRouter } from '../modules/reveals/reveals.routes.js';
 import { RevealsService } from '../modules/reveals/reveals.service.js';
 
@@ -299,6 +301,22 @@ export async function seed(pg: PGlite, storageDir: string) {
     responder_user_id: owner,
     message: 'RESPONSE-7Q I have a matching flat',
     created_at: '2026-12-01T00:00:00Z',
+  });
+  await insert('estate.requirement_reports', {
+    requirement_id: requirementId,
+    reporter_user_id: stranger,
+    reason: 'abusive',
+    content: 'SHAREPHONE-7Q',
+  });
+  await insert('estate.requirement_reports', {
+    response_id: await firstValue(
+      pg,
+      `select id from estate.requirement_responses where requirement_id = $1`,
+      [requirementId],
+    ),
+    reporter_user_id: stranger,
+    reason: 'abusive',
+    content: 'RESPONSE-7Q',
   });
 
   const builderId = await insert('estate.builders', {
@@ -650,11 +668,16 @@ export async function seed(pg: PGlite, storageDir: string) {
     phone: `+91${PHONES.owner}`,
     shared_with_owner: false,
   });
-  await insert('reveals.enquiries', {
+  const enquiryId = await insert('reveals.enquiries', {
     user_id: buyer,
     subject_type: 'listing',
     subject_code: 'PROP-2026-000901',
     message: 'LEAD-7Q is this still available',
+  });
+  await insert('reveals.lead_reports', {
+    enquiry_id: enquiryId,
+    reporter_user_id: owner,
+    reason: 'abusive',
   });
   await insert('support.tickets', {
     ticket_code: 'TKT-7Q',
@@ -786,14 +809,26 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
     ),
   );
   const revealsRepository = new RevealsRepository(db);
+  const requirements = new RequirementsService(
+    new RequirementsRepository(db),
+    (userId) => revealsRepository.findPhone(userId),
+    notifications,
+    audit,
+  );
+  estateRouter.use(createRequirementsRouter(requirements, identity));
   estateRouter.use(
-    createRequirementsRouter(
-      new RequirementsService(
-        new RequirementsRepository(db),
-        (userId) => revealsRepository.findPhone(userId),
-        notifications,
-        audit,
-      ),
+    '/requirements',
+    createSubjectReportsRouter(
+      '/:code/reports',
+      new SubjectReportsService('requirement', new RequirementReportsRepository(db), audit),
+      identity,
+    ),
+  );
+  estateRouter.use(
+    '/requirement-responses',
+    createSubjectReportsRouter(
+      '/:code/reports',
+      new SubjectReportsService('response', new ResponseReportsRepository(db), audit),
       identity,
     ),
   );
@@ -887,14 +922,31 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
       identity,
     ),
   );
-  const blocks: BlocksService = new BlocksService(new BlocksRepository(db), {} as never);
-  const reveals = new RevealsService(
+  const blocks: BlocksService = new BlocksService(new BlocksRepository(db), {
+    lead: (ref, blockerUserId) => reveals.leadBuyer(blockerUserId, ref),
+    listing: (ref) => reveals.ownerOf('listing', ref),
+    provider: (ref) => reveals.ownerOf('provider', ref),
+    project: (ref) => reveals.ownerOf('project', ref),
+    builder: (ref) => projects.builderOwner(ref),
+    requirement: (ref, blockerUserId) => requirements.postAuthor(blockerUserId, ref),
+    response: (ref, blockerUserId) => requirements.responder(blockerUserId, ref),
+  });
+  const reveals: RevealsService = new RevealsService(
     revealsRepository,
     { listing: estate, provider: trades, project: projects },
     notifications,
     blocks,
     applications,
     { monthlyRevealAllowance: async () => 5 },
+  );
+  const revealsRouter = createRevealsRouter(reveals, identity);
+  revealsRouter.use(
+    '/received',
+    createSubjectReportsRouter(
+      '/:code/reports',
+      new SubjectReportsService('lead', leadReportsStore(revealsRepository, reveals), audit),
+      identity,
+    ),
   );
   const projectsRouter = createProjectsRouter(projects, identity, cache);
   projectsRouter.use(
@@ -926,7 +978,7 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
       billing,
     ),
     createPremiumRouter(premium, identity),
-    createRevealsRouter(reveals, identity),
+    revealsRouter,
     createSellerRouter(sellers, identity),
     createSupportRouter(support, identity),
     createDeliveryRouter(

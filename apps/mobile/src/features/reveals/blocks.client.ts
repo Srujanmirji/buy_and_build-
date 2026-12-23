@@ -12,7 +12,7 @@ import type {
 import { apiRequest, parsedWith } from '@/lib/api';
 import { reportPath, type ReportBody, type ReportSubject } from './reportSubjects';
 
-/** Blocks the person behind a lead, a listing or a business (App Review 1.2). They are not told. */
+/** Blocks the person behind a lead, listing, business, requirement or response (App Review 1.2). They are not told. */
 export function blockUser(request: BlockRequest): Promise<BlockedPerson> {
   return apiRequest('/v1/blocks', parsedWith(zBlockedPerson), {
     method: 'POST',

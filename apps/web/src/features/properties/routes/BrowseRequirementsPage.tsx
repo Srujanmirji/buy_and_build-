@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { MetaFunction } from 'react-router';
-import type { BuyerRequirementPage } from '@buybuild/contracts/types';
+import type { BlockedPerson, BuyerRequirementPage } from '@buybuild/contracts/types';
 import { ApiError } from '../../../shared/api/problem';
 import { browseRequirements, type BrowseFilters } from '../../../shared/api/requirements.api';
+import { BlockedNotice } from '../../../shared/components/ReportOrBlock';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import '../post-property.css';
 import '../requirements.css';
@@ -49,18 +50,28 @@ export function BrowseRequirementsPage() {
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
   const [notice, setNotice] = useState('');
   const [reloads, setReloads] = useState(0);
+  const [blocked, setBlocked] = useState<BlockedPerson | null>(null);
   const { filters, pageNumber } = filtersFrom(params);
   const key = params.toString();
 
+  const shownKey = useRef<string | null>(null);
+
   useEffect(() => {
     let isCurrent = true;
-    setLoaded({ state: 'loading' });
+    // Reading the same page again keeps it on screen, or a reply being written to another post would be lost.
+    const isRefresh = shownKey.current === key && loaded.state === 'ready';
+    shownKey.current = key;
+    if (!isRefresh) setLoaded({ state: 'loading' });
     browseRequirements(filtersFrom(params).filters).then(
       (page) => isCurrent && setLoaded({ state: 'ready', page }),
       (cause: unknown) => {
         if (!isCurrent) return;
         if (cause instanceof ApiError && cause.code === INELIGIBLE) setLoaded({ state: 'ineligible' });
-        else setLoaded({ state: 'failed', message: cause instanceof Error ? cause.message : 'Could not load requirements.' });
+        else {
+          const message = cause instanceof Error ? cause.message : 'Could not load requirements.';
+          if (isRefresh) setNotice(message);
+          else setLoaded({ state: 'failed', message });
+        }
       },
     );
     return () => {
@@ -75,6 +86,7 @@ export function BrowseRequirementsPage() {
       if (value) next.set(name, value);
     }
     setNotice('');
+    setBlocked(null);
     setParams(next);
   };
   const goToPage = (target: number) => {
@@ -82,6 +94,7 @@ export function BrowseRequirementsPage() {
     if (target <= 1) next.delete('page');
     else next.set('page', String(target));
     setNotice('');
+    setBlocked(null);
     setParams(next);
   };
 
@@ -151,6 +164,14 @@ export function BrowseRequirementsPage() {
               <button type="submit">Show requirements</button>
             </form>
 
+            {blocked ? (
+              <BlockedNotice
+                key={blocked.id}
+                blocked={blocked}
+                whom="the person who posted it"
+                onUndone={() => setReloads((count) => count + 1)}
+              />
+            ) : null}
             {notice ? (
               <p className="property-post-error" role="alert">
                 {notice}
@@ -170,6 +191,13 @@ export function BrowseRequirementsPage() {
             {loaded.state === 'ready' && loaded.page.items.length === 0 ? (
               <div className="requirements-empty" role="status">
                 <p>No open requirements match. Try another city or clear the filters.</p>
+                {pageNumber > 1 ? (
+                  <div className="requirements-actions">
+                    <button type="button" onClick={() => goToPage(pageNumber - 1)}>
+                      Previous page
+                    </button>
+                  </div>
+                ) : null}
               </div>
             ) : null}
             {loaded.state === 'ready' && loaded.page.items.length > 0 ? (
@@ -199,6 +227,12 @@ export function BrowseRequirementsPage() {
                       }
                       onStale={(message) => {
                         setNotice(message);
+                        setReloads((count) => count + 1);
+                      }}
+                      onBlocked={(person) => {
+                        setBlocked(person);
+                        setNotice('');
+                        // Read again: their other posts may go too, and the total changes.
                         setReloads((count) => count + 1);
                       }}
                     />

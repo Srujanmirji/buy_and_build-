@@ -51,7 +51,7 @@ export function createListingReportsRouter(reports: Reports, identity: Identity)
     if (!parsed.success) {
       throw new BadRequestError(
         'INVALID_REQUEST_BODY',
-        'Choose a reason: listed by a broker, sold or rented, or wrong details',
+        'Choose a reason: listed by a broker, sold or rented, wrong details, not genuine, or abusive',
       );
     }
 

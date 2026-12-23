@@ -53,8 +53,9 @@ export function BlockedPeople() {
         Blocked people
       </h2>
       <p className="text-sm text-on-surface-variant">
-        People you block can’t reveal your number or send you enquiries, and their leads are hidden.
-        They are not told.
+        People you block can’t newly get your number, send you enquiries or see your requirements. A
+        block from Leads or a page hides their leads, one from your board hides posts like that one,
+        and one on a response hides their responses. They are not told.
       </p>
       {notice ? (
         <p role="status" className="text-sm font-bold text-on-surface">
@@ -78,8 +79,9 @@ export function BlockedPeople() {
       ) : people.length === 0 ? (
         <Card>
           <p className="text-sm text-on-surface-variant py-6 text-center">
-            You haven’t blocked anyone. You can block a buyer from your Leads, or the person behind a
-            listing, project, builder or business from its page.
+            You haven’t blocked anyone. You can block a buyer from your Leads, the person behind a
+            listing, project, builder or business from its page, or the person behind a requirement or a
+            response to yours.
           </p>
         </Card>
       ) : (

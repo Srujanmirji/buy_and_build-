@@ -76,6 +76,10 @@ const RESET_DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'lo
 const DAY_MS = 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Not published and not found, and what a board or response block says too. */
+const listingGone = () => new NotFoundError('SUBJECT_NOT_FOUND', 'That listing is no longer available.');
+const projectGone = () => new NotFoundError('SUBJECT_NOT_FOUND', 'That project is no longer available.');
+
 export interface RevealedContact {
   subjectType: SubjectType;
   subjectCode: string;
@@ -98,13 +102,20 @@ export class RevealsService {
   ) {}
 
   /**
-   * Refuses a buyer the owner has blocked. Worded like any unavailable
-   * contact, so the buyer is not told they were blocked.
+   * Refuses outright a buyer the owner has blocked by name. Worded like any
+   * unavailable contact, so the buyer is not told they were blocked.
+   *
+   * True for a board or response block, where the owner may be anonymous: the
+   * caller must go on answering what was already disclosed, or the buyer could
+   * re-open their numbers to see which one changed, and refuse only what is new,
+   * exactly as if the subject were not there.
    */
-  private async refuseIfBlocked(ownerUserId: string, buyerUserId: string): Promise<void> {
-    if (await this.blocks.isBlocked(ownerUserId, buyerUserId)) {
+  private async refuseIfBlocked(ownerUserId: string, buyerUserId: string): Promise<boolean> {
+    const block = await this.blocks.isBlocked(ownerUserId, buyerUserId);
+    if (block === 'contact') {
       throw new NotFoundError('CONTACT_UNAVAILABLE', "This contact isn't available right now.");
     }
+    return block !== false;
   }
 
   /** The owner of a published listing, business or project, and its name, for a block. */
@@ -113,10 +124,15 @@ export class RevealsService {
     return subject === null ? null : { userId: subject.ownerUserId, label: subject.name };
   }
 
+  /** One of this owner's leads, to report or block it. Null when it is not theirs. */
+  async lead(ownerUserId: string, leadId: string) {
+    if (!UUID.test(leadId)) return null;
+    return this.repository.findLeadBuyer(ownerUserId, await this.ownedBy(ownerUserId), leadId);
+  }
+
   /** The buyer behind one of this owner's leads, for "Block this buyer". Null when it is not theirs. */
   async leadBuyer(ownerUserId: string, leadId: string): Promise<{ userId: string; label: string } | null> {
-    if (!UUID.test(leadId)) return null;
-    const buyer = await this.repository.findLeadBuyer(ownerUserId, await this.ownedBy(ownerUserId), leadId);
+    const buyer = await this.lead(ownerUserId, leadId);
     return buyer === null ? null : { userId: buyer.userId, label: buyer.name ?? 'A buyer' };
   }
 
@@ -279,12 +295,12 @@ export class RevealsService {
     const subject = await this.subjects.project.findContactSubject(subjectCode);
     // As with a reveal: not published and not found are one answer.
     if (subject === null) {
-      throw new NotFoundError('SUBJECT_NOT_FOUND', 'That project is no longer available.');
+      throw projectGone();
     }
     if (subject.ownerUserId === input.userId) {
       throw new BadRequestError('OWN_SUBJECT', 'This is your own project.');
     }
-    await this.refuseIfBlocked(subject.ownerUserId, input.userId);
+    const refuseNew = await this.refuseIfBlocked(subject.ownerUserId, input.userId);
 
     const now = input.now ?? new Date();
     const notifications = this.notifications;
@@ -296,6 +312,7 @@ export class RevealsService {
       message,
       dailyCap: ENQUIRY_DAILY_CAP,
       since: new Date(now.getTime() - DAY_MS),
+      refuseNew,
       onSent: notifications
         ? (tx) =>
             notifications.record(
@@ -312,6 +329,7 @@ export class RevealsService {
     });
 
     if (!outcome.ok) {
+      if (outcome.reason === 'refused') throw projectGone();
       throw outcome.reason === 'already_sent'
         ? new ConflictError(
             'ENQUIRY_ALREADY_SENT',
@@ -354,7 +372,7 @@ export class RevealsService {
     // Unpublished, rejected and unknown are one answer on purpose. Telling
     // them apart would let someone probe for listings that are not public.
     if (subject === null) {
-      throw new NotFoundError('SUBJECT_NOT_FOUND', 'That listing is no longer available.');
+      throw listingGone();
     }
 
     // Your own number is not a lead, and must not spend a reveal. Checked after
@@ -366,8 +384,8 @@ export class RevealsService {
       );
     }
 
-    // Before the "already revealed" answer too: a block also stops a number being handed out again.
-    await this.refuseIfBlocked(subject.ownerUserId, input.userId);
+    // Before the "already revealed" answer too: a contact block also stops a number being handed out again.
+    const refuseNew = await this.refuseIfBlocked(subject.ownerUserId, input.userId);
 
     const already = await this.repository.findExisting(input.userId, subjectType, subjectCode);
     if (already !== null) {
@@ -381,6 +399,7 @@ export class RevealsService {
         wasAlreadyRevealed: true,
       };
     }
+    if (refuseNew) throw listingGone();
 
     // After "already revealed", so an earlier reveal is never hidden; before spend, so a refusal costs nothing.
     if (

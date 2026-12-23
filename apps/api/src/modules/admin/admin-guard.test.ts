@@ -99,6 +99,21 @@ const ROUTERS: Array<{
         '/v1/catalogue',
         createSubjectReportsRouter('/skus/:code/reports', unreachable, id),
       ],
+      [
+        'requirement reports',
+        '/v1/listings/requirements',
+        createSubjectReportsRouter('/:code/reports', unreachable, id),
+      ],
+      [
+        'response reports',
+        '/v1/listings/requirement-responses',
+        createSubjectReportsRouter('/:code/reports', unreachable, id),
+      ],
+      [
+        'lead reports',
+        '/v1/contact-reveals/received',
+        createSubjectReportsRouter('/:code/reports', unreachable, id),
+      ],
       ['bulk products', '/v1', createBulkProductsRouter(unreachable, unreachable, id, unreachable)],
       [
         'agent applications',

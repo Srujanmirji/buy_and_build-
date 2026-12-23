@@ -785,6 +785,13 @@
       "when": 1797663199513,
       "tag": "0111_product_type_list",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1798020647023,
+      "tag": "0112_moaning_sauron",
+      "breakpoints": true
     }
   ]
 }

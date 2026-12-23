@@ -15,6 +15,8 @@ export interface ButtonProps {
   disabled?: boolean;
   /** Read after the label, only when the result of the tap is not obvious. */
   accessibilityHint?: string;
+  /** For a button that opens and closes something under it: read out as expanded or collapsed. */
+  isExpanded?: boolean;
 }
 
 /**
@@ -31,6 +33,7 @@ export function Button({
   isLoading = false,
   disabled = false,
   accessibilityHint,
+  isExpanded,
 }: ButtonProps) {
   const c = useColors();
   const isPrimary = variant === 'primary';
@@ -44,7 +47,7 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: isInert, busy: isLoading }}
+      accessibilityState={{ disabled: isInert, busy: isLoading, expanded: isExpanded }}
       style={({ pressed }) => [
         styles.base,
         isPrimary

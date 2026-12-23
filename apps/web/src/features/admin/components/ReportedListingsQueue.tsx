@@ -7,6 +7,8 @@ const REASON_LABELS: Record<keyof ReportedListingSummary['reasons'], string> = {
   listed_by_broker: 'Listed by a broker',
   sold_or_rented: 'Sold or rented',
   wrong_info: 'Wrong details',
+  not_genuine: 'Fake or fraud',
+  abusive: 'Abusive or spam',
 };
 
 /**

@@ -2,8 +2,8 @@ import { ReportedListingsQueue } from './ReportedListingsQueue';
 import { ReportedPagesQueue } from './ReportedPagesQueue';
 
 /**
- * Every abuse report anyone can file: listings, projects, builders, materials
- * and service businesses.
+ * Every abuse report anyone can file: listings, projects, builders, materials,
+ * service businesses, buyer requirements, responses and leads.
  * Blocks between people are not reports and never appear here.
  */
 export function AbuseQueueView() {
@@ -14,8 +14,9 @@ export function AbuseQueueView() {
           Abuse Queue
         </h2>
         <p className="text-xs text-slate-500 font-medium mt-1">
-          People can report a property listing, a project, a builder, a material or a service
-          business. Reports about a seller arrive as reports on the material, with a note.
+          People can report a property listing, a project, a builder, a material, a service
+          business, a buyer requirement, a response to one or a lead. Reports about a seller arrive
+          as reports on the material, with a note.
         </p>
       </div>
 

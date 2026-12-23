@@ -71,6 +71,8 @@ async function setup() {
     provider: (ref) => reveals.ownerOf('provider', ref),
     project: (ref) => reveals.ownerOf('project', ref),
     builder: async () => null,
+    requirement: async () => null,
+    response: async () => null,
   });
   const premium = new PremiumService(new PremiumRepository(db as never));
   /** Owners holding the owner plan, standing in for billing. */

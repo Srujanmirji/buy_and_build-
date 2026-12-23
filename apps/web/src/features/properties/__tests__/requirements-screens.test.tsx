@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { BuyerRequirementForSeller, MyBuyerRequirement } from '@buybuild/contracts/types';
 import * as api from '../../../shared/api/requirements.api';
+import * as blocks from '../../../shared/api/blocks.api';
+import * as reports from '../../../shared/api/reports.api';
 import { ApiError } from '../../../shared/api/problem';
 import { clearSession } from '../../../shared/stores/session.store';
 import { signInAsBuyer } from '../../../test/sessionTestUtils';
@@ -253,5 +255,240 @@ describe('browse buyer requirements', () => {
     );
     await user.click(await screen.findByRole('button', { name: 'Next page' }));
     await waitFor(() => expect(browse).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 40 })));
+  });
+});
+
+describe('report or block, on requirements', () => {
+  const BLOCK = { id: 'b1', label: 'Buyer looking in Goa', blockedAt: '2026-12-20T00:00:00.000Z' };
+  const SECOND = { ...FOR_SELLER, id: '33333333-3333-4333-8333-333333333333', city: 'Surat' };
+  const RESPONSE = {
+    id: 'r1',
+    responderName: 'Sunrise Realty',
+    responderKind: 'agent' as const,
+    listingCode: null,
+    message: 'I have a 2 BHK in Baner.',
+    createdAt: '2026-12-11T00:00:00.000Z',
+  };
+
+  const blockResponder = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: 'Show the response' }));
+    await user.click(await screen.findByRole('button', { name: /^Report or block.*Sunrise Realty/ }));
+    await user.click(screen.getByRole('button', { name: /^Block the person who responded/ }));
+    await user.click(screen.getByRole('button', { name: /^Block: / }));
+  };
+
+  test('each post has its own control and form, and a report goes to that post', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    vi.spyOn(api, 'browseRequirements').mockResolvedValue({ items: [FOR_SELLER, SECOND], total: 2 });
+    const send = vi.spyOn(reports, 'reportRequirement').mockResolvedValue({ status: 'received' });
+    const { container } = renderAt(<BrowseRequirementsPage />);
+
+    await user.click(await screen.findByRole('button', { name: /^Report or block.*in Goa/ }));
+    await user.click(screen.getByRole('button', { name: /^Report this post.*in Goa/ }));
+    await user.click(screen.getByRole('button', { name: /^Report or block.*in Surat/ }));
+    await user.click(screen.getByRole('button', { name: /^Report this post.*in Surat/ }));
+    const goa = within(screen.getByRole('group', { name: /What is wrong with this post\?.*Goa/ }));
+    const surat = within(screen.getByRole('group', { name: /What is wrong with this post\?.*Surat/ }));
+    await user.click(goa.getByRole('radio', { name: /Not genuine/ }));
+    await user.click(surat.getByRole('radio', { name: /Wrong details/ }));
+    // Two open forms: separate radio groups and no id used twice.
+    expect(goa.getByRole('radio', { name: /Not genuine/ })).toBeChecked();
+    const ids = [...container.querySelectorAll('[id]')].map((node) => node.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    await user.click(screen.getByRole('button', { name: /^Send report.*in Goa/ }));
+    expect(send).toHaveBeenCalledWith(ID, { reason: 'not_genuine' });
+    expect(await screen.findByText('Thanks — our team will check this post.')).toHaveFocus();
+  });
+
+  test('blocking a post removes it, keeps a focused Undo, and undo reads the board again', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    const browse = vi
+      .spyOn(api, 'browseRequirements')
+      .mockResolvedValueOnce({ items: [FOR_SELLER, SECOND], total: 2 })
+      .mockResolvedValueOnce({ items: [SECOND], total: 1 })
+      .mockResolvedValueOnce({ items: [FOR_SELLER, SECOND], total: 2 });
+    const block = vi.spyOn(blocks, 'blockUser').mockResolvedValue(BLOCK);
+    const unblock = vi.spyOn(blocks, 'unblockUser').mockResolvedValue();
+    renderAt(<BrowseRequirementsPage />);
+
+    await user.click(await screen.findByRole('button', { name: /^Report or block.*in Goa/ }));
+    await user.click(screen.getByRole('button', { name: /^Block the person who posted it.*in Goa/ }));
+    expect(screen.getByText(/Posts like this one from them leave your board/)).toBeInTheDocument();
+    expect(screen.queryByText(/their leads leave your Leads/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Block: / }));
+
+    expect(block).toHaveBeenCalledWith({ from: 'requirement', ref: ID });
+    expect(await screen.findByText('1 requirement')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /in Goa/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/You blocked the person who posted it/)).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(unblock).toHaveBeenCalledWith(BLOCK.id);
+    expect(await screen.findByRole('heading', { name: /in Goa/ })).toBeInTheDocument();
+    expect(screen.getByText('Unblocked the person who posted it.')).toBeInTheDocument();
+    expect(browse).toHaveBeenCalledTimes(3);
+  });
+
+  test('a response can be reported or blocked, and blocking refreshes the responses and the count', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    vi.spyOn(api, 'fetchMyRequirements')
+      .mockResolvedValueOnce([MINE])
+      .mockResolvedValueOnce([{ ...MINE, responseCount: 0 }]);
+    const fetchResponses = vi
+      .spyOn(api, 'fetchRequirementResponses')
+      .mockResolvedValueOnce([RESPONSE])
+      .mockResolvedValueOnce([]);
+    const send = vi.spyOn(reports, 'reportResponse').mockResolvedValue({ status: 'received' });
+    const block = vi.spyOn(blocks, 'blockUser').mockResolvedValue(BLOCK);
+    renderAt(<MyRequirementsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Show the response' }));
+    await user.click(await screen.findByRole('button', { name: /^Report or block.*Sunrise Realty/ }));
+    await user.click(screen.getByRole('button', { name: /^Report this response/ }));
+    await user.click(screen.getByRole('radio', { name: /Abusive or spam/ }));
+    await user.click(screen.getByRole('button', { name: /^Send report/ }));
+    expect(send).toHaveBeenCalledWith('r1', { reason: 'abusive' });
+
+    await user.click(screen.getByRole('button', { name: /^Block.*Sunrise Realty/ }));
+    expect(screen.getByText(/Their responses are hidden/)).toBeInTheDocument();
+    expect(screen.queryByText(/their leads leave your Leads/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Block: / }));
+
+    expect(block).toHaveBeenCalledWith({ from: 'response', ref: 'r1' });
+    expect(await screen.findByText('0 responses')).toBeInTheDocument();
+    expect(fetchResponses).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('I have a 2 BHK in Baner.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+  });
+
+  test('after blocking the only responder, says nothing untrue; Undo is focused and brings the response back', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    vi.spyOn(api, 'fetchMyRequirements')
+      .mockResolvedValueOnce([MINE])
+      .mockResolvedValueOnce([{ ...MINE, responseCount: 0 }])
+      .mockResolvedValueOnce([MINE]);
+    vi.spyOn(api, 'fetchRequirementResponses')
+      .mockResolvedValueOnce([RESPONSE])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([RESPONSE]);
+    vi.spyOn(blocks, 'blockUser').mockResolvedValue(BLOCK);
+    const unblock = vi.spyOn(blocks, 'unblockUser').mockResolvedValue();
+    renderAt(<MyRequirementsPage />);
+    await blockResponder(user);
+
+    expect(await screen.findByText('0 responses')).toBeInTheDocument();
+    expect(screen.getByText(/You blocked the person who responded/)).toHaveFocus();
+    expect(screen.queryByText(/No responses yet/)).not.toBeInTheDocument();
+    expect(screen.getByText(/No responses to show/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(unblock).toHaveBeenCalledWith(BLOCK.id);
+    expect(await screen.findByText('I have a 2 BHK in Baner.')).toBeInTheDocument();
+    expect(screen.getByText('Unblocked the person who responded.')).toHaveFocus();
+  });
+
+  test('a refresh that fails after a block keeps the list and its Undo', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    const fetchMine = vi
+      .spyOn(api, 'fetchMyRequirements')
+      .mockResolvedValueOnce([MINE])
+      .mockRejectedValueOnce(new Error('offline'));
+    vi.spyOn(api, 'fetchRequirementResponses').mockResolvedValueOnce([RESPONSE]).mockResolvedValueOnce([]);
+    vi.spyOn(blocks, 'blockUser').mockResolvedValue(BLOCK);
+    renderAt(<MyRequirementsPage />);
+    await blockResponder(user);
+
+    await waitFor(() => expect(screen.queryByText('I have a 2 BHK in Baner.')).not.toBeInTheDocument());
+    expect(fetchMine).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+  });
+
+  test('a slow refresh from the block does not overwrite the one from Undo', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    let answerBlock: (value: []) => void = () => undefined;
+    let countBlock: (value: MyBuyerRequirement[]) => void = () => undefined;
+    vi.spyOn(api, 'fetchMyRequirements')
+      .mockResolvedValueOnce([MINE])
+      .mockReturnValueOnce(new Promise((resolve) => (countBlock = resolve)))
+      .mockResolvedValueOnce([MINE]);
+    vi.spyOn(api, 'fetchRequirementResponses')
+      .mockResolvedValueOnce([RESPONSE])
+      .mockReturnValueOnce(new Promise((resolve) => (answerBlock = resolve)))
+      .mockResolvedValueOnce([RESPONSE]);
+    vi.spyOn(blocks, 'blockUser').mockResolvedValue(BLOCK);
+    vi.spyOn(blocks, 'unblockUser').mockResolvedValue();
+    renderAt(<MyRequirementsPage />);
+    await blockResponder(user);
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    await screen.findByText('Unblocked the person who responded.');
+
+    await act(async () => {
+      answerBlock([]);
+      countBlock([{ ...MINE, responseCount: 0 }]);
+    });
+    expect(screen.getByText('I have a 2 BHK in Baner.')).toBeInTheDocument();
+    expect(screen.getByText('1 response')).toBeInTheDocument();
+  });
+
+  test('responses that fail to come back after Undo can be asked for again', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    vi.spyOn(api, 'fetchMyRequirements')
+      .mockResolvedValueOnce([MINE])
+      .mockResolvedValueOnce([{ ...MINE, responseCount: 0 }])
+      .mockResolvedValueOnce([MINE]);
+    vi.spyOn(api, 'fetchRequirementResponses')
+      .mockResolvedValueOnce([RESPONSE])
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce([RESPONSE]);
+    vi.spyOn(blocks, 'blockUser').mockResolvedValue(BLOCK);
+    vi.spyOn(blocks, 'unblockUser').mockResolvedValue();
+    renderAt(<MyRequirementsPage />);
+    await blockResponder(user);
+    await screen.findByText('0 responses');
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+
+    expect(await screen.findByText('offline')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Show the response' }));
+    expect(await screen.findByText('I have a 2 BHK in Baner.')).toBeInTheDocument();
+  });
+
+  test('blocking one post keeps a reply being written to another, even if the board cannot be read again', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    let answer: (page: { items: BuyerRequirementForSeller[]; total: number }) => void = () => undefined;
+    const browse = vi
+      .spyOn(api, 'browseRequirements')
+      .mockResolvedValueOnce({ items: [FOR_SELLER, SECOND], total: 2 })
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      .mockRejectedValueOnce(new Error('offline'));
+    vi.spyOn(blocks, 'blockUser').mockResolvedValue(BLOCK);
+    vi.spyOn(blocks, 'unblockUser').mockResolvedValue();
+    renderAt(<BrowseRequirementsPage />);
+
+    await user.click(await screen.findByRole('button', { name: /^Respond.*in Surat/ }));
+    await user.type(screen.getByRole('textbox', { name: 'Your message' }), 'My long draft');
+    await user.click(screen.getByRole('button', { name: /^Report or block.*in Goa/ }));
+    await user.click(screen.getByRole('button', { name: /^Block the person who posted it.*in Goa/ }));
+    await user.click(screen.getByRole('button', { name: /^Block: / }));
+    await screen.findByRole('button', { name: 'Undo' });
+    expect(screen.getByRole('textbox', { name: 'Your message' })).toHaveValue('My long draft');
+
+    await act(async () => answer({ items: [SECOND], total: 1 }));
+    expect(screen.queryByRole('heading', { name: /in Goa/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Your message' })).toHaveValue('My long draft');
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('offline');
+    expect(browse).toHaveBeenCalledTimes(3);
+    expect(screen.getByRole('textbox', { name: 'Your message' })).toHaveValue('My long draft');
   });
 });

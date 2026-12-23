@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import type { BlockRequest, BlockedPerson, ListingReportReceipt } from '@buybuild/contracts/types';
+import type { BlockRequest, BlockedPerson, ListingReportReceipt, ReportPageRequest } from '@buybuild/contracts/types';
 import { blockUser, unblockUser } from '../api/blocks.api';
 import { useSession } from '../stores/session.store';
 
@@ -10,18 +10,39 @@ export interface ReportReason<R extends string> {
   hint: string;
 }
 
+/** The reasons for what a person wrote: a board post, a response or a lead. */
+export const CONTENT_REASONS: ReportReason<ReportPageRequest['reason']>[] = [
+  { value: 'wrong_info', label: 'Wrong details', hint: 'Something in it is not true.' },
+  { value: 'not_genuine', label: 'Not genuine', hint: 'It looks fake, or like a trick to get your number or money.' },
+  { value: 'abusive', label: 'Abusive or spam', hint: 'Rude, threatening or spam.' },
+];
+
 interface ReportOrBlockProps<R extends string> {
   /** What the page is, in the copy: "listing", "project", "builder", "business". */
   noun: string;
-  /** Where sign-in brings the visitor back to. `#report` is added. */
-  returnPath: string;
+  /**
+   * Where sign-in brings the visitor back to. `#report` is added, so give it only
+   * where this is the one control on the page. Without it, signed out shows nothing.
+   */
+  returnPath?: string;
+  /** Says which one this is to a screen reader, where a page has several of these. */
+  about?: string;
+  className?: string;
   /** Leave out where reports are not taken yet: the menu then offers blocking only. */
   report?: {
     reasons: ReportReason<R>[];
     send: (body: { reason: R; note?: string }) => Promise<ListingReportReceipt>;
   };
   /** Leave out where there is nobody to block, as on a catalogue product: the link offers reporting only. */
-  block?: { from: BlockRequest['from']; ref: string; whom: string };
+  block?: {
+    from: BlockRequest['from'];
+    ref: string;
+    whom: string;
+    /** What this block does, where it is not the usual "their leads leave your Leads". */
+    effect?: string;
+    /** For a list that drops the blocked item: it shows `BlockedNotice` itself. */
+    onBlocked?: (person: BlockedPerson) => void;
+  };
 }
 
 const NOTE_LIMIT = 500;
@@ -42,15 +63,28 @@ type Mode = 'closed' | 'menu' | 'report' | 'block';
  * Reporting tells our team; blocking only changes things between two people,
  * and the other person is never told. Each works without the other.
  */
-export function ReportOrBlock<R extends string>({ noun, returnPath, report, block }: ReportOrBlockProps<R>) {
+export function ReportOrBlock<R extends string>({
+  noun,
+  returnPath,
+  about,
+  className = 'mt-4',
+  report,
+  block,
+}: ReportOrBlockProps<R>) {
   const session = useSession();
   const [mode, setMode] = useState<Mode>('closed');
   const [reported, setReported] = useState<ListingReportReceipt['status'] | null>(null);
   const [blocked, setBlocked] = useState<BlockedPerson | null>(null);
   const [notice, setNotice] = useState('');
   const title = report && block ? 'Report or block' : report ? 'Report' : 'Block';
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  // The button that had focus is gone once a report is sent.
+  useEffect(() => {
+    if (reported) statusRef.current?.focus();
+  }, [reported]);
 
   if (!session) {
+    if (!returnPath) return null;
     return (
       <p className="mt-4 text-xs text-on-surface-variant" id="report">
         Something wrong with this {noun}?{' '}
@@ -83,9 +117,9 @@ export function ReportOrBlock<R extends string>({ noun, returnPath, report, bloc
   };
 
   return (
-    <div id="report" className="mt-4">
+    <div id={returnPath ? 'report' : undefined} className={className}>
       {status.length > 0 ? (
-        <p role="status" className="text-sm font-bold text-on-surface">
+        <p ref={statusRef} tabIndex={-1} role="status" className="text-sm font-bold text-on-surface">
           {status.join(' ')}{' '}
           {blocked ? (
             <button type="button" onClick={() => void undo()} className={LINK}>
@@ -106,16 +140,19 @@ export function ReportOrBlock<R extends string>({ noun, returnPath, report, bloc
           className={LINK}
         >
           {reported ? 'Block' : (blocked || !block) && report ? 'Report' : title}
+          <About about={about} />
         </button>
       ) : null}
 
       {mode === 'menu' && report && block ? (
-        <div role="group" aria-label={title} className="mt-2 flex flex-wrap items-center gap-2">
+        <div role="group" aria-label={about ? `${title}: ${about}` : title} className="mt-2 flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setMode('report')} className={PRIMARY}>
             Report this {noun}
+            <About about={about} />
           </button>
           <button type="button" onClick={() => setMode('block')} className={PRIMARY}>
             Block {block.whom}
+            <About about={about} />
           </button>
           <button type="button" onClick={() => setMode('closed')} className={QUIET}>
             Cancel
@@ -126,6 +163,7 @@ export function ReportOrBlock<R extends string>({ noun, returnPath, report, bloc
       {mode === 'report' && report ? (
         <ReportForm
           noun={noun}
+          about={about}
           reasons={report.reasons}
           send={report.send}
           onDone={(outcome) => {
@@ -139,10 +177,13 @@ export function ReportOrBlock<R extends string>({ noun, returnPath, report, bloc
       {mode === 'block' && block ? (
         <BlockConfirm
           whom={block.whom}
+          about={about}
+          effect={block.effect}
           request={{ from: block.from, ref: block.ref }}
           onDone={(person) => {
-            setBlocked(person);
             setMode('closed');
+            if (block.onBlocked) block.onBlocked(person);
+            else setBlocked(person);
           }}
           onCancel={() => setMode('closed')}
         />
@@ -151,13 +192,63 @@ export function ReportOrBlock<R extends string>({ noun, returnPath, report, bloc
   );
 }
 
+function About({ about }: { about?: string }) {
+  return about ? <span className="sr-only">: {about}</span> : null;
+}
+
+/**
+ * The confirmation and way back for a block whose item left the list. It takes
+ * focus, because the button that was pressed went with the item.
+ */
+export function BlockedNotice({ blocked, whom, onUndone }: { blocked: BlockedPerson; whom: string; onUndone: () => void }) {
+  const [isUndone, setIsUndone] = useState(false);
+  const [error, setError] = useState('');
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    ref.current?.focus();
+  }, [isUndone]);
+
+  const undo = async () => {
+    setError('');
+    try {
+      await unblockUser(blocked.id);
+      setIsUndone(true);
+      onUndone();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not unblock them.');
+    }
+  };
+
+  return (
+    <div>
+      <p ref={ref} tabIndex={-1} role="status" className="text-sm font-bold text-on-surface">
+        {isUndone ? `Unblocked ${whom}.` : `You blocked ${whom}. They are not told.`}{' '}
+        {isUndone ? null : (
+          <button type="button" onClick={() => void undo()} className={LINK}>
+            Undo
+          </button>
+        )}
+      </p>
+      {error ? (
+        <p role="alert" className="text-sm font-bold text-rose-700">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function BlockConfirm({
   whom,
+  about,
+  effect = 'They won’t be able to reveal your number or send you enquiries, and their leads leave your Leads. They are not told, and nothing is deleted. You can unblock them in your account.',
   request,
   onDone,
   onCancel,
 }: {
   whom: string;
+  about?: string;
+  effect?: string;
   request: BlockRequest;
   onDone: (person: BlockedPerson) => void;
   onCancel: () => void;
@@ -179,10 +270,7 @@ function BlockConfirm({
   return (
     <div className="mt-2 rounded-2xl border border-outline-variant p-5">
       <p className="font-heading font-black text-base text-on-surface">Block {whom}?</p>
-      <p className="mt-1 text-sm text-on-surface-variant">
-        They won’t be able to reveal your number or send you enquiries, and their leads leave your
-        Leads. They are not told, and nothing is deleted. You can unblock them in your account.
-      </p>
+      <p className="mt-1 text-sm text-on-surface-variant">{effect}</p>
       {error ? (
         <p role="alert" className="text-sm font-bold text-rose-700 mt-3">
           {error}
@@ -191,6 +279,7 @@ function BlockConfirm({
       <div className="flex flex-wrap items-center gap-3 mt-4">
         <button type="button" disabled={isSending} onClick={() => void confirm()} className={PRIMARY}>
           {isSending ? 'Blocking…' : 'Block'}
+          <About about={about} />
         </button>
         <button type="button" onClick={onCancel} className={QUIET}>
           Cancel
@@ -202,12 +291,14 @@ function BlockConfirm({
 
 function ReportForm<R extends string>({
   noun,
+  about,
   reasons,
   send,
   onDone,
   onCancel,
 }: {
   noun: string;
+  about?: string;
   reasons: ReportReason<R>[];
   send: (body: { reason: R; note?: string }) => Promise<ListingReportReceipt>;
   onDone: (outcome: ListingReportReceipt['status']) => void;
@@ -217,6 +308,8 @@ function ReportForm<R extends string>({
   const [note, setNote] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState('');
+  // Several forms can be open on one page: ids and the radio group must not be shared.
+  const id = useId();
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -244,6 +337,7 @@ function ReportForm<R extends string>({
       <fieldset>
         <legend className="font-heading font-black text-base text-on-surface">
           What is wrong with this {noun}?
+          <About about={about} />
         </legend>
         <div className="mt-3 space-y-2">
           {reasons.map((option) => (
@@ -253,7 +347,7 @@ function ReportForm<R extends string>({
             >
               <input
                 type="radio"
-                name="report-reason"
+                name={`${id}-reason`}
                 value={option.value}
                 checked={reason === option.value}
                 onChange={() => setReason(option.value)}
@@ -268,19 +362,19 @@ function ReportForm<R extends string>({
         </div>
       </fieldset>
 
-      <label htmlFor="report-note" className="block text-xs font-bold text-on-surface mt-4">
+      <label htmlFor={`${id}-note`} className="block text-xs font-bold text-on-surface mt-4">
         Anything our team should know? <span className="font-medium">(optional)</span>
       </label>
       <textarea
-        id="report-note"
+        id={`${id}-note`}
         value={note}
         maxLength={NOTE_LIMIT}
         onChange={(event) => setNote(event.target.value)}
         rows={3}
-        aria-describedby="report-note-hint"
+        aria-describedby={`${id}-hint`}
         className="w-full mt-1 px-3 py-2 rounded-xl border border-outline-variant text-sm text-on-surface bg-surface"
       />
-      <p id="report-note-hint" className="text-xs text-on-surface-variant mt-1">
+      <p id={`${id}-hint`} className="text-xs text-on-surface-variant mt-1">
         Only our team reads this. Nobody is told who reported it.
       </p>
 
@@ -293,6 +387,7 @@ function ReportForm<R extends string>({
       <div className="flex flex-wrap items-center gap-3 mt-4">
         <button type="submit" disabled={isSending} className={PRIMARY}>
           {isSending ? 'Sending…' : 'Send report'}
+          <About about={about} />
         </button>
         <button type="button" onClick={onCancel} className={QUIET}>
           Cancel

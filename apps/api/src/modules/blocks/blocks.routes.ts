@@ -27,7 +27,7 @@ export function createBlocksRouter(blocks: Blocks, identity: Identity): Router {
     if (!parsed.success || parsed.data.ref.trim() === '') {
       throw new BadRequestError(
         'INVALID_REQUEST_BODY',
-        'Say what to block from (lead, listing, provider, project or builder) and which one.',
+        'Say what to block from (lead, listing, provider, project, builder, requirement or response) and which one.',
       );
     }
 

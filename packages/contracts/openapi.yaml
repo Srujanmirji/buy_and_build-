@@ -855,7 +855,7 @@ paths:
       operationId: browseBuyerRequirements
       summary: Browse what buyers and tenants are looking for
       description: >-
-        Open requirements, newest first. Only for approved agents and builders,
+        Other people's open requirements, newest first. Only for approved agents and builders,
         owners with a live listing a moderator has checked, and admins; anyone else gets 403
         `REQUIREMENTS_FOR_SELLERS`. Never the buyer's name or account; the
         buyer's number appears only to someone who has responded, and only when
@@ -2851,6 +2851,249 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/listings/requirements/{code}/reports:
+    post:
+      tags: [Requirements]
+      operationId: reportRequirement
+      summary: Report a buyer's requirement as wrong, not genuine or abusive
+      description: >-
+        Signed in. Only someone who can use the requirements board, on an open requirement that is not theirs. One open report per person; reporting again changes
+        nothing. Nobody is told who reported it.
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportPageRequest'
+      responses:
+        '201':
+          description: The report, received or already on file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingReportReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/listings/requirements/admin/reports:
+    get:
+      tags: [Requirements]
+      operationId: listReportedRequirements
+      summary: Open reports on a buyer's requirement, most-reported first (staff)
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The reported items.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportedPageSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/listings/requirements/admin/reports/resolve:
+    post:
+      tags: [Requirements]
+      operationId: resolveRequirementReports
+      summary: Close every open report on a buyer's requirement (staff)
+      description: >-
+        `take_down` removes the requirement, and its buyer sees `reason`.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveSubjectReportsRequest'
+      responses:
+        '200':
+          description: The reports are closed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolvePageReportsResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/listings/requirement-responses/{code}/reports:
+    post:
+      tags: [Requirements]
+      operationId: reportRequirementResponse
+      summary: Report a response to a requirement as wrong, not genuine or abusive
+      description: >-
+        Signed in. Only the buyer who received the response. One open report per person; reporting again changes
+        nothing. Nobody is told who reported it.
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportPageRequest'
+      responses:
+        '201':
+          description: The report, received or already on file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingReportReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/listings/requirement-responses/admin/reports:
+    get:
+      tags: [Requirements]
+      operationId: listReportedRequirementResponses
+      summary: Open reports on a response to a requirement, most-reported first (staff)
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The reported items.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportedPageSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/listings/requirement-responses/admin/reports/resolve:
+    post:
+      tags: [Requirements]
+      operationId: resolveRequirementResponseReports
+      summary: Close every open report on a response to a requirement (staff)
+      description: >-
+        `take_down` hides the response; its author cannot respond to that requirement again.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveSubjectReportsRequest'
+      responses:
+        '200':
+          description: The reports are closed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolvePageReportsResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/contact-reveals/received/{code}/reports:
+    post:
+      tags: [reveals]
+      operationId: reportLead
+      summary: Report a lead as wrong, not genuine or abusive
+      description: >-
+        Signed in. Only the owner who received the lead. `code` is the lead id. One open report per person; reporting again changes
+        nothing. Nobody is told who reported it.
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportPageRequest'
+      responses:
+        '201':
+          description: The report, received or already on file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingReportReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/contact-reveals/received/admin/reports:
+    get:
+      tags: [reveals]
+      operationId: listReportedLeads
+      summary: Open reports on a lead, most-reported first (staff)
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The reported items.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportedPageSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/contact-reveals/received/admin/reports/resolve:
+    post:
+      tags: [reveals]
+      operationId: resolveLeadReports
+      summary: Close every open report on a lead (staff)
+      description: >-
+        A lead cannot be taken down: `take_down` is refused.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveSubjectReportsRequest'
+      responses:
+        '200':
+          description: The reports are closed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolvePageReportsResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/providers/{listingCode}/reports:
     post:
       tags: [Trades]
@@ -3209,14 +3452,16 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
     post:
       operationId: blockUser
-      summary: Block the person behind a lead, listing, business, project or builder
+      summary: Block the person behind a lead, listing, business, project, builder, requirement or response
       description: >-
         One way: the blocked person can no longer reveal this user's number or
-        send them an enquiry, and their leads leave this user's Leads. Nothing
-        is deleted and they are not told. Blocking someone already blocked
+        send them an enquiry. What is hidden from the blocker depends on where
+        they blocked: from a lead, listing, business, project or builder, that
+        person's leads; from a requirement, their requirements; from a response,
+        their responses. Nothing is deleted and they are not told. Blocking someone already blocked
         returns the same block. The target is named by what the user saw (a
-        lead id, or a listing, provider or project code, or a builder slug),
-        never by a user id.
+        lead, requirement or response id, a listing, provider or project code,
+        or a builder slug), never by a user id.
       tags: [blocks]
       requestBody:
         required: true
@@ -12462,7 +12707,7 @@ components:
       properties:
         reason:
           type: string
-          enum: [listed_by_broker, sold_or_rented, wrong_info]
+          enum: [listed_by_broker, sold_or_rented, wrong_info, not_genuine, abusive]
         note:
           type: string
           maxLength: 500
@@ -12493,11 +12738,13 @@ components:
         reasons:
           type: object
           additionalProperties: false
-          required: [listed_by_broker, sold_or_rented, wrong_info]
+          required: [listed_by_broker, sold_or_rented, wrong_info, not_genuine, abusive]
           properties:
             listed_by_broker: { type: integer }
             sold_or_rented: { type: integer }
             wrong_info: { type: integer }
+            not_genuine: { type: integer }
+            abusive: { type: integer }
         notes:
           type: array
           items: { type: string }
@@ -13779,13 +14026,15 @@ components:
       properties:
         from:
           type: string
-          enum: [lead, listing, provider, project, builder]
+          enum: [lead, listing, provider, project, builder, requirement, response]
           description: Where the user is blocking from.
         ref:
           type: string
           minLength: 1
           maxLength: 200
-          description: The lead id, the listing, provider or project code, or the builder slug.
+          description: >-
+            The lead, requirement or response id, the listing, provider or
+            project code, or the builder slug.
     BlockedPerson:
       type: object
       additionalProperties: false
@@ -13884,13 +14133,14 @@ components:
       additionalProperties: false
       required: [subjectType, subjectId, code, name, openReports, reasons, notes, firstReportedAt]
       properties:
-        subjectType: { type: string, enum: [project, builder, material, provider] }
+        subjectType: { type: string, enum: [project, builder, material, provider, requirement, response, lead] }
         subjectId: { type: string, format: uuid }
         code:
           type: string
           description: >-
             For its public page: the project code, builder slug, product (SKU)
-            code or business listing code.
+            code or business listing code. For a requirement, response or lead,
+            which have no public page, the same id as `subjectId`.
         name: { type: string }
         openReports: { type: integer }
         reasons:
@@ -13905,6 +14155,20 @@ components:
           type: array
           items: { type: string }
         firstReportedAt: { type: string, format: date-time }
+        content:
+          type: string
+          nullable: true
+          description: >-
+            The reported text: a requirement's note, a response's or enquiry's
+            message. Null or absent when there is none.
+        writtenBy:
+          type: object
+          additionalProperties: false
+          description: The buyer behind a reported lead. Leads only.
+          required: [name, phone]
+          properties:
+            name: { type: string, nullable: true }
+            phone: { type: string }
     ResolvePageReportsRequest:
       type: object
       additionalProperties: false

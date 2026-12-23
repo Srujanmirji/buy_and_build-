@@ -1,7 +1,10 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { userBlocks } from './blocks.schema.js';
+
+/** Where a block was made: it decides what is hidden from the blocker (blocks.schema.ts). */
+export type BlockPlace = 'contact' | 'board' | 'board_phone' | 'response';
 
 export interface BlockRow {
   id: string;
@@ -14,11 +17,17 @@ const ROW = { id: userBlocks.id, label: userBlocks.label, createdAt: userBlocks.
 export class BlocksRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
-  /** The block, new or the one already there: blocking twice is one block. */
-  async block(blockerUserId: string, blockedUserId: string, label: string): Promise<BlockRow> {
+  /** The block, new or the one already there: blocking twice from one place is one block. */
+  async block(
+    blockerUserId: string,
+    blockedUserId: string,
+    label: string,
+    place: BlockPlace,
+    postId?: string,
+  ): Promise<BlockRow> {
     const [inserted] = await this.database
       .insert(userBlocks)
-      .values({ blockerUserId, blockedUserId, label })
+      .values({ blockerUserId, blockedUserId, label, place, postId })
       .onConflictDoNothing()
       .returning(ROW);
     if (inserted) return inserted;
@@ -26,10 +35,17 @@ export class BlocksRepository {
     const [existing] = await this.database
       .select(ROW)
       .from(userBlocks)
-      .where(and(eq(userBlocks.blockerUserId, blockerUserId), eq(userBlocks.blockedUserId, blockedUserId)))
+      // By place too: a board block must never answer with a named block's label.
+      .where(
+        and(
+          eq(userBlocks.blockerUserId, blockerUserId),
+          eq(userBlocks.blockedUserId, blockedUserId),
+          eq(userBlocks.place, place),
+        ),
+      )
       .limit(1);
     // Unblocked between the insert and this read: the caller asked for a block, so make it again.
-    return existing ?? this.block(blockerUserId, blockedUserId, label);
+    return existing ?? this.block(blockerUserId, blockedUserId, label, place, postId);
   }
 
   /** Only the blocker can remove their block; anyone else's id deletes nothing. */
@@ -48,21 +64,28 @@ export class BlocksRepository {
       .limit(limit);
   }
 
-  async isBlocked(blockerUserId: string, blockedUserId: string): Promise<boolean> {
+  async isBlocked(blockerUserId: string, blockedUserId: string): Promise<false | 'contact' | 'elsewhere'> {
     const [row] = await this.database
-      .select({ id: userBlocks.id })
+      .select({ place: userBlocks.place })
       .from(userBlocks)
       .where(and(eq(userBlocks.blockerUserId, blockerUserId), eq(userBlocks.blockedUserId, blockedUserId)))
+      // A contact block first: it is the stricter one, whatever else sits beside it.
+      .orderBy(sql`${userBlocks.place} <> 'contact'`)
       .limit(1);
-    return row !== undefined;
+    if (!row) return false;
+    return row.place === 'contact' ? 'contact' : 'elsewhere';
   }
 
-  /** Everyone this person has blocked: one query, for filtering a whole list. */
+  /**
+   * Everyone this person has blocked from a lead, listing, business or project:
+   * one query, for filtering a whole list. Board and response blocks are left
+   * out, or a lead vanishing would name the writer of an anonymous requirement.
+   */
   async blockedBy(blockerUserId: string): Promise<string[]> {
     const rows = await this.database
       .select({ id: userBlocks.blockedUserId })
       .from(userBlocks)
-      .where(eq(userBlocks.blockerUserId, blockerUserId));
+      .where(and(eq(userBlocks.blockerUserId, blockerUserId), eq(userBlocks.place, 'contact')));
     return rows.map((row) => row.id);
   }
 }

@@ -1,10 +1,12 @@
-import { and, count, desc, eq, gte, inArray, ne, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { lockActiveAccount } from '../identity/account-lock.js';
 import { users } from '../identity/identity.schema.js';
 import type { Executor } from '../notifications/notifications.repository.js';
 import { startOfMonth } from '../../platform/time/month.js';
-import { contactReveals, enquiries } from './reveals.schema.js';
+import type { OpenReportRow, ReportOutcome, SubjectReportsStore } from '../reports/subject-reports.js';
+import { contactReveals, enquiries, leadReports } from './reveals.schema.js';
 
 export type SubjectType = 'listing' | 'provider' | 'project';
 export type LeadStatus = (typeof contactReveals.ownerStatus.enumValues)[number];
@@ -12,7 +14,10 @@ export type LeadStatus = (typeof contactReveals.ownerStatus.enumValues)[number];
 /** The codes whose leads belong to one owner, per subject type. */
 export type OwnedCodes = Record<SubjectType, string[]>;
 
-export type EnquiryOutcome = { ok: true } | { ok: false; reason: 'already_sent' | 'daily_limit' };
+/** A lead is one or the other; its id says nothing about which. */
+export type LeadKind = 'reveal' | 'enquiry';
+
+export type EnquiryOutcome = { ok: true } | { ok: false; reason: 'already_sent' | 'daily_limit' | 'refused' };
 
 export class RevealsRepository {
   constructor(private readonly database: NodePgDatabase) {}
@@ -259,6 +264,8 @@ export class RevealsRepository {
     message: string;
     dailyCap: number;
     since: Date;
+    /** Answer an earlier enquiry as usual, but record no new one. */
+    refuseNew?: boolean;
     /** Runs in this transaction once the enquiry is recorded: the builder's notification. */
     onSent?: (tx: Executor) => Promise<unknown>;
   }): Promise<EnquiryOutcome> {
@@ -277,6 +284,7 @@ export class RevealsRepository {
         )
         .limit(1);
       if (existing) return { ok: false as const, reason: 'already_sent' as const };
+      if (input.refuseNew) return { ok: false as const, reason: 'refused' as const };
 
       const [counted] = await tx
         .select({ sent: sql<number>`count(*)::int` })
@@ -374,7 +382,7 @@ export class RevealsRepository {
         ),
       )
       .limit(1);
-    if (reveal) return reveal;
+    if (reveal) return { ...reveal, kind: 'reveal' as const };
 
     const [enquiry] = await this.database
       .select({ userId: enquiries.userId, name: users.fullName })
@@ -382,7 +390,105 @@ export class RevealsRepository {
       .innerJoin(users, eq(users.id, enquiries.userId))
       .where(and(eq(enquiries.id, leadId), ne(enquiries.userId, ownerUserId), ownsEnquiry))
       .limit(1);
-    return enquiry ?? null;
+    return enquiry ? { ...enquiry, kind: 'enquiry' as const } : null;
+  }
+
+  // --- lead reports -----------------------------------------------------------
+
+  /**
+   * Saves one report, holding the reporter's account and then the lead, the
+   * order deleting either uses. 'not_found' once the reporter's account is
+   * gone, or the buyer's and the lead with it.
+   */
+  async insertLeadReport(input: {
+    leadId: string;
+    kind: LeadKind;
+    reporterUserId: string;
+    reason: string;
+    note: string | null;
+  }): Promise<Exclude<ReportOutcome, 'own_page'>> {
+    const isReveal = input.kind === 'reveal';
+    return this.database.transaction(async (tx) => {
+      if (!(await lockActiveAccount(tx, input.reporterUserId))) return 'not_found';
+      // 'share', not 'key share': deleting the buyer's account only updates the reveal.
+      const lead = isReveal
+        ? await tx
+            .select({ id: contactReveals.id })
+            .from(contactReveals)
+            .where(and(eq(contactReveals.id, input.leadId), eq(contactReveals.sharedWithOwner, true)))
+            .for('share')
+        : await tx.select({ id: enquiries.id }).from(enquiries).where(eq(enquiries.id, input.leadId)).for('share');
+      if (lead.length === 0) return 'not_found';
+      const inserted = await tx
+        .insert(leadReports)
+        .values({
+          ...(isReveal ? { revealId: input.leadId } : { enquiryId: input.leadId }),
+          reporterUserId: input.reporterUserId,
+          reason: input.reason,
+          note: input.note,
+        })
+        // The partial unique indexes: one open report per person per lead.
+        .onConflictDoNothing()
+        .returning({ id: leadReports.id });
+      return inserted.length === 0 ? 'already_reported' : 'received';
+    });
+  }
+
+  /** Two reads, one per kind of lead, never one per report. Oldest first. */
+  async listOpenLeadReports(): Promise<OpenReportRow[]> {
+    const report = { reason: leadReports.reason, note: leadReports.note, createdAt: leadReports.createdAt };
+    const buyer = { buyerName: users.fullName, buyerPhone: users.phone };
+    const [reveals, sent] = await Promise.all([
+      this.database
+        .select({
+          ...report,
+          ...buyer,
+          subjectId: contactReveals.id,
+          subjectName: contactReveals.subjectName,
+          content: sql<string | null>`null`,
+        })
+        .from(leadReports)
+        .innerJoin(contactReveals, eq(contactReveals.id, leadReports.revealId))
+        .innerJoin(users, eq(users.id, contactReveals.userId))
+        .where(isNull(leadReports.resolvedAt))
+        .orderBy(asc(leadReports.createdAt)),
+      this.database
+        .select({
+          ...report,
+          ...buyer,
+          subjectId: enquiries.id,
+          subjectName: enquiries.subjectName,
+          content: enquiries.message,
+        })
+        .from(leadReports)
+        .innerJoin(enquiries, eq(enquiries.id, leadReports.enquiryId))
+        .innerJoin(users, eq(users.id, enquiries.userId))
+        .where(isNull(leadReports.resolvedAt))
+        .orderBy(asc(leadReports.createdAt)),
+    ]);
+    return [...reveals, ...sent]
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .map(({ buyerName, buyerPhone, subjectName, ...row }) => ({
+        ...row,
+        code: row.subjectId,
+        name: `Lead on ${subjectName}`,
+        writtenBy: { name: buyerName, phone: buyerPhone },
+      }));
+  }
+
+  /** Closes every open report on one lead. Nothing about the lead itself changes. */
+  async resolveLeadReports(input: Parameters<SubjectReportsStore['resolve']>[0]): Promise<number> {
+    const closed = await this.database
+      .update(leadReports)
+      .set({ resolvedAt: new Date(), resolvedBy: input.resolvedBy, resolution: input.resolution })
+      .where(
+        and(
+          or(eq(leadReports.revealId, input.subjectId), eq(leadReports.enquiryId, input.subjectId)),
+          isNull(leadReports.resolvedAt),
+        ),
+      )
+      .returning({ id: leadReports.id });
+    return closed.length;
   }
 }
 

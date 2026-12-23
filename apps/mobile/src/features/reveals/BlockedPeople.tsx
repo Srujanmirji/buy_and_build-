@@ -33,8 +33,8 @@ export function BlockedPeople() {
       ) : null}
       {people.data?.items.length === 0 ? (
         <Text style={[textStyles.subheadline, { color: c.muted }]}>
-          You haven’t blocked anyone. You can block a buyer from a lead, or the person behind a listing
-          from its page.
+          You haven’t blocked anyone. You can block a buyer from a lead or the requirements board, the
+          person behind a listing from its page, or someone who responded to your requirement.
         </Text>
       ) : null}
       {people.data?.items.map((person) => (

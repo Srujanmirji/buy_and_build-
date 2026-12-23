@@ -10,6 +10,7 @@ import {
   pageReports,
   projectMedia,
   projects,
+  requirementReports,
   requirementResponses,
   savedSearches,
   shortlistedListings,
@@ -57,6 +58,8 @@ export async function eraseEstateAccount(tx: Executor, userId: string, phone: st
   await tx.delete(requirementResponses).where(eq(requirementResponses.responderUserId, userId));
   await tx.delete(listingReports).where(eq(listingReports.reporterUserId, userId));
   await tx.delete(pageReports).where(eq(pageReports.reporterUserId, userId));
+  // Reports about their requirements and responses went with those rows above.
+  await tx.delete(requirementReports).where(eq(requirementReports.reporterUserId, userId));
 
   await tx.delete(listings).where(and(eq(listings.postedByUserId, userId), eq(listings.status, 'draft')));
   await tx.update(listings).set({ secondaryPhone: null, videoUrl: null }).where(eq(listings.postedByUserId, userId));
