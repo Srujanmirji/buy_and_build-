@@ -527,6 +527,17 @@ describe('a product at our own price, with no seller', () => {
     expect(screen.queryByText(/when they call|on that call|Verified shops that serve/)).not.toBeInTheDocument();
   });
 
+  it('is not called out of stock when nobody has priced it', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    const unpriced = { offerId: null, sellerId: null, sellerName: null, pricePaise: null, priceRange: null, inStock: null, minOrderQty: null };
+    vi.mocked(fetchCatalogue).mockResolvedValue([{ ...CATALOGUE[0], ...unpriced }] as never);
+    renderAt('/materials/mat-101');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'UltraTech Super Cement' })).toBeInTheDocument();
+    expect(screen.queryByText(/out of stock/i)).toBeNull();
+    expect(screen.queryByText('Stock status')).toBeNull();
+  });
+
   it('promises no call in the enquiry form once nobody turns out to sell it', async () => {
     const user = userEvent.setup();
     renderAt('/materials?view=all&layout=list');
