@@ -121,14 +121,6 @@ export function AgentDashboardPage() {
               >
                 + Add New Property
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigate('/agent/onboarding/public-profile')}
-                className="text-xs font-bold text-white border-white/30 bg-white/10 hover:bg-white/20"
-              >
-                Preview Profile
-              </Button>
             </div>
           </div>
         </div>
@@ -154,55 +146,14 @@ export function AgentDashboardPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto pt-4">
-              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left space-y-2">
-                <span className="font-heading font-black text-2xl text-amber-600">1</span>
-                <h4 className="font-bold text-xs text-slate-900">Create First Property</h4>
-                <p className="text-[11px] text-slate-600">
-                  List apartments, villas, plots, or commercial spaces for sale or rent.
-                </p>
-                <Button
-                  size="sm"
-                  variant="primary"
-                  onClick={() => navigate('/agent/listings/new')}
-                  className="w-full text-xs font-black bg-amber-500 text-brand-ink mt-2"
-                >
-                  Add Property →
-                </Button>
-              </div>
-
-              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left space-y-2">
-                <span className="font-heading font-black text-2xl text-amber-600">2</span>
-                <h4 className="font-bold text-xs text-slate-900">Complete Public Profile</h4>
-                <p className="text-[11px] text-slate-600">
-                  Customize your bio, headline, and local operating specializations.
-                </p>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => navigate('/agent/onboarding/public-profile')}
-                  className="w-full text-xs font-bold mt-2"
-                >
-                  Edit Profile →
-                </Button>
-              </div>
-
-              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left space-y-2">
-                <span className="font-heading font-black text-2xl text-amber-600">3</span>
-                <h4 className="font-bold text-xs text-slate-900">Contact Preferences</h4>
-                <p className="text-[11px] text-slate-600">
-                  Configure phone reveal and preferred contact hours.
-                </p>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => navigate('/agent/onboarding/contact-preferences')}
-                  className="w-full text-xs font-bold mt-2"
-                >
-                  Preferences →
-                </Button>
-              </div>
-            </div>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => navigate('/agent/listings/new')}
+              className="text-xs font-black bg-amber-500 text-brand-ink"
+            >
+              Add Property →
+            </Button>
           </Card>
         ) : (
           <>
@@ -313,15 +264,6 @@ export function AgentDashboardPage() {
                 >
                   <MarketplaceIcon name="file" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
                   Manage All Listings
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => navigate('/agent/onboarding/public-profile')}
-                  className="text-xs font-bold"
-                >
-                  <MarketplaceIcon name="edit" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
-                  Edit Public Profile
                 </Button>
                 <Link
                   to="/support"

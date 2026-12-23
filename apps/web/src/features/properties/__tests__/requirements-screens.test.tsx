@@ -239,7 +239,9 @@ describe('browse buyer requirements', () => {
     );
     renderAt(<BrowseRequirementsPage />);
 
-    expect(await screen.findByRole('heading', { name: /agents, builders and owners with a live listing/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /agents, builders and owners with a live listing we have checked/ })).toBeInTheDocument();
+    // An owner whose listing is live but not checked yet is told what they are waiting for.
+    expect(screen.getByText(/If yours is live, this page opens once we have checked it/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Apply as an agent or builder' })).toHaveAttribute('href', '/agent');
     expect(screen.getByRole('link', { name: 'Post a property' })).toHaveAttribute('href', '/properties/post');
   });

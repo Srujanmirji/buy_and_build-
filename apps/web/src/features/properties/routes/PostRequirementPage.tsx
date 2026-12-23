@@ -48,8 +48,8 @@ export function PostRequirementPage() {
               Your requirement is posted
             </h1>
             <p>
-              Approved agents, builders and owners with a live listing in {posted.city} can see it and respond. We notify you when
-              someone does, and the responses collect under My requirements.
+              In {posted.city}, approved agents, builders and owners with a live listing our team has checked can see it and respond.
+              We notify you when someone does, and the responses collect under My requirements.
             </p>
           </header>
           <div className="requirements-actions">
