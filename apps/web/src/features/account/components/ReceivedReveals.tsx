@@ -7,6 +7,7 @@ import { fetchReceivedReveals, updateLead } from '../../../shared/api/reveals.ap
 import { blockUser, unblockUser } from '../../../shared/api/blocks.api';
 import { reportLead } from '../../../shared/api/reports.api';
 import { CONTENT_REASONS, ReportOrBlock } from '../../../shared/components/ReportOrBlock';
+import { useIsApprovedSeller } from '../../../shared/hooks/use-is-approved-seller';
 import {
   LEAD_SINCE_OPTIONS,
   LEAD_STATUS_LABELS as STATUS_LABELS,
@@ -48,6 +49,7 @@ export function ReceivedReveals() {
   const [blockNotice, setBlockNotice] = useState('');
   // Bumped to read the leads again: a block or an unblock changes which are shown.
   const [reloads, setReloads] = useState(0);
+  const isSeller = useIsApprovedSeller();
 
   const blockBuyer = async (lead: ReceivedContactReveal) => {
     setIsBlocking(true);
@@ -171,6 +173,15 @@ export function ReceivedReveals() {
         Who contacted you
       </h2>
 
+      {isSeller ? (
+        <p className="text-sm text-on-surface-variant">
+          Buyers asking about the materials in your shop are on their own page.{' '}
+          <Link to="/seller/enquiries" className="inline-flex min-h-[44px] items-center font-bold text-primary">
+            See your material enquiries
+          </Link>
+        </p>
+      ) : null}
+
       {blocked || blockNotice ? (
         <p role="status" className="text-sm font-bold text-on-surface">
           {blocked
@@ -229,8 +240,8 @@ export function ReceivedReveals() {
       ) : shown.length === 0 ? (
         <Card>
           <p className="text-sm text-on-surface-variant py-6 text-center">
-            Nobody yet. When someone reveals your number or sends an enquiry about something you have
-            listed, their name and number appear here so you can call them back.
+            Nobody yet. When someone reveals your number or sends an enquiry about a property or service
+            you have listed, their name and number appear here so you can call them back.
           </p>
         </Card>
       ) : (

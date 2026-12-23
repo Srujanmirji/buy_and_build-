@@ -3,6 +3,8 @@ import { render, screen, within } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import * as listingsApi from '../../../shared/api/listings.api';
+import * as marketplaceApi from '../../../shared/api/marketplace.api';
+import { resetApprovedSellerForTests } from '../../../shared/hooks/use-is-approved-seller';
 import * as revealsApi from '../../../shared/api/reveals.api';
 import * as shortlistApi from '../../../shared/api/shortlist.api';
 import { appRoutes } from '../../../test/appRouter';
@@ -39,6 +41,73 @@ function renderAt(path: string) {
 afterEach(() => {
   vi.restoreAllMocks();
   clearSession();
+  resetApprovedSellerForTests();
+});
+
+/** The server's answer to "have I applied to sell?". */
+function serveSeller(status: string | null) {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+    String(input).endsWith('/v1/seller/applications/mine')
+      ? Response.json(
+          status && {
+            referenceNumber: 'BNB-SELLER-2026-100001',
+            status,
+            sellerTypes: ['materials'],
+            businessName: 'Bengaluru Cement House',
+            submittedAt: null,
+            reviewerFeedback: null,
+          },
+        )
+      : Response.json({}, { status: 404 }),
+  );
+}
+
+describe('a shop owner', () => {
+  test('is told on the overview how many buyers are waiting, first', async () => {
+    signInAsBuyer();
+    mockApis();
+    serveSeller('approved');
+    vi.spyOn(marketplaceApi, 'fetchWaitingEnquiryCount').mockResolvedValue(2);
+    renderAt('/account');
+
+    const link = await screen.findByRole('link', { name: '2 buyers are waiting for you to call about your materials.' });
+    expect(link).toHaveAttribute('href', '/seller/enquiries?status=new');
+    expect(link.closest('ul')?.querySelector('a')).toBe(link);
+  });
+
+  test('is told when the enquiries could not be checked', async () => {
+    signInAsBuyer();
+    mockApis();
+    serveSeller('approved');
+    vi.spyOn(marketplaceApi, 'fetchWaitingEnquiryCount').mockRejectedValue(new Error('offline'));
+    renderAt('/account');
+
+    expect(await screen.findByText(/Could not check your material enquiries/)).toBeInTheDocument();
+  });
+
+  test('finds the way to material enquiries on the leads page', async () => {
+    signInAsBuyer();
+    mockApis();
+    serveSeller('approved');
+    renderAt('/account/leads');
+
+    expect(await screen.findByRole('link', { name: 'See your material enquiries' })).toHaveAttribute(
+      'href',
+      '/seller/enquiries',
+    );
+  });
+
+  test('anybody else is not sent to a page that refuses them', async () => {
+    signInAsBuyer();
+    mockApis();
+    serveSeller(null);
+    const count = vi.spyOn(marketplaceApi, 'fetchWaitingEnquiryCount');
+    renderAt('/account/leads');
+
+    expect(await screen.findByText(/^Nobody yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'See your material enquiries' })).toBeNull();
+    expect(count).not.toHaveBeenCalled();
+  });
 });
 
 describe('the account dashboard', () => {

@@ -2,6 +2,7 @@ import {
   zMaterialEnquiryResult,
   zNearbySellerList,
   zProductOptions,
+  zSellerEnquiryPage,
   zSellerStorePage,
   zStockingSellerList,
 } from '@buybuild/contracts/schemas';
@@ -73,6 +74,16 @@ export function fetchSellerShop(
     'Could not load this seller.',
     { headers },
   );
+}
+
+/** How many buyers this approved seller has not called back yet. Refused for anybody else. */
+export async function fetchWaitingEnquiryCount(): Promise<number> {
+  const page = await read(
+    '/v1/seller/enquiries?status=new&limit=1',
+    zSellerEnquiryPage,
+    'Could not load your enquiries.',
+  );
+  return page.newCount;
 }
 
 /** The options of the product this one belongs to, for the pickers on its page. */

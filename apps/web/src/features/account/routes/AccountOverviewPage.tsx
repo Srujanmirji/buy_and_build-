@@ -4,9 +4,11 @@ import type { ContactRevealSummary, Listing, ReceivedContactReveal } from '@buyb
 import { Card } from '@buybuild/ui/Card';
 import { formatPhone } from '@buybuild/utils/formatters';
 import { fetchMyListings } from '../../../shared/api/listings.api';
+import { fetchWaitingEnquiryCount } from '../../../shared/api/marketplace.api';
 import { fetchContactReveals, fetchReceivedRevealCounts, fetchReceivedReveals } from '../../../shared/api/reveals.api';
 import { fetchShortlist } from '../../../shared/api/shortlist.api';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { useIsApprovedSeller } from '../../../shared/hooks/use-is-approved-seller';
 import { useSession } from '../../../shared/stores/session.store';
 import { accountActions } from '../account-actions';
 import { RecentlyViewed } from '../components/RecentlyViewed';
@@ -64,6 +66,20 @@ export function AccountOverviewPage() {
     };
   }, []);
 
+  // Asked apart from the rest: only a seller has enquiries, and the server refuses anybody else.
+  const isSeller = useIsApprovedSeller();
+  const [enquiries, setEnquiries] = useState<Loaded<number>>({ state: 'loading' });
+  useEffect(() => {
+    if (!isSeller) return;
+    let isCurrent = true;
+    fetchWaitingEnquiryCount()
+      .then((value) => isCurrent && setEnquiries({ state: 'ready', value }))
+      .catch(() => isCurrent && setEnquiries({ state: 'failed' }));
+    return () => {
+      isCurrent = false;
+    };
+  }, [isSeller]);
+
   const { listings, askedCounts, savedCount, allowance, leads } = overview;
   const live = listings.state === 'ready' ? listings.value.filter((listing) => listing.status === 'published') : [];
   const asked =
@@ -99,6 +115,11 @@ export function AccountOverviewPage() {
         <h2 id="overview-actions" className="font-heading font-black text-lg text-on-surface">
           Needs your attention
         </h2>
+        {isSeller && enquiries.state === 'failed' && (
+          <p role="alert" className="text-sm font-bold text-error">
+            Could not check your material enquiries. <Link to="/seller/enquiries">Open your enquiries</Link> to try again.
+          </p>
+        )}
         {listings.state === 'loading' ? (
           <p role="status" className="text-sm font-bold text-on-surface-variant">
             Checking your listings…
@@ -108,7 +129,11 @@ export function AccountOverviewPage() {
             Could not check your listings. <Link to="/account/listings">Open your listings</Link> to try again.
           </p>
         ) : (
-          <ActionList listings={listings.value} isOnboarded={session?.user.isOnboarded ?? true} />
+          <ActionList
+            listings={listings.value}
+            isOnboarded={session?.user.isOnboarded ?? true}
+            waitingEnquiries={enquiries.state === 'ready' ? enquiries.value : 0}
+          />
         )}
       </section>
 
@@ -211,8 +236,16 @@ function Stat({
   );
 }
 
-function ActionList({ listings, isOnboarded }: { listings: Listing[]; isOnboarded: boolean }) {
-  const actions = accountActions(listings, isOnboarded);
+function ActionList({
+  listings,
+  isOnboarded,
+  waitingEnquiries,
+}: {
+  listings: Listing[];
+  isOnboarded: boolean;
+  waitingEnquiries: number;
+}) {
+  const actions = accountActions(listings, isOnboarded, waitingEnquiries);
   if (actions.length === 0) {
     return (
       <Card>
