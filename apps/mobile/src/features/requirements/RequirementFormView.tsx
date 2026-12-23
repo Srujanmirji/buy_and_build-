@@ -4,6 +4,7 @@ import type { MyBuyerRequirement } from '@buybuild/contracts/types';
 import { ChoiceGroup, CheckGroup, Field, FieldError, Note, fieldStyles } from '@/features/estate/post/fields';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
+import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
 import {
@@ -46,6 +47,7 @@ interface Props {
 /** "Post what you are looking for", and the same form to change one. Every rule is in requirementForm.ts. */
 export function RequirementFormView({ initial, saved, submitLabel, onSubmit, failure, isSending }: Props) {
   const c = useColors();
+  const keyboard = useKeyboardInset();
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<RequirementErrors>({});
   const update = (patch: Partial<RequirementDraft>) => {
@@ -76,7 +78,7 @@ export function RequirementFormView({ initial, saved, submitLabel, onSubmit, fai
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      style={{ backgroundColor: c.page }}
+      style={{ backgroundColor: c.page, marginBottom: keyboard }}
       contentContainerStyle={styles.page}
     >
       <Note>

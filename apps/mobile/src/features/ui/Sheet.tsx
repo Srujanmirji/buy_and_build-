@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 
@@ -28,6 +29,8 @@ const isAndroid = process.env.EXPO_OS === 'android';
 export function Sheet({ isVisible, title, onClose, onReset, children, footer }: SheetProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  // Android: the sheet moves up to sit on the keyboard, which then covers the navigation bar for it.
+  const keyboard = useKeyboardInset();
 
   const header = (
     <View style={styles.header}>
@@ -49,7 +52,7 @@ export function Sheet({ isVisible, title, onClose, onReset, children, footer }: 
     <View
       style={[
         isAndroid ? styles.androidPanel : styles.iosPanel,
-        { backgroundColor: c.surface, paddingBottom: Math.max(insets.bottom, 16) },
+        { backgroundColor: c.surface, paddingBottom: keyboard > 0 ? 16 : Math.max(insets.bottom, 16) },
       ]}
     >
       {isAndroid ? <View style={[styles.handle, { backgroundColor: c.control }]} /> : null}
@@ -71,7 +74,7 @@ export function Sheet({ isVisible, title, onClose, onReset, children, footer }: 
 
   return (
     <Modal visible={isVisible} animationType="slide" transparent statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <View style={styles.androidRoot}>
+      <View style={[styles.androidRoot, { paddingBottom: keyboard }]}>
         {/* The dimmed page above the sheet: tapping it closes, as in Material. */}
         <Pressable
           style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }]}
@@ -88,7 +91,9 @@ export function Sheet({ isVisible, title, onClose, onReset, children, footer }: 
 function HeaderButton({ label, onPress, color }: { label: string; onPress: () => void; color: string }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={styles.headerButton} hitSlop={8}>
-      <Text style={[textStyles.headline, { color }]}>{label}</Text>
+      <Text style={[textStyles.headline, { color }]} numberOfLines={1}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -103,7 +108,8 @@ const styles = StyleSheet.create({
   },
   handle: { alignSelf: 'center', width: 32, height: 4, borderRadius: 2, marginTop: 16 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingTop: 8 },
-  side: { flex: 1, flexDirection: 'row' },
+  // As wide as its button and never narrower: a long title wraps instead of squeezing Close.
+  side: { flexGrow: 1, flexShrink: 0, flexBasis: 'auto', minWidth: minTouch + 16, flexDirection: 'row' },
   end: { justifyContent: 'flex-end' },
   title: { flexShrink: 1, textAlign: 'center' },
   headerButton: { minHeight: minTouch, minWidth: minTouch, justifyContent: 'center', paddingHorizontal: 8 },

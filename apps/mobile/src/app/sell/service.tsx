@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Stack, router } from 'expo-router';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Pressable,
   ScrollView,
@@ -11,21 +12,15 @@ import {
 } from 'react-native';
 import type { ListProviderRequest } from '@buybuild/contracts/types';
 import { ChoiceGroup } from '@/features/forms/ChoiceGroup';
+import { buildBusiness } from '@/features/trades/businessForm';
 import { TRADES } from '@/features/trades/providerDisplay';
 import { PROVIDER_ALREADY_LISTED, listProvider } from '@/features/trades/trades.client';
 import { ApiError } from '@/lib/api';
+import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { colors, fonts, radius } from '@/lib/theme';
 
 type Trade = ListProviderRequest['category'];
 
-
-/** Refuses a number a person cannot have worked, rather than sending it on. */
-function parseYears(text: string, ceiling: number): number | null {
-  if (text.trim() === '') return null;
-
-  const value = Number(text);
-  return Number.isInteger(value) && value >= 0 && value <= ceiling ? value : null;
-}
 
 /**
  * Lists a business in the trade directory.
@@ -36,6 +31,7 @@ function parseYears(text: string, ceiling: number): number | null {
  */
 export default function ListService() {
   const [businessName, setBusinessName] = useState('');
+  const keyboard = useKeyboardInset();
   const [category, setCategory] = useState<Trade | ''>('');
   const [about, setAbout] = useState('');
   const [locality, setLocality] = useState('');
@@ -46,47 +42,36 @@ export default function ListService() {
   const [error, setError] = useState('');
   const [isPosting, setIsPosting] = useState(false);
 
+  /** Shown above the button, and spoken: a screen reader does not read text that merely appears. */
+  const fail = (message: string) => {
+    setError(message);
+    AccessibilityInfo.announceForAccessibility(message);
+  };
+
   const submit = async () => {
-    if (businessName.trim().length < 3) return setError('Enter the name of the business.');
-    if (category === '') return setError('Choose the trade you work in.');
-    if (locality.trim() === '') return setError('Enter the locality you work from.');
-    if (city.trim() === '') return setError('Enter the city.');
-    if (!/^[1-9][0-9]{5}$/.test(pincode)) {
-      return setError('Enter the six-digit pincode you work from.');
-    }
-
-    // A working lifetime, generously. Anything past it is a typo, and a
-    // directory sorted on "97 years' experience" is a directory nobody trusts.
-    const years = experienceYears.trim() === '' ? null : parseYears(experienceYears, 70);
-    if (experienceYears.trim() !== '' && years === null) {
-      return setError('Years of experience should be a whole number up to 70.');
-    }
-
-    const projects = projectsCompleted.trim() === '' ? null : parseYears(projectsCompleted, 100_000);
-    if (projectsCompleted.trim() !== '' && projects === null) {
-      return setError('Projects completed should be a whole number.');
-    }
+    const built = buildBusiness({
+      businessName,
+      category,
+      about,
+      locality,
+      city,
+      pincode,
+      experienceYears,
+      projectsCompleted,
+    });
+    if (!built.ok) return fail(built.error);
 
     setIsPosting(true);
     setError('');
 
     try {
-      const provider = await listProvider({
-        businessName: businessName.trim(),
-        category,
-        ...(about.trim() === '' ? {} : { about: about.trim() }),
-        locality: locality.trim(),
-        city: city.trim(),
-        pincode,
-        ...(years === null ? {} : { experienceYears: years }),
-        ...(projects === null ? {} : { projectsCompleted: projects }),
-      });
+      const provider = await listProvider(built.request);
 
       router.replace(`/sell/posted?code=${provider.listingCode}`);
     } catch (cause) {
       // Already listing this trade is an answer, not a fault — and the server
       // names the listing that already exists, so pass its words through.
-      setError(
+      fail(
         cause instanceof ApiError && cause.code === PROVIDER_ALREADY_LISTED
           ? cause.message
           : cause instanceof Error
@@ -99,14 +84,8 @@ export default function ListService() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ marginBottom: keyboard }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ headerShown: true, title: 'List your business' }} />
-
-      {error !== '' && (
-        <View style={styles.error} accessibilityRole="alert">
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      )}
 
       <Text style={styles.label}>Business name</Text>
       <TextInput
@@ -184,6 +163,12 @@ export default function ListService() {
         editable={!isPosting}
       />
 
+      {error !== '' && (
+        <View style={styles.error} accessibilityRole="alert">
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      )}
+
       <Pressable
         style={[styles.button, isPosting && styles.busy]}
         onPress={() => void submit()}
@@ -239,6 +224,6 @@ const styles = StyleSheet.create({
   },
   busy: { opacity: 0.7 },
   buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
-  error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14 },
+  error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14, marginTop: 14 },
   errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
 });

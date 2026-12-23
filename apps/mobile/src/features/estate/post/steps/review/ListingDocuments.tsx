@@ -8,6 +8,7 @@ import { Button } from '@/features/ui/Button';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { DOCUMENT_KINDS, documentName, sendDocument, type PickedDocument } from '../../documents';
+import { exportedImage } from '../../pickedImage';
 import { Subhead } from '../../fields';
 
 type Kind = ListingDocument['kind'];
@@ -56,12 +57,7 @@ export function ListingDocuments({ listingId }: { listingId: string }) {
     });
     const asset = result.canceled ? null : result.assets[0];
     if (!asset) return;
-    await send(kind, label, {
-      uri: asset.uri,
-      mimeType: asset.mimeType ?? 'image/jpeg',
-      size: asset.fileSize ?? null,
-      name: asset.fileName ?? '',
-    });
+    await send(kind, label, { ...exportedImage(asset, process.env.EXPO_OS), name: asset.fileName ?? '' });
   };
 
   return (

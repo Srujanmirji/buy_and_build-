@@ -28,3 +28,4 @@ export const saveSessionToken = store.save;
  */
 export const onSessionCleared = store.onCleared;
 export const clearSessionToken = store.clear;
+export const clearRefusedToken = store.clearRefused;

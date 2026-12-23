@@ -15,6 +15,8 @@ export interface TokenStore {
   read: () => Promise<string | null>;
   save: (token: string) => Promise<void>;
   clear: () => Promise<void>;
+  /** Clears a token the server refused, unless the person has signed in again while that request was out. */
+  clearRefused: (token: string | null) => Promise<void>;
   /** One listener, because there is one: the session provider. */
   onCleared: (listener: (() => void) | null) => void;
 }
@@ -22,7 +24,7 @@ export interface TokenStore {
 export function createTokenStore(backend: SecureBackend, key: string): TokenStore {
   let notifyCleared: (() => void) | null = null;
 
-  return {
+  const store: TokenStore = {
     async read() {
       const token = await backend.getItemAsync(key);
       // A blank value would send "Bearer " and look signed in until the next
@@ -37,8 +39,12 @@ export function createTokenStore(backend: SecureBackend, key: string): TokenStor
       await backend.deleteItemAsync(key);
       notifyCleared?.();
     },
+    async clearRefused(token) {
+      if ((await store.read()) === token) await store.clear();
+    },
     onCleared(listener) {
       notifyCleared = listener;
     },
   };
+  return store;
 }

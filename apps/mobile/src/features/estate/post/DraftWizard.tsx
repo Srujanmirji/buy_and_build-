@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AccessibilityInfo, Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View, findNodeHandle } from 'react-native';
+import { AccessibilityInfo, Alert, BackHandler, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View, findNodeHandle } from 'react-native';
 import { fromOwnedListing } from '@buybuild/utils/listing-form/post-draft';
 import type { Listing } from '@buybuild/contracts/types';
 import { postedHealth } from '@buybuild/utils/listing-form/post-health';
@@ -13,6 +13,7 @@ import { ScreenState } from '@/features/ui/ScreenState';
 import { ownerRoleProblem } from '@/features/professional/applicationState';
 import { useMyAgentApplication } from '@/features/professional/useMyAgentApplication';
 import { useSession } from '@/lib/sessionContext';
+import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
 import {
@@ -109,6 +110,20 @@ async function loadForEdit(id: string): Promise<{ kind: 'edit'; session: EditSes
   return { kind: 'edit', session: openForEdit(owned), status: owned.status };
 }
 
+/**
+ * Android's Back while a step is on screen; `onBack` says whether it dealt with
+ * it. A component, so it listens only while the form itself is drawn.
+ */
+function OnAndroidBack({ onBack }: { onBack: () => boolean }) {
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', onBack);
+      return () => subscription.remove();
+    }, [onBack]),
+  );
+  return null;
+}
+
 /** Saved edits to a posted listing, and a video picked on the way that may still have to go up. */
 interface Edited {
   notice: string;
@@ -143,6 +158,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
   const isEditing = editId !== undefined;
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset();
   const queryClient = useQueryClient();
   const { user } = useSession();
   // A registered agent or builder cannot post as Owner; known here so it is said before a save, not after.
@@ -451,8 +467,20 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
   // What an edit does, said where the owner starts and where they save.
   const explainer = isEditing && (step === 'basics' || step === 'review') ? editExplainer(draft.role, editStatus) : '';
 
+  // Back is the step before, as the Back button is; on the first step it closes the form.
+  const onAndroidBack = () => {
+    if (isSaving) return true;
+    if (!back) return false;
+    goBack(step, back);
+    return true;
+  };
+
   return (
-    <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { backgroundColor: c.page }]}>
+    <KeyboardAvoidingView
+      behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined}
+      style={[styles.screen, { backgroundColor: c.page, paddingBottom: keyboard }]}
+    >
+      <OnAndroidBack onBack={onAndroidBack} />
       {/* Keyed by step, so each step opens at its top rather than where the last one was scrolled to. */}
       <ScrollView key={step} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
         <View style={styles.progress} accessible accessibilityRole="progressbar"
@@ -506,7 +534,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { borderTopColor: c.border, backgroundColor: c.page, paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <View style={[styles.footer, { borderTopColor: c.border, backgroundColor: c.page, paddingBottom: keyboard > 0 ? 16 : Math.max(insets.bottom, 16) }]}>
         {saveError ? (
           <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">
             {saveError}

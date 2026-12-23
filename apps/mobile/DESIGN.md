@@ -188,6 +188,30 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-23 — Launch fixes from the final audit.** No new pattern; every state is
+the existing ScreenState, sheet or field.
+
+- **Keyboard on Android.** Expo apps run edge to edge, so the window no longer
+  shrinks for the keyboard ([Expo: Keyboard handling](https://docs.expo.dev/guides/keyboard-handling/)).
+  A sheet now sits on top of the keyboard with its footer button showing, and a
+  full-screen form's scroll area (`useKeyboardInset`) ends where the keyboard starts.
+- **Sheet header.** Close and Clear all keep their width on one line; a long title wraps.
+- **Please update.** When the API refuses this version (426 `APP_UPDATE_REQUIRED`), one
+  page replaces the whole app, with a button to the Play Store.
+- **Unknown links** open "We can’t find that page" with Go to Home, not the router's own page.
+- **Couldn’t check your sign-in.** Opened without a connection, the app keeps the saved
+  sign-in: screens that need the account say so and offer Try again, never Sign in, and
+  it asks again by itself. The sign-in screen shows the same note above the number, so
+  Enquire, Contact and Save do not cost a signed-in person a new code.
+- **Offline or slow.** "You’re offline" is only for a request that never left the phone; one
+  that timed out says it is taking too long.
+- **Services near you.** The pincode box from Materials is on Services too. With a
+  pincode the list starts with that district, and Show all areas is one tap away.
+  If the pincode could not be looked up, Try again takes that link's place.
+- **Post a property.** Android's Back goes to the previous step, as the Back button does;
+  on the first step it closes the form.
+- **Account → Your activity → Sell materials** opens the website's seller page.
+
 **2026-12-22 — Materials in pages.** The Materials home loads 24 products at a
 time. It used to download the whole catalogue: 60,434 rows, about 106 MB. A
 search box and category chips, the ones the seller's shop already uses, replace

@@ -3,7 +3,7 @@
  * be checked without a phone: which number is plausible, what to say when the
  * server refuses, and when Resend may be pressed again.
  */
-import { OFFLINE_MESSAGE } from '../../lib/network.ts';
+import { OFFLINE_MESSAGE, TIMEOUT_MESSAGE } from '../../lib/network.ts';
 
 /** Ten digits, as they are written in India. The +91 is added on send. */
 export function isPlausiblePhone(digits: string): boolean {
@@ -58,6 +58,7 @@ export function isNetworkFailure(cause: unknown): boolean {
  * problem document. Only a request that never reached the server is worded here.
  */
 export function signInErrorMessage(cause: unknown): string {
+  if (cause instanceof Error && cause.message === TIMEOUT_MESSAGE) return TIMEOUT_MESSAGE;
   if (isNetworkFailure(cause)) return OFFLINE_MESSAGE;
   return (cause as Error).message || 'Something went wrong. Try again.';
 }

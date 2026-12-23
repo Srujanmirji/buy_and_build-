@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { zSessionUser } from '@buybuild/contracts/schemas';
 import type { SessionUser } from '@buybuild/contracts/types';
@@ -13,6 +14,10 @@ import {
   readSessionToken,
   saveSessionToken,
 } from './session';
+import { outcomeOfFailedCheck } from './sessionCheck';
+
+/** How long to wait before asking about an unchecked session again by itself. */
+const RECHECK_MS = 15_000;
 
 /**
  * Who is signed in, for the whole app.
@@ -29,6 +34,14 @@ import {
 interface SessionValue {
   user: SessionUser | null;
   isRestoring: boolean;
+  /**
+   * Why the saved sign-in could not be checked (no signal, a server
+   * restarting), or null. While it is set `user` is null but nobody has been
+   * signed out: screens say so and offer Try again, not Sign in.
+   */
+  uncheckedReason: string | null;
+  /** Asks the server about the saved sign-in again. */
+  recheck: () => Promise<void>;
   signIn: (token: string, user: SessionUser) => Promise<void>;
   /**
    * The same person, newly changed — finishing onboarding, editing a profile.
@@ -49,6 +62,10 @@ const SessionContext = createContext<SessionValue | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [isRestoring, setIsRestoring] = useState(true);
+  // An object, so the same reason twice still starts the next wait.
+  const [unchecked, setUnchecked] = useState<{ reason: string } | null>(null);
+  /** Counts checks, sign-ins and sign-outs: an answer that arrives after a newer one is dropped. */
+  const latest = useRef(0);
   const [signOutCount, setSignOutCount] = useState(0);
   const queryClient = useQueryClient();
 
@@ -57,8 +74,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
    * history, orders. The next person on this phone starts from an empty cache.
    */
   const endSession = useCallback(() => {
+    latest.current += 1;
     queryClient.clear();
     setUser(null);
+    setUnchecked(null);
+    setIsRestoring(false);
   }, [queryClient]);
 
   /**
@@ -74,43 +94,57 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => onSessionCleared(null);
   }, [endSession]);
 
-  useEffect(() => {
-    let isCurrent = true;
-
-    const restore = async () => {
-      const token = await readSessionToken();
-
-      if (!token) {
-        if (isCurrent) setIsRestoring(false);
-        return;
-      }
-
-      try {
-        // The server is the authority on whether the token still works. A 401
-        // clears it inside apiRequest; anything else — no signal, a server
-        // restarting — leaves it alone, because an unreachable server is not
-        // evidence that a session ended.
-        const found = await apiRequest('/v1/auth/me', parsedWith(zSessionUser), {
-          fallbackError: 'Could not check your session.',
-        });
-        if (isCurrent) setUser(found);
-      } catch {
-        if (isCurrent) setUser(null);
-      } finally {
-        if (isCurrent) setIsRestoring(false);
-      }
+  const recheck = useCallback(async () => {
+    latest.current += 1;
+    const run = latest.current;
+    const settle = (found: SessionUser | null, reason: string | null) => {
+      if (run !== latest.current) return;
+      setUser(found);
+      setUnchecked(reason === null ? null : { reason });
+      setIsRestoring(false);
     };
 
-    void restore();
+    const token = await readSessionToken();
+    if (!token) return settle(null, null);
 
-    return () => {
-      isCurrent = false;
-    };
+    try {
+      // The server is the authority on whether the token still works. A 401
+      // clears it inside apiRequest; anything else — no signal, a server
+      // restarting — leaves it alone, because an unreachable server is not
+      // evidence that a session ended.
+      const found = await apiRequest('/v1/auth/me', parsedWith(zSessionUser), {
+        fallbackError: 'Could not check your sign-in.',
+      });
+      settle(found, null);
+    } catch (cause) {
+      const outcome = outcomeOfFailedCheck(cause);
+      settle(null, outcome.kind === 'unchecked' ? outcome.reason : null);
+    }
   }, []);
+
+  useEffect(() => {
+    void recheck();
+  }, [recheck]);
+
+  // An unchecked session is asked about again by itself: soon, and as the app comes back to the front.
+  useEffect(() => {
+    if (unchecked === null) return;
+    const timer = setTimeout(() => void recheck(), RECHECK_MS);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void recheck();
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [unchecked, recheck]);
 
   const signIn = useCallback(async (token: string, signedIn: SessionUser) => {
     await saveSessionToken(token);
+    latest.current += 1;
     setUser(signedIn);
+    setUnchecked(null);
+    setIsRestoring(false);
   }, []);
 
   /**
@@ -142,8 +176,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [endSession]);
 
   const value = useMemo(
-    () => ({ user, isRestoring, signIn, setUser, signOut, signOutCount }),
-    [user, isRestoring, signIn, signOut, signOutCount],
+    () => ({
+      user,
+      isRestoring,
+      uncheckedReason: unchecked?.reason ?? null,
+      recheck,
+      signIn,
+      setUser,
+      signOut,
+      signOutCount,
+    }),
+    [user, isRestoring, unchecked, recheck, signIn, signOut, signOutCount],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

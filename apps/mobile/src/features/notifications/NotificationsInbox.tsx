@@ -3,10 +3,10 @@ import { Stack, router, type Href } from 'expo-router';
 import { ActivityIndicator, Pressable, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
 import type { Notification } from '@buybuild/contracts/types';
 import { openSitePage } from '@/features/account/legalLinks';
-import { isNetworkFailure } from '@/features/auth/signIn';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { fonts, minTouch, textStyles } from '@/lib/theme';
@@ -79,16 +79,16 @@ export function NotificationsInbox() {
   }
 
   if (inbox.error && items.length === 0) {
-    const isOffline = isNetworkFailure(inbox.error);
+    const isUnsent = isOffline(inbox.error);
     return (
       <View style={[styles.fill, { backgroundColor: c.page }]}>
         {header}
         <ScreenState
-          kind={isOffline ? 'offline' : 'error'}
-          title={isOffline ? 'You’re offline' : 'Couldn’t load notifications'}
+          kind={isUnsent ? 'offline' : 'error'}
+          title={isUnsent ? 'You’re offline' : 'Couldn’t load notifications'}
           message={
-            isOffline
-              ? 'Notifications need a connection. Saved homes and your orders still open from this phone.'
+            isUnsent
+              ? 'Notifications need a connection. Check it and try again.'
               : inbox.error.message
           }
           action={{ label: 'Try again', onPress: () => void inbox.refetch() }}
