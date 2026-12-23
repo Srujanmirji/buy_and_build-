@@ -18,11 +18,14 @@ interface Unsaved {
 /** What a product's boxes say: what is saved, under what he has typed since. */
 export const asTyped = ({ product, typed }: Unsaved): ListedProduct => ({ ...toListed(product), ...typed });
 
-/** What to keep once the boxes say `now`; the minimum order has its own box, so it stays as it was. */
+/** The fewest a buyer may order, as saved; one until he says otherwise. */
+export const savedMinimum = (product: SellerProduct) => String(product.myMinOrderQty ?? 1);
+
+/** What to keep once the boxes say `now`; the minimum order has its own box, so it is passed beside them. */
 export function changedBoxes(product: SellerProduct, now: ListedProduct, { minimumText }: Typed = {}): Typed {
   const saved = toListed(product);
   const changed = BOXES.filter((box) => now[box] !== saved[box]).map((box) => [box, now[box]]);
-  return { ...Object.fromEntries(changed), ...(minimumText === undefined ? {} : { minimumText }) };
+  return { ...Object.fromEntries(changed), ...(minimumText === undefined || minimumText === savedMinimum(product) ? {} : { minimumText }) };
 }
 
 /**

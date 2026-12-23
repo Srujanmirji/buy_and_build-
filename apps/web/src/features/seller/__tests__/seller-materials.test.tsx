@@ -463,6 +463,70 @@ describe('My products', () => {
       expect(await screen.findByLabelText('Your price for UltraTech Super Cement, without GST')).toHaveValue('400');
       expect(screen.getByLabelText('Minimum order for UltraTech Super Cement')).toHaveValue('8');
     });
+
+    test('a minimum order put back to what is saved is not a change', async () => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const router = at('/seller/materials');
+      fireEvent.click(await screen.findByRole('button', { name: 'Change UltraTech Super Cement' }));
+      const minimum = screen.getByLabelText('Minimum order for UltraTech Super Cement');
+      fireEvent.change(minimum, { target: { value: '8' } });
+      fireEvent.change(minimum, { target: { value: '5' } });
+      expect(minimum).toHaveValue('5');
+
+      await act(() => router.navigate('/seller/enquiries'));
+      expect(confirm).not.toHaveBeenCalled();
+      expect(screen.getByText('Another page')).toBeInTheDocument();
+    });
+
+    describe('with a minimum order typed in the other list', () => {
+      let saveOne: MockInstance<typeof client.saveSellerOffer>;
+      beforeEach(() => {
+        saveOne = vi.spyOn(client, 'saveSellerOffer').mockResolvedValue(undefined);
+        fetchProducts.mockResolvedValue(productPage([waiting('sku-one', 'Page One'), waiting('sku-two', 'Page Two')], counts) as never);
+      });
+      /** Page One priced with a minimum under All, then Page Two priced under No price. */
+      const typeBoth = async (minimum: string) => {
+        const router = at('/seller/materials');
+        fireEvent.click(await screen.findByRole('button', { name: 'Change Page One' }));
+        fireEvent.change(screen.getByLabelText('Your price for Page One, without GST'), { target: { value: '360' } });
+        fireEvent.change(screen.getByLabelText('Minimum order for Page One'), { target: { value: minimum } });
+        fireEvent.click(screen.getByRole('button', { name: 'No price 1' }));
+        await type('Page Two', '410');
+        fireEvent.click(screen.getByRole('button', { name: 'Save 2 prices' }));
+        return router;
+      };
+
+      test('saves the minimum with its price, and then has nothing left to ask about', async () => {
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        const router = await typeBoth('50');
+        await waitFor(() =>
+          expect(saveOne).toHaveBeenCalledWith({ skuId: 'sku-one', pricePaise: 36000, stockQty: null, dispatchDays: null, minOrderQty: 50 }),
+        );
+        expect(saveMany.mock.calls).toEqual([[[{ skuId: 'sku-two', pricePaise: 41000, stockQty: null, dispatchDays: null }]]]);
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Type a price to save' })).toBeDisabled());
+        await act(() => router.navigate('/seller/enquiries'));
+        expect(confirm).not.toHaveBeenCalled();
+      });
+
+      test.each(['', '0'])('refuses a minimum of "%s" before anything is sent, and says where to change it', async (minimum) => {
+        await typeBoth(minimum);
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          'The minimum order for Page One is at least one. Change it in the All list.',
+        );
+        expect(saveOne).not.toHaveBeenCalled();
+        expect(saveMany).not.toHaveBeenCalled();
+      });
+
+      test('keeps only what was not saved when it fails part way', async () => {
+        saveOne.mockRejectedValue(new Error('offline'));
+        await typeBoth('50');
+        expect(await screen.findByRole('alert')).toHaveTextContent('offline');
+        expect(await priceOf('Page One')).toHaveValue('360');
+        // Saved, so it is not left on the list looking as if its price was lost.
+        expect(screen.queryByText('Page Two')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Save 1 price' })).toBeEnabled();
+      });
+    });
   });
 
   test('a product can leave the shop', async () => {

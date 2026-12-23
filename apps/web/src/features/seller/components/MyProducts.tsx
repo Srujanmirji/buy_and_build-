@@ -7,7 +7,7 @@ import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { displayName, problemIn, toOffers } from '../listed-products';
 import { fetchSellableProducts, removeSellerProducts, saveSellerOffer, saveSellerProducts } from '../seller.api';
 import type { ListedProduct } from '../types';
-import { asTyped, changedBoxes, useUnsavedPrices, type Typed, type UnsavedPrices } from '../use-unsaved-prices';
+import { asTyped, changedBoxes, savedMinimum, useUnsavedPrices, type Typed, type UnsavedPrices } from '../use-unsaved-prices';
 import { GstHint } from './GstHint';
 import { ProductPicker } from './ProductPicker';
 import { RateList } from './RateList';
@@ -272,6 +272,16 @@ function Unpriced({ items, prices, onSaved }: { items: SellerProduct[]; prices: 
     .filter((product) => product.priceText.trim() !== '');
   const elsewhere = priced.filter((product) => !items.some((item) => item.id === product.skuId)).length;
 
+  // Typed in the other list, where each product has a box for it.
+  const minimumOf = ({ skuId }: { skuId: string }) => prices.unsaved.get(skuId)?.typed.minimumText;
+
+  // Off the list as it is saved, so if a later one fails he sees only what is left.
+  const saved = (offers: { skuId: string }[]) => {
+    const ids = offers.map((offer) => offer.skuId);
+    prices.forget(ids);
+    setRemoved((current) => [...current, ...ids]);
+  };
+
   const save = async () => {
     const problem = problemIn(priced);
     if (problem) {
@@ -279,17 +289,24 @@ function Unpriced({ items, prices, onSaved }: { items: SellerProduct[]; prices: 
       document.getElementById(problem.fieldId)?.focus();
       return;
     }
+    const tooFew = priced.find((product) => Number(minimumOf(product) ?? 1) < 1);
+    if (tooFew) {
+      setError(`The minimum order for ${displayName(tooFew)} is at least one. Change it in the All list.`);
+      return;
+    }
     setIsSaving(true);
     setError('');
     try {
-      for (let from = 0; from < priced.length; from += SAVE_AT_ONCE) {
-        const batch = priced.slice(from, from + SAVE_AT_ONCE);
-        await saveSellerProducts(toOffers(batch));
-        for (const { skuId } of batch) {
-          // This list does not send a minimum order typed in the other one, so that is still to save.
-          const { product, typed } = prices.unsaved.get(skuId)!;
-          prices.keep(product, typed.minimumText === undefined ? {} : { minimumText: typed.minimumText });
-        }
+      const together = toOffers(priced.filter((product) => minimumOf(product) === undefined));
+      for (let from = 0; from < together.length; from += SAVE_AT_ONCE) {
+        const batch = together.slice(from, from + SAVE_AT_ONCE);
+        await saveSellerProducts(batch);
+        saved(batch);
+      }
+      // Saving many at once takes no minimum order, so these go one by one.
+      for (const offer of toOffers(priced.filter((product) => minimumOf(product) !== undefined))) {
+        await saveSellerOffer({ ...offer, pricePaise: offer.pricePaise!, minOrderQty: Number(minimumOf(offer)) });
+        saved([offer]);
       }
       onSaved();
     } catch (cause) {
@@ -351,7 +368,7 @@ function ProductRow({
   onSwitched: () => void;
 }) {
   const draft = asTyped({ product, typed });
-  const minimum = typed.minimumText ?? String(product.myMinOrderQty ?? 1);
+  const minimum = typed.minimumText ?? savedMinimum(product);
   const setDraft = (next: ListedProduct) => onType(changedBoxes(product, next, typed));
   const [isOpen, setIsOpen] = useState(Object.keys(typed).length > 0);
   const [isSaving, setIsSaving] = useState(false);
@@ -447,7 +464,7 @@ function ProductRow({
             <Box label={`Price without GST (₹) per ${product.unit}`} name={`Your price for ${name}, without GST`} mode="decimal" value={draft.priceText} onChange={(priceText) => setDraft({ ...draft, priceText: priceText.replace(/[^\d.,]/g, '') })} />
             <Box label="Stock in hand (optional)" name={`Stock of ${name}`} placeholder="Leave empty" value={draft.stockText ?? ''} onChange={(text) => setDraft({ ...draft, stockText: text.replace(/\D/g, '') })} />
             <Box label="Dispatch in days" name={`Days to dispatch ${name}`} placeholder="–" value={draft.dispatchText ?? ''} onChange={(text) => setDraft({ ...draft, dispatchText: text.replace(/\D/g, '').slice(0, 2) })} />
-            <Box label="Minimum order" name={`Minimum order for ${name}`} value={minimum} onChange={(text) => onType({ ...typed, minimumText: text.replace(/\D/g, '') })} />
+            <Box label="Minimum order" name={`Minimum order for ${name}`} value={minimum} onChange={(text) => onType(changedBoxes(product, draft, { minimumText: text.replace(/\D/g, '') }))} />
           </div>
           <GstHint priceText={draft.priceText} gstRateBp={product.gstRateBp} />
           <div className="flex items-center justify-between gap-3">
