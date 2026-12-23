@@ -37,6 +37,9 @@ export interface AccountDeletionModules {
   afterErase?: (userId: string) => Promise<void>;
 }
 
+/** A builder can have hundreds of photos; one at a time would outlast the request. */
+const FILES_AT_ONCE = 10;
+
 type Identity = Pick<IdentityService, 'requireUser' | 'verifyFreshOtp'>;
 type Repository = Pick<IdentityRepository, 'eraseAccount' | 'findSellerId'>;
 
@@ -141,12 +144,17 @@ export class AccountDeletionService {
     // After the commit: a file cannot be un-deleted if the transaction rolls
     // back. A file left behind is logged for someone to remove, never a reason
     // to tell the person their account was not deleted when it was.
-    for (const key of erased?.storageKeys ?? []) {
-      try {
-        await this.modules.removeFile(key);
-      } catch (error) {
-        this.modules.onFileRemovalFailed(key, error);
-      }
+    const keys = erased?.storageKeys ?? [];
+    for (let start = 0; start < keys.length; start += FILES_AT_ONCE) {
+      await Promise.all(
+        keys.slice(start, start + FILES_AT_ONCE).map(async (key) => {
+          try {
+            await this.modules.removeFile(key);
+          } catch (error) {
+            this.modules.onFileRemovalFailed(key, error);
+          }
+        }),
+      );
     }
     if (erased !== null) await this.modules.afterErase?.(userId);
     return erased !== null;

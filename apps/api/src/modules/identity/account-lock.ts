@@ -22,3 +22,13 @@ export async function lockActiveAccount(executor: Executor, userId: string): Pro
     .limit(1);
   return user !== undefined && user.disabledAt === null;
 }
+
+/** Whether the account is still active, for a read: takes no lock, so it never waits. */
+export async function isActiveAccount(executor: Executor, userId: string): Promise<boolean> {
+  const [user] = await executor
+    .select({ disabledAt: users.disabledAt })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  return user !== undefined && user.disabledAt === null;
+}

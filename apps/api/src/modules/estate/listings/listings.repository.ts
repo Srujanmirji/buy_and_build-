@@ -5,6 +5,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
 import { ConflictError } from '../../../platform/http/app-error.js';
+import { lockActiveAccount } from '../../identity/account-lock.js';
 import { hasRoomForMedia, lockMediaQuota } from './media-quota.js';
 import {
   AWAITING_REVIEW,
@@ -1446,11 +1447,11 @@ export class EstateRepository {
   ): Promise<{ listingCode: string; kind: MediaKind } | 'missing' | 'already'> {
     return this.database.transaction(async (tx) => {
       // Locked first, as addPhoto does, so the cover handover cannot race an upload.
+      await lockListing(tx, listingId);
       const [listing] = await tx
         .select({ postedByUserId: listings.postedByUserId, listingCode: listings.listingCode, title: listings.title })
         .from(listings)
-        .where(eq(listings.id, listingId))
-        .for('update');
+        .where(eq(listings.id, listingId));
       if (!listing) return 'missing';
 
       // Not onListing: that is the poster's photo routes, which must never touch a video.
@@ -1549,6 +1550,7 @@ export class EstateRepository {
     kind: StreamedMediaKind = 'video',
   ): Promise<string[] | null> {
     return this.database.transaction(async (tx) => {
+      await lockListing(tx, listingId);
       const finished = await tx
         .update(listingMedia)
         .set({ storageKey, url })
@@ -1712,11 +1714,11 @@ export class EstateRepository {
    */
   async deleteOwned(listingId: string, userId: string) {
     return this.database.transaction(async (tx) => {
+      await lockListing(tx, listingId);
       const [listing] = await tx
         .select({ listingCode: listings.listingCode, status: listings.status })
         .from(listings)
-        .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
-        .for('update');
+        .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)));
       if (!listing) return null;
       if (listing.status === 'rejected') return 'kept' as const;
       if (listing.status === 'under_review') {
@@ -2428,7 +2430,16 @@ async function handCoverOn(tx: Pick<NodePgDatabase, 'select' | 'update'>, listin
   }
 }
 
-/** Every write to a listing's photos takes this lock first, so cover changes never interleave. */
-async function lockListing(tx: Pick<NodePgDatabase, 'select'>, listingId: string) {
+/**
+ * Every write to a listing's photos takes this lock first, so cover changes
+ * never interleave. The poster's account comes before the listing, the order
+ * account deletion locks them in, so the two never deadlock.
+ */
+async function lockListing(tx: Executor, listingId: string) {
+  const [listing] = await tx
+    .select({ ownerId: listings.postedByUserId })
+    .from(listings)
+    .where(eq(listings.id, listingId));
+  if (listing) await lockActiveAccount(tx, listing.ownerId);
   await tx.select({ id: listings.id }).from(listings).where(eq(listings.id, listingId)).for('update');
 }

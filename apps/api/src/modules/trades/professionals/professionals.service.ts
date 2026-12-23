@@ -14,9 +14,11 @@ import type { StorageService } from '../../../platform/storage/storage.service.j
 import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
 import { scrubContactDetails as clean } from '@buybuild/contracts/contact-details';
 import { toPublicProvider } from '../trades.service.js';
+import { lockActiveAccount } from '../../identity/account-lock.js';
 import type { ServicesRepository } from '../work/services.repository.js';
 import type { ServicesService } from '../work/services.service.js';
 import { VerificationRepository } from '../verification/verification.repository.js';
+import { portfolioImageKey, portfolioImageUrl } from './portfolio-image.js';
 const missing = (): never => {
   throw new NotFoundError('PROFESSIONAL_NOT_FOUND', 'No such professional record.');
 };
@@ -34,14 +36,6 @@ function safeImage(url: string) {
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password)
     return refuse('Use an HTTPS image URL.');
   return parsed.href;
-}
-const portfolioImageUrl = (id: string, file: string) =>
-  `/v1/services/portfolio/${id}/image/${file}`;
-function portfolioImageKey(url: string, id: string): string | null {
-  const prefix = `/v1/services/portfolio/${id}/image/`;
-  if (!url.startsWith(prefix)) return null;
-  const file = url.slice(prefix.length);
-  return /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(file) ? `professional_portfolio/${file}` : null;
 }
 function publicProfile({
   gender: _gender,
@@ -146,7 +140,7 @@ export class ProfessionalsService {
     await this.own(userId, id);
     if ((await this.store.portfolio(id)).length >= 50)
       refuse('A portfolio can contain up to 50 projects.');
-    return this.store.addPortfolio({
+    const item = {
       providerId: id,
       ...input,
       title: clean(input.title),
@@ -154,6 +148,11 @@ export class ProfessionalsService {
       imageUrl: safeImage(input.imageUrl),
       city: clean(input.city),
       category: clean(input.category),
+    };
+    return this.store.transaction(async (store) => {
+      // Their account was deleted while this was on its way: write nothing back.
+      if (!(await lockActiveAccount(store.executor, userId))) return missing();
+      return store.addPortfolio(item);
     });
   }
   async removePortfolio(userId: string, id: string) {
@@ -185,7 +184,8 @@ export class ProfessionalsService {
     const file = stored.key.split('/')[1]!;
     const oldKey = portfolioImageKey(item.imageUrl, id);
     try {
-      await this.store.setPortfolioImage(id, portfolioImageUrl(id, file));
+      // Gone while the image was uploading: removed, or its owner's account deleted.
+      if (!(await this.store.setPortfolioImage(id, portfolioImageUrl(id, file)))) missing();
     } catch (error) {
       await this.storage!.remove(stored.key);
       throw error;

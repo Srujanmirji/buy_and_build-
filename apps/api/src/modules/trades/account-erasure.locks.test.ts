@@ -6,6 +6,7 @@ import { NotificationsRepository } from '../notifications/notifications.reposito
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { needsPostgresServer, scratchPostgres } from '../../platform/database/scratch-postgres.js';
 import { eraseTradesAccount } from './account-erasure.js';
+import { ProfessionalsService } from './professionals/professionals.service.js';
 import { ServicesRepository } from './work/services.repository.js';
 import { ServicesService } from './work/services.service.js';
 
@@ -49,7 +50,10 @@ async function setup(t: TestContext) {
     let swept!: () => void;
     const sweptOnce = new Promise<void>((resolve) => (swept = resolve));
     const erasure = db.transaction(async (tx) => {
+      // As identity's eraseAccount does around every module's part.
+      await tx.execute(`select 1 from identity.users where id = '${owner}' for update`);
       await eraseTradesAccount(tx as never, owner, '+919800000902', notifier);
+      await tx.execute(`update identity.users set disabled_at = now() where id = '${owner}'`);
       swept();
       await gate;
     });
@@ -222,5 +226,28 @@ test(
       0,
       'the booking landed first, so the cleanup must have cancelled it',
     );
+  },
+);
+
+test(
+  'a portfolio item saved while the owner deletes their account keeps nothing',
+  { skip: needsPostgresServer },
+  async (t) => {
+    const x = await setup(t);
+    const professionals = new ProfessionalsService(new ServicesRepository(x.db as never), x.service);
+
+    const outcome = await x.eraseWhile(() =>
+      professionals.addPortfolio(x.owner, x.provider, {
+        title: 'Villa',
+        description: 'A villa in Dharwad',
+        category: 'home',
+        year: 2025,
+        city: 'Dharwad',
+        imageUrl: '',
+      }),
+    );
+
+    assert.equal(outcome.ok, false, 'the item must not be saved');
+    assert.equal((await x.pool.query('select 1 from trades.professional_portfolio')).rowCount, 0);
   },
 );

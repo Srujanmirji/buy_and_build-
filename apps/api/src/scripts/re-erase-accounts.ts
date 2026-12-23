@@ -7,9 +7,10 @@
  * Run with the restored database as DATABASE_URL, before the API takes traffic,
  * and after migrating it: erasure needs today's schema (migration 0077 at least).
  * It erases exactly what account deletion erases (account-deletion-modules.ts).
- * Files are not removed here (identity documents, service request
- * attachments): the original deletion already removed them, so their keys are
- * printed for checking instead.
+ * Files are not removed here: the original deletion already removed identity
+ * documents and service request attachments, and since late December 2026 photos,
+ * video and property papers too. Their keys are printed for checking instead;
+ * delete by hand any that an earlier deletion left behind.
  */
 import { readFileSync } from 'node:fs';
 

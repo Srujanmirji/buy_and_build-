@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { isActiveAccount, lockActiveAccount } from '../../identity/account-lock.js';
 import type { Executor } from '../../notifications/notifications.repository.js';
 import { builders, listings, projectConfigurations, projectMedia, projects } from '../estate.schema.js';
 
@@ -58,6 +59,18 @@ const EDITABLE = ['draft', 'changes_required'] as const;
  * from correlated subqueries rather than a query per project, because a list
  * that asks once per row is the slowest page on the site.
  */
+/**
+ * Every write to a project's images takes this lock first, as account deletion
+ * does (account-lock.ts), so the two never deadlock. False when the account is gone.
+ */
+async function lockProjectOwner(tx: Executor, projectId: string): Promise<boolean> {
+  const [project] = await tx
+    .select({ ownerId: projects.postedByUserId })
+    .from(projects)
+    .where(eq(projects.id, projectId));
+  return project !== undefined && lockActiveAccount(tx, project.ownerId);
+}
+
 export class ProjectsRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
@@ -72,9 +85,16 @@ export class ProjectsRepository {
     return row ?? null;
   }
 
+  /** Null too when its account is gone and nothing of its is live: a deleted account's page comes down. */
   async findBuilderBySlug(slug: string): Promise<BuilderRow | null> {
-    const [row] = await this.database.select().from(builders).where(eq(builders.slug, slug)).limit(1);
-    return row ?? null;
+    const [builder] = await this.database.select().from(builders).where(eq(builders.slug, slug)).limit(1);
+    if (!builder || (await isActiveAccount(this.database, builder.managedByUserId))) return builder ?? null;
+    const [live] = await this.database
+      .select({ id: projects.id })
+      .from(projects)
+      .where(and(eq(projects.builderId, builder.id), eq(projects.status, 'published')))
+      .limit(1);
+    return live ? builder : null;
   }
 
   async isSlugTaken(slug: string, exceptUserId: string): Promise<boolean> {
@@ -260,6 +280,9 @@ export class ProjectsRepository {
     urlFor: (id: string) => string,
   ): Promise<MediaRow | null> {
     return this.database.transaction(async (tx) => {
+      // Its owner's account was deleted while the image was uploading: keep nothing.
+      if (!(await lockProjectOwner(tx, input.projectId))) return null;
+
       const existing = await tx
         .select({ kind: projectMedia.kind })
         .from(projectMedia)
@@ -284,6 +307,7 @@ export class ProjectsRepository {
   /** Removes one image; if it was the cover, the next photo takes over. */
   async removeMedia(projectId: string, mediaId: string): Promise<MediaRow | null> {
     return this.database.transaction(async (tx) => {
+      if (!(await lockProjectOwner(tx, projectId))) return null;
       const [removed] = await tx
         .delete(projectMedia)
         .where(and(eq(projectMedia.id, mediaId), eq(projectMedia.projectId, projectId)))

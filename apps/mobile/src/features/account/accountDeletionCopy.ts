@@ -10,6 +10,7 @@ export const DELETION_GROUPS = [
     items: [
       'Your name, phone number, email, address and GSTIN',
       'Saved homes, saved searches and your notifications',
+      'Photos, floor plans, videos and voice recordings on your property listings, projects and business pages, and the property papers you sent us',
       'Identity documents you uploaded for seller or agent checks',
       'Your name and number in other people’s leads, and any number of yours that buyers were given',
       'What you wrote in service requests and reviews: briefs, addresses, messages, review text and attached files. Your star ratings stay.',
@@ -19,7 +20,7 @@ export const DELETION_GROUPS = [
   {
     heading: 'Taken down',
     items: [
-      'Your property listings, projects and business pages come down and stop appearing anywhere',
+      'Your property listings, projects and business pages come down and stop appearing anywhere. Their text stays on our records.',
       'Open service requests are withdrawn and unfinished service jobs cancelled. The other side is told.',
     ],
   },
