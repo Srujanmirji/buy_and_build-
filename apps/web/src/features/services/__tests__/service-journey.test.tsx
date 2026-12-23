@@ -114,6 +114,47 @@ describe('service customer journeys', () => {
       'Repair the leaking kitchen tap',
     );
   });
+  it('says the request was saved when the connection drops during its attachment', async () => {
+    const upload = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValue(new TypeError('Failed to fetch'));
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/services/request?service=plumbers']}>
+        <ServiceRequestPage />
+      </MemoryRouter>,
+    );
+    await user.click(await screen.findByRole('checkbox'));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Describe the work' }),
+      'Repair the leaking kitchen tap',
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Service address' }),
+      'House 12, test street',
+    );
+    // jsdom's FormData does not see a file chosen through user-event.
+    const file = new File(['tap'], 'tap.jpg', { type: 'image/jpeg' });
+    const get = FormData.prototype.get;
+    const form = vi.spyOn(FormData.prototype, 'get').mockImplementation(function (
+      this: FormData,
+      name: string,
+    ) {
+      return name === 'attachment' ? file : get.call(this, name);
+    });
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Your request was saved.');
+    expect(upload).toHaveBeenCalledWith(
+      '/v1/services/requests/22222222-2222-4222-8222-222222222222/attachment',
+      expect.objectContaining({ method: 'PUT' }),
+    );
+    // No form left to send the same request again.
+    expect(screen.queryByRole('button', { name: 'Send request' })).not.toBeInTheDocument();
+    expect(mutateService).toHaveBeenCalledTimes(1);
+    upload.mockRestore();
+    form.mockRestore();
+  });
   it('has honest empty and retry states in the signed-in workspace', async () => {
     vi.mocked(workspace).mockRejectedValueOnce(new Error('Network unavailable'));
     const user = userEvent.setup();
