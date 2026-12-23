@@ -83,7 +83,7 @@ export function AccountLayout() {
                   <MarketplaceIcon name={section.icon} className="h-4 w-4" />
                   {section.label}
                   {section.to === '/account/notifications' && unread ? (
-                    <span className="ml-auto rounded-full bg-amber-400 px-2 py-0.5 text-xs font-black text-brand-ink">
+                    <span className="relative ml-auto rounded-full bg-amber-400 px-2 py-0.5 text-xs font-black text-brand-ink">
                       <span className="sr-only">, </span>
                       {unread}
                       <span className="sr-only"> unread</span>

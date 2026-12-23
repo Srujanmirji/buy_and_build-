@@ -148,7 +148,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
   const handleResendOtp = () => void resend();
 
   return (
-    <div className="grid lg:grid-cols-[1.05fr_1fr] rounded-3xl overflow-hidden shadow-card-hover border border-outline-variant bg-surface-container-lowest max-w-4xl mx-auto">
+    <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] rounded-3xl overflow-hidden shadow-card-hover border border-outline-variant bg-surface-container-lowest max-w-4xl mx-auto">
       {/* Brand panel — hidden on small screens, where it would push the actual
           form below the fold. */}
       <aside className="hidden lg:flex flex-col justify-between bg-brand-ink p-10 relative overflow-hidden">

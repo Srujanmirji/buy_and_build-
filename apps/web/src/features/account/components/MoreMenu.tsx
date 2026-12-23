@@ -12,6 +12,9 @@ const ITEM =
  * The less frequent actions on a card, behind one button. A disclosure, not
  * an ARIA menu: Tab moves through the items as through any list of buttons,
  * Escape closes it and returns to the button, and so does choosing an item.
+ *
+ * On a phone the button can wrap to either end of its row, so the list spans
+ * the card instead of hanging off the button: the card must be `relative`.
  */
 export function MoreMenu({ label, items }: { label: string; items: MoreMenuItem[] }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -27,7 +30,7 @@ export function MoreMenu({ label, items }: { label: string; items: MoreMenuItem[
   };
 
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="sm:relative">
       <button
         ref={trigger}
         type="button"
@@ -47,7 +50,7 @@ export function MoreMenu({ label, items }: { label: string; items: MoreMenuItem[
       {isOpen ? (
         <ul
           id={id}
-          className="absolute right-0 z-20 mt-1 w-60 space-y-0.5 rounded-xl border border-outline-variant bg-white p-1 shadow-lg"
+          className="absolute inset-x-5 z-20 mt-1 sm:left-auto sm:right-0 sm:w-60 space-y-0.5 rounded-xl border border-outline-variant bg-white p-1 shadow-lg"
         >
           {items.map((item) => (
             <li key={item.key}>

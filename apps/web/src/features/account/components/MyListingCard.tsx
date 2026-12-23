@@ -85,7 +85,7 @@ export function MyListingCard({
   }
 
   return (
-    <Card padding="none" isClipped={false} className="p-5 space-y-3">
+    <Card padding="none" isClipped={false} className="relative p-5 space-y-3">
       <div className="flex gap-4">
         <div className="h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-slate-100 flex items-center justify-center">
           {listing.coverImageUrl ? (
