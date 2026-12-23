@@ -5,7 +5,7 @@ import type { NotificationInput } from './notifications.service.js';
  * in docs/architecture/notifications.md.
  *
  * Not who asked: a lock screen is not the place for a stranger's name, and the
- * number would be blanked by `prepare` anyway. Both are on the account page,
+ * number would be blanked by `prepare` anyway. Both are in the owner's leads,
  * behind sign-in.
  */
 export function contactRevealed(reveal: {
@@ -19,8 +19,8 @@ export function contactRevealed(reveal: {
     userId: reveal.ownerUserId,
     kind: 'contact_revealed',
     title: 'Someone asked for your number',
-    body: `A buyer saw your number on ${reveal.subjectName}. Their name and number are on your account page.`,
-    link: '/account',
+    body: `A buyer saw your number on ${reveal.subjectName}. Their name and number are in your leads.`,
+    link: '/account/leads',
     // One person, one subject: the reveal itself is recorded once per pair.
     dedupeKey: `reveal:${reveal.subjectType}:${reveal.subjectCode}:${reveal.buyerUserId}`,
   };
