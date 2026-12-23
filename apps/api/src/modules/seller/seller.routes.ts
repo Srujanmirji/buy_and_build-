@@ -3,15 +3,9 @@ import express, { Router } from 'express';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
 import { BadRequestError } from '../../platform/http/app-error.js';
-import type { SellerService } from './seller.service.js';
+import { newSellerReference, type SellerService } from './seller.service.js';
 
 type Identity = Pick<IdentityService, 'requireUser'>;
-
-/** Matches the order and listing codes: BNB-SELLER-2026-123456. */
-function newReference(): string {
-  const year = new Date().getFullYear();
-  return `BNB-SELLER-${year}-${Math.floor(100000 + Math.random() * 900000)}`;
-}
 
 export function createSellerRouter(service: SellerService, identity: Identity): Router {
   const router = Router();
@@ -45,7 +39,7 @@ export function createSellerRouter(service: SellerService, identity: Identity): 
     // Signed in, so the application belongs to whoever is signed in. Taking the
     // account from the body would let anyone apply on someone else's behalf.
     const existing = await service.mine(user.id);
-    const reference = existing?.referenceNumber ?? newReference();
+    const reference = existing?.referenceNumber ?? newSellerReference();
 
     response.status(201).json(await service.submit(request.body, user.id, reference));
   });

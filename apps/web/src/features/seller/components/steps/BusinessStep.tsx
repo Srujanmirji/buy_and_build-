@@ -41,11 +41,13 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
     if (!formData.businessName.trim()) errs.businessName = 'Business name is required';
+    if (!formData.businessType) errs.businessType = 'Choose your business type';
     if (!formData.registeredAddress.trim()) {
       errs.registeredAddress = 'Registered business address is required';
     }
-    if (formData.gstStatus === 'registered' && (!formData.gstin || formData.gstin.length < 15)) {
-      errs.gstin = 'Valid 15-digit GSTIN is required for registered businesses';
+    const gstin = formData.gstin?.trim() ?? '';
+    if (gstin !== '' && gstin.length !== 15) {
+      errs.gstin = 'A GSTIN is 15 characters. Check it, or leave it blank.';
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -107,6 +109,7 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
                   onChange={(e) => setFormData({ ...formData, businessType: e.target.value })}
                   className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
                 >
+                  <option value="">Choose one</option>
                   <option value="Sole Proprietorship">Sole Proprietorship</option>
                   <option value="Partnership Firm">Partnership Firm</option>
                   <option value="Limited Liability Partnership">
@@ -114,11 +117,14 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
                   </option>
                   <option value="Private Limited Company">Private Limited Company</option>
                 </select>
+                {errors.businessType && (
+                  <p className="text-xs text-rose-600 font-semibold mt-1">{errors.businessType}</p>
+                )}
               </div>
 
               <div>
                 <label htmlFor="gstin" className="block text-xs font-bold text-slate-800 mb-1">
-                  GSTIN <span className="text-slate-400 font-normal">(optional, 15 digits)</span>
+                  GSTIN <span className="text-slate-400 font-normal">(optional, 15 characters)</span>
                 </label>
                 <Input
                   id="gstin"

@@ -33,9 +33,17 @@ const OVERVIEW = {
   sellersMissingCommissionCount: 2,
 };
 
+const ordering = vi.hoisted(() => ({ on: true }));
+vi.mock('../../../shared/lib/materials-ordering', () => ({
+  get MATERIALS_ORDERING() {
+    return ordering.on;
+  },
+}));
+
 describe('AdminOverview, AuditLogView, and SupportQueueView upgrades', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    ordering.on = true;
     vi.mocked(fetchAdminOverview).mockResolvedValue(OVERVIEW);
     vi.mocked(fetchAuditLog).mockResolvedValue([
       {
@@ -65,6 +73,14 @@ describe('AdminOverview, AuditLogView, and SupportQueueView upgrades', () => {
     expect(screen.getByText('Recent Admin Activity')).toBeInTheDocument();
     expect(screen.getAllByText(/2 seller · 1 agent/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Sellers missing commission %')).toBeInTheDocument();
+  });
+
+  it('a missing commission rate needs no attention while buyers cannot order', async () => {
+    ordering.on = false;
+    render(<AdminOverview onNavigateTab={() => undefined} staffRoles={['head_admin']} />);
+
+    expect(await screen.findByTestId('needs-attention-hub')).toBeInTheDocument();
+    expect(screen.queryByText('Sellers missing commission %')).not.toBeInTheDocument();
   });
 
   it('AuditLogView renders human-readable labels and passes filters to fetchAuditLog', async () => {

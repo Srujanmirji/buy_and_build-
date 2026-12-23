@@ -73,6 +73,27 @@ export class SellerRepository {
   }
 
   /**
+   * Opens an application before it is sent, so a scan has something to belong
+   * to. An account that already has one gets it back unchanged.
+   */
+  async startDraft(input: { userId: string; referenceNumber: string }) {
+    return this.database.transaction(async (tx) => {
+      // Their account was deleted while this was on its way: keep none of it.
+      await requireActiveAccount(tx, input.userId);
+      await tx
+        .insert(sellerApplications)
+        .values(input)
+        .onConflictDoNothing({ target: sellerApplications.userId });
+      const [row] = await tx
+        .select()
+        .from(sellerApplications)
+        .where(eq(sellerApplications.userId, input.userId));
+
+      return row!;
+    });
+  }
+
+  /**
    * One application per account, replaced if resubmitted.
    *
    * Someone who was rejected and fixes their details should not have to
@@ -801,8 +822,13 @@ export class SellerRepository {
     return row ?? null;
   }
 
-  /** For the admin queue. PAN is never sent out in full. */
-  async listForReview(limit = 50) {
+  /**
+   * Waiting on a decision, longest wait first, as the agent queue does. Those
+   * sent back come last: nobody but the applicant can move them, and enough
+   * abandoned ones would otherwise push new applications past the limit.
+   * PAN is never sent out in full.
+   */
+  async listForReview(limit = 100) {
     return this.database
       .select({
         id: sellerApplications.id,
@@ -822,7 +848,11 @@ export class SellerRepository {
       })
       .from(sellerApplications)
       .innerJoin(users, eq(users.id, sellerApplications.userId))
-      .orderBy(desc(sellerApplications.submittedAt))
+      .where(sql`${sellerApplications.status} not in ('draft', 'approved', 'rejected')`)
+      .orderBy(
+        sql`${sellerApplications.status} = 'more_info_required'`,
+        asc(sellerApplications.submittedAt),
+      )
       .limit(limit);
   }
 }
