@@ -740,7 +740,7 @@ export class SellerRepository {
    * Carries the two counts that decide whether anything a seller lists can be
    * bought — where he delivers, and how much he has priced — so an admin
    * looking at a quiet seller can see which of the two is missing without
-   * opening him up.
+   * opening him up. The owner's phone is for the service to give or withhold.
    */
   async listSellers() {
     return this.database
@@ -751,6 +751,8 @@ export class SellerRepository {
         status: sellers.status,
         commissionBp: sellers.commissionBp,
         createdAt: sellers.createdAt,
+        ownerId: users.id,
+        ownerPhone: users.phone,
         pincodeCount: this.database.$count(
           sellerPincodes,
           eq(sellerPincodes.sellerId, sellers.id),
@@ -761,6 +763,7 @@ export class SellerRepository {
         ),
       })
       .from(sellers)
+      .innerJoin(users, eq(users.id, sellers.userId))
       .orderBy(desc(sellers.createdAt));
   }
 

@@ -6097,7 +6097,9 @@ paths:
       description: >-
         Carries the two counts that decide whether anything a seller lists can
         be bought — where he delivers, and how much he has priced — so a quiet
-        seller can be diagnosed without opening him up.
+        seller can be diagnosed without opening him up. Also how many buyers
+        are waiting for each seller to call back, and the owner's number to
+        ring him on. Nothing about the buyers themselves.
       tags: [admin]
       security:
         - sessionCookie: []
@@ -15306,9 +15308,24 @@ components:
         - offerCount
         - canSell
         - createdAt
+        - newEnquiryCount
+        - oldestNewEnquiryAt
       properties:
         id: { type: string, format: uuid }
         businessName: { type: string }
+        ownerPhone:
+          type: string
+          description: >-
+            The shop owner's own number. Left out for finance, who may not see
+            it, and for an owner whose account is deleted.
+        newEnquiryCount:
+          type: integer
+          description: Enquiries from buyers the shop has not marked called or closed.
+        oldestNewEnquiryAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the longest-waiting of them was sent. Null when there are none.
         gstin: { type: string, nullable: true }
         status:
           type: string

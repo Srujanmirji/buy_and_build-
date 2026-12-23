@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AdminSeller, StaffRole } from '@buybuild/contracts/types';
 import { fetchSellers, setSellerCommission, setSellerStatus } from '../admin.api';
+import { formatPhone } from '@buybuild/utils/formatters';
 import { getStaffCapabilities } from '../staff-permissions';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 
@@ -12,6 +13,10 @@ type Trading = Pick<AdminSeller, 'status' | 'commissionBp' | 'pincodeCount'>;
 const needsRate = (seller: Trading) => MATERIALS_ORDERING && (seller.commissionBp ?? null) === null;
 /** The same rule as the server's `canSell`. */
 const isLive = (seller: Trading) => seller.status === 'active' && seller.pincodeCount > 0 && !needsRate(seller);
+
+/** Shops with buyers waiting first, the longest wait at the top; the rest stay newest first. */
+const byLongestWait = (a: AdminSeller, b: AdminSeller) =>
+  Date.parse(a.oldestNewEnquiryAt ?? '9999-12-31') - Date.parse(b.oldestNewEnquiryAt ?? '9999-12-31');
 
 export function SellersView({
   staffRoles = ['head_admin'],
@@ -50,7 +55,7 @@ export function SellersView({
       if (filter === 'needs_commission') return needsRate(s);
       if (filter === 'trading') return isLive(s);
       return true;
-    });
+    }).sort(byLongestWait);
   }, [sellers, search, filter]);
 
   if (isLoading) return <p className="text-sm text-on-surface-variant">Loading sellers…</p>;
@@ -225,6 +230,26 @@ function SellerRow({
             {seller.pincodeCount === 1 ? 'pincode' : 'pincodes'} · {seller.offerCount}{' '}
             {seller.offerCount === 1 ? 'product' : 'products'} priced
           </p>
+          {seller.newEnquiryCount > 0 && seller.oldestNewEnquiryAt && (
+            <p className="text-xs font-bold text-amber-800">
+              {seller.newEnquiryCount} buyer {seller.newEnquiryCount === 1 ? 'enquiry' : 'enquiries'} waiting, oldest
+              from{' '}
+              {new Date(seller.oldestNewEnquiryAt).toLocaleDateString('en-IN', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              })}
+            </p>
+          )}
+          {seller.ownerPhone && (
+            <a
+              href={`tel:${seller.ownerPhone}`}
+              aria-label={`Call ${seller.businessName} on ${formatPhone(seller.ownerPhone)}`}
+              className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline"
+            >
+              {formatPhone(seller.ownerPhone)}
+            </a>
+          )}
         </div>
         <div className="flex items-center gap-3">
           <TradingState seller={seller} />

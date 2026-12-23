@@ -4587,6 +4587,13 @@ export const zCatalogueFacets = z.object({
 export const zAdminSeller = z.object({
     id: z.uuid(),
     businessName: z.string(),
+    ownerPhone: z.string().register(z.globalRegistry, {
+        description: 'The shop owner\'s own number. Left out for finance, who may not see it, and for an owner whose account is deleted.'
+    }).optional(),
+    newEnquiryCount: z.int().register(z.globalRegistry, {
+        description: 'Enquiries from buyers the shop has not marked called or closed.'
+    }),
+    oldestNewEnquiryAt: z.iso.datetime().nullable(),
     gstin: z.string().nullish(),
     status: z.enum(['active', 'suspended']),
     commissionBp: z.int().nullish(),

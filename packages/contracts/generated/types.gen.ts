@@ -3983,6 +3983,18 @@ export type Sku = {
 export type AdminSeller = {
     id: string;
     businessName: string;
+    /**
+     * The shop owner's own number. Left out for finance, who may not see it, and for an owner whose account is deleted.
+     */
+    ownerPhone?: string;
+    /**
+     * Enquiries from buyers the shop has not marked called or closed.
+     */
+    newEnquiryCount: number;
+    /**
+     * When the longest-waiting of them was sent. Null when there are none.
+     */
+    oldestNewEnquiryAt: string | null;
     gstin?: string | null;
     status: 'active' | 'suspended';
     /**
