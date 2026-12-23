@@ -71,3 +71,34 @@ test('a refused token is forgotten, but not one saved by signing in again meanwh
   await store.clearRefused('new');
   assert.equal(await store.read(), null);
 });
+
+/** A phone whose Keystore refuses to read what it still holds. */
+function unreadableBackend() {
+  const backend = memoryBackend();
+  return {
+    ...backend,
+    getItemAsync: () => Promise.reject(new Error('Could not decrypt the value')),
+  };
+}
+
+test('a sign-in the phone cannot read is nobody, and is not deleted', async () => {
+  const backend = unreadableBackend();
+  const store = createTokenStore(backend, 'session');
+  await store.save('tok_123');
+
+  assert.equal(await store.read(), null);
+  assert.equal(backend.items.get('session'), 'tok_123');
+});
+
+test('a request refused for having no token tells the app, but keeps a sign-in that could not be read', async () => {
+  const backend = unreadableBackend();
+  const store = createTokenStore(backend, 'session');
+  let cleared = 0;
+  store.onCleared(() => (cleared += 1));
+  await store.save('tok_123');
+
+  await store.clearRefused(null);
+
+  assert.equal(cleared, 1);
+  assert.equal(backend.items.get('session'), 'tok_123');
+});
