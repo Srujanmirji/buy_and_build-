@@ -1,4 +1,5 @@
 import { zSupportTicketReceipt } from '@buybuild/contracts/schemas';
+import type { SupportTopic } from '@buybuild/contracts/support-topics';
 import type { SupportTicketReceipt } from '@buybuild/contracts/types';
 import { problemError } from './problem';
 
@@ -6,7 +7,7 @@ export interface NewTicket {
   name: string;
   email: string;
   phone: string;
-  category: string;
+  category: SupportTopic;
   priority: 'standard' | 'urgent';
   message: string;
 }

@@ -153,7 +153,7 @@ describe('Legal, About & Contact pages', () => {
       name: 'Ravi Kumar',
       email: 'ravi@example.com',
       phone: '',
-      category: 'Orders & Delivery',
+      category: 'Materials & Sellers',
       priority: 'standard',
       message: 'My cement delivery has not arrived at the site yet.',
     });

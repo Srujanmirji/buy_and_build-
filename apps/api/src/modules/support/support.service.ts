@@ -1,3 +1,5 @@
+import { isSupportTopic } from '@buybuild/contracts/support-topics';
+
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import { supportAnswered } from '../notifications/review-messages.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
@@ -17,15 +19,6 @@ type Repository = Pick<
  */
 export const MAX_TICKETS_PER_HOUR = 5;
 const ONE_HOUR_MS = 60 * 60 * 1000;
-
-const CATEGORIES = new Set([
-  'General Query',
-  'Orders & Delivery',
-  'Payments & Pricing',
-  'Account & Security',
-  'Property Listings',
-  'Seller Help',
-]);
 
 const MESSAGE_MIN = 10;
 const MESSAGE_MAX = 4000;
@@ -74,7 +67,11 @@ export class SupportService {
       throw new BadRequestError('MESSAGE_TOO_LONG', 'Please keep it under 4000 characters.');
     }
 
-    const category = text(source.category);
+    const category = text(source.category) || 'General Query';
+    // Refused, not filed as something else: that hid what people were asking about.
+    if (!isSupportTopic(category)) {
+      throw new BadRequestError('UNKNOWN_TOPIC', 'Choose a topic from the list and send it again.');
+    }
     const priority = source.priority === 'urgent' ? 'urgent' : 'standard';
 
     const recent = await this.repository.countRecentByEmail(email, new Date(Date.now() - ONE_HOUR_MS));
@@ -91,7 +88,7 @@ export class SupportService {
       name,
       email,
       phone: text(source.phone) === '' ? null : text(source.phone),
-      category: CATEGORIES.has(category) ? category : 'General Query',
+      category,
       priority,
       message,
     };

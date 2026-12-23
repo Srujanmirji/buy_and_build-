@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
+import type { SupportTopic } from '@buybuild/contracts/support-topics';
 import { openSupportTicket } from '../../../shared/api/support.api';
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../shared/lib/contact-details';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
@@ -12,6 +13,17 @@ import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 export const meta: MetaFunction = () => [
   { title: 'Help & Support Center — Buy N Build' },
   { name: 'description', content: 'Answers to common questions about properties, materials and services on Buy N Build.' },
+];
+
+/** Each topic in the form's own words; `value` is what staff see on the ticket. */
+const TOPICS: { value: SupportTopic; label: string }[] = [
+  { value: 'General Query', label: 'General Query' },
+  { value: 'Property Listings', label: 'Property Listings & Contact Reveals' },
+  { value: 'Materials & Sellers', label: 'Materials & Sellers' },
+  { value: 'Local Services', label: 'Local Services & Trade Professionals' },
+  { value: 'Payments & Pricing', label: 'Billing & Payments' },
+  { value: 'Seller Help', label: 'Seller & Dealer Verification' },
+  { value: 'Account & Security', label: 'Account & Security' },
 ];
 
 interface FAQArticle {
@@ -85,7 +97,7 @@ export function SupportPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [category, setCategory] = useState('General Query');
+  const [category, setCategory] = useState<SupportTopic>('General Query');
   const [priority, setPriority] = useState<'Standard' | 'Urgent'>('Standard');
   /**
    * An enquiry from the materials page arrives as `?about=`.
@@ -656,19 +668,14 @@ export function SupportPage() {
                   <select
                     id="contact-category"
                     value={category}
-                    onChange={(e) => setCategory(e.target.value)}
+                    onChange={(e) => setCategory(e.target.value as SupportTopic)}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-white"
                   >
-                    <option value="General Query">General Query</option>
-                    <option value="Property Listings">
-                      Property Listings &amp; Contact Reveals
-                    </option>
-                    <option value="Material Orders">Materials &amp; Sellers</option>
-                    <option value="Contractor Services">
-                      Local Services &amp; Trade Professionals
-                    </option>
-                    <option value="Billing & Payouts">Billing, GST Invoices &amp; Payouts</option>
-                    <option value="Seller Account">Seller &amp; Dealer Verification</option>
+                    {TOPICS.map(({ value, label }) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>

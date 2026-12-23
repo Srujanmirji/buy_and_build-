@@ -11,6 +11,7 @@ import {
 } from '../legal-content';
 import { COMPANY_CIN, COMPANY_GSTIN, COMPANY_NAME } from '../../../shared/lib/contact-details';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import type { SupportTopic } from '@buybuild/contracts/support-topics';
 import { openSupportTicket } from '../../../shared/api/support.api';
 import { type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 
@@ -29,14 +30,14 @@ type EnquiryTopic =
   | 'other';
 
 /** `category` is the help-desk queue the server files it under. */
-const TOPIC_OPTIONS: { value: EnquiryTopic; label: string; category: string }[] = [
-  { value: 'material_order', label: 'Materials or a seller', category: 'Orders & Delivery' },
+const TOPIC_OPTIONS: { value: EnquiryTopic; label: string; category: SupportTopic }[] = [
+  { value: 'material_order', label: 'Materials or a seller', category: 'Materials & Sellers' },
   {
     value: 'property_listing',
     label: 'Property listing or enquiry',
     category: 'Property Listings',
   },
-  { value: 'service_booking', label: 'Finding a service professional', category: 'General Query' },
+  { value: 'service_booking', label: 'Finding a service professional', category: 'Local Services' },
   { value: 'seller_verification', label: 'Seller / agent verification', category: 'Seller Help' },
   {
     value: 'billing',
