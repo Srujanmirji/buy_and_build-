@@ -30,6 +30,7 @@ import { useBasketSkus } from '@/features/catalogue/useCatalogue';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { usePush } from '@/features/notifications/PushProvider';
 import { within } from '@/features/notifications/push';
+import { KeyboardSafeView } from '@/features/ui/KeyboardSafeView';
 import { useSession } from '@/lib/sessionContext';
 import { colors, fonts, minTouch, radius } from '@/lib/theme';
 
@@ -377,173 +378,175 @@ function Checkout() {
   }
 
   return (
-    <ScrollView ref={page} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ headerShown: true, title: 'Checkout' }} />
+    <KeyboardSafeView>
+      <ScrollView ref={page} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+        <Stack.Screen options={{ headerShown: true, title: 'Checkout' }} />
 
-      {error !== '' && (
-        <View style={styles.error} accessibilityRole="alert">
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      )}
-
-      {heldSellers.length > 0 && !isPlacing && (
-        <View style={styles.hold} accessibilityLiveRegion="polite">
-          <Text style={styles.holdText}>{HOLD_NOTE}</Text>
-          <Pressable
-            style={styles.removeGroup}
-            onPress={confirmStartOver}
-            accessibilityRole="button"
-            accessibilityHint="Asks before dropping the order we didn’t hear back about"
-          >
-            <Text style={styles.link}>Start over</Text>
-          </Pressable>
-        </View>
-      )}
-      {isDeliveryLocked && heldSellers.length === 0 && (
-        <Text style={styles.muted}>
-          Used for the orders already placed. To deliver somewhere else, cancel them from your orders
-          and start again.
-        </Text>
-      )}
-
-      <Text style={styles.label}>Name for delivery</Text>
-      <TextInput
-        style={[styles.input, isDeliveryLocked && styles.locked]}
-        value={fullName}
-        onChangeText={setFullName}
-        placeholder="Full name"
-        autoComplete="name"
-        editable={!isPlacing && !isDeliveryLocked}
-        accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
-      />
-
-      <Text style={styles.label}>Mobile number</Text>
-      <TextInput
-        style={[styles.input, isDeliveryLocked && styles.locked]}
-        value={phone}
-        onChangeText={(text) => setPhone(text.replace(/\D/g, '').slice(0, 10))}
-        placeholder="98450 12345"
-        keyboardType="number-pad"
-        maxLength={10}
-        editable={!isPlacing && !isDeliveryLocked}
-        accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
-      />
-
-      <Text style={styles.label}>Pincode</Text>
-      <TextInput
-        style={[styles.input, isDeliveryLocked && styles.locked]}
-        value={pincode}
-        onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
-        placeholder="580020"
-        keyboardType="number-pad"
-        maxLength={6}
-        editable={!isPlacing && !isDeliveryLocked}
-        accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
-      />
-
-      <Text style={styles.label}>Delivery address</Text>
-      <TextInput
-        style={[styles.input, styles.multiline, isDeliveryLocked && styles.locked]}
-        value={address}
-        onChangeText={setAddress}
-        placeholder="House or plot, street, area, landmark"
-        multiline
-        numberOfLines={3}
-        editable={!isPlacing && !isDeliveryLocked}
-        accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
-      />
-
-      <Text style={styles.label}>Delivery slot</Text>
-      {DELIVERY_SLOTS.map((option) => (
-        <Pressable
-          key={option}
-          style={[styles.slot, option === slot && styles.slotChosen, isDeliveryLocked && styles.locked]}
-          onPress={() => setSlot(option)}
-          disabled={isPlacing || isDeliveryLocked}
-          accessibilityRole="radio"
-          accessibilityState={{ selected: option === slot, disabled: isPlacing || isDeliveryLocked }}
-        >
-          <Text style={styles.slotText}>{option}</Text>
-        </Pressable>
-      ))}
-
-      {groups.length > 1 && (
-        <Text style={styles.note}>
-          These items come from {groups.length} sellers, so this becomes {groups.length} orders. Items
-          from each seller are sent separately, so they can arrive on different days.
-        </Text>
-      )}
-
-      {groups.map((group, index) => {
-        const state = states[index] ?? { kind: 'loading' };
-        return (
-          <View key={group.sellerKey} style={styles.group}>
-            <Text style={styles.groupTitle} accessibilityRole="header">
-              Sold by {group.sellerName}
-            </Text>
-            {group.lines.map((line) => (
-              <Text key={line.sku.offerId} style={styles.groupLine}>
-                {line.sku.name} · {line.quantity} {line.sku.unit}
-              </Text>
-            ))}
-            <Text style={state.kind === 'refused' ? styles.errorText : styles.muted}>{deliveryLine(state)}</Text>
-            {state.kind === 'refused' && (
-              <Pressable
-                style={styles.removeGroup}
-                onPress={() => removeLines(group.lines.map((line) => line.sku.offerId))}
-                disabled={isPlacing || heldSellers.includes(group.sellerKey)}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: isPlacing || heldSellers.includes(group.sellerKey) }}
-                accessibilityLabel={`Remove the items sold by ${group.sellerName}`}
-              >
-                <Text style={styles.removeGroupText}>Remove these items</Text>
-              </Pressable>
-            )}
+        {error !== '' && (
+          <View style={styles.error} accessibilityRole="alert">
+            <Text style={styles.errorText}>{error}</Text>
           </View>
-        );
-      })}
+        )}
 
-      {heldElsewhere.map(([sellerKey, held]) => (
-        <View key={sellerKey} style={styles.group}>
-          <Text style={styles.groupTitle} accessibilityRole="header">
-            Sold by {held.sellerName}
-          </Text>
-          <Text style={styles.groupLine}>{held.label}</Text>
+        {heldSellers.length > 0 && !isPlacing && (
+          <View style={styles.hold} accessibilityLiveRegion="polite">
+            <Text style={styles.holdText}>{HOLD_NOTE}</Text>
+            <Pressable
+              style={styles.removeGroup}
+              onPress={confirmStartOver}
+              accessibilityRole="button"
+              accessibilityHint="Asks before dropping the order we didn’t hear back about"
+            >
+              <Text style={styles.link}>Start over</Text>
+            </Pressable>
+          </View>
+        )}
+        {isDeliveryLocked && heldSellers.length === 0 && (
           <Text style={styles.muted}>
-            No longer available to order, but this is the order we didn’t hear back about: Place
-            order checks it.
+            Used for the orders already placed. To deliver somewhere else, cancel them from your orders
+            and start again.
           </Text>
-        </View>
-      ))}
+        )}
 
-      <View style={styles.summary} accessibilityLiveRegion="polite">
-        {summary.rows.map((row) => (
-          <Row key={row.label} label={row.label} value={row.value} strong={row.isStrong} />
+        <Text style={styles.label}>Name for delivery</Text>
+        <TextInput
+          style={[styles.input, isDeliveryLocked && styles.locked]}
+          value={fullName}
+          onChangeText={setFullName}
+          placeholder="Full name"
+          autoComplete="name"
+          editable={!isPlacing && !isDeliveryLocked}
+          accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
+        />
+
+        <Text style={styles.label}>Mobile number</Text>
+        <TextInput
+          style={[styles.input, isDeliveryLocked && styles.locked]}
+          value={phone}
+          onChangeText={(text) => setPhone(text.replace(/\D/g, '').slice(0, 10))}
+          placeholder="98450 12345"
+          keyboardType="number-pad"
+          maxLength={10}
+          editable={!isPlacing && !isDeliveryLocked}
+          accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
+        />
+
+        <Text style={styles.label}>Pincode</Text>
+        <TextInput
+          style={[styles.input, isDeliveryLocked && styles.locked]}
+          value={pincode}
+          onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
+          placeholder="580020"
+          keyboardType="number-pad"
+          maxLength={6}
+          editable={!isPlacing && !isDeliveryLocked}
+          accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
+        />
+
+        <Text style={styles.label}>Delivery address</Text>
+        <TextInput
+          style={[styles.input, styles.multiline, isDeliveryLocked && styles.locked]}
+          value={address}
+          onChangeText={setAddress}
+          placeholder="House or plot, street, area, landmark"
+          multiline
+          numberOfLines={3}
+          editable={!isPlacing && !isDeliveryLocked}
+          accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
+        />
+
+        <Text style={styles.label}>Delivery slot</Text>
+        {DELIVERY_SLOTS.map((option) => (
+          <Pressable
+            key={option}
+            style={[styles.slot, option === slot && styles.slotChosen, isDeliveryLocked && styles.locked]}
+            onPress={() => setSlot(option)}
+            disabled={isPlacing || isDeliveryLocked}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: option === slot, disabled: isPlacing || isDeliveryLocked }}
+          >
+            <Text style={styles.slotText}>{option}</Text>
+          </Pressable>
         ))}
-        {summary.note !== null && (
-          <Text style={summary.canPlace ? styles.muted : styles.errorText}>{summary.note}</Text>
-        )}
-      </View>
 
-      <Pressable
-        style={[styles.button, (isPlacing || !canPlace) && styles.buttonBusy]}
-        onPress={() => void submit()}
-        disabled={isPlacing || !canPlace}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: isPlacing || !canPlace, busy: isPlacing }}
-      >
-        {isPlacing ? (
-          <ActivityIndicator color={colors.onAction} />
-        ) : (
-          <Text style={styles.buttonText}>
-            {orderCount > 1 ? `Place ${orderCount} orders` : 'Place order'}
+        {groups.length > 1 && (
+          <Text style={styles.note}>
+            These items come from {groups.length} sellers, so this becomes {groups.length} orders. Items
+            from each seller are sent separately, so they can arrive on different days.
           </Text>
         )}
-      </Pressable>
 
-      {/* Placing and paying are separate on purpose — see the order screen. */}
-      <Text style={styles.muted}>No payment is taken yet. Paying is the next step.</Text>
-    </ScrollView>
+        {groups.map((group, index) => {
+          const state = states[index] ?? { kind: 'loading' };
+          return (
+            <View key={group.sellerKey} style={styles.group}>
+              <Text style={styles.groupTitle} accessibilityRole="header">
+                Sold by {group.sellerName}
+              </Text>
+              {group.lines.map((line) => (
+                <Text key={line.sku.offerId} style={styles.groupLine}>
+                  {line.sku.name} · {line.quantity} {line.sku.unit}
+                </Text>
+              ))}
+              <Text style={state.kind === 'refused' ? styles.errorText : styles.muted}>{deliveryLine(state)}</Text>
+              {state.kind === 'refused' && (
+                <Pressable
+                  style={styles.removeGroup}
+                  onPress={() => removeLines(group.lines.map((line) => line.sku.offerId))}
+                  disabled={isPlacing || heldSellers.includes(group.sellerKey)}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: isPlacing || heldSellers.includes(group.sellerKey) }}
+                  accessibilityLabel={`Remove the items sold by ${group.sellerName}`}
+                >
+                  <Text style={styles.removeGroupText}>Remove these items</Text>
+                </Pressable>
+              )}
+            </View>
+          );
+        })}
+
+        {heldElsewhere.map(([sellerKey, held]) => (
+          <View key={sellerKey} style={styles.group}>
+            <Text style={styles.groupTitle} accessibilityRole="header">
+              Sold by {held.sellerName}
+            </Text>
+            <Text style={styles.groupLine}>{held.label}</Text>
+            <Text style={styles.muted}>
+              No longer available to order, but this is the order we didn’t hear back about: Place
+              order checks it.
+            </Text>
+          </View>
+        ))}
+
+        <View style={styles.summary} accessibilityLiveRegion="polite">
+          {summary.rows.map((row) => (
+            <Row key={row.label} label={row.label} value={row.value} strong={row.isStrong} />
+          ))}
+          {summary.note !== null && (
+            <Text style={summary.canPlace ? styles.muted : styles.errorText}>{summary.note}</Text>
+          )}
+        </View>
+
+        <Pressable
+          style={[styles.button, (isPlacing || !canPlace) && styles.buttonBusy]}
+          onPress={() => void submit()}
+          disabled={isPlacing || !canPlace}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: isPlacing || !canPlace, busy: isPlacing }}
+        >
+          {isPlacing ? (
+            <ActivityIndicator color={colors.onAction} />
+          ) : (
+            <Text style={styles.buttonText}>
+              {orderCount > 1 ? `Place ${orderCount} orders` : 'Place order'}
+            </Text>
+          )}
+        </Pressable>
+
+        {/* Placing and paying are separate on purpose — see the order screen. */}
+        <Text style={styles.muted}>No payment is taken yet. Paying is the next step.</Text>
+      </ScrollView>
+    </KeyboardSafeView>
   );
 }
 

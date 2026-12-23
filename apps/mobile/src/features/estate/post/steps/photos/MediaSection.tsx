@@ -5,6 +5,7 @@ import { pickPhotos, uploadProgress } from '@buybuild/utils/listing-form/post-ph
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 import { FieldError, Note } from '../../fields';
+import { exportedImage } from '../../pickedImage';
 import type { PhotoKind, QueuedPhoto } from '../../photoQueue';
 import type { DraftPhotos } from '../../useDraftPhotos';
 import { PhotoTile, type TileAction } from './PhotoTile';
@@ -67,8 +68,8 @@ export function MediaSection({ photos, kind, items, max, title, hint, onTag }: M
     });
     if (result.canceled) return;
     const files = result.assets.map((asset) => {
-      const mimeType = asset.mimeType ?? 'image/jpeg';
-      return { uri: asset.uri, mimeType, type: mimeType, size: asset.fileSize ?? null };
+      const file = exportedImage(asset, process.env.EXPO_OS);
+      return { ...file, type: file.mimeType };
     });
     const { kept, problem } = pickPhotos(files, items.length, max, noun);
     setNote(problem);

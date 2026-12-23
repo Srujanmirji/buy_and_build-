@@ -13,6 +13,7 @@ import {
   signInErrorMessage,
 } from '@/features/auth/signIn';
 import { Button } from '@/features/ui/Button';
+import { KeyboardSafeView } from '@/features/ui/KeyboardSafeView';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
@@ -157,144 +158,146 @@ export default function AuthScreen() {
   const fieldStyle = [styles.field, { borderColor: c.control, backgroundColor: c.surface }];
 
   return (
-    <ScrollView
-      style={{ backgroundColor: c.page }}
-      contentContainerStyle={styles.page}
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardShouldPersistTaps="handled"
-    >
-      <Stack.Screen options={{ title: '' }} />
-      <Text style={[textStyles.largeTitle, { color: c.ink }]} accessibilityRole="header">
-        Sign in
-      </Text>
-      <Text style={[textStyles.subheadline, { color: c.muted }]}>
-        {step === 'phone'
-          ? 'We will text you a 6-digit code. No password to remember.'
-          : `Enter the code sent to ${e164}.`}
-      </Text>
+    <KeyboardSafeView>
+      <ScrollView
+        style={{ backgroundColor: c.page }}
+        contentContainerStyle={styles.page}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+      >
+        <Stack.Screen options={{ title: '' }} />
+        <Text style={[textStyles.largeTitle, { color: c.ink }]} accessibilityRole="header">
+          Sign in
+        </Text>
+        <Text style={[textStyles.subheadline, { color: c.muted }]}>
+          {step === 'phone'
+            ? 'We will text you a 6-digit code. No password to remember.'
+            : `Enter the code sent to ${e164}.`}
+        </Text>
 
-      {error !== '' ? (
-        <Animated.View
-          style={[styles.message, { backgroundColor: c.errorPale, borderColor: c.errorLine, transform: [{ translateX: shake }] }]}
-          accessibilityRole="alert"
-        >
-          <Text style={[textStyles.headline, { color: c.error }]}>{error}</Text>
-        </Animated.View>
-      ) : null}
+        {error !== '' ? (
+          <Animated.View
+            style={[styles.message, { backgroundColor: c.errorPale, borderColor: c.errorLine, transform: [{ translateX: shake }] }]}
+            accessibilityRole="alert"
+          >
+            <Text style={[textStyles.headline, { color: c.error }]}>{error}</Text>
+          </Animated.View>
+        ) : null}
 
-      {step === 'phone' ? (
-        <View style={styles.group}>
-          <Text style={[textStyles.footnote, styles.label, { color: c.muted }]}>
-            Mobile number
-          </Text>
-          <View style={[fieldStyle, styles.phoneRow]}>
-            <Text style={[textStyles.body, { color: c.muted }]} accessibilityElementsHidden importantForAccessibility="no">
-              +91
+        {step === 'phone' ? (
+          <View style={styles.group}>
+            <Text style={[textStyles.footnote, styles.label, { color: c.muted }]}>
+              Mobile number
             </Text>
+            <View style={[fieldStyle, styles.phoneRow]}>
+              <Text style={[textStyles.body, { color: c.muted }]} accessibilityElementsHidden importantForAccessibility="no">
+                +91
+              </Text>
+              <TextInput
+                style={[textStyles.body, styles.phoneInput, { color: c.ink }]}
+                value={phone}
+                onChangeText={(text) => setPhone(text.replace(/\D/g, '').slice(0, 10))}
+                onSubmitEditing={() => void requestCode()}
+                placeholder="98450 12345"
+                placeholderTextColor={c.placeholder}
+                keyboardType="number-pad"
+                autoComplete="tel-national"
+                textContentType="telephoneNumber"
+                maxLength={10}
+                editable={!isBusy}
+                accessibilityLabel="Mobile number, India, plus 91"
+                autoFocus
+              />
+            </View>
+          </View>
+        ) : (
+          <View style={styles.group}>
+            <Text style={[textStyles.footnote, styles.label, { color: c.muted }]}>6-digit code</Text>
             <TextInput
-              style={[textStyles.body, styles.phoneInput, { color: c.ink }]}
-              value={phone}
-              onChangeText={(text) => setPhone(text.replace(/\D/g, '').slice(0, 10))}
-              onSubmitEditing={() => void requestCode()}
-              placeholder="98450 12345"
+              style={[fieldStyle, textStyles.title, styles.codeInput, { color: c.ink }]}
+              value={code}
+              onChangeText={changeCode}
+              placeholder="••••••"
               placeholderTextColor={c.placeholder}
               keyboardType="number-pad"
-              autoComplete="tel-national"
-              textContentType="telephoneNumber"
-              maxLength={10}
+              /* iPhone offers the code from Messages; Android reads it from the SMS. */
+              textContentType="oneTimeCode"
+              autoComplete="sms-otp"
+              maxLength={CODE_LENGTH}
               editable={!isBusy}
-              accessibilityLabel="Mobile number, India, plus 91"
+              accessibilityLabel="6-digit code"
               autoFocus
             />
+            {notice !== '' ? <Text style={[textStyles.footnote, { color: c.success }]}>{notice}</Text> : null}
           </View>
-        </View>
-      ) : (
-        <View style={styles.group}>
-          <Text style={[textStyles.footnote, styles.label, { color: c.muted }]}>6-digit code</Text>
-          <TextInput
-            style={[fieldStyle, textStyles.title, styles.codeInput, { color: c.ink }]}
-            value={code}
-            onChangeText={changeCode}
-            placeholder="••••••"
-            placeholderTextColor={c.placeholder}
-            keyboardType="number-pad"
-            /* iPhone offers the code from Messages; Android reads it from the SMS. */
-            textContentType="oneTimeCode"
-            autoComplete="sms-otp"
-            maxLength={CODE_LENGTH}
-            editable={!isBusy}
-            accessibilityLabel="6-digit code"
-            autoFocus
-          />
-          {notice !== '' ? <Text style={[textStyles.footnote, { color: c.success }]}>{notice}</Text> : null}
-        </View>
-      )}
+        )}
 
-      <Button
-        label={step === 'phone' ? 'Send code' : 'Sign in'}
-        onPress={() => void (step === 'phone' ? requestCode() : submitCode(code))}
-        isLoading={isBusy}
-      />
+        <Button
+          label={step === 'phone' ? 'Send code' : 'Sign in'}
+          onPress={() => void (step === 'phone' ? requestCode() : submitCode(code))}
+          isLoading={isBusy}
+        />
 
-      {step === 'code' ? (
-        <View style={styles.row}>
-          <Pressable
-            onPress={() => void requestCode()}
-            disabled={resendIn > 0 || isBusy}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: resendIn > 0 || isBusy }}
-            style={styles.link}
-          >
-            <Text style={[textStyles.headline, { color: resendIn > 0 ? c.muted : c.actionText }]}>
-              {resendIn > 0 ? `Resend code in ${resendIn} s` : 'Resend code'}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              setStep('phone');
-              setCode('');
-              setError('');
-              setNotice('');
-            }}
-            accessibilityRole="button"
-            style={styles.link}
-          >
-            <Text style={[textStyles.headline, { color: c.actionText }]}>Change number</Text>
-          </Pressable>
-        </View>
-      ) : null}
-
-      {/* Before sending, as the approved screen has it (DESIGN.md, screen 21). */}
-      <View style={styles.legal}>
-        <Text style={[textStyles.footnote, { color: c.muted }]}>
-          By continuing you agree to the Terms of use and the Privacy policy.
-        </Text>
-        <View style={styles.row}>
-          {LEGAL_PAGES.map((page) => (
+        {step === 'code' ? (
+          <View style={styles.row}>
             <Pressable
-              key={page.path}
-              onPress={() => openSitePage(page.path)}
-              accessibilityRole="link"
-              accessibilityHint={OPENS_IN_BROWSER}
+              onPress={() => void requestCode()}
+              disabled={resendIn > 0 || isBusy}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: resendIn > 0 || isBusy }}
               style={styles.link}
             >
-              <Text style={[textStyles.footnote, styles.underline, { color: c.actionText }]}>{page.label}</Text>
+              <Text style={[textStyles.headline, { color: resendIn > 0 ? c.muted : c.actionText }]}>
+                {resendIn > 0 ? `Resend code in ${resendIn} s` : 'Resend code'}
+              </Text>
             </Pressable>
-          ))}
-        </View>
-      </View>
+            <Pressable
+              onPress={() => {
+                setStep('phone');
+                setCode('');
+                setError('');
+                setNotice('');
+              }}
+              accessibilityRole="button"
+              style={styles.link}
+            >
+              <Text style={[textStyles.headline, { color: c.actionText }]}>Change number</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
-      {/*
-        Development only. Real sending needs a DLT-approved template the
-        client's registration has not produced yet. `__DEV__` is compile-time
-        false in a release build, so none of this reaches a shipped app.
-      */}
-      {__DEV__ ? (
-        <Pressable onPress={() => void skipForDevelopment()} disabled={isBusy} accessibilityRole="button" style={styles.link}>
-          <Text style={[textStyles.footnote, styles.center, { color: c.warning }]}>Developer sign-in (no SMS)</Text>
-        </Pressable>
-      ) : null}
-    </ScrollView>
+        {/* Before sending, as the approved screen has it (DESIGN.md, screen 21). */}
+        <View style={styles.legal}>
+          <Text style={[textStyles.footnote, { color: c.muted }]}>
+            By continuing you agree to the Terms of use and the Privacy policy.
+          </Text>
+          <View style={styles.row}>
+            {LEGAL_PAGES.map((page) => (
+              <Pressable
+                key={page.path}
+                onPress={() => openSitePage(page.path)}
+                accessibilityRole="link"
+                accessibilityHint={OPENS_IN_BROWSER}
+                style={styles.link}
+              >
+                <Text style={[textStyles.footnote, styles.underline, { color: c.actionText }]}>{page.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        {/*
+          Development only. Real sending needs a DLT-approved template the
+          client's registration has not produced yet. `__DEV__` is compile-time
+          false in a release build, so none of this reaches a shipped app.
+        */}
+        {__DEV__ ? (
+          <Pressable onPress={() => void skipForDevelopment()} disabled={isBusy} accessibilityRole="button" style={styles.link}>
+            <Text style={[textStyles.footnote, styles.center, { color: c.warning }]}>Developer sign-in (no SMS)</Text>
+          </Pressable>
+        ) : null}
+      </ScrollView>
+    </KeyboardSafeView>
   );
 }
 

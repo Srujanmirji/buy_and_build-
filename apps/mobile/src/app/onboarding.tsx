@@ -11,6 +11,7 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { completeOnboarding } from '@/features/auth/onboarding.client';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { KeyboardSafeView } from '@/features/ui/KeyboardSafeView';
 import { safeNext } from '@/lib/routeGuard';
 import { useSession } from '@/lib/sessionContext';
 import { colors, fonts, radius } from '@/lib/theme';
@@ -64,93 +65,95 @@ export default function OnboardingScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>A few details</Text>
-      <Text style={styles.subtitle}>
-        {MATERIALS_ORDERING
-          ? 'So orders reach you and owners know who is calling.'
-          : 'So sellers and owners know who is calling.'}{' '}
-        You can change these on your account screen any time.
-      </Text>
+    <KeyboardSafeView>
+      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+        <Text style={styles.title}>A few details</Text>
+        <Text style={styles.subtitle}>
+          {MATERIALS_ORDERING
+            ? 'So orders reach you and owners know who is calling.'
+            : 'So sellers and owners know who is calling.'}{' '}
+          You can change these on your account screen any time.
+        </Text>
 
-      {error !== '' && (
-        <View style={styles.error} accessibilityRole="alert">
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      )}
+        {error !== '' && (
+          <View style={styles.error} accessibilityRole="alert">
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        )}
 
-      <Text style={styles.label}>Your name</Text>
-      <TextInput
-        style={styles.input}
-        value={fullName}
-        onChangeText={setFullName}
-        placeholder="Full name"
-        autoComplete="name"
-        editable={!isBusy}
-      />
+        <Text style={styles.label}>Your name</Text>
+        <TextInput
+          style={styles.input}
+          value={fullName}
+          onChangeText={setFullName}
+          placeholder="Full name"
+          autoComplete="name"
+          editable={!isBusy}
+        />
 
-      <Text style={styles.label}>Email (optional)</Text>
-      <TextInput
-        style={styles.input}
-        value={email}
-        onChangeText={setEmail}
-        placeholder="name@example.com"
-        autoComplete="email"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        editable={!isBusy}
-      />
+        <Text style={styles.label}>Email (optional)</Text>
+        <TextInput
+          style={styles.input}
+          value={email}
+          onChangeText={setEmail}
+          placeholder="name@example.com"
+          autoComplete="email"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          editable={!isBusy}
+        />
 
-      <Text style={styles.label}>City or district</Text>
-      <TextInput
-        style={styles.input}
-        value={city}
-        onChangeText={setCity}
-        placeholder="Hubballi"
-        editable={!isBusy}
-      />
+        <Text style={styles.label}>City or district</Text>
+        <TextInput
+          style={styles.input}
+          value={city}
+          onChangeText={setCity}
+          placeholder="Hubballi"
+          editable={!isBusy}
+        />
 
-      <Text style={styles.label}>Pincode</Text>
-      <TextInput
-        style={styles.input}
-        value={pincode}
-        onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
-        placeholder="580020"
-        keyboardType="number-pad"
-        maxLength={6}
-        editable={!isBusy}
-      />
+        <Text style={styles.label}>Pincode</Text>
+        <TextInput
+          style={styles.input}
+          value={pincode}
+          onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
+          placeholder="580020"
+          keyboardType="number-pad"
+          maxLength={6}
+          editable={!isBusy}
+        />
 
-      <Text style={styles.label}>House, street and area (optional)</Text>
-      <TextInput
-        style={styles.input}
-        value={addressLine}
-        onChangeText={setAddressLine}
-        placeholder="12, 3rd Cross, Vidyanagar"
-        autoComplete="street-address"
-        maxLength={200}
-        editable={!isBusy}
-      />
+        <Text style={styles.label}>House, street and area (optional)</Text>
+        <TextInput
+          style={styles.input}
+          value={addressLine}
+          onChangeText={setAddressLine}
+          placeholder="12, 3rd Cross, Vidyanagar"
+          autoComplete="street-address"
+          maxLength={200}
+          editable={!isBusy}
+        />
 
-      <Pressable
-        style={[styles.button, isBusy && styles.buttonBusy]}
-        onPress={() => void submit()}
-        disabled={isBusy}
-        accessibilityRole="button"
-      >
-        {isBusy ? <ActivityIndicator color={colors.onAction} /> : <Text style={styles.buttonText}>Continue</Text>}
-      </Pressable>
+        <Pressable
+          style={[styles.button, isBusy && styles.buttonBusy]}
+          onPress={() => void submit()}
+          disabled={isBusy}
+          accessibilityRole="button"
+        >
+          {isBusy ? <ActivityIndicator color={colors.onAction} /> : <Text style={styles.buttonText}>Continue</Text>}
+        </Pressable>
 
-      {/* Skipping leaves the account unfinished; nothing else is blocked. */}
-      <Pressable
-        onPress={() => router.replace((safeNext(next) ?? '/') as never, { withAnchor: true })}
-        disabled={isBusy}
-        accessibilityRole="button"
-        style={styles.skip}
-      >
-        <Text style={styles.link}>Skip for now</Text>
-      </Pressable>
-    </ScrollView>
+        {/* Skipping leaves the account unfinished; nothing else is blocked. */}
+        <Pressable
+          onPress={() => router.replace((safeNext(next) ?? '/') as never, { withAnchor: true })}
+          disabled={isBusy}
+          accessibilityRole="button"
+          style={styles.skip}
+        >
+          <Text style={styles.link}>Skip for now</Text>
+        </Pressable>
+      </ScrollView>
+    </KeyboardSafeView>
   );
 }
 
