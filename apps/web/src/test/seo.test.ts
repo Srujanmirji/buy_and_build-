@@ -4,6 +4,8 @@ import * as robots from '../seo/robots';
 import * as sitemap from '../seo/sitemap';
 import * as detailPage from '../features/properties/routes/PropertyDetailPage';
 import * as placePage from '../features/properties/routes/PlacePage';
+import * as homePage from '../features/home/routes/HomePage';
+import * as sellerPage from '../features/seller/routes/SellerPage';
 
 /**
  * What crawlers are told: what they may read, every page worth reading, and
@@ -13,6 +15,25 @@ const request = (url: string) => new Request(url);
 
 beforeEach(() => {
   vi.restoreAllMocks();
+});
+
+describe('links shared in a chat', () => {
+  it('shows a picture for the home page, at a full address', () => {
+    const tags = homePage.meta({
+      data: { isAdminHost: false, canonicalUrl: 'https://buynbuild.app/' },
+    } as never) as Array<{ property?: string; content?: string }>;
+
+    expect(tags.find((tag) => tag.property === 'og:image')?.content).toBe(
+      'https://buynbuild.app/hd_architectural_villa.jpg',
+    );
+  });
+
+  it('says what the seller page is before any script runs', () => {
+    const tags = sellerPage.meta({} as never) as Array<{ title?: string; name?: string; content?: string }>;
+
+    expect(tags.find((tag) => tag.title)?.title).toBe('Seller & Provider Hub — Buy N Build');
+    expect(tags.find((tag) => tag.name === 'description')?.content).toMatch(/sell/i);
+  });
 });
 
 describe('robots.txt', () => {
