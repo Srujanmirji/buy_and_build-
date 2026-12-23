@@ -38,7 +38,11 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
 
   const check = useQuery({ queryKey: ['account-deletion'], queryFn: getDeletionCheck, gcTime: 0 });
 
+  const remove = useMutation({ mutationFn: deleteAccount, onSuccess: onDeleted });
+
   const send = useMutation({
+    // The last code's refusal says nothing about the next one.
+    onMutate: () => remove.reset(),
     mutationFn: async () => {
       const allowance = await sendOtp(phone);
       if (!allowance.allowed) {
@@ -51,8 +55,6 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
       setStep('code');
     },
   });
-
-  const remove = useMutation({ mutationFn: deleteAccount, onSuccess: onDeleted });
 
   const isBusy = send.isPending || remove.isPending;
   const error = send.error?.message ?? remove.error?.message ?? '';

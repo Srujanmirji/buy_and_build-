@@ -82,7 +82,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   /**
-   * A 401 anywhere signs the user out here too.
+   * A refused session anywhere signs the user out here too.
    *
    * `apiRequest` deletes the token the moment the server refuses it, and
    * before this the person on screen stayed signed in against a token that no
@@ -108,7 +108,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!token) return settle(null, null);
 
     try {
-      // The server is the authority on whether the token still works. A 401
+      // The server is the authority on whether the token still works. Its refusal
       // clears it inside apiRequest; anything else — no signal, a server
       // restarting — leaves it alone, because an unreachable server is not
       // evidence that a session ended.
