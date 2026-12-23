@@ -146,6 +146,40 @@ function toListing(row: Row): Listing {
   };
 }
 
+/** One listing's media, from `listMediaFor`, as staff judge it: in review, and when reported. */
+export function reviewMedia(
+  own: Awaited<ReturnType<EstateRepository['listMediaFor']>>,
+): Pick<ModerationQueueItem, 'photos' | 'video' | 'voiceOver'> {
+  const video = own.find((item) => item.kind === 'video');
+  const voiceOver = own.find((item) => item.kind === 'voice_over');
+  return {
+    // Live photos, then live floor plans, each with its id, so a moderator can remove one.
+    photos: [
+      ...own.filter((item) => item.kind === 'photo'),
+      ...own.filter((item) => item.kind === 'floor_plan'),
+    ].map(({ id, url, isCover, kind, tag }) => ({
+      id,
+      url,
+      isCover,
+      kind: kind as ImageKind,
+      tag: tag as PhotoTag | null,
+    })),
+    // Only a finished MP4 or WebM, as on the public page.
+    video:
+      video && (video.contentType === 'video/mp4' || video.contentType === 'video/webm')
+        ? { id: video.id, url: video.url, contentType: video.contentType }
+        : null,
+    voiceOver:
+      voiceOver && VOICE_OVER_TYPES.has(voiceOver.contentType ?? '')
+        ? {
+            id: voiceOver.id,
+            url: voiceOver.url,
+            contentType: voiceOver.contentType as ListingVoiceOver['contentType'],
+          }
+        : null,
+  };
+}
+
 export type PublicRow = Awaited<ReturnType<EstateRepository['searchPublished']>>['rows'][number];
 
 /** The poster's standing in a buyer's words. Who they are stays private. */
@@ -1220,37 +1254,11 @@ export class EstateService {
     const media = await this.repository.listMediaFor(rows.map((row) => row.id));
 
     return rows.map((row) => {
-      const own = media.filter((item) => item.listingId === row.id);
-      const video = own.find((item) => item.kind === 'video');
-      const voiceOver = own.find((item) => item.kind === 'voice_over');
       return {
         ...toListing(row),
         description: row.description,
         videoUrl: row.videoUrl,
-        // Live photos, then live floor plans, each with its id, so a moderator can remove one.
-        photos: [
-          ...own.filter((item) => item.kind === 'photo'),
-          ...own.filter((item) => item.kind === 'floor_plan'),
-        ].map(({ id, url, isCover, kind, tag }) => ({
-          id,
-          url,
-          isCover,
-          kind: kind as ImageKind,
-          tag: tag as PhotoTag | null,
-        })),
-        // Only a finished MP4 or WebM, as on the public page.
-        video:
-          video && (video.contentType === 'video/mp4' || video.contentType === 'video/webm')
-            ? { id: video.id, url: video.url, contentType: video.contentType }
-            : null,
-        voiceOver:
-          voiceOver && VOICE_OVER_TYPES.has(voiceOver.contentType ?? '')
-            ? {
-                id: voiceOver.id,
-                url: voiceOver.url,
-                contentType: voiceOver.contentType as ListingVoiceOver['contentType'],
-              }
-            : null,
+        ...reviewMedia(media.filter((item) => item.listingId === row.id)),
         // Every public text field, as publishing checks them; PROP-2026-000001 is not flagged.
         hasContactDetails: contactProblem(row satisfies Record<ListingTextField, unknown>) !== null,
         // Private to the poster; an admin sees them to review.

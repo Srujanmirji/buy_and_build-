@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 // Auto-mocked rather than a hand-listed factory: naming exports by hand is how
@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../admin.api');
 
 import { fetchAuditLog } from '../admin.api';
+import { AUDIT_ACTION_FILTERS } from '../audit-labels';
 import { AuditLogView } from '../components/AuditLogView';
 
 const entry = {
@@ -46,5 +47,32 @@ describe('AuditLogView', () => {
     render(<AuditLogView />);
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Admin access required.'));
+  });
+
+  it('says no entry matches when a filter is on, not that nothing was ever recorded', async () => {
+    vi.mocked(fetchAuditLog).mockResolvedValue([]);
+    render(<AuditLogView />);
+
+    expect(await screen.findByText('Nothing recorded yet.')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Filter by action'), { target: { value: 'payouts.' } });
+
+    expect(await screen.findByText('No entries match this filter.')).toBeInTheDocument();
+    expect(screen.queryByText('Nothing recorded yet.')).not.toBeInTheDocument();
+    expect(fetchAuditLog).toHaveBeenLastCalledWith(expect.objectContaining({ action: 'payouts.' }));
+  });
+
+  // The action names the API writes, matched by prefix as AuditRepository.list does.
+  it.each([
+    ['Seller payouts', ['payouts.recorded', 'payouts.hold_days_set']],
+    ['Sellers', ['seller.commission_set', 'seller.suspended', 'seller_application.approved']],
+    ['Agent applications', ['agent_application.approved', 'agent_application.rera_verified']],
+    ['Identity documents opened', ['kyc.documents_listed', 'kyc.document_viewed']],
+    ['Support tickets', ['support_ticket.answered']],
+    ['Service catalogue & businesses', ['service.created', 'service.provider_reviewed']],
+    ['Service business checks & reports', ['provider.check_approved', 'provider.reports_dismissed']],
+    ['Delivery areas', ['delivery_area.changed', 'delivery_area.removed']],
+  ])('the %s filter finds the actions it is named for', (label, actions) => {
+    const filter = AUDIT_ACTION_FILTERS.find((option) => option.label === label);
+    for (const action of actions) expect(action.startsWith(filter?.prefix ?? 'missing')).toBe(true);
   });
 });

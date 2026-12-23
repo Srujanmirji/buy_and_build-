@@ -169,6 +169,48 @@ describe('the admin view of reports', () => {
     expect(within(row).getByText('“Asked for brokerage”')).toBeInTheDocument();
   });
 
+  test('shows what is being judged, and how to reach the listing and its owner', async () => {
+    const { fetchReportedListings } = await client();
+    const details = {
+      id: REPORTED.listingId,
+      listingCode: REPORTED.listingCode,
+      title: REPORTED.title,
+      purpose: 'rent' as const,
+      propertyType: 'apartment' as const,
+      localityPublic: 'Vidyanagar',
+      city: 'Hubballi',
+      state: 'Karnataka',
+      isAvailable: true,
+      isVerified: false,
+      publishedAt: null,
+      description: 'Quiet lane, no brokerage.',
+      monthlyRentPaise: 15_000_00,
+    };
+    const photo = { id: 'p1', url: '/v1/listings/photos/p1', isCover: true, kind: 'photo' as const, tag: null };
+    vi.mocked(fetchReportedListings).mockResolvedValue([
+      { ...REPORTED, details, photos: [photo], video: null, voiceOver: null },
+      { ...REPORTED, listingId: 'live', listingCode: 'PROP-2026-000002', title: 'Live one', isHidden: false, details, photos: [] },
+    ]);
+    render(<ReportedListingsQueue />);
+
+    const hidden = (await screen.findByText('2 BHK near Vidyanagar')).closest('li') as HTMLElement;
+    expect(within(hidden).getByText('Quiet lane, no brokerage.')).toBeInTheDocument();
+    expect(within(hidden).getByText(/₹15,000/)).toBeInTheDocument();
+    expect(within(hidden).getByRole('img', { name: /Photo 1 of 1/ })).toBeInTheDocument();
+    // Hidden from the public: a link to its page would only be a dead end.
+    expect(within(hidden).queryByRole('link', { name: /Open public page/ })).not.toBeInTheDocument();
+    expect(within(hidden).getByRole('link', { name: /Owner and status/ })).toHaveAttribute(
+      'href',
+      `?tab=listings&q=${REPORTED.listingCode}`,
+    );
+
+    const live = screen.getByText('Live one').closest('li') as HTMLElement;
+    expect(within(live).getByRole('link', { name: /Open public page/ })).toHaveAttribute(
+      'href',
+      '/properties/PROP-2026-000002',
+    );
+  });
+
   test('names the fraud and abuse reasons', async () => {
     const { fetchReportedListings } = await client();
     vi.mocked(fetchReportedListings).mockResolvedValue([

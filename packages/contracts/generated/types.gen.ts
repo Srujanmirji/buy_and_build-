@@ -2500,6 +2500,16 @@ export type ReportedListingSummary = {
     };
     notes: Array<string>;
     firstReportedAt: string;
+    /**
+     * The listing as the public page reads it, so staff judge what buyers saw even while it is hidden. No private address or number.
+     */
+    details?: PublicListing;
+    /**
+     * Live photos, cover first, then live floor plans, as in the moderation queue.
+     */
+    photos?: Array<ListingPhoto>;
+    video?: ListingVideo | null;
+    voiceOver?: ListingVoiceOver | null;
 };
 
 export type ResolveListingReportsRequest = {
@@ -9004,7 +9014,7 @@ export type GetReceivedContactRevealsError = GetReceivedContactRevealsErrors[key
 
 export type GetReceivedContactRevealsResponses = {
     /**
-     * The most recent 50
+     * The most recent 500 reveals and the most recent 500 enquiries
      */
     200: ReceivedContactReveals;
 };
@@ -12670,6 +12680,10 @@ export type SetUserVerifierResponse = SetUserVerifierResponses[keyof SetUserVeri
 export type SetUserDisabledData = {
     body: {
         isDisabled: boolean;
+        /**
+         * Required to disable. Kept in the audit log; the account is not shown it.
+         */
+        reason?: string;
     };
     path: {
         userId: string;

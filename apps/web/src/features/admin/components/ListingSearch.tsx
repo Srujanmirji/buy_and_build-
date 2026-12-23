@@ -55,7 +55,8 @@ const FIELD =
 
 type Notice = { tone: 'success' | 'error'; text: string };
 
-export function ListingSearch() {
+/** `canTakeDown`: this person's role may, as the server checks again. */
+export function ListingSearch({ canTakeDown }: { canTakeDown: boolean }) {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const rawStatus = params.get('status') ?? '';
@@ -171,6 +172,11 @@ export function ListingSearch() {
           Every listing in any status, by its code, the owner&rsquo;s number, or words from the
           title or the owner&rsquo;s name.
         </p>
+        {!canTakeDown && (
+          <p className="text-sm text-slate-600 font-medium mt-1">
+            Only a moderator can take a listing down.
+          </p>
+        )}
       </div>
 
       {/* Keyed on the URL so going back in history refills the form too. */}
@@ -277,6 +283,7 @@ export function ListingSearch() {
               <ListingRow
                 key={listing.id}
                 listing={listing}
+                mayTakeDown={canTakeDown}
                 onTakenDown={markTakenDown}
                 onRefused={markRefused}
               />
@@ -323,10 +330,12 @@ function LoadingRows() {
 
 function ListingRow({
   listing,
+  mayTakeDown,
   onTakenDown,
   onRefused,
 }: {
   listing: AdminListing;
+  mayTakeDown: boolean;
   onTakenDown: (listing: AdminListing, reason: string) => void;
   onRefused: (listing: AdminListing, message: string) => void;
 }) {
@@ -342,7 +351,7 @@ function ListingRow({
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
   const shown = statusOf(listing.status);
-  const canTakeDown = TAKE_DOWN_FROM.has(listing.status);
+  const canTakeDown = mayTakeDown && TAKE_DOWN_FROM.has(listing.status);
 
   const close = () => {
     setIsOpen(false);

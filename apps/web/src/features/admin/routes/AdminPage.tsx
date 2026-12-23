@@ -76,8 +76,8 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
     });
   };
 
-  // The same figures the dashboard shows, so a badge and the card behind it can
-  // never disagree.
+  // The same figures the dashboard shows, counted again on each change of tab, so
+  // a queue staff have just cleared does not keep its old badge.
   const [overview, setOverview] = useState<AdminOverviewData | null>(null);
 
   useEffect(() => {
@@ -94,7 +94,7 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [currentTab]);
 
   const badgeCount = (tabId: AdminTab): string | undefined => {
     if (!overview) return undefined;
@@ -240,7 +240,9 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
             </div>
           )}
 
-          {currentTab === 'listings' && <ListingSearch />}
+          {currentTab === 'listings' && (
+            <ListingSearch canTakeDown={capabilities.canModerateListings} />
+          )}
 
           {currentTab === 'products' && <ProductsView readOnly={!capabilities.canEditCatalogue} />}
           {currentTab === 'product-groups' && <ProductGroupsView />}

@@ -81,6 +81,11 @@ export function createServicesRouter(
     identity.requireStaffRole
       ? identity.requireStaffRole(readSessionToken(r), ['moderator'])
       : identity.requireAdmin(readSessionToken(r));
+  // Verifiers check a business's evidence; moderators publish or pause it. Both need the list.
+  const requireVerifierOrMod = (r: Request) =>
+    identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(r), ['verifier', 'moderator'])
+      : identity.requireVerifier(readSessionToken(r));
   const isServiceSupportAdmin = (u: Awaited<ReturnType<typeof user>>) =>
     hasAnyStaffRole(u.staffRoles, ['support']);
 
@@ -89,7 +94,7 @@ export function createServicesRouter(
     s.json(await service.createDefinition(u.id, parse(zSaveServiceDefinition, r.body)));
   });
   router.get('/admin/providers', async (r, s) => {
-    await identity.requireVerifier(readSessionToken(r));
+    await requireVerifierOrMod(r);
     s.json(await service.providerReviewList());
   });
   router.put('/admin/providers/:id', async (r, s) => {

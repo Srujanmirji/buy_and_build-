@@ -64,7 +64,7 @@ async function setup(t: { after(fn: () => void): void }) {
     const response = await fetch(`${origin}/users/${userId}/disabled`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ isDisabled }),
+      body: JSON.stringify({ isDisabled, reason: 'Fake listings' }),
     });
     return { status: response.status, text: await response.text() };
   };

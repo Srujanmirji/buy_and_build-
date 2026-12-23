@@ -46,7 +46,13 @@ export class SupportRepository {
     return row?.value ?? 0;
   }
 
+  /**
+   * What the desk shows: everyone still waiting, then what was handled lately.
+   * The page filters this one list, so an open ticket must never lose its place
+   * to one already answered.
+   */
   async listForReview(limit = 100) {
+    const isOpen = sql`${tickets.status} = 'open'`;
     return this.database
       .select({
         id: tickets.id,
@@ -65,9 +71,15 @@ export class SupportRepository {
       })
       .from(tickets)
       .leftJoin(users, eq(users.id, tickets.userId))
-      // Urgent first, then oldest — someone waiting longest should not be
-      // buried under everyone who wrote in this morning.
-      .orderBy(desc(tickets.priority), tickets.createdAt)
+      // Of those waiting, urgent first, then oldest — someone waiting longest
+      // should not be buried under everyone who wrote in this morning. Handled
+      // ones tie on both, and the latest reply comes first.
+      .orderBy(
+        desc(isOpen),
+        desc(sql`${isOpen} and ${tickets.priority} = 'urgent'`),
+        sql`case when ${isOpen} then ${tickets.createdAt} end`,
+        desc(tickets.respondedAt),
+      )
       .limit(limit);
   }
 

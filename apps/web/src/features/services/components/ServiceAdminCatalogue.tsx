@@ -42,6 +42,98 @@ export function ServiceAdminCatalogue({
   run: (path: string, input: unknown, method?: string) => Promise<void>;
   busy: boolean;
 }) {
+  return (
+    <details className="rounded-2xl border border-slate-200 bg-white p-5">
+      <summary className="font-bold cursor-pointer">Add a service or category</summary>
+      <p className="text-sm mt-2">
+        Use an existing category key or create one. Service IDs stay fixed; offerings and jobs
+        refer to them.
+      </p>
+      <form
+        className="grid md:grid-cols-2 gap-3 mt-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          void run(
+            '/admin/catalogue',
+            Object.fromEntries([...f.entries(), ['isActive', f.get('isActive') === 'on']]),
+          );
+        }}
+      >
+        {[
+          ['id', 'Service key'],
+          ['category', 'Category key'],
+          ['categoryName', 'Category name'],
+          ['name', 'Service name'],
+        ].map(([key, title]) => (
+          <label key={key}>
+            {title}
+            <input
+              name={key}
+              className={fieldClass}
+              minLength={3}
+              required
+              list={key === 'category' ? 'category-keys' : undefined}
+            />
+          </label>
+        ))}
+        <datalist id="category-keys">
+          {categories.map((c) => (
+            <option key={c.slug} value={c.slug}>
+              {c.name}
+            </option>
+          ))}
+        </datalist>
+        <label>
+          Group
+          <select name="group" className={fieldClass}>
+            {['Construction', 'Repairs', 'Home', 'Other', 'Experts'].map((g) => (
+              <option key={g}>{g}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Main flow
+          <select name="mode" className={fieldClass}>
+            {['contact', 'quote', 'package'].map((g) => (
+              <option key={g}>{g}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Job niche
+          <select name="niche" className={fieldClass}>
+            {['project', 'repair', 'visit', 'recurring', 'consultation'].map((g) => (
+              <option key={g}>{g}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Description
+          <input name="description" className={fieldClass} minLength={5} required />
+        </label>
+        <label>
+          <input type="checkbox" name="isActive" defaultChecked /> Available for discovery
+        </label>
+        <Button type="submit" disabled={busy}>
+          Add service
+        </Button>
+      </form>
+    </details>
+  );
+}
+
+/** Publish or pause each business, with the reason. */
+export function ProviderReview({
+  run,
+  busy,
+  canSeeEvidence,
+}: {
+  run: (path: string, input: unknown, method?: string) => Promise<void>;
+  busy: boolean;
+  /** Evidence is for the verification team alone; the server refuses anyone else. */
+  canSeeEvidence: boolean;
+}) {
   const [people, setPeople] = useState<ServiceProviderReviewItem[] | null>(null),
     [error, setError] = useState(''),
     [attempt, retry] = useState(0);
@@ -60,83 +152,6 @@ export function ServiceAdminCatalogue({
   }, [attempt]);
   return (
     <section className="space-y-5">
-      <details className="rounded-2xl border border-slate-200 bg-white p-5">
-        <summary className="font-bold cursor-pointer">Add a service or category</summary>
-        <p className="text-sm mt-2">
-          Use an existing category key or create one. Service IDs stay fixed; offerings and jobs
-          refer to them.
-        </p>
-        <form
-          className="grid md:grid-cols-2 gap-3 mt-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            void run(
-              '/admin/catalogue',
-              Object.fromEntries([...f.entries(), ['isActive', f.get('isActive') === 'on']]),
-            );
-          }}
-        >
-          {[
-            ['id', 'Service key'],
-            ['category', 'Category key'],
-            ['categoryName', 'Category name'],
-            ['name', 'Service name'],
-          ].map(([key, title]) => (
-            <label key={key}>
-              {title}
-              <input
-                name={key}
-                className={fieldClass}
-                minLength={3}
-                required
-                list={key === 'category' ? 'category-keys' : undefined}
-              />
-            </label>
-          ))}
-          <datalist id="category-keys">
-            {categories.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.name}
-              </option>
-            ))}
-          </datalist>
-          <label>
-            Group
-            <select name="group" className={fieldClass}>
-              {['Construction', 'Repairs', 'Home', 'Other', 'Experts'].map((g) => (
-                <option key={g}>{g}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Main flow
-            <select name="mode" className={fieldClass}>
-              {['contact', 'quote', 'package'].map((g) => (
-                <option key={g}>{g}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Job niche
-            <select name="niche" className={fieldClass}>
-              {['project', 'repair', 'visit', 'recurring', 'consultation'].map((g) => (
-                <option key={g}>{g}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Description
-            <input name="description" className={fieldClass} minLength={5} required />
-          </label>
-          <label>
-            <input type="checkbox" name="isActive" defaultChecked /> Available for discovery
-          </label>
-          <Button type="submit" disabled={busy}>
-            Add service
-          </Button>
-        </form>
-      </details>
       <h2 className="text-2xl font-bold">Provider review</h2>
       {error ? (
         <p role="alert">
@@ -219,7 +234,9 @@ export function ServiceAdminCatalogue({
                 Save review
               </Button>
             </form>
-            <ProviderEvidencePanel providerId={p.id} businessName={p.businessName} />
+            {canSeeEvidence ? (
+              <ProviderEvidencePanel providerId={p.id} businessName={p.businessName} />
+            ) : null}
           </div>
         ))
       ) : (

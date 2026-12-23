@@ -181,8 +181,11 @@ function pgRooms(details: Details): ListingFact[] {
   }));
 }
 
+/** A queue entry, or a reported listing, which carries the public details alone. */
+export type ReviewItem = Pick<ModerationQueueItem, 'details'> & Partial<ModerationQueueItem>;
+
 /** What staff may see and the public may not. */
-function privateRows(item: ModerationQueueItem): ListingFact[] {
+function privateRows(item: ReviewItem): ListingFact[] {
   const rows: Array<[string, string | undefined | null]> = [
     ['Second contact number', item.secondaryPhone],
     ['Shown by', item.shownBy ? humanise(item.shownBy) : null],
@@ -202,7 +205,7 @@ function privateRows(item: ModerationQueueItem): ListingFact[] {
  * nothing in it is left out, so each kind of listing shows only what it asks.
  * The private group comes last and is the only one that is not public.
  */
-export function reviewFactGroups(item: ModerationQueueItem): FactGroup[] {
+export function reviewFactGroups(item: ReviewItem): FactGroup[] {
   const details = item.details;
   const groups: FactGroup[] = [
     { title: 'Key facts', rows: [...listingFacts(details), ...rowsOf(details, PLACE)] },

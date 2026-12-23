@@ -8,6 +8,7 @@ import {
   setUserStaffRoles,
   setUserVerifier,
 } from '../admin.api';
+import { ReasonDialog } from './ReasonDialog';
 import { getStaffCapabilities, STAFF_ROLE_LIST, STAFF_ROLE_META } from '../staff-permissions';
 
 const ROLE_LABEL: Record<string, string> = {
@@ -45,6 +46,7 @@ export function UsersManager({
   // Inline dialogs / drawers per row
   const [blockingUserId, setBlockingUserId] = useState<string | null>(null);
   const [blockReason, setBlockReason] = useState('');
+  const [disabling, setDisabling] = useState<AdminUser | null>(null);
   const [editingRolesUserId, setEditingRolesUserId] = useState<string | null>(null);
   const [draftRoles, setDraftRoles] = useState<StaffRole[]>([]);
 
@@ -98,8 +100,19 @@ export function UsersManager({
     return isSaved;
   };
 
-  const toggleDisabled = (user: AdminUser) =>
-    change(user, () => setUserDisabled(user.id, user.disabledAt === null));
+  const restore = (user: AdminUser) => change(user, () => setUserDisabled(user.id, false));
+
+  // A refusal is thrown, so the dialog shows it and keeps what was typed.
+  const confirmDisable = async (user: AdminUser, reason: string) => {
+    await setUserDisabled(user.id, true, reason);
+    setError('');
+    // Saved by now, so a failed re-read is the page's to report, not the dialog's.
+    // The row stays enabled throughout: a disabled button could not take focus back.
+    await reload().catch((cause: unknown) => {
+      setError(cause instanceof Error ? cause.message : 'Could not load accounts.');
+    });
+    setDisabling(null);
+  };
 
   const toggleVerifier = (user: AdminUser) => {
     const grant = user.role !== 'verifier';
@@ -347,7 +360,9 @@ export function UsersManager({
                         {caps.canDisableUser && !isHeadAdminAccount && !(user.isDeleted && user.disabledAt !== null) && (
                           <button
                             type="button"
-                            onClick={() => void toggleDisabled(user)}
+                            onClick={() =>
+                              user.disabledAt === null ? setDisabling(user) : void restore(user)
+                            }
                             disabled={busyId === user.id}
                             className={`text-[11px] font-bold cursor-pointer bg-transparent border-none disabled:opacity-50 ${
                               user.disabledAt === null
@@ -451,6 +466,18 @@ export function UsersManager({
           </table>
         </div>
       )}
+
+      <ReasonDialog
+        isOpen={disabling !== null}
+        title="Disable this account"
+        description={`${disabling?.fullName ?? 'Unnamed'} (${disabling?.phone ?? ''}) will be signed out at once and cannot sign in, and nobody new is given their number. Any property listings and service pages stay on the site until they are taken down.`}
+        reasonLabel="Reason, kept in the audit log"
+        confirmLabel="Disable account"
+        minLength={3}
+        maxLength={500}
+        onConfirm={(reason) => (disabling ? confirmDisable(disabling, reason) : Promise.resolve())}
+        onClose={() => setDisabling(null)}
+      />
     </div>
   );
 }
