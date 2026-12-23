@@ -50,6 +50,26 @@ beforeEach(() => {
 });
 
 describe('a locality page on the server', () => {
+  it('sends an old spelling to the city’s own address for good, keeping the rest of the link', async () => {
+    const { fetchPlace } = await import('../places.api');
+    vi.mocked(fetchPlace).mockResolvedValue(VIDYANAGAR);
+    const visit = (params: Record<string, string>, path: string) =>
+      placePage
+        .loader({ request: request(`https://buynbuild.app${path}`), params, context: {} } as never)
+        .catch((error: unknown) => error);
+
+    const response = (await visit(
+      { citySlug: 'hubli', localitySlug: 'vidyanagar' },
+      '/properties/in/hubli/vidyanagar?ref=whatsapp',
+    )) as Response;
+    expect(response.status).toBe(301);
+    expect(response.headers.get('Location')).toBe('/properties/in/hubballi/vidyanagar?ref=whatsapp');
+
+    vi.mocked(fetchPlace).mockResolvedValue({ ...VIDYANAGAR, locality: null, localitySlug: null });
+    const city = (await visit({ citySlug: 'hubli' }, '/properties/in/hubli')) as Response;
+    expect(city.headers.get('Location')).toBe('/properties/in/hubballi');
+  });
+
   it('answers 404 for a place with no page, instead of rendering an empty one', async () => {
     const { fetchPlace } = await import('../places.api');
     vi.mocked(fetchPlace).mockResolvedValue(null);
