@@ -5,6 +5,7 @@ import { getStoredPlace, setStoredPlace } from '../stores/location.store';
 import { detectMyPlace, suggestPlaces } from '../api/geo.api';
 import { Button } from '@buybuild/ui/Button';
 import { MarketplaceIcon } from './MarketplaceIcon';
+import { PincodeStep } from './PincodeStep';
 import { MATERIALS_ORDERING } from '../lib/materials-ordering';
 
 interface LocationPickerModalProps {
@@ -24,6 +25,8 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
   const [searchError, setSearchError] = useState('');
   const [isDetecting, setIsDetecting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  /** A place picked by name, waiting for the buyer's own pincode in it. */
+  const [namedPlace, setNamedPlace] = useState<PlaceSuggestion | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
 
   /**
@@ -79,6 +82,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
 
   useEffect(() => {
     if (!isOpen) return;
+    setNamedPlace(null);
 
     // Move focus into the dialog and hand it back to whatever opened it, so a
     // keyboard or screen-reader user is not left on the page behind.
@@ -105,6 +109,12 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
     setCurrentPlace(place);
     if (onSelectCity) onSelectCity(place.district);
     onClose();
+  };
+
+  /** A typed pincode is exact. A name is a whole city, so its pincode is only a stand-in. */
+  const handlePick = (place: PlaceSuggestion) => {
+    if (/^\d+$/.test(searchQuery.trim())) handleSelect(place);
+    else setNamedPlace(place);
   };
 
   /**
@@ -185,130 +195,143 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
             </button>
           </div>
 
-          <div className="space-y-2">
-            <Button
-              type="button"
-              variant="primary"
-              onClick={handleDetectLocation}
-              disabled={isDetecting}
-              className="w-full bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs py-3.5 border-none shadow-sm flex items-center justify-center gap-2"
-            >
-              {isDetecting ? (
-                <>
-                  <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-                  <span>Accessing Location...</span>
-                </>
-              ) : (
-                <>
-                  <MarketplaceIcon name="locate" className="h-4 w-4 shrink-0" />
-                  <span>Detect My Location (GPS)</span>
-                </>
-              )}
-            </Button>
-
-            {statusMessage && (
-              <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-amber-950 text-xs font-semibold text-center">
-                {statusMessage}
-              </div>
-            )}
-          </div>
-
-          <div className="relative">
-            <MarketplaceIcon name="search" className="h-3.5 w-3.5 shrink-0 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search any district or 6-digit pincode…"
-              className="w-full pl-9 pr-3 py-2.5 bg-slate-100/80 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition"
+          {namedPlace ? (
+            <PincodeStep
+              place={namedPlace}
+              onBack={() => {
+                setNamedPlace(null);
+                modalRef.current?.focus({ preventScroll: true });
+              }}
+              onChoose={handleSelect}
             />
-          </div>
-
-          <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-            <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider block px-1">
-              {searchQuery.trim().length >= MIN_QUERY_LENGTH ? 'Matching places' : 'Your location'}
-            </span>
-
-            <div className="space-y-1">
-              {isSearching && (
-                <p role="status" className="text-xs text-slate-500 text-center py-4 font-medium">
-                  Searching…
-                </p>
-              )}
-
-              {!isSearching &&
-                results.map((place) => {
-                  const isSelected = currentPlace.pincode === place.pincode;
-                  return (
-                    <button
-                      key={`${place.pincode}-${place.district}`}
-                      type="button"
-                      onClick={() => handleSelect(place)}
-                      className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition cursor-pointer ${
-                        isSelected
-                          ? 'border-amber-500 bg-amber-50/60 font-black text-slate-900 shadow-sm'
-                          : 'border-slate-100 bg-white hover:bg-slate-50 text-slate-700 font-semibold'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <MarketplaceIcon
-                          name={isSelected ? 'pin' : 'building'}
-                          className="h-5 w-5 shrink-0 text-slate-600"
-                        />
-                        <div>
-                          <span className="text-xs font-extrabold text-slate-900 block">
-                            {place.district}
-                          </span>
-                          <span className="text-[10px] text-slate-500 font-medium">
-                            {place.state} &bull; Pin {place.pincode}
-                          </span>
-                        </div>
-                      </div>
-                      {MATERIALS_ORDERING && !place.isDeliverable && (
-                        <span className="text-[10px] font-black text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full">
-                          No delivery yet
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-
-              {!isSearching && searchQuery.trim().length < MIN_QUERY_LENGTH && (
-                <div className="w-full p-3 rounded-xl border border-amber-500 bg-amber-50/60 flex items-center gap-3">
-                  <MarketplaceIcon name="pin" className="h-5 w-5 shrink-0 text-amber-700" />
-                  <div>
-                    <span className="text-xs font-extrabold text-slate-900 block">
-                      {currentPlace.district}
-                    </span>
-                    <span className="text-[10px] text-slate-500 font-medium">
-                      {currentPlace.state} &bull; Pin {currentPlace.pincode}
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {!isSearching && searchError && (
-                <p
-                  role="alert"
-                  data-testid="location-search-error"
-                  className="text-xs font-bold text-error bg-error-container/40 border border-error/30 rounded-xl p-2.5 text-center"
+          ) : (
+            <>
+              <div className="space-y-2">
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={handleDetectLocation}
+                  disabled={isDetecting}
+                  className="w-full bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs py-3.5 border-none shadow-sm flex items-center justify-center gap-2"
                 >
-                  {searchError}
-                </p>
-              )}
+                  {isDetecting ? (
+                    <>
+                      <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+                      <span>Accessing Location...</span>
+                    </>
+                  ) : (
+                    <>
+                      <MarketplaceIcon name="locate" className="h-4 w-4 shrink-0" />
+                      <span>Detect My Location (GPS)</span>
+                    </>
+                  )}
+                </Button>
 
-              {!isSearching &&
-                !searchError &&
-                searchQuery.trim().length >= MIN_QUERY_LENGTH &&
-                results.length === 0 && (
-                  <p className="text-xs text-slate-500 text-center py-4 font-medium">
-                    {/^\d+$/.test(searchQuery.trim()) && searchQuery.trim().length < 6
-                      ? 'Keep typing — a pincode is six digits.'
-                      : 'No matching place. Check the spelling, or try the pincode.'}
-                  </p>
+                {statusMessage && (
+                  <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-amber-950 text-xs font-semibold text-center">
+                    {statusMessage}
+                  </div>
                 )}
-            </div>
-          </div>
+              </div>
+
+              <div className="relative">
+                <MarketplaceIcon name="search" className="h-3.5 w-3.5 shrink-0 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search a city, area or 6-digit pincode…"
+                  className="w-full pl-9 pr-3 py-2.5 bg-slate-100/80 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition"
+                />
+              </div>
+
+              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider block px-1">
+                  {searchQuery.trim().length >= MIN_QUERY_LENGTH ? 'Matching places' : 'Your location'}
+                </span>
+
+                <div className="space-y-1">
+                  {isSearching && (
+                    <p role="status" className="text-xs text-slate-500 text-center py-4 font-medium">
+                      Searching…
+                    </p>
+                  )}
+
+                  {!isSearching &&
+                    results.map((place) => {
+                      const isSelected = currentPlace.pincode === place.pincode;
+                      return (
+                        <button
+                          key={`${place.pincode}-${place.label}`}
+                          type="button"
+                          onClick={() => handlePick(place)}
+                          className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition cursor-pointer ${
+                            isSelected
+                              ? 'border-amber-500 bg-amber-50/60 font-black text-slate-900 shadow-sm'
+                              : 'border-slate-100 bg-white hover:bg-slate-50 text-slate-700 font-semibold'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <MarketplaceIcon
+                              name={isSelected ? 'pin' : 'building'}
+                              className="h-5 w-5 shrink-0 text-slate-600"
+                            />
+                            <div>
+                              <span className="text-xs font-extrabold text-slate-900 block">
+                                {place.label}
+                              </span>
+                              <span className="text-[10px] text-slate-500 font-medium">
+                                Pin {place.pincode}
+                              </span>
+                            </div>
+                          </div>
+                          {MATERIALS_ORDERING && !place.isDeliverable && (
+                            <span className="text-[10px] font-black text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full">
+                              No delivery yet
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+
+                  {!isSearching && searchQuery.trim().length < MIN_QUERY_LENGTH && (
+                    <div className="w-full p-3 rounded-xl border border-amber-500 bg-amber-50/60 flex items-center gap-3">
+                      <MarketplaceIcon name="pin" className="h-5 w-5 shrink-0 text-amber-700" />
+                      <div>
+                        <span className="text-xs font-extrabold text-slate-900 block">
+                          {currentPlace.district}
+                        </span>
+                        <span className="text-[10px] text-slate-500 font-medium">
+                          {currentPlace.state} &bull; Pin {currentPlace.pincode}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {!isSearching && searchError && (
+                    <p
+                      role="alert"
+                      data-testid="location-search-error"
+                      className="text-xs font-bold text-error bg-error-container/40 border border-error/30 rounded-xl p-2.5 text-center"
+                    >
+                      {searchError}
+                    </p>
+                  )}
+
+                  {!isSearching &&
+                    !searchError &&
+                    searchQuery.trim().length >= MIN_QUERY_LENGTH &&
+                    results.length === 0 && (
+                      <p className="text-xs text-slate-500 text-center py-4 font-medium">
+                        {/^\d+$/.test(searchQuery.trim()) && searchQuery.trim().length < 6
+                          ? 'Keep typing — a pincode is six digits.'
+                          : 'No matching place. Check the spelling, or try the pincode.'}
+                      </p>
+                    )}
+                </div>
+              </div>
+            </>
+          )}
 
           <div className="pt-2 border-t border-slate-100 text-center">
             <p className="text-[11px] text-slate-400 font-medium">

@@ -91,7 +91,7 @@ export function SellersNearYou({ pincode, onEnquire }: SellersNearYouProps) {
         <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
           <p className="text-sm font-black text-slate-900">No sellers serve {pincode} yet</p>
           <p className="mt-1 text-xs text-slate-500">
-            Try another place from the header, or{' '}
+            If {pincode} is not your own pincode, set yours from the header. You can also{' '}
             <Link to="/seller" className="font-bold text-[var(--color-accent)] hover:underline">
               become the first seller here
             </Link>
