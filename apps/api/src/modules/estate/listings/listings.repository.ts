@@ -5,7 +5,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
 import { ConflictError } from '../../../platform/http/app-error.js';
-import { lockActiveAccount } from '../../identity/account-lock.js';
+import { lockActiveAccount, lockActiveAccounts } from '../../identity/account-lock.js';
 import { hasRoomForMedia, lockMediaQuota } from './media-quota.js';
 import {
   AWAITING_REVIEW,
@@ -2104,6 +2104,9 @@ export class EstateRepository {
    * update, so a saver told of that kind in the last 24 hours is left out (an
    * owner toggling sold and back cannot spam them) and two edits racing cannot
    * tell them twice; if `send` fails the claim rolls back.
+   *
+   * Their accounts are locked before the claim, the order account deletion
+   * takes them in; a saver who deleted theirs has no save left to claim.
    */
   async notifySavers(
     listingId: string,
@@ -2120,10 +2123,16 @@ export class EstateRepository {
     return this.database.transaction(async (tx) => {
       const claimedAt =
         kind === 'price_drop' ? shortlistedListings.priceNotifiedAt : shortlistedListings.unavailableNotifiedAt;
+      const due = and(eligible, or(isNull(claimedAt), lte(claimedAt, sql`now() - interval '24 hours'`)));
+      const savers = await tx.select({ userId: shortlistedListings.userId }).from(shortlistedListings).where(due);
+      if (savers.length === 0) return 0;
+      const saverIds = savers.map((saver) => saver.userId);
+      await lockActiveAccounts(tx, saverIds);
+
       const rows = await tx
         .update(shortlistedListings)
         .set(kind === 'price_drop' ? { priceNotifiedAt: sql`now()` } : { unavailableNotifiedAt: sql`now()` })
-        .where(and(eligible, or(isNull(claimedAt), lte(claimedAt, sql`now() - interval '24 hours'`))))
+        .where(and(due, sql`${shortlistedListings.userId} = any(${sql.param(saverIds)}::uuid[])`))
         .returning({ userId: shortlistedListings.userId });
       if (rows.length > 0) await send(tx as unknown as Executor, rows.map((row) => row.userId));
       return rows.length;

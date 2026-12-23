@@ -98,6 +98,9 @@ async function setup(kind: Kind) {
   });
 
   return {
+    db,
+    pg,
+    applicant,
     decide,
     written,
     deleteAccount: () =>
@@ -184,3 +187,59 @@ for (const kind of KINDS) {
     assert.deepEqual(await written(), { ...LIVE[kind], notices: 2 });
   });
 }
+
+/** The account is deleted while the upload is still being written to storage. */
+for (const kind of KINDS) {
+  test(`${kind}: a scan uploaded while the account is being deleted is refused, and its file removed`, async () => {
+    const { db, pg, applicant, deleteAccount } = await setup(kind);
+    const files = new Set<string>();
+    const storage = {
+      async save(folder: string, bytes: Buffer, contentType: string) {
+        const key = `${folder}/scan`;
+        files.add(key);
+        await deleteAccount();
+        return { key, contentType, sizeBytes: bytes.length };
+      },
+      async remove(key: string) {
+        files.delete(key);
+      },
+    };
+    const service =
+      kind === 'seller'
+        ? new SellerService(new SellerRepository(db as never), storage as never)
+        : new AgentApplicationsService(new AgentApplicationsRepository(db as never), storage as never);
+    // An agent's submitted application takes no more documents; a draft does.
+    if (kind === 'agent') await pg.query(`update identity.agent_applications set status = 'draft'`);
+
+    await assert.rejects(
+      service.saveDocument(applicant, 'pan', Buffer.from('%PDF-1.4'), 'application/pdf', 'pan.pdf'),
+      { statusCode: 401, code: 'ACCOUNT_DISABLED' },
+    );
+
+    const { rows } = await pg.query(`select 1 from identity.${kind}_application_documents`);
+    assert.equal(rows.length, 0);
+    assert.deepEqual([...files], []);
+  });
+}
+
+test('agent: a draft or RERA change that lands after the account is deleted writes nothing', async () => {
+  const { db, pg, applicant, deleteAccount } = await setup('agent');
+  const repository = new AgentApplicationsRepository(db as never);
+  const rera = { number: 'PRM/KA/RERA/1251/308/AG/1', state: 'Karnataka' };
+  await pg.query(`update identity.agent_applications set status = 'approved'`);
+  await deleteAccount();
+
+  await assert.rejects(repository.setRera(applicant, rera), { code: 'ACCOUNT_DISABLED' });
+  await assert.rejects(
+    repository.saveDraft({
+      userId: applicant,
+      agentType: 'builder_representative',
+      referenceNumber: 'BNB-AGENT-2026-300002',
+      rera,
+    }),
+    { code: 'ACCOUNT_DISABLED' },
+  );
+
+  const { rows } = await pg.query('select agent_type, rera_number from identity.agent_applications');
+  assert.deepEqual(rows, [{ agent_type: 'independent_agent', rera_number: null }]);
+});

@@ -28,32 +28,35 @@ export function SellerKycQueue({
 } = {}) {
   const [agents, setAgents] = useState<AgentApplicationReview[] | null>(null);
   const [sellers, setSellers] = useState<SellerApplicationReview[] | null>(null);
-  const [error, setError] = useState('');
+  const [sellerError, setSellerError] = useState('');
+  const [agentError, setAgentError] = useState('');
 
   const loadSellers = () =>
     fetchSellerApplications()
-      .then(setSellers)
+      .then((rows) => {
+        setSellers(rows);
+        setSellerError('');
+      })
       .catch((cause: unknown) =>
-        setError(cause instanceof Error ? cause.message : 'Could not load seller applications.'),
+        setSellerError(cause instanceof Error ? cause.message : 'Could not load seller applications.'),
       );
 
   const loadAgents = () =>
     fetchAgentApplications()
-      .then(setAgents)
+      .then((rows) => {
+        setAgents(rows);
+        setAgentError('');
+      })
       .catch((cause: unknown) =>
-        setError(cause instanceof Error ? cause.message : 'Could not load agent applications.'),
+        setAgentError(cause instanceof Error ? cause.message : 'Could not load agent applications.'),
       );
 
+  // A refused decision is thrown back to the application's own card, which shows it.
   const decideWith =
     (review: typeof reviewSellerApplication, reload: () => Promise<void>) =>
     async (id: string, decision: Decision, feedback: string) => {
-      setError('');
-      try {
-        await review(id, decision, feedback);
-        await reload();
-      } catch (cause) {
-        setError(cause instanceof Error ? cause.message : 'Could not record that decision.');
-      }
+      await review(id, decision, feedback);
+      await reload();
     };
 
   useEffect(() => {
@@ -81,7 +84,9 @@ export function SellerKycQueue({
           Seller applications
         </h3>
 
-        {sellers === null && (
+        <LoadError message={sellerError} />
+
+        {sellers === null && !sellerError && (
           <p role="status" className="text-sm font-bold text-slate-500 py-6">
             Loading…
           </p>
@@ -112,17 +117,9 @@ export function SellerKycQueue({
           Agent applications
         </h3>
 
-        {error && (
-          <div
-            role="alert"
-            data-testid="kyc-queue-error"
-            className="mb-3 p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
-          >
-            {error}
-          </div>
-        )}
+        <LoadError message={agentError} />
 
-        {agents === null && !error && (
+        {agents === null && !agentError && (
           <p role="status" className="text-sm font-bold text-slate-500 py-6">
             Loading…
           </p>
@@ -146,6 +143,18 @@ export function SellerKycQueue({
       </section>
 
       {showDesignations && <VerifiedAgentDesignations />}
+    </div>
+  );
+}
+
+function LoadError({ message }: { message: string }) {
+  if (message === '') return null;
+  return (
+    <div
+      role="alert"
+      className="mb-3 p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+    >
+      {message}
     </div>
   );
 }

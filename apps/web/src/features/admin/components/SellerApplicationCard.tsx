@@ -22,7 +22,8 @@ interface SellerApplicationCardProps {
  * server holds; the PAN it does hold is never sent here.
  */
 export function SellerApplicationCard({ application, onDecide }: SellerApplicationCardProps) {
-  const isOpen = application.status === 'submitted';
+  const isWaiting = application.status === 'more_info_required';
+  const isOpen = application.status === 'submitted' || isWaiting;
 
   return (
     <li className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
@@ -71,7 +72,15 @@ export function SellerApplicationCard({ application, onDecide }: SellerApplicati
         </div>
       </div>
 
-      {isOpen && <DecisionPanel applicationId={application.id} onDecide={onDecide} />}
+      {isOpen && (
+        <DecisionPanel
+          // A new status starts afresh: the last decision's reason must not go out with the next.
+          key={application.status}
+          applicationId={application.id}
+          canOnlyReject={isWaiting}
+          onDecide={onDecide}
+        />
+      )}
     </li>
   );
 }

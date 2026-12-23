@@ -31,7 +31,7 @@ type Documents = Pick<
   | 'listForListing'
   | 'put'
   | 'setVerified'
-  | 'withExecutor'
+  | 'tellPoster'
 >;
 type Listings = Pick<EstateRepository, 'findListingOwner'>;
 type Storage = Pick<StorageService, 'read' | 'remove' | 'save'>;
@@ -227,7 +227,7 @@ export class ListingDocumentsService {
     });
     const { notifications } = this;
     if (notifications) {
-      await this.documents.withExecutor((executor) =>
+      await this.documents.tellPoster(listing.postedByUserId, (executor) =>
         notifications.record(executor, listingDocumentsReviewed({ ...listing, outcome, reason: trimmed })),
       );
     }
