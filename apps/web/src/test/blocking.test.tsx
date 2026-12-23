@@ -72,6 +72,34 @@ describe('Block this buyer, on Leads', () => {
     expect(await screen.findByText('2 BHK near Vidyanagar')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveFocus();
   });
+
+  test('a second block, with no Undo in between, takes focus to its own result', async () => {
+    const asha = { ...LEAD, id: '9b2f1c4e-0000-4000-8000-000000000002', buyerName: 'Asha' };
+    vi.spyOn(reveals, 'fetchReceivedReveals')
+      .mockResolvedValueOnce([LEAD, asha])
+      .mockResolvedValueOnce([asha])
+      .mockResolvedValueOnce([]);
+    vi.spyOn(blocks, 'blockUser')
+      .mockResolvedValueOnce(BLOCK)
+      .mockResolvedValueOnce({ ...BLOCK, id: '9b2f1c4e-0000-4000-8000-0000000000b2', label: 'Asha' });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ReceivedReveals />
+      </MemoryRouter>,
+    );
+
+    await user.click((await screen.findAllByRole('button', { name: 'Block this buyer' }))[0]!);
+    await user.click(screen.getByRole('button', { name: 'Block' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Blocked Ravi'));
+    expect(screen.getByRole('status')).toHaveFocus();
+
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Block this buyer' })).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: 'Block this buyer' }));
+    await user.click(screen.getByRole('button', { name: 'Block' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Blocked Asha'));
+    expect(screen.getByRole('status')).toHaveFocus();
+  });
 });
 
 describe('Report, on Leads', () => {

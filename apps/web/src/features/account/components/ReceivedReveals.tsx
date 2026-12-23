@@ -181,7 +181,7 @@ export function ReceivedReveals() {
       {blocked || blockNotice ? (
         // A new line for each outcome: it takes focus, as the button that was pressed is gone.
         <p
-          key={blocked ? 'blocked' : 'unblocked'}
+          key={blocked?.id ?? 'unblocked'}
           ref={focusOnMount}
           tabIndex={-1}
           role="status"
