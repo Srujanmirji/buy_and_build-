@@ -97,25 +97,27 @@ To exercise any of these rights, write to support@buynbuild.in from the email on
 ### 6. Section 7, "How Long We Keep Data"
 
 **Now:** says personal data is deleted or anonymised "within 90 days" of closing the account.
-**Problem:** the app and the Delete account page say deletion happens straight away. The two pages contradict each other. It also doesn't say that taken-down listings, with their photos and video, stay on record. Google asks for retention to be stated.
+**Problem:** the app and the Delete account page say deletion happens straight away. The two pages contradict each other. It also doesn't say that the text of taken-down listings stays on record. Google asks for retention to be stated.
 **Proposed:**
 
 ```text
 We keep your account data for as long as your account is open. Sign-in records, including IP address and device description, are deleted shortly after that sign-in ends or expires.
 
-When you delete your account, deletion happens straight away. We erase your name, phone number, email, address and GSTIN from your account, and delete your saved homes, saved searches, notifications, push tokens, sign-in records, blocks, the reports you filed and the enquiries you sent. Your name and number are removed from other people's leads.
+When you delete your account, deletion happens straight away. We erase your name, phone number, email, address and GSTIN from your account, and delete your saved homes, saved searches, notifications, push tokens, sign-in records, blocks, the reports you filed and the enquiries you sent. We also delete the photos, floor plans, videos and voice recordings on your listings, projects and business pages, and any property papers you sent us. Your name and number are removed from other people's leads.
 
 Some things are kept:
 
-- Property listings, projects and business pages you posted are taken down and no longer shown to anyone. A record of them, which can include their text, photos and video, is kept because other people's history refers to them. Write to support@buynbuild.in if you want us to remove these as well.
+- Property listings, projects and business pages you posted are taken down and no longer shown to anyone. Their text is kept on our records, without the photos and video, because other people's history refers to them. Write to support@buynbuild.in if you want us to remove this as well.
 - If you ever placed an order, the order and invoice records are kept for eight years for Indian tax and accounting law, without your name and phone number.
 - Records of payouts made to agents are kept for the same reason.
 - Other records are kept longer only where a law requires it, and are used only to answer a legal or regulatory query.
 ```
 
-**Google's rule:** deleting an account must also delete the data tied to it. You may keep only what you need for reasons such as security, fraud prevention or law, and you must tell users clearly. The safest fix is for the developer to delete the photos and video of taken-down listings, projects and business pages, and any photos left from drafts, when the account is deleted. Until that is built, the Privacy page, the Delete account page and the Delete account screen in the app must all say plainly that a record of these, including photos and video, is kept, why, and for how long.
+**Google's rule:** deleting an account must also delete the data tied to it. You may keep only what you need for reasons such as security, fraud prevention or law, and you must tell users clearly. Photos and video are now deleted with the account (pull request 409), and the Delete account page and the app's Delete account screen both say so. The Privacy page must say the same.
 
-Client or lawyer to decide: how long taken-down listings and their photos are kept. Today the code keeps them with no end date. If you name a period, the developer has to build the clean-up first. Also: photos from a draft listing that was never posted can stay in storage after deletion today, and the developer should fix that or the lawyer should cover it.
+Client or lawyer to decide: how long the text of taken-down listings is kept. Today the code keeps it with no end date. If you name a period, the developer has to build the clean-up first.
+
+Developer to check before launch: whether any real person deleted their account before this change went live. Their photos and video are still in storage and need a one-time clean-up.
 
 ### 7. Section 11, "Grievance Officer": done
 
