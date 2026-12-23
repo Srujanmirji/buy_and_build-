@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import type { UserProfile } from '@buybuild/contracts/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -62,8 +63,11 @@ export default function OnboardingScreen() {
         ...(email.trim() ? { email: email.trim() } : {}),
         ...(addressLine.trim() ? { addressLine: addressLine.trim() } : {}),
       });
-      // The account screen behind this one read the profile before there was a name.
-      void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      // The account screen behind this one read the profile before there was a
+      // name: put it in now, then fetch the rest.
+      const { id, fullName: savedName } = session.user;
+      queryClient.setQueryData<UserProfile>(['profile', id], (old) => old && { ...old, fullName: savedName });
+      void queryClient.invalidateQueries({ queryKey: ['profile', id] });
       setUser(session.user);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Something went wrong.');
