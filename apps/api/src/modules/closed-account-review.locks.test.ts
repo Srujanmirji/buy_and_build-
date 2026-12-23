@@ -32,8 +32,8 @@ for (const kind of ['seller', 'agent'] as const) {
       const id =
         kind === 'seller'
           ? await one(
-              `insert into identity.seller_applications (user_id, reference_number, status, business_name)
-               values ($1, 'BNB-SELLER-2026-300011', 'submitted', 'Dharwad Traders') returning id`,
+              `insert into identity.seller_applications (user_id, reference_number, status, submitted_at, business_name)
+               values ($1, 'BNB-SELLER-2026-300011', 'submitted', now(), 'Dharwad Traders') returning id`,
               [userId],
             )
           : await one(
