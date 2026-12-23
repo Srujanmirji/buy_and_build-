@@ -171,7 +171,7 @@ export async function startFromPincode(pincode: unknown): Promise<void> {
   if (!userId || typeof pincode !== 'string' || pincode === '' || hasChosenPlace()) return;
   if (getStoredPlace().pincode === pincode) return;
   try {
-    const { localities: _localities, ...place } = await lookupPincode(pincode);
+    const place = await lookupPincode(pincode);
     // Signed out, or someone else in, while waiting: it is not their place.
     if (getSession()?.user.id === userId) setProfilePlace(place);
   } catch {

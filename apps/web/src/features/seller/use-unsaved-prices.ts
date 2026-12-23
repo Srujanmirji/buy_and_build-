@@ -16,10 +16,7 @@ interface Unsaved {
 }
 
 /** What a product's boxes say: what is saved, under what he has typed since. */
-export const asTyped = ({ product, typed }: Unsaved): ListedProduct => {
-  const { minimumText: _minimum, ...boxes } = typed;
-  return { ...toListed(product), ...boxes };
-};
+export const asTyped = ({ product, typed }: Unsaved): ListedProduct => ({ ...toListed(product), ...typed });
 
 /** What to keep once the boxes say `now`; the minimum order has its own box, so it stays as it was. */
 export function changedBoxes(product: SellerProduct, now: ListedProduct, { minimumText }: Typed = {}): Typed {
