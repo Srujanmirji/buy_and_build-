@@ -88,7 +88,8 @@ function getSpecifications(product: MaterialSKU): [string, string][] {
     ['HSN code', product.hsnCode ?? ''],
     ['GST', `${product.gstRateBp / 100}%`],
     ['Minimum order', `${product.minOrderQty} ${product.unit}(s)`],
-    ['Stock status', product.inStock ? 'In stock' : 'Out of stock'],
+    // With no offer nobody sells it, which is not the same as sold out.
+    ['Stock status', product.offerId === null ? '' : product.inStock ? 'In stock' : 'Out of stock'],
   ];
   return rows.filter(([, value]) => value !== '');
 }
@@ -451,7 +452,7 @@ export function MaterialProductDetailPage() {
 
             <ProductOptionPicker skuCode={product.id} />
 
-            {(hasSeller || !product.inStock) && (
+            {product.offerId !== null && (hasSeller || !product.inStock) && (
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-bold">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 ${

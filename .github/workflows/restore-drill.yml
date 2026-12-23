@@ -41,8 +41,9 @@ jobs:
         run: |
           set -euo pipefail
           # Names carry the UTC time, so the last one in order is the newest.
-          FILE=$(aws s3 ls "s3://$BUCKET/postgres/railway-" --endpoint-url "$R2_ENDPOINT" | awk '{print $4}' | sort | tail -n 1)
-          test -n "$FILE" || { echo "::error::There is no backup in the bucket."; exit 1; }
+          # An empty listing is an error to aws; let the next line explain it.
+          FILE=$(aws s3 ls "s3://$BUCKET/postgres/railway-" --endpoint-url "$R2_ENDPOINT" | awk '{print $4}' | sort | tail -n 1 || true)
+          test -n "$FILE" || { echo "::error::No backup was found in the bucket."; exit 1; }
           TAKEN=$(date -u -d "$(echo "$FILE" | sed -E 's/^railway-(.{10})T(.{2})(.{2})Z.*/\1 \2:\3/')" +%s)
           AGE=$((($(date +%s) - TAKEN) / 3600))
           echo "Newest backup: $FILE, $AGE hours old"
