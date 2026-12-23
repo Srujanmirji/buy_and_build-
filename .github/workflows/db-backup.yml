@@ -41,11 +41,18 @@ jobs:
       - name: Dump with PostgreSQL 18, the server's own version
         env:
           DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          KNOWN_ERRORS: password authentication failed|Connection refused|Connection timed out|timeout expired|could not translate host name|server closed the connection|server version mismatch|too many clients|permission denied|toomanyrequests|No space left on device
         run: |
           set -euo pipefail
           FILE="railway-$(date -u +%Y-%m-%dT%H%MZ).sql.gz"
           docker run --rm -e DATABASE_URL postgres:18 \
-            sh -c 'pg_dump "$DATABASE_URL" --no-owner --no-privileges' | gzip -9 > "$FILE"
+            sh -c 'pg_dump "$DATABASE_URL" --no-owner --no-privileges' 2> "$RUNNER_TEMP/dump.log" | gzip -9 > "$FILE" || {
+              # This log is public and Postgres names the server's address in its
+              # errors, so only the kind of failure is shown.
+              WHY=$(grep -oE "$KNOWN_ERRORS" "$RUNNER_TEMP/dump.log" | head -n 1 || true)
+              echo "::error::pg_dump failed: ${WHY:-unknown reason, run it by hand to see}"
+              exit 1
+            }
           echo "FILE=$FILE" >> "$GITHUB_ENV"
 
       - name: Refuse a dump that is not whole
