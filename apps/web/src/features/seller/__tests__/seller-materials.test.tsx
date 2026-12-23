@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, type MockInstance } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { act, render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router';
 import { SellerMaterialsPage } from '../routes/SellerMaterialsPage';
 import { setSession } from '../../../shared/stores/session.store';
 import { EMPTY_SELLER_APPLICATION } from '../empty-application';
@@ -40,12 +40,17 @@ const workspace = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function renderPage() {
-  return render(
-    <MemoryRouter>
-      <SellerMaterialsPage />
-    </MemoryRouter>,
+/** A data router, as the site has: leaving with unsaved prices is held back by it. */
+function renderPage(path = '/seller/materials') {
+  const router = createMemoryRouter(
+    [
+      { path: '/seller/materials', element: <SellerMaterialsPage /> },
+      { path: '*', element: <p>Another page</p> },
+    ],
+    { initialEntries: [path] },
   );
+  render(<RouterProvider router={router} />);
+  return router;
 }
 
 /** One page of products, the way the server answers now. */
@@ -285,12 +290,7 @@ describe('My products', () => {
   const PRICED = { ...CEMENT, isMine: true, myOfferId: 'o1', myPricePaise: 39000, myInStock: true, myStockQty: 40, myDispatchDays: 1, myMinOrderQty: 5 };
   const WAITING = { ...CEMENT, id: 'sku-ppc', name: 'ACC PPC', brand: 'ACC', isMine: true, myPricePaise: null };
   const counts = { myOfferCount: 2, needPriceCount: 1, outOfStockCount: 0 };
-  const at = (path: string) =>
-    render(
-      <MemoryRouter initialEntries={[path]}>
-        <SellerMaterialsPage />
-      </MemoryRouter>,
-    );
+  const at = renderPage;
 
   let fetchProducts: MockInstance<typeof client.fetchSellableProducts>;
   let saveMany: MockInstance<typeof client.saveSellerProducts>;
@@ -374,6 +374,95 @@ describe('My products', () => {
     );
     // Straight to its price.
     expect(await screen.findByLabelText('Your price for Ramco Supergrade, per bag, without GST')).toBeInTheDocument();
+  });
+
+  describe('prices typed and not saved yet', () => {
+    const waiting = (id: string, name: string) => ({ ...WAITING, id, name });
+    const priceOf = (name: string) => screen.findByLabelText(`Your price for ${name}, per bag, without GST`);
+    const type = async (name: string, value: string) => fireEvent.change(await priceOf(name), { target: { value } });
+    beforeEach(() => {
+      fetchProducts.mockImplementation(async (query = {}) => {
+        const item = query.page === 2 ? waiting('sku-two', 'Page Two') : waiting('sku-one', 'Page One');
+        const items = query.needs === 'price' ? [item] : [PRICED];
+        return productPage(items, { ...counts, page: query.page, total: 60 }) as never;
+      });
+    });
+
+    test('stay when he turns the page, changes list or searches, and one press saves them all', async () => {
+      at('/seller/materials?products=price');
+      await type('Page One', '360');
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      await type('Page Two', '410');
+      expect(screen.getByText(/1 typed on another page/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+      expect(await priceOf('Page One')).toHaveValue('360');
+
+      fireEvent.click(screen.getByRole('button', { name: 'All 2' }));
+      await screen.findByText('UltraTech Super Cement');
+      fireEvent.click(screen.getByRole('button', { name: 'No price 1' }));
+      expect(await priceOf('Page One')).toHaveValue('360');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save 2 prices' }));
+      await waitFor(() =>
+        expect(saveMany).toHaveBeenCalledWith([
+          { skuId: 'sku-one', pricePaise: 36000, stockQty: null, dispatchDays: null },
+          { skuId: 'sku-two', pricePaise: 41000, stockQty: null, dispatchDays: null },
+        ]),
+      );
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Type a price to save' })).toBeDisabled());
+    });
+
+    test('a price rubbed out again is gone, not saved', async () => {
+      at('/seller/materials?products=price');
+      await type('Page One', '360');
+      await type('Page One', '');
+      expect(await priceOf('Page One')).toHaveValue('');
+      expect(screen.getByRole('button', { name: 'Type a price to save' })).toBeDisabled();
+    });
+
+    test('stay when saving fails', async () => {
+      saveMany.mockRejectedValue(new Error('offline'));
+      at('/seller/materials?products=price');
+      await type('Page One', '360');
+      fireEvent.click(screen.getByRole('button', { name: 'Save 1 price' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('offline');
+      expect(await priceOf('Page One')).toHaveValue('360');
+    });
+
+    test('are asked about before he leaves the page, and before the tab closes', async () => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const closing = () => {
+        const event = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      const router = at('/seller/materials?products=price');
+      await priceOf('Page One');
+      expect(closing()).toBe(false);
+      await type('Page One', '360');
+      expect(closing()).toBe(true);
+
+      await act(() => router.navigate('/seller/enquiries'));
+      expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/not saved what you typed for 1 product\./));
+      expect(await priceOf('Page One')).toHaveValue('360');
+
+      confirm.mockReturnValue(true);
+      await act(() => router.navigate('/seller/enquiries'));
+      expect(await screen.findByText('Another page')).toBeInTheDocument();
+    });
+
+    test('a change to a priced product also stays when he turns the page', async () => {
+      at('/seller/materials');
+      fireEvent.click(await screen.findByRole('button', { name: 'Change UltraTech Super Cement' }));
+      fireEvent.change(screen.getByLabelText('Your price for UltraTech Super Cement, without GST'), { target: { value: '400' } });
+      fireEvent.change(screen.getByLabelText('Minimum order for UltraTech Super Cement'), { target: { value: '8' } });
+      fireEvent.click(screen.getByRole('button', { name: 'No price 1' }));
+      await priceOf('Page One');
+      fireEvent.click(screen.getByRole('button', { name: 'All 2' }));
+
+      expect(await screen.findByLabelText('Your price for UltraTech Super Cement, without GST')).toHaveValue('400');
+      expect(screen.getByLabelText('Minimum order for UltraTech Super Cement')).toHaveValue('8');
+    });
   });
 
   test('a product can leave the shop', async () => {
