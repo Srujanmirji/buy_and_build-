@@ -12,6 +12,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { EstateRepository } from '../estate/listings/listings.repository.js';
 import { EstateService } from '../estate/listings/listings.service.js';
+import { ProjectsRepository } from '../estate/projects/projects.repository.js';
 import { NotificationsRepository } from '../notifications/notifications.repository.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { countOpenOrders } from '../orders/account-erasure.js';
@@ -112,6 +113,31 @@ async function setup(
   };
 
   return { db, pg, identity, identityRepository, signIn, reveals, deletion, post, removed, forgotten };
+}
+
+async function insertProject(pg: PGlite, n: number, userId: string, status: string) {
+  await pg.query(
+    `insert into estate.builders (slug, name, managed_by_user_id) values ($1, 'Builder', $2) on conflict do nothing`,
+    [`builder-${n}`, userId],
+  );
+  const { rows } = await pg.query<{ id: string }>(
+    `insert into estate.projects (project_code, builder_id, posted_by_user_id, status, construction_status,
+       rera_number, rera_state, rera_verified_at, name, locality_public, city, state, published_at)
+     select $1, id, $2, $3, 'under_construction', 'PRM/KA/RERA/1', 'Karnataka', now(), 'Towers', 'Vidyanagar',
+       'Hubballi', 'Karnataka', now()
+     from estate.builders where managed_by_user_id = $2 returning id`,
+    [`PRJ-2026-00090${n}`, userId, status],
+  );
+  return rows[0]!.id;
+}
+
+async function insertProvider(pg: PGlite, userId: string) {
+  const { rows } = await pg.query<{ id: string }>(
+    `insert into trades.providers (listing_code, posted_by_user_id, business_name, category, city, locality, status)
+     values ($1, $2, 'Local repairs', 'plumbers', 'Hubballi', 'Vidyanagar', 'published') returning id`,
+    [`SRV-${userId.slice(0, 8)}`, userId],
+  );
+  return rows[0]!.id;
 }
 
 const OWNER = '+919800000101';
@@ -553,4 +579,130 @@ test('documents attached to the deleted person’s listings and drafts are remov
   assert.deepEqual([...removed].sort(), ['listings/deed-draft.pdf', 'listings/deed-published.pdf']);
   const left = await pg.query<{ storage_key: string }>('select storage_key from estate.listing_documents');
   assert.deepEqual(left.rows.map((row) => row.storage_key), ['listings/deed-theirs.pdf']);
+});
+
+test('photos, floor plans, video and voice-over leave every listing and draft of the deleted person, and nobody else’s', async () => {
+  const { pg, db, signIn, deletion, post, removed } = await setup();
+  const owner = await signIn(OWNER);
+  const other = await signIn(BUYER);
+  const published = await post(owner.id);
+  const takenDown = await post(owner.id);
+  const draft = await post(owner.id);
+  const theirs = await post(other.id);
+  await pg.query(`update estate.listings set status = 'draft' where listing_code = $1`, [draft.listingCode]);
+  await pg.query(`update estate.listings set status = 'archived' where listing_code = $1`, [takenDown.listingCode]);
+  await pg.query(`update estate.listings set video_url = 'https://www.youtube.com/watch?v=abcdefghijk'`);
+  for (const [listing, kind, key, url] of [
+    [published, 'photo', 'listings/front.jpg', '/v1/x'],
+    [published, 'floor_plan', 'listings/plan.png', '/v1/x'],
+    [published, 'video', 'listings/tour.mp4', '/v1/x'],
+    [published, 'voice_over', 'listings/talk.mp3', '/v1/x'],
+    [published, 'photo', null, 'https://example.com/elsewhere.jpg'],
+    // Half sent: its bytes are kept too.
+    [takenDown, 'video', 'listings/half.mp4', ''],
+    [draft, 'photo', 'listings/draft.jpg', '/v1/x'],
+    [theirs, 'photo', 'listings/theirs.jpg', '/v1/x'],
+  ] as const) {
+    await pg.query(
+      `insert into estate.listing_media (listing_id, kind, url, storage_key)
+       select id, $2, $3, $4 from estate.listings where listing_code = $1`,
+      [listing.listingCode, kind, url, key],
+    );
+  }
+
+  await deletion.deleteAccount(owner.token, { accessToken: OWNER });
+
+  assert.deepEqual(
+    [...removed].sort(),
+    ['draft.jpg', 'front.jpg', 'half.mp4', 'plan.png', 'talk.mp3', 'tour.mp4'].map((name) => `listings/${name}`),
+  );
+  const left = await pg.query<{ storage_key: string }>('select storage_key from estate.listing_media');
+  assert.deepEqual(left.rows.map((row) => row.storage_key), ['listings/theirs.jpg']);
+  const links = await pg.query<{ mine: boolean; linked: boolean }>(
+    'select posted_by_user_id = $1 as mine, video_url is not null as linked from estate.listings',
+    [owner.id],
+  );
+  assert.ok(links.rows.every((row) => row.linked !== row.mine));
+
+  // An upload that was already on its way when the account went keeps nothing.
+  const { rows } = await pg.query<{ id: string }>('select id from estate.listings where listing_code = $1', [
+    published.listingCode,
+  ]);
+  const repository = new EstateRepository(db as never);
+  const late = { id: randomUUID(), listingId: rows[0]!.id, kind: 'photo' as const, tag: null, url: '/v1/x' };
+  const added = await repository.addPhoto(
+    { ...late, storageKey: 'listings/late.jpg', contentType: 'image/jpeg', sizeBytes: 1 },
+    20,
+    owner.id,
+  );
+  assert.equal(added.added, false);
+  const video = { storageKey: 'listings/late.mp4', contentType: 'video/mp4', sizeBytes: 1 };
+  assert.equal((await repository.startVideo(late.listingId, video, 'video', owner.id)).id, null);
+});
+
+test('project images leave with the deleted person, and a late upload keeps nothing', async () => {
+  const { pg, db, signIn, deletion, removed } = await setup();
+  const owner = await signIn(OWNER);
+  const other = await signIn(BUYER);
+  const projectIds: string[] = [];
+  for (const [n, userId, status] of [
+    [1, owner.id, 'published'],
+    [2, owner.id, 'draft'],
+    [3, other.id, 'published'],
+  ] as const) {
+    projectIds.push(await insertProject(pg, n, userId, status));
+    await pg.query(
+      `insert into estate.project_media (project_id, kind, url, storage_key, content_type, size_bytes)
+       values ($1, 'photo', '/v1/x', $2, 'image/jpeg', 1)`,
+      [projectIds.at(-1), `projects/${n}.jpg`],
+    );
+  }
+
+  await deletion.deleteAccount(owner.token, { accessToken: OWNER });
+
+  assert.deepEqual([...removed].sort(), ['projects/1.jpg', 'projects/2.jpg']);
+  const left = await pg.query<{ storage_key: string }>('select storage_key from estate.project_media');
+  assert.deepEqual(left.rows.map((row) => row.storage_key), ['projects/3.jpg']);
+  const repository = new ProjectsRepository(db as never);
+  const late = { kind: 'photo', storageKey: 'projects/late.jpg', contentType: 'image/jpeg', sizeBytes: 1 };
+  for (const projectId of projectIds.slice(0, 2)) {
+    assert.equal(await repository.addMedia({ projectId, ...late }, 20, (id) => id), null);
+  }
+  assert.ok(await repository.addMedia({ projectId: projectIds[2]!, ...late }, 20, (id) => id));
+});
+
+test('a deleted person’s business portfolio goes, with the images we stored', async () => {
+  const { pg, signIn, deletion, removed } = await setup();
+  const owner = await signIn(OWNER);
+  const other = await signIn(BUYER);
+  const file = `${randomUUID()}.jpg`;
+  for (const userId of [owner.id, other.id]) {
+    const id = randomUUID();
+    const providerId = await insertProvider(pg, userId);
+    await pg.query(
+      `insert into trades.professional_portfolio (id, provider_id, title, description, category, year, city, image_url)
+       values ($1, $2, 'Villa', 'A villa', 'home', 2025, 'Dharwad', $3), ($4, $2, 'Shop', 'A shop', 'shop', 2025, 'Dharwad', 'https://example.com/a.jpg')`,
+      [id, providerId, `/v1/services/portfolio/${id}/image/${file}`, randomUUID()],
+    );
+  }
+
+  await deletion.deleteAccount(owner.token, { accessToken: OWNER });
+
+  assert.deepEqual(removed, [`professional_portfolio/${file}`]);
+  const left = await pg.query<{ owner: string }>(
+    `select p.posted_by_user_id as owner from trades.professional_portfolio i join trades.providers p on p.id = i.provider_id`,
+  );
+  assert.deepEqual(left.rows.map((row) => row.owner), [other.id, other.id]);
+});
+
+test('a project sent back for changes with its RERA number cleared does not block the deletion', async () => {
+  const { pg, signIn, deletion } = await setup();
+  const owner = await signIn(OWNER);
+  const id = await insertProject(pg, 1, owner.id, 'changes_required');
+  await pg.query('update estate.projects set rera_number = null, rera_state = null where id = $1', [id]);
+
+  await deletion.deleteAccount(owner.token, { accessToken: OWNER });
+
+  const { rows } = await pg.query<{ status: string }>('select status from estate.projects where id = $1', [id]);
+  assert.equal(rows[0]!.status, 'changes_required', 'never public, so nothing to take down');
 });

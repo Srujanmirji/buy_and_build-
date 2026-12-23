@@ -4,9 +4,11 @@ import type { Executor } from '../notifications/notifications.repository.js';
 import {
   buyerRequirements,
   listingDocuments,
+  listingMedia,
   listingReports,
   listings,
   pageReports,
+  projectMedia,
   projects,
   requirementResponses,
   savedSearches,
@@ -20,9 +22,9 @@ import {
  * filed. What they posted comes down but stays on record, archived, because a
  * listing is also what other people's reveals and leads point at. A draft was
  * never public and holds the private address and unit number, so it is deleted.
- * Documents attached to any of their listings are removed, files included.
- * shortcut: a draft's photos stay in storage unreferenced (this runs inside the
- * identity transaction, which cannot remove files); sweep unreferenced keys if that matters.
+ * Photos, floor plans, video, voice-over and documents on any of their listings
+ * and projects are deleted, and their storage keys returned for identity to
+ * remove after commit. A YouTube link goes with them.
  *
  * The listings' second numbers are cleared too, in any status, and so is the
  * erased person's number wherever another poster named it as their second
@@ -34,18 +36,18 @@ import {
 export async function eraseEstateAccount(tx: Executor, userId: string, phone: string): Promise<string[]> {
   const now = new Date();
 
-  // Ownership proofs and authorisation letters are theirs alone, so they go, on
-  // archived listings too. Before the drafts: deleting one cascades to its rows,
-  // and the files' keys would be lost with them.
+  // Every file goes, on archived listings too. An upload in flight waits on
+  // identity's account lock, then finds the account gone (account-lock.ts). Before the drafts: deleting one
+  // cascades to its rows, and the files' keys would be lost with them.
+  const theirListings = tx.select({ id: listings.id }).from(listings).where(eq(listings.postedByUserId, userId));
   const documents = await tx
     .delete(listingDocuments)
-    .where(
-      inArray(
-        listingDocuments.listingId,
-        tx.select({ id: listings.id }).from(listings).where(eq(listings.postedByUserId, userId)),
-      ),
-    )
+    .where(inArray(listingDocuments.listingId, theirListings))
     .returning({ storageKey: listingDocuments.storageKey });
+  const media = await tx
+    .delete(listingMedia)
+    .where(inArray(listingMedia.listingId, theirListings))
+    .returning({ storageKey: listingMedia.storageKey });
 
   await tx.delete(shortlistedListings).where(eq(shortlistedListings.userId, userId));
   await tx.delete(savedSearches).where(eq(savedSearches.userId, userId));
@@ -56,7 +58,7 @@ export async function eraseEstateAccount(tx: Executor, userId: string, phone: st
   await tx.delete(pageReports).where(eq(pageReports.reporterUserId, userId));
 
   await tx.delete(listings).where(and(eq(listings.postedByUserId, userId), eq(listings.status, 'draft')));
-  await tx.update(listings).set({ secondaryPhone: null }).where(eq(listings.postedByUserId, userId));
+  await tx.update(listings).set({ secondaryPhone: null, videoUrl: null }).where(eq(listings.postedByUserId, userId));
   await tx.update(listings).set({ secondaryPhone: null }).where(eq(listings.secondaryPhone, phone));
 
   await tx
@@ -64,12 +66,28 @@ export async function eraseEstateAccount(tx: Executor, userId: string, phone: st
     .set({ status: 'archived', updatedAt: now })
     .where(and(eq(listings.postedByUserId, userId), notInArray(listings.status, ['draft', 'archived'])));
 
+  // Drafts and projects sent back for changes were not public, and may lack the
+  // RERA number an archived one must have (projects_rera_check).
   await tx
     .update(projects)
     .set({ status: 'archived', updatedAt: now })
-    .where(and(eq(projects.postedByUserId, userId), notInArray(projects.status, ['draft', 'archived'])));
+    .where(
+      and(
+        eq(projects.postedByUserId, userId),
+        notInArray(projects.status, ['draft', 'changes_required', 'archived']),
+      ),
+    );
+  const projectImages = await tx
+    .delete(projectMedia)
+    .where(
+      inArray(
+        projectMedia.projectId,
+        tx.select({ id: projects.id }).from(projects).where(eq(projects.postedByUserId, userId)),
+      ),
+    )
+    .returning({ storageKey: projectMedia.storageKey });
 
-  return documents.map((document) => document.storageKey);
+  return [...documents, ...media, ...projectImages].flatMap(({ storageKey }) => storageKey ?? []);
 }
 
 /**

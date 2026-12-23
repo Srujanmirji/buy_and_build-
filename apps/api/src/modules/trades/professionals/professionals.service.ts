@@ -17,6 +17,7 @@ import { toPublicProvider } from '../trades.service.js';
 import type { ServicesRepository } from '../work/services.repository.js';
 import type { ServicesService } from '../work/services.service.js';
 import { VerificationRepository } from '../verification/verification.repository.js';
+import { portfolioImageKey, portfolioImageUrl } from './portfolio-image.js';
 const missing = (): never => {
   throw new NotFoundError('PROFESSIONAL_NOT_FOUND', 'No such professional record.');
 };
@@ -34,14 +35,6 @@ function safeImage(url: string) {
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password)
     return refuse('Use an HTTPS image URL.');
   return parsed.href;
-}
-const portfolioImageUrl = (id: string, file: string) =>
-  `/v1/services/portfolio/${id}/image/${file}`;
-function portfolioImageKey(url: string, id: string): string | null {
-  const prefix = `/v1/services/portfolio/${id}/image/`;
-  if (!url.startsWith(prefix)) return null;
-  const file = url.slice(prefix.length);
-  return /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(file) ? `professional_portfolio/${file}` : null;
 }
 function publicProfile({
   gender: _gender,
@@ -185,7 +178,8 @@ export class ProfessionalsService {
     const file = stored.key.split('/')[1]!;
     const oldKey = portfolioImageKey(item.imageUrl, id);
     try {
-      await this.store.setPortfolioImage(id, portfolioImageUrl(id, file));
+      // Gone while the image was uploading: removed, or its owner's account deleted.
+      if (!(await this.store.setPortfolioImage(id, portfolioImageUrl(id, file)))) missing();
     } catch (error) {
       await this.storage!.remove(stored.key);
       throw error;

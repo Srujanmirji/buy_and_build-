@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { lockActiveAccount } from '../../identity/account-lock.js';
 import type { Executor } from '../../notifications/notifications.repository.js';
 import { builders, listings, projectConfigurations, projectMedia, projects } from '../estate.schema.js';
 
@@ -260,6 +261,13 @@ export class ProjectsRepository {
     urlFor: (id: string) => string,
   ): Promise<MediaRow | null> {
     return this.database.transaction(async (tx) => {
+      const [project] = await tx
+        .select({ ownerId: projects.postedByUserId })
+        .from(projects)
+        .where(eq(projects.id, input.projectId));
+      // Its owner's account was deleted while the image was uploading: keep nothing.
+      if (!project || !(await lockActiveAccount(tx, project.ownerId))) return null;
+
       const existing = await tx
         .select({ kind: projectMedia.kind })
         .from(projectMedia)

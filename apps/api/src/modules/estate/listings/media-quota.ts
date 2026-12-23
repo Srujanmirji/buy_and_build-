@@ -1,6 +1,7 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { lockActiveAccount } from '../../identity/account-lock.js';
+import type { Executor } from '../../notifications/notifications.repository.js';
 import { listingDocuments, listingMedia, listings } from '../estate.schema.js';
 
 /**
@@ -15,19 +16,22 @@ export const MAX_MEDIA_BYTES_PER_ACCOUNT = 2 * 1024 * 1024 * 1024;
 export const STORAGE_QUOTA_PROBLEM =
   'Your listings have reached their storage limit. Remove photos or videos you no longer need, then try again.';
 
-type Tx = Pick<NodePgDatabase, 'execute' | 'select'>;
-
 /**
  * Holds the account's quota for the rest of the transaction, so two uploads
  * at once cannot both see room for one. Take it before any row lock.
+ *
+ * False when the account has been deleted: an upload already on its way then
+ * must not leave a file behind (account-lock.ts).
  */
-export async function lockMediaQuota(tx: Tx, userId: string): Promise<void> {
+export async function lockMediaQuota(tx: Executor, userId: string): Promise<boolean> {
+  const active = await lockActiveAccount(tx, userId);
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`listing-media-quota:${userId}`}, 0))`);
+  return active;
 }
 
-/** Whether `incomingBytes` more still fits; takes the quota lock. Legacy rows with no size count as 0. */
-export async function hasRoomForMedia(tx: Tx, userId: string, incomingBytes: number): Promise<boolean> {
-  await lockMediaQuota(tx, userId);
+/** Whether `incomingBytes` more still fits; takes the quota lock. Legacy rows with no size count as 0. Nothing fits a deleted account. */
+export async function hasRoomForMedia(tx: Executor, userId: string, incomingBytes: number): Promise<boolean> {
+  if (!(await lockMediaQuota(tx, userId))) return false;
   // sum() of integers is bigint, which node-pg returns as a string.
   const [media] = await tx
     .select({ bytes: sql<string>`coalesce(sum(${listingMedia.sizeBytes}), 0)::float8` })

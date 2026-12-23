@@ -5,8 +5,10 @@ import type { NotificationsService } from '../notifications/notifications.servic
 import {
   jobMeetings,
   jobMessages,
+  professionalPortfolio,
   providerEnquiries,
 } from './professionals/professionals.schema.js';
+import { portfolioImageKey } from './professionals/portfolio-image.js';
 import { providerInterests, providerReports, providers } from './trades.schema.js';
 import {
   requestRecipients,
@@ -215,7 +217,7 @@ async function eraseServicesData(
  *
  * The "I'm interested" requests and the reports they sent go. Businesses they
  * listed come down, archived rather than deleted, because leads and service
- * jobs point at them. Their unfinished service work is closed on both sides:
+ * jobs point at them; their portfolios go, images included. Their unfinished service work is closed on both sides:
  * as a customer, their open requests are withdrawn and their jobs cancelled;
  * as a business, their quotes are withdrawn and their customers' jobs
  * cancelled. Finished jobs stay as the record of the work. Each person on the
@@ -276,8 +278,18 @@ export async function eraseTradesAccount(
 
   // The evidence behind their Verified badges goes too: PAN and GST files.
   const checkFiles = await new VerificationRepository(tx).erase(owned.map((p) => p.id));
+  const portfolio = await tx
+    .delete(professionalPortfolio)
+    .where(
+      inArray(
+        professionalPortfolio.providerId,
+        owned.map((p) => p.id),
+      ),
+    )
+    .returning({ id: professionalPortfolio.id, imageUrl: professionalPortfolio.imageUrl });
   return [
     ...checkFiles,
+    ...portfolio.flatMap((item) => portfolioImageKey(item.imageUrl, item.id) ?? []),
     ...(await eraseServicesData(
       tx,
       userId,
