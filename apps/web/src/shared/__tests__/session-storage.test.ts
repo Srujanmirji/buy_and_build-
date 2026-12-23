@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RECENTLY_VIEWED, useBrowserList } from '../lib/browser-lists';
 import { addToCart, getCart } from '../stores/cart.store';
-import { clearSession, getSession, setSession, verifyStoredSession } from '../stores/session.store';
+import { clearSession, getSession, setSession, signOut, verifyStoredSession } from '../stores/session.store';
 import type { BuyableSKU } from '../types/materials';
 
 /**
@@ -76,6 +76,32 @@ describe('What the browser keeps about a person', () => {
     expect(
       left.filter((key) => key !== 'buybuild_cart_v1' || localStorage.getItem(key) !== '[]'),
     ).toEqual(['buybuild_location_v2']);
+  });
+
+  it('an expired session keeps the seller application in progress, and only that', async () => {
+    setSession({ id: 'u1', name: 'Asha', phone: '+91', isOnboarded: true }, 'buyer');
+    localStorage.setItem('buybuild_seller_application_draft_v1', '{"userId":"u1"}');
+    localStorage.setItem('buybuild_owner_listing_draft_v1', '{}');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
+
+    await verifyStoredSession();
+
+    expect(getSession()).toBeNull();
+    expect(localStorage.getItem('buybuild_seller_application_draft_v1')).toBe('{"userId":"u1"}');
+    // Stored without its owner's id, so the next person here could be shown it.
+    expect(localStorage.getItem('buybuild_owner_listing_draft_v1')).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it('signing out removes the seller application in progress', async () => {
+    setSession({ id: 'u1', name: 'Asha', phone: '+91', isOnboarded: true }, 'buyer');
+    localStorage.setItem('buybuild_seller_application_draft_v1', '{"userId":"u1"}');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
+
+    await signOut();
+
+    expect(localStorage.getItem('buybuild_seller_application_draft_v1')).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it('sign-out empties a recently viewed list already on screen', () => {
