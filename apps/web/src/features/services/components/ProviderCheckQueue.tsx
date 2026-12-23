@@ -3,7 +3,7 @@ import type { ServiceProviderReviewItem } from '@buybuild/contracts/types';
 import { zServiceProviderReviewItem } from '@buybuild/contracts/schemas';
 import { Button } from '@buybuild/ui/Button';
 import { serviceCall } from '../services.api';
-import { ProviderEvidencePanel, withOneDecided } from './ProviderEvidencePanel';
+import { ProviderEvidencePanel } from './ProviderEvidencePanel';
 
 /**
  * Every services business with the evidence it sent. Publishing or hiding one
@@ -83,7 +83,7 @@ export function ProviderCheckQueue() {
                   <ProviderEvidencePanel
                     providerId={provider.id}
                     businessName={provider.businessName}
-                    onPendingDecided={() => setProviders((now) => withOneDecided(now, provider.id))}
+                    setProviders={setProviders}
                   />
                 </div>
               )}

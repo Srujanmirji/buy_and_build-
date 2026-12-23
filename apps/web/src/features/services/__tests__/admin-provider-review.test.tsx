@@ -97,12 +97,16 @@ describe('the team’s provider review list', () => {
       { ...ROW, pendingCheckCount: 1 },
       { ...ROW, id: '9b2f1c4e-0000-4000-8000-0000000000e2', businessName: 'Nothing Sent' },
     ]);
+    let status: 'pending' | 'approved' = 'pending';
     vi.mocked(checksForReview).mockImplementation(async (id) => ({
       kinds: ['identity'],
-      checks: id === ROW.id ? [check] : [],
+      checks: id === ROW.id ? [{ ...check, status }] : [],
       isVerified: false,
     }));
-    vi.mocked(decideCheck).mockResolvedValue({ ...check, status: 'approved' });
+    vi.mocked(decideCheck).mockImplementation(async () => {
+      status = 'approved';
+      return { ...check, status };
+    });
     render(view());
 
     expect(await screen.findAllByText('Evidence waiting')).toHaveLength(1);
@@ -111,6 +115,35 @@ describe('the team’s provider review list', () => {
     await user.click(await screen.findByRole('button', { name: 'Approve' }));
 
     await waitFor(() => expect(screen.queryByText('Evidence waiting')).toBeNull());
+  });
+
+  test('the flag stays while a file sent after the list loaded is still undecided', async () => {
+    const user = userEvent.setup();
+    const sent = (kind: 'identity' | 'gstin', status: 'pending' | 'approved') => ({
+      kind,
+      reference: 'REF-1',
+      fileName: `${kind}.pdf`,
+      status,
+      reviewerNote: null,
+      uploadedAt: '2026-12-10T10:00:00.123Z',
+      reviewedAt: null,
+    });
+    const answer = (checks: ReturnType<typeof sent>[]) => ({
+      kinds: ['identity' as const, 'gstin' as const],
+      checks,
+      isVerified: false,
+    });
+    vi.mocked(serviceCall).mockResolvedValue([{ ...ROW, pendingCheckCount: 1 }]);
+    vi.mocked(checksForReview)
+      .mockResolvedValueOnce(answer([sent('identity', 'pending')]))
+      .mockResolvedValue(answer([sent('identity', 'approved'), sent('gstin', 'pending')]));
+    vi.mocked(decideCheck).mockResolvedValue(sent('identity', 'approved'));
+    render(<ProviderReview run={vi.fn()} busy={false} canSeeEvidence />);
+
+    await user.click(await screen.findByRole('button', { name: 'Approve' }));
+
+    expect(await screen.findByText(/gstin\.pdf/)).toBeInTheDocument();
+    expect(screen.getByText('Evidence waiting')).toBeInTheDocument();
   });
 
   test('the badge is no longer a box to tick: the review sends status and reason only', async () => {
