@@ -1,9 +1,11 @@
-import { and, asc, count, desc, eq, ilike, inArray, ne, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { searchWords } from '../../platform/database/search-words.js';
 import { withFreshCode } from '../../platform/database/unique-code.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import { serviceTypeAliases } from '@buybuild/contracts/service-taxonomy';
+import { inCity } from '../geo/city-names.js';
 import { closeProviderWork, type ErasureNotifier } from './account-erasure.js';
 import { providerInterests, serviceCategories, providers } from './trades.schema.js';
 
@@ -115,6 +117,30 @@ function refuseUnknownPincode(error: unknown, pincode: string | undefined): neve
   throw error;
 }
 
+/**
+ * The categories a typed word names, as an array of slugs. Takes one of
+ * searchWords' patterns.
+ *
+ * People type the person ("painter") and the category is often the work
+ * ("Painting"), so the ending is dropped from a word long enough to spare it.
+ */
+function categoriesNamed(word: string): SQL {
+  const stem = word.replace(/^%(.{4,}?)(?:er|or|ing)?s?%$/, '%$1%');
+  return sql`array(
+    select sc.slug from trades.service_categories sc
+    where sc.name ilike ${stem} or replace(sc.slug, '_', ' ') ilike ${stem}
+  )`;
+}
+
+/** Words that join a trade to a place: "plumbers in Hubballi". */
+const JOINING_WORDS = new Set(['at', 'for', 'in', 'near']);
+
+/** What was typed without its joining words, unless there is nothing else. */
+function withoutJoiningWords(typed: string): string {
+  const kept = typed.split(/[\s,]+/).filter((word) => !JOINING_WORDS.has(word.toLowerCase()));
+  return kept.join(' ').trim() || typed;
+}
+
 export class TradesRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
@@ -134,15 +160,9 @@ export class TradesRepository {
       // city, and a city sits inside a district.
       filters.city
         ? or(
-            ...filters.city.split(',').map((city) =>
-              or(
-                ilike(providers.city, city.trim()),
-                sql`exists (
-              select 1 from geo.pincodes gp
-              where gp.pincode = ${providers.pincode} and gp.district ilike ${city.trim()}
-            )`,
-              ),
-            ),
+            ...filters.city
+              .split(',')
+              .map((city) => inCity(providers.city, providers.pincode, city)),
           )
         : undefined,
       // An area is an India Post name such as "Dharwad Saptapur". It matches
@@ -204,12 +224,23 @@ export class TradesRepository {
             }),
           )
         : sql`${providers.category} <> 'expert_advisory'`,
-      filters.q
-        ? or(
-            ilike(providers.businessName, `%${filters.q}%`),
-            ilike(providers.locality, `%${filters.q}%`),
-          )
-        : undefined,
+      // Every word must be somewhere: in the name, the area, the city, the
+      // description or a trade the business does. "plumber gokul road" and
+      // "plumbers in hubli" both name a trade and a place.
+      ...searchWords(withoutJoiningWords(filters.q ?? '')).map((word) => {
+        const trades = categoriesNamed(word);
+        // The word itself, out of its pattern.
+        const typed = word.slice(1, -1).replace(/\\([\\%_])/g, '$1');
+        return or(
+          ilike(providers.businessName, word),
+          ilike(providers.locality, word),
+          ilike(providers.about, word),
+          sql`${providers.category} = any (${trades})`,
+          sql`${providers.alsoCategories} && ${trades}`,
+          ilike(providers.city, word),
+          inCity(providers.city, providers.pincode, typed),
+        );
+      }),
     );
 
     /**
@@ -477,13 +508,7 @@ export class TradesRepository {
       .where(
         and(
           eq(providers.status, 'published'),
-          or(
-            ilike(providers.city, city),
-            sql`exists (
-              select 1 from geo.pincodes gp
-              where gp.pincode = ${providers.pincode} and gp.district ilike ${city}
-            )`,
-          ),
+          inCity(providers.city, providers.pincode, city),
         ),
       )
       .groupBy(providers.category);

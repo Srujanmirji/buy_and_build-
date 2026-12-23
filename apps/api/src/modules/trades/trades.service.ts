@@ -198,6 +198,10 @@ export class TradesService {
    */
   async list(input: ListProviderRequest, userId: string): Promise<PublicProvider> {
     assertNoContactDetails([input.businessName, input.about, input.city, input.locality]);
+    // Optional in the request for older rows' sake; a new business without one
+    // is missing from its own district's directory.
+    if (!input.pincode)
+      throw new BadRequestError('PINCODE_REQUIRED', 'Enter the six-digit pincode you work from.');
     const existing = await this.repository.findByOwnerAndCategory(userId, input.category);
     if (existing) {
       throw new ConflictError(

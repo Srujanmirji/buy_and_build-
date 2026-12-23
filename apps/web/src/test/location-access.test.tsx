@@ -26,6 +26,23 @@ const BELAGAVI = {
   isDeliverable: true,
 };
 
+const PUNE = {
+  pincode: '411001',
+  district: 'Pune',
+  state: 'Maharashtra',
+  latitude: 18.52,
+  longitude: 73.87,
+  isDeliverable: true,
+  label: 'Pune, Maharashtra',
+};
+
+async function pickByName(name: string) {
+  fireEvent.change(screen.getByPlaceholderText(/area or 6-digit pincode/i), {
+    target: { value: name },
+  });
+  fireEvent.click(await screen.findByText(`${name}, Maharashtra`));
+}
+
 describe('Location Access & Geolocation System', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -68,27 +85,97 @@ describe('Location Access & Geolocation System', () => {
     vi.mocked(suggestPlaces).mockResolvedValue([{ ...BELAGAVI, label: 'Belagavi, Karnataka' }]);
 
     render(<LocationPickerModal isOpen onClose={() => {}} />);
-    fireEvent.change(screen.getByPlaceholderText(/district or 6-digit pincode/i), {
+    fireEvent.change(screen.getByPlaceholderText(/area or 6-digit pincode/i), {
       target: { value: 'Belagavi' },
     });
 
-    expect(await screen.findByText('Belagavi')).toBeInTheDocument();
+    expect(await screen.findByText('Belagavi, Karnataka')).toBeInTheDocument();
     expect(vi.mocked(suggestPlaces)).toHaveBeenCalledWith('Belagavi');
   });
 
-  test('5. choosing a place stores it and closes the modal', async () => {
+  test('5. a city picked by name asks for the pincode in it, and stores that place', async () => {
+    // Shops name the pincodes they serve. One pincode standing in for a whole
+    // city hid every shop in the rest of it.
+    const { suggestPlaces, lookupPincode } = await import('../shared/api/geo.api');
+    vi.mocked(suggestPlaces).mockResolvedValue([PUNE]);
+    vi.mocked(lookupPincode).mockResolvedValue({ ...PUNE, pincode: '411045', localities: ['Baner'] });
+    let closed = false;
+    render(<LocationPickerModal isOpen onClose={() => { closed = true; }} />);
+    await pickByName('Pune');
+
+    const field = await screen.findByLabelText('Your pincode in Pune, Maharashtra');
+    expect(field).toHaveFocus();
+    expect(closed).toBe(false);
+    expect(getStoredPlace().pincode).toBe(DEFAULT_PLACE.pincode);
+
+    fireEvent.change(field, { target: { value: '4110' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use this pincode' }));
+    expect(await screen.findByText('A pincode is six digits.')).toBeInTheDocument();
+
+    fireEvent.change(field, { target: { value: '411045' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use this pincode' }));
+    await waitFor(() => expect(getStoredPlace().pincode).toBe('411045'));
+    expect(closed).toBe(true);
+  });
+
+  test('5b. the pincode can be skipped, which keeps the city’s main one', async () => {
     const { suggestPlaces } = await import('../shared/api/geo.api');
-    vi.mocked(suggestPlaces).mockResolvedValue([{ ...BELAGAVI, label: 'Belagavi, Karnataka' }]);
+    vi.mocked(suggestPlaces).mockResolvedValue([PUNE]);
+    let closed = false;
+    render(<LocationPickerModal isOpen onClose={() => { closed = true; }} />);
+    await pickByName('Pune');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Skip and use 411001' }));
+
+    expect(getStoredPlace().pincode).toBe('411001');
+    expect(closed).toBe(true);
+  });
+
+  test('5c. a pincode nobody knows says so and changes nothing', async () => {
+    const { suggestPlaces, lookupPincode } = await import('../shared/api/geo.api');
+    vi.mocked(suggestPlaces).mockResolvedValue([PUNE]);
+    vi.mocked(lookupPincode).mockRejectedValue(new Error('We do not recognise that pincode'));
+    render(<LocationPickerModal isOpen onClose={() => {}} />);
+    await pickByName('Pune');
+
+    fireEvent.change(await screen.findByLabelText('Your pincode in Pune, Maharashtra'), {
+      target: { value: '999999' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Use this pincode' }));
+
+    expect(await screen.findByText('We do not recognise that pincode')).toBeInTheDocument();
+    expect(getStoredPlace().pincode).toBe(DEFAULT_PLACE.pincode);
+  });
+
+  test('5d. choosing a typed pincode stores it and closes the modal', async () => {
+    const { suggestPlaces } = await import('../shared/api/geo.api');
+    vi.mocked(suggestPlaces).mockResolvedValue([
+      { ...BELAGAVI, label: '590001 — Belagavi, Karnataka' },
+    ]);
     let closed = false;
 
     render(<LocationPickerModal isOpen onClose={() => { closed = true; }} />);
-    fireEvent.change(screen.getByPlaceholderText(/district or 6-digit pincode/i), {
-      target: { value: 'Belagavi' },
+    fireEvent.change(screen.getByPlaceholderText(/area or 6-digit pincode/i), {
+      target: { value: '590001' },
     });
-    fireEvent.click(await screen.findByText('Belagavi'));
+    fireEvent.click(await screen.findByText('590001 — Belagavi, Karnataka'));
 
     expect(getStoredPlace().pincode).toBe('590001');
     expect(closed).toBe(true);
+  });
+
+  test('5e. a page choosing a city to search takes the named city, with no pincode step', async () => {
+    const { suggestPlaces } = await import('../shared/api/geo.api');
+    vi.mocked(suggestPlaces).mockResolvedValue([PUNE]);
+    const onSelectCity = vi.fn();
+    const onClose = vi.fn();
+    render(<LocationPickerModal isOpen onClose={onClose} onSelectCity={onSelectCity} />);
+    await pickByName('Pune');
+
+    expect(screen.queryByLabelText(/your pincode/i)).not.toBeInTheDocument();
+    expect(onSelectCity).toHaveBeenCalledWith('Pune');
+    expect(getStoredPlace().pincode).toBe('411001');
+    expect(onClose).toHaveBeenCalled();
   });
 
   test('6. detecting location stores the place the server resolved', async () => {

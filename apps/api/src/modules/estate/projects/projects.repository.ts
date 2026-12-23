@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { inCity } from '../../geo/city-names.js';
 import { isActiveAccount, lockActiveAccount } from '../../identity/account-lock.js';
 import type { Executor } from '../../notifications/notifications.repository.js';
 import { builders, listings, projectConfigurations, projectMedia, projects } from '../estate.schema.js';
@@ -366,7 +367,7 @@ export class ProjectsRepository {
 
   async searchPublished(filters: ProjectSearch): Promise<{ rows: ProjectSummaryRow[]; total: number }> {
     const conditions: SQL[] = [eq(projects.status, 'published')];
-    if (filters.city) conditions.push(sql`lower(${projects.city}) = lower(${filters.city})`);
+    if (filters.city) conditions.push(inCity(projects.city, projects.pincode, filters.city));
     if (filters.q) {
       const like = `%${filters.q.replace(/[\\%_]/g, (match) => `\\${match}`)}%`;
       conditions.push(
@@ -421,7 +422,7 @@ export class ProjectsRepository {
     if (filters.city) {
       conditions.push(sql`exists (
         select 1 from ${projects} p where p.builder_id = ${builders.id}
-        and p.status = 'published' and lower(p.city) = lower(${filters.city}))`);
+        and p.status = 'published' and ${inCity(sql`p.city`, sql`p.pincode`, filters.city)})`);
     }
     const where = and(...conditions);
     const projectCount = sql<number>`count(${projects.id})::int`;

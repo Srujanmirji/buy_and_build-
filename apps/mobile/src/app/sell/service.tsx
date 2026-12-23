@@ -51,8 +51,8 @@ export default function ListService() {
     if (category === '') return setError('Choose the trade you work in.');
     if (locality.trim() === '') return setError('Enter the locality you work from.');
     if (city.trim() === '') return setError('Enter the city.');
-    if (pincode !== '' && !/^[1-9][0-9]{5}$/.test(pincode)) {
-      return setError('A pincode is six digits, or leave it empty.');
+    if (!/^[1-9][0-9]{5}$/.test(pincode)) {
+      return setError('Enter the six-digit pincode you work from.');
     }
 
     // A working lifetime, generously. Anything past it is a typo, and a
@@ -77,7 +77,7 @@ export default function ListService() {
         ...(about.trim() === '' ? {} : { about: about.trim() }),
         locality: locality.trim(),
         city: city.trim(),
-        ...(pincode === '' ? {} : { pincode }),
+        pincode,
         ...(years === null ? {} : { experienceYears: years }),
         ...(projects === null ? {} : { projectsCompleted: projects }),
       });
@@ -153,7 +153,7 @@ export default function ListService() {
         editable={!isPosting}
       />
 
-      <Text style={styles.label}>Pincode (optional)</Text>
+      <Text style={styles.label}>Pincode</Text>
       <TextInput
         style={styles.input}
         value={pincode}

@@ -202,6 +202,8 @@ describe('sellers near you', () => {
     renderAt('/materials');
 
     expect(await screen.findByText('No sellers serve 580020 yet')).toBeInTheDocument();
+    // It may be a stand-in for a city picked by name, so ask for the buyer's own.
+    expect(screen.getByText(/If 580020 is not your own pincode/)).toBeInTheDocument();
   });
 });
 

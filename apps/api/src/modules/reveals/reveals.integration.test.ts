@@ -121,8 +121,9 @@ test('a provider’s owner sees the lead too, alongside a listing’s', async ()
   // they post in each, through estate's and trades' services.
   const { pg, user, owner, post, trades, reveals } = await setup();
   const listing = await post('Flat');
+  await pg.query(`insert into geo.pincodes (pincode, district, state) values ('580031', 'DHARWAD', 'KARNATAKA')`);
   const provider = await trades.list(
-    { businessName: 'Owner Plumbing', category: 'plumbers', locality: 'Vidyanagar', city: 'Hubballi' },
+    { businessName: 'Owner Plumbing', category: 'plumbers', locality: 'Vidyanagar', city: 'Hubballi', pincode: '580031' },
     owner,
   );
   await pg.query(`update trades.providers set status = 'published', published_at = now()`);
@@ -138,8 +139,9 @@ test('a provider’s owner sees the lead too, alongside a listing’s', async ()
 
 test('a provider that is not published cannot be revealed', async () => {
   const { pg, user, owner, trades, reveals } = await setup();
+  await pg.query(`insert into geo.pincodes (pincode, district, state) values ('580031', 'DHARWAD', 'KARNATAKA')`);
   const provider = await trades.list(
-    { businessName: 'Draft Plumbing', category: 'plumbers', locality: 'Vidyanagar', city: 'Hubballi' },
+    { businessName: 'Draft Plumbing', category: 'plumbers', locality: 'Vidyanagar', city: 'Hubballi', pincode: '580031' },
     owner,
   );
   await pg.query(`update trades.providers set status = 'rejected'`);

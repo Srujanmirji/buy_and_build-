@@ -5,6 +5,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
 import { ConflictError } from '../../../platform/http/app-error.js';
+import { inCity } from '../../geo/city-names.js';
 import { lockActiveAccount, lockActiveAccounts } from '../../identity/account-lock.js';
 import { hasRoomForMedia, lockMediaQuota } from './media-quota.js';
 import {
@@ -933,21 +934,15 @@ export class EstateRepository {
        * a seller types the city they live in. "Hubballi" is a city inside
        * "Dharwad" district, so a buyer choosing Dharwad found nothing — eight
        * live listings, all invisible. Matching both readings is what makes the
-       * picker and the listings agree without forcing either to lie.
+       * picker and the listings agree without forcing either to lie. inCity
+       * also knows the city's other names: "Bengaluru" is two districts.
        *
        * The district's pincodes are looked up once, as an array, rather than
        * per listing. That lets Postgres answer both halves from indexes
        * (listings_city_trgm_idx OR listings_pincode_idx) instead of reading
        * every published listing: 55 ms → 6 ms for a city at 20,000 listings.
        */
-      filters.city
-        ? or(
-            ilike(listings.city, filters.city),
-            sql`${listings.pincode} = any (array(
-              select gp.pincode from geo.pincodes gp where gp.district ilike ${filters.city}
-            ))`,
-          )
-        : undefined,
+      filters.city ? inCity(listings.city, listings.pincode, filters.city) : undefined,
       filters.purpose ? eq(listings.purpose, filters.purpose) : undefined,
       filters.propertyType?.length ? inArray(listings.propertyType, filters.propertyType) : undefined,
       textMatch(filters.q),

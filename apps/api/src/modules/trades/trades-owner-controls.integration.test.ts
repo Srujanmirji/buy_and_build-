@@ -328,13 +328,17 @@ test('unlisting closes quotes and jobs, frees the slot, and tells the customer o
 });
 
 test('after unlisting, the owner can list again in that trade', async () => {
-  const { owner, trades } = await setup();
+  const { pg, owner, trades } = await setup();
+  await pg.query(
+    `insert into geo.pincodes (pincode, district, state) values ('580031', 'DHARWAD', 'KARNATAKA')`,
+  );
   await trades.changeStatus(owner, CODE, 'unlist');
   const again = await trades.list(
     {
       businessName: 'Local repairs again',
       category: 'plumbers',
       city: 'Hubballi',
+      pincode: '580031',
       locality: 'Vidyanagar',
     },
     owner,

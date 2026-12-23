@@ -1,6 +1,7 @@
-import { and, asc, eq, ilike, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { escapeLike } from './city-names.js';
 import { deliveryRates, pincodes } from './geo.schema.js';
 
 /**
@@ -18,6 +19,16 @@ const SELECT_PLACE = {
   longitude: pincodes.longitude,
   isDeliverable: pincodes.isDeliverable,
 };
+
+/** A place offered while somebody types. */
+export interface SuggestedPlaceRow {
+  pincode: string;
+  district: string;
+  state: string;
+  latitude: number | null;
+  longitude: number | null;
+  isDeliverable: boolean;
+}
 
 export interface DeliveryRateRow {
   pincode: string;
@@ -62,26 +73,68 @@ export class GeoRepository {
   }
 
   /**
-   * Type-ahead over district names.
+   * Type-ahead over district names, on any word: "Delhi" finds "New Delhi".
    *
-   * Grouped by district rather than returning every pincode in it: Bengaluru
-   * alone has hundreds, and a dropdown that lists them all is not a dropdown.
-   * The lowest pincode in the district stands in as its identifier.
+   * One row per district rather than every pincode in it: Bengaluru alone has
+   * hundreds, and a dropdown that lists them all is not a dropdown. The
+   * pincode that stands in is the one whose own area carries the district's
+   * name ("Pune" is 411001), or else the one nearest the district's middle.
+   * The lowest number is neither: Pune's is a hill town far from the city.
    */
   async searchDistricts(query: string, limit = 8) {
-    return this.database
-      .select({
-        district: pincodes.district,
-        state: pincodes.state,
-        pincode: sql<string>`min(${pincodes.pincode})`,
-        latitude: sql<number | null>`avg(${pincodes.latitude})`,
-        longitude: sql<number | null>`avg(${pincodes.longitude})`,
-      })
-      .from(pincodes)
-      .where(ilike(pincodes.district, `${query}%`))
-      .groupBy(pincodes.district, pincodes.state)
-      .orderBy(asc(pincodes.district))
-      .limit(limit);
+    const typed = escapeLike(query);
+    const result = await this.database.execute<SuggestedPlaceRow & Record<string, unknown>>(sql`
+      with matched as (
+        select pincode, district, state, latitude, longitude, is_deliverable,
+          lower(district) in (select lower(area) from unnest(localities) as area) as is_named,
+          power(latitude - avg(latitude) over district_rows, 2)
+            + power(longitude - avg(longitude) over district_rows, 2) as from_middle
+        from ${pincodes}
+        where district ilike ${`${typed}%`} or district ilike ${`% ${typed}%`}
+        window district_rows as (partition by district, state)
+      ), chosen as (
+        select distinct on (district, state) *
+        from matched
+        order by district, state, is_named desc,
+          case when is_named then null else from_middle end asc nulls last, pincode
+      )
+      select pincode, district, state, latitude, longitude, is_deliverable as "isDeliverable"
+      from chosen
+      order by district ilike ${`${typed}%`} desc, district, state
+      limit ${limit}
+    `);
+    return result.rows;
+  }
+
+  /**
+   * Type-ahead over the areas each pincode covers: "Andheri", "Whitefield".
+   *
+   * One row per pincode, an exact name before a longer one.
+   * shortcut: unnests every pincode's areas, a full scan of a 19,586-row
+   * table; add an index on the names if this shows up in the slow queries.
+   */
+  async searchAreas(query: string, limit = 8) {
+    const typed = escapeLike(query);
+    const result = await this.database.execute<
+      SuggestedPlaceRow & { area: string } & Record<string, unknown>
+    >(sql`
+      select * from (
+        select distinct on (pincode) pincode, district, state, latitude, longitude,
+          is_deliverable as "isDeliverable", area
+        from ${pincodes} cross join lateral unnest(localities) as area
+        where area ilike ${`${typed}%`}
+        order by pincode, length(area), area
+      ) as found
+      order by length(area), area, pincode
+      limit ${limit}
+    `);
+    return result.rows;
+  }
+
+  /** The places with these pincodes, in no particular order; unknown ones are left out. */
+  async findPlaces(codes: string[]) {
+    if (codes.length === 0) return [];
+    return this.database.select(SELECT_PLACE).from(pincodes).where(inArray(pincodes.pincode, codes));
   }
 
   /**
