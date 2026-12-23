@@ -41,7 +41,7 @@ export function enquiryReceived(enquiry: {
     userId: enquiry.ownerUserId,
     kind: 'enquiry_received',
     title: 'New enquiry',
-    body: `A buyer sent an enquiry about ${enquiry.subjectName}. Their message, name and number are on your account page.`,
+    body: `A buyer sent an enquiry about ${enquiry.subjectName}. Their message, name and number are in your leads.`,
     link: '/account/leads',
     // One enquiry per buyer per subject, so one notice.
     dedupeKey: `enquiry:${enquiry.subjectType}:${enquiry.subjectCode}:${enquiry.buyerUserId}`,

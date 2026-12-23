@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useSession } from '../../../shared/stores/session.store';
 import { AccountMenu } from './AccountMenu';
 import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
+import { UnreadBadge } from '../../../shared/components/UnreadBadge';
 import { LocationPickerModal } from '../../../shared/components/LocationPickerModal';
 import { tabFromParams } from '../property-filters';
 import { propertyUrl } from '../property-search';
@@ -319,6 +320,7 @@ export function PropertyHeader() {
           </Link>
           <Link to={session ? '/account' : '/auth'} onClick={closeMenus}>
             {session ? session.user.name : 'Login / Register'}
+            <UnreadBadge className="ml-1.5" />
           </Link>
           <Link to={propertyUrl(city)} onClick={closeMenus}>
             All properties in {city}

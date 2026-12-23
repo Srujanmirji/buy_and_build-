@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { signOut, type Session } from '../../../shared/stores/session.store';
 import { PropertyIcon } from './PropertyIcon';
+import { UnreadBadge } from '../../../shared/components/UnreadBadge';
 import { useDismissable } from '../../../shared/hooks/use-dismissable';
 
 const ACCOUNT_LINKS = [
@@ -53,16 +54,17 @@ export function AccountMenu({ session }: { session: Session }) {
       <button
         ref={trigger}
         type="button"
-        className="property-account-trigger"
+        className="property-account-trigger relative"
         aria-expanded={isOpen}
         aria-controls={id}
-        aria-label={`Account menu for ${name || 'you'}`}
         onClick={() => setIsOpen((open) => !open)}
       >
         <span className="property-avatar" aria-hidden="true">
           {initials || <PropertyIcon name="user" />}
         </span>
         <PropertyIcon name="chevron" />
+        <span className="sr-only">Account menu for {name || 'you'}</span>
+        <UnreadBadge className="absolute -right-1 -top-1" />
       </button>
       {isOpen ? (
         <div id={id} className="property-account-menu">
@@ -77,6 +79,7 @@ export function AccountMenu({ session }: { session: Session }) {
               <li key={item.to}>
                 <Link to={item.to} onClick={close}>
                   {item.label}
+                  {item.to === '/account' ? <UnreadBadge className="ml-1.5" /> : null}
                 </Link>
               </li>
             ))}

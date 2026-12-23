@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { BottomNav } from '../app/layouts/BottomNav';
 import { Header } from '../app/layouts/Header';
 import { MobileHeader } from '../app/layouts/MobileHeader';
+import { PropertyHeader } from '../features/properties/components/PropertyHeader';
 import * as notificationsApi from '../shared/api/notifications.api';
 import { clearSession } from '../shared/stores/session.store';
 import {
@@ -84,6 +86,24 @@ describe('the unread count on the account links', () => {
     await act(async () => answer({ items: [], page: 1, limit: 1, hasMore: false, unreadCount: 2 }));
 
     expect(screen.queryByText(/unread/)).not.toBeInTheDocument();
+  });
+
+  it('is on the Properties header, which has an account menu of its own', async () => {
+    mockUnread(2);
+    signInAsBuyer();
+    render(
+      <MemoryRouter>
+        <PropertyHeader />
+      </MemoryRouter>,
+    );
+
+    const menu = await screen.findByRole('button', {
+      name: /^Account menu for .+,\s*2\s*unread notifications$/,
+    });
+    await userEvent.click(menu);
+    expect(
+      screen.getByRole('link', { name: /^My account,\s*2\s*unread notifications$/ }),
+    ).toHaveAttribute('href', '/account');
   });
 
   it('is absent when everything is read', async () => {
