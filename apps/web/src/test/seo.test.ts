@@ -193,6 +193,42 @@ describe('sitemap.xml', () => {
     });
   });
 
+  describe('products', () => {
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+    const run = async (products: Response) => {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.includes('/v1/catalogue/sitemap')) return products;
+        if (url.includes('/v1/projects/')) return json({ items: [], total: 0 });
+        return json({ listings: [{ listingCode: 'PROP-1', updatedAt: '2026-10-19T10:00:00.000Z' }], places: [] });
+      });
+      return (await sitemap.loader({ request: request('https://buynbuild.app/sitemap.xml') } as never)).text();
+    };
+
+    it('lists every product page, with when it changed', async () => {
+      const body = await run(json({ products: [{ skuCode: 'mat-101', updatedAt: '2026-12-01T10:00:00.000Z' }] }));
+      expect(body).toContain(
+        '<url><loc>https://buynbuild.app/materials/mat-101</loc><lastmod>2026-12-01T10:00:00.000Z</lastmod></url>',
+      );
+    });
+
+    it('still lists everything else when the products cannot be read', async () => {
+      const body = await run(json({ error: 'down' }, 500));
+      expect(body).toContain('/properties/PROP-1');
+      expect(body).not.toContain('/materials/');
+    });
+
+    it('never goes past the 50,000 addresses one sitemap may hold', async () => {
+      const updatedAt = '2026-12-01T10:00:00.000Z';
+      const body = await run(
+        json({ products: Array.from({ length: 50_000 }, (_, index) => ({ skuCode: `mat-${index}`, updatedAt })) }),
+      );
+      expect(body.match(/<loc>/g)).toHaveLength(50_000);
+      expect(body).toContain('/properties/PROP-1');
+    });
+  });
+
   it('answers 503 rather than an empty sitemap when the API is down', async () => {
     // An empty sitemap reads to a crawler as "these pages are gone".
     serve({ error: 'down' }, 500);
@@ -310,5 +346,50 @@ describe('breadcrumbs', () => {
       'Property by city',
       'Hubballi',
     ]);
+  });
+});
+
+describe('a product page', () => {
+  const load = async (imageUrl: string | null) => {
+    const { loader, meta } = await import('../features/materials/routes/MaterialProductDetailPage');
+    const sku = {
+      id: '8f14e45f-ceea-467a-9575-0a2f1e3a9c11',
+      offerId: null,
+      skuCode: 'mat-101',
+      name: 'OPC 53 Cement',
+      category: 'cement',
+      categoryName: 'Cement',
+      brand: 'ultratech',
+      brandName: 'UltraTech',
+      specification: '',
+      pricePaise: null,
+      unit: 'bag',
+      gstRateBp: 1800,
+      inStock: null,
+      minOrderQty: null,
+      isQrVerified: false,
+      ratingCount: 0,
+      imageUrl,
+    };
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json([sku]));
+    const data = await loader({
+      request: request('https://buynbuild.app/materials/mat-101?utm_source=whatsapp'),
+      params: { productId: 'mat-101' },
+    } as never);
+    return meta({ data } as never) as { rel?: string; href?: string; property?: string; content?: string }[];
+  };
+
+  it('has one address and a picture for a shared link', async () => {
+    const tags = await load('/v1/catalogue/photos/8f14e45f-ceea-467a-9575-0a2f1e3a9c11');
+    const og = (name: string) => tags.find((tag) => tag.property === `og:${name}`)?.content;
+
+    expect(tags.find((tag) => tag.rel === 'canonical')?.href).toBe('https://buynbuild.app/materials/mat-101');
+    expect(og('url')).toBe('https://buynbuild.app/materials/mat-101');
+    expect(og('title')).toBe('OPC 53 Cement');
+    expect(og('image')).toBe('https://buynbuild.app/v1/catalogue/photos/8f14e45f-ceea-467a-9575-0a2f1e3a9c11');
+  });
+
+  it('claims no picture when the product has none', async () => {
+    expect((await load(null)).some((tag) => tag.property === 'og:image')).toBe(false);
   });
 });

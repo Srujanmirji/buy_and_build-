@@ -1,6 +1,7 @@
 import express, { Router } from 'express';
 
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
+import { sendStream } from '../../../platform/http/send-stream.js';
 import type { IdentityService } from '../../identity/identity.service.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
 import { VIDEO_PIECE_BYTES, type ListingVideoService } from './listing-video.service.js';
@@ -63,7 +64,7 @@ export function createListingVideoRouter(
       'Cache-Control': cacheControl,
       ...(range ? { 'Content-Range': `bytes ${range.start}-${range.end}/${size}` } : {}),
     });
-    file.stream.pipe(response);
+    await sendStream(file.stream, response);
   });
 
   router.get(`/:listingId/${single}`, async (request, response) => {

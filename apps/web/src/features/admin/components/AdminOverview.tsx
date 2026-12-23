@@ -10,6 +10,7 @@ import { getStaffCapabilities, type AdminTab } from '../staff-permissions';
 import { PAISE_PER_POINT } from '../../../shared/types/referral';
 import { formatINR } from '@buybuild/utils/formatters';
 import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 
 interface AdminOverviewProps {
   onNavigateTab: (tab: AdminTab) => void;
@@ -152,7 +153,8 @@ export function AdminOverview({
         detail: 'Awaiting bank payout',
       });
     }
-    if (caps.canEditCommission && (overview.sellersMissingCommissionCount ?? 0) > 0) {
+    // While buyers only enquire, a shop is live without a rate.
+    if (MATERIALS_ORDERING && caps.canEditCommission && (overview.sellersMissingCommissionCount ?? 0) > 0) {
       items.push({
         id: 'sellers',
         tab: 'sellers',

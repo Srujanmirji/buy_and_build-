@@ -394,7 +394,9 @@ export class RequirementsRepository {
       const [requirement] = await tx
         .select({ contactPreference: buyerRequirements.contactPreference })
         .from(buyerRequirements)
-        .where(and(eq(buyerRequirements.id, input.requirementId), eq(buyerRequirements.status, 'open')));
+        .where(and(eq(buyerRequirements.id, input.requirementId), eq(buyerRequirements.status, 'open')))
+        // A take-down waits for this answer, or this answer finds the post gone.
+        .for('share');
       if (!requirement) return { outcome: 'gone' };
       const [existing] = await tx
         .select({ id: requirementResponses.id })

@@ -19,6 +19,12 @@ export type LeadKind = 'reveal' | 'enquiry';
 
 export type EnquiryOutcome = { ok: true } | { ok: false; reason: 'already_sent' | 'daily_limit' | 'refused' };
 
+/**
+ * The most reveals, and the most enquiries, an owner's list holds. ponytail: one
+ * read with no pages; add a cursor when an owner gets near this many.
+ */
+const RECEIVED_LIMIT = 500;
+
 export class RevealsRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
@@ -27,12 +33,14 @@ export class RevealsRepository {
    *
    * Which listing or provider, and who posted it, comes from estate and trades;
    * reveals only ever reads the phone, and only for a published subject.
+   * Null once staff disable the account, or it is deleted: its number is given
+   * to nobody new, on a listing that is still up included.
    */
   async findPhone(userId: string): Promise<string | null> {
     const [row] = await this.database
       .select({ phone: users.phone })
       .from(users)
-      .where(eq(users.id, userId))
+      .where(and(eq(users.id, userId), isNull(users.disabledAt)))
       .limit(1);
 
     return row?.phone ?? null;
@@ -181,7 +189,7 @@ export class RevealsRepository {
       .groupBy(contactReveals.subjectType, contactReveals.subjectCode);
   }
 
-  async listReceived(ownerUserId: string, owned: OwnedCodes, hiddenBuyers: string[], limit = 50) {
+  async listReceived(ownerUserId: string, owned: OwnedCodes, hiddenBuyers: string[], limit = RECEIVED_LIMIT) {
     const ownsSubject = aboutOwned(owned);
     if (ownsSubject === undefined) return [];
 
@@ -305,7 +313,7 @@ export class RevealsRepository {
   }
 
   /** Enquiries about what this owner posts now, newest first, with the buyer's name and number. */
-  async listReceivedEnquiries(ownerUserId: string, owned: OwnedCodes, hiddenBuyers: string[], limit = 50) {
+  async listReceivedEnquiries(ownerUserId: string, owned: OwnedCodes, hiddenBuyers: string[], limit = RECEIVED_LIMIT) {
     const ownsSubject = aboutOwned(owned, enquiries);
     if (ownsSubject === undefined) return [];
 

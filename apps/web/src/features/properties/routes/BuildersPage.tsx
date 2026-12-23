@@ -1,5 +1,6 @@
 import { Form, Link, useLoaderData, useNavigation, useSearchParams } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import { visitorHeaders } from '../../../shared/api/api-origin';
 import { loaded } from '../../../shared/api/problem';
 import { listBuilders } from '../../../shared/api/projects.api';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
@@ -23,7 +24,9 @@ export function builderFiltersFrom(params: URLSearchParams) {
 
 /** The directory is read on the server, so the first page of builders is in the HTML. */
 export async function loader({ request }: LoaderFunctionArgs) {
-  return loaded(listBuilders(builderFiltersFrom(new URL(request.url).searchParams)));
+  return loaded(
+    listBuilders(builderFiltersFrom(new URL(request.url).searchParams), visitorHeaders(request)),
+  );
 }
 
 export function headers() {

@@ -2,7 +2,8 @@ import { JobSessionPanel } from '../components/JobSessionPanel';
 import { OfferingEditor } from '../components/OfferingEditor';
 import { ProfessionalEditor } from '../components/ProfessionalEditor';
 import { ProviderEnquiryAdmin } from '../components/ProviderEnquiryAdmin';
-import { ServiceAdminCatalogue } from '../components/ServiceAdminCatalogue';
+import { ProviderCheckQueue } from '../components/ProviderCheckQueue';
+import { ProviderReview, ServiceAdminCatalogue } from '../components/ServiceAdminCatalogue';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type {
@@ -12,12 +13,14 @@ import type {
   ServiceRequest,
   ServiceWorkspace,
   ServiceJobAction,
+  StaffRole,
 } from '@buybuild/contracts/types';
 import { zServiceCatalogue } from '@buybuild/contracts/schemas';
 import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { Button } from '@buybuild/ui/Button';
 import { catalogue, workspace, mutateService, serviceCall, fieldClass } from '../services.api';
 import { myBusinesses } from '../../../shared/api/businesses.api';
+import { effectiveSessionStaffRoles, useSession } from '../../../shared/stores/session.store';
 
 const label = (s: string) => s.replaceAll('_', ' ');
 const value = (f: FormData, key: string) => String(f.get(key) ?? '').trim();
@@ -479,7 +482,21 @@ function RequestCard({ request, run, busy }: { request: ServiceRequest; run: Run
   );
 }
 
+/** For staff whose role reads no requests or jobs: the page shows its other sections. */
+const NO_WORK: ServiceWorkspace = { requests: [], jobs: [], offerings: [] };
+
 export function ServiceWorkspacePage({ admin = false }: { admin?: boolean }) {
+  // Each staff section asks for its own role on the server, so a role is shown,
+  // and the page loads, only what that role may read. No session is a component test.
+  const session = useSession();
+  const staffRoles = effectiveSessionStaffRoles(session);
+  const isStaffWith = (...roles: StaffRole[]) =>
+    admin &&
+    (!session || staffRoles.includes('head_admin') || roles.some((r) => staffRoles.includes(r)));
+  const readsWork = !admin || isStaffWith('catalogue_ops', 'support');
+  const runsCatalogue = isStaffWith('catalogue_ops');
+  const reviewsProviders = isStaffWith('moderator');
+  const checksEvidence = isStaffWith('verifier');
   const [businessId, setBusinessId] = useState('');
   const [data, setData] = useState<ServiceWorkspace | null>(null),
     [cat, setCat] = useState<ServiceCatalogue | null>(null),
@@ -492,8 +509,12 @@ export function ServiceWorkspacePage({ admin = false }: { admin?: boolean }) {
     let current = true;
     setError('');
     Promise.all([
-      workspace(admin),
-      admin ? serviceCall('/admin/catalogue', zServiceCatalogue) : catalogue(),
+      readsWork ? workspace(admin) : NO_WORK,
+      !admin
+        ? catalogue()
+        : runsCatalogue
+          ? serviceCall('/admin/catalogue', zServiceCatalogue)
+          : null,
       admin ? Promise.resolve([]) : myBusinesses(),
     ])
       .then(([w, c, b]) => {
@@ -510,15 +531,14 @@ export function ServiceWorkspacePage({ admin = false }: { admin?: boolean }) {
     return () => {
       current = false;
     };
-  }, [admin, attempt]);
+  }, [admin, attempt, readsWork, runsCatalogue]);
   const run: Run = async (path, input, method) => {
     setBusy(true);
     setError('');
     setNotice('');
     try {
       if (method !== 'REFRESH') await mutateService(path, input, method);
-      const w = await workspace(admin);
-      setData(w);
+      if (readsWork) setData(await workspace(admin));
       setNotice('Saved.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save.');
@@ -541,7 +561,7 @@ export function ServiceWorkspacePage({ admin = false }: { admin?: boolean }) {
       </div>
       <p className="text-sm text-on-surface-variant">
         {admin
-          ? 'Review the catalogue, job history and disputes.'
+          ? 'Review service businesses, the catalogue, job history and disputes.'
           : 'Manage quotes, appointments and work progress. Pay providers directly; payment reports are acknowledgments, not BuyNBuild settlements.'}
       </p>
       {error ? (
@@ -559,25 +579,40 @@ export function ServiceWorkspacePage({ admin = false }: { admin?: boolean }) {
         </div>
       ) : data ? (
         <>
-          <section className="space-y-4">
-            <h2 className="text-2xl font-bold">Requests &amp; quotations</h2>
-            {data.requests.length ? (
-              data.requests.map((r) => (
-                <RequestCard key={r.id} request={r} run={safeRun} busy={busy} />
-              ))
-            ) : (
-              <p>No service requests yet.</p>
-            )}
-          </section>
-          <section className="space-y-4">
-            <h2 className="text-2xl font-bold">Bookings &amp; jobs</h2>
-            {data.jobs.length ? (
-              data.jobs.map((j) => <JobCard key={j.id} job={j} run={safeRun} busy={busy} />)
-            ) : (
-              <p>No service bookings yet.</p>
-            )}
-          </section>
-          {!admin ? <ProfessionalEditor businesses={businesses} /> : <ProviderEnquiryAdmin />}
+          {readsWork ? (
+            <>
+              <section className="space-y-4">
+                <h2 className="text-2xl font-bold">Requests &amp; quotations</h2>
+                {data.requests.length ? (
+                  data.requests.map((r) => (
+                    <RequestCard key={r.id} request={r} run={safeRun} busy={busy} />
+                  ))
+                ) : (
+                  <p>No service requests yet.</p>
+                )}
+              </section>
+              <section className="space-y-4">
+                <h2 className="text-2xl font-bold">Bookings &amp; jobs</h2>
+                {data.jobs.length ? (
+                  data.jobs.map((j) => <JobCard key={j.id} job={j} run={safeRun} busy={busy} />)
+                ) : (
+                  <p>No service bookings yet.</p>
+                )}
+              </section>
+            </>
+          ) : null}
+          {!admin ? <ProfessionalEditor businesses={businesses} /> : null}
+          {runsCatalogue ? (
+            <>
+              <ProviderEnquiryAdmin />
+              <ServiceAdminCatalogue categories={cat?.categories ?? []} run={safeRun} busy={busy} />
+            </>
+          ) : null}
+          {reviewsProviders ? (
+            <ProviderReview run={safeRun} busy={busy} canSeeEvidence={checksEvidence} />
+          ) : checksEvidence ? (
+            <ProviderCheckQueue />
+          ) : null}
           {!admin ? (
             <section className="space-y-4">
               <h2 className="text-2xl font-bold">Provider packages &amp; availability</h2>
@@ -752,9 +787,8 @@ export function ServiceWorkspacePage({ admin = false }: { admin?: boolean }) {
                 </article>
               ))}
             </section>
-          ) : (
+          ) : runsCatalogue ? (
             <section className="space-y-4">
-              <ServiceAdminCatalogue categories={cat?.categories ?? []} run={safeRun} busy={busy} />
               <h2 className="text-2xl font-bold">Service catalogue</h2>
               {cat?.services.map((s) => (
                 <form
@@ -797,7 +831,7 @@ export function ServiceWorkspacePage({ admin = false }: { admin?: boolean }) {
                 </form>
               ))}
             </section>
-          )}
+          ) : null}
         </>
       ) : null}
     </div>

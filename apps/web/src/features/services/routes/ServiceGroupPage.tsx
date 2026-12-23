@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router';
+import { data, Link, Navigate, useParams } from 'react-router';
+import type { LoaderFunctionArgs } from 'react-router';
 import { zProviderCategoryCount } from '@buybuild/contracts/schemas';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
@@ -15,6 +16,11 @@ import {
 import '../../../styles/services-reference.css';
 
 export const meta = () => [{ title: 'Services — Buy N Build' }];
+
+/** Only the status: an unknown list is a real 404, and the page below still says so in its own words. */
+export function loader({ params }: LoaderFunctionArgs) {
+  return findGroup(params.section, params.group) ? null : data(null, { status: 404 });
+}
 
 /** Providers per category in the city, fetched once for the whole page. */
 function useCategoryCounts(city: string, enabled: boolean) {

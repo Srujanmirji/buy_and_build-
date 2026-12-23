@@ -10,8 +10,9 @@ import type { ListedProduct, SellerApplication, SellerBusinessForm, SellerSellin
  * Identity is never kept here, nor the business PAN or bank details: Aadhaar
  * and PAN numbers do not belong in browser storage, where anything else on the
  * device could read them. The applicant types those again; their uploaded
- * documents are on the server already. Kept per account, and cleared on
- * sign-out and once the application is sent.
+ * documents are on the server already. Kept per account after the application
+ * is sent, in case the reviewer asks for more, and cleared on sign-out and
+ * once it is approved.
  */
 export const APPLICATION_DRAFT_KEY = 'buybuild_seller_application_draft_v1';
 
@@ -22,6 +23,13 @@ interface StoredDraft extends ApplicationDraft {
 }
 
 const SELLING_TYPES: readonly SellingType[] = ['materials', 'properties']; // old drafts that held 'services' lose it on load
+
+/** Those of these selling types the form still offers. */
+export function offeredTypes(types: unknown): SellingType[] {
+  return Array.isArray(types)
+    ? types.filter((type): type is SellingType => SELLING_TYPES.includes(type as SellingType))
+    : [];
+}
 
 export function saveApplicationDraft(userId: string, application: SellerApplication): void {
   const business = application.business ? withoutPan(application.business) : undefined;
@@ -48,9 +56,7 @@ export function loadApplicationDraft(userId: string): ApplicationDraft | null {
   }
   if (!isRecord(raw) || raw.userId !== userId || !isRecord(raw.selling)) return null;
 
-  const selectedTypes = Array.isArray(raw.selling.selectedTypes)
-    ? raw.selling.selectedTypes.filter((type): type is SellingType => SELLING_TYPES.includes(type as SellingType))
-    : [];
+  const selectedTypes = offeredTypes(raw.selling.selectedTypes);
   const selling = { ...(raw.selling as unknown as SellerSellingTypeForm), selectedTypes };
 
   const business = isRecord(raw.business) ? withoutPan(raw.business as unknown as SellerBusinessForm) : undefined;

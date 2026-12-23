@@ -132,7 +132,7 @@ test('category counts are per city, published only, and match how search finds a
      values
        ('SRV-2026-000002', $1, 'published', 'Dharwad Electricals', 'electricians', 'Saptapur', 'Dharwad', now()),
        ('SRV-2026-000003', $1, 'draft', 'Draft Plumbing', 'plumbers', 'Saptapur', 'Dharwad', null),
-       ('SRV-2026-000004', $1, 'published', 'Hubli Painters', 'painting', 'Gokul Road', 'Hubballi', now())`,
+       ('SRV-2026-000004', $1, 'published', 'Belagavi Painters', 'painting', 'Tilakwadi', 'Belagavi', now())`,
     [owner],
   );
 

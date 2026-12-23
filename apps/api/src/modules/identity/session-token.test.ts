@@ -53,3 +53,11 @@ test('falls back to the cookie when the header carries another scheme', async ()
 test('no header and no cookie is nobody, not an empty token', async () => {
   assert.equal(readSessionToken(request({})), undefined);
 });
+
+test('a cookie that cannot be decoded is no session, and does not hide a good one', async () => {
+  assert.equal(readSessionToken(request({ cookie: `${SESSION_COOKIE}=%E0%A4%A` })), undefined);
+  assert.equal(
+    readSessionToken(request({ cookie: `${SESSION_COOKIE}=%E0%A4%A; ${SESSION_COOKIE}=good` })),
+    'good',
+  );
+});

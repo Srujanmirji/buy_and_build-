@@ -1,4 +1,5 @@
 import type { Request } from 'express';
+import { ipKeyGenerator } from 'express-rate-limit';
 
 /**
  * The visitor's address.
@@ -10,4 +11,13 @@ import type { Request } from 'express';
  */
 export function clientIp(request: Request): string {
   return request.get('x-real-ip')?.trim() || request.ip || 'unknown';
+}
+
+/**
+ * The visitor's address as limits count it. An IPv6 address is folded to its
+ * /56, so one household cannot walk its own address block to be counted afresh
+ * on every request.
+ */
+export function clientIpKey(request: Request): string {
+  return ipKeyGenerator(clientIp(request));
 }

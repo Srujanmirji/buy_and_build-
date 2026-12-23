@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Button } from '@buybuild/ui/Button';
 import { SellerOnboardingLanding } from '../components/SellerOnboardingLanding';
 import { SellerWizardLayout } from '../components/SellerWizardLayout';
 import { AccountStep } from '../components/steps/AccountStep';
@@ -12,7 +13,7 @@ import { ProductsStep } from '../components/steps/ProductsStep';
 import { ReviewStep } from '../components/steps/ReviewStep';
 import { StatusStep } from '../components/steps/StatusStep';
 import { EMPTY_SELLER_APPLICATION } from '../empty-application';
-import { clearApplicationDraft, loadApplicationDraft, saveApplicationDraft } from '../application-draft';
+import { clearApplicationDraft, loadApplicationDraft, offeredTypes, saveApplicationDraft } from '../application-draft';
 import { useSession } from '../../../shared/stores/session.store';
 import { fetchMySellerApplication, submitSellerApplication } from '../seller.api';
 import type {
@@ -45,7 +46,10 @@ export function SellerPage() {
   const [application, setApplication] = useState<SellerApplication>(EMPTY_SELLER_APPLICATION);
   const [isSavedNoticeOpen, setIsSavedNoticeOpen] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [couldNotCheck, setCouldNotCheck] = useState(false);
+  const submitErrorRef = useRef<HTMLDivElement>(null);
+  /** Until this is 'done', `application.status` is only the blank form's 'draft'. */
+  const [lookup, setLookup] = useState<'pending' | 'done' | 'failed'>('pending');
+  const [lookupAttempt, setLookupAttempt] = useState(0);
   /**
    * Read from the server's own answer rather than from `application.status`.
    *
@@ -68,10 +72,12 @@ export function SellerPage() {
     void fetchMySellerApplication()
       .then((existing) => {
         if (!isCurrent) return;
-        setCouldNotCheck(false);
+        setLookup('done');
         if (existing === null) return;
 
         setIsApprovedSeller(existing.status === 'approved');
+        // Nothing left to change, so this browser's copy goes.
+        if (existing.status === 'approved') clearApplicationDraft();
 
         setApplication((prev) => ({
           ...prev,
@@ -79,6 +85,11 @@ export function SellerPage() {
           status: existing.status as SellerApplication['status'],
           submittedAt: existing.submittedAt ?? undefined,
           reviewNotes: existing.reviewerFeedback ?? undefined,
+          // No draft on this device: what they sell still decides the steps.
+          selling:
+            prev.selling.selectedTypes.length > 0
+              ? prev.selling
+              : { ...prev.selling, selectedTypes: offeredTypes(existing.sellerTypes) },
         }));
       })
       /**
@@ -90,13 +101,14 @@ export function SellerPage() {
        * application they have already sent.
        */
       .catch(() => {
-        if (isCurrent) setCouldNotCheck(true);
+        // Not over a "done": sending the form while this waited settles it.
+        if (isCurrent) setLookup((now) => (now === 'pending' ? 'failed' : now));
       });
 
     return () => {
       isCurrent = false;
     };
-  }, [session]);
+  }, [session, lookupAttempt]);
 
   useEffect(() => {
     document.title = 'Seller & Provider Hub — Buy N Build';
@@ -111,6 +123,12 @@ export function SellerPage() {
   const steps = wizardSteps({ isMaterials: isMaterialsSelected, isOrdering: MATERIALS_ORDERING });
   const activeStep = stepFromUrl(steps, rawStep);
   const isWizardActive = viewMode === 'wizard' || Boolean(rawStep);
+
+  // The step changes as the message appears, and on a phone the progress card
+  // comes first: without this the applicant sees a blank form and no reason.
+  useEffect(() => {
+    if (submitError) submitErrorRef.current?.focus();
+  }, [submitError, activeStep]);
 
   const navigateToStep = (step: WizardStepName) => {
     setSearchParams({ view: 'wizard', step });
@@ -139,6 +157,8 @@ export function SellerPage() {
    * it is given (below), which is what makes "Save Draft" true.
    */
   const userId = session?.user.id ?? null;
+  // Sent back for more, it is being filled in again.
+  const isEditable = application.status === 'draft' || application.status === 'more_info_required';
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
   useEffect(() => {
     if (userId === null || restoredFor === userId) return;
@@ -149,9 +169,9 @@ export function SellerPage() {
 
   useEffect(() => {
     // Not before the stored draft is read: the empty form would overwrite it.
-    if (userId === null || restoredFor !== userId || application.status !== 'draft') return;
+    if (userId === null || restoredFor !== userId || !isEditable) return;
     saveApplicationDraft(userId, application);
-  }, [userId, restoredFor, application]);
+  }, [userId, restoredFor, isEditable, application]);
 
   // A draft that held only 'services' loads with nothing chosen. Past the
   // selling-type step that would let Submit through to an API refusal, so
@@ -159,11 +179,11 @@ export function SellerPage() {
   const hasNoSellingType = application.selling.selectedTypes.length === 0;
   const isPastSellingType = !['account', 'selling-type', 'status'].includes(activeStep);
   useEffect(() => {
-    if (userId === null || restoredFor !== userId || application.status !== 'draft') return;
+    if (userId === null || restoredFor !== userId || !isEditable) return;
     if (isWizardActive && hasNoSellingType && isPastSellingType) {
       setSearchParams({ view: 'wizard', step: 'selling-type' }, { replace: true });
     }
-  }, [userId, restoredFor, application.status, isWizardActive, hasNoSellingType, isPastSellingType, setSearchParams]);
+  }, [userId, restoredFor, isEditable, isWizardActive, hasNoSellingType, isPastSellingType, setSearchParams]);
 
   const handleSaveDraft = () => {
     if (userId !== null) saveApplicationDraft(userId, application);
@@ -178,13 +198,27 @@ export function SellerPage() {
    * is precisely where being unable to tell whether they already have one
    * matters.
    */
-  const couldNotCheckNotice = couldNotCheck ? (
+  const couldNotCheckNotice = session && lookup === 'failed' ? (
     <div
       role="status"
       className="mb-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-bold"
     >
-      We could not check whether you have already applied. If you have, please do not send a second
-      application — refresh and try again.
+      <p>
+        We could not check whether you have already applied. If you have, please do not send a second
+        application.
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          setLookup('pending');
+          setLookupAttempt((attempt) => attempt + 1);
+        }}
+        className="mt-3 text-xs font-bold"
+      >
+        Try again
+      </Button>
     </div>
   ) : null;
 
@@ -272,6 +306,21 @@ export function SellerPage() {
         </div>
       )}
 
+      {couldNotCheckNotice}
+
+      {submitError && (
+        <div
+          // A new one per step: focus on one already focused does not scroll to it.
+          key={activeStep}
+          ref={submitErrorRef}
+          role="alert"
+          tabIndex={-1}
+          className="scroll-mt-28 mb-4 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+        >
+          {submitError}
+        </div>
+      )}
+
       {activeStep === 'account' && (
         <AccountStep
           onNext={(data: SellerAccountForm) => {
@@ -295,7 +344,10 @@ export function SellerPage() {
             navigateToStep(stepAfter(after, 'selling-type'));
           }}
           onBack={() => back('selling-type')}
-          onSaveDraft={handleSaveDraft}
+          onSaveDraft={(data) => {
+            setApplication((prev) => ({ ...prev, selling: data }));
+            handleSaveDraft();
+          }}
         />
       )}
 
@@ -303,6 +355,7 @@ export function SellerPage() {
         <IdentityStep
           initialData={application.identity}
           onNext={(data: SellerIdentityForm) => {
+            setSubmitError('');
             setApplication((prev) => ({ ...prev, identity: data }));
             next('identity');
           }}
@@ -319,7 +372,10 @@ export function SellerPage() {
             next('business');
           }}
           onBack={() => back('business')}
-          onSaveDraft={handleSaveDraft}
+          onSaveDraft={(data) => {
+            setApplication((prev) => ({ ...prev, business: data }));
+            handleSaveDraft();
+          }}
         />
       )}
 
@@ -365,17 +421,7 @@ export function SellerPage() {
         />
       )}
 
-      {couldNotCheckNotice}
       {approvedSellerLink}
-
-      {submitError && (
-        <div
-          role="alert"
-          className="mb-4 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
-        >
-          {submitError}
-        </div>
-      )}
 
       {activeStep === 'review' && (
         <ReviewStep
@@ -384,15 +430,25 @@ export function SellerPage() {
           onEditStep={navigateToStep}
           onSubmitForReview={() => {
             setSubmitError('');
+            // Never kept on the device, so blank after a reload; sending them
+            // blank would wipe the ones already on the application.
+            if (!application.identity.aadhaarNumber || !application.identity.panNumber) {
+              setSubmitError('Type your Aadhaar and PAN numbers again before sending: they are not kept on this device.');
+              navigateToStep('identity');
+              return;
+            }
             void submitSellerApplication(application)
               .then((saved) => {
-                // Sent: the server has it now, so this browser's copy goes.
-                clearApplicationDraft();
+                setLookup('done');
+                // This browser's copy stays until approval: the reviewer may
+                // ask for more, and the server never sends the answers back.
                 setApplication((prev) => ({
                   ...prev,
                   referenceId: saved.referenceNumber,
                   status: saved.status as SellerApplication['status'],
                   submittedAt: saved.submittedAt ?? undefined,
+                  // What the reviewer said last time has been answered.
+                  reviewNotes: saved.reviewerFeedback ?? undefined,
                 }));
                 navigateToStep('status');
               })
@@ -409,10 +465,20 @@ export function SellerPage() {
         />
       )}
 
-      {activeStep === 'status' && (
+      {activeStep === 'status' && !session && (
+        <p className="text-sm text-slate-600">Sign in to see your application.</p>
+      )}
+      {activeStep === 'status' && session && lookup === 'pending' && (
+        <p role="status" className="text-sm text-slate-600">
+          Checking your application…
+        </p>
+      )}
+      {activeStep === 'status' && session && lookup === 'done' && (
         <StatusStep
           application={application}
-          onUpdateInfo={() => navigateToStep(isMaterialsSelected ? 'business' : 'identity')}
+          // From Identity on: ID numbers are typed again each time, and
+          // skipping them would send the application without them.
+          onUpdateInfo={() => navigateToStep('identity')}
           onCompleteBusiness={() => navigateToStep('business')}
         />
       )}

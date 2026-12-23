@@ -223,8 +223,28 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
 
     expect(await screen.findByTestId('dashboard-new-agent-empty')).toBeInTheDocument();
     expect(screen.getByText(/Welcome to Your Agent Workspace!/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add Property →' })).toBeInTheDocument();
     // Notifications reach the inbox and the app, never email: promise none.
     expect(screen.queryByText(/email alerts/i)).not.toBeInTheDocument();
+  });
+
+  // The onboarding wizard sends an approved agent to their status page, so
+  // nothing here may offer to edit or preview a profile there.
+  it.each([
+    ['no listings', []],
+    ['a listing', [SERVER_LISTING]],
+  ])('offers no profile page that does not exist, with %s', async (_, listings) => {
+    const { fetchMyListings } = await import('../../../shared/api/listings.api');
+    vi.mocked(fetchMyListings).mockResolvedValue(listings);
+    const { container } = render(
+      <MemoryRouter>
+        <AgentDashboardPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('heading', { name: /Welcome back,/i });
+    expect(container.querySelector('a[href^="/agent/onboarding"]')).toBeNull();
+    expect(screen.queryByRole('button', { name: /profile|preferences/i })).not.toBeInTheDocument();
   });
 
   it('shows the listings the server actually has', async () => {

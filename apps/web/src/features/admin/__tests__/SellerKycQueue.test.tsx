@@ -67,4 +67,16 @@ it('a list that could not load says so under its own heading', async () => {
   expect(within(sellers).queryByText('Loading…')).not.toBeInTheDocument();
   expect(await screen.findByText('Deshpande Realty')).toBeInTheDocument();
   expect(screen.getAllByRole('alert')).toHaveLength(1);
+
+  vi.spyOn(client, 'fetchSellerApplications').mockResolvedValue([SELLER]);
+  fireEvent.click(within(sellers).getByRole('button', { name: 'Try again' }));
+  expect(await within(sellers).findByText('Dharwad Traders')).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('an empty queue says nothing is waiting, not that nobody ever applied', async () => {
+  vi.spyOn(client, 'fetchSellerApplications').mockResolvedValue([]);
+  render(<SellerKycQueue showDesignations={false} />);
+
+  expect(await screen.findByTestId('sellers-empty')).toHaveTextContent('No seller applications waiting for review.');
 });

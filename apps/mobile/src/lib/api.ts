@@ -1,7 +1,8 @@
 import { zProblem } from '@buybuild/contracts/schemas';
-import { API_BASE_URL } from './config';
-import { reachServer } from './network';
-import { clearSessionToken, readSessionToken } from './session';
+import { API_BASE_URL, APP_VERSION } from './config';
+import { UPLOAD_LIMIT_MS, reachServer } from './network';
+import { clearRefusedToken, readSessionToken } from './session';
+import { noteFailure } from './updateRequired';
 
 /**
  * Every request to the API goes through here.
@@ -22,6 +23,18 @@ export class ApiError extends Error {
   }
 }
 
+/** Which app is asking, so the API can turn away a version it no longer supports. */
+const APP_HEADERS = { 'X-App-Version': APP_VERSION, 'X-App-Platform': process.env.EXPO_OS ?? '' };
+
+/** The status and body, both inside the time limit: a stalled body is as stuck as a stalled connection. */
+function send(path: string, init: RequestInit, limitMs?: number): Promise<{ response: Response; json: unknown }> {
+  return reachServer(async (signal) => {
+    const response = await fetch(`${API_BASE_URL}${path}`, { ...init, signal });
+    const json: unknown = await response.json().catch(() => null);
+    return { response, json };
+  }, limitMs);
+}
+
 /**
  * The server's own words for a failure.
  *
@@ -32,10 +45,11 @@ export class ApiError extends Error {
  */
 function problemFrom(json: unknown, status: number, fallback: string): ApiError {
   const parsed = zProblem.safeParse(json);
-
-  return parsed.success
+  const problem = parsed.success
     ? new ApiError(parsed.data.detail ?? parsed.data.title, status, parsed.data.code)
     : new ApiError(fallback, status);
+  noteFailure(problem);
+  return problem;
 }
 
 interface RequestOptions {
@@ -46,6 +60,8 @@ interface RequestOptions {
   fallbackError?: string;
   /** Extra request headers, such as an order's Idempotency-Key. */
   headers?: Record<string, string>;
+  /** For a request the server needs longer than usual to answer. */
+  limitMs?: number;
 }
 
 export async function apiRequest<T>(
@@ -60,26 +76,21 @@ export async function apiRequest<T>(
     anonymous = false,
     fallbackError = 'Something went wrong.',
     headers: extraHeaders = {},
+    limitMs,
   } = options;
 
-  const headers: Record<string, string> = { ...extraHeaders, Accept: 'application/json' };
+  const headers: Record<string, string> = { ...extraHeaders, ...APP_HEADERS, Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
-  if (!anonymous) {
-    const token = await readSessionToken();
-    // The app never uses cookies. See docs/architecture/DECISIONS.md.
-    if (token) headers.Authorization = `Bearer ${token}`;
-  }
+  const token = anonymous ? null : await readSessionToken();
+  // The app never uses cookies. See docs/architecture/DECISIONS.md.
+  if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await reachServer(() =>
-    fetch(`${API_BASE_URL}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    }),
+  const { response, json } = await send(
+    path,
+    { method, headers, body: body === undefined ? undefined : JSON.stringify(body) },
+    limitMs,
   );
-
-  const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
     // A dead session is the one failure worth acting on here rather than
@@ -87,7 +98,7 @@ export async function apiRequest<T>(
     // session ended, so only a 401 clears it. An anonymous request sent no
     // session: a wrong sign-in code answers 401 too, and must not sign out
     // the app or empty its cache.
-    if (response.status === 401 && !anonymous) await clearSessionToken();
+    if (response.status === 401 && !anonymous) await clearRefusedToken(token);
 
     throw problemFrom(json, response.status, fallbackError);
   }
@@ -125,13 +136,12 @@ export async function apiUpload<T>(
   method: 'POST' | 'PUT' = 'POST',
 ): Promise<T> {
   const token = await readSessionToken();
-  const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': contentType };
+  const headers: Record<string, string> = { ...APP_HEADERS, Accept: 'application/json', 'Content-Type': contentType };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await reachServer(() => fetch(`${API_BASE_URL}${path}`, { method, headers, body }));
-  const json: unknown = await response.json().catch(() => null);
+  const { response, json } = await send(path, { method, headers, body }, UPLOAD_LIMIT_MS);
   if (response.ok) return parse(json);
 
-  if (response.status === 401) await clearSessionToken();
+  if (response.status === 401) await clearRefusedToken(token);
   throw problemFrom(json, response.status, fallbackError);
 }

@@ -76,7 +76,7 @@ describe('a locality page on the server', () => {
       context: {},
     } as never);
 
-    expect(fetchPlace).toHaveBeenCalledWith('hubballi', 'vidyanagar');
+    expect(fetchPlace).toHaveBeenCalledWith('hubballi', 'vidyanagar', {});
     expect(data.canonicalUrl).toBe('https://buynbuild.app/properties/in/hubballi/vidyanagar');
   });
 

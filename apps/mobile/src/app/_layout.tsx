@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -19,8 +19,10 @@ import { ModalCloseButton } from '@/features/navigation/ModalCloseButton';
 import { PushProvider } from '@/features/notifications/PushProvider';
 import { PremiumPurchaseProvider } from '@/features/premium/PremiumPurchaseProvider';
 import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
+import { UpdateRequired } from '@/features/update/UpdateRequired';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
 import { SessionProvider, useSession } from '@/lib/sessionContext';
+import { isUpdateRequired, subscribe } from '@/lib/updateRequired';
 
 /**
  * The app ships light only. app.json's `userInterfaceStyle` does this on
@@ -56,7 +58,8 @@ const queryClient = new QueryClient({
  * endpoint that should refuse an unfinished account has to say so itself.
  */
 function RouteGuard({ children }: { children: React.ReactNode }) {
-  const { user, isRestoring } = useSession();
+  const { user, isRestoring, uncheckedReason } = useSession();
+  const isUnchecked = uncheckedReason !== null;
   const segments = useSegments();
   // The first real segment: a group like "(tabs)" names no screen.
   const route = segments.find((segment) => !segment.startsWith('(')) ?? '';
@@ -67,6 +70,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const destination = redirectFor({
       isRestoring,
+      isUnchecked,
       isSignedIn: user !== null,
       isOnboarded: user?.isOnboarded ?? false,
       route,
@@ -78,7 +82,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
     // The cast is safe because redirectFor only returns '/', '/auth…',
     // '/onboarding…' or a `next` that safeNext has checked is an in-app path.
     if (destination) router.replace(destination as Href, { withAnchor: true });
-  }, [isRestoring, user, route, path, next]);
+  }, [isRestoring, isUnchecked, user, route, path, next]);
 
   return <>{children}</>;
 }
@@ -94,6 +98,7 @@ const modal = {
 
 export default function RootLayout() {
   const stackOptions = useStackScreenOptions();
+  const isOutdated = useSyncExternalStore(subscribe, isUpdateRequired);
   // The website's faces. Nothing draws until they load, so no screen flashes
   // in the system font first; if they fail, the app still opens in it.
   const [isFontsLoaded, fontError] = useFonts({
@@ -105,6 +110,14 @@ export default function RootLayout() {
     Manrope_800ExtraBold,
   });
   if (!isFontsLoaded && !fontError) return null;
+  if (isOutdated) {
+    return (
+      <>
+        <StatusBar style="dark" />
+        <UpdateRequired />
+      </>
+    );
+  }
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -124,9 +137,10 @@ export default function RootLayout() {
                   <Stack.Screen name="(services)" options={{ animation: 'fade' }} />
                   {/* Full-screen modals cover the tab bar, the one place the HIG allows it. */}
                   <Stack.Screen name="auth" options={{ ...modal, title: '' }} />
-                  <Stack.Screen name="checkout" options={modal} />
-                  <Stack.Screen name="sell/property" options={modal} />
-                  <Stack.Screen name="sell/service" options={modal} />
+                  {/* Titled here too: an account screen waiting on the session has not drawn its own yet. */}
+                  <Stack.Screen name="checkout" options={{ ...modal, title: 'Checkout' }} />
+                  <Stack.Screen name="sell/property" options={{ ...modal, title: 'Post your property' }} />
+                  <Stack.Screen name="sell/service" options={{ ...modal, title: 'List your business' }} />
                   <Stack.Screen name="sell/posted" options={{ ...modal, headerLeft: () => null }} />
                   {/* The photo viewer draws its own black chrome, Close included. */}
                   <Stack.Screen name="photos/[code]" options={{ presentation: 'fullScreenModal', headerShown: false }} />

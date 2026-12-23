@@ -145,6 +145,7 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     // Materials, orders, delivery, seller.
     ['/v1/catalogue/skus', null, 'SKU-7Q'],
     ['/v1/catalogue/facets?pincode=580021', null, 'categories'],
+    ['/v1/catalogue/sitemap', null, 'SKU-7Q'],
     ['/v1/catalogue/categories', null],
     ['/v1/catalogue/sellers?pincode=580021', null, 'Audit Traders'],
     [`/v1/catalogue/sellers/${ids.sellerId}?pincode=580021`, null, 'Audit Traders'],
@@ -225,7 +226,7 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     // Staff only: a member's phone beside their membership, as the Users tab shows it.
     ['/v1/admin/memberships', 'admin'],
     ['/v1/admin/support-tickets', 'admin', 'TKT-7Q'],
-    ['/v1/admin/seller-applications?status=approved', 'admin', 'SEL-7Q'],
+    ['/v1/admin/seller-applications', 'admin', 'SELW-7Q'],
     [`/v1/admin/seller-applications/${ids.sellerApplicationId}/documents`, 'admin', 'seller.pdf'],
     [`/v1/admin/seller-applications/documents/${ids.sellerDocumentId}/file`, 'admin', FILE],
     ['/v1/admin/categories', 'admin'],
@@ -267,6 +268,7 @@ const OPEN_TO_SIGNED_IN: Record<string, string> = {
   '/v1/services/workspace': OWN,
   '/v1/orders': OWN,
   '/v1/seller/applications/mine': OWN,
+  '/v1/seller/applications/documents': OWN,
   // The catalogue for an applicant: products only, no seller's price or number.
   '/v1/seller/applications/products': 'the catalogue, with nothing of anybody’s own on it',
   '/v1/seller/shelves': 'category names and how many products each holds',

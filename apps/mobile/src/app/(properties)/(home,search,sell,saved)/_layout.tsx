@@ -23,6 +23,9 @@ export default function PropertiesTabStack({ segment }: { segment: string }) {
       {segment === '(sell)' ? (
         <Stack.Screen name="sell/index" options={{ title: 'Sell', headerLargeTitleEnabled: true }} />
       ) : null}
+      {segment === '(sell)' ? <Stack.Screen name="sell/leads" options={{ title: 'Leads' }} /> : null}
+      {segment === '(sell)' ? <Stack.Screen name="sell/listings" options={{ title: 'My listings' }} /> : null}
+      <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
     </Stack>
   );
 }

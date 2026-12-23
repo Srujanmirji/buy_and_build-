@@ -65,13 +65,6 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
             )}
 
             <Link
-              to="/agent/onboarding/public-profile"
-              className="text-xs font-bold text-slate-300 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800 transition-colors hidden sm:inline"
-            >
-              <MarketplaceIcon name="eye" className="inline h-3.5 w-3.5 align-text-bottom" /> Profile Preview
-            </Link>
-
-            <Link
               to="/properties"
               className="text-xs font-bold text-slate-400 hover:text-white border-l border-slate-800 pl-3"
             >
@@ -153,13 +146,6 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
                 Coming Next
               </span>
             </div>
-
-            <Link
-              to="/agent/onboarding/public-profile"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
-            >
-              <MarketplaceIcon name="user" className="h-4 w-4 shrink-0" /> Public Profile
-            </Link>
 
             <div className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-400 bg-slate-50 cursor-not-allowed">
               <span className="flex items-center gap-3"><MarketplaceIcon name="users" className="inline h-3.5 w-3.5 align-text-bottom" /> Agency Team</span>
@@ -245,14 +231,6 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
           >
             <MarketplaceIcon name="rupee" className="h-4 w-4 shrink-0" />
             <span>Earnings</span>
-          </Link>
-
-          <Link
-            to="/agent/onboarding/public-profile"
-            className="flex flex-col items-center gap-1 text-slate-400 hover:text-white"
-          >
-            <MarketplaceIcon name="user" className="h-4 w-4 shrink-0" />
-            <span>Profile</span>
           </Link>
 
           <Link

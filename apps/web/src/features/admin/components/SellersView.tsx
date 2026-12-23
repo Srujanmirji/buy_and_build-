@@ -2,8 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AdminSeller, StaffRole } from '@buybuild/contracts/types';
 import { fetchSellers, setSellerCommission, setSellerStatus } from '../admin.api';
 import { getStaffCapabilities } from '../staff-permissions';
+import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 
 type SellerFilter = 'all' | 'trading' | 'needs_commission' | 'suspended';
+
+type Trading = Pick<AdminSeller, 'status' | 'commissionBp' | 'pincodeCount'>;
+
+/** A rate is needed only while buyers can order; until then a shop is live without one. */
+const needsRate = (seller: Trading) => MATERIALS_ORDERING && (seller.commissionBp ?? null) === null;
+/** The same rule as the server's `canSell`. */
+const isLive = (seller: Trading) => seller.status === 'active' && seller.pincodeCount > 0 && !needsRate(seller);
 
 export function SellersView({
   staffRoles = ['head_admin'],
@@ -39,8 +47,8 @@ export function SellersView({
         return false;
       }
       if (filter === 'suspended') return s.status === 'suspended';
-      if (filter === 'needs_commission') return s.commissionBp === null || s.commissionBp === undefined;
-      if (filter === 'trading') return s.status === 'active' && s.commissionBp !== null && s.commissionBp !== undefined && s.pincodeCount > 0;
+      if (filter === 'needs_commission') return needsRate(s);
+      if (filter === 'trading') return isLive(s);
       return true;
     });
   }, [sellers, search, filter]);
@@ -86,7 +94,7 @@ export function SellersView({
               ['needs_commission', 'Missing rate'],
               ['suspended', 'On hold'],
             ] as const
-          ).map(([id, label]) => (
+          ).filter(([id]) => MATERIALS_ORDERING || id !== 'needs_commission').map(([id, label]) => (
             <button
               key={id}
               type="button"
@@ -114,11 +122,7 @@ export function SellersView({
               setSellers((current) =>
                 current.map((row) =>
                   row.id === seller.id
-                    ? {
-                        ...row,
-                        commissionBp,
-                        canSell: row.status === 'active' && row.pincodeCount > 0,
-                      }
+                    ? { ...row, commissionBp, canSell: isLive({ ...row, commissionBp }) }
                     : row,
                 ),
               )
@@ -127,15 +131,7 @@ export function SellersView({
               setSellers((current) =>
                 current.map((row) =>
                   row.id === seller.id
-                    ? {
-                        ...row,
-                        status,
-                        canSell:
-                          status === 'active' &&
-                          row.commissionBp !== null &&
-                          row.commissionBp !== undefined &&
-                          row.pincodeCount > 0,
-                      }
+                    ? { ...row, status, canSell: isLive({ ...row, status }) }
                     : row,
                 ),
               )
@@ -293,6 +289,10 @@ function SellerRow({
         </p>
       )}
 
+      {!MATERIALS_ORDERING && (
+        <p className="text-xs text-on-surface-variant">Only needed for online orders, which are not open yet.</p>
+      )}
+
       {showStatusForm && canSuspendSeller && (
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
           <label className="block text-xs font-bold text-slate-700">
@@ -336,11 +336,11 @@ function TradingState({ seller }: { seller: AdminSeller }) {
   if (seller.status === 'suspended') {
     return <span className="text-xs font-bold text-rose-700">Suspended</span>;
   }
-  if (seller.commissionBp === null || seller.commissionBp === undefined) {
+  if (needsRate(seller)) {
     return <span className="text-xs font-bold text-amber-800">Needs a commission rate</span>;
   }
   if (seller.pincodeCount === 0) {
     return <span className="text-xs font-bold text-amber-800">Delivers nowhere yet</span>;
   }
-  return <span className="text-xs font-bold text-emerald-700">Trading</span>;
+  return <span className="text-xs font-bold text-emerald-700">{MATERIALS_ORDERING ? 'Trading' : 'Live'}</span>;
 }

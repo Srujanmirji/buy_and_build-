@@ -112,12 +112,13 @@ test('asked counts come from one response, listings only', () => {
   assert.equal(askedByCode(undefined)('BNB-1'), null);
 });
 
-test('asked this month counts from the 1st, and says 50+ when the list is full', () => {
+test('asked this month counts from the 1st, and says 500+ when the list is full', () => {
   const now = new Date(2026, 10, 20);
   const items = [{ revealedAt: new Date(2026, 10, 2).toISOString() }, { revealedAt: new Date(2026, 9, 30).toISOString() }];
   assert.equal(askedThisMonth(items, now), '1');
-  const full = Array.from({ length: 50 }, () => ({ revealedAt: new Date(2026, 10, 3).toISOString() }));
-  assert.equal(askedThisMonth(full, now), '50+');
+  const full = Array.from({ length: 500 }, () => ({ revealedAt: new Date(2026, 10, 3).toISOString() }));
+  assert.equal(askedThisMonth(full, now), '500+');
+  assert.equal(askedThisMonth(full.slice(0, 60), now), '60');
 });
 
 test('a lead status from the URL is one of the four, or All', () => {

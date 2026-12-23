@@ -1,10 +1,16 @@
-import { and, asc, countDistinct, eq, isNull, notExists } from 'drizzle-orm';
+import { and, asc, countDistinct, eq, inArray, isNull, notExists } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { alias } from 'drizzle-orm/pg-core';
 
 import type { Executor } from '../../notifications/notifications.repository.js';
-import { freshPeriod, lockListingOwner } from '../listings/listings.repository.js';
-import { listingReports, listings, type ListingReportReason } from '../estate.schema.js';
+import {
+  COVER_PHOTO_JOIN,
+  EstateRepository,
+  freshPeriod,
+  lockListingOwner,
+  SELECT_PUBLIC,
+} from '../listings/listings.repository.js';
+import { listingMedia, listingReports, listings, type ListingReportReason } from '../estate.schema.js';
 
 /** What the poster is told about, and what the hooks below receive. */
 export interface ReportedListing {
@@ -117,6 +123,23 @@ export class ListingReportsRepository {
       });
       return { outcome: 'hidden' };
     });
+  }
+
+  /**
+   * What the public page reads of these listings, whatever their status, with
+   * their live media: two reads for the whole queue, never one per listing.
+   */
+  async listReviewed(listingIds: string[]) {
+    if (listingIds.length === 0) return { rows: [], media: [] };
+    const [rows, media] = await Promise.all([
+      this.database
+        .select(SELECT_PUBLIC)
+        .from(listings)
+        .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
+        .where(inArray(listings.id, listingIds)),
+      new EstateRepository(this.database).listMediaFor(listingIds),
+    ]);
+    return { rows, media };
   }
 
   /** Listings with open reports, most-reported first. */

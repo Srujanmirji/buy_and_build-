@@ -30,6 +30,7 @@ import {
   zServiceOfferingActive,
 } from '@buybuild/contracts/schemas';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
+import { sendStream } from '../../../platform/http/send-stream.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
 import type { IdentityService } from '../../identity/identity.service.js';
 import type { ServicesService } from './services.service.js';
@@ -80,6 +81,11 @@ export function createServicesRouter(
     identity.requireStaffRole
       ? identity.requireStaffRole(readSessionToken(r), ['moderator'])
       : identity.requireAdmin(readSessionToken(r));
+  // Verifiers check a business's evidence; moderators publish or pause it. Both need the list.
+  const requireVerifierOrMod = (r: Request) =>
+    identity.requireStaffRole
+      ? identity.requireStaffRole(readSessionToken(r), ['verifier', 'moderator'])
+      : identity.requireVerifier(readSessionToken(r));
   const isServiceSupportAdmin = (u: Awaited<ReturnType<typeof user>>) =>
     hasAnyStaffRole(u.staffRoles, ['support']);
 
@@ -88,7 +94,7 @@ export function createServicesRouter(
     s.json(await service.createDefinition(u.id, parse(zSaveServiceDefinition, r.body)));
   });
   router.get('/admin/providers', async (r, s) => {
-    await identity.requireVerifier(readSessionToken(r));
+    await requireVerifierOrMod(r);
     s.json(await service.providerReviewList());
   });
   router.put('/admin/providers/:id', async (r, s) => {
@@ -250,7 +256,7 @@ export function createServicesRouter(
       'Cache-Control': 'private, no-store',
       'Content-Disposition': 'attachment',
     });
-    data.stream.pipe(s);
+    await sendStream(data.stream, s);
   });
 
   router.get('/experts', async (r, s) => {
@@ -338,7 +344,7 @@ export function createServicesRouter(
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'public, max-age=86400',
     });
-    file.stream.pipe(s);
+    await sendStream(file.stream, s);
   });
   router.delete('/portfolio/:id', async (r, s) => {
     const u = await user(r);

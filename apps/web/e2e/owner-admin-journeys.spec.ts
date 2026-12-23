@@ -99,6 +99,32 @@ test('an owner keeps a listing in its last week live, and the reminder goes', as
   await expect(listing.getByRole('button', { name: 'Keep it live', exact: true })).toHaveCount(0);
 });
 
+test('on a phone, the More menu and the edit form stay inside the screen', async () => {
+  const desktop = owner.viewportSize()!;
+  await owner.setViewportSize({ width: 375, height: 800 });
+  try {
+    await openOwnListings();
+    // One whose More button wraps to the left of the card, one where it sits on the right.
+    for (const { title } of [PAUSE, PENDING]) {
+      const more = card(owner, title).getByRole('button', { name: 'More', exact: true });
+      await more.click();
+      const menu = await card(owner, title).getByRole('list').filter({ hasText: 'Delete' }).boundingBox();
+      expect(menu!.x).toBeGreaterThanOrEqual(0);
+      expect(menu!.x + menu!.width).toBeLessThanOrEqual(375);
+      await more.click();
+    }
+
+    await card(owner, PAUSE.title).getByRole('link', { name: 'Edit details' }).click();
+    for (const step of [/What are you listing/, /Where is it/]) {
+      await expect(owner.getByRole('heading', { name: step })).toBeVisible();
+      expect(await owner.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+      await owner.getByRole('button', { name: 'Continue', exact: true }).click();
+    }
+  } finally {
+    await owner.setViewportSize(desktop);
+  }
+});
+
 test('an owner posts a throwaway flat and deletes it for good', async () => {
   // Posting takes seven steps.
   test.setTimeout(120_000);

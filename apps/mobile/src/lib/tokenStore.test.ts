@@ -52,3 +52,22 @@ test('a blank token is never stored and never read as a session', async () => {
   backend.items.set('session', '');
   assert.equal(await store.read(), null);
 });
+
+test('a refused token is forgotten, but not one saved by signing in again meanwhile', async () => {
+  const kept = new Map<string, string>();
+  const store = createTokenStore(
+    {
+      getItemAsync: (key) => Promise.resolve(kept.get(key) ?? null),
+      setItemAsync: (key, value) => Promise.resolve(void kept.set(key, value)),
+      deleteItemAsync: (key) => Promise.resolve(void kept.delete(key)),
+    },
+    'token',
+  );
+
+  await store.save('new');
+  await store.clearRefused('old');
+  assert.equal(await store.read(), 'new');
+
+  await store.clearRefused('new');
+  assert.equal(await store.read(), null);
+});

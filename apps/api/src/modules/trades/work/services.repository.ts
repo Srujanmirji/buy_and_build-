@@ -22,6 +22,7 @@ import {
   serviceAttachments as attachments,
 } from './services.schema.js';
 import { ConflictError } from '../../../platform/http/app-error.js';
+import { inCity } from '../../geo/city-names.js';
 import { lockActiveAccounts } from '../../identity/account-lock.js';
 import type { Executor } from '../../notifications/notifications.repository.js';
 
@@ -579,12 +580,9 @@ export class ServicesRepository {
       // typed a town, and a town sits inside a district.
       filters.city
         ? or(
-            ...filters.city.split(',').map(
-              (city) => sql`(${providers.city} ilike ${'%' + city.trim() + '%'} or exists (
-                select 1 from geo.pincodes gp
-                where gp.pincode = ${providers.pincode} and gp.district ilike ${city.trim()}
-              ))`,
-            ),
+            ...filters.city
+              .split(',')
+              .map((city) => inCity(providers.city, providers.pincode, city.trim())),
           )
         : undefined,
       filters.q

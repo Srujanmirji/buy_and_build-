@@ -7,7 +7,7 @@ const KEY_PREFIX = 'http:v2:';
 const MAX_KEY_LENGTH = 1024;
 
 /** Response headers that are part of the answer, so a hit must replay them. */
-const KEPT_HEADERS = ['x-total-count'] as const;
+const KEPT_HEADERS = ['x-total-count', 'x-card-count'] as const;
 
 interface CachedResponse {
   headers: Record<string, string>;

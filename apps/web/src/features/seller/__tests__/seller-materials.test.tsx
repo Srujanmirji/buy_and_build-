@@ -3,6 +3,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { SellerMaterialsPage } from '../routes/SellerMaterialsPage';
 import { setSession } from '../../../shared/stores/session.store';
+import { EMPTY_SELLER_APPLICATION } from '../empty-application';
 import * as client from '../seller.api';
 
 const ordering = vi.hoisted(() => ({ on: true }));
@@ -235,10 +236,11 @@ describe('An applicant reading their own status', () => {
         <StatusStep
           application={
             {
+              ...EMPTY_SELLER_APPLICATION,
               status: 'more_info_required',
               referenceId: 'BNB-SELLER-2026-000001',
               reviewNotes: 'Your bank account name does not match your PAN.',
-            } as never
+            }
           }
         />
       </MemoryRouter>,
@@ -270,7 +272,7 @@ describe('An applicant reading their own status', () => {
 
     render(
       <MemoryRouter>
-        <StatusStep application={{ status: 'submitted' } as never} />
+        <StatusStep application={{ ...EMPTY_SELLER_APPLICATION, status: 'submitted' }} />
       </MemoryRouter>,
     );
 

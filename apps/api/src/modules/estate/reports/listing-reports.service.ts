@@ -10,9 +10,10 @@ import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { NotificationsService } from '../../notifications/notifications.service.js';
 import { listingPaused, listingRestored, listingReviewed } from '../../notifications/review-messages.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
+import { reviewMedia, toPublicListing } from '../listings/listings.service.js';
 import { REPORTS_TO_HIDE, type ListingReportsRepository } from './listing-reports.repository.js';
 
-type Repository = Pick<ListingReportsRepository, 'listOpen' | 'report' | 'resolve'>;
+type Repository = Pick<ListingReportsRepository, 'listOpen' | 'listReviewed' | 'report' | 'resolve'>;
 
 /**
  * Buyers reporting listings, and admins deciding what the reports were worth.
@@ -67,16 +68,25 @@ export class ListingReportsService {
   }
 
   async openReports(): Promise<ReportedListingSummary[]> {
-    return (await this.repository.listOpen()).map((row) => ({
-      listingId: row.listingId,
-      listingCode: row.listingCode,
-      title: row.title,
-      isHidden: row.status === 'under_review',
-      openReports: row.openReports,
-      reasons: row.reasons,
-      notes: row.notes,
-      firstReportedAt: row.firstReportedAt.toISOString(),
-    }));
+    const open = await this.repository.listOpen();
+    const { rows, media } = await this.repository.listReviewed(open.map((row) => row.listingId));
+
+    return open.map((row) => {
+      const listing = rows.find((found) => found.id === row.listingId);
+      return {
+        listingId: row.listingId,
+        listingCode: row.listingCode,
+        title: row.title,
+        isHidden: row.status === 'under_review',
+        openReports: row.openReports,
+        reasons: row.reasons,
+        notes: row.notes,
+        firstReportedAt: row.firstReportedAt.toISOString(),
+        // What is being judged: a hidden listing has no page staff could open instead.
+        ...(listing ? { details: toPublicListing(listing) } : {}),
+        ...reviewMedia(media.filter((item) => item.listingId === row.listingId)),
+      };
+    });
   }
 
   async resolve(

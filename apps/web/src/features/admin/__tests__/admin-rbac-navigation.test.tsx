@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import { clearSession, setSession } from '../../../shared/stores/session.store';
@@ -98,5 +98,30 @@ describe('AdminPage role-filtered grouped navigation', () => {
     expect(nav.getByRole('button', { name: /Payments to refund\s*3/ })).toBeInTheDocument();
     expect(nav.getByRole('button', { name: /Referrals\s*2/ })).toBeInTheDocument();
     expect(nav.getByRole('button', { name: /Service operations\s*1/ })).toBeInTheDocument();
+  });
+
+  it('counts again when staff change tab, so a cleared queue loses its badge', async () => {
+    renderWithRoles(['head_admin']);
+    const nav = within(screen.getByRole('navigation', { name: 'Admin Navigation' }));
+    expect(await nav.findByRole('button', { name: /Abuse Queue\s*2/ })).toBeInTheDocument();
+
+    vi.mocked(fetchAdminOverview).mockResolvedValue({ ...FULL_OVERVIEW, openAbuseCount: 0 });
+    fireEvent.click(nav.getByRole('button', { name: /Brands/ }));
+
+    expect(await nav.findByRole('button', { name: /^Abuse Queue$/ })).toBeInTheDocument();
+  });
+
+  it('gives a moderator the Service operations tab, where businesses are reviewed', () => {
+    renderWithRoles(['moderator']);
+    const nav = within(screen.getByRole('navigation', { name: 'Admin Navigation' }));
+    expect(nav.getByRole('button', { name: /Service operations/ })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['support', false],
+    ['moderator', true],
+  ] as const)('Find a listing, for %s, offers Take down: %s', (role, mayTakeDown) => {
+    renderWithRoles([role], '/admin?tab=listings');
+    expect(screen.queryByText(/Only a moderator can take a listing down/) === null).toBe(mayTakeDown);
   });
 });

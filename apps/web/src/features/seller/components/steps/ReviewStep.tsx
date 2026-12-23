@@ -63,12 +63,6 @@ export function ReviewStep({
         </p>
       </div>
 
-      {error && (
-        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl">
-          <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" /> {error}
-        </div>
-      )}
-
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           <div className="p-5 bg-white rounded-xl border border-slate-200 space-y-4">
@@ -308,6 +302,13 @@ export function ReviewStep({
               </label>
             </div>
 
+            {/* Beside the button: at the top of this long step it was off screen. */}
+            {error && (
+              <div role="alert" className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl">
+                <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" /> {error}
+              </div>
+            )}
+
             <Button
               type="button"
               variant="primary"
@@ -319,7 +320,7 @@ export function ReviewStep({
             </Button>
 
             <p className="text-[11px] text-slate-400 text-center font-medium">
-              Processing typically takes 1–2 business days.
+              Our team checks every application before a shop opens.
             </p>
           </div>
         </div>

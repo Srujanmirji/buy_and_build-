@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import { visitorHeaders } from '../../../shared/api/api-origin';
 import { loaded } from '../../../shared/api/problem';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import type { ProfessionalDetail } from '@buybuild/contracts/types';
@@ -27,13 +28,14 @@ import '../../../styles/services-reference.css';
  * profile itself still loads in the browser with the visitor's session, so
  * nothing here depends on who is looking. An unknown code is a real 404.
  */
-export async function loader({ params }: LoaderFunctionArgs) {
+export async function loader({ params, request }: LoaderFunctionArgs) {
   const example = findExampleProvider(params.providerCode);
   if (example) return { name: example.provider.businessName };
   const detail = await loaded(
     serviceCall(
       `/professionals/${encodeURIComponent(params.providerCode ?? '')}`,
       zProfessionalDetail,
+      { headers: visitorHeaders(request) },
     ),
   );
   return { name: detail.provider.businessName };

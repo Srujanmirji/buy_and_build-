@@ -153,6 +153,48 @@ describe('the properties page on the server', () => {
   });
 });
 
+describe('which searches a search engine may list', () => {
+  async function tagsFor(search: string, total = 1) {
+    const { searchListings } = await import('../shared/api/listings-search.api');
+    vi.mocked(searchListings).mockResolvedValue({ items: total ? [LISTING] : [], total });
+    const data = await searchPage.loader({
+      request: request(`https://buynbuild.app/properties/search${search}`),
+    } as never);
+    const tags = searchPage.meta({ data, location: { search } } as never) as Array<{
+      name?: string;
+      content?: string;
+      rel?: string;
+      href?: string;
+    }>;
+    return {
+      robots: tags.find((tag) => tag.name === 'robots')?.content,
+      canonical: tags.find((tag) => tag.rel === 'canonical')?.href,
+    };
+  }
+
+  it.each([
+    ['?city=Hubballi', 'city=Hubballi'],
+    ['?tab=rent&city=Hubballi', 'city=Hubballi&tab=rent'],
+    ['?city=Hubballi&tab=buy', 'city=Hubballi'],
+  ])('lists a city and tab with results, at one address: %s', async (search, canonical) => {
+    expect(await tagsFor(search)).toEqual({
+      robots: undefined,
+      canonical: `https://buynbuild.app/properties/search?${canonical}`,
+    });
+  });
+
+  it.each(['?city=Hubballi&owner=1', '?city=Hubballi&budget=50-75', '?city=Hubballi&page=2'])(
+    'keeps a filtered search out: %s',
+    async (search) => {
+      expect(await tagsFor(search)).toEqual({ robots: 'noindex, follow', canonical: undefined });
+    },
+  );
+
+  it('keeps a city with nothing in it out', async () => {
+    expect(await tagsFor('?city=Mumbai', 0)).toEqual({ robots: 'noindex, follow', canonical: undefined });
+  });
+});
+
 describe('one listing on the server', () => {
   it('sends the listing and its canonical address', async () => {
     const data = await detailPage.loader({

@@ -22,6 +22,8 @@
 /* Layout. On a phone: steps, score, form, then strength and preview. */
 .property-post-layout {
   display: grid;
+  /* Shrinkable, or one wide row in a step widens the whole page on a phone. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 .property-post-layout > .property-post-steps {
@@ -166,16 +168,34 @@
     white-space: nowrap;
   }
 }
-/* On a phone a finished step's tick is its Edit button: the same button
-   and the same spoken name, without the word crowding the strip. */
+/* On a phone a step's number or tick is its Edit or Go to button: the same
+   button and the same spoken name, without the word crowding the strip. */
 @media (max-width: 639px) {
-  .property-post-steps li[data-done='true'] {
+  .property-post-steps li {
     position: relative;
-    justify-content: center;
-    min-width: 44px;
     min-height: 44px;
   }
-  .property-post-steps li[data-done='true'] .property-post-textlink {
+  .property-post-steps li:not([aria-current='step']) {
+    justify-content: center;
+  }
+  /* Seven 44px buttons leave no room for the current step's name; the heading
+     just below says it. */
+  .property-post-steps .property-post-step-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .property-post-steps li[data-done='true'] {
+    min-width: 44px;
+  }
+  /* Its own rule: a browser without :has() drops only this one. */
+  .property-post-steps li:has(> .property-post-textlink) {
+    min-width: 44px;
+  }
+  .property-post-steps .property-post-textlink {
     position: absolute;
     inset: 0;
     margin: 0;
@@ -221,6 +241,7 @@
 /* ── The card ──────────────────────────────────────────────────────────── */
 .property-post-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 28px;
   padding: 24px 16px;
   background: var(--property-white);
@@ -661,6 +682,8 @@
 /* ── Back and Continue ─────────────────────────────────────────────────── */
 .property-post-actions {
   display: flex;
+  /* Editing has a third button, one too many for a phone's row. */
+  flex-wrap: wrap;
   gap: 12px;
   align-items: center;
   padding-top: 24px;

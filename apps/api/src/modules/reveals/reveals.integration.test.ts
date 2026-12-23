@@ -121,8 +121,9 @@ test('a provider’s owner sees the lead too, alongside a listing’s', async ()
   // they post in each, through estate's and trades' services.
   const { pg, user, owner, post, trades, reveals } = await setup();
   const listing = await post('Flat');
+  await pg.query(`insert into geo.pincodes (pincode, district, state) values ('580031', 'DHARWAD', 'KARNATAKA')`);
   const provider = await trades.list(
-    { businessName: 'Owner Plumbing', category: 'plumbers', locality: 'Vidyanagar', city: 'Hubballi' },
+    { businessName: 'Owner Plumbing', category: 'plumbers', locality: 'Vidyanagar', city: 'Hubballi', pincode: '580031' },
     owner,
   );
   await pg.query(`update trades.providers set status = 'published', published_at = now()`);
@@ -138,8 +139,9 @@ test('a provider’s owner sees the lead too, alongside a listing’s', async ()
 
 test('a provider that is not published cannot be revealed', async () => {
   const { pg, user, owner, trades, reveals } = await setup();
+  await pg.query(`insert into geo.pincodes (pincode, district, state) values ('580031', 'DHARWAD', 'KARNATAKA')`);
   const provider = await trades.list(
-    { businessName: 'Draft Plumbing', category: 'plumbers', locality: 'Vidyanagar', city: 'Hubballi' },
+    { businessName: 'Draft Plumbing', category: 'plumbers', locality: 'Vidyanagar', city: 'Hubballi', pincode: '580031' },
     owner,
   );
   await pg.query(`update trades.providers set status = 'rejected'`);
@@ -623,4 +625,42 @@ test('an owner plan makes the number free: an asker with none left still gets it
     [free.listingCode],
   );
   assert.deepEqual(rows.rows, [{ is_free: true }]);
+});
+
+test('a disabled owner’s numbers are given to nobody new, and cost nothing to ask for', async () => {
+  const { pg, user, owner, post, reveals, revealRows, inbox } = await setup();
+  const listing = await post('Flat', { secondaryPhone: '+919800009999' });
+  const buyer = await user('Asha');
+  await pg.query('update identity.users set disabled_at = now() where id = $1', [owner]);
+  const ask = () =>
+    reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+
+  await assert.rejects(ask, /no longer available/i);
+  assert.deepEqual(await revealRows(listing.listingCode), []);
+  assert.deepEqual(await inbox(), []);
+  assert.equal((await reveals.allowance(buyer)).revealsRemaining, FREE_MONTHLY_REVEALS);
+
+  await pg.query('update identity.users set disabled_at = null where id = $1', [owner]);
+  assert.equal((await ask()).phone, '+919800000071', 'back once staff restore the account');
+});
+
+test('an owner can reach every lead, not only the newest 50', async () => {
+  const { pg, owner, post, reveals } = await setup();
+  const listing = await post('Flat');
+  await pg.query(
+    `with buyers as (
+       insert into identity.users (phone) select '+9197000' || (10000 + n) from generate_series(1, 60) n returning id
+     ), asked as (
+       insert into reveals.contact_reveals (user_id, subject_type, subject_code, subject_name, phone, shared_with_owner)
+       select id, 'listing', $1, 'Flat', '+919800000071', true from buyers
+     )
+     insert into reveals.enquiries (user_id, subject_type, subject_code, subject_name, message)
+     select id, 'listing', $1, 'Flat', 'Is it still free?' from buyers`,
+    [listing.listingCode],
+  );
+
+  const leads = await reveals.received(owner);
+
+  assert.equal(leads.filter((lead) => lead.kind === 'reveal').length, 60);
+  assert.equal(leads.filter((lead) => lead.kind === 'enquiry').length, 60);
 });

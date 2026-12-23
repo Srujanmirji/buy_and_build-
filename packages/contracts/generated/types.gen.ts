@@ -352,11 +352,11 @@ export type RequestOtpRequest = {
 export type OtpRequestResult = {
     allowed: boolean;
     /**
-     * Codes left before this number is locked.
+     * Codes this address may still ask for this hour.
      */
     remaining: number;
     /**
-     * Zero unless locked.
+     * How long to wait before asking again. Zero when allowed.
      */
     retryAfterSeconds: number;
 };
@@ -1793,6 +1793,13 @@ export type Sitemap = {
     }>;
 };
 
+export type CatalogueSitemap = {
+    products: Array<{
+        skuCode: string;
+        updatedAt: string;
+    }>;
+};
+
 export type PlaceSummaryLink = {
     name: string;
     slug: string;
@@ -2493,6 +2500,16 @@ export type ReportedListingSummary = {
     };
     notes: Array<string>;
     firstReportedAt: string;
+    /**
+     * The listing as the public page reads it, so staff judge what buyers saw even while it is hidden. No private address or number.
+     */
+    details?: PublicListing;
+    /**
+     * Live photos, cover first, then live floor plans, as in the moderation queue.
+     */
+    photos?: Array<ListingPhoto>;
+    video?: ListingVideo | null;
+    voiceOver?: ListingVoiceOver | null;
 };
 
 export type ResolveListingReportsRequest = {
@@ -5505,7 +5522,7 @@ export type SendOtpError = SendOtpErrors[keyof SendOtpErrors];
 
 export type SendOtpResponses = {
     /**
-     * Whether a code was sent, or how long the number is locked
+     * Whether a code was sent, or how long to wait before asking again
      */
     200: OtpRequestResult;
 };
@@ -8997,7 +9014,7 @@ export type GetReceivedContactRevealsError = GetReceivedContactRevealsErrors[key
 
 export type GetReceivedContactRevealsResponses = {
     /**
-     * The most recent 50
+     * The most recent 500 reveals and the most recent 500 enquiries
      */
     200: ReceivedContactReveals;
 };
@@ -12663,6 +12680,10 @@ export type SetUserVerifierResponse = SetUserVerifierResponses[keyof SetUserVeri
 export type SetUserDisabledData = {
     body: {
         isDisabled: boolean;
+        /**
+         * Required to disable. Kept in the audit log; the account is not shown it.
+         */
+        reason?: string;
     };
     path: {
         userId: string;
@@ -13506,6 +13527,22 @@ export type ListCatalogueFacetsResponses = {
 };
 
 export type ListCatalogueFacetsResponse = ListCatalogueFacetsResponses[keyof ListCatalogueFacetsResponses];
+
+export type GetCatalogueSitemapData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/catalogue/sitemap';
+};
+
+export type GetCatalogueSitemapResponses = {
+    /**
+     * The products, and when each last changed.
+     */
+    200: CatalogueSitemap;
+};
+
+export type GetCatalogueSitemapResponse = GetCatalogueSitemapResponses[keyof GetCatalogueSitemapResponses];
 
 export type ListSkusData = {
     body?: never;

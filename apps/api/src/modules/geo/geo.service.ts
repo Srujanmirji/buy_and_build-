@@ -1,9 +1,16 @@
 import type { DistrictAreas, PincodePlace, Place, PlaceSuggestion } from '@buybuild/contracts/types';
 
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
+import { citiesStartingWith } from './city-names.js';
 import type { GeoRepository } from './geo.repository.js';
 
-type Repository = Pick<GeoRepository, 'findByPincode' | 'findNearest' | 'listAreas' | 'searchDistricts'>;
+type Repository = Pick<
+  GeoRepository,
+  'findByPincode' | 'findNearest' | 'findPlaces' | 'listAreas' | 'searchAreas' | 'searchDistricts'
+>;
+
+/** A dropdown longer than this is not a dropdown. */
+const MAX_SUGGESTIONS = 8;
 
 // Any place row; the pincode lookup's extra localities are mapped separately.
 type PlaceRow = Omit<NonNullable<Awaited<ReturnType<GeoRepository['findByPincode']>>>, 'localities'>;
@@ -83,15 +90,37 @@ export class GeoService {
       return [{ ...place, label: `${place.pincode} — ${place.district}, ${place.state}` }];
     }
 
-    return (await this.repository.searchDistricts(trimmed)).map((row) => ({
-      pincode: row.pincode,
-      district: toTitleCase(row.district),
-      state: toTitleCase(row.state),
-      latitude: row.latitude === null ? null : Number(row.latitude),
-      longitude: row.longitude === null ? null : Number(row.longitude),
-      isDeliverable: true,
-      label: `${toTitleCase(row.district)}, ${toTitleCase(row.state)}`,
-    }));
+    // Cities by the names people use, then districts, then the areas inside
+    // them. Each place is offered once, under the first name that found it.
+    const cities = citiesStartingWith(trimmed);
+    const [cityRows, districtRows, areaRows] = await Promise.all([
+      this.repository.findPlaces(cities.map((city) => city.pincode)),
+      this.repository.searchDistricts(trimmed, MAX_SUGGESTIONS),
+      this.repository.searchAreas(trimmed, MAX_SUGGESTIONS),
+    ]);
+
+    const named = cities.flatMap(({ name, pincode }) => {
+      const row = cityRows.find((candidate) => candidate.pincode === pincode);
+      if (!row) return [];
+      const place = toPlace(row);
+      const city = name === place.district ? name : `${name} (${place.district})`;
+      return [{ ...place, label: `${city}, ${place.state}` }];
+    });
+    const isNamed = (place: Place) =>
+      named.some((city) => city.district === place.district && city.state === place.state);
+    const districts = districtRows
+      .map(toPlace)
+      .filter((place) => !isNamed(place))
+      .map((place) => ({ ...place, label: `${place.district}, ${place.state}` }));
+    const offered = new Set([...named, ...districts].map((place) => place.pincode));
+    const areas = areaRows
+      .filter((row) => !offered.has(row.pincode))
+      .map((row) => {
+        const place = toPlace(row);
+        return { ...place, label: `${row.area}, ${place.district}, ${place.state}` };
+      });
+
+    return [...named, ...districts, ...areas].slice(0, MAX_SUGGESTIONS);
   }
 
   async nearest(latitude: number, longitude: number): Promise<Place> {

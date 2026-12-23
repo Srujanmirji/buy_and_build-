@@ -33,7 +33,7 @@ const CASHFREE_SCRIPT = 'https://sdk.cashfree.com';
 const CASHFREE_API = 'https://sandbox.cashfree.com https://api.cashfree.com';
 const CASHFREE_UI_API = 'https://payments-test.cashfree.com https://payments.cashfree.com';
 
-function contentSecurityPolicy(nonce: string): string {
+export function contentSecurityPolicy(nonce: string): string {
   return [
     "default-src 'self'",
     // The MSG91 sign-in widget: its script, then its API and the backup host it
@@ -50,7 +50,9 @@ function contentSecurityPolicy(nonce: string): string {
     `script-src 'self' 'nonce-${nonce}' https://verify.msg91.com https://maps.googleapis.com ${CASHFREE_SCRIPT}`,
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
-    "img-src 'self' data: https:",
+    // blob: is a photo, video or voice note just picked, previewed before it uploads.
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' blob: https:",
     // places.googleapis.com: the listing page's nearby places (Places API, New).
     `connect-src 'self' https://control.msg91.com https://msg91backup.phone91.com https://maps.googleapis.com https://places.googleapis.com ${CASHFREE_API} ${CASHFREE_UI_API}`,
     `frame-src 'self' ${CASHFREE_SCRIPT} ${CASHFREE_API}`,

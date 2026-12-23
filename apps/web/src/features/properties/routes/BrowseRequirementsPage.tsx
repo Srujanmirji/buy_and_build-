@@ -111,10 +111,10 @@ export function BrowseRequirementsPage() {
 
         {loaded.state === 'ineligible' ? (
           <div className="requirements-empty" role="alert">
-            <h2>Requirements are for agents, builders and owners with a live listing</h2>
+            <h2>Requirements are for agents, builders and owners with a live listing we have checked</h2>
             <p>
-              To answer buyers, get an agent or builder application approved, or have a property listing published. Then this page
-              opens up.
+              To answer buyers, get an agent or builder application approved, or have a property listing live and checked by our
+              team. If yours is live, this page opens once we have checked it.
             </p>
             <div className="requirements-actions">
               <Link to="/agent">Apply as an agent or builder</Link>

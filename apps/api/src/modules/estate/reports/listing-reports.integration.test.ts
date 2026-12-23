@@ -255,3 +255,30 @@ test('people whose reports were dismissed cannot hide the listing again, though 
   }
   assert.equal(await isPublic(), false);
 });
+
+test('admins see what they are judging: the details and live photos, never the private address or number', async () => {
+  const { pg, user, listing, reports } = await setup();
+  await pg.query(
+    `update estate.listings set description = 'Quiet lane, no brokerage.', exact_address_private = 'House 7', secondary_phone = '+919800009999' where id = $1`,
+    [listing.id],
+  );
+  await pg.query(
+    `insert into estate.listing_media (listing_id, kind, url, is_cover, removed_at, removed_reason)
+     values ($1, 'photo', '/v1/listings/photos/live', true, null, null),
+            ($1, 'photo', '/v1/listings/photos/gone', false, now(), 'Wrong house')`,
+    [listing.id],
+  );
+  for (let index = 0; index < REPORTS_TO_HIDE; index += 1) {
+    await reports.report(listing.listingCode, await user(), { reason: 'wrong_info' });
+  }
+
+  const [summary] = await reports.openReports();
+
+  assert.equal(summary?.isHidden, true);
+  assert.equal(summary?.details?.description, 'Quiet lane, no brokerage.');
+  assert.equal(summary?.details?.monthlyRentPaise, 15_000_00);
+  assert.deepEqual(summary?.photos?.map((photo) => photo.url), ['/v1/listings/photos/live']);
+  assert.equal(summary?.video, null);
+  assert.equal(summary?.voiceOver, null);
+  assert.doesNotMatch(JSON.stringify(summary), /House 7|98000/);
+});

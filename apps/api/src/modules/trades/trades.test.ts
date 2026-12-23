@@ -79,6 +79,7 @@ test('a business cannot list itself as verified or pre-rated', async () => {
       category: 'plumbers',
       locality: 'X',
       city: 'Hubballi',
+      pincode: '580029',
       isVerified: true,
       ratingSum: 5000,
       ratingCount: 1000,
@@ -103,6 +104,7 @@ test('the owner comes from the session even when the body names someone else', a
       category: 'plumbers',
       locality: 'X',
       city: 'Hubballi',
+      pincode: '580029',
       postedByUserId: 'somebody-else',
     } as never,
     'user-1',
@@ -111,10 +113,10 @@ test('the owner comes from the session even when the body names someone else', a
   assert.equal(seen.input?.postedByUserId, 'user-1');
 });
 
-test('a city is enough to list a service when no area is selected', async () => {
+test('a city and pincode are enough to list a service when no area is selected', async () => {
   const { service, seen } = buildService();
   await service.list(
-    { businessName: 'Plumbing Works', category: 'plumbers', city: 'Hubballi' },
+    { businessName: 'Plumbing Works', category: 'plumbers', city: 'Hubballi', pincode: '580029' },
     'user-1',
   );
   assert.equal(seen.input?.locality, '');
@@ -132,7 +134,7 @@ test('one business per person per trade', async () => {
   await assert.rejects(
     () =>
       service.list(
-        { businessName: 'Second one', category: 'plumbers', locality: 'X', city: 'Hubballi' },
+        { businessName: 'Second one', category: 'plumbers', locality: 'X', city: 'Hubballi', pincode: '580029' },
         'user-1',
       ),
     /already list a business in this trade/,
@@ -143,7 +145,7 @@ test('a phone number, email or link in the name or about line is refused, not sa
   // Contact access is how a professional's number is revealed. Typed into the
   // listing, it would reach every visitor without it.
   const { service, seen } = buildService();
-  const listing = { category: 'plumbers' as const, locality: 'X', city: 'Hubballi' };
+  const listing = { category: 'plumbers' as const, locality: 'X', city: 'Hubballi', pincode: '580029' };
 
   for (const input of [
     { ...listing, businessName: 'Ravi Plumbing 98450 12345' },
@@ -165,9 +167,19 @@ test('a listed business is not a verified one', async () => {
   const { service } = buildService();
 
   const listed = await service.list(
-    { businessName: 'X', category: 'plumbers', locality: 'X', city: 'Hubballi' },
+    { businessName: 'X', category: 'plumbers', locality: 'X', city: 'Hubballi', pincode: '580029' },
     'user-1',
   );
 
   assert.equal(listed.isVerified, false, 'publishing is not vouching');
+});
+
+test('a new listing without a pincode is refused, so none is posted that its district cannot find', async () => {
+  const { service, seen } = buildService();
+
+  await assert.rejects(
+    () => service.list({ businessName: 'Ravi Works', category: 'plumbers', city: 'Kundgol' }, 'user-1'),
+    { code: 'PINCODE_REQUIRED', statusCode: 400 },
+  );
+  assert.equal(seen.input, undefined);
 });

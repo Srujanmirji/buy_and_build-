@@ -37,6 +37,7 @@ import type {
   UpdateListingRequest,
 } from '@buybuild/contracts/types';
 import { apiRequest, apiUpload, parsedWith } from '@/lib/api';
+import { UPLOAD_LIMIT_MS } from '@/lib/network';
 import { MAX_DOCUMENT_BYTES } from './post/documents';
 import { fireAndForget, nullWhenNotFound } from './listingPage';
 import { MY_LISTINGS_PAGE_SIZE, MY_LISTINGS_WALK_SIZE, totalCount, walkAll, type ListingsPage } from './myListingsPaging';
@@ -268,6 +269,8 @@ export async function uploadListingVideo(
   return apiRequest(`${base}/${encodeURIComponent(uploadId)}/complete`, parsedWith(zListingVideo), {
     method: 'POST',
     fallbackError: 'Could not finish the upload.',
+    // The server joins and stores the whole video before it answers.
+    limitMs: UPLOAD_LIMIT_MS,
   });
 }
 

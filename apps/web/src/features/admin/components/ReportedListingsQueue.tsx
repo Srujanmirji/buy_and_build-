@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReportedListingSummary } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
+import { formatINR } from '@buybuild/utils/formatters';
 import { fetchReportedListings, resolveListingReports } from '../../../shared/api/listings.api';
+import { ListingReviewContent } from './ListingReviewContent';
 
 const REASON_LABELS: Record<keyof ReportedListingSummary['reasons'], string> = {
   listed_by_broker: 'Listed by a broker',
@@ -122,7 +124,8 @@ export function ReportedListingsQueue() {
               key={item.listingId}
               className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-start justify-between gap-4"
             >
-              <div className="min-w-0 grow">
+              {/* basis, not content width: a long description would push the buttons below it. */}
+              <div className="min-w-0 flex-1 basis-72">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
                     {item.listingCode}
@@ -164,6 +167,8 @@ export function ReportedListingsQueue() {
                 <p className="text-xs text-slate-500 font-medium mt-2">
                   First reported {new Date(item.firstReportedAt).toLocaleDateString('en-IN')}
                 </p>
+
+                <ReportedContent item={item} />
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
@@ -191,5 +196,45 @@ export function ReportedListingsQueue() {
         </ul>
       )}
     </section>
+  );
+}
+
+/**
+ * What the reports are about. A hidden listing has no public page and is in no
+ * other queue, so its text, photos and facts are judged here.
+ */
+function ReportedContent({ item }: { item: ReportedListingSummary }) {
+  const { details } = item;
+  const price = details?.purpose === 'sale' ? details.salePricePaise : details?.monthlyRentPaise;
+  return (
+    <>
+      {details && (
+        <>
+          <p className="text-xs text-slate-600 font-semibold mt-3">
+            {details.purpose === 'sale' ? 'For sale' : 'For rent'} ·{' '}
+            {details.propertyType.replace(/_/g, ' ')} · {details.localityPublic}, {details.city} ·{' '}
+            {price ? formatINR(price) : 'No price given'}
+          </p>
+          <ListingReviewContent
+            listingId={item.listingId}
+            title={item.title}
+            listingCode={item.listingCode}
+            description={details.description ?? ''}
+            photos={item.photos ?? []}
+            video={item.video ?? null}
+            voiceOver={item.voiceOver ?? null}
+            videoUrl={details.videoUrl ?? null}
+            hasPublicPage={!item.isHidden}
+            item={{ details }}
+          />
+        </>
+      )}
+      <a
+        href={`?tab=listings&q=${encodeURIComponent(item.listingCode)}`}
+        className="inline-flex min-h-11 items-center text-xs font-bold text-sky-800 underline underline-offset-2 hover:text-sky-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+      >
+        Owner and status of this listing
+      </a>
+    </>
   );
 }

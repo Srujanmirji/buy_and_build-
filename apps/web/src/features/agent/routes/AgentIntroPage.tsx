@@ -4,11 +4,19 @@ import { Badge } from '@buybuild/ui/Badge';
 import { Card } from '@buybuild/ui/Card';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
+export const meta = () => [
+  { title: 'Real Estate Agent Centre — Buy N Build' },
+  {
+    name: 'description',
+    content:
+      'For real estate agents and builders: apply once, and after our team approves you, list properties for sale and rent on Buy N Build and hear from buyers directly.',
+  },
+];
+
 export function AgentIntroPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    document.title = 'Real Estate Agent Centre — Buy N Build';
     window.scrollTo(0, 0);
   }, []);
 

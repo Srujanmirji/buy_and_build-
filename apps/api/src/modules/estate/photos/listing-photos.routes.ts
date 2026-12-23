@@ -2,6 +2,7 @@ import { zListingPhotoTag, zUpdateListingPhotoRequest } from '@buybuild/contract
 import express, { type Request, Router } from 'express';
 
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
+import { sendStream } from '../../../platform/http/send-stream.js';
 import { isPhotoWidth, type PhotoWidth } from '../../../platform/storage/photo-sizes.js';
 import type { IdentityService } from '../../identity/identity.service.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
@@ -52,7 +53,7 @@ export function createListingPhotosRouter(photos: Photos, identity: Identity): R
         'X-Content-Type-Options': 'nosniff',
         'Cache-Control': photoCache(viewer !== null, width, file.isSized),
       });
-    file.stream.pipe(response);
+    await sendStream(file.stream, response);
   });
 
   router.get('/:listingId/photos', async (request, response) => {

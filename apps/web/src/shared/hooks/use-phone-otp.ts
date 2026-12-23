@@ -71,7 +71,7 @@ export function usePhoneOtp() {
     setError('');
     setIsSubmitting(true);
     try {
-      // Ask before sending. Three codes per number per hour, counted server-side.
+      // Ask before sending. The server counts requests per number and network address.
       await checkOtpAllowance(phone);
       await sendPhoneOtp(phone);
       setOtpStep(true);

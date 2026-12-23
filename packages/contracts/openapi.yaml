@@ -82,8 +82,10 @@ paths:
       description: >-
         For the mobile app, which cannot run MSG91's browser widget. The server
         asks MSG91 to send the code, so the code never reaches this server and
-        the client never holds anything proving it verified. Rate limited by
-        the same gate as /otp/request — a locked number costs no SMS.
+        the client never holds anything proving it verified. Limited as
+        /otp/request is, and also to six texts an hour and ten a day to one
+        number, whoever asks. Five wrong codes lock the number for an hour,
+        and no text is sent meanwhile. A refused request costs no SMS.
       tags: [auth]
       requestBody:
         required: true
@@ -93,7 +95,7 @@ paths:
               $ref: '#/components/schemas/RequestOtpRequest'
       responses:
         '200':
-          description: Whether a code was sent, or how long the number is locked
+          description: Whether a code was sent, or how long to wait before asking again
           content:
             application/json:
               schema:
@@ -107,12 +109,13 @@ paths:
       operationId: requestOtp
       summary: Ask whether a code may be sent to this number
       description: >-
-        Called before the OTP widget sends anything. Three codes per number per
-        hour; the fourth locks the number for an hour. Counted server-side
-        because the widget sends from the browser, so a counter in the page
-        would reset on refresh.
+        Called before the OTP widget sends anything. Each network address may
+        ask three times an hour and six times a day for one number. A refusal
+        applies to that address only and never locks the number. Counted
+        server-side because the widget sends from the browser, so a counter in
+        the page would reset on refresh.
 
-        A locked number is a 200 with `allowed: false`, not an error — the
+        Being over the limit is a 200 with `allowed: false`, not an error — the
         caller asked a question and the answer is no.
       requestBody:
         required: true
@@ -3382,7 +3385,7 @@ paths:
       tags: [reveals]
       responses:
         '200':
-          description: The most recent 50
+          description: The most recent 500 reveals and the most recent 500 enquiries
           content:
             application/json:
               schema:
@@ -6795,6 +6798,11 @@ paths:
               properties:
                 isDisabled:
                   type: boolean
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+                  description: Required to disable. Kept in the audit log; the account is not shown it.
       responses:
         '200':
           description: The account's new state
@@ -7590,6 +7598,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+
+  /v1/catalogue/sitemap:
+    get:
+      tags:
+        - Orders
+      operationId: getCatalogueSitemap
+      summary: Every live product's page, for the website's sitemap
+      description: >-
+        Public. Codes and dates only, most recently changed first: the
+        catalogue itself is read a page at a time from /v1/catalogue/skus.
+      responses:
+        '200':
+          description: The products, and when each last changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueSitemap'
 
   /v1/catalogue/skus:
     get:
@@ -10161,10 +10186,10 @@ components:
         allowed: { type: boolean }
         remaining:
           type: integer
-          description: Codes left before this number is locked.
+          description: Codes this address may still ask for this hour.
         retryAfterSeconds:
           type: integer
-          description: Zero unless locked.
+          description: How long to wait before asking again. Zero when allowed.
 
     UserProfile:
       type: object
@@ -11757,6 +11782,21 @@ components:
               localitySlug: { type: string, nullable: true, description: Null for a city page. }
               updatedAt: { type: string, format: date-time }
 
+    CatalogueSitemap:
+      type: object
+      additionalProperties: false
+      required: [products]
+      properties:
+        products:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [skuCode, updatedAt]
+            properties:
+              skuCode: { type: string }
+              updatedAt: { type: string, format: date-time }
+
     PlaceSummaryLink:
       type: object
       additionalProperties: false
@@ -12749,6 +12789,25 @@ components:
           type: array
           items: { type: string }
         firstReportedAt: { type: string, format: date-time }
+        details:
+          description: >-
+            The listing as the public page reads it, so staff judge what buyers
+            saw even while it is hidden. No private address or number.
+          allOf:
+            - $ref: '#/components/schemas/PublicListing'
+        photos:
+          type: array
+          description: Live photos, cover first, then live floor plans, as in the moderation queue.
+          items:
+            $ref: '#/components/schemas/ListingPhoto'
+        video:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ListingVideo'
+        voiceOver:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ListingVoiceOver'
 
     ResolveListingReportsRequest:
       type: object

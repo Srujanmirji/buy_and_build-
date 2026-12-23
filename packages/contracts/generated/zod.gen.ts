@@ -382,10 +382,10 @@ export const zRequestOtpRequest = z.object({
 export const zOtpRequestResult = z.object({
     allowed: z.boolean(),
     remaining: z.int().register(z.globalRegistry, {
-        description: 'Codes left before this number is locked.'
+        description: 'Codes this address may still ask for this hour.'
     }),
     retryAfterSeconds: z.int().register(z.globalRegistry, {
-        description: 'Zero unless locked.'
+        description: 'How long to wait before asking again. Zero when allowed.'
     })
 });
 
@@ -986,6 +986,13 @@ export const zSitemap = z.object({
     places: z.array(z.object({
         citySlug: z.string(),
         localitySlug: z.string().nullable(),
+        updatedAt: z.iso.datetime()
+    }))
+});
+
+export const zCatalogueSitemap = z.object({
+    products: z.array(z.object({
+        skuCode: z.string(),
         updatedAt: z.iso.datetime()
     }))
 });
@@ -3201,7 +3208,13 @@ export const zReportedListingSummary = z.object({
         abusive: z.int()
     }),
     notes: z.array(z.string()),
-    firstReportedAt: z.iso.datetime()
+    firstReportedAt: z.iso.datetime(),
+    details: zPublicListing.optional(),
+    photos: z.array(zListingPhoto).register(z.globalRegistry, {
+        description: 'Live photos, cover first, then live floor plans, as in the moderation queue.'
+    }).optional(),
+    video: zListingVideo.nullish(),
+    voiceOver: zListingVoiceOver.nullish()
 });
 
 export const zResolveListingReportsRequest = z.object({
@@ -6105,7 +6118,7 @@ export const zVerifyMsg91AccessTokenResponse = zSessionResponse;
 export const zSendOtpBody = zRequestOtpRequest;
 
 /**
- * Whether a code was sent, or how long the number is locked
+ * Whether a code was sent, or how long to wait before asking again
  */
 export const zSendOtpResponse = zOtpRequestResult;
 
@@ -7287,7 +7300,7 @@ export const zSendEnquiryBody = zEnquiryRequest;
 export const zSendEnquiryResponse = zEnquirySent;
 
 /**
- * The most recent 50
+ * The most recent 500 reveals and the most recent 500 enquiries
  */
 export const zGetReceivedContactRevealsResponse = zReceivedContactReveals;
 
@@ -8563,7 +8576,10 @@ export const zSetUserVerifierResponse = z.object({
 });
 
 export const zSetUserDisabledBody = z.object({
-    isDisabled: z.boolean()
+    isDisabled: z.boolean(),
+    reason: z.string().min(3).max(500).register(z.globalRegistry, {
+        description: 'Required to disable. Kept in the audit log; the account is not shown it.'
+    }).optional()
 });
 
 export const zSetUserDisabledPath = z.object({
@@ -8863,6 +8879,11 @@ export const zListCatalogueFacetsQuery = z.object({
  * Categories in the shelf's order; brands with the most products first.
  */
 export const zListCatalogueFacetsResponse = zCatalogueFacets;
+
+/**
+ * The products, and when each last changed.
+ */
+export const zGetCatalogueSitemapResponse = zCatalogueSitemap;
 
 export const zListSkusQuery = z.object({
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {

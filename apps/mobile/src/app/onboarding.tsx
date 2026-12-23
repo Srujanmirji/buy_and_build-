@@ -13,6 +13,7 @@ import { completeOnboarding } from '@/features/auth/onboarding.client';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { safeNext } from '@/lib/routeGuard';
 import { useSession } from '@/lib/sessionContext';
+import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { colors, fonts, radius } from '@/lib/theme';
 
 /**
@@ -25,6 +26,7 @@ import { colors, fonts, radius } from '@/lib/theme';
  */
 export default function OnboardingScreen() {
   const { user, setUser } = useSession();
+  const keyboard = useKeyboardInset();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [fullName, setFullName] = useState(user?.fullName ?? '');
   const [email, setEmail] = useState('');
@@ -64,7 +66,7 @@ export default function OnboardingScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ marginBottom: keyboard }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>A few details</Text>
       <Text style={styles.subtitle}>
         {MATERIALS_ORDERING

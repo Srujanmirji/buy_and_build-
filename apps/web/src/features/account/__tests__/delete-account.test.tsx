@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes } from 'react-router';
 
+import { RequireAuth } from '../../../app/guards/RequireAuth';
 import * as otp from '../../../shared/api/otp-auth.api';
 import { clearSession, getSession, setSession } from '../../../shared/stores/session.store';
 import type { UserProfile } from '../../../shared/types/auth';
@@ -66,6 +67,34 @@ describe('Delete account', () => {
     expect(await screen.findByText('Deleted page')).toBeInTheDocument();
     expect(api.deleteAccount).toHaveBeenCalledWith('msg91-token');
     expect(getSession()).toBeNull();
+  });
+
+  test('behind the signed-in guard, it still ends on the page that says it worked', async () => {
+    vi.spyOn(api, 'fetchDeletionCheck').mockResolvedValue({ canDelete: true, blockers: [] });
+    const user = userEvent.setup();
+    // The site's own router: the guard redirects the moment the session goes.
+    const router = createMemoryRouter(
+      [
+        { path: '/account/profile', element: <RequireAuth><DeleteAccount /></RequireAuth> },
+        { path: '/delete-account', element: <p>Deleted page</p>, loader: () => null },
+        { path: '/auth', element: <p>Sign-in page</p> },
+      ],
+      { initialEntries: ['/account/profile'] },
+    );
+    const visited: string[] = [];
+    router.subscribe(({ location }) => visited.push(location.pathname));
+    render(<RouterProvider router={router} />);
+
+    await user.click(screen.getByRole('button', { name: 'Delete account…' }));
+    await user.click(await screen.findByRole('button', { name: /Text a code/ }));
+    for (const [index, digit] of [...'123456'].entries()) {
+      await user.type(await screen.findByLabelText(`Digit ${index + 1}`), digit);
+    }
+
+    await waitFor(() => expect(getSession()).toBeNull());
+    expect(await screen.findByText('Deleted page')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?deleted=1');
+    expect(visited).not.toContain('/auth');
   });
 
   test('says what blocks it, and sends no code', async () => {

@@ -2,7 +2,7 @@
 
 Play Console, then **Monitor and improve > Policy and programs > App content**. Do each card below.
 
-These answers describe version 1.0.0 as the code is on 23 December 2026, with materials ordering, Premium and push notifications switched off. If any of those is turned on, or payments, ads, analytics or crash reporting are added, come back and change them **before** that version goes out.
+These answers describe version 1.0.0 as the code is on 23 December 2026, with materials ordering, Premium and push notifications switched off. They also count on the report-and-block update for buyer requirements, their answers and leads, which goes out before you submit. If any of those is turned on, or payments, ads, analytics or crash reporting are added, come back and change them **before** that version goes out.
 
 ## 1. Privacy policy
 
@@ -23,7 +23,7 @@ The company name, address and grievance officer are published. The rest of the p
 The fixed-code sign-in is built and works for signing in and for Delete account. The developer still has to set the reviewer number and code on the live server. Then try both on the build you upload.
 
 - The number and code must keep working for every future update too, and from any country. If the code stops working, Google can reject the app.
-- Test sparingly. The number can ask for a code 3 times an hour and 10 times a day, and 5 wrong codes lock it for an hour.
+- Test sparingly. From one network, the number can ask for a code 3 times an hour and 6 times a day, and 5 wrong codes lock it for an hour.
 - Never give this account a staff role, or the fixed code stops working.
 
 | Field                   | Answer                                                                                            |
@@ -32,12 +32,12 @@ The fixed-code sign-in is built and works for signing in and for Delete account.
 | Username / phone number | OWNER: the reviewer phone number                                                                  |
 | Password                | OWNER: the reviewer code. Type it into Play Console only. Never save it in this folder or in chat |
 
-Any other instructions (1099 characters; check the limit the box shows):
+Any other instructions (1297 characters; check the limit the box shows):
 
 ```text
 Browsing needs no account. The app opens on Properties (Home tab). To open Materials or Services, tap their tiles on Home. For Materials, enter pincode 580020.
 To sign in: open the Account tab, tap Sign in, enter the 10-digit reviewer number and tap Send code. No SMS is sent to this number. Enter the fixed 6-digit code given here. It works each time. If "A few details" appears, tap Skip for now.
-To report or block: open a property or a business page in Services, scroll down and tap Report or block.
+To report or block: open a property or a business page in Services, scroll down and tap Report or block. Buyer requirements, answers to them and leads have the same controls, but this account sees those only once it has a live listing, an answer or a lead. Blocked people are listed in the Account tab.
 To delete the account: Account tab, Delete account, tap the button that texts a code, then enter the same fixed code. Deletion is immediate. Signing in again with the same number starts a new, empty account.
 To post: Sell tab in Properties. An owner's listing or a business page goes live straight away, so please do not publish test listings.
 Phone numbers are locked until a signed-in user asks for one. The person whose number you ask for can see the reviewer number. Each account has a limited number of free requests a month.
@@ -48,16 +48,16 @@ The app takes no orders or payments and has no in-app purchases.
 
 Start the questionnaire. Email: `support@buynbuild.in`. Category: **All other app types** (it is not a game or a social app).
 
-| Question about                                                                                      | Answer                                                                                                                                                                                                                                                               |
-| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Violence, fear, sexuality, language, drugs, alcohol, tobacco                                        | No                                                                                                                                                                                                                                                                   |
-| Gambling                                                                                            | No                                                                                                                                                                                                                                                                   |
-| Can users interact or exchange content with other users?                                            | **Yes.** Listings, business pages and photos are public. Enquiries go to sellers. Buyers can post what they are looking for, and approved agents and builders, and owners with a checked live listing, can answer with a message                                     |
-| If asked: does the app share users' personal information, such as a phone number, with other users? | **Yes**, when a user asks for a number, sends an enquiry, or chooses to share their number on a requirement                                                                                                                                                          |
-| Does the app share the user's current physical location with other users?                           | No                                                                                                                                                                                                                                                                   |
-| Can users buy digital goods?                                                                        | No                                                                                                                                                                                                                                                                   |
-| Is the app a web browser or search engine?                                                          | No                                                                                                                                                                                                                                                                   |
-| Can users report content or block other users?                                                      | **Yes.** "Report or block" is on property pages and on business pages in Services, and an owner can block a buyer from a lead. Material seller pages and buyer requirements have no report button in this version; update this line if the build you upload adds one |
+| Question about                                                                                      | Answer                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Violence, fear, sexuality, language, drugs, alcohol, tobacco                                        | No                                                                                                                                                                                                                               |
+| Gambling                                                                                            | No                                                                                                                                                                                                                               |
+| Can users interact or exchange content with other users?                                            | **Yes.** Listings, business pages and photos are public. Enquiries go to sellers. Buyers can post what they are looking for, and approved agents and builders, and owners with a checked live listing, can answer with a message |
+| If asked: does the app share users' personal information, such as a phone number, with other users? | **Yes**, when a user asks for a number, sends an enquiry, or chooses to share their number on a requirement                                                                                                                      |
+| Does the app share the user's current physical location with other users?                           | No                                                                                                                                                                                                                               |
+| Can users buy digital goods?                                                                        | No                                                                                                                                                                                                                               |
+| Is the app a web browser or search engine?                                                          | No                                                                                                                                                                                                                               |
+| Can users report content or block other users?                                                      | **Yes.** "Report or block" is on property pages, business pages in Services, buyer requirements and the answers to them. A lead has "Report" and "Block this buyer". Material seller pages have no report button                 |
 
 Check when you fill this in: the questions are generated by IARC and change. Answer by meaning.
 
@@ -102,6 +102,7 @@ For every row: **Collected: Yes. Processed ephemerally: No.** Leave every data t
 
 Notes, so you know why:
 
+- **Optional badges** (independent security review, UPI payments): skip them. We have not had that review, and the app takes no payments.
 - **"Shared".** Google lets you leave out sharing that the user starts themselves and expects. We answer Yes for those rows anyway, because it is the safer answer.
 - **"Optional".** Google counts data as optional when the app can be used without signing in and the data is asked for only at sign-in. That is this app.
 - **MSG91, Cloudflare and Railway** work for us (SMS, photo and file storage, servers). Google does not count service providers as "shared". Expo joins this list when push notifications are turned on.
@@ -124,8 +125,13 @@ Notes, so you know why:
 | Financial features                                 | My app doesn't provide any financial features. Google requires this card from every app                                                                                                                       |
 | Health apps                                        | My app doesn't provide any health features. Google requires this card from every app                                                                                                                          |
 | News app                                           | No                                                                                                                                                                                                            |
+| Trader status                                      | You only see this if the company account is declared a trader. Confirm it here for the app. See `README.md`, "Setting up the company Play account"                                                            |
 | Social or dating features / Child safety standards | Not applicable: this is for Social and Dating apps and for anonymous or random chat apps. Our Terms must still forbid any content that exploits or endangers children. See `privacy-policy-fixes.md`, item 10 |
 
 ## 9. Testing before production
 
 The 12-tester, 14-day rule is only for personal accounts created after 13 November 2023. Your account is an organisation account, so it does not apply. Internal testing first is still a good idea: Google recommends it, and it is optional.
+
+## Google pages these answers were checked against
+
+23 December 2026: [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469), [app review and sign-in details](https://support.google.com/googleplay/android-developer/answer/9859455), [sign-in details that work](https://support.google.com/googleplay/android-developer/answer/15748846), [content ratings](https://support.google.com/googleplay/android-developer/answer/9859655), [target audience](https://support.google.com/googleplay/android-developer/answer/9867159), [user generated content](https://support.google.com/googleplay/android-developer/answer/9876937), [child safety standards](https://support.google.com/googleplay/android-developer/answer/14747720), [account deletion](https://support.google.com/googleplay/android-developer/answer/13327111), [trader status](https://support.google.com/googleplay/android-developer/answer/17594752), [testing rules](https://support.google.com/googleplay/android-developer/answer/14151465).

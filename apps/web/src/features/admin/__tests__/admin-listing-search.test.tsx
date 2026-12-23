@@ -45,10 +45,10 @@ function Where() {
   return <div data-testid="where">{useLocation().search}</div>;
 }
 
-function renderAt(search: string) {
+function renderAt(search: string, canTakeDown = true) {
   return render(
     <MemoryRouter initialEntries={[`/admin${search}`]}>
-      <ListingSearch />
+      <ListingSearch canTakeDown={canTakeDown} />
       <Where />
     </MemoryRouter>,
   );
@@ -69,6 +69,15 @@ describe('ListingSearch', () => {
   beforeEach(() => {
     vi.mocked(fetchAdminListings).mockReset();
     vi.mocked(takeDownListing).mockReset();
+  });
+
+  it('offers no take-down to staff the server would refuse, and says who can', async () => {
+    vi.mocked(fetchAdminListings).mockResolvedValue(pageOf([LIVE]));
+    renderAt('', false);
+
+    const card = await row(LIVE.listingCode);
+    expect(within(card).queryByRole('button', { name: 'Take down' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Only a moderator can take a listing down/)).toBeInTheDocument();
   });
 
   it('searches with the filters in the URL and shows who owns each listing', async () => {

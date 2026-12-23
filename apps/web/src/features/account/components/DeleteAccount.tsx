@@ -30,6 +30,17 @@ type Check =
  */
 export function DeleteAccount() {
   const [isOpen, setIsOpen] = useState(false);
+  const isDeleted = useRef(false);
+
+  // The session goes as this page does, not before: the signed-in guard around
+  // it answers a missing session with the sign-in page, and would get there
+  // ahead of the page that says the account is deleted.
+  useEffect(
+    () => () => {
+      if (isDeleted.current) clearSession();
+    },
+    [],
+  );
 
   return (
     <Card>
@@ -46,12 +57,19 @@ export function DeleteAccount() {
           Delete account…
         </Button>
       </section>
-      {isOpen && <DeleteAccountDialog onClose={() => setIsOpen(false)} />}
+      {isOpen && (
+        <DeleteAccountDialog
+          onClose={() => setIsOpen(false)}
+          onDeleted={() => {
+            isDeleted.current = true;
+          }}
+        />
+      )}
     </Card>
   );
 }
 
-function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
+function DeleteAccountDialog({ onClose, onDeleted }: { onClose: () => void; onDeleted: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const session = useSession();
   const navigate = useNavigate();
@@ -97,7 +115,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
     });
     if (!done) return;
     clearCheckoutAttempt();
-    clearSession();
+    onDeleted();
     navigate('/delete-account?deleted=1', { replace: true });
   };
 

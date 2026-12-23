@@ -4,6 +4,7 @@ import { providerFacts, providerPlace, tradeLabel } from '@/features/trades/prov
 import { useProvider } from '@/features/trades/useProviders';
 import { ContactPanel } from '@/features/reveals/ContactPanel';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
+import { ScreenState } from '@/features/ui/ScreenState';
 import { ApiError } from '@/lib/api';
 import { colors, fonts, radius } from '@/lib/theme';
 
@@ -16,7 +17,7 @@ import { colors, fonts, radius } from '@/lib/theme';
  */
 export default function ServiceDetail() {
   const { code } = useLocalSearchParams<{ code: string }>();
-  const { data: provider, error, isPending } = useProvider(code ?? '');
+  const { data: provider, error, isPending, refetch } = useProvider(code ?? '');
 
   if (isPending) {
     return (
@@ -28,14 +29,21 @@ export default function ServiceDetail() {
   }
 
   if (error || !provider) {
-    const isGone = error instanceof ApiError && error.status === 404;
+    const isGone = !error || (error instanceof ApiError && error.status === 404);
     return (
-      <View style={styles.centre}>
+      <ScrollView contentContainerStyle={styles.failed}>
         <Stack.Screen options={{ headerShown: true, title: '' }} />
-        <Text style={styles.errorText}>
-          {isGone || !error ? 'This business is no longer listed.' : error.message}
-        </Text>
-      </View>
+        {isGone ? (
+          <ScreenState kind="empty" title="No longer listed" message="This business is no longer listed." />
+        ) : (
+          <ScreenState
+            kind="error"
+            title="Couldn’t load this business"
+            message={error.message}
+            action={{ label: 'Try again', onPress: () => void refetch() }}
+          />
+        )}
+      </ScrollView>
     );
   }
 
@@ -89,6 +97,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: colors.page },
+  failed: { flexGrow: 1 },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   trade: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
@@ -118,5 +127,4 @@ const styles = StyleSheet.create({
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   detailLabel: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted },
   detailValue: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink, flexShrink: 1, textAlign: 'right' },
-  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13, textAlign: 'center' },
 });

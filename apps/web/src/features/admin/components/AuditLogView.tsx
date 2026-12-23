@@ -11,9 +11,10 @@ export function AuditLogView() {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
 
+  const hasFilters = Boolean(actionFilter || actorFilter.trim() || fromDate || toDate);
+
   useEffect(() => {
     let isCurrent = true;
-    const hasFilters = Boolean(actionFilter || actorFilter.trim() || fromDate || toDate);
     const request = hasFilters
       ? fetchAuditLog({
           action: actionFilter || undefined,
@@ -37,7 +38,7 @@ export function AuditLogView() {
     return () => {
       isCurrent = false;
     };
-  }, [actionFilter, actorFilter, fromDate, toDate]);
+  }, [hasFilters, actionFilter, actorFilter, fromDate, toDate]);
 
   return (
     <div className="space-y-6" data-testid="audit-log-view">
@@ -137,9 +138,13 @@ export function AuditLogView() {
 
       {entries?.length === 0 && (
         <div className="py-16 text-center" data-testid="audit-log-empty">
-          <p className="text-sm font-bold text-slate-700">Nothing recorded yet.</p>
+          <p className="text-sm font-bold text-slate-700">
+            {hasFilters ? 'No entries match this filter.' : 'Nothing recorded yet.'}
+          </p>
           <p className="text-xs text-slate-500 mt-1">
-            Settling a withdrawal, reviewing a listing or changing settings will appear here.
+            {hasFilters
+              ? 'Clear it to see everything recorded.'
+              : 'Settling a withdrawal, reviewing a listing or changing settings will appear here.'}
           </p>
         </div>
       )}

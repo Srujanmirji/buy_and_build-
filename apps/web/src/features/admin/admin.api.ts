@@ -388,12 +388,17 @@ export async function fetchAdminUsers(filters: {
   });
 }
 
-export async function setUserDisabled(userId: string, isDisabled: boolean): Promise<void> {
+/** `reason` is required to disable, and kept in the audit log. */
+export async function setUserDisabled(
+  userId: string,
+  isDisabled: boolean,
+  reason?: string,
+): Promise<void> {
   const response = await fetch(`/v1/admin/users/${userId}/disabled`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ isDisabled }),
+    body: JSON.stringify({ isDisabled, reason }),
   });
 
   if (!response.ok) throw await problemFrom(response, 'Could not change this account.');

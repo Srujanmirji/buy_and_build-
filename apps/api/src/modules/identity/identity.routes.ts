@@ -8,7 +8,7 @@ import {
 import { Router, type CookieOptions } from 'express';
 
 import { BadRequestError } from '../../platform/http/app-error.js';
-import { clientIp } from '../../platform/http/client-ip.js';
+import { clientIp, clientIpKey } from '../../platform/http/client-ip.js';
 import type { AccountDeletionService } from './account-deletion.service.js';
 import type { IdentityService } from './identity.service.js';
 import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS, readSessionToken } from './session-cookie.js';
@@ -92,8 +92,8 @@ export function createIdentityRouter(
   /**
    * Texts a code. For the app, which cannot run the browser widget.
    *
-   * Same rate limit as /otp/request, checked before the send, so a locked
-   * number costs nothing in SMS.
+   * Same limit per visitor as /otp/request, and one on the number as a whole.
+   * Both are checked before the send, so a locked number costs nothing in SMS.
    */
   router.post('/otp/send', async (request, response) => {
     const parsed = zRequestOtpRequest.safeParse(request.body);
@@ -102,7 +102,7 @@ export function createIdentityRouter(
       throw new BadRequestError('INVALID_REQUEST_BODY', 'Send a phone number');
     }
 
-    response.status(200).json(await service.sendOtp(parsed.data.phone));
+    response.status(200).json(await service.sendOtp(parsed.data.phone, clientIpKey(request)));
   });
 
   router.post('/otp/request', async (request, response) => {
@@ -114,7 +114,7 @@ export function createIdentityRouter(
 
     // A locked number is a 200 with allowed:false. The caller asked whether it
     // may send a code; "no, for another 47 minutes" is an answer, not a fault.
-    response.status(200).json(await service.requestOtp(parsed.data.phone));
+    response.status(200).json(await service.requestOtp(parsed.data.phone, clientIpKey(request)));
   });
 
   router.post('/logout', async (request, response) => {

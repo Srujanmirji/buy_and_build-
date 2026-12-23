@@ -8,6 +8,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { OrdersRepository } from './orders.repository.js';
+import { OrdersService } from './orders.service.js';
 
 /**
  * What a buyer can see depends on where they are.
@@ -147,6 +148,37 @@ test('while ordering is off, a seller with no rate is on the shelf', async () =>
   process.env.MATERIALS_ORDERING = 'false';
   try {
     assert.ok((await sellersVisibleFrom('580001')).includes('Rateless Traders'));
+  } finally {
+    process.env.MATERIALS_ORDERING = 'true';
+  }
+});
+
+test('while ordering is off, a price with no seller behind it is shown nowhere', async () => {
+  // Nobody would receive an enquiry for it. The migration's own example prices
+  // are all like this, so every other product here is one too.
+  const service = new OrdersService(repository);
+  process.env.MATERIALS_ORDERING = 'false';
+  try {
+    for (const pincode of [null, '570001']) {
+      const where = pincode === null ? {} : { pincode };
+      const rows = await repository.listActiveSkus(pincode);
+      assert.ok(rows.some((row) => row.skuCode === 'mat-901'), 'the product itself stays');
+      assert.ok(rows.every((row) => row.offerId === null && row.pricePaise === null));
+      const { items } = await service.catalogue({ ...where, code: 'mat-901' });
+      assert.equal(items[0]?.priceRange, null);
+      // What the home page asks for, and the price filter.
+      for (const filter of [{ inStock: 'true' }, { minPrice: '1' }]) {
+        assert.deepEqual(await service.catalogue({ ...where, ...filter }), { items: [], total: 0, cardTotal: 0 });
+      }
+      const facets = await service.catalogueFacets({ ...where, inStock: 'true' });
+      assert.deepEqual([facets.brands, facets.sellers], [[], []]);
+      assert.ok(facets.categories.every((category) => category.count === 0));
+    }
+
+    // Where a seller does deliver, the range is theirs alone: 28% GST on 310 to 365, not 380.
+    const { items } = await service.catalogue({ pincode: '580001', code: 'mat-901' });
+    assert.deepEqual(items.map((item) => item.sellerName).sort(), ['Dharwad Traders', 'Rateless Traders']);
+    assert.ok((items[0]?.priceRange?.highPaise ?? 0) < 38_000 * 1.28);
   } finally {
     process.env.MATERIALS_ORDERING = 'true';
   }

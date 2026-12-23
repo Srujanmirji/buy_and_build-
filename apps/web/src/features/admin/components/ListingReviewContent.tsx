@@ -4,7 +4,7 @@ import { Button } from '@buybuild/ui/Button';
 import { removeListingPhotoByAdmin } from '../../../shared/api/listings.api';
 import { PHOTO_TAG_LABELS } from '../../../shared/lib/photo-tags';
 import { photoAt } from '../../../shared/lib/photo-size';
-import { reviewFactGroups } from '../listing-review-facts';
+import { reviewFactGroups, type ReviewItem } from '../listing-review-facts';
 
 /** Longer than about three lines of the card; shorter text is shown whole. */
 const CLAMP_AFTER_CHARS = 280;
@@ -21,7 +21,7 @@ type Props = Pick<
   /** False for a listing hidden until approval: it has no page to open yet. */
   hasPublicPage: boolean;
   /** The whole queue entry, for every field the post form collects. */
-  item?: ModerationQueueItem;
+  item?: ReviewItem;
 };
 
 /**
@@ -175,7 +175,7 @@ export function ListingReviewContent({
 }
 
 /** Every field the poster filled in, in groups, so nothing is judged unseen. */
-function ListingFacts({ item }: { item: ModerationQueueItem }) {
+function ListingFacts({ item }: { item: ReviewItem }) {
   const headingId = useId();
   const groups = reviewFactGroups(item);
   return (

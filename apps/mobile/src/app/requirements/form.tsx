@@ -78,7 +78,7 @@ export default function RequirementFormScreen() {
         <ScreenState
           kind="empty"
           title="Your requirement is posted"
-          message="Approved agents, builders and owners with a live listing can see it and respond. We notify you when someone does; the responses collect under My requirements."
+          message="Approved agents, builders and owners with a listing our team has checked can see it and respond. We notify you when someone does; the responses collect under My requirements."
           action={{ label: 'View my requirements', onPress: () => router.replace('/requirements') }}
           secondaryAction={{
             label: 'Post another',

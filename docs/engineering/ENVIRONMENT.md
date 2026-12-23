@@ -54,6 +54,7 @@ No custom domain is attached to any service in the pull: only Railway's generate
 | `AUTH_DEV_BYPASS`                                                   | no             | **never**           | no     | Turns off OTP checks. The API refuses to start with it in production.                                                                        |
 | `REVIEW_LOGIN_PHONE`, `REVIEW_LOGIN_CODE`                           | no             | app review only     | yes    | Fixed OTP reviewer account. Never use a staff or Head Admin number.                                                                          |
 | `HEAD_ADMIN_PHONES`                                                 | **no**         | for owner access    | yes    | Comma-separated E.164 mobile numbers auto-granted `head_admin` on boot & sign-in, and protected from demotion or disabling.                  |
+| `MIN_APP_VERSION`                                                   | no             | no                  | no     | The oldest app version still served, such as `1.2.0`. Older apps get a 426 and are asked to update. Unset, or not a version: no app is blocked. |
 | `ALLOW_REMOTE_DATA`                                                 | no             | never on Railway    | no     | Local development only. Lets a laptop reach one named remote database or bucket.                                                             |
 
 ## Website (`web`)
