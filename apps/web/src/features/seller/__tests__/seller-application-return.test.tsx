@@ -171,6 +171,22 @@ describe('asked for more information', () => {
     expect(localStorage.getItem(APPLICATION_DRAFT_KEY)).not.toMatch(/234567890123|ABCDE1234F/);
   });
 
+  test('jumping past Identity to Review sends nothing: the ID numbers would be lost', async () => {
+    localStorage.setItem(APPLICATION_DRAFT_KEY, JSON.stringify(DRAFT));
+    const sent = serve(ASKED);
+    visit('status');
+    await screen.findByText('The PAN card is blurry.');
+
+    fireEvent.click(screen.getByRole('button', { name: /^Review/ }));
+    for (const box of within(screen.getByTestId('step-review')).getAllByRole('checkbox')) fireEvent.click(box);
+    fireEvent.click(screen.getByRole('button', { name: /Submit for Review/ }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Submit|Confirm/ }));
+
+    expect(await screen.findByTestId('step-identity')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Type your Aadhaar and PAN numbers again');
+    expect(sent).toEqual([]);
+  });
+
   test('on another device what they sell is known, so the materials steps are there', async () => {
     serve(ASKED);
     visit('status');

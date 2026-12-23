@@ -315,6 +315,7 @@ export function SellerPage() {
         <IdentityStep
           initialData={application.identity}
           onNext={(data: SellerIdentityForm) => {
+            setSubmitError('');
             setApplication((prev) => ({ ...prev, identity: data }));
             next('identity');
           }}
@@ -399,6 +400,13 @@ export function SellerPage() {
           onEditStep={navigateToStep}
           onSubmitForReview={() => {
             setSubmitError('');
+            // Never kept on the device, so blank after a reload; sending them
+            // blank would wipe the ones already on the application.
+            if (!application.identity.aadhaarNumber || !application.identity.panNumber) {
+              setSubmitError('Type your Aadhaar and PAN numbers again before sending: they are not kept on this device.');
+              navigateToStep('identity');
+              return;
+            }
             void submitSellerApplication(application)
               .then((saved) => {
                 // This browser's copy stays until approval: the reviewer may

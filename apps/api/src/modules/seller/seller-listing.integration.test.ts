@@ -416,6 +416,12 @@ test('a first-time applicant uploads, applies, is asked for more, uploads again 
 
   await approve(pg, service, admin);
   await assert.rejects(upload('pan', 'late.pdf'), { code: 'APPLICATION_LOCKED' });
+  await assert.rejects(
+    service.submit(application(listing), applicant, 'BNB-SELLER-2026-999997'),
+    { code: 'APPLICATION_LOCKED' },
+    'an approved seller cannot send themselves back to the queue',
+  );
+  assert.equal((await service.mine(applicant))?.status, 'approved');
   const kept = await service.documentsForReview(queued!.id);
   assert.deepEqual(kept.map((document) => document.originalName), ['gst.pdf', 'clear.pdf']);
 });

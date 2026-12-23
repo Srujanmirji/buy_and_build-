@@ -435,6 +435,18 @@ export class SellerService {
    * send `status: "approved"` would approve themselves.
    */
   async submit(body: unknown, userId: string, reference: string) {
+    // Sending again would put an approved seller back in the queue, over the
+    // answers they were approved on.
+    const existing = await this.repository.findForUser(userId);
+    if (existing !== null && SellerService.LOCKED_STATUSES.has(existing.status)) {
+      throw new ConflictError(
+        'APPLICATION_LOCKED',
+        existing.status === 'approved'
+          ? 'This application is already approved.'
+          : 'Somebody is reviewing this application. It cannot be changed until they are done.',
+      );
+    }
+
     const source = (body ?? {}) as Record<string, unknown>;
 
     const selling = (source.selling ?? {}) as Record<string, unknown>;
