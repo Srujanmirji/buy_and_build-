@@ -2,9 +2,9 @@
 
 > **This is a draft. Your client or a lawyer must read it before any of it goes live.**
 > It was written by comparing the two pages with what the app's code does. It is not legal advice.
-> Nothing on the website has been changed.
+> **Updated 23 December 2026.** The website now has the company name, registered address, grievance officer and DigiLocker wording. Item 7 is finished, and items 3, 4 and 8 are partly done. The rest is still to do.
 
-Apple and Google both compare your privacy policy with the app and with your privacy form answers. Today they don't match. The text on the site lives in `apps/web/src/features/legal/legal-content.ts`; a developer makes the change once the words are approved.
+Google, and later Apple, compare your privacy policy with the app and with your privacy form answers. Today they don't match. The text on the site lives in `apps/web/src/features/legal/legal-content.ts`; a developer makes the change once the words are approved.
 
 Do them in this order. 1 to 7 are the Privacy page, 8 to 10 are the Terms page.
 
@@ -21,15 +21,19 @@ We collect only the data needed to run the marketplace. What we hold depends on 
 
 - Account: your mobile number, which we check with a one-time code, and an account ID. If you add them: your name, email address, address, city, pincode and GSTIN.
 - Listings you post: the details, description, locality and price of a property or business, any second contact number you give, and the photos, floor plans and video you attach. We remove embedded photo data such as GPS location from photos when you upload them.
+- Property papers: if you choose to send them, a photo or scan of a document that shows you own the property or may list it, such as a sale deed, khata certificate, tax receipt or authorisation letter, and its file name. Only you and our review team can open these.
+- What you are looking for: if you post a requirement, the kind of property, city, areas, budget, size and note you enter. Approved agents and builders, owners with a live listing our team has checked, and our own team can see it. Agents, builders and owners see your phone number only after they answer, and only if you chose to share it. If you answer someone's requirement, that person sees your message and your business name, or your first name and last initial.
 - Contacting people: which owners' or businesses' numbers you asked for, and the enquiries you send to material sellers, including your pincode, quantity and note.
 - Things you save or tell us: saved homes, saved searches, reports you send us, people you block, and notes you keep on your own leads.
 - Security: the IP address and a description of the device or browser used for each sign-in.
-- Notifications: if you turn them on, a token that lets us send alerts to your phone.
+- Notifications: if we offer app notifications and you turn them on, a token that lets us send alerts to your phone.
 
 The app does not read your phone's location, contacts, camera or microphone. It has no advertising or analytics tracking.
 
 If you place an order for materials on our website when ordering is available, we also keep the order, delivery address, invoice and payment confirmation.
 ```
+
+Keep the "Identity and verification data" point that is on the live page now. It covers people who apply on the website to be verified.
 
 Developer to confirm before publishing: that photo data is also removed from videos. If it isn't, keep the sentence to photos, as written.
 
@@ -40,21 +44,21 @@ Developer to confirm before publishing: that photo data is also removed from vid
 **Proposed:** keep the section, and add this as its first paragraph.
 
 ```text
-This section applies only if you apply on our website to be verified as a seller, an agent or a service business. The Buy N Build mobile app does not ask for your Aadhaar number, PAN or identity documents, and you do not need them to browse, contact people or post from the app.
+This section applies only if you apply on our website to be verified as a seller, an agent or a service business, or if you are a property owner who chooses to be verified there. The Buy N Build mobile app does not ask for your Aadhaar number, PAN or identity documents, and you do not need them to browse, contact people or post from the app.
 ```
 
 ### 3. Sections 3 and 4: enquiries, and "verify before listings go live"
 
-**Now:** section 3 covers asking for a phone number but not materials enquiries. Section 4 says we verify sellers, service providers and agents "before their listings go live", and that we process orders and arrange delivery.
-**Problem:** enquiries also pass your name and number to another person. And the app does not verify first: an owner's property listing and a new business page appear straight away (`apps/api/src/modules/estate/listings/listings.service.ts:571`, `apps/mobile/src/app/sell/service.tsx:205`).
+**Now:** section 3 covers asking for a phone number but not materials enquiries. Section 4 now describes verification correctly, but still says we process orders and arrange delivery.
+**Problem:** enquiries also pass your name and number to another person, and nothing can be ordered at launch.
 
 Add to the end of section 3:
 
 ```text
-When you send an enquiry about building materials, each seller you choose receives your name, your mobile number, your pincode, the product, and any quantity and note you entered, so that they can call you back.
+When you send an enquiry about building materials, each seller you choose receives your name, your mobile number, your pincode, the product, and any quantity and note you entered, so that they can call you back. If you post a requirement and choose to share your number, the agents, builders and owners who answer it can see your number. If you answer someone's requirement, they see your name and message.
 ```
 
-Replace the list in section 4:
+Section 4 already has corrected wording about verification. Keep that line, and replace the rest of the list:
 
 ```text
 - To create and secure your account, and to sign you in with a one-time code.
@@ -63,30 +67,22 @@ Replace the list in section 4:
 - To pass your name and number to an owner, business or seller when you ask for their number or send them an enquiry.
 - To send you notifications about your account, listings and enquiries, if you turn them on.
 - To review listings and reports, and to detect fraud, abuse and misleading listings. Some listings are checked before they appear and some after.
-- To verify sellers, agents and service businesses who apply for verification.
+- (keep the live line about verification here)
 - To meet applicable legal, tax and regulatory obligations.
 ```
 
 ### 4. Section 5, "Who We Share Data With"
 
-**Now:** names payment processors and logistics partners, and nobody else by name.
-**Problem:** the companies the app really uses are missing. Apple guideline 5.1.1(i) also wants a statement that third parties give the same or equal protection to user data.
-**Proposed:**
+**Now:** names MSG91, Cashfree, Google Maps and Cloudflare.
+**Problem:** Railway, which hosts the servers and database, is missing. So is the fact that what you publish is public.
+**Proposed:** use this for the point about companies that work for us, and add the second point.
 
 ```text
-We do not sell personal data. We share it only in these situations:
-
-- With the owner, agent or business whose number you asked for, or the sellers you sent an enquiry to.
+- With companies that run parts of the service for us: MSG91 (sends sign-in codes by SMS), Cloudflare (stores photos, videos and files), Railway (hosts our servers and database), Google Maps (location search on the website) and Cashfree (payments on the website, when payments are available). They may use the data only to provide that service to us. Some of them may process data outside India.
 - With everyone who uses Buy N Build, for what you choose to publish: your listing or business page, including its photos, video and locality. Your phone number is not part of the public page unless you choose to publish it.
-- With companies that run parts of the service for us: MSG91 (sends sign-in codes by SMS), Expo together with Apple and Google (deliver push notifications), Cloudflare (stores photos, videos and files) and Railway (hosts our servers and database). They may use the data only to provide that service to us, and we require them to protect it to the same or an equal standard as this policy.
-- If you pay or order on our website: with the payment processor and, for a delivery, the delivery partner. Payout bank details of agents are handled as described in this policy.
-- With professional advisers and auditors bound by confidentiality.
-- With law enforcement or regulators where we are legally required to respond to a valid, lawful request.
 ```
 
-Client or lawyer to confirm: that you do have terms with these companies that support the "same or an equal standard" sentence, and that the list of companies is complete. Developer to confirm: that photos on the live server are stored on Cloudflare R2.
-
-Keep the existing wording about encrypted payout account numbers if agent payouts stay live on the website.
+Add Expo, Apple and Google when app notifications are turned on. Client or lawyer to confirm that the list is complete and that your terms with these companies support the wording. Before an Apple launch, Apple also wants a sentence saying they protect the data to the same or an equal standard.
 
 ### 5. Section 6, "Your Rights"
 
@@ -117,40 +113,22 @@ Some things are kept:
 - Other records are kept longer only where a law requires it, and are used only to answer a legal or regulatory query.
 ```
 
+**Google's rule:** deleting an account must also delete the data tied to it. You may keep only what you need for reasons such as security, fraud prevention or law, and you must tell users clearly. The safest fix is for the developer to delete the photos and video of taken-down listings, projects and business pages, and any photos left from drafts, when the account is deleted. Until that is built, the Privacy page, the Delete account page and the Delete account screen in the app must all say plainly that a record of these, including photos and video, is kept, why, and for how long.
+
 Client or lawyer to decide: how long taken-down listings and their photos are kept. Today the code keeps them with no end date. If you name a period, the developer has to build the clean-up first. Also: photos from a draft listing that was never posted can stay in storage after deletion today, and the developer should fix that or the lawyer should cover it.
 
-### 7. Section 11, "Grievance Officer"
+### 7. Section 11, "Grievance Officer": done
 
-**Now:** the name and address on the live page are placeholders: "[GRIEVANCE OFFICER NAME — to be completed before launch]" and "[REGISTERED ADDRESS — to be completed before launch]".
-**Problem:** a reviewer will see an unfinished page, and Indian IT Rules require both.
-**Proposed:**
-
-```text
-Name: OWNER: grievance officer's name
-Email: support@buynbuild.in
-Address: OWNER: registered address
-Acknowledgement within 24 hours; resolution within 15 days.
-```
-
-OWNER: confirm that mail to support@buynbuild.in arrives.
+The name and registered address were published on 23 December 2026. Nothing to do, except to confirm that mail to support@buynbuild.in arrives.
 
 ## Terms page
 
-### 8. Introduction, section 1 and section 5: what we say we verify
+### 8. Section 1: what we say we verify
 
-**Now:** "We verify identity and moderate listings", and section 5 says seller, agent and service-provider accounts "go through identity verification before listings are published".
-**Problem:** that is not what the app does. A business page appears straight away without any identity check, and so does an owner's property listing.
-
-Replace the second paragraph of section 1:
+**Now:** section 5 is already corrected, so leave it. Section 1 still says "We verify identity and moderate listings". Replace only the second paragraph of section 1:
 
 ```text
-Contracts for a property, materials or a service are formed directly between you and the other person. We moderate listings, and some people choose to be verified by us. Listing on Buy N Build does not mean we have verified someone, and verification where it exists is a reasonable-effort check. It is not a guarantee of quality, title, workmanship or the outcome of any transaction.
-```
-
-Replace the first paragraph of section 5:
-
-```text
-Some listings are checked by our team before they appear and some after they appear. Some features need you to apply for verification first. At any time we may request documents, pause a listing for review, require corrections, take a listing down or reject an application.
+Contracts for a property, materials or a service are formed directly between you and the other person. We moderate listings. We check material sellers and agents, and other people can choose to be verified. Being listed on Buy N Build does not mean we have verified someone, and verification where it exists is a reasonable-effort check. It is not a guarantee of quality, title, workmanship or the outcome of any transaction.
 ```
 
 ### 9. Sections 6 and 7: orders and delivery
@@ -163,22 +141,23 @@ Some listings are checked by our team before they appear and some after they app
 At launch, Buy N Build does not take orders or payments for building materials. Material prices shown are estimates. You send an enquiry, and the price, supply and any delivery are agreed directly between you and the seller.
 ```
 
-### 10. Section 4, "Prohibited Conduct": objectionable content, reporting and blocking
+### 10. Section 4, "Prohibited Conduct": abusive content, reporting and blocking
 
 **Now:** no general ban on objectionable content, and nothing about reporting or blocking.
-**Problem:** Apple guideline 1.2 expects apps with user-posted content to have terms that forbid objectionable content and abusive users, a way to report, and a way to block.
+**Problem:** Google Play's User Generated Content policy requires terms that define and forbid objectionable content and behaviour. Its Child Endangerment policy removes any app that does not forbid content that exploits or abuses children. Apple asks for similar terms later.
 **Proposed:** add to the list in section 4, then add the paragraph after it.
 
 ```text
 - Post, upload or send anything that is illegal, obscene, sexually explicit, hateful, violent, threatening or harassing.
+- Post, upload, share or ask for any content that sexually exploits, abuses or endangers a child. We remove it, close the account and report it to the authorities.
 - Harass, threaten or abuse any person you find or contact through Buy N Build.
 ```
 
 ```text
-We have no tolerance for objectionable content or abusive users. You can report a property listing from its page in the app, and block the person who posted it. You can report anything else to support@buynbuild.in. We review reports, remove content that breaks these terms, and suspend or close the accounts responsible.
+We do not allow objectionable content or abusive users. In the app you can report a property listing or a business page, and block the person behind it. You can report anything else to support@buynbuild.in. We review reports, remove content that breaks these terms, and suspend or close the accounts responsible.
 ```
 
-Client or lawyer to confirm how fast you can promise to act on a report. Apple's guideline asks for timely responses.
+Client or lawyer to confirm the promises to report to the authorities and to act on reports, and how fast.
 
 ## Last step
 
