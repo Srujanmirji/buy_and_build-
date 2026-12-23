@@ -1,5 +1,6 @@
 import { Link, useLoaderData } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import { visitorHeaders } from '../../../shared/api/api-origin';
 import { loaded } from '../../../shared/api/problem';
 import { fetchBuilderPage } from '../../../shared/api/projects.api';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
@@ -9,8 +10,8 @@ import { PropertyIcon } from '../components/PropertyIcon';
 import { ProjectEnquiryForm } from '../components/ProjectEnquiryForm';
 import { ReportBuilder } from '../components/ReportPage';
 
-export async function loader({ params }: LoaderFunctionArgs) {
-  return loaded(fetchBuilderPage(params.slug ?? ''));
+export async function loader({ params, request }: LoaderFunctionArgs) {
+  return loaded(fetchBuilderPage(params.slug ?? '', visitorHeaders(request)));
 }
 
 export function headers() {

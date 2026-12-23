@@ -7594,6 +7594,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /v1/catalogue/sitemap:
+    get:
+      tags:
+        - Orders
+      operationId: getCatalogueSitemap
+      summary: Every live product's page, for the website's sitemap
+      description: >-
+        Public. Codes and dates only, most recently changed first: the
+        catalogue itself is read a page at a time from /v1/catalogue/skus.
+      responses:
+        '200':
+          description: The products, and when each last changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueSitemap'
+
   /v1/catalogue/skus:
     get:
       tags:
@@ -11758,6 +11775,21 @@ components:
             properties:
               citySlug: { type: string }
               localitySlug: { type: string, nullable: true, description: Null for a city page. }
+              updatedAt: { type: string, format: date-time }
+
+    CatalogueSitemap:
+      type: object
+      additionalProperties: false
+      required: [products]
+      properties:
+        products:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [skuCode, updatedAt]
+            properties:
+              skuCode: { type: string }
               updatedAt: { type: string, format: date-time }
 
     PlaceSummaryLink:

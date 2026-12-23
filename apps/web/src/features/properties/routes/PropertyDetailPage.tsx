@@ -7,6 +7,7 @@ import { LISTING_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { breadcrumbs } from '../../../shared/lib/breadcrumbs';
 import { listingMeta } from '../../../shared/lib/listing-structured-data';
 import { formatArea, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
+import { visitorHeaders } from '../../../shared/api/api-origin';
 import { loaded } from '../../../shared/api/problem';
 import {
   fetchPublicListing,
@@ -43,11 +44,11 @@ interface PropertyDetailLoaderData {
 }
 
 /** The locality's own summary, or null: extra, so a failure costs a section, not the page. */
-function localityOf(listing: PublicListing | null): Promise<PlaceSummary | null> {
+function localityOf(listing: PublicListing | null, headers: HeadersInit): Promise<PlaceSummary | null> {
   const citySlug = listing ? placeSlug(listing.city) : '';
   const localitySlug = listing ? placeSlug(listing.localityPublic) : '';
   if (!citySlug || !localitySlug) return Promise.resolve(null);
-  return fetchPlace(citySlug, localitySlug).catch((): null => null);
+  return fetchPlace(citySlug, localitySlug, headers).catch((): null => null);
 }
 
 export async function loader({
@@ -55,14 +56,15 @@ export async function loader({
   request,
 }: LoaderFunctionArgs): Promise<PropertyDetailLoaderData> {
   const code = params.propertySlug ?? '';
-  const listingRead = loaded(fetchPublicListing(code));
+  const headers = visitorHeaders(request);
+  const listingRead = loaded(fetchPublicListing(code, headers));
   const [listing, similar, place] = await Promise.all([
     listingRead,
     // Extra, not essential: if it fails the page loses a row of cards, not
     // the listing. A missing listing 404s below either way.
-    fetchSimilarListings(code).catch((): PublicListing[] => []),
+    fetchSimilarListings(code, headers).catch((): PublicListing[] => []),
     // Needs the listing's locality, so it follows the listing rather than waiting on similar.
-    listingRead.then(localityOf, (): null => null),
+    listingRead.then((found) => localityOf(found, headers), (): null => null),
   ]);
 
   /**
@@ -75,7 +77,7 @@ export async function loader({
 
   if (!listing) {
     // Paused and expired have a stub; anything else stays a plain 404.
-    const unavailable = await fetchUnavailableListing(code).catch((): null => null);
+    const unavailable = await fetchUnavailableListing(code, headers).catch((): null => null);
     if (!unavailable) throw new Response('No such listing', { status: 404 });
     return { listing: null, unavailable, similar, place: null, canonicalUrl: `${url.origin}/properties/${unavailable.listingCode}` };
   }

@@ -1,6 +1,7 @@
 import { Link, useLoaderData } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { visitorHeaders } from '../../../shared/api/api-origin';
 import { loaded } from '../../../shared/api/problem';
 import { fetchPublicProject } from '../../../shared/api/projects.api';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
@@ -14,8 +15,8 @@ import { ReportProject } from '../components/ReportPage';
 import { propertyTypeLabel } from '../listing-facts';
 import { bhkSummary, constructionLabel, possessionLabel, priceRange } from '../project-display';
 
-export async function loader({ params }: LoaderFunctionArgs) {
-  return loaded(fetchPublicProject(params.projectCode ?? ''));
+export async function loader({ params, request }: LoaderFunctionArgs) {
+  return loaded(fetchPublicProject(params.projectCode ?? '', visitorHeaders(request)));
 }
 
 export function headers() {

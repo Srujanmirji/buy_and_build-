@@ -7,6 +7,7 @@ import type { UnappliedPaymentsService } from './unapplied-payments.service.js';
 import { orderCancelled, orderConfirmed, orderReceived } from '../notifications/order-messages.js';
 import type {
   CatalogueFacets,
+  CatalogueSitemap,
   ConfirmPaymentRequest,
   Order,
   OrderQuote,
@@ -87,6 +88,7 @@ type Repository = Pick<
   | 'listAwaitingPayment'
   | 'listForSeller'
   | 'listRecentlyCancelled'
+  | 'listSitemapSkus'
   | 'listForUser'
   | 'listStaleUnpaid'
   | 'markPaid'
@@ -279,6 +281,9 @@ function toOrder(
 
 export const MAX_SKU_PAGE_SIZE = 100;
 
+/** What one sitemap file may hold. The website trims further to fit its other pages. */
+const SITEMAP_PRODUCT_LIMIT = 50_000;
+
 /**
  * `limit` and `offset` from a query string, or no page at all.
  *
@@ -419,6 +424,14 @@ export class OrdersService {
     const pincode = toPincode(query.pincode);
     const { page: _page, sort: _sort, ...filters } = toSkuQuery(query);
     return this.repository.catalogueFacets(pincode, filters, { allBrands: query.allBrands === 'true' });
+  }
+
+  /** What the website's sitemap lists of the catalogue: every product page. */
+  async sitemap(): Promise<CatalogueSitemap> {
+    const rows = await this.repository.listSitemapSkus(SITEMAP_PRODUCT_LIMIT);
+    return {
+      products: rows.map((row) => ({ skuCode: row.skuCode, updatedAt: row.updatedAt.toISOString() })),
+    };
   }
 
   async catalogue(

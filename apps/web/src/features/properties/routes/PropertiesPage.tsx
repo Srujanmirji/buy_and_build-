@@ -16,6 +16,7 @@ import {
   listingQueryFromParams,
   tabFromParams,
 } from '../property-filters';
+import { visitorHeaders } from '../../../shared/api/api-origin';
 import { loaded } from '../../../shared/api/problem';
 import { searchListings } from '../../../shared/api/listings-search.api';
 import { PropertyCard } from '../components/PropertyCard';
@@ -54,7 +55,7 @@ export async function loader({ request }: LoaderFunctionArgs): Promise<ListingSe
     limit: RECOMMENDED_COUNT,
   };
 
-  return { queryKey: JSON.stringify(query), results: await loaded(searchListings(query)) };
+  return { queryKey: JSON.stringify(query), results: await loaded(searchListings(query, visitorHeaders(request))) };
 }
 
 export { shouldRevalidateOnPathOnly as shouldRevalidate };

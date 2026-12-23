@@ -1,5 +1,6 @@
 import { Form, Link, useLoaderData, useNavigation, useSearchParams } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import { visitorHeaders } from '../../../shared/api/api-origin';
 import { loaded } from '../../../shared/api/problem';
 import { searchProjects } from '../../../shared/api/projects.api';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
@@ -33,7 +34,7 @@ function filtersFrom(params: URLSearchParams) {
 /** The search runs on the server, so the first page of projects is in the HTML. */
 export async function loader({ request }: LoaderFunctionArgs) {
   const params = new URL(request.url).searchParams;
-  return loaded(searchProjects(filtersFrom(params)));
+  return loaded(searchProjects(filtersFrom(params), visitorHeaders(request)));
 }
 
 export function headers() {

@@ -990,6 +990,13 @@ export const zSitemap = z.object({
     }))
 });
 
+export const zCatalogueSitemap = z.object({
+    products: z.array(z.object({
+        skuCode: z.string(),
+        updatedAt: z.iso.datetime()
+    }))
+});
+
 export const zPlaceSummaryLink = z.object({
     name: z.string(),
     slug: z.string(),
@@ -8863,6 +8870,11 @@ export const zListCatalogueFacetsQuery = z.object({
  * Categories in the shelf's order; brands with the most products first.
  */
 export const zListCatalogueFacetsResponse = zCatalogueFacets;
+
+/**
+ * The products, and when each last changed.
+ */
+export const zGetCatalogueSitemapResponse = zCatalogueSitemap;
 
 export const zListSkusQuery = z.object({
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {

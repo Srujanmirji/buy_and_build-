@@ -83,19 +83,19 @@ export interface ProjectFilters {
   offset?: number;
 }
 
-export function searchProjects(filters: ProjectFilters): Promise<ProjectSearchResult> {
+export function searchProjects(filters: ProjectFilters, headers?: HeadersInit): Promise<ProjectSearchResult> {
   const query = new URLSearchParams(
     Object.entries(filters)
       .filter(([, value]) => value !== undefined && value !== '')
       .map(([key, value]) => [key, String(value)]),
   );
-  return request(apiUrl(`/v1/projects/search?${query}`), {}, zProjectSearchResult, 'Could not load projects.');
+  return request(apiUrl(`/v1/projects/search?${query}`), { headers }, zProjectSearchResult, 'Could not load projects.');
 }
 
-export function fetchPublicProject(projectCode: string): Promise<PublicProject> {
+export function fetchPublicProject(projectCode: string, headers?: HeadersInit): Promise<PublicProject> {
   return request(
     apiUrl(`/v1/projects/public/${encodeURIComponent(projectCode)}`),
-    {},
+    { headers },
     zPublicProject,
     'Could not load this project.',
   );
@@ -109,19 +109,22 @@ export interface BuilderDirectoryFilters {
   offset?: number;
 }
 
-export function listBuilders(filters: BuilderDirectoryFilters): Promise<BuilderDirectoryResult> {
+export function listBuilders(
+  filters: BuilderDirectoryFilters,
+  headers?: HeadersInit,
+): Promise<BuilderDirectoryResult> {
   const query = new URLSearchParams(
     Object.entries(filters)
       .filter(([, value]) => value !== undefined && value !== '')
       .map(([key, value]) => [key, String(value)]),
   );
-  return request(apiUrl(`/v1/projects/builders?${query}`), {}, zBuilderDirectoryResult, 'Could not load builders.');
+  return request(apiUrl(`/v1/projects/builders?${query}`), { headers }, zBuilderDirectoryResult, 'Could not load builders.');
 }
 
-export function fetchBuilderPage(slug: string): Promise<BuilderPage> {
+export function fetchBuilderPage(slug: string, headers?: HeadersInit): Promise<BuilderPage> {
   return request(
     apiUrl(`/v1/projects/builders/${encodeURIComponent(slug)}`),
-    {},
+    { headers },
     zBuilderPage,
     'Could not load this builder.',
   );

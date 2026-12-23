@@ -4,6 +4,7 @@ import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import type { PlaceSummaryLink } from '@buybuild/contracts/types';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
+import { visitorHeaders } from '../../../shared/api/api-origin';
 import { loaded } from '../../../shared/api/problem';
 import { fetchPlaceCities } from '../places.api';
 
@@ -21,7 +22,10 @@ interface PlacesIndexLoaderData {
 
 export async function loader({ request }: LoaderFunctionArgs): Promise<PlacesIndexLoaderData> {
   const url = publicUrl(request);
-  return { cities: await loaded(fetchPlaceCities()), canonicalUrl: `${url.origin}${url.pathname}` };
+  return {
+    cities: await loaded(fetchPlaceCities(visitorHeaders(request))),
+    canonicalUrl: `${url.origin}${url.pathname}`,
+  };
 }
 
 export function headers() {

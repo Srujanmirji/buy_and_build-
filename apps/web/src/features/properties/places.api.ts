@@ -9,8 +9,8 @@ import { problemError } from '../../shared/api/problem';
  * Public and unauthenticated, like search: these are read by the server
  * render, for strangers arriving from a search engine.
  */
-export async function fetchPlaceCities(): Promise<PlaceSummaryLink[]> {
-  const response = await fetch(apiUrl('/v1/listings/places'));
+export async function fetchPlaceCities(headers?: HeadersInit): Promise<PlaceSummaryLink[]> {
+  const response = await fetch(apiUrl('/v1/listings/places'), { headers });
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) throw problemError(response, json, 'Could not load the cities.');
@@ -33,12 +33,13 @@ export function placeSlug(name: string): string {
 export async function fetchPlace(
   citySlug: string,
   localitySlug?: string,
+  headers?: HeadersInit,
 ): Promise<PlaceSummary | null> {
   const path = localitySlug
     ? `/v1/listings/places/${encodeURIComponent(citySlug)}/${encodeURIComponent(localitySlug)}`
     : `/v1/listings/places/${encodeURIComponent(citySlug)}`;
 
-  const response = await fetch(apiUrl(path));
+  const response = await fetch(apiUrl(path), { headers });
   if (response.status === 404) return null;
 
   const json: unknown = await response.json().catch(() => null);
