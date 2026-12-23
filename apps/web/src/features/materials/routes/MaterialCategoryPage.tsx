@@ -3,6 +3,7 @@ import { data, Link, useParams } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
+import { visitorHeaders } from '../../../shared/api/api-origin';
 import { fetchCataloguePage } from '../../../shared/api/orders.api';
 import { ApiError, loaded } from '../../../shared/api/problem';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
@@ -16,13 +17,13 @@ import { findMaterialCategory } from '../categories';
  * Only whether the category exists, and its name for the title. One an admin
  * added is not in our own list, so its products are what say it is real.
  */
-export async function loader({ params }: LoaderFunctionArgs) {
+export async function loader({ params, request }: LoaderFunctionArgs) {
   const slug = params.categorySlug ?? '';
   const known = findMaterialCategory(slug);
   if (known) return { name: known.label, description: known.description };
 
   const page = await loaded(
-    fetchCataloguePage({ category: slug, limit: 1 }).catch((error: unknown) => {
+    fetchCataloguePage({ category: slug, limit: 1 }, visitorHeaders(request)).catch((error: unknown) => {
       // The address is all we send that can be wrong: "doors-windows" is refused, not looked up.
       if (error instanceof ApiError && error.status === 400) return null;
       throw error;
