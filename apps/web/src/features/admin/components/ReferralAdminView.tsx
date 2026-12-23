@@ -23,8 +23,10 @@ import { formatINR } from '@buybuild/utils/formatters';
  */
 export function ReferralAdminView({
   staffRoles = ['head_admin'],
+  onDecided,
 }: {
   staffRoles?: readonly StaffRole[];
+  onDecided?: () => void;
 }) {
   const caps = useMemo(() => getStaffCapabilities(staffRoles), [staffRoles]);
   const [overview, setOverview] = useState<ReferralAdminOverview | null>(null);
@@ -62,6 +64,7 @@ export function ReferralAdminView({
     setError('');
     try {
       await action();
+      onDecided?.();
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'That did not work.');

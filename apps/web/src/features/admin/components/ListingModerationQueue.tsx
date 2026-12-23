@@ -34,7 +34,7 @@ const isHidden = (item: ModerationQueueItem) => item.status === 'pending_review'
  * a checkpoint that an agent cannot farm simply by having listings posted under
  * their code.
  */
-export function ListingModerationQueue() {
+export function ListingModerationQueue({ onDecided }: { onDecided?: () => void }) {
   const [items, setItems] = useState<ModerationQueueItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -106,6 +106,7 @@ export function ListingModerationQueue() {
 
       hasDecided.current = true;
       setItems((prev) => prev.filter((entry) => entry.id !== id));
+      onDecided?.();
       return null;
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not moderate this listing.';
@@ -115,6 +116,7 @@ export function ListingModerationQueue() {
       if (error instanceof ApiError && error.status === 404) {
         hasDecided.current = true;
         setItems((prev) => prev.filter((entry) => entry.id !== id));
+        onDecided?.();
         return null;
       }
       return message;

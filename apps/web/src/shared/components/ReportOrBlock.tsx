@@ -54,6 +54,13 @@ const PRIMARY =
 const QUIET =
   'min-h-11 px-3 text-xs font-bold text-on-surface-variant bg-transparent border-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container rounded';
 
+// Takes focus when it opens, so it shows where the keyboard is.
+const PANEL =
+  'mt-2 rounded-2xl border border-outline-variant p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container';
+
+/** For a panel that replaces the button that opened it: as its `ref`, focus follows. */
+export const focusOnMount = (element: HTMLElement | null) => element?.focus();
+
 type Mode = 'closed' | 'menu' | 'report' | 'block';
 
 /**
@@ -77,11 +84,18 @@ export function ReportOrBlock<R extends string>({
   const [blocked, setBlocked] = useState<BlockedPerson | null>(null);
   const [notice, setNotice] = useState('');
   const title = report && block ? 'Report or block' : report ? 'Report' : 'Block';
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
-  // The button that had focus is gone once a report is sent.
+  // Closing a panel takes its buttons away, so each way out says where focus goes
+  // next, once that is on the page. Unset, focus is left alone.
+  const focusNext = useRef<'trigger' | 'status' | null>(null);
   useEffect(() => {
-    if (reported) statusRef.current?.focus();
-  }, [reported]);
+    const next = focusNext.current;
+    if (!next) return;
+    focusNext.current = null;
+    const target = next === 'trigger' ? (triggerRef.current ?? statusRef.current) : statusRef.current;
+    target?.focus();
+  });
 
   if (!session) {
     if (!returnPath) return null;
@@ -105,10 +119,16 @@ export function ReportOrBlock<R extends string>({
     notice || null,
   ].filter(Boolean);
 
+  const cancel = () => {
+    focusNext.current = 'trigger';
+    setMode('closed');
+  };
+
   const undo = async () => {
     if (!blocked || !block) return;
     try {
       await unblockUser(blocked.id);
+      focusNext.current = 'status';
       setBlocked(null);
       setNotice(`Unblocked ${block.whom}.`);
     } catch (cause) {
@@ -117,7 +137,13 @@ export function ReportOrBlock<R extends string>({
   };
 
   return (
-    <div id={returnPath ? 'report' : undefined} className={className}>
+    <div
+      id={returnPath ? 'report' : undefined}
+      className={className}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && mode !== 'closed') cancel();
+      }}
+    >
       {status.length > 0 ? (
         <p ref={statusRef} tabIndex={-1} role="status" className="text-sm font-bold text-on-surface">
           {status.join(' ')}{' '}
@@ -131,6 +157,7 @@ export function ReportOrBlock<R extends string>({
 
       {mode === 'closed' && !(reported && (blocked || !block)) ? (
         <button
+          ref={triggerRef}
           type="button"
           onClick={() => {
             setNotice('');
@@ -145,7 +172,13 @@ export function ReportOrBlock<R extends string>({
       ) : null}
 
       {mode === 'menu' && report && block ? (
-        <div role="group" aria-label={about ? `${title}: ${about}` : title} className="mt-2 flex flex-wrap items-center gap-2">
+        <div
+          ref={focusOnMount}
+          tabIndex={-1}
+          role="group"
+          aria-label={about ? `${title}: ${about}` : title}
+          className="mt-2 flex flex-wrap items-center gap-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+        >
           <button type="button" onClick={() => setMode('report')} className={PRIMARY}>
             Report this {noun}
             <About about={about} />
@@ -154,7 +187,7 @@ export function ReportOrBlock<R extends string>({
             Block {block.whom}
             <About about={about} />
           </button>
-          <button type="button" onClick={() => setMode('closed')} className={QUIET}>
+          <button type="button" onClick={cancel} className={QUIET}>
             Cancel
           </button>
         </div>
@@ -167,10 +200,11 @@ export function ReportOrBlock<R extends string>({
           reasons={report.reasons}
           send={report.send}
           onDone={(outcome) => {
+            focusNext.current = 'status';
             setReported(outcome);
             setMode('closed');
           }}
-          onCancel={() => setMode('closed')}
+          onCancel={cancel}
         />
       ) : null}
 
@@ -182,10 +216,15 @@ export function ReportOrBlock<R extends string>({
           request={{ from: block.from, ref: block.ref }}
           onDone={(person) => {
             setMode('closed');
-            if (block.onBlocked) block.onBlocked(person);
-            else setBlocked(person);
+            // The page's own `BlockedNotice` takes focus where there is one.
+            if (block.onBlocked) {
+              block.onBlocked(person);
+              return;
+            }
+            focusNext.current = 'status';
+            setBlocked(person);
           }}
-          onCancel={() => setMode('closed')}
+          onCancel={cancel}
         />
       ) : null}
     </div>
@@ -255,6 +294,7 @@ function BlockConfirm({
 }) {
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState('');
+  const id = useId();
 
   const confirm = async () => {
     setIsSending(true);
@@ -268,9 +308,18 @@ function BlockConfirm({
   };
 
   return (
-    <div className="mt-2 rounded-2xl border border-outline-variant p-5">
-      <p className="font-heading font-black text-base text-on-surface">Block {whom}?</p>
-      <p className="mt-1 text-sm text-on-surface-variant">{effect}</p>
+    <div
+      ref={focusOnMount}
+      tabIndex={-1}
+      role="group"
+      aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-effect`}
+      className={PANEL}
+    >
+      <p id={`${id}-title`} className="font-heading font-black text-base text-on-surface">
+        Block {whom}?
+      </p>
+      <p id={`${id}-effect`} className="mt-1 text-sm text-on-surface-variant">{effect}</p>
       {error ? (
         <p role="alert" className="text-sm font-bold text-rose-700 mt-3">
           {error}
@@ -330,12 +379,15 @@ function ReportForm<R extends string>({
 
   return (
     <form
+      ref={focusOnMount}
+      tabIndex={-1}
+      aria-labelledby={`${id}-title`}
       onSubmit={(event) => void handleSubmit(event)}
-      className="mt-2 rounded-2xl border border-outline-variant p-5"
+      className={PANEL}
       noValidate
     >
       <fieldset>
-        <legend className="font-heading font-black text-base text-on-surface">
+        <legend id={`${id}-title`} className="font-heading font-black text-base text-on-surface">
           What is wrong with this {noun}?
           <About about={about} />
         </legend>
@@ -351,7 +403,7 @@ function ReportForm<R extends string>({
                 value={option.value}
                 checked={reason === option.value}
                 onChange={() => setReason(option.value)}
-                className="mt-1 h-4 w-4 accent-brand-ink"
+                className="mt-1 h-4 w-4 shrink-0 accent-brand-ink"
               />
               <span>
                 <span className="block text-sm font-bold text-on-surface">{option.label}</span>

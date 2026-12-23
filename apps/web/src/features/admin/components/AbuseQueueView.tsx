@@ -6,7 +6,7 @@ import { ReportedPagesQueue } from './ReportedPagesQueue';
  * service businesses, buyer requirements, responses and leads.
  * Blocks between people are not reports and never appear here.
  */
-export function AbuseQueueView() {
+export function AbuseQueueView({ onDecided }: { onDecided?: () => void }) {
   return (
     <div className="space-y-6" data-testid="abuse-queue">
       <div className="border-b border-slate-200 pb-4">
@@ -20,8 +20,8 @@ export function AbuseQueueView() {
         </p>
       </div>
 
-      <ReportedListingsQueue />
-      <ReportedPagesQueue />
+      <ReportedListingsQueue onDecided={onDecided} />
+      <ReportedPagesQueue onDecided={onDecided} />
     </div>
   );
 }
