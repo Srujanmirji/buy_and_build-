@@ -293,6 +293,9 @@ export const SELLER_DOCUMENTS: DocumentApi = {
   remove: removeApplicationDocument,
 };
 
+/** Every scan the wizard asks for, on one step or another. */
+export const WIZARD_DOCUMENT_KINDS = ['pan', 'address_proof', 'gst_certificate', 'business_proof', 'bank_proof'] as const;
+
 export type SellerOrderStatus = SellerOrder['status'];
 
 export interface SellerOrderQuery {

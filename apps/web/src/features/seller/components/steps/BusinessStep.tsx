@@ -3,7 +3,7 @@ import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerBusinessForm } from '../../types';
 import { DocumentUpload } from '../../../../shared/components/DocumentUpload';
-import { SELLER_DOCUMENTS } from '../../seller.api';
+import { SELLER_DOCUMENTS, WIZARD_DOCUMENT_KINDS } from '../../seller.api';
 
 interface BusinessStepProps {
   initialData?: SellerBusinessForm;
@@ -218,6 +218,7 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
 
         <DocumentUpload
           api={SELLER_DOCUMENTS}
+          askedElsewhere={WIZARD_DOCUMENT_KINDS}
           kinds={[
             { kind: 'gst_certificate', label: 'GST registration certificate' },
             { kind: 'business_proof', label: 'Business registration proof' },

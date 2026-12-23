@@ -3,7 +3,7 @@ import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerBankForm } from '../../types';
 import { DocumentUpload } from '../../../../shared/components/DocumentUpload';
-import { SELLER_DOCUMENTS } from '../../seller.api';
+import { SELLER_DOCUMENTS, WIZARD_DOCUMENT_KINDS } from '../../seller.api';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface BankStepProps {
@@ -169,6 +169,7 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
 
         <DocumentUpload
           api={SELLER_DOCUMENTS}
+          askedElsewhere={WIZARD_DOCUMENT_KINDS}
           kinds={[{ kind: 'bank_proof', label: 'Cancelled cheque or bank statement' }]}
         />
       </div>
