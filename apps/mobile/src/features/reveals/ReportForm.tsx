@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Chip } from '@/features/ui/Chip';
+import { RadioRow } from '@/features/ui/RadioRow';
 import { TextField } from '@/features/ui/TextField';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
@@ -39,48 +39,50 @@ export function ReportFields({ form }: { form: ReturnType<typeof useReportForm> 
   const { copy, receipt } = form;
 
   return (
-    <>
+    <View>
       {receipt ? (
-        <Text style={[textStyles.headline, { color: c.ink }]} accessibilityLiveRegion="polite">
+        <Text style={[textStyles.labelStrong, { color: c.ink }]} accessibilityLiveRegion="polite">
           {receipt === 'received' ? copy.received : copy.alreadyReported}
         </Text>
       ) : (
         <>
-          <View style={styles.block}>
-            <Text style={[textStyles.headline, { color: c.ink }]} accessibilityRole="header">
-              {copy.question}
-            </Text>
-            <View style={styles.chips}>
-              {copy.reasons.map((entry) => (
-                <Chip
-                  key={entry.id}
-                  label={entry.label}
-                  isSelected={form.reason === entry.id}
-                  onPress={() => form.setReason(entry.id)}
-                />
-              ))}
-            </View>
+          <Text style={[textStyles.labelStrong, { color: c.ink }]} accessibilityRole="header">
+            {copy.question}
+          </Text>
+          <View style={styles.reasons} accessibilityRole="radiogroup" accessibilityLabel={copy.question}>
+            {copy.reasons.map((entry) => (
+              <RadioRow
+                key={entry.id}
+                label={entry.label}
+                isSelected={form.reason === entry.id}
+                onSelect={() => form.setReason(entry.id)}
+              />
+            ))}
           </View>
-          <TextField
-            label="Anything our team should know? (optional)"
-            value={form.note}
-            onChangeText={form.setNote}
-            multiline
-            maxLength={NOTE_MAX}
-            hint={copy.hint}
-          />
+          <View style={styles.note}>
+            <TextField
+              label="Anything our team should know? (optional)"
+              value={form.note}
+              onChangeText={form.setNote}
+              multiline
+              multilineHeight={96}
+              maxLength={NOTE_MAX}
+              hint={copy.hint}
+            />
+          </View>
         </>
       )}
       {form.error ? (
-        <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">
+        <Text style={[textStyles.body, styles.error, { color: c.danger }]} accessibilityRole="alert">
           {form.error.message}
         </Text>
       ) : null}
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  block: { gap: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  reasons: { marginTop: 4 },
+  note: { marginTop: 20 },
+  error: { marginTop: 12 },
 });

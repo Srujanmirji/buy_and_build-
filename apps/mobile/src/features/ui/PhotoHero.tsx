@@ -14,6 +14,10 @@ export interface PhotoHeroProps {
   ratio?: number;
   /** Price, name or message, in the largest type. Two lines at most stay over the fade. */
   title: string;
+  /** Read out in place of `title`, where the bare words do not say what they are: a phone number. */
+  titleLabel?: string;
+  /** Lets the title be copied by a long press. */
+  isTitleSelectable?: boolean;
   /** After a price, on its line: "a month", "a kg". */
   titleUnit?: string;
   /** Second line: "3 BHK flat, Gokul Road". */
@@ -56,6 +60,8 @@ export function PhotoHero({
   hasTopFade = false,
   ratio = 620 / 412,
   title,
+  titleLabel,
+  isTitleSelectable = false,
   titleUnit,
   line,
   detail,
@@ -98,9 +104,9 @@ export function PhotoHero({
       </View>
 
       <View style={[styles.over, sides]}>
-        <View style={styles.titleRow} accessible accessibilityRole="header">
+        <View style={styles.titleRow} accessible accessibilityRole="header" accessibilityLabel={titleLabel}>
           {/* Capped: 48 is already large, and past this "₹1,25,000" breaks mid-number on a 360 wide phone. */}
-          <Text style={[textStyles.display, styles.shrink, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
+          <Text style={[textStyles.display, styles.shrink, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale} selectable={isTitleSelectable}>
             {title}
           </Text>
           {titleUnit ? <Text style={[textStyles.heading, { color: c.inkSoft }]}>{titleUnit}</Text> : null}

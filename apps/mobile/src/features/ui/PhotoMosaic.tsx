@@ -7,6 +7,8 @@ export interface PhotoMosaicProps {
   photos: readonly string[];
   /** Called with the photo's place in `photos`, from 0. */
   onOpen: (index: number) => void;
+  /** How many of the home's photos come before these, so "Photo 2 of 5" counts them. `onOpen` still counts from 0. */
+  before?: number;
   /** `preview`: the first three (Property). `gallery`: every photo, one large then pairs (Photos). */
   layout?: 'preview' | 'gallery';
   /** What each one is, read out as "Photo 2 of 8. Opens full screen". */
@@ -16,13 +18,13 @@ export interface PhotoMosaicProps {
 }
 
 /** Photos edge to edge with thin gaps and square corners (SPEC 4.22). Draws nothing without photos. */
-export function PhotoMosaic({ photos, onOpen, layout = 'preview', noun = 'Photo', bleed = pageEdge }: PhotoMosaicProps) {
+export function PhotoMosaic({ photos, onOpen, before = 0, layout = 'preview', noun = 'Photo', bleed = pageEdge }: PhotoMosaicProps) {
   const tile = (index: number) => (
     <Pressable
       key={index}
       onPress={() => onOpen(index)}
       accessibilityRole="button"
-      accessibilityLabel={`${noun} ${index + 1} of ${photos.length}. Opens full screen`}
+      accessibilityLabel={`${noun} ${before + index + 1} of ${before + photos.length}. Opens full screen`}
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
       <Photo source={photos[index] ?? null} />

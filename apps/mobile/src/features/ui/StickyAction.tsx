@@ -11,6 +11,8 @@ interface FooterProps {
   children: ReactNode;
   /** The price beside the button, when the page's own price has scrolled away. */
   price?: string;
+  /** The bar's own height, on each layout. It grows when the button's label wraps. */
+  onHeight?: (height: number) => void;
 }
 
 export interface StickyActionProps extends FooterProps {
@@ -18,7 +20,8 @@ export interface StickyActionProps extends FooterProps {
    * Left out: a footer that is always there, below the ScrollView in a column.
    * Given: a bar over the page that slides in when true, as on Property once
    * the main button has scrolled off. It covers the end of the page, so leave
-   * 72 plus the larger of 24 and the bottom inset + 16 free under the content.
+   * 72 plus the larger of 24 and the bottom inset + 16 free under the content,
+   * then whatever `onHeight` says.
    */
   isShown?: boolean;
 }
@@ -36,12 +39,13 @@ export function StickyAction({ isShown, ...footer }: StickyActionProps) {
   return isShown === undefined ? <Footer {...footer} /> : <SlidingBar isShown={isShown} {...footer} />;
 }
 
-function Footer({ children, price, minBottom = 32 }: FooterProps & { minBottom?: number }) {
+function Footer({ children, price, onHeight, minBottom = 32 }: FooterProps & { minBottom?: number }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
   return (
     <View
+      onLayout={onHeight ? (event) => onHeight(event.nativeEvent.layout.height) : undefined}
       style={[
         styles.bar,
         {

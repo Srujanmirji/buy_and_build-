@@ -105,3 +105,22 @@ export function inlineNote(state: ContactState, who: string, isRevealed: boolean
       return '';
   }
 }
+
+/** The number as the property page shows it large, "98450 12345": +91 would push it on to a second line. */
+export function formatPhoneShort(e164: string): string {
+  return formatPhone(e164).replace(/^\+91 /, '');
+}
+
+/** Under "Reveal number" on a property: what is left this month, in the design's words. */
+export function revealNote(state: ContactState, who: string): string {
+  if (state.kind !== 'can_reveal' || state.isFree) return inlineNote(state, who, false);
+  const reveals = state.remaining === 1 ? 'reveal' : 'reveals';
+  return `You have ${state.remaining} free ${reveals} ${state.remaining < state.quota ? 'left ' : ''}this month`;
+}
+
+/** Under "Call Ravi M.", once the number is shown. */
+export function revealedNote(revealed: { wasAlreadyRevealed: boolean; revealsRemaining: number }, who: string): string {
+  if (revealed.wasAlreadyRevealed) return 'You had this number already, so no reveal was used.\nFind it again in Account.';
+  const reveals = revealed.revealsRemaining === 1 ? 'reveal' : 'reveals';
+  return `${who.charAt(0).toUpperCase()}${who.slice(1)} can see your name and number.\n${revealed.revealsRemaining} free ${reveals} left this month. Find it again in Account.`;
+}

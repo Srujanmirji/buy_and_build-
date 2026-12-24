@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
+import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { minTouch, textStyles } from '@/lib/theme';
+import { textStyles } from '@/lib/theme';
 import { confirmBlock } from './confirmBlock';
 import { ReportFields, useReportForm } from './ReportForm';
 import { REPORT_COPY, type BlockableSubject } from './reportSubjects';
@@ -37,38 +38,37 @@ export function ReportOrBlock({ subject, about }: { subject: BlockableSubject; a
       copy.confirmText,
     );
 
+  const label = subject.kind === 'listing' ? 'Report this listing' : 'Report or block';
+
   return (
     <>
-      <Pressable
-        onPress={open}
-        accessibilityRole="button"
-        accessibilityLabel={about ? `Report or block ${about}` : undefined}
-        style={styles.link}
-        hitSlop={8}
-      >
-        <Text style={[textStyles.subheadline, styles.underline, { color: c.muted }]}>Report or block</Text>
-      </Pressable>
+      <View style={styles.link}>
+        <TextLink label={label} variant="low" onPress={open} accessibilityLabel={about ? `Report or block ${about}` : undefined} />
+      </View>
 
-      <Sheet
-        isVisible={isOpen}
-        title="Report or block"
-        onClose={() => setOpen(false)}
-        footer={
-          form.receipt ? null : (
-            <Button label="Send report" onPress={form.send} disabled={form.reason === null} isLoading={form.isSending} />
-          )
-        }
-      >
-        <ReportFields form={form} />
+      <Sheet isVisible={isOpen} title="Report or block" onClose={() => setOpen(false)}>
+        <View style={styles.sheet}>
+          <ReportFields form={form} />
+          {form.receipt ? null : (
+            <View style={styles.send}>
+              <Button label="Send report" onPress={form.send} disabled={form.reason === null} isLoading={form.isSending} />
+            </View>
+          )}
 
-        <View style={[styles.block, styles.divider, { borderTopColor: c.border }]}>
-          <Text style={[textStyles.headline, { color: c.ink }]} accessibilityRole="header">
-            {copy.blockTitle}
-          </Text>
-          <Text style={[textStyles.subheadline, { color: c.muted }]}>{copy.blockText}</Text>
-          <Button label="Block" variant="secondary" onPress={blockPoster} isLoading={isBlocking} />
+          <View style={styles.block}>
+            <View style={styles.words}>
+              <Text style={[textStyles.labelStrong, { color: c.ink }]} accessibilityRole="header">
+                {copy.blockTitle}
+              </Text>
+              <Text style={[textStyles.caption, { color: c.muted }]}>{copy.blockText}</Text>
+            </View>
+            {/* The small button aligns itself to the top; the box centres it on the words. */}
+            <View>
+              <Button label="Block" variant="secondary" size="pill" onPress={blockPoster} isLoading={isBlocking} />
+            </View>
+          </View>
           {blockError ? (
-            <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">
+            <Text style={[textStyles.body, styles.error, { color: c.danger }]} accessibilityRole="alert">
               {blockError.message}
             </Text>
           ) : null}
@@ -79,8 +79,11 @@ export function ReportOrBlock({ subject, about }: { subject: BlockableSubject; a
 }
 
 const styles = StyleSheet.create({
-  link: { minHeight: minTouch, justifyContent: 'center', alignSelf: 'flex-start' },
-  underline: { textDecorationLine: 'underline' },
-  block: { gap: 8 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 16 },
+  link: { alignSelf: 'flex-start' },
+  // With the sheet's own 48 below it, the 56 the design leaves.
+  sheet: { paddingBottom: 8 },
+  send: { marginTop: 24 },
+  block: { marginTop: 36, flexDirection: 'row', alignItems: 'center', gap: 20 },
+  words: { flex: 1, gap: 4 },
+  error: { marginTop: 12 },
 });
