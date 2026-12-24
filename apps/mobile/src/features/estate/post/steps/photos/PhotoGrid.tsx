@@ -41,6 +41,9 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
   const progress = uploadProgress(items);
   const openAt = items.findIndex((photo) => photo.id === openId);
   const open = items[openAt] ?? null;
+  // The sheet still shows its photo while it slides away.
+  const [shown, setShown] = useState<{ photo: QueuedPhoto; index: number } | null>(null);
+  if (open && (shown?.photo !== open || shown.index !== openAt)) setShown({ photo: open, index: openAt });
   const nameAt = (index: number) => `${kind === 'photo' ? 'Photo' : 'Floor plan'} ${index + 1}`;
   const close = () => setOpenId(null);
 
@@ -111,7 +114,7 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
         {photoTileRows(items.length + 1).map((slots, row) => {
           const size = SIZES[Math.min(row, SIZES.length - 1)] ?? 'third';
           return (
-            <View key={slots[0]} style={styles.row}>
+            <View key={slots[0]} style={[styles.row, size === 'third' && styles.thirds]}>
               {Array.from({ length: Math.min(row + 1, 3) }, (_, column) => {
                 const index = slots[column];
                 const photo = index === undefined ? undefined : items[index];
@@ -156,9 +159,10 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
         </View>
       ) : null}
       <PhotoSheet
-        photo={open}
-        name={nameAt(openAt)}
-        isCover={kind === 'photo' && openAt === 0}
+        isVisible={open !== null}
+        photo={shown?.photo ?? null}
+        name={nameAt(shown?.index ?? 0)}
+        isCover={kind === 'photo' && shown?.index === 0}
         tags={tags}
         onClose={close}
         onRetry={() => open && retry(open)}
@@ -176,6 +180,7 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
 const styles = StyleSheet.create({
   rows: { gap: 16 },
   row: { flexDirection: 'row', gap: 8 },
+  thirds: { gap: 9 },
   slot: { flex: 1 },
   notes: { marginTop: 12, gap: 4 },
 });

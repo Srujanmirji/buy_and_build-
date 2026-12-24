@@ -9,7 +9,8 @@ import type { QueuedPhoto } from '../../photoQueue';
 const NOT_SURE = 'none';
 
 interface PhotoSheetProps {
-  /** Null while the sheet is closed. */
+  isVisible: boolean;
+  /** The last photo opened: kept while the sheet slides away. Null before the first. */
   photo: QueuedPhoto | null;
   name: string;
   isCover: boolean;
@@ -23,7 +24,7 @@ interface PhotoSheetProps {
 }
 
 /** What can be done with one photo or floor plan. */
-export function PhotoSheet({ photo, name, isCover, tags, onClose, onRetry, onCover, onRemove, onTag }: PhotoSheetProps) {
+export function PhotoSheet({ isVisible, photo, name, isCover, tags, onClose, onRetry, onCover, onRemove, onTag }: PhotoSheetProps) {
   const current = photo?.tag ?? null;
   // A tag the kind no longer offers stays listed and chosen, as on the website.
   const offered = current !== null && !tags.includes(current) ? [current, ...tags] : tags;
@@ -32,7 +33,7 @@ export function PhotoSheet({ photo, name, isCover, tags, onClose, onRetry, onCov
     ...offered.map((tag) => ({ value: tag, label: PHOTO_TAG_LABELS[tag] })),
   ];
   return (
-    <Sheet isVisible={photo !== null} title={current ? PHOTO_TAG_LABELS[current] : name} onClose={onClose}>
+    <Sheet isVisible={isVisible} title={current ? PHOTO_TAG_LABELS[current] : name} onClose={onClose}>
       {photo?.status === 'failed' ? <Button label="Try again" variant="secondary" onPress={onRetry} accessibilityHint="Uploads it again" /> : null}
       {photo?.kind === 'photo' ? (
         <>
