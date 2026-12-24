@@ -4,6 +4,7 @@ import { Links, Meta, Outlet, Scripts } from 'react-router';
 import type { LinksFunction, MetaFunction } from 'react-router';
 import { ConsentedInsights } from './shared/components/ConsentedInsights';
 import { RouteErrorBoundary } from './shared/components/RouteErrorBoundary';
+import { SESSION_REFUSED_EVENT } from './shared/api/problem';
 import { verifyStoredSession } from './shared/stores/session.store';
 import './styles/global.css';
 import './styles/marketplace.css';
@@ -60,12 +61,20 @@ export function Layout({ children }: { children: ReactNode }) {
 
 export default function App() {
   /**
-   * Once, after hydration: ask the server whether the session we think we have
-   * is real. Without this the app can render a signed-in header over a page
-   * that is entirely "Sign in to continue".
+   * After hydration, and again when a later call is refused: ask the server
+   * whether the session we think we have is real. Without this the app can
+   * render a signed-in header over a page that is entirely "Sign in to continue".
    */
   useEffect(() => {
-    void verifyStoredSession();
+    const verify = () => void verifyStoredSession();
+    verify();
+    window.addEventListener(SESSION_REFUSED_EVENT, verify);
+    // A sign-out made without a connection is sent once it is back.
+    window.addEventListener('online', verify);
+    return () => {
+      window.removeEventListener(SESSION_REFUSED_EVENT, verify);
+      window.removeEventListener('online', verify);
+    };
   }, []);
 
   return <Outlet />;

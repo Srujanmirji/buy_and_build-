@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { revealContact } from '../api/reveals.api';
 import { ApiError } from '../api/problem';
-import { useSession } from '../stores/session.store';
+import { getSession, useSession } from '../stores/session.store';
 import { SignInDialog } from './SignInDialog';
 
 interface RevealContactCardProps {
@@ -28,7 +28,12 @@ interface RevealContactCardProps {
  * both: the monthly allowance the admin sets, and re-opening something
  * already revealed is free.
  */
-export function RevealContactCard({
+export function RevealContactCard(props: RevealContactCardProps) {
+  // The router keeps this card when one listing opens another: what was revealed must not follow.
+  return <ContactCard key={`${props.subjectType}:${props.subjectCode}`} {...props} />;
+}
+
+function ContactCard({
   subjectType,
   subjectCode,
   redirectTo,
@@ -43,15 +48,22 @@ export function RevealContactCard({
   /** A listing's second number, given only with the first. */
   const [secondaryPhone, setSecondaryPhone] = useState('');
   const [remaining, setRemaining] = useState<number | null>(null);
+  /** Who asked: the number is shown to that account only, while it is signed in. */
+  const [revealedFor, setRevealedFor] = useState('');
   const [error, setError] = useState('');
   const [isRevealing, setIsRevealing] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
 
+  const isRevealed = phone !== '' && revealedFor === session?.user.id;
+
   const handleReveal = async () => {
+    // From the store, not the render: straight after signing in, `session` here is still empty.
+    const userId = getSession()?.user.id ?? '';
     setIsRevealing(true);
     setError('');
     try {
       const revealed = await revealContact(subjectType, subjectCode);
+      setRevealedFor(userId);
       setPhone(revealed.phone);
       setSecondaryPhone(revealed.secondaryPhone ?? '');
       setRemaining(revealed.revealsRemaining);
@@ -72,7 +84,7 @@ export function RevealContactCard({
     <div className={isInline ? '' : 'rounded-2xl border border-outline-variant p-5 mt-6'} id="contact">
       <h2 className={isInline ? 'sr-only' : 'font-heading font-black text-base text-on-surface'}>{heading}</h2>
 
-      {phone === '' && (
+      {!isRevealed && (
         <p className="text-sm text-on-surface-variant mt-1 leading-relaxed">
           Contact details are shown to signed-in buyers, and each reveal counts against your
           monthly allowance.{' '}
@@ -89,7 +101,7 @@ export function RevealContactCard({
         </p>
       )}
 
-      {phone !== '' ? (
+      {isRevealed ? (
         <div className="mt-3" data-testid="revealed-contact">
           <a
             href={`tel:${phone}`}

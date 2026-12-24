@@ -44,15 +44,22 @@ globalThis.Request = JsdomCompatRequest as unknown as typeof Request;
 
 /**
  * jsdom has <dialog> but not its methods. Enough of them for components that
- * open one: `open` toggles, and closing fires `close` as a browser would.
+ * open one: `open` toggles, and closing and Escape fire their events as a browser would.
  * Skipped in a `@vitest-environment node` file, which has no DOM at all.
  */
 if (
   typeof HTMLDialogElement !== 'undefined' &&
   typeof HTMLDialogElement.prototype.showModal !== 'function'
 ) {
+  // As a browser does: Escape inside the top dialog sends it `cancel`, then closes it.
+  function cancelOnEscape(this: HTMLDialogElement, event: KeyboardEvent) {
+    if (event.key !== 'Escape' || event.defaultPrevented || !this.open) return;
+    if ((event.target as Element).closest('dialog') !== this) return;
+    if (this.dispatchEvent(new Event('cancel', { cancelable: true }))) this.close();
+  }
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
     this.open = true;
+    this.addEventListener('keydown', cancelOnEscape);
   };
   HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
     if (!this.open) return;

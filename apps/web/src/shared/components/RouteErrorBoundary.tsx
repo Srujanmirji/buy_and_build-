@@ -23,7 +23,7 @@ export function RouteErrorBoundary() {
   } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     // A thrown fetch on a dead connection is an offline problem, not a bug.
     kind = 'offline';
-  } else if (error instanceof TypeError && /fetch|network/i.test(error.message)) {
+  } else if (error instanceof TypeError && /fetch|network|load failed/i.test(error.message)) {
     kind = 'server_unreachable';
   }
 

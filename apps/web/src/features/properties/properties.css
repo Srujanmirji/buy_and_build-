@@ -3544,6 +3544,10 @@
   font-weight: 700;
   color: var(--property-ink) !important;
 }
+.property-save-note {
+  margin: 0 0 12px;
+  color: var(--property-muted);
+}
 .property-view-toggle button {
   display: inline-flex;
   align-items: center;

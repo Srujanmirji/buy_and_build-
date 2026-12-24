@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router';
 import { SkipLink } from '../../shared/components/SkipLink';
 import { RouteFocus } from '../../shared/components/RouteFocus';
+import { NavigationStatus } from '../../shared/components/NavigationStatus';
 import { Header } from './Header';
 import { MobileHeader } from './MobileHeader';
 import { PremiumPriceNotice } from '../../shared/components/PremiumPriceNotice';
@@ -21,6 +22,7 @@ export function AppShell() {
       <ScrollRestoration />
       <SkipLink />
       <RouteFocus />
+      <NavigationStatus />
       <Header />
       <MobileHeader />
       <PremiumPriceNotice />

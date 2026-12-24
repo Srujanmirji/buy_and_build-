@@ -1021,6 +1021,223 @@ describe('posting a property', () => {
     expect(screen.getByRole('radio', { name: 'Sell it' })).toBeChecked();
     expect(screen.queryByText(/Continue where you left off/)).not.toBeInTheDocument();
   });
+
+  const storedDraft = () => JSON.parse(localStorage.getItem('buybuild_owner_listing_draft_v1')!) as { serverId: string };
+  const unsentMark = () => localStorage.getItem('buybuild_owner_listing_unsent_v1');
+
+  test.each([
+    ['the connection is lost', new TypeError('Failed to fetch')],
+    ['the service is down', new ApiError(503, 'Service unavailable')],
+  ])('keeps the saved draft and holds Continue while %s', async (_name, failure) => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    vi.mocked(listingsApi.fetchOwnListing).mockRejectedValueOnce(failure);
+    renderAt();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not open your saved listing.');
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    expect(storedDraft().serverId).toBe('d-1');
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByRole('heading', { name: /Where is it/ });
+    expect(listingsApi.startListingDraft).not.toHaveBeenCalled();
+  });
+
+  test('a session that ended does not hold Continue, the way back to sign-in', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, serverId: 'd-1', serverKey: 'rent|owner' });
+    vi.mocked(listingsApi.fetchOwnListing).mockRejectedValue(
+      new ApiError(401, 'Your session has expired. Sign in again.', 'SESSION_INVALID'),
+    );
+    renderAt();
+    await screen.findByRole('alert');
+
+    // What the root does when the server refuses the session.
+    act(() => clearSession({ keepSellerDraft: true }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByRole('dialog', { name: 'Sign in to post your property' })).toHaveAttribute('open');
+  });
+
+  test('forgets a draft the server says is gone', async () => {
+    signInAsBuyer();
+    saveDraft({ ...READY, serverId: 'd-1', serverKey: 'rent|owner' });
+    vi.mocked(listingsApi.fetchOwnListing).mockRejectedValue(new ApiError(404, 'No such listing'));
+    renderAt();
+
+    await waitFor(() => expect(storedDraft().serverId).toBe(''));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+  });
+
+  test('a draft link that cannot be opened says so, and a new one can be started instead', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    vi.mocked(listingsApi.fetchOwnListing).mockRejectedValue(new ApiError(503, 'Service unavailable'));
+    render(
+      <MemoryRouter initialEntries={['/properties/post?draft=d-9']}>
+        <PostPropertyPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not open your saved listing.');
+    await user.click(screen.getByRole('button', { name: 'Start a new one' }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+  });
+
+  test('a link to a draft that is gone says so', async () => {
+    signInAsBuyer();
+    vi.mocked(listingsApi.fetchOwnListing).mockRejectedValue(new ApiError(404, 'No such listing'));
+    render(
+      <MemoryRouter initialEntries={['/properties/post?draft=d-9']}>
+        <PostPropertyPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not find that saved listing.');
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+  });
+
+  test('a reload keeps what was typed since the last Continue', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    const first = renderAt('photos');
+    await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1'));
+    await user.clear(screen.getByLabelText('Listing title'));
+    await user.type(screen.getByLabelText('Listing title'), 'Sunny flat near the park');
+    first.unmount();
+    vi.mocked(listingsApi.fetchListingPhotos).mockClear();
+
+    renderAt('photos');
+
+    // The photos are asked for once the server copy has been read.
+    await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1'));
+    expect(screen.getByLabelText('Listing title')).toHaveValue('Sunny flat near the park');
+  });
+
+  test('once Continue has saved the answers, a reload takes the server copy again', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    const first = renderAt('photos');
+    await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1'));
+    await user.type(screen.getByLabelText('Listing title'), ' today');
+    expect(unsentMark()).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByRole('heading', { name: /Amenities and rules/ });
+    expect(unsentMark()).toBeNull();
+    first.unmount();
+
+    // Since changed on another device.
+    onServerDraft({ title: 'Changed on the phone' });
+    renderAt('photos');
+
+    await waitFor(() => expect(screen.getByLabelText('Listing title')).toHaveValue('Changed on the phone'));
+  });
+
+  test('signing in again on the same page keeps what was typed', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    renderAt('photos');
+    await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1'));
+    await user.type(screen.getByLabelText('Listing title'), ' today');
+    vi.mocked(listingsApi.fetchListingPhotos).mockClear();
+
+    // The session ends and the owner signs in again.
+    act(() => clearSession({ keepSellerDraft: true }));
+    act(() => {
+      signInAsBuyer();
+    });
+
+    await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1'));
+    expect(screen.getByLabelText('Listing title')).toHaveValue(`${READY.title} today`);
+  });
+
+  test('a draft kept from an expired session is shown to its owner only', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    const first = renderAt('photos');
+    await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1'));
+    await user.type(screen.getByLabelText('Listing title'), ' today');
+    act(() => clearSession({ keepSellerDraft: true }));
+    first.unmount();
+
+    // Signed out, nobody is shown it, and the empty form does not replace it.
+    const signedOut = renderAt('photos');
+    await screen.findByRole('heading', { name: /What are you listing/ });
+    expect(screen.queryByDisplayValue('580029')).not.toBeInTheDocument();
+    expect(localStorage.getItem('buybuild_owner_listing_draft_v1')).toContain(`${READY.title} today`);
+    signedOut.unmount();
+
+    signInAsBuyer();
+    renderAt('photos');
+    await waitFor(() => expect(screen.getByLabelText('Listing title')).toHaveValue(`${READY.title} today`));
+  });
+
+  test('another account signing in after an expired session starts an empty form', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    const first = renderAt('photos');
+    await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1'));
+    await user.type(screen.getByLabelText('Listing title'), ' today');
+    act(() => clearSession({ keepSellerDraft: true }));
+    first.unmount();
+    vi.mocked(listingsApi.fetchOwnListing).mockClear();
+
+    signInAsBuyer({ id: 'user-other' });
+    renderAt('photos');
+
+    await screen.findByRole('heading', { name: /What are you listing/ });
+    expect(localStorage.getItem('buybuild_owner_listing_draft_v1')).not.toContain('today');
+    expect(unsentMark()).toBeNull();
+    expect(listingsApi.fetchOwnListing).not.toHaveBeenCalled();
+  });
+
+  test('a retry overtaken by "Start a new one" changes nothing', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    const owned = await listingsApi.fetchOwnListing('d-1');
+    let answer = (_value: typeof owned) => {};
+    vi.mocked(listingsApi.fetchOwnListing)
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    renderAt('photos');
+    await screen.findByRole('alert');
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(screen.getByRole('button', { name: 'Trying…' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Start a new one' }));
+    await user.clear(screen.getByLabelText('Listing title'));
+    await user.type(screen.getByLabelText('Listing title'), 'A new flat');
+    await act(async () => answer(owned));
+
+    expect(screen.getByLabelText('Listing title')).toHaveValue('A new flat');
+    expect(storedDraft().serverId).toBe('');
+  });
+
+  test('a step writing back the city it already had is not an unsent change', async () => {
+    signInAsBuyer();
+    onServerDraft();
+    renderAt('location');
+
+    await waitFor(() => expect(geoApi.lookupPincode).toHaveBeenCalled());
+    await screen.findByRole('heading', { name: /Where is it/ });
+
+    expect(unsentMark()).toBeNull();
+  });
 });
 
 describe('photos sent to the draft as they are picked', () => {
