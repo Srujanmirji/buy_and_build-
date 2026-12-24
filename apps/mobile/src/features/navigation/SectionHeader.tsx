@@ -69,8 +69,9 @@ export function SectionHeader({
           <RoundIconButton
             icon="bell"
             label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+            // With its anchor, so Back from the inbox is Account even if that tab was never opened.
             // Signed out: sign in, then back here, as Home's own bell does (DESIGN.md log, 2026-12-06).
-            onPress={() => router.push(user ? notificationsPath(section) : '/auth')}
+            onPress={() => (user ? router.push(notificationsPath(section), { withAnchor: true }) : router.push('/auth'))}
             variant={isOnPhoto ? 'onPhoto' : 'onPage'}
           />
           {unread > 0 ? (
