@@ -26,8 +26,9 @@ import { aboutFacts, homeStats, listedLine, posterLine } from './listingPage';
 
 /** Lines of "About this home" before Read more. */
 const ABOUT_LINES = 4;
-/** The price bar comes in when the main button has scrolled off: 660 down a hero that ends at 740. */
-const BAR_BEFORE_HERO_END = 80;
+/** The price bar comes in as the main button scrolls off: 660 down a page whose button ends at 710. */
+const BAR_BEFORE_BUTTON_END = 50;
+/** The bar above its bottom padding, with a one-line button; measured once it is drawn. */
 const BAR_HEIGHT = 72;
 /** The buyer is told this before revealing: the number goes both ways. */
 const WHO = 'the owner';
@@ -52,7 +53,10 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollView>(null);
-  const [heroEnd, setHeroEnd] = useState<number | null>(null);
+  const hero = useRef<View>(null);
+  const mainButton = useRef<View>(null);
+  const [buttonEnd, setButtonEnd] = useState<number | null>(null);
+  const [barHeight, setBarHeight] = useState(BAR_HEIGHT + Math.max(24, insets.bottom + 16));
   const [isPastButton, setPastButton] = useState(false);
   const contact = useContact('listing', listing.listingCode);
   const { state, revealed, close } = contact;
@@ -82,23 +86,33 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
       onPress={contact.open}
     />
   );
-  const barSpace = BAR_HEIGHT + Math.max(24, insets.bottom + 16);
+  // The hero starts the page, so a place in it is a scroll offset. Measured when
+  // either is laid out: longer words above move the button without resizing it.
+  const measureButton = () => {
+    if (!hero.current) return;
+    mainButton.current?.measureLayout(hero.current, (_x, y, _width, height) => setButtonEnd(y + height));
+  };
+  const heroAction = (
+    <View ref={mainButton} onLayout={measureButton}>
+      {action}
+    </View>
+  );
 
   return (
     <View style={styles.screen}>
       <ScrollView
         ref={scroll}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingBottom: isOwn ? Math.max(32, insets.bottom + 16) : barSpace }}
+        contentContainerStyle={{ paddingBottom: isOwn ? Math.max(32, insets.bottom + 16) : barHeight }}
         scrollEventThrottle={16}
         onScroll={(event) =>
-          setPastButton(heroEnd !== null && event.nativeEvent.contentOffset.y > heroEnd - BAR_BEFORE_HERO_END)
+          setPastButton(buttonEnd !== null && event.nativeEvent.contentOffset.y > buttonEnd - BAR_BEFORE_BUTTON_END)
         }
       >
-        <View onLayout={(event) => setHeroEnd(event.nativeEvent.layout.height)}>
+        <View ref={hero} onLayout={measureButton}>
           {revealed ? (
             <RevealedHero listing={listing} photos={photos} revealed={revealed}>
-              {action}
+              {heroAction}
             </RevealedHero>
           ) : (
             <DetailHero listing={listing} photos={photos} title={amount} titleUnit={unit ?? undefined} line={title} detail={listedLine(listing)}>
@@ -108,7 +122,7 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
                 </Text>
               ) : (
                 <>
-                  {action}
+                  {heroAction}
                   <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>{revealNote(state, WHO)}</Text>
                   {/* With the sheet up, the sheet says it. */}
                   {contact.error && !contact.isOpen ? (
@@ -152,7 +166,7 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
 
       {isOwn ? null : (
         <>
-          <StickyAction isShown={isPastButton} price={unit ? `${amount} ${unit}` : amount}>
+          <StickyAction isShown={isPastButton} price={amount} onHeight={setBarHeight}>
             {action}
           </StickyAction>
           <Sheet isVisible={contact.isOpen && !revealed} title={`Contact ${listing.sellerName ?? WHO}`} onClose={close}>
