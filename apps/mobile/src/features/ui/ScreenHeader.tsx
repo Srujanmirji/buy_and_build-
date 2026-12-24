@@ -49,11 +49,13 @@ export function ScreenHeader({
   // iPhone already insets a scroll view below the status bar.
   const statusBar = process.env.EXPO_OS === 'ios' && !isPinned ? 0 : insets.top;
   const hasRow = leading !== undefined || right !== undefined;
+  // A tab's title stands alone in the design's 48 high row: 34 high, so 7 above it.
+  const isTitleAlone = !hasRow && !below && titleSize === 'title';
 
   return (
     <View
       style={{
-        paddingTop: statusBar + (hasRow ? 8 : 16),
+        paddingTop: statusBar + (hasRow ? 8 : isTitleAlone ? 23 : 16),
         paddingLeft: pageEdge + insets.left,
         paddingRight: pageEdge + insets.right,
       }}
