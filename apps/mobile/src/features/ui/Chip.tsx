@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
 import { InsideSheet } from '@/features/ui/insideSheet';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
@@ -18,6 +18,10 @@ export interface ChipProps {
 export function Chip({ label, isSelected, onPress }: ChipProps) {
   const c = useColors();
   const isInSheet = useContext(InsideSheet);
+  const { width } = useWindowDimensions();
+  // The design is 412 wide. On a narrower phone the sides give way evenly, so
+  // a row of four stays the one line it was drawn as.
+  const side = isInSheet ? 12 : Math.max(12, Math.min(20, 20 - (412 - width) / 8));
 
   return (
     <Pressable
@@ -27,8 +31,7 @@ export function Chip({ label, isSelected, onPress }: ChipProps) {
       accessibilityState={{ selected: isSelected }}
       style={({ pressed }) => [
         styles.chip,
-        isInSheet && styles.inSheet,
-        { backgroundColor: isSelected ? c.ink : isInSheet ? c.raised : c.surface },
+        { paddingHorizontal: side, backgroundColor: isSelected ? c.ink : isInSheet ? c.raised : c.surface },
         pressed && styles.pressed,
       ]}
     >
@@ -43,13 +46,11 @@ const styles = StyleSheet.create({
   chip: {
     minHeight: minTouch,
     minWidth: minTouch,
-    paddingHorizontal: 20,
     paddingVertical: 8,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
-  inSheet: { paddingHorizontal: 12 },
   pressed: { opacity: 0.75 },
 });
