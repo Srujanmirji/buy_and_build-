@@ -2,11 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicListing } from '@buybuild/contracts/types';
 import {
+  aboutFacts,
   floorPlanUrls,
   goneBadge,
   goneLabel,
+  homeStats,
+  listedLine,
   listingPapers,
   mediaUrls,
+  moreFacts,
+  posterLine,
   savedRows,
   missingView,
   fireAndForget,
@@ -31,7 +36,7 @@ test('the stub says expired and paused differently, and names the place', () => 
   assert.match(expired.message, /has expired/);
   assert.match(paused.message, /paused it/);
   assert.match(paused.message, /Indiranagar, Bengaluru/);
-  assert.equal(paused.title, 'This property is no longer available');
+  assert.equal(paused.title, 'This home is no longer listed');
 });
 
 test('a saved row that dropped out is badged by why', () => {
@@ -112,4 +117,54 @@ test('sharing a home sends its title and its website page in the words, the only
   assert.equal(shareMessage(listing, 'https://site.example'), link);
   assert.equal(shareMessage(listing, 'https://site.example/'), link);
   assert.equal(shareMessage(listing, ''), '2 BHK in Vidyanagar (PROP-2026-000001) on Buy N Build');
+});
+
+const HOME = {
+  purpose: 'sale',
+  propertyType: 'villa',
+  bedrooms: 4,
+  bathrooms: 4,
+  builtUpAreaSqft: 2850,
+  localityPublic: 'Keshwapur',
+  city: 'Hubballi',
+  salePricePaise: 1_85_00_000_00,
+  facing: 'east',
+  parking: 'four_wheeler',
+  propertyAgeYears: 3,
+  listedBy: 'owner',
+  isAvailable: true,
+  publishedAt: null,
+} as PublicListing;
+
+test('a full home fills the drawn lines, numbers and facts in order', () => {
+  assert.equal(listedLine(HOME), 'Hubballi · Listed by the owner');
+  assert.equal(posterLine(HOME), 'Owner of this villa in Keshwapur');
+  assert.deepEqual(homeStats(HOME).map((stat) => stat.value), ['4', '4', '2,850']);
+  assert.deepEqual(aboutFacts(HOME), [
+    { label: 'Facing', value: 'East' },
+    { label: 'Parking', value: 'Car' },
+    { label: 'Age', value: '3 years' },
+    { label: 'Price per sq ft', value: '₹6,491' },
+  ]);
+});
+
+test('a plot with little filled in shows only what it has', () => {
+  const plot = {
+    ...HOME, propertyType: 'plot', bedrooms: null, bathrooms: null, builtUpAreaSqft: null, plotAreaSqft: 1200,
+    localityPublic: ' ', facing: null, parking: null, listedBy: undefined,
+  } as PublicListing;
+  assert.equal(listedLine(plot), '');
+  assert.equal(posterLine(plot), 'Contact for this plot or land in Hubballi');
+  assert.deepEqual(homeStats(plot), [{ label: 'Square feet', value: '1,200' }]);
+  assert.deepEqual(aboutFacts(plot), []);
+});
+
+test('a home off the market says so in place of who listed it', () => {
+  assert.equal(listedLine({ ...HOME, isAvailable: false }), 'Hubballi · Sold, no longer available');
+});
+
+test('the rest of the facts never repeat the large numbers, and claim a check only when there was one', () => {
+  const labels = moreFacts({ ...HOME, furnishing: 'unfurnished' }, new Date('2026-12-24')).map((fact) => fact.label);
+  assert.deepEqual(labels, ['Furnishing', 'Listed as']);
+  assert.ok(moreFacts({ ...HOME, postedByVerifiedOwner: true }, new Date()).some((fact) => fact.label === 'Checked'));
 });

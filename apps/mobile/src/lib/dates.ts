@@ -32,7 +32,7 @@ const DATE_FROM_DAYS = 60;
 
 /**
  * How long ago a listing went live, as cards say it: "today", "2 days ago",
- * "3 weeks ago", then the date once it is old enough that weeks stop helping.
+ * "1 week ago", then the date once it is old enough that weeks stop helping.
  * `now` is passed in so the words can be tested.
  */
 export function postedAgo(iso: string | null | undefined, now: Date): string | null {
@@ -42,7 +42,8 @@ export function postedAgo(iso: string | null | undefined, now: Date): string | n
   const days = Math.floor((now.getTime() - then.getTime()) / DAY_MS);
   if (days <= 0) return 'today';
   if (days === 1) return 'yesterday';
-  if (days < WEEKS_FROM_DAYS * 2) return `${days} days ago`;
+  if (days < WEEKS_FROM_DAYS) return `${days} days ago`;
+  if (days < WEEKS_FROM_DAYS * 2) return '1 week ago';
   if (days < DATE_FROM_DAYS) return `${Math.floor(days / WEEKS_FROM_DAYS)} weeks ago`;
   return formatShortDate(iso);
 }

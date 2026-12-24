@@ -1,24 +1,24 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Stack, router, type Href } from 'expo-router';
-import { ActivityIndicator, Pressable, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import type { Notification } from '@buybuild/contracts/types';
 import { openSitePage } from '@/features/account/legalLinks';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
-import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { TextLink } from '@/features/ui/TextLink';
 import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { fonts, minTouch, textStyles, refreshColors } from '@/lib/theme';
+import { minTouch, pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
 import { destinationFor, reachable, sectionsByDay, whenLabel } from './inbox';
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications } from './useNotifications';
 
-const DOT = 8;
-
 /**
- * Notifications (screen 20): Today and Earlier, newest first, an unread dot
- * and a bold title. Tapping marks it read and opens what it is about; Mark all
- * read sits in the navigation bar. New ones join the list on the next refresh
+ * Notifications: Today and Earlier, newest first, the unread ones brighter
+ * and bolder. Tapping marks one read and opens what it is about; Mark all
+ * read sits beside Back. New ones join the list on the next refresh
  * instead of interrupting (HIG: Notifications, app in the foreground).
  *
  * The push permission card is not here: it follows a first order or saved
@@ -46,60 +46,60 @@ export function NotificationsInbox() {
     else openSitePage(destination.site);
   };
 
-  const header = (
-    <Stack.Screen
-      options={{
-        title: 'Notifications',
-        headerRight:
-          unreadCount > 0
-            ? () => (
-                <Pressable
-                  onPress={() => markAll.mutate()}
-                  disabled={markAll.isPending}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Mark all ${unreadCount} read`}
-                  hitSlop={8}
-                  style={styles.headerButton}
-                >
-                  <Text style={[textStyles.subheadline, styles.strong, { color: c.actionText }]}>Mark all read</Text>
-                </Pressable>
-              )
-            : undefined,
-      }}
-    />
+  // Above the list, so Back stays in reach and nothing slides behind the clock.
+  const screen = (content: ReactNode) => (
+    <View style={[styles.fill, { backgroundColor: c.page }]}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ScreenHeader
+        isPinned
+        leading="back"
+        right={
+          unreadCount > 0 ? (
+            <TextLink
+              label="Mark all read"
+              variant="low"
+              accessibilityLabel={`Mark all ${unreadCount} read`}
+              onPress={() => markAll.mutate()}
+              isDisabled={markAll.isPending}
+            />
+          ) : undefined
+        }
+      />
+      {content}
+    </View>
+  );
+  const title = (
+    <Text style={[textStyles.title, styles.title, { color: c.ink }]} accessibilityRole="header">
+      Notifications
+    </Text>
   );
 
   if (inbox.isPending) {
-    return (
-      <View style={[styles.state, { backgroundColor: c.page }]}>
-        {header}
-        <LoadingSkeleton label="Loading notifications" variant="row" count={4} />
-      </View>
+    return screen(
+      <View style={styles.edges}>
+        {title}
+        <LoadingRows />
+      </View>,
     );
   }
 
   if (inbox.error && items.length === 0) {
     const isUnsent = isOffline(inbox.error);
-    return (
-      <View style={[styles.fill, { backgroundColor: c.page }]}>
-        {header}
+    return screen(
+      <ScrollView contentContainerStyle={styles.state} contentInsetAdjustmentBehavior="automatic">
+        <View style={styles.edges}>{title}</View>
         <ScreenState
           kind={isUnsent ? 'offline' : 'error'}
           title={isUnsent ? 'You’re offline' : 'Couldn’t load notifications'}
-          message={
-            isUnsent
-              ? 'Notifications need a connection. Check it and try again.'
-              : inbox.error.message
-          }
+          message={isUnsent ? 'Notifications need a connection. Check it and try again.' : inbox.error.message}
           action={{ label: 'Try again', onPress: () => void inbox.refetch() }}
         />
-      </View>
+      </ScrollView>,
     );
   }
 
-  return (
+  return screen(
     <SectionList
-      style={{ backgroundColor: c.page }}
       contentContainerStyle={styles.list}
       contentInsetAdjustmentBehavior="automatic"
       sections={sections}
@@ -111,14 +111,14 @@ export function NotificationsInbox() {
       }}
       onEndReachedThreshold={0.5}
       ListHeaderComponent={
-        <>
-          {header}
+        <View style={styles.edges}>
+          {title}
           {markAll.error ? (
-            <Text style={[textStyles.subheadline, styles.pad, { color: c.error }]} accessibilityRole="alert">
+            <Text style={[textStyles.body, styles.problem, { color: c.danger }]} accessibilityRole="alert">
               {markAll.error.message}
             </Text>
           ) : null}
-        </>
+        </View>
       }
       ListEmptyComponent={
         <ScreenState
@@ -134,26 +134,31 @@ export function NotificationsInbox() {
       }
       ListFooterComponent={
         inbox.isFetchingNextPage ? (
-          <ActivityIndicator color={c.muted} style={styles.pad} accessibilityLabel="Loading older notifications" />
+          <ActivityIndicator color={c.muted} style={styles.footer} accessibilityLabel="Loading older notifications" />
         ) : inbox.isFetchNextPageError ? (
-          <Pressable onPress={() => void inbox.fetchNextPage()} accessibilityRole="button" style={styles.footerButton}>
-            <Text style={[textStyles.subheadline, { color: c.error }]}>Couldn’t load older ones. Try again</Text>
-          </Pressable>
+          <View style={styles.footer}>
+            <TextLink label="Couldn’t load older ones. Try again" variant="danger" onPress={() => void inbox.fetchNextPage()} />
+          </View>
         ) : inbox.isRefetchError ? (
           // A failed refresh keeps the rows already shown; retrying asks for them again, not for older ones.
-          <Pressable onPress={() => void inbox.refetch()} accessibilityRole="button" style={styles.footerButton}>
-            <Text style={[textStyles.subheadline, { color: c.error }]}>Couldn’t refresh. Try again</Text>
-          </Pressable>
+          <View style={styles.footer}>
+            <TextLink label="Couldn’t refresh. Try again" variant="danger" onPress={() => void inbox.refetch()} />
+          </View>
         ) : null
       }
+      ItemSeparatorComponent={RowGap}
       renderSectionHeader={({ section }) => (
-        <Text style={[textStyles.caption, styles.sectionTitle, { color: c.muted }]} accessibilityRole="header">
-          {section.title}
-        </Text>
+        <View style={[styles.sectionTitle, section.title === sections[0]?.title && styles.firstSection]}>
+          <SectionTitle title={section.title} variant="group" />
+        </View>
       )}
       renderItem={({ item }) => <NotificationRow item={item} onPress={() => open(item)} />}
-    />
+    />,
   );
+}
+
+function RowGap() {
+  return <View style={styles.gap} />;
 }
 
 function NotificationRow({ item, onPress }: { item: Notification; onPress: () => void }) {
@@ -165,42 +170,54 @@ function NotificationRow({ item, onPress }: { item: Notification; onPress: () =>
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${isUnread ? 'Unread. ' : ''}${item.title}. ${item.body} ${when}`}
-      style={({ pressed }) => [styles.row, { borderBottomColor: c.border }, pressed && { backgroundColor: c.raised }]}
+      // New or read is drawn by weight and colour, so it is said too.
+      accessibilityLabel={`${isUnread ? 'New. ' : ''}${item.title}. ${item.body} ${when}`}
+      style={({ pressed }) => [styles.edges, styles.row, pressed && styles.pressed]}
     >
-      {/* The dot is colour plus the bold title, never colour alone. */}
-      <View style={[styles.dot, { backgroundColor: isUnread ? c.ink : 'transparent' }]} />
-      <View style={styles.words}>
-        <View style={styles.titleLine}>
-          <Text style={[textStyles.headline, styles.title, { color: c.ink }, !isUnread && styles.read]}>{item.title}</Text>
-          <Text style={[textStyles.footnote, { color: c.muted }]}>{when}</Text>
-        </View>
-        <Text style={[textStyles.subheadline, { color: c.muted }]}>{item.body}</Text>
+      <View style={styles.titleLine}>
+        <Text style={[isUnread ? textStyles.heading : textStyles.headingLight, styles.words, { color: isUnread ? c.ink : c.muted }]}>
+          {item.title}
+        </Text>
+        <Text style={[textStyles.caption, { color: c.muted }]}>{when}</Text>
       </View>
+      <Text style={[textStyles.body, styles.body, { color: isUnread ? c.inkSoft : c.muted }]}>{item.body}</Text>
     </Pressable>
+  );
+}
+
+/** Still blocks where the words will be. */
+function LoadingRows() {
+  const c = useColors();
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading notifications" style={styles.loading}>
+      {[0, 1, 2, 3].map((row) => (
+        <View key={row} style={styles.loadingRow}>
+          <View style={[styles.loadingTitle, { backgroundColor: c.surface }]} />
+          <View style={[styles.loadingLine, { backgroundColor: c.surface }]} />
+        </View>
+      ))}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  state: { flex: 1, padding: 16 },
-  list: { flexGrow: 1, paddingBottom: 32 },
-  pad: { paddingHorizontal: 16, paddingVertical: 12 },
-  strong: { fontFamily: fonts.semibold },
-  headerButton: { minHeight: minTouch, justifyContent: 'center' },
-  footerButton: { minHeight: minTouch, alignItems: 'center', justifyContent: 'center' },
-  sectionTitle: { textTransform: 'uppercase', paddingHorizontal: 16, paddingTop: 20, paddingBottom: 6 },
-  row: {
-    flexDirection: 'row',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    minHeight: minTouch,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  dot: { width: DOT, height: DOT, borderRadius: DOT / 2, marginTop: 7 },
-  words: { flex: 1, gap: 2 },
-  titleLine: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  title: { flex: 1 },
-  read: { fontFamily: fonts.regular },
+  state: { flexGrow: 1 },
+  edges: { paddingHorizontal: pageEdge },
+  title: { marginTop: 12 },
+  problem: { marginTop: 16 },
+  list: { flexGrow: 1, paddingBottom: 40 },
+  sectionTitle: { paddingHorizontal: pageEdge, paddingTop: 48, paddingBottom: 16 },
+  firstSection: { paddingTop: 36 },
+  gap: { height: 32 },
+  row: { minHeight: minTouch },
+  titleLine: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 16 },
+  words: { flex: 1 },
+  body: { marginTop: 2 },
+  pressed: { opacity: 0.75 },
+  footer: { paddingTop: 32, alignItems: 'center' },
+  loading: { marginTop: 40, gap: 32 },
+  loadingRow: { gap: 12 },
+  loadingTitle: { width: '70%', height: 18, borderRadius: radius.pill },
+  loadingLine: { width: '50%', height: 14, borderRadius: radius.pill },
 });

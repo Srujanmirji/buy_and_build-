@@ -93,6 +93,8 @@ export function SectionTabs({ section }: { section: SectionId }) {
       }}
       backgroundColor={process.env.EXPO_OS === 'android' ? c.page : undefined}
       indicatorColor={c.raised}
+      // Android hides the names of the other tabs when there are more than three.
+      labelVisibilityMode="labeled"
       rippleColor={c.raised}
       badgeBackgroundColor={c.ink}
       badgeTextColor={c.onInk}
