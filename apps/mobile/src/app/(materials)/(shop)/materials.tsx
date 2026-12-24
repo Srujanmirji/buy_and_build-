@@ -48,6 +48,11 @@ export default function Materials() {
   const cards = useCards(shelf.data);
   const cementCards = useCards(cement.data);
   const hero = heroCard(cards, (card) => photoOf(card) !== null);
+  // All three draw this page, so it waits for all three to answer or fail. `isFetched`, unlike
+  // `isPending`, stays true while Try again runs, so the page is not swapped for the skeleton.
+  const isWaiting = shelf.isPending || !cement.isFetched || !categories.isFetched;
+  // Material search shares the shelf; a next page that failed there is not this page's problem.
+  const failed = [shelf, cement, categories].find((each) => each.isLoadingError || each.isRefetchError);
   const [enquiry, setEnquiry] = useState<EnquireTarget | null>(null);
   const [isPickingPincode, setPickingPincode] = useState(false);
 
@@ -69,7 +74,7 @@ export default function Materials() {
   const search = <SearchPill placeholder="Search cement, steel, tiles" onPress={() => openMaterialSearch('shop', { isTyping: true })} />;
 
   const content = (): ReactNode => {
-    if (shelf.isPending) return <HeroLoading label="Loading materials" ratio={PHOTO_RATIO} top={header(true)} />;
+    if (isWaiting) return <HeroLoading label="Loading materials" ratio={PHOTO_RATIO} top={header(true)} />;
     if (cards.length === 0) {
       return (
         <>
@@ -100,7 +105,7 @@ export default function Materials() {
           </>
         )}
         <View style={styles.sections}>
-          {shelf.isRefetchError ? <RefreshError message={shelf.error.message} onRetry={refresh} /> : null}
+          {failed?.error ? <RefreshError message={failed.error.message} onRetry={refresh} /> : null}
           <Cement cards={cementCards.filter((card) => card.group.id !== hero?.group.id).slice(0, 2)} />
           <EverythingElse listed={categories.data ?? []} />
           {MATERIALS_ORDERING ? null : <SellersNearYou pincode={pincode} />}
