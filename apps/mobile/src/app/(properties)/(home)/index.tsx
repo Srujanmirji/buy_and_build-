@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openSearch } from '@/features/estate/openSearch';
@@ -25,7 +24,6 @@ const STACK_TILES_AT_FONT_SCALE = 1.35;
  */
 export default function Home() {
   const c = useColors();
-  const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
   const [isScrolled, setScrolled] = useState(false);
   const { fontScale } = useWindowDimensions();
@@ -54,8 +52,6 @@ export default function Home() {
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"
     >
-      {/* White status bar text over the photo, only at the top of Home. */}
-      {isFocused ? <StatusBar style={isScrolled ? 'auto' : 'light'} /> : null}
       <HomeHeader
         cityName={city?.name ?? null}
         onPickCity={() => setPickingCity(true)}

@@ -6,7 +6,8 @@
     "orientation": "portrait",
     "icon": "./assets/icon/icon.png",
     "scheme": "buynbuild",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#09090B",
     "newArchEnabled": true,
     "android": {
       "package": "in.buynbuild.app",
