@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Te
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import type { SellerStorePage } from '@buybuild/contracts/types';
 import { chipCategory } from '@/features/catalogue/categoryList';
+import { RefreshError } from '@/features/estate/RefreshError';
 import { useLocation } from '@/features/location/locationStore';
 import { EnquireSheet } from '@/features/marketplace/EnquireSheet';
 import { LoadProblem } from '@/features/marketplace/LoadProblem';
@@ -93,6 +94,16 @@ function Shop({ seller, total, pincode }: ShopProps) {
   const shelf = useSellerShop(seller.id, pincode, category);
   const rows = shopRows(shelf.data?.pages.flatMap((page) => page.items) ?? []);
 
+  // Never cancels a refresh in progress, which would leave old prices on screen.
+  const loadMore = () => void shelf.fetchNextPage({ cancelRefetch: false });
+
+  const footer = () => {
+    if (shelf.isFetchingNextPage) {
+      return <ActivityIndicator color={c.muted} style={styles.more} accessibilityLabel="Loading more products" />;
+    }
+    return shelf.isFetchNextPageError ? <RefreshError message={shelf.error.message} onRetry={loadMore} /> : null;
+  };
+
   const empty = () => {
     if (shelf.isPending) return <LoadingSkeleton label="Loading products" variant="full" count={2} />;
     return (
@@ -124,7 +135,7 @@ function Shop({ seller, total, pincode }: ShopProps) {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}
         onEndReached={() => {
-          if (shelf.hasNextPage && !shelf.isFetchingNextPage) void shelf.fetchNextPage();
+          if (shelf.hasNextPage && !shelf.isFetchingNextPage && !shelf.isFetchNextPageError) loadMore();
         }}
         onEndReachedThreshold={0.5}
         refreshControl={
@@ -162,14 +173,13 @@ function Shop({ seller, total, pincode }: ShopProps) {
                 })}
               </View>
             ) : null}
+            {shelf.isRefetchError && rows.length > 0 ? (
+              <RefreshError message={shelf.error.message} onRetry={() => void shelf.refetch()} />
+            ) : null}
           </>
         }
         ListEmptyComponent={empty}
-        ListFooterComponent={
-          shelf.isFetchingNextPage ? (
-            <ActivityIndicator color={c.muted} style={styles.more} accessibilityLabel="Loading more products" />
-          ) : null
-        }
+        ListFooterComponent={footer}
         renderItem={({ item, index }) => (
           <View style={index > 0 && styles.nextRow}>
             <ProductRow row={item} />
