@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { PeakedPhotoTab } from '@/features/ui/PeakedPhotoTab';
 import { Photo, type PhotoSource } from '@/features/ui/Photo';
 import { useColors } from '@/lib/useColors';
@@ -65,6 +66,19 @@ export function PhotoTop({
             style={({ pressed }) => [StyleSheet.absoluteFill, pressed && { backgroundColor: c.sheetScrim }, styles.press]}
           />
         ) : null}
+        {/* The clock and battery are dark: over a night photo they need light behind them. */}
+        <View style={[styles.fade, { height: insets.top + 24 }]}>
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="clock" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={c.page} stopOpacity={0.9} />
+                <Stop offset="0.5" stopColor={c.page} stopOpacity={0.75} />
+                <Stop offset="1" stopColor={c.page} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#clock)" />
+          </Svg>
+        </View>
         {top ? <View style={[styles.top, sides, { top: insets.top + 8 }]}>{top}</View> : null}
         {corner ? <View style={[styles.corner, { right: sides.right }]}>{corner}</View> : null}
         <View style={[styles.lip, { backgroundColor: c.page }]} />
@@ -82,6 +96,7 @@ const styles = StyleSheet.create({
   photo: { overflow: 'hidden' },
   // Faint, so a press shows without hiding the home.
   press: { opacity: 0.35 },
+  fade: { position: 'absolute', top: 0, left: 0, right: 0, pointerEvents: 'none' },
   top: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8, pointerEvents: 'box-none' },
   corner: { position: 'absolute', bottom: LIP + 20 },
   lip: { position: 'absolute', left: 0, right: 0, bottom: -1, height: LIP, borderTopLeftRadius: 8, borderTopRightRadius: 8, pointerEvents: 'none' },
