@@ -1,23 +1,32 @@
 import { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { asLeadStatus, LEAD_STATUSES } from '@/features/estate/myListings';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import type { ReceivedContactReveal } from '@buybuild/contracts/types';
+import { asLeadStatus, newLeadsFirst } from '@/features/estate/myListings';
 import { RefreshError } from '@/features/estate/RefreshError';
+import { LeadFilter } from '@/features/reveals/LeadFilter';
 import { LeadRow } from '@/features/reveals/LeadRow';
 import { LeadSheet } from '@/features/reveals/LeadSheet';
 import { useReceivedReveals } from '@/features/reveals/useReveals';
-import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
-import { refreshColors } from '@/lib/theme';
+import { pageEdge, refreshColors } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
+/** Space above a row: new leads are large and further apart, then a wider break before the rest. */
+function gapAbove(lead: ReceivedContactReveal, previous: ReceivedContactReveal | undefined): number {
+  if (!previous) return 0;
+  if (lead.status === 'new') return 40;
+  return previous.status === 'new' ? 48 : 32;
+}
+
 /**
- * Leads (screen 11), pushed from See all on Sell: buyers who revealed the
- * owner's number or sent an enquiry, newest first (the latest 500). Status chips filter, and the
- * filter lives in the URL (`/sell/leads?status=new`). Tapping a lead opens
- * its sheet: Call, status and a private note.
+ * Leads, pushed from See all on Sell: buyers who revealed the owner's number or
+ * sent an enquiry (the latest 500), new ones first. The status filter lives in
+ * the URL (`/sell/leads?status=new`). Tapping a lead opens its sheet: Call,
+ * status and a private note.
  */
 export default function Leads() {
   const c = useColors();
@@ -27,7 +36,7 @@ export default function Leads() {
   const leads = useReceivedReveals(user?.id ?? null);
   const [openId, setOpenId] = useState<string | null>(null);
   const items = leads.data?.items ?? [];
-  const shown = status ? items.filter((lead) => lead.status === status) : items;
+  const shown = newLeadsFirst(status ? items.filter((lead) => lead.status === status) : items);
   const open = items.find((lead) => lead.id === openId);
   const setStatus = (next: string | undefined) => router.setParams({ status: next });
 
@@ -43,7 +52,13 @@ export default function Leads() {
         />
       );
     }
-    if (leads.isPending) return <LoadingSkeleton label="Loading leads" variant="row" />;
+    if (leads.isPending) {
+      return (
+        <View style={styles.inset}>
+          <LoadingSkeleton label="Loading leads" variant="row" />
+        </View>
+      );
+    }
     if (leads.error) {
       return (
         <ScreenState
@@ -81,22 +96,27 @@ export default function Leads() {
         contentContainerStyle={styles.page}
         data={shown}
         keyExtractor={(lead) => lead.id}
-        renderItem={({ item }) => <LeadRow lead={item} onOpen={() => setOpenId(item.id)} />}
-        ItemSeparatorComponent={Gap}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <Stack.Screen options={{ title: 'Leads' }} />
-            {/* Scrolls sideways rather than wrapping, so the chips stay one row at large text. */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-              <Chip label="All" isSelected={status === null} onPress={() => setStatus(undefined)} />
-              {LEAD_STATUSES.map((entry) => (
-                <Chip key={entry.id} label={entry.label} isSelected={status === entry.id} onPress={() => setStatus(entry.id)} />
-              ))}
-            </ScrollView>
-            {leads.error && leads.data ? (
-              <RefreshError message={leads.error.message} onRetry={() => void leads.refetch()} />
-            ) : null}
+        renderItem={({ item, index }) => (
+          <View style={[styles.inset, { marginTop: gapAbove(item, shown[index - 1]) }]}>
+            <LeadRow lead={item} onOpen={() => setOpenId(item.id)} />
           </View>
+        )}
+        ListHeaderComponentStyle={styles.header}
+        ListHeaderComponent={
+          <>
+            <Stack.Screen options={{ title: 'Leads', headerShown: false }} />
+            <ScreenHeader leading="back" title="Leads" />
+            {user ? (
+              <View style={styles.filter}>
+                <LeadFilter selected={status} onSelect={(next) => setStatus(next ?? undefined)} />
+              </View>
+            ) : null}
+            {leads.error && leads.data ? (
+              <View style={styles.inset}>
+                <RefreshError message={leads.error.message} onRetry={() => void leads.refetch()} />
+              </View>
+            ) : null}
+          </>
         }
         ListEmptyComponent={empty}
         refreshControl={<RefreshControl {...refreshColors} refreshing={leads.isRefetching} onRefresh={() => void leads.refetch()} />}
@@ -106,13 +126,9 @@ export default function Leads() {
   );
 }
 
-function Gap() {
-  return <View style={styles.gap} />;
-}
-
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, padding: 20, paddingBottom: 40 },
-  header: { marginBottom: 16 },
-  chips: { gap: 8 },
-  gap: { height: 12 },
+  page: { flexGrow: 1, paddingBottom: 48 },
+  inset: { paddingHorizontal: pageEdge },
+  header: { marginBottom: 32 },
+  filter: { marginTop: 20 },
 });

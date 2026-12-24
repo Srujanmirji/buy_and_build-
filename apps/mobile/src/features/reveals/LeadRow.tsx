@@ -1,113 +1,101 @@
+import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ReceivedContactReveal } from '@buybuild/contracts/types';
-import { leadStatusLabel } from '@/features/estate/myListings';
-import { Icon } from '@/features/ui/Icon';
-import { StatusPill, type StatusTone } from '@/features/ui/StatusPill';
+import { leadStatusLabel, shortTitle } from '@/features/estate/myListings';
+import { Button } from '@/features/ui/Button';
 import { postedAgo } from '@/lib/dates';
 import { useColors } from '@/lib/useColors';
-import { minTouch, radius, textStyles } from '@/lib/theme';
-import { formatPhone, leadSubjectLine } from './contactState';
+import { minTouch, textStyles } from '@/lib/theme';
+import { leadSubjectLine } from './contactState';
 
-const STATUS_TONE: Record<ReceivedContactReveal['status'], StatusTone> = {
-  new: 'progress',
-  called: 'neutral',
-  visit_planned: 'success',
-  closed: 'neutral',
-};
+/** The Call pill's width at the normal text size, until it is measured. */
+const CALL_WIDTH = 89;
+const CALL_GAP = 16;
 
 export interface LeadRowProps {
   lead: ReceivedContactReveal;
-  /** Leads (11) opens the lead's sheet; the Sell hub (9) shows Call only. */
+  /** Leads opens the lead's sheet; the Sell tab shows Call only. */
   onOpen?: () => void;
 }
 
 /**
- * A buyer who revealed the owner's number or sent a written enquiry (screens 9
- * and 11). Either way they agreed that the owner sees their name and number,
- * so both are shown and Call dials them.
+ * A buyer who revealed the owner's number or sent a written enquiry. Either way
+ * they agreed that the owner sees their name and number, so Call dials them.
  *
  * An enquiry's message is previewed only where the row opens its sheet: the
- * HIG asks not to truncate text in a scrolling list unless the rest can be read
- * in another view.
+ * rest of a message cut short must be readable somewhere. There, a lead nobody
+ * has called yet is also set larger.
  */
 export function LeadRow({ lead, onOpen }: LeadRowProps) {
   const c = useColors();
+  const [callWidth, setCallWidth] = useState(CALL_WIDTH);
   const name = lead.buyerName ?? 'Name not given';
   const when = postedAgo(lead.revealedAt, new Date());
   const status = leadStatusLabel(lead.status);
-  const about = leadSubjectLine(lead);
-  const isEnquiry = lead.kind === 'enquiry';
+  const isNew = lead.status === 'new';
+  const isLarge = isNew && onOpen !== undefined;
+  // Only the message, under the button, may use the full width.
+  const besideCall = { paddingRight: callWidth + CALL_GAP };
 
   const words = (
-    <View style={styles.words}>
-      <Text style={[textStyles.headline, { color: lead.buyerName ? c.ink : c.muted }]}>{name}</Text>
-      <Text style={[textStyles.subheadline, { color: c.ink }]} selectable>
-        {formatPhone(lead.buyerPhone)}
+    <>
+      <Text style={[isLarge ? textStyles.title : textStyles.heading, besideCall, { color: c.ink }]}>{name}</Text>
+      <Text style={[textStyles.body, isLarge ? styles.largeSubject : styles.line, besideCall, { color: c.muted }]}>
+        {shortTitle(lead.subjectName) || lead.subjectCode}
       </Text>
-      <Text style={[textStyles.footnote, { color: c.muted }]} numberOfLines={2}>
-        {[about, when].filter(Boolean).join(' · ')}
+      <Text style={[textStyles.body, styles.line, besideCall, { color: c.muted }]}>
+        {isNew ? <Text style={[textStyles.labelStrong, { color: c.ink }]}>{status}</Text> : status}
+        {when ? ` · ${when}` : ''}
       </Text>
-      {isEnquiry && lead.message && onOpen ? (
-        <Text style={[textStyles.subheadline, { color: c.ink }]} numberOfLines={2}>
+      {onOpen && lead.kind === 'enquiry' && lead.message ? (
+        <Text
+          style={[textStyles.body, isLarge ? styles.largeMessage : styles.message, { color: isLarge ? c.ink : c.inkSoft }]}
+          numberOfLines={2}
+        >
           “{lead.message}”
         </Text>
       ) : null}
-      <View style={styles.pill}>
-        <StatusPill label={status} tone={STATUS_TONE[lead.status]} />
-        {isEnquiry ? <StatusPill label="Enquiry" tone="neutral" /> : null}
-      </View>
-    </View>
+    </>
   );
 
   return (
-    <View style={[styles.row, { borderColor: c.border, backgroundColor: c.surface }]}>
+    <View>
       {onOpen ? (
         <Pressable
           onPress={onOpen}
           accessibilityRole="button"
-          accessibilityLabel={`${name}, ${about}, ${status}`}
-          accessibilityHint={isEnquiry ? 'Opens their message, status and note' : 'Opens status and note'}
-          style={styles.open}
+          accessibilityLabel={[name, leadSubjectLine(lead), status, when].filter(Boolean).join(', ')}
+          accessibilityHint={lead.kind === 'enquiry' ? 'Opens their message, status and note' : 'Opens status and note'}
+          style={({ pressed }) => [styles.open, pressed && styles.pressed]}
         >
           {words}
         </Pressable>
       ) : (
-        <View style={styles.open}>{words}</View>
+        <View style={styles.open} accessible>
+          {words}
+        </View>
       )}
-      <Pressable
-        onPress={() => void Linking.openURL(`tel:${lead.buyerPhone}`)}
-        accessibilityRole="button"
-        accessibilityLabel={`Call ${lead.buyerName ?? 'this buyer'}`}
-        style={({ pressed }) => [styles.call, { backgroundColor: c.raised }, pressed && styles.pressed]}
-      >
-        <Icon name="phone" size={18} color={c.actionText} />
-        <Text style={[textStyles.headline, { color: c.actionText }]}>Call</Text>
-      </Pressable>
+      <View style={styles.call} onLayout={(event) => setCallWidth(event.nativeEvent.layout.width)}>
+        <Button
+          label="Call"
+          icon="phone"
+          size="pill"
+          variant="secondary"
+          accessibilityLabel={`Call ${lead.buyerName ?? 'this buyer'}`}
+          onPress={() => void Linking.openURL(`tel:${lead.buyerPhone}`)}
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-  },
-  open: { flex: 1 },
-  words: { gap: 3 },
-  pill: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
-  call: {
-    minHeight: minTouch,
-    minWidth: minTouch,
-    paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: radius.pill,
-  },
+  open: { minHeight: minTouch },
+  line: { marginTop: 2 },
+  largeSubject: { marginTop: 4 },
+  message: { marginTop: 6 },
+  largeMessage: { marginTop: 12 },
+  // The row's sibling, not its child, so a screen reader can reach it.
+  call: { position: 'absolute', top: 0, right: 0 },
   pressed: { opacity: 0.75 },
 });
