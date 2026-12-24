@@ -2,20 +2,24 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
 import { formatShortDate } from '../../lib/dates.ts';
 import { priceParts, propertyTypeLabel } from '../estate/listingDisplay.ts';
+import { COMMERCIAL_TYPES, PLOT_TYPES } from '../estate/searchFilters.ts';
 
 /** The design draws two homes under "New near you"; the rest are behind See all. */
 const NEW_HOMES = 2;
 
 const publishedTime = (listing: PublicListing): number => (listing.publishedAt ? Date.parse(listing.publishedAt) || 0 : 0);
 
+const isHome = ({ propertyType }: PublicListing): boolean =>
+  !COMMERCIAL_TYPES.includes(propertyType) && !PLOT_TYPES.includes(propertyType);
+
 /**
- * What Home shows, from the newest homes for sale and for rent: the newest one
- * with a photo opens the page (the newest of all when none has one), and the
- * next newest follow it.
+ * What Home shows, from the newest listings for sale and for rent. "See this
+ * home" opens the page on a home: the newest with a photo, else the newest. A
+ * shop or a plot opens it only when there is no home. The next newest follow.
  */
 export function newestHomes(listings: readonly PublicListing[]): { featured: PublicListing | null; others: PublicListing[] } {
   const newest = [...listings].sort((a, b) => publishedTime(b) - publishedTime(a));
-  const featured = newest.find((listing) => listing.coverImageUrl) ?? newest[0] ?? null;
+  const featured = newest.find((listing) => isHome(listing) && listing.coverImageUrl) ?? newest.find(isHome) ?? newest[0] ?? null;
   return { featured, others: newest.filter((listing) => listing !== featured).slice(0, NEW_HOMES) };
 }
 

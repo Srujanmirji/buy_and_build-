@@ -24,6 +24,16 @@ test('the newest home with a photo opens Home, and the next newest follow it', (
   assert.deepEqual(others, [plain, older]);
 });
 
+test('a shop or a plot never opens Home over a home, but does when there is nothing else', () => {
+  const shop = home({ listingCode: 'P', propertyType: 'commercial_shop', publishedAt: '2026-12-23T00:00:00Z', coverImageUrl: 'p.jpg' });
+  const land = home({ listingCode: 'Q', propertyType: 'plot', publishedAt: '2026-12-22T00:00:00Z', coverImageUrl: 'q.jpg' });
+  const flat = home({ listingCode: 'R', publishedAt: '2026-12-20T00:00:00Z', coverImageUrl: 'r.jpg' });
+  const plain = home({ listingCode: 'S', publishedAt: '2026-12-21T00:00:00Z' });
+  assert.deepEqual(newestHomes([shop, land, plain, flat]), { featured: flat, others: [shop, land] });
+  assert.equal(newestHomes([shop, plain]).featured, plain);
+  assert.equal(newestHomes([land, shop]).featured, shop);
+});
+
 test('without photos the newest home opens it, and without homes nothing does', () => {
   const only = home({});
   assert.deepEqual(newestHomes([only]), { featured: only, others: [] });
