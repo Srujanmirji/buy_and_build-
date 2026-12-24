@@ -10,6 +10,11 @@ export function isPlausiblePhone(digits: string): boolean {
   return /^[6-9][0-9]{9}$/.test(digits);
 }
 
+/** The number as the design writes it, "98450 12345". The space comes with the sixth digit, so deleting never stops on it. */
+export function groupMobile(digits: string): string {
+  return digits.length > 5 ? `${digits.slice(0, 5)} ${digits.slice(5)}` : digits;
+}
+
 /**
  * How long Resend stays off after a code is sent.
  *
