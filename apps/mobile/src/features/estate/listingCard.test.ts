@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { cardDetail, cardPrice, cardTitle, homeName } from './listingCard.ts';
+import { cardDetail, cardPrice, cardTitle, homeName, shortType } from './listingCard.ts';
 
 const NOW = new Date('2026-12-24T12:00:00Z');
 const listing = (over: Partial<PublicListing>) =>
@@ -41,4 +41,9 @@ test('nothing is made up for what the poster left out', () => {
   assert.equal(cardDetail(plot, 'posted', NOW), '2 days ago');
   assert.equal(cardDetail({ ...plot, possessionStatus: null }, 'possession', NOW), '');
   assert.equal(cardTitle(listing({ propertyType: 'pg', pgFor: 'women', bedrooms: null })), 'PG for women, Gokul Road');
+});
+
+test('the type inside a sentence is the design\'s short word, or its full name in lower case', () => {
+  assert.equal(shortType('villa'), 'villa');
+  assert.equal(shortType('commercial_shop'), 'shop or showroom');
 });

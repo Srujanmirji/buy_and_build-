@@ -7,7 +7,8 @@ import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { StepProgress } from '@/features/ui/StepProgress';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
-import { cardHeadline, priceParts, propertyTypeLabel } from '../../../listingDisplay';
+import { shortType } from '../../../listingCard';
+import { cardHeadline, priceParts } from '../../../listingDisplay';
 import type { QueuedPhoto } from '../../photoQueue';
 import { bedroomsShown, listedByLine } from '../../rowValues';
 import { sourceOf } from '../photos/photoSource';
@@ -29,9 +30,9 @@ interface ReviewHeroProps {
 function whatItIs(draft: OwnerListingDraft): string {
   const listing = previewListing(draft, null);
   if (listing.propertyType === 'pg') return cardHeadline(listing);
-  const type = propertyTypeLabel(listing.propertyType);
-  if (draft.category !== 'residential' || draft.bedrooms === '') return type;
-  return `${bedroomsShown(draft.bedrooms)}${draft.bedrooms === '0' ? '' : ' BHK'} ${type.toLowerCase()}`;
+  const type = shortType(listing.propertyType);
+  if (draft.category !== 'residential' || draft.bedrooms === '') return type.charAt(0).toUpperCase() + type.slice(1);
+  return `${bedroomsShown(draft.bedrooms)}${draft.bedrooms === '0' ? '' : ' BHK'} ${type}`;
 }
 
 /** The top of the last step: the listing's own page as buyers will open it. */

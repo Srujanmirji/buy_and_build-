@@ -58,6 +58,7 @@ export function PostDone({ headingRef, listing, health, isVideoFailed, videoRefu
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="never"
       style={{ backgroundColor: c.page }}
       contentContainerStyle={{ paddingBottom: Math.max(32, insets.bottom + 16) }}
@@ -127,7 +128,7 @@ export function PostDone({ headingRef, listing, health, isVideoFailed, videoRefu
             </View>
           </View>
           {actions.map((action) => (
-            <View key={action.label}>
+            <View key={action.text}>
               <Text style={[textStyles.labelStrong, { color: c.ink }]}>{action.label}</Text>
               <Text style={[textStyles.body, { color: c.muted }]}>{action.text}</Text>
             </View>
