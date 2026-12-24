@@ -1,8 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Icon } from '@/features/ui/Icon';
+import { StyleSheet, View } from 'react-native';
+import { RadioRow } from '@/features/ui/RadioRow';
 import { Sheet } from '@/features/ui/Sheet';
-import { useColors } from '@/lib/useColors';
-import { minTouch, textStyles } from '@/lib/theme';
 import type { SortOrder } from './searchFilters';
 
 export const SORT_LABELS: Record<SortOrder, string> = {
@@ -18,41 +16,20 @@ export interface SortSheetProps {
   onClose: () => void;
 }
 
-/** The order of the results (screen 3's "Newest first ▾"). */
+/** The order of the results, from "Newest first" on Search. */
 export function SortSheet({ isVisible, sort, onChoose, onClose }: SortSheetProps) {
-  const c = useColors();
-
   return (
     <Sheet isVisible={isVisible} title="Sort by" onClose={onClose}>
-      <View accessibilityRole="radiogroup">
-        {(Object.keys(SORT_LABELS) as SortOrder[]).map((order) => {
-          const isChosen = order === sort;
-          return (
-            <Pressable
-              key={order}
-              onPress={() => onChoose(order)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: isChosen }}
-              style={({ pressed }) => [styles.row, { borderColor: c.border }, pressed && { backgroundColor: c.raised }]}
-            >
-              <Text style={[textStyles.body, styles.label, { color: c.ink }]}>{SORT_LABELS[order]}</Text>
-              {isChosen ? <Icon name="check" size={20} color={c.actionText} /> : null}
-            </Pressable>
-          );
-        })}
+      <View accessibilityRole="radiogroup" accessibilityLabel="Sort by" style={styles.options}>
+        {(Object.keys(SORT_LABELS) as SortOrder[]).map((order) => (
+          <RadioRow key={order} label={SORT_LABELS[order]} isSelected={order === sort} onSelect={() => onChoose(order)} />
+        ))}
       </View>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    minHeight: minTouch,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  label: { flex: 1 },
+  // The sheet leaves 8 above and 16 below its content; the design draws 4 and 24 here.
+  options: { marginTop: -4, marginBottom: 8 },
 });
