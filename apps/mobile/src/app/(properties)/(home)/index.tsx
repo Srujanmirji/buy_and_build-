@@ -23,7 +23,7 @@ import { TextLink } from '@/features/ui/TextLink';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { useReduceMotion } from '@/lib/motion';
-import { isOffline } from '@/lib/network';
+import { TIMEOUT_MESSAGE, isOffline } from '@/lib/network';
 import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
@@ -142,7 +142,7 @@ export default function Home() {
               <ScreenState
                 kind="error"
                 title="Couldn’t load homes"
-                message="Check your connection, then try again."
+                message={homes.error.message === TIMEOUT_MESSAGE ? TIMEOUT_MESSAGE : 'Something went wrong. Try again in a moment.'}
                 action={{ label: 'Try again', onPress: retry }}
               />
             )}
