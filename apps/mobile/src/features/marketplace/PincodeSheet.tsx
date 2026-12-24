@@ -11,18 +11,20 @@ import { useColors } from '@/lib/useColors';
 interface PincodeSheetProps {
   isVisible: boolean;
   onClose: () => void;
+  /** When what comes next needs the pincode, instead of closing. */
+  onChosen?: () => void;
 }
 
 /**
  * Which pincode the sellers and prices are for. Sellers register the areas
  * they serve, so this decides what a buyer sees at all.
  */
-export function PincodeSheet({ isVisible, onClose }: PincodeSheetProps) {
+export function PincodeSheet({ isVisible, onClose, onChosen = onClose }: PincodeSheetProps) {
   // Mounted when opened, so it always starts from the pincode in use.
-  return isVisible ? <PincodeForm onClose={onClose} /> : null;
+  return isVisible ? <PincodeForm onClose={onClose} onChosen={onChosen} /> : null;
 }
 
-function PincodeForm({ onClose }: { onClose: () => void }) {
+function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () => void }) {
   const c = useColors();
   const { pincode, isFromAccount, setPincode } = useLocation();
   const [draft, setDraft] = useState(pincode ?? '');
@@ -30,7 +32,7 @@ function PincodeForm({ onClose }: { onClose: () => void }) {
 
   const choose = (next: string | null) => {
     setPincode(next);
-    onClose();
+    onChosen();
   };
 
   return (

@@ -19,6 +19,7 @@ import {
   togglePick,
 } from './enquiry';
 import { manyOf } from './productWords';
+import { PincodeSheet } from './PincodeSheet';
 import { useSellersStocking, useSendEnquiry } from './useMarketplace';
 
 export interface EnquireTarget {
@@ -45,6 +46,9 @@ export function EnquireSheet({
   target: EnquireTarget | null;
   onClose: () => void;
 }) {
+  const { pincode } = useLocation();
+  // Without a pincode there are no sellers to pick, so that is asked first; the enquiry follows once it is set.
+  if (target && !pincode) return <PincodeSheet isVisible onClose={onClose} onChosen={() => {}} />;
   return target ? <EnquireForm target={target} onClose={onClose} /> : null;
 }
 
@@ -152,11 +156,9 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
             <Text style={[textStyles.body, { color: c.muted }]}>
               {isNobodySelling
                 ? `No seller near ${pincode} sells this yet.`
-                : pincode
-                  ? `Pick up to ${MAX_SELLERS} sellers near ${pincode}`
-                  : 'Set your pincode on the Materials home to see which sellers serve it.'}
+                : `Pick up to ${MAX_SELLERS} sellers near ${pincode}`}
             </Text>
-            {stocking.isPending && pincode ? (
+            {stocking.isPending ? (
               <ActivityIndicator color={c.muted} style={styles.wait} accessibilityLabel="Loading sellers" />
             ) : null}
             {stocking.error ? (
