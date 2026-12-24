@@ -10,7 +10,14 @@ import {
   expiryNote,
   emptyFilterCopy,
   filterListings,
+  hubListings,
   listingActions,
+  listingCaption,
+  newLeadsFirst,
+  ownListingName,
+  ownListingPrice,
+  peopleCount,
+  shortTitle,
   reviewNote,
   listingStrength,
   ownerStatus,
@@ -164,4 +171,46 @@ test('an empty filter with more pages to load does not claim there are none', ()
   assert.equal(emptyFilterCopy('paused', false).title, 'No paused listings');
   assert.match(emptyFilterCopy('paused', true).title, /shown so far/);
   assert.match(emptyFilterCopy('paused', true).message, /Show more/);
+});
+
+test('a row says how complete a listing is and when it leaves search, one to a line', () => {
+  const now = new Date('2026-12-24T10:00:00');
+  const completeness = {
+    photoCount: 0,
+    hasArea: true,
+    hasBedrooms: true,
+    hasDeposit: true,
+    hasAvailableFrom: true,
+    hasPossession: true,
+    descriptionLength: 100,
+  };
+  const live = listing({ status: 'published', completeness, expiresAt: '2026-12-30T10:00:00' });
+
+  assert.match(listingCaption(live, now) ?? '', /^\d+% complete · Add a photo\.\nLeaves search on 30 Dec 2026 unless you keep it live\.$/);
+  assert.match(listingCaption({ ...live, status: 'paused' }, now) ?? '', /^Hidden from buyers · \d+% complete\nAdd a photo\.$/);
+  assert.equal(listingCaption(listing({ status: 'paused', completeness: undefined }), now), 'Hidden from buyers');
+  assert.equal(listingCaption(listing({ status: 'draft' }), now), null);
+});
+
+test('a listing is named and priced as on a card', () => {
+  const flat = listing({ title: '2 BHK flat for rent in Vidyanagar', monthlyRentPaise: 1_800_000 });
+  assert.equal(ownListingName(flat), '2 BHK flat, Vidyanagar');
+  assert.equal(ownListingName(listing({ title: 'Sunny corner villa' })), 'Sunny corner villa, Vidyanagar');
+  assert.equal(shortTitle('Quiet home for sale in a gated colony'), 'Quiet home for sale in a gated colony');
+  assert.equal(ownListingPrice(flat), '₹18,000 a month');
+});
+
+test('the Sell tab shows live listings before the rest', () => {
+  const rows = [listing({ id: 'draft', status: 'draft' }), listing({ id: 'a', status: 'published' }), listing({ id: 'b', status: 'published' })];
+  assert.deepEqual(hubListings(rows, 2).map((row) => row.id), ['a', 'b']);
+  assert.deepEqual(hubListings(rows.slice(0, 1), 2).map((row) => row.id), ['draft']);
+});
+
+test('new leads come first and each part keeps its order', () => {
+  const leads = [{ id: 1, status: 'called' }, { id: 2, status: 'new' }, { id: 3, status: 'closed' }, { id: 4, status: 'new' }] as const;
+  assert.deepEqual(newLeadsFirst(leads).map((lead) => lead.id), [2, 4, 1, 3]);
+});
+
+test('the headline counts people in words', () => {
+  assert.deepEqual(['0', '1', '5', '500+'].map(peopleCount), ['No one', '1 person', '5 people', '500+ people']);
 });
