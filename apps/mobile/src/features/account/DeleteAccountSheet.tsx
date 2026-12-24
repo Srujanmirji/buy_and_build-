@@ -60,9 +60,18 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
   const error = send.error?.message ?? remove.error?.message ?? '';
   const blockers = check.data?.blockers ?? [];
 
+  // By the buttons, not under the long explanation, where it could be off the screen.
+  const problem =
+    error !== '' ? (
+      <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
+        {error}
+      </Text>
+    ) : null;
+
   const footer =
     check.data?.canDelete !== true ? undefined : step === 'explain' ? (
       <View style={styles.footer}>
+        {problem}
         <Button
           label={`Text a code to ${formatPhone(phone)}`}
           variant="destructive"
@@ -81,6 +90,7 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
       </View>
     ) : (
       <View style={styles.footer}>
+        {problem}
         <Button
           label="Delete my account"
           variant="destructive"
@@ -162,12 +172,6 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
             autoFocus
           />
         </View>
-      ) : null}
-
-      {error !== '' ? (
-        <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
-          {error}
-        </Text>
       ) : null}
     </Sheet>
   );

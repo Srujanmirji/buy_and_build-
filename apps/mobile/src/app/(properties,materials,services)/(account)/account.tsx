@@ -252,6 +252,8 @@ function Row({
       subtitle={detail}
       size={size}
       role={href ? 'button' : 'link'}
+      // The heading over these rows says it once; a screen reader hears each row alone.
+      accessibilityHint={href || detail ? undefined : OPENS_IN_BROWSER}
       onPress={() => (href ? router.push(href) : onPress?.())}
     />
   );

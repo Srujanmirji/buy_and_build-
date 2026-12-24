@@ -25,6 +25,7 @@ export function EditProfileSheet({ profile, onClose }: { profile: UserProfile; o
   const patch = profilePatch(draft, original);
   const hasChanges = Object.keys(patch).length > 0 || Object.keys(errors).length > 0;
   const shown = showErrors ? errors : {};
+  const problem = save.error?.message ?? (Object.keys(shown).length > 0 ? 'Check the details marked above.' : '');
   const set = (field: keyof ProfileDraft) => (text: string) => {
     save.reset();
     setDraft((current) => ({ ...current, [field]: text }));
@@ -41,7 +42,22 @@ export function EditProfileSheet({ profile, onClose }: { profile: UserProfile; o
       isVisible
       title="Edit profile"
       onClose={onClose}
-      footer={<Button label="Save changes" onPress={submit} disabled={!hasChanges} isLoading={save.isPending} />}
+      // The answer sits by the button, or the keyboard and a long form would hide it.
+      footer={
+        <View style={styles.field}>
+          {save.isSuccess ? (
+            <Text style={[textStyles.body, { color: c.ink }]} accessibilityLiveRegion="polite">
+              Saved.
+            </Text>
+          ) : null}
+          {problem ? (
+            <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+              {problem}
+            </Text>
+          ) : null}
+          <Button label="Save changes" onPress={submit} disabled={!hasChanges} isLoading={save.isPending} />
+        </View>
+      }
     >
       <View>
         <Text style={[textStyles.label, { color: c.ink }]}>Phone</Text>
@@ -76,17 +92,6 @@ export function EditProfileSheet({ profile, onClose }: { profile: UserProfile; o
         error={shown.gstin}
         autoCapitalize="characters"
       />
-
-      {save.isSuccess ? (
-        <Text style={[textStyles.body, { color: c.ink }]} accessibilityLiveRegion="polite">
-          Saved.
-        </Text>
-      ) : null}
-      {save.error ? (
-        <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
-          {save.error.message}
-        </Text>
-      ) : null}
     </Sheet>
   );
 }
