@@ -185,7 +185,11 @@ export function MyListingRow(props: MyListingRowProps) {
         </View>
       ) : null}
       {isPostAgain ? (
-        <Text style={[textStyles.caption, styles.again, { color: c.muted }]}>{`Post again: ${postAgainNote(listing.status)}`}</Text>
+        <Text style={[textStyles.caption, styles.again, { color: c.muted }]} accessibilityLiveRegion="polite">
+          {postAgain.isPending
+            ? 'Starting a new listing with these details'
+            : `Post again: ${postAgainNote(listing.status)}`}
+        </Text>
       ) : null}
       {postAgain.error ? (
         <Text style={[textStyles.body, styles.again, { color: c.danger }]} accessibilityRole="alert">
