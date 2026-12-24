@@ -29,7 +29,7 @@ const TEXT_PAIRS: readonly [keyof Palette, keyof Palette][] = [
   ['inkSoft', 'surface'],
   ['muted', 'page'],
   ['muted', 'surface'],
-  // A disabled button inside a sheet.
+  // A disabled button.
   ['muted', 'raised'],
   ['onInk', 'ink'],
   ['onAction', 'action'],

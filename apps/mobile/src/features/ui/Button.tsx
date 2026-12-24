@@ -1,7 +1,5 @@
-import { useContext } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { Icon, type IconName } from '@/features/ui/Icon';
-import { InsideSheet } from '@/features/ui/insideSheet';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 
@@ -30,7 +28,8 @@ const HEIGHT = 56;
 /**
  * The app's button: a solid pill, never glass. Busy keeps the fill and the
  * label and adds a spinner, so the button still says what it is doing;
- * disabled loses the fill.
+ * disabled turns grey with muted words. That grey is `raised`, not the design's
+ * proposed `surface`, which would vanish on a card or a sheet.
  *
  * Minimum height, not a fixed one, so the label can grow with the phone's
  * text size without clipping.
@@ -47,12 +46,11 @@ export function Button({
   isExpanded,
 }: ButtonProps) {
   const c = useColors();
-  const isInSheet = useContext(InsideSheet);
   const isPrimary = variant === 'primary';
   const isInert = disabled || isLoading;
   // Callers often disable a button while it works; it should look busy then, not unavailable.
   const isOff = disabled && !isLoading;
-  const fill = isOff ? (isInSheet ? c.raised : c.surface) : isPrimary ? c.action : c.raised;
+  const fill = isPrimary && !isOff ? c.action : c.raised;
   const ink = isOff ? c.muted : isPrimary ? c.onAction : variant === 'destructive' ? c.danger : c.ink;
 
   return (

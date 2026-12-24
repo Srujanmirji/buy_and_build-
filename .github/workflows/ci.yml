@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, app]
   pull_request:
-    branches: [main]
+    branches: [main, app]
 
 # Pull requests: a new push cancels the old run. main: one group per commit, so a
 # later merge never cancels (or replaces the queued run of) an earlier one, and
