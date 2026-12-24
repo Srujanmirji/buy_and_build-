@@ -19,8 +19,7 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'value' |
 
 /**
  * A labelled text field: the label is visible and is also what a screen
- * reader announces. Minimum height, so it grows with larger text. The thin
- * outline is ours: the drawn fill alone is 1.15:1 against the page.
+ * reader announces. Minimum height, so it grows with larger text.
  */
 export function TextField({ label, value, onChangeText, hint, prefix, suffix, hasError = false, multiline, ...input }: TextFieldProps) {
   const c = useColors();
@@ -32,9 +31,9 @@ export function TextField({ label, value, onChangeText, hint, prefix, suffix, ha
       <View
         style={[
           styles.box,
-          { backgroundColor: isInSheet ? c.page : c.surface, borderColor: c.muted },
+          { backgroundColor: isInSheet ? c.page : c.surface },
           multiline && styles.multiline,
-          hasError && [styles.error, { borderColor: c.danger }],
+          hasError && [styles.error, { outlineColor: c.danger }],
           isFocused && [styles.focused, { outlineColor: c.ink }],
         ]}
       >
@@ -74,12 +73,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 20,
-    borderWidth: 1,
     borderRadius: radius.control,
     borderCurve: 'continuous',
   },
   multiline: { alignItems: 'flex-start', paddingVertical: 4 },
-  error: { borderWidth: 2 },
+  // An outline takes no room, so the field does not jump when the message appears.
+  error: { outlineWidth: 2 },
   focused: { outlineWidth: 3, outlineOffset: 3 },
   input: { flex: 1, paddingVertical: 10 },
 });

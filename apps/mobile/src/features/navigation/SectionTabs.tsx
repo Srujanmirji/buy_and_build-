@@ -4,39 +4,54 @@ import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { useCart } from '@/features/cart/cartStore';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { useColors } from '@/lib/useColors';
-import { fonts } from '@/lib/theme';
+import { fonts, textStyles } from '@/lib/theme';
 import { isTabShown, type SectionId } from './sections';
 
+/** Android only: iPhone sizes its own tab labels. */
+const LABEL_SIZE = process.env.EXPO_OS === 'android' ? textStyles.tab.fontSize : undefined;
 const SETTLE_MS = 300;
 /** Shortest side of the open iPhone Duo is above this; every other iPhone is well below. */
 const LARGE_SCREEN_MIN = 600;
 
 /**
+ * The design's own icons for Android, which tints them. White on clear, drawn
+ * from the paths in ui/Icon.tsx: redraw them if a path there changes.
+ */
+const ICONS = {
+  home: require('../../../assets/tabs/home.png'),
+  search: require('../../../assets/tabs/search.png'),
+  tag: require('../../../assets/tabs/tag.png'),
+  heart: require('../../../assets/tabs/heart.png'),
+  user: require('../../../assets/tabs/user.png'),
+  grid: require('../../../assets/tabs/grid.png'),
+  star: require('../../../assets/tabs/star.png'),
+} as const;
+
+/**
  * Each section's tabs (DESIGN.md, Navigation). `name` is the route group the
- * tab's stack lives in. Icons: SF Symbols on iPhone, Material Symbols on
- * Android (DESIGN-AUDIT.md, Icons); `house.badge.plus` does not exist, so
- * Sell uses `tag` (logged in DESIGN.md).
+ * tab's stack lives in. Icons: SF Symbols on iPhone, the design's own on
+ * Android. Cart and Orders are not in the design and use Material Symbols.
  */
 const TABS = {
   properties: [
-    { name: '(home)', label: 'Home', sf: 'house', sfOn: 'house.fill', md: 'home' },
-    { name: '(search)', label: 'Search', sf: 'magnifyingglass', sfOn: 'magnifyingglass', md: 'search' },
-    { name: '(sell)', label: 'Sell', sf: 'tag', sfOn: 'tag.fill', md: 'add_home' },
-    { name: '(saved)', label: 'Saved', sf: 'heart', sfOn: 'heart.fill', md: 'favorite' },
-    { name: '(account)', label: 'Account', sf: 'person.crop.circle', sfOn: 'person.crop.circle.fill', md: 'account_circle' },
+    { name: '(home)', label: 'Home', sf: 'house', sfOn: 'house.fill', png: ICONS.home },
+    { name: '(search)', label: 'Search', sf: 'magnifyingglass', sfOn: 'magnifyingglass', png: ICONS.search },
+    { name: '(sell)', label: 'Sell', sf: 'tag', sfOn: 'tag.fill', png: ICONS.tag },
+    { name: '(saved)', label: 'Saved', sf: 'heart', sfOn: 'heart.fill', png: ICONS.heart },
+    { name: '(account)', label: 'Account', sf: 'person.crop.circle', sfOn: 'person.crop.circle.fill', png: ICONS.user },
   ],
   materials: [
-    { name: '(shop)', label: 'Home', sf: 'house', sfOn: 'house.fill', md: 'home' },
-    { name: '(categories)', label: 'Categories', sf: 'square.grid.2x2', sfOn: 'square.grid.2x2.fill', md: 'grid_view' },
+    { name: '(shop)', label: 'Home', sf: 'house', sfOn: 'house.fill', png: ICONS.home },
+    { name: '(categories)', label: 'Categories', sf: 'square.grid.2x2', sfOn: 'square.grid.2x2.fill', png: ICONS.grid },
     { name: '(cart)', label: 'Cart', sf: 'cart', sfOn: 'cart.fill', md: 'shopping_cart' },
     { name: '(orders)', label: 'Orders', sf: 'shippingbox', sfOn: 'shippingbox.fill', md: 'package_2' },
-    { name: '(account)', label: 'Account', sf: 'person.crop.circle', sfOn: 'person.crop.circle.fill', md: 'account_circle' },
+    { name: '(account)', label: 'Account', sf: 'person.crop.circle', sfOn: 'person.crop.circle.fill', png: ICONS.user },
   ],
   services: [
-    { name: '(pros)', label: 'Home', sf: 'house', sfOn: 'house.fill', md: 'home' },
-    { name: '(find)', label: 'Search', sf: 'magnifyingglass', sfOn: 'magnifyingglass', md: 'search' },
-    { name: '(interests)', label: 'Interests', sf: 'star', sfOn: 'star.fill', md: 'star' },
-    { name: '(account)', label: 'Account', sf: 'person.crop.circle', sfOn: 'person.crop.circle.fill', md: 'account_circle' },
+    { name: '(pros)', label: 'Home', sf: 'house', sfOn: 'house.fill', png: ICONS.home },
+    { name: '(find)', label: 'Search', sf: 'magnifyingglass', sfOn: 'magnifyingglass', png: ICONS.search },
+    { name: '(interests)', label: 'Interests', sf: 'star', sfOn: 'star.fill', png: ICONS.star },
+    { name: '(account)', label: 'Account', sf: 'person.crop.circle', sfOn: 'person.crop.circle.fill', png: ICONS.user },
   ],
 } as const;
 
@@ -73,8 +88,8 @@ export function SectionTabs({ section }: { section: SectionId }) {
       tintColor={c.ink}
       iconColor={{ default: c.muted, selected: c.ink }}
       labelStyle={{
-        default: { fontFamily: fonts.medium, color: c.muted },
-        selected: { fontFamily: fonts.semibold, color: c.ink },
+        default: { fontFamily: fonts.medium, fontSize: LABEL_SIZE, color: c.muted },
+        selected: { fontFamily: fonts.semibold, fontSize: LABEL_SIZE, color: c.ink },
       }}
       backgroundColor={process.env.EXPO_OS === 'android' ? c.page : undefined}
       indicatorColor={c.raised}
@@ -88,7 +103,12 @@ export function SectionTabs({ section }: { section: SectionId }) {
         .filter((tab) => isTabShown(tab.name, { isOrdering: MATERIALS_ORDERING }))
         .map((tab) => (
         <NativeTabs.Trigger key={tab.name} name={tab.name}>
-          <NativeTabs.Trigger.Icon sf={{ default: tab.sf, selected: tab.sfOn }} md={tab.md} />
+          {/* Android prefers `md` over `src` when given both, so each tab gives one. */}
+          {'png' in tab ? (
+            <NativeTabs.Trigger.Icon sf={{ default: tab.sf, selected: tab.sfOn }} src={tab.png} />
+          ) : (
+            <NativeTabs.Trigger.Icon sf={{ default: tab.sf, selected: tab.sfOn }} md={tab.md} />
+          )}
           <NativeTabs.Trigger.Label>{tab.label}</NativeTabs.Trigger.Label>
           {/* Left out at zero: in Expo Go on iOS 26, `hidden` still drew a "0". */}
           {tab.name === '(cart)' && count > 0 ? (

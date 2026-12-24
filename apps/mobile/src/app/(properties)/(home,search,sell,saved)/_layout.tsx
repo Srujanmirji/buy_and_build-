@@ -2,10 +2,8 @@ import { Stack } from 'expo-router';
 import { TabStack } from '@/features/navigation/TabStack';
 
 /**
- * One stack per Properties tab. A home opened from Search, Saved or Sell is
- * pushed inside that tab, so the tab stays selected and the tab bar stays on
- * screen (DESIGN.md, Navigation; screen 5). `properties/[code]` lives in all
- * four, and Expo Router picks the copy in the tab you are in.
+ * One stack per Properties tab. A home's own page is not in here: it opens over
+ * the tabs, from the root stack (DESIGN.md, Navigation).
  */
 export const unstable_settings = {
   home: { anchor: 'index' },

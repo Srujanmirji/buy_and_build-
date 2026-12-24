@@ -161,7 +161,7 @@ export default function OnboardingScreen() {
 
       {/* Skipping leaves the account unfinished; nothing else is blocked. */}
       <Pressable
-        onPress={() => router.replace((safeNext(next) ?? '/') as never, { withAnchor: true })}
+        onPress={() => router.dismissTo((safeNext(next) ?? '/') as never, { withAnchor: true })}
         disabled={isBusy}
         accessibilityRole="button"
         style={styles.skip}

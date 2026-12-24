@@ -1,6 +1,6 @@
 import { TabStack } from '@/features/navigation/TabStack';
 
-/** One stack per Services tab, so a pro's profile keeps the Services tab bar. */
+/** One stack per Services tab. A business's own page opens over them, from the root stack. */
 export const unstable_settings = {
   pros: { anchor: 'services' },
   find: { anchor: 'services/search' },

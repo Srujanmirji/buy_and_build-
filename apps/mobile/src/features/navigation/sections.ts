@@ -54,6 +54,15 @@ export function accountPath(segments: readonly string[]): `/(${SectionId})/(acco
   return `/(${sectionOf(segments) ?? 'properties'})/(account)/account`;
 }
 
+/**
+ * Where the bell opens the inbox. `/notifications` is in the Properties tabs
+ * alone, so from Materials or Services it would switch the person's section;
+ * those open the copy in their own Account tab.
+ */
+export function notificationsPath(section: SectionId): '/notifications' | `/(${SectionId})/(account)/inbox` {
+  return section === 'properties' ? '/notifications' : `/(${section})/(account)/inbox`;
+}
+
 /** Tabs whose screens are not built yet (App Review 2.1). Build one, then take its name out. */
 const UNBUILT_TABS: ReadonlySet<string> = new Set(['(categories)', '(find)', '(interests)']);
 
@@ -61,8 +70,7 @@ const UNBUILT_TABS: ReadonlySet<string> = new Set(['(categories)', '(find)', '(i
  * Whether a section tab is shown. While materials take enquiries there is no
  * Cart and no Orders. A hidden tab's routes can't be opened, so gate any link
  * to them on this too, and keep shared routes opened from outside their section
- * out of hidden groups: expo-router may resolve them there (why a pro's profile
- * lives in `(pros)` alone).
+ * out of hidden groups: expo-router may resolve them there.
  */
 export function isTabShown(name: string, state: { isOrdering: boolean }): boolean {
   if (UNBUILT_TABS.has(name)) return false;

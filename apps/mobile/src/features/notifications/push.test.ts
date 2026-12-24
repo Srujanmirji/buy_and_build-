@@ -10,6 +10,7 @@ import {
   shouldOffer,
   shouldRegister,
   signOutInOrder,
+  tapMethod,
   within,
   type Permission,
 } from './push.ts';
@@ -266,4 +267,18 @@ test('sign-out with no registered phone skips the removal', async () => {
     clear: async () => void calls.push('clear'),
   });
   assert.deepEqual(calls, ['logout', 'clear']);
+});
+
+test('a push tapped over the tabs goes back to them instead of stacking a second set', () => {
+  const property = ['properties', '[code]'];
+  for (const path of ['/notifications', '/saved', '/sell', '/sell/listings', '/sell/leads', '/(properties)/(account)/account']) {
+    assert.equal(tapMethod(property, path), 'dismissTo', path);
+  }
+  // Root screens open over the page, which stays behind them.
+  assert.equal(tapMethod(property, '/requirements'), 'push');
+  assert.equal(tapMethod(property, '/properties/PROP-2026-000001'), 'push');
+  // Nothing to close in a tab, and a form or checkout is not thrown away.
+  for (const from of [[], ['(properties)', '(home)'], ['(services)', '(find)', 'services', 'search'], ['checkout'], ['sell', 'property']]) {
+    assert.equal(tapMethod(from, '/sell'), 'push', from.join('/'));
+  }
 });

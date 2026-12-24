@@ -23,6 +23,9 @@ import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { formatINR } from '@buybuild/utils/formatters';
 import { colors, fonts, radius } from '@/lib/theme';
+import { useBottomInset } from '@/lib/useBottomInset';
+
+const PAGE_END = 40;
 
 /** 1800 basis points is 18%. Whole percents, because every slab is one. */
 function gstPercent(basisPoints: number): string {
@@ -45,6 +48,7 @@ function gstPercent(basisPoints: number): string {
  * catalogue today is seed data.
  */
 export default function MaterialDetail() {
+  const bottomInset = useBottomInset();
   const { code } = useLocalSearchParams<{ code: string }>();
   const { data, error, isPending, refetch } = useProduct(code);
   const [enquiry, setEnquiry] = useState<EnquireTarget | null>(null);
@@ -78,7 +82,7 @@ export default function MaterialDetail() {
             kind="empty"
             title="Not in the catalogue"
             message="This product is no longer in the catalogue."
-            action={{ label: 'See all materials', onPress: () => router.navigate('/materials') }}
+            action={{ label: 'See all materials', onPress: () => router.dismissTo('/materials') }}
           />
         )}
       </ScrollView>
@@ -94,7 +98,7 @@ export default function MaterialDetail() {
   const uri = imageUri(product.imageUrl, ASSET_BASE_URL);
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}>
       <Stack.Screen options={{ headerShown: true, title: product.brandName }} />
 
       {uri ? <Image source={{ uri }} style={styles.image} resizeMode="cover" /> : null}
@@ -232,7 +236,7 @@ function SellerOffer({ offer, isCheapest }: { offer: Sku; isCheapest: boolean })
         style={[styles.button, !canAdd && styles.buttonDisabled]}
         onPress={() => {
           add(offer);
-          router.push('/cart');
+          router.dismissTo('/cart');
         }}
         disabled={!canAdd}
         accessibilityRole="button"
@@ -269,7 +273,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: colors.page },
+  page: { padding: 20, gap: 6, backgroundColor: colors.page },
   fill: { flexGrow: 1 },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   image: { width: '100%', height: 220, borderRadius: radius.card, backgroundColor: colors.surfaceDim, marginBottom: 10 },

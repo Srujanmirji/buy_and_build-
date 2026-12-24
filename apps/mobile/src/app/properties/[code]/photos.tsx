@@ -7,19 +7,22 @@ import { ScreenState } from '@/features/ui/ScreenState';
 import { API_BASE_URL } from '@/lib/config';
 import { useColors } from '@/lib/useColors';
 import { radius } from '@/lib/theme';
+import { useBottomInset } from '@/lib/useBottomInset';
 
+const PAGE_EDGE = 16;
 const LARGE_HEIGHT = 220;
 const PAIR_HEIGHT = 140;
 /** One large photo, then a pair, then repeat (screen 6). */
 const PATTERN = 3;
 
 /**
- * All photos (screen 6), pushed inside the tab, so the tab bar stays. A
+ * All photos (screen 6), over the property's own page. A
  * photo opens the full-screen viewer. Not grouped by room: photos carry no
  * room name yet (logged in DESIGN.md, 2026-11-20).
  */
 export default function Photos() {
   const c = useColors();
+  const bottomInset = useBottomInset();
   const { code, plans } = useLocalSearchParams<{ code: string; plans?: string }>();
   const isPlans = plans === '1';
   const noun = isPlans ? 'floor plan' : 'photo';
@@ -27,7 +30,7 @@ export default function Photos() {
   const photos = listing.data ? mediaUrls(listing.data, API_BASE_URL, isPlans) : [];
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.page }} contentContainerStyle={styles.page}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.page }} contentContainerStyle={[styles.page, { paddingBottom: PAGE_EDGE + bottomInset }]}>
       <Stack.Screen options={{ title: isPlans ? 'Floor plans' : 'Photos' }} />
       {listing.isPending ? (
         <LoadingSkeleton label={`Loading ${noun}s`} variant="full" count={2} />
@@ -56,7 +59,7 @@ export default function Photos() {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, flexGrow: 1 },
+  page: { padding: PAGE_EDGE, flexGrow: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cell: { borderRadius: radius.control, overflow: 'hidden' },
   large: { width: '100%', height: LARGE_HEIGHT },

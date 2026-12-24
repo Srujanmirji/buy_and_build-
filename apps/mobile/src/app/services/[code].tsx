@@ -7,6 +7,9 @@ import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { ApiError } from '@/lib/api';
 import { colors, fonts, radius } from '@/lib/theme';
+import { useBottomInset } from '@/lib/useBottomInset';
+
+const PAGE_END = 40;
 
 /**
  * One business's own page.
@@ -17,6 +20,7 @@ import { colors, fonts, radius } from '@/lib/theme';
  */
 export default function ServiceDetail() {
   const { code } = useLocalSearchParams<{ code: string }>();
+  const bottomInset = useBottomInset();
   const { data: provider, error, isPending, refetch } = useProvider(code ?? '');
 
   if (isPending) {
@@ -50,7 +54,7 @@ export default function ServiceDetail() {
   const facts = providerFacts(provider);
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}>
       <Stack.Screen options={{ headerShown: true, title: tradeLabel(provider.category) }} />
 
       <View style={styles.topRow}>
@@ -96,7 +100,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: colors.page },
+  page: { padding: 20, gap: 6, backgroundColor: colors.page },
   failed: { flexGrow: 1 },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

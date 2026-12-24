@@ -10,6 +10,9 @@ import { ScreenState } from '@/features/ui/ScreenState';
 import { ApiError } from '@/lib/api';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
+import { useBottomInset } from '@/lib/useBottomInset';
+
+const PAGE_END = 24;
 
 /**
  * One property's own page (screen 5). The photo runs under the status bar, so
@@ -17,6 +20,7 @@ import { useColors } from '@/lib/useColors';
  */
 export default function PropertyDetail() {
   const c = useColors();
+  const bottomInset = useBottomInset();
   const { code } = useLocalSearchParams<{ code: string }>();
   const listing = useListing(code ?? '');
   const { user } = useSession();
@@ -40,7 +44,7 @@ export default function PropertyDetail() {
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: c.page }}
-      contentContainerStyle={styles.page}
+      contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}
     >
       {/* No header over the photo; while loading or on an error, the system header keeps Back. */}
       <Stack.Screen options={{ headerShown: !listing.data, title: listing.data?.city ?? '' }} />
@@ -60,7 +64,7 @@ export default function PropertyDetail() {
           kind="empty"
           title={unavailableCopy(stub.data).title}
           message={unavailableCopy(stub.data).message}
-          action={{ label: 'Search homes', onPress: () => router.push('/properties') }}
+          action={{ label: 'Search homes', onPress: () => router.dismissTo('/properties') }}
         />
       ) : (
         // A home that was taken down and a server nobody reached are different answers.
@@ -80,6 +84,6 @@ export default function PropertyDetail() {
 }
 
 const styles = StyleSheet.create({
-  page: { paddingBottom: 24, flexGrow: 1 },
+  page: { flexGrow: 1 },
   state: { padding: 16 },
 });

@@ -82,15 +82,20 @@ developer.android.com instead.
   Orders only while materials ordering is on)
 - Services: Home · Account (Search and Interests are hidden until they are built)
 
-Change section with the tiles on the Properties Home, or the Properties |
-Materials | Services switch at the top of the Materials and Services homes.
+Change section with the Properties | Materials | Services switch at the top of a
+section's home (`SectionHeader`). Until the Properties home is rebuilt, its three
+tiles do this.
 
 - **Sell** is a seller hub: post a property, my listings, leads and views. It is a
   place, so it belongs in the tab bar; "Post" would be an action.
 - **Search** is a tab, as the client's brief asks. (Apple also allows a search tab
   at the trailing end; we keep the brief's order.)
-- Screens pushed from a tab keep that tab selected (Property discovery keeps Home).
-- Properties, Materials and Services are entered from the three tiles on Home.
+- **Pages of one thing have no tab bar:** a home and its photos, a product, a
+  seller, a business, and Premium. They are routes in the root stack, over the
+  tabs, so Back returns to the tab they were opened from. A link opened cold has
+  Properties underneath. From one of these, reach a tab with `router.dismissTo`:
+  `push` and `navigate` would put a second set of tabs on top.
+- Lists, Discover, notifications and the seller's own lists stay inside their tab.
 - Cart is a header icon with a count inside Materials, not a tab.
 - Filter and search state lives in the URL (project rule), so results can be
   shared and Back restores them.
@@ -104,7 +109,7 @@ Materials | Services switch at the top of the Materials and Services homes.
 | Choice of deal type | System segmented control | `surface` track, 56dp, the chosen part `raised` |
 | Chips | 48pt pills; selected = ink fill | The same |
 | Switches | iOS switch, ink track when on | Material switch, ink track when on |
-| Icons               | SF Symbols when built                                                                | Material Symbols when built                                                                  |
+| Icons               | SF Symbols in the tab bar, the design's own elsewhere | The design's own; Material Symbols for Cart and Orders |
 
 ---
 
@@ -160,9 +165,22 @@ It suits that one bundled photo; the new heroes have their own.
 ### In code
 
 `src/lib/theme.ts` holds these tokens as `colors` (also `useColors()`),
-`textStyles`, `radius` and `minTouch`. Contrast for every text pair is checked by
+`textStyles`, `radius`, `minTouch`, `pageEdge` and `heroFades`; `src/lib/motion.ts`
+has the two curves and `useReduceMotion()`. Contrast for every text pair is checked by
 `src/lib/theme.test.ts`. A field or chip inside a `Sheet` picks its
 sheet fill by itself (`features/ui/insideSheet.ts`).
+
+Shared parts, in `src/features/ui/` unless a folder is given. Each file says what its
+props do:
+
+| For | Parts |
+| --- | ----- |
+| Top of a screen | `PhotoHero`, `ScreenHeader`, `navigation/SectionHeader`, `navigation/SectionSwitch`, `StepProgress` |
+| Rows | `DisclosureRow`, `RadioRow`, `CheckboxRow`, `ToggleRow`, `FactRows`, `StatTrio`, `MediaRow` |
+| Photos | `Photo`, `PhotoMosaic`, `ProductTile` |
+| Actions | `Button`, `RoundIconButton`, `TextLink`, `StickyAction`, `ActionMenu` |
+| Fields and choices | `TextField`, `NumberField`, `SearchPill`, `Chip`, `Segmented`, `Stepper` |
+| Around content | `SectionTitle`, `Sheet`, `ScreenState`, `LoadingSkeleton`, `Icon` |
 
 ---
 
@@ -189,6 +207,34 @@ sheet fill by itself (`features/ui/insideSheet.ts`).
 
 Newest first.
 
+**2026-12-24 — Dark design, shared parts and navigation.** The parts every rebuilt
+screen is made from, and where pages open. No screen was redesigned.
+
+- **Pages of one thing open over the tabs**, with no tab bar: a home, its photos, a
+  product, a seller, a business and Premium. The design draws none there, and the
+  space goes to the photo and the main button. This reverses "details keep their tab
+  bar" (2026-11-19). Addresses are unchanged. "Search homes", "See all materials"
+  and "Set pincode" on these pages go back to the tabs, so they close the page.
+- **The Android tab bar is still the system's**, with the design's own icons and 13
+  labels. iPhone keeps SF Symbols and its own label size. It takes one label face, so
+  the chosen tab's label turns ink but stays at weight 500; the design draws 600. Categories, Services
+  Search and Interests stay hidden until their screens are built.
+- **Signing in returns to the page that asked**, closing sign-in instead of putting a
+  second copy of the page on top. A push tapped on a page over the tabs closes that page
+  when it leads to a tab, for the same reason.
+- **Buttons gained an icon and two 48 high sizes** drawn in the design: `small` for
+  Respond, `pill` for Call and Block.
+- **The bell stays in your section.** From Materials and Services it opens the inbox
+  in that section's Account tab; `/notifications` would switch you to Properties.
+- **A hero has the top fade only where the design draws it:** the three section homes,
+  welcome, city and post review. Owner's decision: the look is exactly the design.
+- **A hero's text grows down on to the page**, not up out of the fade, and stops at
+  1.45 times its size: past that "₹1,25,000" breaks mid-number on a 360 wide phone. The
+  section switch's labels stop at 1.6, or "Properties" would be cut off.
+- **A large number is set smaller when it is too long for its box**, never below 20.
+- **Underlined links use the ordinary underline.** React Native cannot offset it.
+- **Icons are the design's 24.** The ten or so older ones stay on screens not rebuilt yet.
+
 **2026-12-24 — Dark design, foundation.** The owner approved a new dark, photo-led
 design. This first step changes colours, type, corners and the shared controls; no
 layout or navigation moved. It reverses the light-only choice of 2026-11-19 and
@@ -198,8 +244,8 @@ replaces the light and navy palettes, the orange text and the per-platform corne
   light background would show behind a tab before its screen draws.
 - **Orange is the main button and nothing else.** Selected chips, ticks, switches,
   progress bars, unread dots, count badges and links are ink. The logo tile keeps it.
-- **Fields have a thin `muted` outline.** The design draws none, but its field is
-  only 1.15:1 against the page, and a control's edge needs 3:1.
+- **Fields have no outline at rest**, as drawn. Owner's decision: the look is exactly
+  the design, although the fill is only 1.15:1 against the page.
 - **States the design does not draw.** Disabled: `raised` fill, muted
   text; the proposed `surface` fill would vanish on a card or a sheet. Busy: the
   fill and the button's own words stay and a spinner joins them; one "Sending…"
