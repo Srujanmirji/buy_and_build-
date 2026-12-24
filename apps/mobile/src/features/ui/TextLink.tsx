@@ -22,6 +22,8 @@ export interface TextLinkProps {
   /** `link` when it opens a web page. */
   role?: 'button' | 'link';
   isDisabled?: boolean;
+  /** At the right edge: a word narrower than 48 still ends on the margin. `section` always does. */
+  isAtEnd?: boolean;
 }
 
 /** Words that act (SPEC 4.5), 48 dp high whatever their size on screen. */
@@ -35,6 +37,7 @@ export function TextLink({
   accessibilityHint,
   role = 'button',
   isDisabled = false,
+  isAtEnd = variant === 'section',
 }: TextLinkProps) {
   const c = useColors();
   const color = isDisabled
@@ -50,7 +53,7 @@ export function TextLink({
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isDisabled }}
-      style={({ pressed }) => [styles.link, variant === 'section' && styles.end, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.link, isAtEnd && styles.end, pressed && styles.pressed]}
     >
       {icon ? <Icon name={icon} size={22} color={color} /> : null}
       <Text

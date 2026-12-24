@@ -1,85 +1,96 @@
 import { router } from 'expo-router';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { Icon } from '@/features/ui/Icon';
+import { Photo } from '@/features/ui/Photo';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { useColors } from '@/lib/useColors';
-import { radius, textStyles } from '@/lib/theme';
-import { cardHeadline, cardMeta, photoBadge, pricePerSqft, priceParts } from './listingDisplay';
-import { PhotoBadge } from './PhotoBadge';
+import { displayMaxScale, radius, textStyles } from '@/lib/theme';
+import { cardDetail, cardPrice, cardTitle, type CardDetail } from './listingCard';
 import { SaveHeart } from './SaveHeart';
 
-const PHOTO_HEIGHT = 180;
+/** The photo's width in the design; heights are given at this width and scale with the phone. */
+const DRAWN_WIDTH = 372;
+
+export interface ListingFullCardProps {
+  listing: PublicListing;
+  /** One clock for the whole list, so every "2 days ago" agrees. */
+  now: Date;
+  /** The photo's height in the design, at 372 wide: 300, 400 for the first result, 440 for the first saved home. */
+  photoHeight?: number;
+  /** How the last line ends: who posted it and when, or whether it is ready to move in. */
+  detail?: CardDetail;
+  /** Saved removes through its own path, so it can offer Undo. */
+  onUnsave?: () => void;
+}
 
 /**
- * The full listing card (screen 4), for search results: photo with the
- * verified badge, save and photo count, then price, what it is, and where,
- * readiness and who posted when. No rating (properties have no reviews) and
- * no number (contact is behind the reveal on the listing).
+ * The listing card (SPEC 4.17): photo, then price, what and where, and one
+ * quiet line. With no photo the price takes its place on a grey card. No
+ * number: contact is behind the reveal on the listing.
  */
-export function ListingFullCard({ listing, now }: { listing: PublicListing; now: Date }) {
+export function ListingFullCard({ listing, now, photoHeight = 300, detail = 'posted', onUnsave }: ListingFullCardProps) {
   const c = useColors();
   const uri = imageUri(listing.coverImageUrl, API_BASE_URL);
-  const { amount, per } = priceParts(listing);
-  const perSqft = pricePerSqft(listing);
-  const headline = cardHeadline(listing);
-  const meta = cardMeta(listing, now);
-  const badge = photoBadge(listing);
-  const photoCount = listing.photos?.length ?? 0;
-  const open = () => router.push(`/properties/${listing.listingCode}`);
+  const { amount, unit } = cardPrice(listing);
+  const title = cardTitle(listing);
+  const line = cardDetail(listing, detail, now);
+
+  const words = (
+    <View>
+      <View style={styles.price}>
+        <Text
+          style={[uri ? textStyles.title : textStyles.display, { color: c.ink }]}
+          maxFontSizeMultiplier={uri ? undefined : displayMaxScale}
+        >
+          {amount}
+        </Text>
+        {unit ? <Text style={[textStyles.heading, { color: c.inkSoft }]}>{unit}</Text> : null}
+      </View>
+      <Text style={[textStyles.headingLight, uri ? styles.title : styles.titleOnGrey, { color: c.ink }]}>{title}</Text>
+      {line ? <Text style={[textStyles.body, styles.line, { color: c.muted }]}>{line}</Text> : null}
+    </View>
+  );
 
   return (
-    <View style={styles.card}>
-      <View>
-        <Pressable
-          onPress={open}
-          accessibilityRole="button"
-          accessibilityLabel={[`${amount}${per ?? ''}`, headline, meta, badge].filter(Boolean).join(', ')}
-        >
-          {uri ? (
-            <Image source={{ uri }} style={styles.photo} resizeMode="cover" />
-          ) : (
-            <View style={[styles.photo, styles.noPhoto, { backgroundColor: c.surfaceDim }]}>
-              <Icon name="home" size={28} color={c.muted} />
-              <Text style={[textStyles.footnote, { color: c.muted }]}>No photos yet</Text>
-            </View>
-          )}
-        </Pressable>
-        {badge ? <PhotoBadge label={badge} /> : null}
-        <View style={styles.heart}>
-          <SaveHeart listing={listing} />
-        </View>
-        {photoCount > 1 ? (
-          <View style={[styles.count, { backgroundColor: c.scrim }]} accessible accessibilityLabel={`${photoCount} photos`}>
-            <Text style={[textStyles.caption, { color: c.white }]}>1 / {photoCount}</Text>
+    <View>
+      <Pressable
+        onPress={() => router.push(`/properties/${listing.listingCode}`)}
+        accessibilityRole="button"
+        accessibilityLabel={[unit ? `${amount} ${unit}` : amount, title, line, uri ? null : 'No photos added yet']
+          .filter(Boolean)
+          .join(', ')}
+        style={({ pressed }) => [
+          uri ? styles.withPhoto : [styles.noPhoto, { backgroundColor: c.surface }],
+          pressed && styles.pressed,
+        ]}
+      >
+        {uri ? (
+          <View style={[styles.photo, { aspectRatio: DRAWN_WIDTH / photoHeight }]}>
+            <Photo source={uri} />
           </View>
-        ) : null}
-      </View>
-
-      {/* The words are the same tap target as the photo, but read once (the photo carries the label). */}
-      <Pressable onPress={open} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.words}>
-        <View style={styles.priceRow}>
-          <Text style={[textStyles.title, styles.price, { color: c.ink }]}>
-            {amount}
-            {per ? <Text style={[textStyles.subheadline, { color: c.muted }]}>{per}</Text> : null}
-          </Text>
-          {perSqft ? <Text style={[textStyles.footnote, { color: c.muted }]}>{perSqft}</Text> : null}
-        </View>
-        <Text style={[textStyles.headline, { color: c.ink }]}>{headline}</Text>
-        {meta ? <Text style={[textStyles.footnote, { color: c.muted }]}>{meta}</Text> : null}
+        ) : (
+          <Text style={[textStyles.caption, styles.noPhotoNote, { color: c.muted }]}>No photos added yet</Text>
+        )}
+        {words}
       </Pressable>
+      <View style={styles.heart}>
+        <SaveHeart listing={listing} onUnsave={onUnsave} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 10 },
-  photo: { width: '100%', height: PHOTO_HEIGHT, borderRadius: radius.card, borderCurve: 'continuous' },
-  noPhoto: { alignItems: 'center', justifyContent: 'center', gap: 6 },
-  heart: { position: 'absolute', right: 8, top: 8 },
-  count: { position: 'absolute', right: 10, bottom: 10, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  words: { gap: 3 },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
-  price: { flexShrink: 1 },
+  withPhoto: { gap: 16 },
+  photo: { borderRadius: radius.card, overflow: 'hidden' },
+  noPhoto: { minHeight: 264, padding: 24, gap: 16, borderRadius: radius.card, justifyContent: 'space-between' },
+  // Keeps large text clear of the save button.
+  noPhotoNote: { marginRight: 48 },
+  price: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
+  title: { marginTop: 4 },
+  titleOnGrey: { marginTop: 6 },
+  line: { marginTop: 2 },
+  heart: { position: 'absolute', right: 12, top: 12 },
+  pressed: { opacity: 0.75 },
 });

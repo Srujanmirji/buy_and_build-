@@ -1,6 +1,7 @@
 import { router, usePathname } from 'expo-router';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
+import { cardTitle } from './listingCard';
 import { useShortlist } from './useShortlist';
 
 /**
@@ -22,6 +23,8 @@ export function SaveHeart({
   const { isSignedIn, isSaved, toggle } = useShortlist();
   const isOn = isSignedIn && isSaved(listing.listingCode);
 
+  const name = cardTitle(listing);
+
   const press = () => {
     if (!isSignedIn) return router.push(`/auth?next=${encodeURIComponent(path)}`);
     if (isOn && onUnsave) return onUnsave();
@@ -31,7 +34,7 @@ export function SaveHeart({
   return (
     <RoundIconButton
       icon={isOn ? 'heartFilled' : 'heart'}
-      label={isOn ? 'Saved to shortlist' : 'Save to shortlist'}
+      label={isOn ? `Remove ${name} from saved` : `Save ${name}`}
       onPress={press}
       variant={isOnPhoto ? 'onPhoto' : 'plain'}
       isSelected={isOn}
