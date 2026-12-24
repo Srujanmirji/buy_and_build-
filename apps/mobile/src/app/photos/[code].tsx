@@ -119,16 +119,26 @@ function Pager({ listing, photos, start, isPlans }: { listing: PublicListing; ph
         renderItem={({ item, index: i }) => (
           // Pinch to zoom: the system scroll view does it on iPhone.
           <ScrollView style={{ width, height: photoHeight }} maximumZoomScale={MAX_ZOOM} centerContent>
-            <Pressable
-              onPress={() => setWhole((whole) => !whole)}
-              disabled={isPlans}
-              accessibilityRole="image"
-              accessibilityLabel={`${noun} ${i + 1} of ${photos.length}`}
-              accessibilityHint={isPlans ? undefined : isWhole ? 'Fills the screen’s width' : 'Shows the whole photo'}
-            >
-              {/* The design fills the frame. That trims a photo's edges, so a tap shows all of it; a plan is never trimmed. */}
-              <Image source={{ uri: item }} style={{ width, height: photoHeight }} resizeMode={isPlans || isWhole ? 'contain' : 'cover'} />
-            </Pressable>
+            {isPlans ? (
+              <Image
+                source={{ uri: item }}
+                style={{ width, height: photoHeight }}
+                resizeMode="contain"
+                accessible
+                accessibilityRole="image"
+                accessibilityLabel={`${noun} ${i + 1} of ${photos.length}`}
+              />
+            ) : (
+              // The design fills the frame, which trims a photo's edges, so a tap shows all of it.
+              <Pressable
+                onPress={() => setWhole((whole) => !whole)}
+                accessibilityRole="imagebutton"
+                accessibilityLabel={`${noun} ${i + 1} of ${photos.length}`}
+                accessibilityHint={isWhole ? 'Fills the screen’s width' : 'Shows the whole photo'}
+              >
+                <Image source={{ uri: item }} style={{ width, height: photoHeight }} resizeMode={isWhole ? 'contain' : 'cover'} />
+              </Pressable>
+            )}
           </ScrollView>
         )}
       />

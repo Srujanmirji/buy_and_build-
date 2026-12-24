@@ -79,8 +79,7 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
     <Button
       label="Reveal number"
       isLoading={state.kind === 'loading' || contact.isRevealing}
-      // A number they already had costs nothing and shares nothing new, so there is nothing to agree to.
-      onPress={state.kind === 'can_reveal' && state.isFree ? contact.reveal : contact.open}
+      onPress={contact.open}
     />
   );
   const barSpace = BAR_HEIGHT + Math.max(24, insets.bottom + 16);
@@ -153,7 +152,7 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
 
       {isOwn ? null : (
         <>
-          <StickyAction isShown={isPastButton} price={amount}>
+          <StickyAction isShown={isPastButton} price={unit ? `${amount} ${unit}` : amount}>
             {action}
           </StickyAction>
           <Sheet isVisible={contact.isOpen && !revealed} title={`Contact ${listing.sellerName ?? WHO}`} onClose={close}>
