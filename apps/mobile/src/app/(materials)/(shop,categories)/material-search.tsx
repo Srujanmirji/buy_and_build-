@@ -8,6 +8,7 @@ import { useCategories, useShelf } from '@/features/catalogue/useCatalogue';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { useLocation } from '@/features/location/locationStore';
 import { LoadProblem } from '@/features/marketplace/LoadProblem';
+import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
 import { ProductRowsLoading } from '@/features/marketplace/ProductRowsLoading';
 import { cardPrice, sellersNote } from '@/features/marketplace/productWords';
 import { Button } from '@/features/ui/Button';
@@ -38,6 +39,7 @@ export default function MaterialSearch() {
   const shelf = useShelf({ q, category });
   const categories = useCategories();
   const listed = categories.data ?? [];
+  const [isPickingPincode, setPickingPincode] = useState(false);
 
   // The sizes of one product are one row, as on the website.
   const cards = useMemo(() => mergeOptions(groupByProduct(shelf.data ?? [])), [shelf.data]);
@@ -106,9 +108,7 @@ export default function MaterialSearch() {
         ListHeaderComponentStyle={styles.header}
         ListHeaderComponent={
           <>
-            {/* Keyed by the search, so clearing it from the empty state empties the box. */}
             <SearchBar
-              key={q}
               q={q}
               autoFocus={params.typing === '1' && q === ''}
               onSearch={(words) => router.setParams({ q: words, typing: '' })}
@@ -135,6 +135,14 @@ export default function MaterialSearch() {
                 ))}
               </ScrollView>
             ) : null}
+            {pincode === null ? (
+              <View style={styles.pincode}>
+                <Text style={[textStyles.body, { color: c.inkSoft }]}>
+                  Set your pincode to see the sellers near you and their prices.
+                </Text>
+                <Button label="Set your pincode" variant="secondary" onPress={() => setPickingPincode(true)} />
+              </View>
+            ) : null}
             {shelf.isRefetchError && cards.length > 0 ? (
               <RefreshError message={shelf.error.message} onRetry={() => void shelf.refetch()} />
             ) : null}
@@ -148,11 +156,13 @@ export default function MaterialSearch() {
             photo={imageUri(card.group.product.imageUrl, ASSET_BASE_URL)}
             name={card.name}
             {...cardPrice(card)}
-            note={sellersNote(card.group)}
+            // Without a pincode nobody has looked for sellers yet, so none is said to be missing.
+            note={pincode === null ? undefined : sellersNote(card.group)}
             onPress={() => router.push(`/material/${card.group.product.skuCode}`)}
           />
         )}
       />
+      <PincodeSheet isVisible={isPickingPincode} onClose={() => setPickingPincode(false)} />
     </>
   );
 }
@@ -166,6 +176,12 @@ interface SearchBarProps {
 function SearchBar({ q, autoFocus, onSearch }: SearchBarProps) {
   const insets = useSafeAreaInsets();
   const [words, setWords] = useState(q);
+  // Follows a search changed elsewhere ("Show everything"). Not a key: that would close the keyboard mid-edit.
+  const [seen, setSeen] = useState(q);
+  if (seen !== q) {
+    setSeen(q);
+    setWords(q);
+  }
   // iPhone already insets the list below the status bar.
   const statusBar = process.env.EXPO_OS === 'ios' ? 0 : insets.top;
 
@@ -203,5 +219,6 @@ const styles = StyleSheet.create({
   title: { marginTop: 32 },
   bleed: { marginHorizontal: -pageEdge },
   chips: { marginTop: 16 },
+  pincode: { marginTop: 24, gap: 12 },
   chipRow: { paddingHorizontal: pageEdge, gap: 8 },
 });

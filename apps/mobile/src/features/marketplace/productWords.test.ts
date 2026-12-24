@@ -56,6 +56,8 @@ test('the home opens on a photographed, priced product, other than cement when t
   assert.equal(heroCard(list, () => true)?.group.id, 'd');
   assert.equal(heroCard(list, (card) => card.group.id !== 'd')?.group.id, 'a');
   assert.equal(heroCard(list, () => false), null);
+  // Nothing priced, as without a pincode: a photo alone is enough.
+  assert.equal(heroCard(list, (card) => card.group.id === 'b')?.group.id, 'b');
 });
 
 test('a shop repeats one wide, two halves and a square, losing nothing', () => {

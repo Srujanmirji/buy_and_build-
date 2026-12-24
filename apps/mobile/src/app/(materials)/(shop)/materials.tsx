@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { formatINRRange } from '@buybuild/utils/formatters';
-import { homeRows } from '@/features/catalogue/categoryList';
+import { homeRows, type ShownCategory } from '@/features/catalogue/categoryList';
 import { groupByProduct, mergeOptions, type ShelfCard } from '@/features/catalogue/grouping';
 import { openMaterialSearch } from '@/features/catalogue/openMaterialSearch';
 import { useCategories, useShelf } from '@/features/catalogue/useCatalogue';
@@ -44,6 +44,7 @@ export default function Materials() {
   const { pincode } = useLocation();
   const shelf = useShelf({ q: '', category: null });
   const cement = useShelf({ q: '', category: 'cement' });
+  const categories = useCategories();
   const cards = useCards(shelf.data);
   const cementCards = useCards(cement.data);
   const hero = heroCard(cards, (card) => photoOf(card) !== null);
@@ -51,6 +52,7 @@ export default function Materials() {
   const [isPickingPincode, setPickingPincode] = useState(false);
 
   const refresh = () => {
+    void categories.refetch();
     void shelf.refetch();
     void cement.refetch();
   };
@@ -91,7 +93,7 @@ export default function Materials() {
             {search}
           </HeroProduct>
         ) : (
-          // Nothing here has both a photo and a price, so no product leads.
+          // Nothing here has a photo, so no product leads.
           <>
             {header(false)}
             <View style={styles.searchAlone}>{search}</View>
@@ -100,7 +102,7 @@ export default function Materials() {
         <View style={styles.sections}>
           {shelf.isRefetchError ? <RefreshError message={shelf.error.message} onRetry={refresh} /> : null}
           <Cement cards={cementCards.filter((card) => card.group.id !== hero?.group.id).slice(0, 2)} />
-          <EverythingElse />
+          <EverythingElse listed={categories.data ?? []} />
           {MATERIALS_ORDERING ? null : <SellersNearYou pincode={pincode} />}
         </View>
       </>
@@ -133,17 +135,19 @@ interface HeroProductProps {
 
 function HeroProduct({ card, pincode, top, onEnquire, children }: HeroProductProps) {
   const { product, sellerCount } = card.group;
+  // Our own price has no seller behind it, so it does not claim one.
+  const priceNote = sellerCount > 0 ? 'Prices from local sellers, incl. GST' : 'Estimated price, incl. GST';
+  const noPriceNote = pincode === null ? 'Set your pincode to see prices near you' : undefined;
   return (
     <PhotoHero
       photo={photoOf(card)}
       ratio={PHOTO_RATIO}
       hasTopFade
       top={top}
-      title={card.priceRange ? formatINRRange(card.priceRange) : ''}
-      titleUnit={oneOf(product.unit)}
+      title={card.priceRange ? formatINRRange(card.priceRange) : 'Price on request'}
+      titleUnit={card.priceRange ? oneOf(product.unit) : undefined}
       line={card.name}
-      // Our own price has no seller behind it, so it does not claim one.
-      detail={sellerCount > 0 ? 'Prices from local sellers, incl. GST' : 'Estimated price, incl. GST'}
+      detail={card.priceRange ? priceNote : noPriceNote}
       noPhotoLabel="No photo"
       fallbackIcon="box"
       onPressPhoto={() => openCard(card)}
@@ -181,9 +185,8 @@ function Cement({ cards }: { cards: readonly ShelfCard[] }) {
   );
 }
 
-function EverythingElse() {
-  const { data } = useCategories();
-  const rows = homeRows(data ?? []);
+function EverythingElse({ listed }: { listed: readonly ShownCategory[] }) {
+  const rows = homeRows(listed);
   if (rows.length === 0) return null;
   return (
     <View style={styles.section}>

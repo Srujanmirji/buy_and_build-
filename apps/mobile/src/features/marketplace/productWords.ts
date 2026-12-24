@@ -45,13 +45,23 @@ export function sellersNote({ offerCount, sellerCount, isUnavailable }: GroupedP
 /**
  * The product that opens the Materials home: one with a photo and a price,
  * from a real seller where there is one, and not cement, which has its own
- * section right below.
+ * section right below. Without a pincode most products have no price yet, so
+ * one with only a photo still opens the page.
  */
 export function heroCard(cards: readonly ShelfCard[], hasPhoto: (card: ShelfCard) => boolean): ShelfCard | null {
-  const ready = cards.filter((card) => card.priceRange && hasPhoto(card));
+  const pictured = cards.filter(hasPhoto);
+  const ready = pictured.filter((card) => card.priceRange);
   const hasSeller = (card: ShelfCard) => card.group.sellerCount > 0;
   const isOther = (card: ShelfCard) => card.group.product.category !== 'cement';
-  return ready.find((card) => hasSeller(card) && isOther(card)) ?? ready.find(hasSeller) ?? ready.find(isOther) ?? ready[0] ?? null;
+  return (
+    ready.find((card) => hasSeller(card) && isOther(card)) ??
+    ready.find(hasSeller) ??
+    ready.find(isOther) ??
+    ready[0] ??
+    pictured.find(isOther) ??
+    pictured[0] ??
+    null
+  );
 }
 
 export interface ShopRow<T> {
