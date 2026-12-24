@@ -78,7 +78,7 @@ export function SavedSearches({ header }: { header: ReactElement }) {
               accessibilityRole="button"
               accessibilityLabel={`Stop saving ${item.label}`}
               accessibilityState={{ disabled: remove.isPending }}
-              style={({ pressed }) => [styles.bin, pressed && { backgroundColor: c.surfaceDim }]}
+              style={({ pressed }) => [styles.bin, pressed && { backgroundColor: c.raised }]}
             >
               <Icon name="trash" size={20} color={c.muted} />
             </Pressable>

@@ -3,13 +3,11 @@ import { Image, ImageBackground, Pressable, StyleSheet, Text, TextInput, View } 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/features/ui/Icon';
 import { useColors } from '@/lib/useColors';
-import { fonts, minTouch, radius, textStyles } from '@/lib/theme';
+import { fonts, minTouch, photoScrim, radius, textStyles } from '@/lib/theme';
 
 const HERO = require('../../../assets/home/hero.jpg');
 const LOGO = require('../../../assets/home/logo-mark.png');
 
-/** White on the photo is only legible through this scrim (DESIGN.md, Tokens: 5.3:1 or better). */
-const SCRIM = 'linear-gradient(rgba(6, 18, 26, 0.62), rgba(6, 18, 26, 0.40) 42%, rgba(6, 18, 26, 0.74))';
 const HERO_MIN_HEIGHT = 372;
 const SEARCH_HEIGHT = 52;
 const EDGE = 16;
@@ -43,7 +41,7 @@ const BELL_SIZE = 22;
  */
 export function HomeHeader({ cityName, onPickCity, onSearch, unreadCount, onOpenNotifications }: HomeHeaderProps) {
   const c = useColors();
-  const white = { color: c.white };
+  const white = { color: c.ink };
   const insets = useSafeAreaInsets();
   const [words, setWords] = useState('');
 
@@ -73,7 +71,7 @@ export function HomeHeader({ cityName, onPickCity, onSearch, unreadCount, onOpen
                 style={styles.place}
               >
                 <Text style={[textStyles.footnote, white]}>{cityName}</Text>
-                <Icon name="chevronDown" size={13} color={c.white} />
+                <Icon name="chevronDown" size={13} color={c.ink} />
               </Pressable>
             ) : null}
           </View>
@@ -83,10 +81,10 @@ export function HomeHeader({ cityName, onPickCity, onSearch, unreadCount, onOpen
             accessibilityLabel={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
             style={styles.bell}
           >
-            <Icon name="bell" size={BELL_SIZE} color={c.white} />
+            <Icon name="bell" size={BELL_SIZE} color={c.ink} />
             {unreadCount > 0 ? (
-              <View style={[styles.badge, { backgroundColor: c.orange }]}>
-                <Text style={[textStyles.caption, styles.badgeText, { color: c.onAction }]} maxFontSizeMultiplier={1.3}>
+              <View style={[styles.badge, { backgroundColor: c.ink }]}>
+                <Text style={[textStyles.caption, styles.badgeText, { color: c.onInk }]} maxFontSizeMultiplier={1.3}>
                   {unreadCount > BADGE_MAX ? `${BADGE_MAX}+` : unreadCount}
                 </Text>
               </View>
@@ -96,7 +94,7 @@ export function HomeHeader({ cityName, onPickCity, onSearch, unreadCount, onOpen
 
         <View style={styles.promise}>
           <Text
-            style={[textStyles.display, white]}
+            style={[textStyles.title, white]}
             accessibilityRole="header"
             maxFontSizeMultiplier={DISPLAY_MAX_SCALE}
           >
@@ -133,7 +131,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: 18,
     gap: 16,
-    experimental_backgroundImage: SCRIM,
+    experimental_backgroundImage: photoScrim,
   },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logoTile: { width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },

@@ -16,7 +16,7 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { minTouch, radius, textStyles } from '@/lib/theme';
+import { minTouch, radius, textStyles, refreshColors } from '@/lib/theme';
 
 /** The hub shows the latest few; See all and Manage open the full lists. */
 const PREVIEW = 3;
@@ -70,7 +70,7 @@ export default function Sell() {
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: c.page }}
       contentContainerStyle={styles.page}
-      refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}
+      refreshControl={<RefreshControl {...refreshColors} refreshing={isRefreshing} onRefresh={refresh} />}
     >
       <View style={styles.post}>
         <Button label="Post a property" onPress={() => router.push('/sell/property')} />

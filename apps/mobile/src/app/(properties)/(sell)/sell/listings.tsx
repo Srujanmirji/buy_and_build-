@@ -11,7 +11,7 @@ import { ScreenState } from '@/features/ui/ScreenState';
 import { Segmented } from '@/features/ui/Segmented';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { textStyles } from '@/lib/theme';
+import { textStyles, refreshColors } from '@/lib/theme';
 
 /**
  * My listings (screen 10), pushed from Manage on Sell. The filter lives in
@@ -119,7 +119,7 @@ export default function MyListings() {
         ) : null
       }
       refreshControl={
-        <RefreshControl
+        <RefreshControl {...refreshColors}
           refreshing={listings.isRefetching || counts.isRefetching}
           onRefresh={() => {
             void listings.refetch();

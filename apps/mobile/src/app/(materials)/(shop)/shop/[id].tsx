@@ -134,7 +134,7 @@ export default function SellerShop() {
           />
         }
         ListFooterComponent={
-          shop.isFetchingNextPage ? <ActivityIndicator style={styles.more} /> : null
+          shop.isFetchingNextPage ? <ActivityIndicator color={c.muted} style={styles.more} /> : null
         }
         renderItem={({ item }) => (
           <ShopProductRow

@@ -66,7 +66,7 @@ export function ListingDocuments({ listingId }: { listingId: string }) {
       <Text style={[textStyles.footnote, { color: c.muted }]}>
         Only you and our review team can open these. A listing with proof on file can earn the Verified badge.
       </Text>
-      {documents.isPending ? <ActivityIndicator accessibilityLabel="Loading your documents" color={c.action} /> : null}
+      {documents.isPending ? <ActivityIndicator accessibilityLabel="Loading your documents" color={c.muted} /> : null}
       {documents.isError ? (
         <View style={styles.row}>
           <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">

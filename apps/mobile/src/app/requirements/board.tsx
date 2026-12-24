@@ -14,7 +14,7 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { textStyles } from '@/lib/theme';
+import { textStyles, refreshColors } from '@/lib/theme';
 
 const INTENTS: readonly { id: BoardFilters['intent']; label: string }[] = [
   { id: '', label: 'Buy or rent' },
@@ -155,7 +155,7 @@ export default function Board() {
       ListEmptyComponent={empty}
       ListFooterComponent={
         board.isFetchingNextPage ? (
-          <ActivityIndicator style={styles.footer} accessibilityLabel="Loading more requirements" />
+          <ActivityIndicator color={c.muted} style={styles.footer} accessibilityLabel="Loading more requirements" />
         ) : board.isFetchNextPageError ? (
           <RefreshError message={describeFailure(board.error, 'Could not load more.')} onRetry={() => void board.fetchNextPage()} />
         ) : null
@@ -164,7 +164,7 @@ export default function Board() {
       onEndReached={() => {
         if (board.hasNextPage && !board.isFetchingNextPage && !board.isFetchNextPageError) void board.fetchNextPage();
       }}
-      refreshControl={<RefreshControl refreshing={board.isRefetching && !board.isFetchingNextPage} onRefresh={() => void board.refetch()} />}
+      refreshControl={<RefreshControl {...refreshColors} refreshing={board.isRefetching && !board.isFetchingNextPage} onRefresh={() => void board.refetch()} />}
     />
   );
 }

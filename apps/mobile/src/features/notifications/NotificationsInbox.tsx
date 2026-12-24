@@ -9,7 +9,7 @@ import { ScreenState } from '@/features/ui/ScreenState';
 import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { fonts, minTouch, textStyles } from '@/lib/theme';
+import { fonts, minTouch, textStyles, refreshColors } from '@/lib/theme';
 import { destinationFor, reachable, sectionsByDay, whenLabel } from './inbox';
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications } from './useNotifications';
 
@@ -105,7 +105,7 @@ export function NotificationsInbox() {
       sections={sections}
       keyExtractor={(item) => item.id}
       stickySectionHeadersEnabled={false}
-      refreshControl={<RefreshControl refreshing={inbox.isRefetching && !inbox.isFetchingNextPage} onRefresh={() => void inbox.refetch()} />}
+      refreshControl={<RefreshControl {...refreshColors} refreshing={inbox.isRefetching && !inbox.isFetchingNextPage} onRefresh={() => void inbox.refetch()} />}
       onEndReached={() => {
         if (inbox.hasNextPage && !inbox.isFetchingNextPage) void inbox.fetchNextPage();
       }}
@@ -134,7 +134,7 @@ export function NotificationsInbox() {
       }
       ListFooterComponent={
         inbox.isFetchingNextPage ? (
-          <ActivityIndicator style={styles.pad} accessibilityLabel="Loading older notifications" />
+          <ActivityIndicator color={c.muted} style={styles.pad} accessibilityLabel="Loading older notifications" />
         ) : inbox.isFetchNextPageError ? (
           <Pressable onPress={() => void inbox.fetchNextPage()} accessibilityRole="button" style={styles.footerButton}>
             <Text style={[textStyles.subheadline, { color: c.error }]}>Couldn’t load older ones. Try again</Text>
@@ -166,10 +166,10 @@ function NotificationRow({ item, onPress }: { item: Notification; onPress: () =>
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${isUnread ? 'Unread. ' : ''}${item.title}. ${item.body} ${when}`}
-      style={({ pressed }) => [styles.row, { borderBottomColor: c.border }, pressed && { backgroundColor: c.surfaceDim }]}
+      style={({ pressed }) => [styles.row, { borderBottomColor: c.border }, pressed && { backgroundColor: c.raised }]}
     >
       {/* The dot is colour plus the bold title, never colour alone. */}
-      <View style={[styles.dot, { backgroundColor: isUnread ? c.orange : 'transparent' }]} />
+      <View style={[styles.dot, { backgroundColor: isUnread ? c.ink : 'transparent' }]} />
       <View style={styles.words}>
         <View style={styles.titleLine}>
           <Text style={[textStyles.headline, styles.title, { color: c.ink }, !isUnread && styles.read]}>{item.title}</Text>

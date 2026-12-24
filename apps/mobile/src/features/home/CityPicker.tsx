@@ -34,7 +34,7 @@ export function CityPicker({ isVisible, places, chosenSlug, onChoose, onClose }:
               style={({ pressed }) => [
                 styles.row,
                 { borderColor: c.border },
-                pressed && { backgroundColor: c.surfaceDim },
+                pressed && { backgroundColor: c.raised },
               ]}
             >
               <Text style={[textStyles.body, styles.name, { color: c.ink }]}>{place.name}</Text>

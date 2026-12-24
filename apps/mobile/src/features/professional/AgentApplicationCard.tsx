@@ -28,7 +28,7 @@ export function AgentApplicationCard({ application }: { application: AgentApplic
       </Text>
       <Text style={[textStyles.subheadline, { color: c.muted }]}>{state.copy}</Text>
       {application.reviewerFeedback ? (
-        <View style={[styles.note, { backgroundColor: c.warningPale }]}>
+        <View style={[styles.note, { backgroundColor: c.page }]}>
           <Text style={[textStyles.footnote, { color: c.warning }]}>Note from our team</Text>
           <Text style={[textStyles.subheadline, { color: c.ink }]}>{application.reviewerFeedback}</Text>
         </View>

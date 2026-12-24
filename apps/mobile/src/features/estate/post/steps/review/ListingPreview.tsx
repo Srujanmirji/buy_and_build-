@@ -45,7 +45,7 @@ export function ListingPreview({ draft, photos, token }: ListingPreviewProps) {
           accessibilityLabel="Listing strength"
           accessibilityValue={{ min: 0, max: 100, now: percent }}
         >
-          <View style={[styles.fill, { width: `${percent}%`, backgroundColor: c.action }]} />
+          <View style={[styles.fill, { width: `${percent}%`, backgroundColor: c.ink }]} />
         </View>
         {tips.length > 0 ? (
           tips.map((tip) => (
@@ -65,9 +65,9 @@ export function ListingPreview({ draft, photos, token }: ListingPreviewProps) {
         accessibilityLabel={`Preview: ${amount}${per ?? ''}, ${headline}, ${place}`}
       >
         {cover ? (
-          <Image source={sourceOf(cover, token)} style={[styles.photo, { backgroundColor: c.surfaceDim }]} resizeMode="cover" />
+          <Image source={sourceOf(cover, token)} style={[styles.photo, { backgroundColor: c.raised }]} resizeMode="cover" />
         ) : (
-          <View style={[styles.photo, styles.noPhoto, { backgroundColor: c.surfaceDim }]}>
+          <View style={[styles.photo, styles.noPhoto, { backgroundColor: c.raised }]}>
             <Icon name="home" size={24} color={c.muted} />
           </View>
         )}

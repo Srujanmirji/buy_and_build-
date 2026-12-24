@@ -97,6 +97,7 @@ export default function OnboardingScreen() {
         style={styles.input}
         value={fullName}
         onChangeText={setFullName}
+        placeholderTextColor={colors.muted}
         placeholder="Full name"
         autoComplete="name"
         editable={!isBusy}
@@ -107,6 +108,7 @@ export default function OnboardingScreen() {
         style={styles.input}
         value={email}
         onChangeText={setEmail}
+        placeholderTextColor={colors.muted}
         placeholder="name@example.com"
         autoComplete="email"
         keyboardType="email-address"
@@ -119,6 +121,7 @@ export default function OnboardingScreen() {
         style={styles.input}
         value={city}
         onChangeText={setCity}
+        placeholderTextColor={colors.muted}
         placeholder="Hubballi"
         editable={!isBusy}
       />
@@ -128,6 +131,7 @@ export default function OnboardingScreen() {
         style={styles.input}
         value={pincode}
         onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
+        placeholderTextColor={colors.muted}
         placeholder="580020"
         keyboardType="number-pad"
         maxLength={6}
@@ -139,6 +143,7 @@ export default function OnboardingScreen() {
         style={styles.input}
         value={addressLine}
         onChangeText={setAddressLine}
+        placeholderTextColor={colors.muted}
         placeholder="12, 3rd Cross, Vidyanagar"
         autoComplete="street-address"
         maxLength={200}

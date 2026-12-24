@@ -20,7 +20,7 @@ export function BlockedPeople() {
         Blocked people
       </Text>
 
-      {people.isPending ? <ActivityIndicator accessibilityLabel="Loading blocked people" /> : null}
+      {people.isPending ? <ActivityIndicator color={c.muted} accessibilityLabel="Loading blocked people" /> : null}
       {people.error ? (
         <>
           <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">

@@ -90,7 +90,7 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
       {uri ? (
         <Image source={{ uri }} style={styles.photo} resizeMode="cover" />
       ) : (
-        <View style={[styles.photo, styles.noPhoto, { backgroundColor: c.surfaceDim }]}>
+        <View style={[styles.photo, styles.noPhoto, { backgroundColor: c.raised }]}>
           <Icon name="home" size={22} color={c.muted} />
         </View>
       )}
@@ -149,7 +149,7 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
       ) : null}
 
       {note ? (
-        <View style={[styles.note, { backgroundColor: c.warningPale }]}>
+        <View style={[styles.note, { backgroundColor: c.page }]}>
           <Text style={[textStyles.caption, { color: c.warning }]}>{note.title}</Text>
           <Text style={[textStyles.footnote, { color: c.ink }]} selectable>
             {note.text}

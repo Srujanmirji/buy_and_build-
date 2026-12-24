@@ -52,7 +52,7 @@ export function ProductSellers({ skuCode, unit, gstRateBp, hsnCode, range, onEnq
   if (isPending) {
     return (
       <View style={styles.card} accessibilityLabel="Loading sellers">
-        <ActivityIndicator />
+        <ActivityIndicator color={colors.muted} />
       </View>
     );
   }
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 10,
   },
-  cardPicked: { borderColor: colors.action },
+  cardPicked: { borderColor: colors.ink },
   price: { fontSize: 24, fontFamily: fonts.heading, color: colors.ink },
   unit: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
   muted: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: fonts.regular,
     color: colors.body,
-    backgroundColor: colors.surfaceDim,
+    backgroundColor: colors.page,
     borderRadius: radius.control,
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -261,10 +261,10 @@ const styles = StyleSheet.create({
   },
   sortChipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   sortText: { fontSize: 12, fontFamily: fonts.bold, color: colors.ink },
-  sortTextOn: { color: colors.page },
+  sortTextOn: { color: colors.onInk },
   sellerTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: colors.border, marginTop: 2 },
-  radioOn: { borderColor: colors.action, backgroundColor: colors.action },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: colors.muted, marginTop: 2 },
+  radioOn: { borderColor: colors.ink, backgroundColor: colors.ink },
   sellerBody: { flex: 1, gap: 2 },
   seller: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink },
   sellerPrice: { fontSize: 16, fontFamily: fonts.heading, color: colors.ink, textAlign: 'right' },
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: colors.action,
+    borderColor: colors.muted,
   },
   sellerEnquireText: { fontSize: 13, fontFamily: fonts.bold, color: colors.actionText },
 });

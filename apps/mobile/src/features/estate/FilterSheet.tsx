@@ -206,7 +206,9 @@ function SwitchRow({ label, value, onChange }: { label: string; value: boolean; 
         value={value}
         onValueChange={onChange}
         accessibilityLabel={label}
-        trackColor={{ true: c.action, false: c.border }}
+        trackColor={{ true: c.ink, false: c.raised }}
+        thumbColor={value ? c.page : c.muted}
+        ios_backgroundColor={c.raised}
       />
     </View>
   );

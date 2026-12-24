@@ -68,5 +68,5 @@ const styles = StyleSheet.create({
   },
   chipSelected: { backgroundColor: colors.ink, borderColor: colors.ink },
   chipText: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
-  chipTextSelected: { color: colors.page },
+  chipTextSelected: { color: colors.onInk },
 });

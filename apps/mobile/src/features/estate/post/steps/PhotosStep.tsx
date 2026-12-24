@@ -139,7 +139,7 @@ export function PhotosStep({ draft, errors, update, photos, video, onVideo }: Ph
                 onPress={() => choose(tag)}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: isChosen }}
-                style={({ pressed }) => [styles.row, { borderColor: c.border }, pressed && { backgroundColor: c.surfaceDim }]}
+                style={({ pressed }) => [styles.row, { borderColor: c.border }, pressed && { backgroundColor: c.raised }]}
               >
                 <Text style={[textStyles.body, styles.grow, { color: c.ink }]}>{tag ? PHOTO_TAG_LABELS[tag] : 'Not sure'}</Text>
                 {isChosen ? <Icon name="check" size={20} color={c.actionText} /> : null}

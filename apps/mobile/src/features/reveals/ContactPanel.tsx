@@ -91,7 +91,7 @@ export function ContactPanel({ subjectType, subjectCode, who, name }: ContactPan
         ) : state.kind === 'can_reveal' ? (
           <View style={styles.block}>
             {state.isFree ? null : (
-              <View style={[styles.box, { backgroundColor: c.surfaceDim }]}>
+              <View style={[styles.box, { backgroundColor: c.page }]}>
                 {/* Said before the tap, in bold: this is what the buyer agrees to. */}
                 <Text style={[textStyles.headline, { color: c.ink }]}>
                   Revealing shares your name and number with {who}, so they can call you back.
@@ -113,7 +113,7 @@ export function ContactPanel({ subjectType, subjectCode, who, name }: ContactPan
           </View>
         ) : state.kind === 'quota_reached' ? (
           <View style={styles.block}>
-            <View style={[styles.box, { backgroundColor: c.surfaceDim }]}>
+            <View style={[styles.box, { backgroundColor: c.page }]}>
               <Text style={[textStyles.body, { color: c.ink }]}>
                 <Text style={textStyles.headline}>You&apos;ve used your {state.quota} free reveals this month.</Text> They
                 come back on {allowanceResetsOn(state.resetsAt, new Date())}. Numbers you&apos;ve already revealed stay in Account.

@@ -28,7 +28,7 @@ function Cart() {
     <ScrollView contentContainerStyle={styles.page}>
       <Stack.Screen options={{ headerShown: true, title: 'Cart' }} />
 
-      {isPending && <ActivityIndicator style={styles.spinner} />}
+      {isPending && <ActivityIndicator color={colors.muted} style={styles.spinner} />}
 
       {error && (
         <View style={styles.error} accessibilityRole="alert">

@@ -33,7 +33,7 @@ export function SortSheet({ isVisible, sort, onChoose, onClose }: SortSheetProps
               onPress={() => onChoose(order)}
               accessibilityRole="radio"
               accessibilityState={{ checked: isChosen }}
-              style={({ pressed }) => [styles.row, { borderColor: c.border }, pressed && { backgroundColor: c.surfaceDim }]}
+              style={({ pressed }) => [styles.row, { borderColor: c.border }, pressed && { backgroundColor: c.raised }]}
             >
               <Text style={[textStyles.body, styles.label, { color: c.ink }]}>{SORT_LABELS[order]}</Text>
               {isChosen ? <Icon name="check" size={20} color={c.actionText} /> : null}

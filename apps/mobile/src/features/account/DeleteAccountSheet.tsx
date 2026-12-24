@@ -94,7 +94,7 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
 
   return (
     <Sheet isVisible={isVisible} title="Delete account" onClose={isBusy ? () => {} : onClose} footer={footer}>
-      {check.isPending ? <ActivityIndicator accessibilityLabel="Checking your account" /> : null}
+      {check.isPending ? <ActivityIndicator color={c.muted} accessibilityLabel="Checking your account" /> : null}
 
       {check.error ? (
         <View style={styles.block}>

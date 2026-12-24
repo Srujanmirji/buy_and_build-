@@ -149,7 +149,7 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
                 : 'Set your pincode on the Materials home to see which sellers serve it.'}
             </Text>
           )}
-          {stocking.isPending && pincode ? <ActivityIndicator /> : null}
+          {stocking.isPending && pincode ? <ActivityIndicator color={c.muted} /> : null}
           {stocking.error ? (
             <Text style={[textStyles.footnote, { color: c.error }]}>{stocking.error.message}</Text>
           ) : null}
@@ -169,7 +169,7 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
                 style={[
                   styles.seller,
                   {
-                    borderColor: isOn ? c.action : c.border,
+                    borderColor: isOn ? c.ink : c.border,
                     backgroundColor: isOn ? c.actionPale : c.surface,
                   },
                 ]}
@@ -178,12 +178,12 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
                   style={[
                     styles.tick,
                     {
-                      borderColor: isOn ? c.action : c.control,
-                      backgroundColor: isOn ? c.action : 'transparent',
+                      borderColor: isOn ? c.ink : c.muted,
+                      backgroundColor: isOn ? c.ink : 'transparent',
                     },
                   ]}
                 >
-                  {isOn ? <Text style={[styles.tickMark, { color: c.onAction }]}>✓</Text> : null}
+                  {isOn ? <Text style={[styles.tickMark, { color: c.onInk }]}>✓</Text> : null}
                 </View>
                 <Text style={[textStyles.headline, styles.sellerName, { color: c.ink }]}>
                   {seller.businessName}

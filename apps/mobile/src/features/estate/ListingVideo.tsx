@@ -56,7 +56,7 @@ export function ListingVideo({ uri, title }: { uri: string; title: string }) {
 }
 
 const styles = StyleSheet.create({
-  frame: { borderRadius: radius.card, overflow: 'hidden', backgroundColor: colors.ink, marginTop: 14 },
+  frame: { borderRadius: radius.card, overflow: 'hidden', backgroundColor: colors.surface, marginTop: 14 },
   video: { width: '100%', aspectRatio: 16 / 9 },
   gone: { padding: 12, borderRadius: radius.control, overflow: 'hidden', marginTop: 14, gap: 4 },
   retry: { minHeight: 44, justifyContent: 'center' },

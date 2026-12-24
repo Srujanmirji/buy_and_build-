@@ -77,7 +77,7 @@ export function PostDone({ headingRef, listing, health, isVideoFailed, videoRefu
         >
           <Text style={[textStyles.headline, { color: c.ink }]}>Listing strength {health.percent}%</Text>
           <View style={[styles.track, { backgroundColor: c.border }]}>
-            <View style={[styles.fill, { width: `${health.percent}%`, backgroundColor: c.action }]} />
+            <View style={[styles.fill, { width: `${health.percent}%`, backgroundColor: c.ink }]} />
           </View>
         </View>
         {actions.map((action) => (

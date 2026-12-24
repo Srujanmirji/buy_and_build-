@@ -23,7 +23,7 @@ export default function ServiceDetail() {
     return (
       <View style={styles.centre}>
         <Stack.Screen options={{ headerShown: true, title: '' }} />
-        <ActivityIndicator />
+        <ActivityIndicator color={colors.muted} />
       </View>
     );
   }

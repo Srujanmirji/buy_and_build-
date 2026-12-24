@@ -39,11 +39,11 @@ export function ChoiceGroup<T extends string>({ legend, options, value, onChange
               accessibilityState={{ selected: isOn, checked: isOn }}
               style={({ pressed }) => [
                 styles.option,
-                { borderColor: isOn ? c.action : error ? c.error : c.border, backgroundColor: isOn ? c.action : c.surface },
+                { borderColor: isOn ? c.ink : error ? c.danger : c.border, backgroundColor: isOn ? c.ink : c.surface },
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={[textStyles.subheadline, { color: isOn ? c.onAction : c.ink }]}>{option.label}</Text>
+              <Text style={[textStyles.subheadline, { color: isOn ? c.onInk : c.ink }]}>{option.label}</Text>
             </Pressable>
           );
         })}
@@ -83,11 +83,11 @@ export function CheckGroup<T extends string>({ legend, options, values, onChange
               accessibilityState={{ checked: isOn }}
               style={({ pressed }) => [
                 styles.option,
-                { borderColor: isOn ? c.action : c.border, backgroundColor: isOn ? c.action : c.surface },
+                { borderColor: isOn ? c.ink : c.border, backgroundColor: isOn ? c.ink : c.surface },
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={[textStyles.subheadline, { color: isOn ? c.onAction : c.ink }]}>{option.label}</Text>
+              <Text style={[textStyles.subheadline, { color: isOn ? c.onInk : c.ink }]}>{option.label}</Text>
             </Pressable>
           );
         })}
@@ -119,8 +119,8 @@ export function CheckBox({
       accessibilityState={{ checked }}
       style={({ pressed }) => [styles.check, pressed && styles.pressed]}
     >
-      <View style={[styles.box, { borderColor: checked ? c.action : c.border, backgroundColor: checked ? c.action : c.surface }]}>
-        {checked ? <Text style={[textStyles.caption, { color: c.onAction }]}>✓</Text> : null}
+      <View style={[styles.box, { borderColor: checked ? c.ink : c.muted, backgroundColor: checked ? c.ink : c.surface }]}>
+        {checked ? <Text style={[textStyles.caption, { color: c.onInk }]}>✓</Text> : null}
       </View>
       <Text style={[textStyles.body, styles.grow, { color: c.ink }]}>{label}</Text>
     </Pressable>
@@ -131,7 +131,7 @@ export function CheckBox({
 export function Field({ error, isOptional = false, label, ...field }: TextFieldProps & { error?: string; isOptional?: boolean }) {
   return (
     <View style={styles.field}>
-      <TextField label={isOptional ? `${label} (optional)` : label} {...field} />
+      <TextField label={isOptional ? `${label} (optional)` : label} {...field} hasError={Boolean(error)} />
       <FieldError message={error} />
     </View>
   );
