@@ -1,19 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dealSearch } from '../estate/deals.ts';
-import { HOME_DEALS, chooseCity, parseDeal } from './homeDeals.ts';
+import { HOME_DEALS, chooseCity } from './homeDeals.ts';
 
 const DHARWAD = { name: 'Dharwad', slug: 'dharwad', total: 40 };
 const HUBLI = { name: 'Hubballi', slug: 'hubballi', total: 12 };
 
-test('Home shows the design\'s five chips in order', () => {
-  assert.deepEqual(HOME_DEALS.map((deal) => deal.label), ['Buy', 'Rent', 'PG', 'Projects', 'Commercial']);
-});
-
-test('an unknown or missing deal in the URL means Buy', () => {
-  assert.equal(parseDeal(undefined), 'buy');
-  assert.equal(parseDeal('lease'), 'buy');
-  assert.equal(parseDeal('pg'), 'pg');
+test('Home shows the design\'s four quick links in order', () => {
+  assert.deepEqual(HOME_DEALS.map((deal) => deal.label), ['Buy', 'Rent', 'Projects', 'Commercial']);
 });
 
 test('each deal asks the search the same question as the website', () => {

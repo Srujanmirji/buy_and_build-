@@ -1,9 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { PlaceSummaryLink } from '@buybuild/contracts/types';
-import { Icon } from '@/features/ui/Icon';
+import { RadioRow } from '@/features/ui/RadioRow';
 import { Sheet } from '@/features/ui/Sheet';
-import { useColors } from '@/lib/useColors';
-import { minTouch, textStyles } from '@/lib/theme';
 
 export interface CityPickerProps {
   isVisible: boolean;
@@ -13,48 +11,25 @@ export interface CityPickerProps {
   onClose: () => void;
 }
 
-/**
- * Choose the city Home is about, from the cities the API lists (busiest
- * first). Localities come with Discover (IOS.md 1.2).
- */
+/** Choose the city Home and Discover are about, from the cities the API lists (busiest first). */
 export function CityPicker({ isVisible, places, chosenSlug, onChoose, onClose }: CityPickerProps) {
-  const c = useColors();
-
   return (
     <Sheet isVisible={isVisible} title="Choose a city" onClose={onClose}>
-      <View accessibilityRole="radiogroup">
-        {places.map((place) => {
-          const isChosen = place.slug === chosenSlug;
-          return (
-            <Pressable
-              key={place.slug}
-              onPress={() => onChoose(place.slug)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: isChosen }}
-              style={({ pressed }) => [
-                styles.row,
-                { borderColor: c.border },
-                pressed && { backgroundColor: c.raised },
-              ]}
-            >
-              <Text style={[textStyles.body, styles.name, { color: c.ink }]}>{place.name}</Text>
-              {isChosen ? <Icon name="check" size={20} color={c.actionText} /> : null}
-            </Pressable>
-          );
-        })}
+      <View accessibilityRole="radiogroup" accessibilityLabel="City" style={styles.list}>
+        {places.map((place) => (
+          <RadioRow
+            key={place.slug}
+            label={place.name}
+            isSelected={place.slug === chosenSlug}
+            onSelect={() => onChoose(place.slug)}
+          />
+        ))}
       </View>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    minHeight: minTouch,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  name: { flex: 1 },
+  // The design leaves 4 above the list and 56 below it; the sheet gives 8 and 48.
+  list: { marginTop: -4, marginBottom: 8 },
 });
