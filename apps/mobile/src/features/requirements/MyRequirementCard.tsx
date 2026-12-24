@@ -71,7 +71,6 @@ export function MyRequirementCard({ requirement, all }: Props) {
         {title}
       </Text>
       {line ? <Text style={[textStyles.body, styles.line, { color: c.muted }]}>{line}</Text> : null}
-      {requirement.note ? <Text style={[textStyles.body, styles.note, { color: c.inkSoft }]}>“{requirement.note}”</Text> : null}
 
       {isRemoved ? (
         <Text style={[textStyles.body, styles.note, { color: c.danger }]}>
@@ -84,10 +83,6 @@ export function MyRequirementCard({ requirement, all }: Props) {
       ) : isRemoved ? null : (
         <Text style={[textStyles.body, styles.line, { color: c.muted }]}>No responses</Text>
       )}
-      {/* With responses, the note under them says who has the number. */}
-      {requirement.responseCount === 0 && requirement.contactPreference === 'share_phone' && !isRemoved ? (
-        <Text style={[textStyles.caption, styles.line, { color: c.muted }]}>{contactLine(requirement.contactPreference)}</Text>
-      ) : null}
 
       <View style={styles.actions}>
         {actions.canChange ? (
@@ -107,6 +102,12 @@ export function MyRequirementCard({ requirement, all }: Props) {
         <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
           {problem}
         </Text>
+      ) : null}
+      {/* Not drawn, so both go under the drawn part. */}
+      {requirement.note ? <Text style={[textStyles.body, styles.note, { color: c.inkSoft }]}>“{requirement.note}”</Text> : null}
+      {/* With responses, the note under them says who has the number. */}
+      {requirement.responseCount === 0 && requirement.contactPreference === 'share_phone' && !isRemoved ? (
+        <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>{contactLine(requirement.contactPreference)}</Text>
       ) : null}
     </View>
   );

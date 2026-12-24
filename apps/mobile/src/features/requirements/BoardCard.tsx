@@ -38,6 +38,10 @@ export function BoardCard({ requirement, isFirst, onResponded, onStale }: Props)
   const facts = requirementRows(requirement).filter((row) => row.label !== 'Budget');
   const line = requirementLine(requirement, LINE);
 
+  const note = requirement.note ? (
+    <Text style={[textStyles.body, isFirst ? styles.firstNote : styles.note, { color: c.inkSoft }]}>“{requirement.note}”</Text>
+  ) : null;
+
   return (
     <View>
       <Text style={[textStyles.caption, { color: c.muted }]}>Posted {postedOn(requirement.createdAt)}</Text>
@@ -63,9 +67,7 @@ export function BoardCard({ requirement, isFirst, onResponded, onStale }: Props)
         </View>
       ) : null}
       {!isFirst && line ? <Text style={[textStyles.body, styles.line, { color: c.muted }]}>{line}</Text> : null}
-      {requirement.note ? (
-        <Text style={[textStyles.body, isFirst ? styles.firstNote : styles.note, { color: c.inkSoft }]}>“{requirement.note}”</Text>
-      ) : null}
+      {isFirst ? note : null}
 
       <View style={isFirst ? styles.firstAction : styles.action}>
         {requirement.hasResponded ? (
@@ -95,6 +97,9 @@ export function BoardCard({ requirement, isFirst, onResponded, onStale }: Props)
           />
         )}
       </View>
+
+      {/* Not drawn on a smaller post, so it goes under the drawn part. */}
+      {isFirst ? null : note}
 
       <View style={styles.report}>
         <ReportOrBlock
