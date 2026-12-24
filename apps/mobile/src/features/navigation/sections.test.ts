@@ -42,10 +42,14 @@ test('the bell keeps you in your section', () => {
 
 test('the tabs that are not built yet are hidden, whatever the flag', () => {
   for (const isOrdering of [false, true]) {
-    for (const name of ['(categories)', '(find)', '(interests)']) {
+    for (const name of ['(find)', '(interests)']) {
       assert.equal(isTabShown(name, { isOrdering }), false, name);
     }
   }
+});
+
+test('Categories is built, so its tab shows whatever the flag', () => {
+  for (const isOrdering of [false, true]) assert.equal(isTabShown('(categories)', { isOrdering }), true);
 });
 
 test('without ordering there is no Cart and no Orders', () => {

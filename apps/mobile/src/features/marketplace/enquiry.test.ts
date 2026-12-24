@@ -82,7 +82,7 @@ test('an enquiry needs a pincode and a seller, and leaves out what was not given
 });
 
 test('the outcome names who will call, and who already had it', () => {
-  assert.equal(
+  assert.deepEqual(
     enquiryOutcome({
       sentTo: [
         { sellerId: A, businessName: 'Sri Basaveshwar Traders' },
@@ -90,14 +90,20 @@ test('the outcome names who will call, and who already had it', () => {
       ],
       alreadySent: [],
     }),
-    'Sent to Sri Basaveshwar Traders and Hubli Building Mart. They’ll call you on your account’s number.',
+    {
+      title: '2 sellers will call you',
+      message: 'Sent to Sri Basaveshwar Traders and Hubli Building Mart. They will use the number on your account.',
+    },
   );
-  assert.equal(
+  assert.deepEqual(
     enquiryOutcome({
       sentTo: [],
       alreadySent: [{ sellerId: A, businessName: 'Sri Basaveshwar Traders' }],
     }),
-    'You’d already asked Sri Basaveshwar Traders about this, so it wasn’t sent again.',
+    {
+      title: 'Already sent',
+      message: 'You’d already asked Sri Basaveshwar Traders about this, so it wasn’t sent again.',
+    },
   );
 });
 

@@ -64,7 +64,7 @@ export function notificationsPath(section: SectionId): '/notifications' | `/(${S
 }
 
 /** Tabs whose screens are not built yet (App Review 2.1). Build one, then take its name out. */
-const UNBUILT_TABS: ReadonlySet<string> = new Set(['(categories)', '(find)', '(interests)']);
+const UNBUILT_TABS: ReadonlySet<string> = new Set(['(find)', '(interests)']);
 
 /**
  * Whether a section tab is shown. While materials take enquiries there is no
