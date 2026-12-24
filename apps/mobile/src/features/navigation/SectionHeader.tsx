@@ -8,7 +8,7 @@ import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { useSession } from '@/lib/sessionContext';
 import { minTouch, pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { notificationsPath, type SectionId } from './sections';
+import { notificationsPath, SECTION_HOME, type SectionId } from './sections';
 
 /** More than this reads as "99+": the badge stays one small shape. */
 const BADGE_MAX = 99;
@@ -70,8 +70,12 @@ export function SectionHeader({
             icon="bell"
             label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
             // With its anchor, so Back from the inbox is Account even if that tab was never opened.
-            // Signed out: sign in, then back here, as Home's own bell does (DESIGN.md log, 2026-12-06).
-            onPress={() => (user ? router.push(notificationsPath(section), { withAnchor: true }) : router.push('/auth'))}
+            // Signed out: sign in, then back to this section's home, not the inbox (DESIGN.md log, 2026-12-06).
+            onPress={() =>
+              user
+                ? router.push(notificationsPath(section), { withAnchor: true })
+                : router.push(`/auth?next=${encodeURIComponent(SECTION_HOME[section])}`)
+            }
             variant={isOnPhoto ? 'onPhoto' : 'onPage'}
           />
           {unread > 0 ? (

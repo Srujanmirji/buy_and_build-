@@ -13,7 +13,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CartProvider } from '@/features/cart/cartStore';
 import { LocationProvider } from '@/features/location/locationStore';
-import { redirectFor, returnPath } from '@/lib/routeGuard';
+import { redirectFor, returnPath, safeNext } from '@/lib/routeGuard';
 import { ModalCloseButton } from '@/features/navigation/ModalCloseButton';
 import { PushProvider } from '@/features/notifications/PushProvider';
 import { PremiumPurchaseProvider } from '@/features/premium/PremiumPurchaseProvider';
@@ -94,10 +94,14 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
       next,
     });
 
-    // `replace`, not `push`: the back button must not walk out of a gate.
+    // Into a gate, `replace`: the back button must not walk out of it. Out of one,
+    // `dismissTo`: the page that asked is usually still underneath, and `replace`
+    // would put a second copy on top of it. With none there it replaces the gate.
     // The cast is safe because redirectFor only returns '/', '/auth…',
     // '/onboarding…' or a `next` that safeNext has checked is an in-app path.
-    if (destination) router.replace(destination as Href, { withAnchor: true });
+    if (!destination) return;
+    const leave = safeNext(destination) === null ? router.replace : router.dismissTo;
+    leave(destination as Href, { withAnchor: true });
   }, [isRestoring, isUnchecked, user, route, path, next]);
 
   return <>{children}</>;
