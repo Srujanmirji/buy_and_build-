@@ -40,11 +40,16 @@ test('the bell keeps you in your section', () => {
   assert.equal(notificationsPath('services'), '/(services)/(account)/inbox');
 });
 
-test('the tabs that are not built yet are hidden, whatever the flag', () => {
+test('the tab that is not built yet is hidden, whatever the flag', () => {
   for (const isOrdering of [false, true]) {
-    for (const name of ['(categories)', '(find)', '(interests)']) {
-      assert.equal(isTabShown(name, { isOrdering }), false, name);
-    }
+    assert.equal(isTabShown('(categories)', { isOrdering }), false);
+  }
+});
+
+test('Services has its Search and Interests, whatever the flag', () => {
+  for (const isOrdering of [false, true]) {
+    assert.equal(isTabShown('(find)', { isOrdering }), true);
+    assert.equal(isTabShown('(interests)', { isOrdering }), true);
   }
 });
 

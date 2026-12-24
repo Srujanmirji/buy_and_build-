@@ -1,24 +1,176 @@
-import { Stack, router } from 'expo-router';
-import { ScrollView, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { RefreshError } from '@/features/estate/RefreshError';
+import { AreaSheet } from '@/features/trades/AreaSheet';
+import { ProviderFeature } from '@/features/trades/ProviderFeature';
+import { ProviderRow } from '@/features/trades/ProviderRow';
+import { directoryHeading, providerPlace, tradeAndPlace, tradePlural } from '@/features/trades/providerDisplay';
+import { SEARCH_WORDS_MAX, areaNote } from '@/features/trades/providerSearch';
+import { useDirectoryArea } from '@/features/trades/useDirectoryArea';
+import { useProviders } from '@/features/trades/useProviders';
+import { Button } from '@/features/ui/Button';
+import { Chip } from '@/features/ui/Chip';
+import { LoadFailed } from '@/features/ui/LoadFailed';
+import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { SearchPill } from '@/features/ui/SearchPill';
+import { TextLink } from '@/features/ui/TextLink';
+import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
+
+/** In the order the design draws them. */
+const TRADE_CHIPS = ['contractors', 'electricians', 'plumbers', 'architects'] as const;
 
 /**
- * The Services Search tab. Search itself is ANDROID.md task 3.5; until then
- * this points to the list, which already filters by trade. Must not ship as
- * is (App Review 2.1).
+ * The whole trade directory, by trade, by words and by area. All three live in
+ * the route (`?trade=&q=&all=`), so a trade tapped on Home opens on it even
+ * when this tab is already there.
  */
-export default function ServicesSearch() {
-  return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
-      <Stack.Screen options={{ title: 'Search' }} />
+export default function ServiceSearch() {
+  const c = useColors();
+  const [isPickingArea, setPickingArea] = useState(false);
+  const { trade: tradeParam, q = '' } = useLocalSearchParams<{ trade?: string; q?: string }>();
+  const trade = tradeParam || null;
+  const area = useDirectoryArea();
+  const { data, error, refetch, isRefetching, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } =
+    useProviders({ trade, city: area.city, q }, area.isReady);
+  const refresh = () => void (area.canRetry && !area.isAll ? area.retry() : refetch());
+  const isFiltered = trade !== null || q !== '';
+
+  const empty = () => {
+    if (error) return <LoadFailed error={error} title="Couldn’t load businesses" onRetry={refresh} />;
+    if (!data) {
+      return (
+        <View style={styles.loading}>
+          <LoadingSkeleton label="Loading businesses" variant="full" count={1} />
+          <LoadingSkeleton label="Loading businesses" variant="row" count={2} />
+        </View>
+      );
+    }
+    const clear = { label: 'Clear search', onPress: () => router.setParams({ trade: '', q: '' }) };
+    const everywhere = { label: 'Show all areas', onPress: () => area.setAll(true) };
+    const what = trade === null ? 'businesses' : tradePlural(trade).toLowerCase();
+    return (
       <ScreenState
         kind="empty"
-        title="Find a pro by trade"
-        message="Architects, contractors, electricians and plumbers are listed by trade on the Services home."
-        action={{ label: 'See pros near you', onPress: () => router.navigate('/services') }}
+        title={`No ${what}${q === '' ? '' : ` for “${q}”`} listed${area.city === null ? '' : ` in ${area.city}`} yet`}
+        message="New businesses appear here as soon as they are listed."
+        action={area.city !== null ? everywhere : isFiltered ? clear : undefined}
+        secondaryAction={area.city !== null && isFiltered ? clear : undefined}
       />
-    </ScrollView>
+    );
+  };
+
+  return (
+    <>
+      <Stack.Screen options={{ headerShown: false, title: 'Search' }} />
+      <FlatList
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        style={{ backgroundColor: c.page }}
+        contentContainerStyle={styles.page}
+        data={data?.items ?? []}
+        keyExtractor={(provider) => provider.listingCode}
+        refreshControl={<RefreshControl {...refreshColors} refreshing={isRefetching && !isFetchingNextPage} onRefresh={refresh} />}
+        ListHeaderComponent={
+          <View>
+            <ScreenHeader title="Search" />
+            <View style={styles.controls}>
+              {/* Starts again when Home opens another search. */}
+              <SearchWords key={q} q={q} onSearch={(next) => router.setParams({ q: next })} />
+              <View style={styles.chips} accessibilityLabel="Trade">
+                {TRADE_CHIPS.map((id) => (
+                  <Chip
+                    key={id}
+                    label={tradePlural(id)}
+                    isSelected={id === trade}
+                    // No "All" is drawn: tapping the chosen trade again shows every trade.
+                    onPress={() => router.setParams({ trade: id === trade ? '' : id })}
+                  />
+                ))}
+              </View>
+              {data && data.total > 0 ? (
+                <Text
+                  style={[textStyles.groupLabel, styles.heading, { color: c.muted }]}
+                  accessibilityRole="header"
+                  accessibilityLiveRegion="polite"
+                >
+                  {directoryHeading({ total: data.total, trade, city: area.city, q })}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        }
+        ListEmptyComponent={empty}
+        renderItem={({ item, index }) => (
+          <View style={index === 0 ? styles.feature : index === 1 ? styles.firstRow : styles.row}>
+            {index === 0 ? (
+              <ProviderFeature provider={item} />
+            ) : (
+              <ProviderRow provider={item} index={index - 1} detail={trade === null ? tradeAndPlace(item) : providerPlace(item)} />
+            )}
+          </View>
+        )}
+        ListFooterComponent={
+          data ? (
+            <View style={styles.footer}>
+              {error && !isFetchNextPageError && data.items.length > 0 ? <RefreshError message={error.message} onRetry={refresh} /> : null}
+              {isFetchNextPageError ? (
+                <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
+                  Could not load more. Try again.
+                </Text>
+              ) : null}
+              {/* A button, not load-on-scroll: the count above says how many are left. */}
+              {hasNextPage ? (
+                <Button label="Show more" variant="secondary" isLoading={isFetchingNextPage} onPress={() => void fetchNextPage()} />
+              ) : null}
+              <View style={styles.area}>
+                <Text style={[textStyles.caption, { color: c.muted }]}>{areaNote({ ...area, isListed: true })}</Text>
+                <TextLink label={area.pincode === null ? 'Add your pincode' : 'Change your area'} onPress={() => setPickingArea(true)} />
+              </View>
+            </View>
+          ) : null
+        }
+      />
+      <AreaSheet isVisible={isPickingArea} onClose={() => setPickingArea(false)} area={area} />
+    </>
   );
 }
 
-const styles = StyleSheet.create({ page: { flexGrow: 1 } });
+/** The words being typed. They are searched for on the keyboard's search key, on leaving the field, or once cleared. */
+function SearchWords({ q, onSearch }: { q: string; onSearch: (q: string) => void }) {
+  const [words, setWords] = useState(q);
+  const search = (next: string) => {
+    if (next !== q) onSearch(next);
+  };
+  return (
+    <SearchPill
+      value={words}
+      onChangeText={(next) => {
+        setWords(next);
+        if (next === '') search('');
+      }}
+      onSubmit={search}
+      onBlur={() => search(words.trim())}
+      placeholder="Search by trade or business"
+      maxLength={SEARCH_WORDS_MAX}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flexGrow: 1, paddingBottom: 40 },
+  controls: { paddingHorizontal: pageEdge, paddingTop: 16, gap: 16 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  // 44 under the chips, of which the column's own gap is 16.
+  heading: { marginTop: 28 },
+  loading: { paddingHorizontal: pageEdge, paddingTop: 44, gap: 40 },
+  feature: { paddingHorizontal: pageEdge, paddingTop: 16 },
+  firstRow: { paddingHorizontal: pageEdge, paddingTop: 40 },
+  row: { paddingHorizontal: pageEdge, paddingTop: 24 },
+  footer: { paddingHorizontal: pageEdge, paddingTop: 32, gap: 16 },
+  area: { alignItems: 'flex-start' },
+});
