@@ -78,6 +78,19 @@ export const refreshColors = {
   tintColor: colors.ink,
 };
 
+/**
+ * The fades over a hero photo (`PhotoHero`), each pinned to its edge of the
+ * photo. They fade from the page's own colour at zero alpha: `transparent` is
+ * black at zero and turns the middle of the fade grey.
+ */
+export const heroFades = {
+  top: { height: 220, image: 'linear-gradient(rgba(9, 9, 11, 0.82), rgba(9, 9, 11, 0.55) 55%, rgba(9, 9, 11, 0))' },
+  bottom: {
+    height: 280,
+    image: `linear-gradient(rgba(9, 9, 11, 0), rgba(9, 9, 11, 0.34) 32%, rgba(9, 9, 11, 0.86) 66%, ${tokens.page} 88%)`,
+  },
+} as const;
+
 /** Over Home's own bundled photo, whose text runs top to bottom. Not strong enough for just any photo. */
 export const photoScrim = 'linear-gradient(rgba(9, 9, 11, 0.62), rgba(9, 9, 11, 0.40) 42%, rgba(9, 9, 11, 0.74))';
 
@@ -151,6 +164,9 @@ export const radius = {
   chip: 999,
   checkbox: 8,
 } as const;
+
+/** Space between a page's content and the sides of the screen. */
+export const pageEdge = 20;
 
 /** The smallest thing a finger may be asked to hit. The design uses Android's 48 on both platforms. */
 export const minTouch = 48;
