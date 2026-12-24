@@ -1,20 +1,29 @@
 import { View } from 'react-native';
 import { branchAsks } from '@buybuild/utils/listing-form/post-branches';
 import { YES_NO, digits, moneyText, percentText } from '@buybuild/utils/listing-form/post-inputs';
-import { CheckBox, ChoiceGroup, Field, Subhead, fieldStyles, type FieldsProps } from '../../fields';
+import { CheckBox, ChoiceGroup, Field, fieldStyles, type FieldsProps } from '../../fields';
+import { addedValue } from '../../rowValues';
+import { SheetRow, moneyValue } from '../../SheetRow';
 
 /**
  * A sale of commercial space or land that already has a tenant, or the
  * return a buyer can expect (the website's CommercialTerms). Asked of nothing
  * else, so a home's price step is unchanged.
  */
-export function CommercialTerms({ draft, errors, update }: FieldsProps) {
+export function TenantAndReturnsRow({ draft, errors, update }: FieldsProps) {
   const ask = branchAsks(draft);
   if (!ask.preLease) return null;
+  const value =
+    draft.isPreLeased === 'yes'
+      ? moneyValue(draft.currentLeaseRent) || 'Rented out'
+      : draft.isPreLeased === 'no' && ask.roi && draft.expectedRoi
+        ? `${draft.expectedRoi}% a year`
+        : draft.isPreLeased === 'no'
+          ? 'No tenant'
+          : '';
 
   return (
-    <>
-      <Subhead>Tenant and returns</Subhead>
+    <SheetRow title="Tenant and returns" value={value} error={errors.currentLeaseRent ?? errors.leaseYearsRemaining ?? errors.expectedRoi}>
       <ChoiceGroup
         legend={ask.land ? 'Is it leased out now?' : 'Is it already rented out to a tenant?'}
         options={YES_NO}
@@ -61,16 +70,21 @@ export function CommercialTerms({ draft, errors, update }: FieldsProps) {
           isOptional
         />
       ) : null}
-    </>
+    </SheetRow>
   );
 }
 
-/** A commercial lease's own terms, at the top of the price step's "Rental terms". */
-export function CommercialLeaseTerms({ draft, errors, update }: FieldsProps) {
+/** A commercial lease's own terms, the first of the price step's "Rental terms". */
+export function LeaseTermsRow({ draft, errors, update }: FieldsProps) {
   if (!branchAsks(draft).commercialRent) return null;
+  const leaseLength = draft.leaseDuration && `${draft.leaseDuration} ${draft.leaseDuration === '1' ? 'year' : 'years'}`;
 
   return (
-    <>
+    <SheetRow
+      title="Lease terms"
+      value={leaseLength || addedValue(draft, ['isDepositNegotiable', 'rentEscalation', 'isDgUpsIncluded'])}
+      error={errors.leaseDuration ?? errors.rentEscalation}
+    >
       <CheckBox label="Deposit is negotiable" checked={draft.isDepositNegotiable} onChange={(isDepositNegotiable) => update({ isDepositNegotiable })} />
       <View style={fieldStyles.row}>
         <View style={fieldStyles.half}>
@@ -104,6 +118,6 @@ export function CommercialLeaseTerms({ draft, errors, update }: FieldsProps) {
         onChange={(isDgUpsIncluded) => update({ isDgUpsIncluded })}
         isOptional
       />
-    </>
+    </SheetRow>
   );
 }
