@@ -112,8 +112,8 @@ export function SearchHeader({ purpose, filters, status, onChange, onOpenFilters
 }
 
 const styles = StyleSheet.create({
-  // The title's row is 48 high in the design and 42 here, so 6 more than the 16 drawn.
-  body: { paddingTop: 22, paddingHorizontal: pageEdge },
+  // The design centres the title in a 48 high row: 7 under it, then the 16 drawn.
+  body: { paddingTop: 23, paddingHorizontal: pageEdge },
   deals: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   // Wraps on a narrow phone or at large text rather than cutting a word off.
   toolbar: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 4 },

@@ -96,8 +96,8 @@ const SIGNED_OUT_TOP = 176;
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  // The title's row is 48 high in the design and 42 here, so 6 more than the 12 drawn.
-  parts: { paddingTop: 18, paddingHorizontal: pageEdge },
-  waiting: { flexGrow: 1, paddingTop: 18, paddingHorizontal: pageEdge, paddingBottom: 40 },
+  // The design centres the title in a 48 high row: 7 under it, then the 12 drawn.
+  parts: { paddingTop: 19, paddingHorizontal: pageEdge },
+  waiting: { flexGrow: 1, paddingTop: 19, paddingHorizontal: pageEdge, paddingBottom: 40 },
   unchecked: { flexGrow: 1 },
 });
