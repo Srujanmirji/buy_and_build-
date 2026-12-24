@@ -2,21 +2,19 @@ import type { PlaceSummaryLink } from '@buybuild/contracts/types';
 import { LISTING_DEALS, type ListingDeal } from '../estate/deals.ts';
 
 /**
- * The deal chips on Home (screen 1): the listing deals plus Projects, which
- * are not listings and have their own search (`/v1/projects/search`).
+ * Home's quick links: the listing deals plus Projects, which are not listings
+ * and have their own search (`/v1/projects/search`). PG is on Discover, as drawn.
  */
-export type HomeDeal = ListingDeal | 'projects';
+export type HomeDeal = Exclude<ListingDeal, 'pg'> | 'projects';
+
+const deal = (id: ListingDeal) => LISTING_DEALS.find((option) => option.id === id)?.label ?? id;
 
 export const HOME_DEALS: readonly { id: HomeDeal; label: string }[] = [
-  ...LISTING_DEALS.filter((deal) => deal.id !== 'commercial'),
+  { id: 'buy', label: deal('buy') },
+  { id: 'rent', label: deal('rent') },
   { id: 'projects', label: 'Projects' },
-  ...LISTING_DEALS.filter((deal) => deal.id === 'commercial'),
+  { id: 'commercial', label: deal('commercial') },
 ];
-
-/** A deal from the URL. Anything unknown is Buy, the design's default. */
-export function parseDeal(value: unknown): HomeDeal {
-  return HOME_DEALS.find((deal) => deal.id === value)?.id ?? 'buy';
-}
 
 /**
  * The city a screen is about: the one in the URL if the API still lists it,
