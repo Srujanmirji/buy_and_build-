@@ -82,15 +82,20 @@ developer.android.com instead.
   Orders only while materials ordering is on)
 - Services: Home · Account (Search and Interests are hidden until they are built)
 
-Change section with the tiles on the Properties Home, or the Properties |
-Materials | Services switch at the top of the Materials and Services homes.
+Change section with the Properties | Materials | Services switch at the top of a
+section's home (`SectionHeader`). Until the Properties home is rebuilt, its three
+tiles do this.
 
 - **Sell** is a seller hub: post a property, my listings, leads and views. It is a
   place, so it belongs in the tab bar; "Post" would be an action.
 - **Search** is a tab, as the client's brief asks. (Apple also allows a search tab
   at the trailing end; we keep the brief's order.)
-- Screens pushed from a tab keep that tab selected (Property discovery keeps Home).
-- Properties, Materials and Services are entered from the three tiles on Home.
+- **Pages of one thing have no tab bar:** a home and its photos, a product, a
+  seller, a business, and Premium. They are routes in the root stack, over the
+  tabs, so Back returns to the tab they were opened from. A link opened cold has
+  Properties underneath. From one of these, reach a tab with `router.dismissTo`:
+  `push` and `navigate` would put a second set of tabs on top.
+- Lists, Discover, notifications and the seller's own lists stay inside their tab.
 - Cart is a header icon with a count inside Materials, not a tab.
 - Filter and search state lives in the URL (project rule), so results can be
   shared and Back restores them.
@@ -160,9 +165,22 @@ It suits that one bundled photo; the new heroes have their own.
 ### In code
 
 `src/lib/theme.ts` holds these tokens as `colors` (also `useColors()`),
-`textStyles`, `radius` and `minTouch`. Contrast for every text pair is checked by
+`textStyles`, `radius`, `minTouch`, `pageEdge` and `heroFades`; `src/lib/motion.ts`
+has the two curves and `useReduceMotion()`. Contrast for every text pair is checked by
 `src/lib/theme.test.ts`. A field, chip or disabled button inside a `Sheet` picks its
 sheet fill by itself (`features/ui/insideSheet.ts`).
+
+Shared parts, in `src/features/ui/` unless a folder is given. Each file says what its
+props do:
+
+| For | Parts |
+| --- | ----- |
+| Top of a screen | `PhotoHero`, `ScreenHeader`, `navigation/SectionHeader`, `navigation/SectionSwitch`, `StepProgress` |
+| Rows | `DisclosureRow`, `RadioRow`, `CheckboxRow`, `ToggleRow`, `FactRows`, `StatTrio`, `MediaRow` |
+| Photos | `Photo`, `PhotoMosaic`, `ProductTile` |
+| Actions | `Button`, `RoundIconButton`, `TextLink`, `StickyAction`, `ActionMenu` |
+| Fields and choices | `TextField`, `NumberField`, `SearchPill`, `Chip`, `Segmented`, `Stepper` |
+| Around content | `SectionTitle`, `Sheet`, `ScreenState`, `LoadingSkeleton`, `Icon` |
 
 ---
 
@@ -188,6 +206,28 @@ sheet fill by itself (`features/ui/insideSheet.ts`).
 ## Decision log
 
 Newest first.
+
+**2026-12-24 — Dark design, shared parts and navigation.** The parts every rebuilt
+screen is made from, and where pages open. No screen was redesigned.
+
+- **Pages of one thing open over the tabs**, with no tab bar: a home, its photos, a
+  product, a seller, a business and Premium. The design draws none there, and the
+  space goes to the photo and the main button. This reverses "details keep their tab
+  bar" (2026-11-19). Addresses are unchanged. "Search homes", "See all materials"
+  and "Set pincode" on these pages go back to the tabs, so they close the page.
+- **The Android tab bar is still the system's**, with the design's own icons and 13
+  labels. iPhone keeps SF Symbols and its own label size. Categories, Services
+  Search and Interests stay hidden until their screens are built.
+- **The bell stays in your section.** From Materials and Services it opens the inbox
+  in that section's Account tab; `/notifications` would switch you to Properties.
+- **Every hero has the top fade.** The design leaves it off some photos, where the
+  status bar is about 1.1:1 on a pale sky.
+- **A hero's text grows down on to the page**, not up out of the fade, and stops at
+  twice its size.
+- **Large number fields have the same thin outline as other fields**, and the
+  number is set smaller when it is too long for the box, never below 20.
+- **Underlined links use the ordinary underline.** React Native cannot offset it.
+- **Icons are the design's 24.** The ten or so older ones stay on screens not rebuilt yet.
 
 **2026-12-24 — Dark design, foundation.** The owner approved a new dark, photo-led
 design. This first step changes colours, type, corners and the shared controls; no
