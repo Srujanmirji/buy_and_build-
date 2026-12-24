@@ -1,6 +1,6 @@
 import type { BuyerRequirementForSeller, MyBuyerRequirement } from '@buybuild/contracts/types';
 import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
-import { formatShortDate } from '../../lib/dates.ts';
+import { dayMonth, daysAgo } from '../../lib/dayWords.ts';
 import { SEARCH_BEDROOM_OPTIONS, typeLabel } from './requirementForm.ts';
 
 /** What both views of a requirement (the buyer's own and the lister's) have in common. */
@@ -26,9 +26,18 @@ const FURNISHING_WORDS: Record<string, string> = {
   fully_furnished: 'Fully furnished',
 };
 
-/** The heading line: "Rent · Apartment, Villa in Pune". */
+/** A kind of property inside a sentence: "flat", "independent house", "PG". */
+function kindWord(value: string): string {
+  const label = typeLabel(value).split(' / ')[0] ?? '';
+  return label === label.toUpperCase() ? label : label.toLowerCase();
+}
+
+/** The heading line: "Flat or villa to buy in Hubballi". */
 export function requirementTitle(facts: Pick<RequirementFacts, 'intent' | 'propertyTypes' | 'city'>): string {
-  return `${facts.intent === 'rent' ? 'Rent' : 'Buy'} · ${facts.propertyTypes.map(typeLabel).join(', ')} in ${facts.city}`;
+  const kinds = facts.propertyTypes.map(kindWord);
+  const last = kinds.at(-1) ?? 'property';
+  const words = kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} or ${last}` : last;
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)} to ${facts.intent === 'rent' ? 'rent' : 'buy'} in ${facts.city}`;
 }
 
 /** "₹50 L – ₹1 Cr", "Up to ₹50 L", "₹2.5 Cr and above", or null when no budget was given. */
@@ -40,10 +49,13 @@ export function budgetText(min: number | undefined, max: number | undefined, isR
   return `${formatPropertyPrice(min as number)} and above${suffix}`;
 }
 
+const areaNumber = (sqft: number) => formatArea(sqft).replace(' sq.ft', '');
+
+/** "1,200 to 2,400 sq ft", "1,500 sq ft and above". */
 function areaText(min: number | undefined, max: number | undefined): string | null {
-  if (min !== undefined && max !== undefined) return `${formatArea(min)} – ${formatArea(max)}`;
-  if (min !== undefined) return `${formatArea(min)} and above`;
-  if (max !== undefined) return `Up to ${formatArea(max)}`;
+  if (min !== undefined && max !== undefined) return `${areaNumber(min)} to ${areaNumber(max)} sq ft`;
+  if (min !== undefined) return `${areaNumber(min)} sq ft and above`;
+  if (max !== undefined) return `Up to ${areaNumber(max)} sq ft`;
   return null;
 }
 
@@ -68,6 +80,13 @@ export function requirementRows(facts: RequirementFacts): { label: string; value
   return rows;
 }
 
-export function postedOn(iso: string): string {
-  return formatShortDate(iso) ?? '';
+/** The same answers on one line, in the order asked for: "Vidyanagar · 2 BHK · Semi-furnished". */
+export function requirementLine(facts: RequirementFacts, order: readonly string[]): string {
+  const rows = requirementRows(facts);
+  return order.flatMap((label) => rows.find((row) => row.label === label)?.value ?? []).join(' · ');
+}
+
+/** After "Posted": "today", "12 December". */
+export function postedOn(iso: string, now = new Date()): string {
+  return daysAgo(iso, now) === 0 ? 'today' : dayMonth(iso, now);
 }
