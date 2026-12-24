@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { readSessionToken } from '@/lib/session';
+import { useSessionToken } from '@/lib/useSessionToken';
 import { deleteListingPhoto, listListingPhotos, updateListingPhoto, uploadListingPhoto } from '../estate.client';
 import { createPhotoQueue, type PhotoApi, type PhotoQueueState } from './photoQueue';
 
@@ -22,25 +22,12 @@ export function useDraftPhotos(serverId: string) {
   const [state, setState] = useState<PhotoQueueState>(EMPTY);
   const [problem, setProblem] = useState('');
   const [queue] = useState(() => createPhotoQueue(API, { onChange: setState, onProblem: setProblem }));
-  const [token, setToken] = useState<string | null>(null);
+  const token = useSessionToken();
 
   // A replaced draft is handed over by restart(), so only the first draft is loaded here.
   useEffect(() => {
     if (serverId && queue.listing() === '') void queue.load(serverId);
   }, [queue, serverId]);
-
-  useEffect(() => {
-    let isCurrent = true;
-    readSessionToken()
-      .then((value) => {
-        if (isCurrent) setToken(value);
-      })
-      // Without it, a picked photo still shows from the phone; only server copies go blank.
-      .catch(() => undefined);
-    return () => {
-      isCurrent = false;
-    };
-  }, []);
 
   return {
     queue,

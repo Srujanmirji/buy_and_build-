@@ -1,5 +1,4 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Photo } from '@/features/ui/Photo';
 import { PhotoCard } from '@/features/ui/PhotoCard';
 import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -14,6 +13,7 @@ import {
   wordsFor,
   type MyListingRowProps,
 } from './myListingParts';
+import { OwnPhoto } from './OwnPhoto';
 import { cardControls, ownListingCard } from './ownListingCard';
 import { useCardActions } from './useCardActions';
 
@@ -56,7 +56,7 @@ export function MyListingBrief(props: MyListingRowProps) {
         <AddPhotos listing={listing} name={words.name} style={styles.briefSide} />
       ) : (
         <View style={[styles.briefSide, styles.through]}>
-          <Photo source={words.photo} />
+          <OwnPhoto url={words.photo} />
         </View>
       )}
       <View

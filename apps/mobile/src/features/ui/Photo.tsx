@@ -65,7 +65,8 @@ export function Photo({ source, headers, fallbackIcon = 'camera', iconSize = 24,
         // Blending needs Android 10; before it, the photo's own ground shows on the plate.
         <View style={[StyleSheet.absoluteFill, isOnPlate && styles.blend]}>
           <Image
-            source={typeof source === 'string' ? { uri: source, headers } : source}
+            // Android sends the headers only of a source given in a list.
+            source={typeof source === 'string' ? [{ uri: source, headers }] : source}
             onError={() => {
               setFailed(source);
               onFail?.();

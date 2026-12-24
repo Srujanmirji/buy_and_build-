@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { imageUri } from './images.ts';
+import { imageUri, privateImage } from './images.ts';
 
 const BASE = 'https://buynbuild.example';
 
@@ -23,4 +23,19 @@ test('with nowhere to load it from, there is no image rather than a broken one',
   assert.equal(imageUri(null, BASE), null);
   assert.equal(imageUri(undefined, BASE), null);
   assert.equal(imageUri('', BASE), null);
+});
+
+test('an owner’s photo is not asked for before the session is read, then carries it', () => {
+  assert.deepEqual(privateImage('/v1/listings/photos/1', null, BASE), { source: null });
+  assert.deepEqual(privateImage('/v1/listings/photos/1', 'secret', `${BASE}/`), {
+    source: `${BASE}/v1/listings/photos/1`,
+    headers: { Authorization: 'Bearer secret' },
+  });
+});
+
+test('the session never goes to another host', () => {
+  for (const url of ['https://cdn.example/a.jpg', `${BASE}.evil.example/a.jpg`]) {
+    assert.deepEqual(privateImage(url, 'secret', BASE), { source: url });
+  }
+  assert.deepEqual(privateImage(null, 'secret', BASE), { source: null });
 });
