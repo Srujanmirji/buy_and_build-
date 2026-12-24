@@ -177,6 +177,12 @@ export function savedSearchLabel(purpose: Purpose, filters: SearchFilters): stri
     .join(' · ');
 }
 
+/** A stored label as the two lines Saved draws. One saved on the website is a single sentence, so it has no second. */
+export function savedSearchLines(label: string): { title: string; detail: string | null } {
+  const [title = label, ...rest] = label.split(' · ');
+  return { title, detail: rest.join(' · ') || null };
+}
+
 /**
  * A saved search as a route parameter. Expo Router decodes a parameter however
  * many times it was encoded and then splits it on `&`, so a URL-shaped value

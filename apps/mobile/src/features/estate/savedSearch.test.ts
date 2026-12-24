@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   savedSearchLabel,
+  savedSearchLines,
   searchFromParam,
   searchFromWebUrl,
   searchParam,
@@ -99,4 +100,12 @@ test('commercial for sale is the website Commercial tab; photos-only travels', (
   assert.match(url, /tab=commercial/);
   assert.match(url, /photos=1/);
   assert.equal(searchFromWebUrl(url)?.purpose, 'sale');
+});
+
+test('a stored label splits into its place and its filters', () => {
+  assert.deepEqual(savedSearchLines('To rent in Hubballi · Apartment · 2 BHK'), {
+    title: 'To rent in Hubballi',
+    detail: 'Apartment · 2 BHK',
+  });
+  assert.deepEqual(savedSearchLines('2 BHK flats for sale'), { title: '2 BHK flats for sale', detail: null });
 });
