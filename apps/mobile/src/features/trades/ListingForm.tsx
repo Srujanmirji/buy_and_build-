@@ -85,7 +85,7 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
           tone="services"
           art={
             <View style={styles.art}>
-              <CutOut name={tradeCut(draft.category) ?? 'electricianCut'} height={294 * scale} />
+              <CutOut name={tradeCut(draft.category) ?? 'electricianCut'} height={278 * scale} />
             </View>
           }
         />
