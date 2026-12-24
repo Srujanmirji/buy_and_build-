@@ -219,13 +219,18 @@ screen is made from, and where pages open. No screen was redesigned.
   labels. iPhone keeps SF Symbols and its own label size. It takes one label face, so
   the chosen tab's label turns ink but stays at weight 500; the design draws 600. Categories, Services
   Search and Interests stay hidden until their screens are built.
-- **Buttons gained an icon and a 48 high size**, both drawn in the design, for Call and Respond.
+- **Signing in returns to the page that asked**, closing sign-in instead of putting a
+  second copy of the page on top. A push tapped on a page over the tabs closes that page
+  when it leads to a tab, for the same reason.
+- **Buttons gained an icon and two 48 high sizes** drawn in the design: `small` for
+  Respond, `pill` for Call and Block.
 - **The bell stays in your section.** From Materials and Services it opens the inbox
   in that section's Account tab; `/notifications` would switch you to Properties.
 - **Every hero has the top fade.** The design leaves it off some photos, where the
   status bar is about 1.1:1 on a pale sky.
 - **A hero's text grows down on to the page**, not up out of the fade, and stops at
-  twice its size.
+  1.45 times its size: past that "₹1,25,000" breaks mid-number on a 360 wide phone. The
+  section switch's labels stop at 1.6, or "Properties" would be cut off.
 - **Large number fields have the same thin outline as other fields**, and the
   number is set smaller when it is too long for the box, never below 20.
 - **Underlined links use the ordinary underline.** React Native cannot offset it.
