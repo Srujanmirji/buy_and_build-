@@ -8,7 +8,9 @@ import {
   canEdit,
   canPostAgain,
   editChanges,
+  editBadge,
   editExplainer,
+  explainerParts,
   editedNotice,
   openForEdit,
   postAgainNote,
@@ -168,6 +170,22 @@ describe('what an edit does, said from the server\'s own answer', () => {
     assert.doesNotMatch(editExplainer('owner', 'paused'), /stays live/);
     for (const role of ['agent', 'builder'] as const) assert.match(editExplainer(role, 'published'), /back to our team/);
     assert.match(editExplainer('agent', 'pending_review'), /waiting for our team/);
+  });
+
+  test('the badge after a save says whether buyers can see the listing', () => {
+    assert.equal(editBadge('published', false), 'Live');
+    assert.equal(editBadge('published', true), 'Waiting for approval');
+    assert.equal(editBadge('pending_review', false), 'Waiting for approval');
+    assert.equal(editBadge('paused', false), 'Paused');
+    assert.equal(editBadge('sold', false), null);
+  });
+
+  test('the explainer is drawn as a heading, the reason, and that changes are saved', () => {
+    const { title, body, saved } = explainerParts(editExplainer('owner', 'published'));
+    assert.equal(title, 'Your listing usually stays live while you edit');
+    assert.match(body, /^If your account .* sends it back to our team first\.$/);
+    assert.equal(saved, 'Changes are saved as you go.');
+    assert.deepEqual(explainerParts(editExplainer('owner', 'paused')), { title: 'Changes are saved as you go', body: '', saved: '' });
   });
 });
 

@@ -33,7 +33,7 @@ export function AccountGuest({ title, message, onSignIn, isDeleted = false }: Ac
   if (isDeleted) return <Deleted title={title} message={message} onSignIn={onSignIn} />;
   return (
     <View>
-      <ScreenHeader tone="properties" title={title} subtitle={message}>
+      <ScreenHeader tone="properties" top={12} title={title} subtitle={message}>
         <View style={styles.villaGround}>
           <View style={styles.villa}>
             <CutOut name="villaCut" height={200 * scale} />

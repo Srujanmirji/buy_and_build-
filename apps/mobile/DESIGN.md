@@ -85,7 +85,7 @@ WCAG 2.2 AA is the floor. `src/lib/theme.test.ts` checks the pairs.
 ### Type
 
 **Manrope** 800 and 700 for headings, prices and buttons; **Inter** 400, 500, 600
-and 700 for everything else. Nine sizes only. A face carries its weight in its
+and 700 for everything else. Ten sizes only. A face carries its weight in its
 name, so no style sets `fontWeight`.
 
 | Size / line | Styles in `textStyles` | For |
@@ -94,7 +94,8 @@ name, so no style sets `fontWeight`.
 | 34 / 38 | `pageTitle` | A page's title in its tinted header |
 | 28 / 34 | `title` | Large card price, state panel title, stat numbers |
 | 24 / 30 | `titleSmall` | Section title, sheet title |
-| 21 / 28 | `heading` | Card title, form group title, small card price |
+| 21 / 28 | `heading` | Card title, form group title |
+| 19 / 25 | `price` | The price on a small card, and how many results a search found. Nothing else |
 | 16 / 22 | `rowTitle` (Manrope 700), `body`, `label` (600); `button` is 16 / 20 | Rows, paragraphs, field labels, chips, links |
 | 15 / 21 | `bodySmall`, `labelSmall` | Dense lines |
 | 14 / 20 | `note`, `noteStrong` | Notes under a field or button |
@@ -152,7 +153,8 @@ through `<HouseShape>`. It appears in:
 2. step progress (one house per step),
 3. the status tab on a property photo ("For sale", "Sold"),
 4. empty, error and success panels,
-5. the welcome screen.
+5. the welcome screen,
+6. the sign-in card on a listing's contact panel.
 
 Nowhere else. Cards, buttons and chips stay rounded rectangles.
 
@@ -175,10 +177,12 @@ given; each file says what its props do.
 | `ScreenHeader` | Page title on a tinted band that fills behind the status bar (`tone`, `art`, `overlap`). |
 | `OverlapCard` | White floating card that overlaps the header above. |
 | `PhotoTop` | The photo that opens a page, with the white body's lip and the status tab. `PhotoHero` stays until its last user goes: photo above, words below. |
-| `PhotoCard` | `large`, `carousel` (a home), `project` or `small` card: a photo with a white words plate over its bottom. |
+| `PhotoCard` | `large`, `carousel` (a home), `project` or `small` card: a photo with a white words plate over its bottom. `height`, `cornerInset` and `emptyIcon` are for boards that draw their own. |
 | `PhotoLabel`, `PhotoTile`, `PeakedPhotoTab` | A label on a photo; a category tile; the peaked status tab. |
 | `Photo`, `PhotoMosaic`, `ProductTile` | Photo and placeholder; the "Inside" grid; a product on its plate. |
 | `CutOut`, `pictures.ts`, `PlainBag` | Bundled cut-out pictures, by name; the unbranded cement bag, drawn in SVG. |
+| `CroppedPicture` | A bundled picture cut where the board cuts it. Use it through `crop` on `Photo` or `PhotoTile`. |
+| `useFieldInView` | iPhone: keeps the field being typed in above the keyboard, on a sheet or a page that pads itself. |
 | `HousePanel`, `ScreenState` | The tall house for empty, error and done states. |
 | `InfoPanel` | A tinted panel with 18 corners. |
 | `CountTiles`, `StatTrio`, `BudgetBars` | Numbers in tiles; budget choices as rising bars. |
@@ -324,6 +328,13 @@ Agreed with the owner.
 16. Names, prices and counts on the boards are examples. Show only real data.
 17. No star ratings, delivery times or claims the API does not give.
 
+Decided while building, for the owner to confirm:
+
+18. Buy and Rent results are not called homes, because the lists hold shops, plots
+    and PGs too: "16 for sale", and "properties for sale" in sentences.
+19. Without a pincode a material shows its name and no price; the page asks for the
+    pincode once.
+
 ## Content rules
 
 - Plain English in sentence case. No middle dots joining facts, no em dashes.
@@ -371,6 +382,30 @@ one.
 ## Decision log
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
+
+**2026-12-25, page 2 shared parts, second pass.** After the first screens were
+laid beside their boards.
+
+- **A tenth type size, `price` at 19 / 25 and weight 800**, for small card prices
+  and the results count. At 21 a rent or a price range broke on to a second line
+  in half a row. Other in-between sizes on the boards (17, 18, 25, 30) still go to
+  the nearest style.
+- **Buy and Rent count without "homes".** The boards say "4 homes for sale", which
+  is untrue of a list with shops and plots in it. PGs and commercial spaces keep
+  their own words. The Commercial count stays at 16, and below 412 wide the gaps
+  close up, so that a one or two digit count fits beside the order and Save search
+  at 360. Longer counts move the two buttons to a second line.
+- **No price without a pincode.** "Price on request" said a seller had been asked;
+  nobody had. It is now only for a product a seller there has and has not priced.
+- **Search cards have each board's own heights** (Buy 336, 280 and 252; Rent 312
+  and 224; PG 308; Commercial 404 and 232), and budget bars climb 28 or 26 where
+  drawn, 34 on Home.
+- **Two photo crops replace the cut-out houses** on Account and Premium. Like every
+  bundled picture, their licence is unconfirmed by the owner.
+- **Trade pictures are cut where the boards cut them**, so the person stays in
+  frame. The electrician is cut further left on the cards of your own business.
+- **Blocking asks in a sheet, and "Blocked" is said in one**, instead of system
+  alerts. The sign-in card in the contact panel is a house.
 
 **2026-12-25, page 2 light design, approved by the owner; replaces the dark
 design.** Colours, type, shapes, shared parts, the tab bar and the screens all

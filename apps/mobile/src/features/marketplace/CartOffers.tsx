@@ -29,7 +29,7 @@ export function CartOffers({ offers, sellerCount }: { offers: readonly Sku[]; se
           is the difference between a shelf price and a surprise at checkout. */}
       {first ? <Text style={styles.unit}>{`Prices plus ${first.gstRateBp / 100}% GST, added at checkout.`}</Text> : null}
       <Text style={styles.sectionTitle}>
-        {sellerCount === 1 ? 'Sold by' : `${sellerCount} sellers deliver here · cheapest first`}
+        {sellerCount === 1 ? 'Sold by' : `${sellerCount} sellers deliver here, cheapest first`}
       </Text>
       {offers.map((offer, index) => (
         <SellerOffer key={offer.offerId} offer={offer} isCheapest={index === 0 && sellerCount > 1} />
@@ -160,6 +160,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   buttonDisabled: { backgroundColor: colors.raised },
-  buttonTextDisabled: { color: colors.muted },
+  buttonTextDisabled: { color: colors.ink },
   buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
 });

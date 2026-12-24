@@ -2,7 +2,6 @@ import {
   useContext,
   useEffect,
   useEffectEvent,
-  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -16,17 +15,15 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   useWindowDimensions,
   View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullWindowOverlay } from 'react-native-screens';
 import { Icon } from '@/features/ui/Icon';
 import { InsideSheet } from '@/features/ui/insideSheet';
-import { isDragToClose, isFirstInLine, joinLine, leaveLine, scrollToShow, watchLine } from '@/lib/keyboardSheet';
+import { useFieldInView } from '@/features/ui/useFieldInView';
+import { isDragToClose, isFirstInLine, joinLine, leaveLine, watchLine } from '@/lib/keyboardSheet';
 import { standardEase, useReduceMotion } from '@/lib/motion';
 import { minTouch, pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -237,33 +234,6 @@ function SheetHeader({
       </Pressable>
     </View>
   );
-}
-
-/**
- * iPhone: the keyboard makes the sheet shorter, which can leave the field that
- * opened it below what shows. Android scrolls it back by itself.
- */
-function useFieldInView(isTyping: boolean) {
-  const scroll = useRef<ScrollView>(null);
-  const offset = useRef(0);
-  const show = () => {
-    const field = TextInput.State.currentlyFocusedInput();
-    if (!isIos || !isTyping || !field) return;
-    scroll.current?.getNativeScrollRef()?.measureInWindow((_x, top, _width, height) =>
-      field.measureInWindow((_fieldX, fieldTop, _fieldWidth, fieldHeight) => {
-        const by = scrollToShow({ top: fieldTop, height: fieldHeight }, { top, height });
-        if (by !== 0) scroll.current?.scrollTo({ y: Math.max(0, offset.current + by), animated: true });
-      }),
-    );
-  };
-  return {
-    ref: scroll,
-    onLayout: show,
-    onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      offset.current = event.nativeEvent.contentOffset.y;
-    },
-    scrollEventThrottle: 16,
-  };
 }
 
 /** Dragging the handle or the title down moves the sheet with the finger, and far enough asks to close. */

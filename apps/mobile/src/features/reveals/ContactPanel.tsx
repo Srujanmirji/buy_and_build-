@@ -31,6 +31,7 @@ export function ContactPanel({ subjectType, subjectCode, who, name, isQuiet = fa
   const c = useColors();
   const contact = useContact(subjectType, subjectCode);
   const { state, revealed } = contact;
+  const tone = subjectType === 'provider' ? 'services' : 'properties';
   const quota = state.kind === 'can_reveal' || state.kind === 'quota_reached' ? state.quota : null;
   const call = (phone: string) => void Linking.openURL(`tel:${phone}`);
   const findInAccount = () => {
@@ -60,21 +61,21 @@ export function ContactPanel({ subjectType, subjectCode, who, name, isQuiet = fa
         </>
       )}
 
-      <Sheet isVisible={contact.isOpen} title={revealed ? revealed.name : `Contact ${name ?? who}`} onClose={contact.close}>
+      <Sheet isVisible={contact.isOpen && state.kind !== 'signed_out'} title={revealed ? revealed.name : `Contact ${name ?? who}`} onClose={contact.close}>
         {revealed ? (
           <View style={styles.block}>
             <RevealedCard
               who={who}
               revealed={revealed}
               quota={quota}
-              tone={subjectType === 'provider' ? 'services' : 'properties'}
+              tone={tone}
               onCall={call}
               onFind={findInAccount}
             />
             <Button label={`Call ${revealed.name}`} icon="phone" onPress={() => call(revealed.phone)} />
           </View>
         ) : (
-          <RevealSteps contact={contact} who={who} />
+          <RevealSteps contact={contact} who={who} tone={tone} />
         )}
       </Sheet>
     </View>

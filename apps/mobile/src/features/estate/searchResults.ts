@@ -1,7 +1,7 @@
 import type { PublicListing } from '@buybuild/contracts/types';
 import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
 import { postedAgo } from '../../lib/dates.ts';
-import { resultCount, type ListingDeal } from './deals.ts';
+import type { ListingDeal } from './deals.ts';
 import { filterLabels } from './filterLabels.ts';
 import { cardTitle, homeName } from './listingCard.ts';
 import { priceParts } from './listingDisplay.ts';
@@ -32,11 +32,35 @@ export function keptFilters(purpose: Purpose, filters: SearchFilters): string[] 
   return typed ? [`“${typed}”`, ...labels] : labels;
 }
 
-/** "4 homes for sale", "3 PGs"; nothing found is just "0 homes", as drawn. */
+/**
+ * What a search finds. Buy and Rent hold shops, plots and PGs as well as homes,
+ * so neither is called homes; `one` and `many` go after a number.
+ */
+const FOUND: Record<ListingDeal, { noun: string; one: string; many: string }> = {
+  buy: { noun: 'properties for sale', one: 'for sale', many: 'for sale' },
+  rent: { noun: 'properties for rent', one: 'for rent', many: 'for rent' },
+  pg: { noun: 'PGs', one: 'PG', many: 'PGs' },
+  commercial: { noun: 'commercial spaces', one: 'commercial space', many: 'commercial spaces' },
+};
+
+/** "properties for sale", for titles, loading labels and errors. */
+export const foundNoun = (deal: ListingDeal): string => FOUND[deal].noun;
+
+/** "16 for sale", "3 PGs": short enough for one line beside the order and Save search. */
 export function countWords(deal: ListingDeal, total: number): string {
-  if (total === 0 && (deal === 'buy' || deal === 'rent')) return '0 homes';
-  return resultCount(deal, total);
+  return `${total} ${total === 1 ? FOUND[deal].one : FOUND[deal].many}`;
 }
+
+/**
+ * Card heights as each board draws them. Only Buy draws a second large card;
+ * the others repeat the first. Rent's tall card stretches to the two beside it.
+ */
+export const RESULT_HEIGHTS: Record<ListingDeal, { first: number; later: number; small: number; stacked: number }> = {
+  buy: { first: 336, later: 280, small: 252, stacked: 224 },
+  rent: { first: 312, later: 312, small: 252, stacked: 224 },
+  pg: { first: 308, later: 308, small: 252, stacked: 224 },
+  commercial: { first: 404, later: 404, small: 232, stacked: 224 },
+};
 
 export type ResultKind = 'large' | 'pair' | 'stack' | 'row';
 
@@ -61,8 +85,11 @@ const POSTER = { owner: 'Owner', agent: 'Agent', builder: 'Builder' } as const;
 
 const joined = (separator: string, ...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(separator);
 
-/** Only when the rent covers food: a PG that lists meals may still charge for them. */
-export const includesMeals = (listing: PublicListing): boolean => listing.foodCharges === 'included';
+/** "Included" only when the rent covers food: a PG that lists meals may still charge for them. */
+export function mealsWords(listing: PublicListing): string | null {
+  if (listing.foodCharges === 'included') return 'Meals included';
+  return listing.meals?.length ? 'Meals available' : null;
+}
 
 /** "Owner, 4 days ago", under a PG row. */
 export function postedLine(listing: PublicListing, now: Date): string {
@@ -76,7 +103,7 @@ export function resultWords(listing: PublicListing, size: 'large' | 'small', now
   const area = sqft ? formatArea(sqft).replace('sq.ft', 'sq ft') : null;
   const poster = listing.listedBy ? POSTER[listing.listedBy] : null;
   const isPg = listing.propertyType === 'pg';
-  const fact = size === 'large' && isPg ? (includesMeals(listing) ? 'Meals included' : area) : area;
+  const fact = size === 'large' && isPg ? (mealsWords(listing) ?? area) : area;
   return {
     price: amount,
     priceUnit: per ?? undefined,

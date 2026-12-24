@@ -10,7 +10,7 @@ import { MANAGED_BY_OPTIONS } from '@buybuild/utils/listing-form/post-living';
 import type { IconName } from '@/features/ui/Icon';
 import { formatMemberSince, postedAgo } from '../../../lib/dates.ts';
 import { inlineNote, type ContactState } from '../../reveals/contactState.ts';
-import { cardTitle } from '../listingCard.ts';
+import { cardTitle, homeName } from '../listingCard.ts';
 import { dealLabel, detailFacts, furnishedItems, pricePerSqft, unavailableLabel } from '../listingDisplay.ts';
 import { aboutFacts, headlineTiles, listingPapers, moreFacts } from '../listingPage.ts';
 import { COMMERCIAL_TYPES as COMMERCIAL_SEARCH, EMPTY_FILTERS, PLOT_TYPES, type SearchFilters } from '../searchFilters.ts';
@@ -63,7 +63,7 @@ export function postedByLine(listing: PublicListing, now: Date): string {
 const squareFeet = (sqft: number) => formatArea(sqft).replace(' sq.ft', '');
 
 /** Under the price in the footer. */
-export function priceNote(listing: PublicListing, isRevealed: boolean): string | undefined {
+export function priceNote(listing: PublicListing, isRevealed: boolean): string {
   const kind = pageKind(listing);
   // With no rent given the price reads "Price on request", which is not "a month".
   if ((kind === 'pg' || listing.purpose === 'rent') && listing.monthlyRentPaise != null) {
@@ -71,7 +71,7 @@ export function priceNote(listing: PublicListing, isRevealed: boolean): string |
   }
   const area = kind === 'land' ? listing.plotAreaSqft : kind === 'commercial' ? listedAreaSqft(listing) : null;
   if (area) return `${squareFeet(area)} sq ft`;
-  return isRevealed ? undefined : 'Number is locked';
+  return isRevealed ? homeName(listing) : 'Number is locked';
 }
 
 export interface HeadlineTile extends Fact {
@@ -109,13 +109,15 @@ export function headline(listing: PublicListing): { tiles: HeadlineTile[]; money
   };
 }
 
-const SHARES = 'Revealing shares your name and number with the owner, so they can call you back.';
+/** Who the words about the number name: whoever posted it. */
+export const contactPoster = (listing: PublicListing) => listing.listedBy ?? 'owner';
 
 /** What the card says before the number is shown. */
-export function contactWords(state: ContactState): string {
-  if (state.kind === 'loading') return SHARES;
-  if (state.kind !== 'can_reveal' || state.isFree) return inlineNote(state, 'the owner', false);
-  return `${SHARES} This uses 1 of your ${state.remaining} free ${state.remaining === 1 ? 'reveal' : 'reveals'}.`;
+export function contactWords(state: ContactState, who: string): string {
+  const shares = `Revealing shares your name and number with ${who}, so they can call you back.`;
+  if (state.kind === 'loading') return shares;
+  if (state.kind !== 'can_reveal' || state.isFree) return inlineNote(state, who, false);
+  return `${shares} This uses 1 of your ${state.remaining} free ${state.remaining === 1 ? 'reveal' : 'reveals'}.`;
 }
 
 const ROLES: Record<NonNullable<PublicListing['listedBy']>, string> = { owner: 'Owner', agent: 'Agent', builder: 'Builder' };
@@ -133,8 +135,8 @@ export function ownerCard(listing: PublicListing): { name: string; initials: str
  * The card with the poster's name, when it is really on screen: a live, locked
  * page of someone else's that is not a sale, which is drawn without a name.
  */
-export function lockedCard(listing: PublicListing, is: { isOwn: boolean; isRevealed: boolean; isRefused: boolean }) {
-  if (is.isOwn || is.isRevealed || is.isRefused || !listing.isAvailable || pageKind(listing) === 'sale') return null;
+export function lockedCard(listing: PublicListing, isOwn: boolean) {
+  if (isOwn || !listing.isAvailable || pageKind(listing) === 'sale') return null;
   return ownerCard(listing);
 }
 

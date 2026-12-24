@@ -24,6 +24,10 @@ const bundled = {
   engineerCut: require('../../../assets/pictures/cut-engineer.webp'),
   steelCut: require('../../../assets/pictures/cut-steel.webp'),
 
+  // Photos across the top of a card, already cut to the drawn frame.
+  villaBanner: require('../../../assets/pictures/banner-villa.webp'),
+  houseBanner: require('../../../assets/pictures/banner-house.webp'),
+
   // Property kinds.
   villa: require('../../../assets/pictures/kind-villa.webp'),
   apartment: require('../../../assets/pictures/kind-apartment.webp'),
@@ -90,6 +94,8 @@ export const PICTURE_ICONS: Readonly<Record<PictureName, IconName>> = {
   contractorCut: 'user',
   engineerCut: 'user',
   steelCut: 'box',
+  villaBanner: 'home',
+  houseBanner: 'home',
   villa: 'home',
   apartment: 'building',
   plot: 'area',

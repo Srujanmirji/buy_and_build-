@@ -49,7 +49,7 @@ export function SaveSearchButton({
       { label: savedSearchLabel(purpose, filters), url, query: searchParams(purpose, filters) },
       {
         onSuccess: () => {
-          onNote('Saved. We will tell you when new homes match, at most once a day.');
+          onNote('Saved. We will tell you when new listings match, at most once a day.');
           // A first saved search is the moment to ask about push (N4).
           offerPush();
         },

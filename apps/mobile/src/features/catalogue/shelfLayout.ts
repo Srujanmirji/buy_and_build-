@@ -1,4 +1,4 @@
-import { heroCard, packOf, sellersNote } from '../marketplace/productWords.ts';
+import { cardPrice, heroCard, packOf, sellersNote } from '../marketplace/productWords.ts';
 import type { ShelfCard } from './grouping.ts';
 
 export type ShelfLayoutRow =
@@ -56,6 +56,19 @@ export function searchTitle({ q, category, pincode }: Search): { title: string; 
   return { title: category ?? 'Materials', subtitle: pincode ? `Near ${pincode}` : undefined };
 }
 
+/** Someone near sells it but has named no price. `sellerCount` counts only the priced ones. */
+const hasUnpricedSeller = ({ group }: ShelfCard) => group.offers.some((offer) => offer.sellerId && offer.pricePaise === null);
+
+/**
+ * A card's price line. Without a pincode nobody has looked for sellers, so there
+ * is no price to state; and "on request" is only for a product someone there has.
+ */
+export function shelfPrice(card: ShelfCard, pincode: string | null): { price?: string; caption?: string } {
+  if (pincode === null) return {};
+  if (card.priceRange) return cardPrice(card);
+  return hasUnpricedSeller(card) ? { price: 'Price on request' } : {};
+}
+
 /** Our own price with no seller behind it, which must not pass for a shop's. */
 export const isEstimate = ({ priceRange, group }: ShelfCard) => Boolean(priceRange) && group.sellerCount === 0;
 
@@ -71,8 +84,9 @@ export const cementTop = (cards: readonly ShelfCard[]) => pricedFirst(cards, CEM
 
 /** What those prices are for. It names a pack or a unit only when every one of them shares it. */
 export function cementNote(cards: readonly ShelfCard[], pincode: string | null): string {
+  if (pincode === null) return 'Set your pincode to see prices near you';
   const priced = cards.filter((card) => card.priceRange);
-  if (priced.length === 0) return pincode ? 'No prices near you yet' : 'Set your pincode to see prices near you';
+  if (priced.length === 0) return 'No prices near you yet';
   const only = (values: (string | null)[]) => (new Set(values).size === 1 ? values[0] : null);
   // One size's pack must not speak for a range across sizes.
   const pack = only(priced.map(({ group, moreOptions }) => (moreOptions > 0 ? null : packOf(group.product.unit, group.product.specification))));
@@ -90,8 +104,10 @@ export function leadCard(cards: readonly ShelfCard[]): ShelfCard | null {
 }
 
 /** The line under a price. Without a pincode nobody has looked for sellers, so none is said to be missing. */
-export function shelfNote({ group, moreOptions }: ShelfCard, pincode: string | null, withOptions: boolean): string | undefined {
+export function shelfNote(card: ShelfCard, pincode: string | null, withOptions: boolean): string | undefined {
+  const { group, moreOptions } = card;
   const options = withOptions && moreOptions > 0 ? `${moreOptions + 1} options` : undefined;
-  const sellers = pincode === null ? undefined : sellersNote(group);
+  const isUnpriced = group.offerCount === 0 && hasUnpricedSeller(card);
+  const sellers = pincode === null || isUnpriced ? undefined : sellersNote(group);
   return [options, sellers].filter(Boolean).join(', ') || undefined;
 }

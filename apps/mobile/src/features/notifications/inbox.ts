@@ -1,10 +1,31 @@
 import { accountPath } from '../navigation/sections.ts';
+import type { IconName } from '../ui/Icon';
 import { formatShortDate } from '../../lib/dates.ts';
 
 /**
  * Where a notification leads, and how the inbox groups them. Plain functions,
  * so they are tested without a renderer.
  */
+
+/** By the start of the server's `kind`; the first that fits wins. */
+const KIND_ICONS: readonly [string, IconName][] = [
+  ['contact_revealed', 'phone'],
+  ['enquiry_received', 'user'],
+  ['material_enquiry_received', 'user'],
+  ['service_update', 'user'],
+  ['saved_search_', 'search'],
+  ['saved_listing_', 'heart'],
+  ['support_', 'message'],
+  ['requirement_', 'message'],
+  ['listing_', 'tag'],
+  ['project_', 'tag'],
+  ['order_', 'box'],
+];
+
+/** The icon on a notification's row. A newer server's new kind gets the bell. */
+export function iconForKind(kind: string): IconName {
+  return KIND_ICONS.find(([start]) => kind.startsWith(start))?.[1] ?? 'bell';
+}
 
 /** A screen in this app, or a page of the website for what the app does not have yet. */
 export type Destination = { app: string } | { site: string };
@@ -63,6 +84,19 @@ export interface DaySection<T> {
   title: 'Today' | 'Earlier';
   data: T[];
 }
+
+/**
+ * How "Browse homes" reaches Home from wherever the inbox is open. From another
+ * Properties tab it switches tabs, which a tab navigator does on `push` and
+ * ignores on `dismissTo`. Home's own stack, Materials and Services must pop, or
+ * a second Home would stack up.
+ */
+export function homeMethod(segments: readonly string[]): 'push' | 'dismissTo' {
+  return segments[0] === '(properties)' && segments[1] !== '(home)' ? 'push' : 'dismissTo';
+}
+
+/** The server quotes a saved search's stored label, which joins its facts with middle dots. */
+export const plainBody = (body: string) => body.replaceAll(' · ', ', ');
 
 /** Today and Earlier (screen 20), by the phone's own calendar day. Keeps the order given. */
 export function sectionsByDay<T extends { createdAt: string }>(items: T[], now: Date): DaySection<T>[] {

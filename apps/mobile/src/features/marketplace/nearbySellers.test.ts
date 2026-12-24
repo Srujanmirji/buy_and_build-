@@ -40,7 +40,7 @@ test('a seller card keeps the server’s most-sold-first categories and its prod
         { slug: 'glass', name: 'Glass' },
       ],
       products: [
-        { skuCode: 'mat-101', name: 'UltraTech Super', imageUrl: null, price: '₹425 – ₹470', caption: 'per bag, incl. GST' },
+        { skuCode: 'mat-101', name: 'UltraTech Super', imageUrl: null, price: '₹425 to ₹470', caption: 'per bag, incl. GST' },
       ],
     },
   ]);

@@ -15,6 +15,8 @@ interface FooterProps {
   note?: string;
   /** A second button, before the main one. */
   secondary?: ReactNode;
+  /** The page has already been lifted over an iPhone's keyboard, so the home bar needs no room. */
+  isLifted?: boolean;
   /** The bar's own height, on each layout. It grows when the button's label wraps. */
   onHeight?: (height: number) => void;
 }
@@ -43,7 +45,7 @@ export function StickyAction({ isShown, ...footer }: StickyActionProps) {
   return isShown === undefined ? <Footer {...footer} /> : <SlidingBar isShown={isShown} {...footer} />;
 }
 
-function Footer({ children, price, note, secondary, onHeight, minBottom = 32 }: FooterProps & { minBottom?: number }) {
+function Footer({ children, price, note, secondary, isLifted, onHeight, minBottom = 32 }: FooterProps & { minBottom?: number }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
@@ -56,7 +58,7 @@ function Footer({ children, price, note, secondary, onHeight, minBottom = 32 }: 
           backgroundColor: c.page,
           boxShadow: shadows.stickyAction,
           marginBottom: keyboard,
-          paddingBottom: keyboard > 0 ? 16 : Math.max(minBottom, insets.bottom + 16),
+          paddingBottom: keyboard > 0 || isLifted ? 16 : Math.max(minBottom, insets.bottom + 16),
           paddingLeft: pageEdge + insets.left,
           paddingRight: pageEdge + insets.right,
         },

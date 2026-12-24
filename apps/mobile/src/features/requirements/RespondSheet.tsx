@@ -2,17 +2,19 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { RequirementResponseResult } from '@buybuild/contracts/types';
 import { Field } from '@/features/estate/post/fields';
+import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
 import { useColors } from '@/lib/useColors';
-import { textStyles } from '@/lib/theme';
+import { radius, textStyles } from '@/lib/theme';
 import { LISTING_CODE_MAX, MESSAGE_MAX, isStale, respondProblem } from './requirementState';
 import { describeFailure, useRespond } from './useRequirements';
 import { ApiError } from '@/lib/api';
 
 interface Props {
   requirementId: string;
-  /** What is being answered: "Villa to buy in Hubballi, ₹1 Cr – ₹2.5 Cr". */
+  /** What is being answered: "₹1 Cr to ₹2.5 Cr" over "Villa to buy in Hubballi". */
+  price: string;
   title: string;
   onClose: () => void;
   onResponded: (result: RequirementResponseResult) => void;
@@ -25,7 +27,7 @@ interface Props {
  * own live listings. The buyer, not the lister, chose whether their number is
  * shared; the API returns it with the response, or null.
  */
-export function RespondSheet({ requirementId, title, onClose, onResponded, onStale }: Props) {
+export function RespondSheet({ requirementId, price, title, onClose, onResponded, onStale }: Props) {
   const c = useColors();
   const [message, setMessage] = useState('');
   const [listingCode, setListingCode] = useState('');
@@ -57,10 +59,20 @@ export function RespondSheet({ requirementId, title, onClose, onResponded, onSta
       isVisible
       title="Respond"
       onClose={() => { if (!respond.isPending) onClose(); }}
-      footer={<Button label={respond.isPending ? 'Sending…' : 'Send response'} isLoading={respond.isPending} onPress={send} />}
+      footer={
+        <View style={styles.footer}>
+          <Button label={respond.isPending ? 'Sending…' : 'Send response'} isLoading={respond.isPending} onPress={send} />
+          <View style={styles.report}>
+            <ReportOrBlock subject={{ kind: 'requirement', code: requirementId }} about={`the post, ${title}`} />
+          </View>
+        </View>
+      }
     >
       <View style={styles.body}>
-        <Text style={[textStyles.body, { color: c.muted }]}>{title}</Text>
+        <View style={[styles.about, { backgroundColor: c.propertiesPale }]} accessible>
+          <Text style={[textStyles.heading, { color: c.ink }]}>{price}</Text>
+          <Text style={[textStyles.bodySmall, { color: c.ink }]}>{title}</Text>
+        </View>
         <Field
           label="Your message"
           multiline
@@ -82,7 +94,7 @@ export function RespondSheet({ requirementId, title, onClose, onResponded, onSta
           error={problems.listingCode}
           hint="It must be one of your own live listings."
         />
-        <Text style={[textStyles.body, { color: c.ink }]}>
+        <Text style={[textStyles.bodySmall, { color: c.ink }]}>
           The buyer sees your name and message. You get their number only if they chose to share it.
         </Text>
         {failure ? (
@@ -95,5 +107,10 @@ export function RespondSheet({ requirementId, title, onClose, onResponded, onSta
   );
 }
 
-// Up by the sheet's own 8: the design's first line touches the title row.
-const styles = StyleSheet.create({ body: { gap: 20, marginTop: -8 } });
+const styles = StyleSheet.create({
+  // Up by 6 of the sheet's own 12, as drawn under the title.
+  body: { gap: 18, marginTop: -6 },
+  about: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: radius.control, borderCurve: 'continuous' },
+  footer: { gap: 4 },
+  report: { alignSelf: 'center' },
+});

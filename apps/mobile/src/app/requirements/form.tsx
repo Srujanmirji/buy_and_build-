@@ -3,18 +3,19 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
-import { ScreenState } from '@/features/ui/ScreenState';
+import { GonePanel } from '@/features/requirements/GonePanel';
+import { LimitPanel } from '@/features/requirements/LimitPanel';
+import { PostedPanel } from '@/features/requirements/PostedPanel';
 import { RequirementFormView } from '@/features/requirements/RequirementFormView';
-import { RequirementsPage } from '@/features/requirements/RequirementsPage';
+import { FORM_LABEL, RequirementsPage } from '@/features/requirements/RequirementsPage';
 import {
   EMPTY_REQUIREMENT_DRAFT,
-  MAX_OPEN_REQUIREMENTS,
   fromRequirement,
   toPatch,
   toRequest,
   type RequirementDraft,
 } from '@/features/requirements/requirementForm';
-import { CAP_MESSAGE, canOpenAnother } from '@/features/requirements/requirementState';
+import { canOpenAnother } from '@/features/requirements/requirementState';
 import {
   describeFailure,
   useMyRequirements,
@@ -45,16 +46,17 @@ export default function RequirementFormScreen() {
   if (id) {
     if (mine.isPending) {
       return (
-        <RequirementsPage>
+        <RequirementsPage label={FORM_LABEL}>
           <View style={styles.loading}>
             <LoadingSkeleton label="Loading your requirement" variant="row" count={1} />
           </View>
         </RequirementsPage>
       );
     }
-    if (mine.error) {
+    // A refetch that fails over what is already loaded must not throw away what is being typed.
+    if (mine.error && !mine.data) {
       return (
-        <RequirementsPage>
+        <RequirementsPage label={FORM_LABEL}>
           <LoadFailed
             error={mine.error}
             title="Couldn’t load your requirement"
@@ -66,24 +68,17 @@ export default function RequirementFormScreen() {
     }
     if (!saved) {
       return (
-        <RequirementsPage>
-          <ScreenState
-            kind="empty"
-            title="This requirement is gone"
-            message="It was deleted, or it is not yours."
-            action={{ label: 'My requirements', onPress: () => router.replace('/requirements') }}
-          />
+        <RequirementsPage label={FORM_LABEL}>
+          <GonePanel title="This requirement is gone" message="It was deleted, or it is not yours." />
         </RequirementsPage>
       );
     }
     if (saved.status === 'removed') {
       return (
-        <RequirementsPage>
-          <ScreenState
-            kind="empty"
+        <RequirementsPage label={FORM_LABEL}>
+          <GonePanel
             title="This requirement was removed"
             message="Our team removed it, so it cannot be changed. You can delete it, or post a new one."
-            action={{ label: 'My requirements', onPress: () => router.replace('/requirements') }}
           />
         </RequirementsPage>
       );
@@ -92,37 +87,17 @@ export default function RequirementFormScreen() {
 
   if (posted) {
     return (
-      <RequirementsPage>
-        <ScreenState
-          kind="empty"
-          title="Your requirement is posted"
-          message="Approved agents, builders and owners with a listing our team has checked can see it and respond. We notify you when someone does; the responses collect under My requirements."
-          action={{ label: 'View my requirements', onPress: () => router.replace('/requirements') }}
-          secondaryAction={{
-            label: 'Post another',
-            onPress: () => {
-              setPosted(false);
-              setFormKey((key) => key + 1);
-            },
-          }}
-        />
-      </RequirementsPage>
+      <PostedPanel
+        onAnother={() => {
+          setPosted(false);
+          setFormKey((key) => key + 1);
+        }}
+      />
     );
   }
 
   // The API holds the cap too; this saves typing a form that cannot be sent.
-  if (!id && mine.data && !canOpenAnother(mine.data)) {
-    return (
-      <RequirementsPage>
-        <ScreenState
-          kind="empty"
-          title={`${MAX_OPEN_REQUIREMENTS} requirements are open`}
-          message={CAP_MESSAGE}
-          action={{ label: 'My requirements', onPress: () => router.replace('/requirements') }}
-        />
-      </RequirementsPage>
-    );
-  }
+  if (!id && mine.data && !canOpenAnother(mine.data)) return <LimitPanel />;
 
   const submit = async (draft: RequirementDraft) => {
     setFailure('');

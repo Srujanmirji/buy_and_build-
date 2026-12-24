@@ -47,6 +47,7 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
         <NumberField
           label="Your pincode"
           kind="code"
+          isSpaced
           value={draft}
           onChangeText={setDraft}
           maxLength={6}

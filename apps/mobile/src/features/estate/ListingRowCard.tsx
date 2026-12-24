@@ -8,7 +8,7 @@ import { imageUri } from '@/lib/images';
 import { minTouch, pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { SaveHeart } from './SaveHeart';
-import { includesMeals, resultWords } from './searchResults';
+import { mealsWords, resultWords } from './searchResults';
 
 const PHOTO_WIDTH = 150 * scale;
 const CARD_HEIGHT = 188 * scale;
@@ -28,7 +28,7 @@ export function ListingRowCard({ listing, now }: { listing: PublicListing; now: 
   const photo = imageUri(listing.coverImageUrl, API_BASE_URL);
   const { price, priceUnit, title, place, posted } = resultWords(listing, 'small', now);
   // The "Meals included" filter also finds PGs that charge for food, so those say so honestly.
-  const meals = includesMeals(listing) ? 'Meals included' : listing.meals?.length ? 'Meals available' : null;
+  const meals = mealsWords(listing);
   const spoken = [priceUnit ? `${price} ${priceUnit}` : price, title, place, meals, posted, photo ? null : 'No photo yet'];
 
   return (

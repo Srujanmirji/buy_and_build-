@@ -12,13 +12,18 @@ import { statusLabel } from './detail/detailModel';
 import { PlotTop } from './detail/PlotTop';
 import { shareMessage } from './listingPage';
 import { SaveHeart } from './SaveHeart';
+import type { StickyActionChoice } from './stickyAction';
 
 export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 /** Height over width of the opening photo, as each page is drawn on a 412 wide frame. */
-function photoRatio(listing: PublicListing, isOwn: boolean): number {
-  if (isOwn) return 348 / 412;
+function photoRatio(listing: PublicListing, contact: StickyActionChoice['kind']): number {
+  // Only the poster has no action on their own home.
+  if (contact === 'none') return 348 / 412;
   if (!listing.isAvailable) return 400 / 412;
+  if (contact === 'sign_in') return 320 / 412;
+  // Shorter once the number is shown, refused, or there are none left.
+  if (contact !== 'reveal') return 348 / 412;
   if (listing.propertyType === 'pg') return 372 / 412;
   if (listing.propertyType === 'commercial_office' || listing.propertyType === 'commercial_shop') return 440 / 412;
   return (listing.purpose === 'rent' ? 420 : 452) / 412;
@@ -29,7 +34,16 @@ function photoRatio(listing: PublicListing, isOwn: boolean): number {
  * when its size is known), with back, share and save over it and the house tab
  * saying what it is. A home off the market is grey.
  */
-export function DetailHero({ listing, photos, isOwn }: { listing: PublicListing; photos: readonly string[]; isOwn: boolean }) {
+export function DetailHero({
+  listing,
+  photos,
+  contact,
+}: {
+  listing: PublicListing;
+  photos: readonly string[];
+  /** Where the viewer stands with the number: each state is drawn with its own height of photo. */
+  contact: StickyActionChoice['kind'];
+}) {
   const share = () => void Share.share({ message: shareMessage(listing, ASSET_BASE_URL) });
   const openPhotos = () => router.push(`/properties/${listing.listingCode}/photos`);
   const drawing = plotDrawing(listing);
@@ -49,7 +63,7 @@ export function DetailHero({ listing, photos, isOwn }: { listing: PublicListing;
       ) : (
         <PhotoTop
           photo={photos[0] ?? null}
-          ratio={photoRatio(listing, isOwn)}
+          ratio={photoRatio(listing, contact)}
           status={statusLabel(listing)}
           noPhotoLabel="No photos yet"
           photoLabel={`Open photo gallery, ${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}`}

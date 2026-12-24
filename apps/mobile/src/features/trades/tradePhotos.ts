@@ -1,4 +1,5 @@
 import type { IconName } from '@/features/ui/Icon';
+import type { Crop } from '@/features/ui/CroppedPicture';
 import type { PhotoSource } from '@/features/ui/Photo';
 import { PICTURES, type PictureName } from '@/features/ui/pictures';
 import { findTrade } from './tradeList';
@@ -19,6 +20,21 @@ const MORE: Readonly<Record<string, readonly PhotoSource[]>> = {
   electricians: [PICTURES.cctv_networking],
   contractors: [PICTURES.concrete, PICTURES.steelWork],
 };
+
+/** Where page 2 cuts each picture, so the person or the work stays in frame. The rest are cut in the middle. */
+const CROPS: readonly [PictureName, Crop][] = [
+  ['electricians', { x: 0.78, y: 0.3 }],
+  ['architects', { x: 0.33, y: 0.5 }],
+  ['contractors', { x: 0.3, y: 0.5 }],
+  ['plumbers', { x: 0.7, y: 0.5 }],
+  ['masonry', { x: 0.72, y: 0.5 }],
+  ['carpenters', { x: 0.42, y: 0.5 }],
+  ['hvac', { x: 0.58, y: 0.5 }],
+  ['painting', { x: 0.56, y: 0.5 }],
+  ['flooring', { x: 0.55, y: 0.5 }],
+  ['fabrication', { x: 0.36, y: 0.5 }],
+  ['interiors', { x: 0.3, y: 0.5 }],
+];
 
 /** Close-ups for the square-ish cards in Interests, where only two trades have one. */
 const PORTRAITS: Readonly<Record<string, number>> = {
@@ -41,6 +57,15 @@ export function tradePicture(trade: string): PhotoSource {
   const name = findTrade(trade)?.pictureName;
   return name ? PICTURES[name] : null;
 }
+
+/** Your own business's cards cut the electrician further left, so the whole man shows. */
+const OWN_ELECTRICIAN: Crop = { x: 0.4, y: 0.5 };
+
+/** How to cut a picture this file gave out. `own` is for the cards of your own business. */
+export const tradeCrop = (photo: PhotoSource, place?: 'own'): Crop | undefined =>
+  place === 'own' && photo === PICTURES.electricians
+    ? OWN_ELECTRICIAN
+    : CROPS.find(([name]) => photo !== null && PICTURES[name] === photo)?.[1];
 
 export const tradeIcon = (trade: string): IconName => findTrade(trade)?.icon ?? 'wrench';
 

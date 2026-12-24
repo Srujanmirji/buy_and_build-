@@ -8,33 +8,30 @@ import { useLocation } from '@/features/location/locationStore';
 import { EnquireSheet } from '@/features/marketplace/EnquireSheet';
 import { LoadProblem } from '@/features/marketplace/LoadProblem';
 import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
-import { priceWords, shopRows, type ShopRow } from '@/features/marketplace/productWords';
+import { shopRows } from '@/features/marketplace/productWords';
+import { ShopAsk, ShopError } from '@/features/marketplace/ShopFaces';
+import { NothingListed, ShopHeader } from '@/features/marketplace/ShopHeader';
+import { ShopProductRow, type ShopProduct } from '@/features/marketplace/ShopProducts';
 import { shopNotice } from '@/features/marketplace/shopState';
 import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { useSellerShop, useShopState } from '@/features/marketplace/useMarketplace';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
-import { ProductTile } from '@/features/ui/ProductTile';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
-import { StatusBarCover } from '@/features/ui/StatusBarCover';
-import { ASSET_BASE_URL } from '@/lib/config';
-import { imageUri } from '@/lib/images';
+import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
+import type { SectionTone } from '@/features/ui/tone';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 
 const PAGE_END = 40;
-/** The design's landscape photo; the last of its three shapes is square. */
-const WIDE_RATIO = 264 / 372;
-
-type ShopProduct = SellerStorePage['items'][number];
 
 /**
  * One seller's shop: everything they sell that reaches the buyer's pincode,
- * with price ranges, filtered by category. Enquire here is with the shop as a
- * whole; one product is asked about on its own page.
+ * with price ranges, filtered by category. Enquire on a card asks about that
+ * product; the button at the top asks the shop as a whole.
  */
 export default function SellerShop() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -43,15 +40,15 @@ export default function SellerShop() {
   // The whole shop, so its name and counts stay put while a category loads.
   const { state, retry } = useShopState(id, pincode);
   const pincodeSheet = <PincodeSheet isVisible={isPickingPincode} onClose={() => setPickingPincode(false)} />;
+  const pickPincode = () => setPickingPincode(true);
 
   if (pincode === null) {
     return (
       <StatePage>
-        <ScreenState
-          kind="empty"
+        <ShopAsk
           title="Which pincode is this for?"
           message="Sellers choose the areas they serve. Set your pincode to see what this seller has for you."
-          action={{ label: 'Set your pincode', onPress: () => setPickingPincode(true) }}
+          action={{ label: 'Set pincode', icon: 'pin', onPress: pickPincode }}
         />
         {pincodeSheet}
       </StatePage>
@@ -61,6 +58,7 @@ export default function SellerShop() {
   if (state.kind === 'loading' || state.kind === 'no-pincode') {
     return (
       <StatePage>
+        <ScreenHeader leading="back" />
         <View style={styles.loading}>
           <LoadingSkeleton label="Loading this seller" variant="full" count={2} />
         </View>
@@ -70,8 +68,8 @@ export default function SellerShop() {
 
   if (state.kind === 'error') {
     return (
-      <StatePage>
-        <LoadProblem error={state.error} title="Couldn’t load this seller" onRetry={retry} />
+      <StatePage tone="materials">
+        <ShopError error={state.error} onRetry={retry} />
       </StatePage>
     );
   }
@@ -79,32 +77,41 @@ export default function SellerShop() {
   if (state.kind === 'not-here' || state.kind === 'no-such-shop') {
     const action =
       state.kind === 'not-here'
-        ? { label: 'Change pincode', onPress: () => setPickingPincode(true) }
+        ? { label: 'Change pincode', onPress: pickPincode }
         : { label: 'See all materials', onPress: () => router.dismissTo('/materials') };
     return (
       <StatePage>
-        <ScreenState kind="empty" {...shopNotice(state.kind, pincode)} action={action} />
+        <ShopAsk {...shopNotice(state.kind, pincode)} action={action} />
         {pincodeSheet}
       </StatePage>
     );
   }
 
-  return <Shop seller={state.seller} total={state.total} pincode={pincode} />;
+  return (
+    <>
+      <Shop seller={state.seller} total={state.total} pincode={pincode} onChangePincode={pickPincode} />
+      {pincodeSheet}
+    </>
+  );
 }
 
 interface ShopProps {
   seller: SellerStorePage['seller'];
   total: number;
   pincode: string;
+  onChangePincode: () => void;
 }
 
-function Shop({ seller, total, pincode }: ShopProps) {
+function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
   const c = useColors();
   const bottomInset = useBottomInset();
   const [category, setCategory] = useState<string | null>(null);
   const enquiry = useEnquirySheet(`/shop/${seller.id}`);
   const shelf = useSellerShop(seller.id, pincode, category);
   const rows = shopRows(shelf.data?.pages.flatMap((page) => page.items) ?? []);
+  const who = { id: seller.id, businessName: seller.businessName };
+  const enquireAbout = ({ skuCode, name, unit }: ShopProduct) =>
+    enquiry.enquire({ seller: who, product: { skuCode, name, unit } });
 
   // Never cancels a refresh in progress, which would leave old prices on screen.
   const loadMore = () => void shelf.fetchNextPage({ cancelRefetch: false });
@@ -114,15 +121,25 @@ function Shop({ seller, total, pincode }: ShopProps) {
       return <ActivityIndicator color={c.muted} style={styles.more} accessibilityLabel="Loading more products" />;
     }
     if (shelf.isFetchNextPageError) return <RefreshError message={shelf.error.message} onRetry={loadMore} />;
-    // Reaching the end during a refresh asks for nothing and does not ask again, so there is always a button too.
-    return shelf.hasNextPage ? (
-      <View style={styles.more}>
-        <Button label="Show more" variant="secondary" onPress={loadMore} />
-      </View>
-    ) : null;
+    return (
+      <>
+        {/* Reaching the end during a refresh asks for nothing and does not ask again, so there is always a button too. */}
+        {shelf.hasNextPage ? (
+          <View style={styles.more}>
+            <Button label="Show more" variant="secondary" onPress={loadMore} />
+          </View>
+        ) : null}
+        {rows.length > 0 ? (
+          <Text style={[textStyles.note, styles.ranges, { color: c.muted }]}>
+            Prices show the range from sellers near you.
+          </Text>
+        ) : null}
+      </>
+    );
   };
 
   const empty = () => {
+    if (total === 0) return <NothingListed pincode={pincode} onChangePincode={onChangePincode} />;
     if (shelf.isPending) return <LoadingSkeleton label="Loading products" variant="full" count={2} />;
     return (
       <View style={styles.bleed}>
@@ -131,13 +148,10 @@ function Shop({ seller, total, pincode }: ShopProps) {
         ) : (
           <ScreenState
             kind="empty"
+            tone="materials"
             title="Nothing here yet"
-            message={
-              category
-                ? 'This seller has nothing in this category for your pincode.'
-                : 'This seller has nothing listed for your pincode yet.'
-            }
-            action={category ? { label: 'Show everything', onPress: () => setCategory(null) } : undefined}
+            message="This seller has nothing in this category for your pincode."
+            action={{ label: 'Show everything', onPress: () => setCategory(null) }}
           />
         )}
       </View>
@@ -164,36 +178,16 @@ function Shop({ seller, total, pincode }: ShopProps) {
             onRefresh={() => void shelf.refetch()}
           />
         }
-        ListHeaderComponentStyle={styles.header}
         ListHeaderComponent={
           <>
-            <View style={styles.bleed}>
-              <ScreenHeader leading="back" title={seller.businessName} titleSize="display" />
-            </View>
-            <Text style={[textStyles.body, styles.about, { color: c.ink }]}>
-              {`${total} ${total === 1 ? 'product' : 'products'} for ${pincode}\nPrices show the range from sellers near you`}
-            </Text>
-            <View style={styles.enquire}>
-              <Button
-                label="Enquire with this shop"
-                onPress={() => enquiry.enquire({ seller: { id: seller.id, businessName: seller.businessName } })}
-              />
-            </View>
+            <ShopHeader
+              name={seller.businessName}
+              total={total}
+              pincode={pincode}
+              onEnquire={() => enquiry.enquire({ seller: who })}
+            />
             {seller.categories.length > 1 ? (
-              <View style={styles.chips} role="group" accessibilityLabel="Category">
-                <Chip label="All" isSelected={category === null} onPress={() => setCategory(null)} />
-                {seller.categories.map((each) => {
-                  const { slug, name } = chipCategory(each);
-                  return (
-                    <Chip
-                      key={slug}
-                      label={each.productCount ? `${name} · ${each.productCount}` : name}
-                      isSelected={category === slug}
-                      onPress={() => setCategory(slug)}
-                    />
-                  );
-                })}
-              </View>
+              <CategoryChips categories={seller.categories} selected={category} onSelect={setCategory} />
             ) : null}
             {shelf.isRefetchError && rows.length > 0 ? (
               <RefreshError message={shelf.error.message} onRetry={() => void shelf.refetch()} />
@@ -203,51 +197,56 @@ function Shop({ seller, total, pincode }: ShopProps) {
         ListEmptyComponent={empty}
         ListFooterComponent={footer}
         renderItem={({ item, index }) => (
-          <View style={index > 0 && styles.nextRow}>
-            <ProductRow row={item} />
+          <View style={index > 0 ? styles.nextRow : styles.firstRow}>
+            <ShopProductRow row={item} onEnquire={enquireAbout} />
           </View>
         )}
       />
-      <StatusBarCover />
+      <StatusBarCover tone="materials" />
       <EnquireSheet {...enquiry.sheet} />
     </>
   );
 }
 
-function ProductRow({ row }: { row: ShopRow<ShopProduct> }) {
-  const isPair = row.kind === 'pair';
+interface CategoryChipsProps {
+  categories: SellerStorePage['seller']['categories'];
+  selected: string | null;
+  onSelect: (slug: string | null) => void;
+}
+
+function CategoryChips({ categories, selected, onSelect }: CategoryChipsProps) {
   return (
-    <View style={isPair && styles.pair}>
-      {row.items.map((product) => {
-        const { price, caption } = priceWords(product.priceRange, product.unit);
+    <View style={styles.chips} role="group" accessibilityLabel="Category">
+      <Chip label="All" isSelected={selected === null} onPress={() => onSelect(null)} />
+      {categories.map((each) => {
+        const { slug, name } = chipCategory(each);
         return (
-          <ProductTile
-            key={product.skuCode}
-            layout={isPair ? 'tile' : 'wide'}
-            wideRatio={row.kind === 'square' ? 1 : WIDE_RATIO}
-            photo={imageUri(product.imageUrl, ASSET_BASE_URL)}
-            name={product.name}
-            price={price}
-            caption={product.inStock ? caption : ['Out of stock now', caption].filter(Boolean).join(' · ')}
-            onPress={() => router.push(`/material/${product.skuCode}`)}
+          <Chip
+            key={slug}
+            label={each.productCount ? `${name} (${each.productCount})` : name}
+            isSelected={selected === slug}
+            onPress={() => onSelect(slug)}
           />
         );
       })}
-      {/* Keeps one product at the end of a shop to its half. */}
-      {isPair && row.items.length === 1 ? <View style={styles.half} /> : null}
     </View>
   );
 }
 
-function StatePage({ children }: { children: ReactNode }) {
+function StatePage({ children, tone }: { children: ReactNode; tone?: SectionTone }) {
+  const { isScrolled, scrolling } = useScrolled();
   return (
     <>
-      <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.fill}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        {...scrolling}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.fill}
+      >
         <Stack.Screen options={{ headerShown: false }} />
-        <ScreenHeader leading="back" />
         {children}
       </ScrollView>
-      <StatusBarCover />
+      <StatusBarCover isShown={isScrolled} tone={tone} />
     </>
   );
 }
@@ -257,12 +256,9 @@ const styles = StyleSheet.create({
   loading: { paddingHorizontal: pageEdge, paddingTop: 12 },
   page: { flexGrow: 1, paddingHorizontal: pageEdge },
   bleed: { marginHorizontal: -pageEdge },
-  header: { marginBottom: 20 },
-  about: { marginTop: 8 },
-  enquire: { marginTop: 24 },
-  chips: { marginTop: 44, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  nextRow: { marginTop: 40 },
-  pair: { flexDirection: 'row', gap: 12 },
-  half: { flex: 1 },
+  chips: { marginTop: 24, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  firstRow: { marginTop: 16 },
+  nextRow: { marginTop: 12 },
   more: { marginTop: 24 },
+  ranges: { marginTop: 16 },
 });

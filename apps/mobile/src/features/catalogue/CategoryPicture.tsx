@@ -1,16 +1,8 @@
-import { useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { CroppedPicture, type Crop } from '@/features/ui/CroppedPicture';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { isPictureName, PICTURE_ICONS, PICTURES } from '@/features/ui/pictures';
 import { useColors } from '@/lib/useColors';
-
-/** Where the drawing crops a picture: its CSS `object-position` as two fractions, then its zoom and the point that stays put. */
-export interface Crop {
-  x: number;
-  y: number;
-  zoom?: number;
-  origin?: string;
-}
 
 const CENTRE: Crop = { x: 0.5, y: 0.5 };
 
@@ -35,7 +27,6 @@ export const CROPS: Readonly<Record<string, Crop>> = {
 /** A category's picture filling its parent, or its icon when we have none we may ship. Decorative: the name is beside it. */
 export function CategoryPicture({ slug, crop = CROPS[slug] ?? CENTRE }: { slug: string; crop?: Crop }) {
   const c = useColors();
-  const [box, setBox] = useState({ width: 0, height: 0 });
   const name = isPictureName(slug) ? slug : null;
   const source = name ? PICTURES[name] : null;
   const icon: IconName = name ? PICTURE_ICONS[name] : 'box';
@@ -48,29 +39,9 @@ export function CategoryPicture({ slug, crop = CROPS[slug] ?? CENTRE }: { slug: 
     );
   }
 
-  const file = Image.resolveAssetSource(source);
-  const ratio = file.width / file.height;
-  const width = Math.max(box.width, box.height * ratio);
-  const height = width / ratio;
-  return (
-    <View
-      style={[StyleSheet.absoluteFill, { transform: [{ scale: crop.zoom ?? 1 }], transformOrigin: crop.origin }]}
-      onLayout={({ nativeEvent }) => setBox(nativeEvent.layout)}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      {box.width > 0 ? (
-        <Image
-          source={source}
-          style={[styles.picture, { width, height, left: (box.width - width) * crop.x, top: (box.height - height) * crop.y }]}
-          accessibilityIgnoresInvertColors
-        />
-      ) : null}
-    </View>
-  );
+  return <CroppedPicture source={source} crop={crop} />;
 }
 
 const styles = StyleSheet.create({
   empty: { alignItems: 'center', justifyContent: 'center' },
-  picture: { position: 'absolute' },
 });

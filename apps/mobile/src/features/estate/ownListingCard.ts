@@ -46,6 +46,31 @@ export function ownListingCard(
   };
 }
 
+export interface CardControls {
+  /** The card's one button: the urged action, or Manage, which opens the actions sheet. */
+  button: CardAction | 'manage';
+  /** A tap on the card itself: the page buyers see, or the sheet. A taken-down card has its Delete link instead. */
+  tap: 'page' | 'sheet' | 'none';
+  /** The sheet offers the page, where a tap on the card opens the sheet instead. */
+  canView: boolean;
+}
+
+/**
+ * Page 2 draws one button on a card. A card whose button is not Manage opens the
+ * sheet when tapped, so Delete and the rest stay within reach.
+ */
+export function cardControls(
+  listing: Pick<Listing, 'status' | 'expiresAt' | 'coverImageUrl' | 'completeness'>,
+  now = new Date(),
+): CardControls {
+  const button = ownListingCard(listing, now).primary ?? 'manage';
+  if (canPostAgain(listing.status)) return { button, tap: 'none', canView: false };
+  // Only these two have a page; a paused one would 404.
+  const hasPage = listing.status === 'published' || listing.status === 'unavailable';
+  const tap = hasPage && button === 'manage' ? 'page' : 'sheet';
+  return { button, tap, canView: hasPage && tap === 'sheet' };
+}
+
 export function cardActionLabel(action: CardAction, purpose: Listing['purpose']): string {
   if (action === 'continue') return 'Continue';
   if (action === 'edit') return 'Edit listing';

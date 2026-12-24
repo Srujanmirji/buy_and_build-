@@ -53,6 +53,6 @@ export function ProductDetails({ product, hasSpecification }: ProductDetailsProp
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: 52 },
-  under: { marginTop: 20, gap: 12 },
+  section: { marginTop: 36 },
+  under: { marginTop: 14, gap: 12 },
 });

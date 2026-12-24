@@ -4,6 +4,7 @@ import { router, usePathname } from 'expo-router';
 import { useLocation } from '@/features/location/locationStore';
 import { Button } from '@/features/ui/Button';
 import { CheckboxRow } from '@/features/ui/CheckboxRow';
+import { HousePanel } from '@/features/ui/HousePanel';
 import { Sheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
@@ -17,6 +18,7 @@ import {
   enquiryStep,
   initialPick,
   keepPicked,
+  signInPath,
   togglePick,
   type EnquireTarget,
   type EnquiryForm,
@@ -32,6 +34,8 @@ interface EnquireSheetProps {
   /** The page it is on, as `useEnquirySheet` was told. */
   place: string;
   target: EnquireTarget | null;
+  /** Where sign-in comes back to, for a page whose pathname alone would lose its tab or its words. */
+  returnTo?: string;
   /** What a guest had filled in before signing in. */
   restored?: EnquiryForm;
   onClose: () => void;
@@ -53,7 +57,7 @@ export function EnquireSheet({ target, onClose, ...rest }: EnquireSheetProps) {
   return target ? <EnquireForm target={target} onClose={onClose} {...rest} /> : null;
 }
 
-function EnquireForm({ place, target, restored, onClose }: EnquireSheetProps & { target: EnquireTarget }) {
+function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireSheetProps & { target: EnquireTarget }) {
   const c = useColors();
   const { user, signOutCount } = useSession();
   const { pincode } = useLocation();
@@ -82,23 +86,6 @@ function EnquireForm({ place, target, restored, onClose }: EnquireSheetProps & {
     ? `Enquire about ${target.product.name}`
     : `Enquire with ${target.seller?.businessName ?? ''}`;
 
-  if (send.data) {
-    const outcome = enquiryOutcome(send.data);
-    return (
-      <Sheet
-        isVisible
-        title={send.data.sentTo.length > 0 ? 'Enquiry sent' : 'Enquiry'}
-        onClose={onClose}
-        footer={<Button label="Done" variant="secondary" onPress={onClose} />}
-      >
-        <View style={styles.sent} accessible accessibilityRole="alert" accessibilityLiveRegion="polite">
-          <Text style={[textStyles.title, { color: c.ink }]}>{outcome.title}</Text>
-          <Text style={[textStyles.body, { color: c.ink }]}>{outcome.message}</Text>
-        </View>
-      </Sheet>
-    );
-  }
-
   const submit = () => {
     const step = enquiryStep(Boolean(user), {
       pincode,
@@ -111,7 +98,7 @@ function EnquireForm({ place, target, restored, onClose }: EnquireSheetProps & {
       // The pincode is not held: the location keeps what was chosen through sign-in.
       holdEnquiry({ place, target, chosen, quantityText, message, signOutCount });
       onClose();
-      router.push(`/auth?next=${encodeURIComponent(path)}`);
+      router.push(signInPath(returnTo ?? path));
       return;
     }
     if (step.kind === 'fix') {
@@ -135,13 +122,15 @@ function EnquireForm({ place, target, restored, onClose }: EnquireSheetProps & {
     ? 'Sign in to send'
     : `Send to ${count} ${count === 1 ? 'seller' : 'sellers'}`;
 
+  // One sheet from start to end: only what is in it changes once the enquiry has gone.
+  const sent = send.data;
   return (
     <Sheet
       isVisible
-      title={title}
+      title={sent ? (sent.sentTo.length > 0 ? 'Enquiry sent' : 'Enquiry') : title}
       onClose={onClose}
       footer={
-        isNobodyToAsk ? undefined : (
+        sent || isNobodyToAsk ? undefined : (
           <Button
             label={label}
             onPress={submit}
@@ -151,25 +140,31 @@ function EnquireForm({ place, target, restored, onClose }: EnquireSheetProps & {
         )
       }
     >
-      {/* One child, so the gaps inside are the design's and not the sheet's own. */}
-      <View style={styles.form}>
-        {!target.seller ? (
-          <>
-            <Text style={[textStyles.body, { color: c.muted }]}>
-              {isNobodySelling
-                ? `No seller near ${pincode} sells this yet.`
-                : `Pick up to ${MAX_SELLERS} sellers near ${pincode}`}
-            </Text>
-            {stocking.isPending ? (
-              <ActivityIndicator color={c.muted} style={styles.wait} accessibilityLabel="Loading sellers" />
-            ) : null}
-            {stocking.error ? (
-              <>
-                <Problem words={stocking.error.message} />
-                <TextLink label="Try again" variant="strong" onPress={() => void stocking.refetch()} />
-              </>
-            ) : null}
-            {sellers.length > 0 ? (
+      {sent ? (
+        <Sent result={sent} onClose={onClose} />
+      ) : (
+        // One child, so the gaps inside are the design's and not the sheet's own.
+        <View style={styles.form}>
+          {/* Asking one shop about one product: the title names the product, so this names who gets the number. */}
+          {target.seller && target.product ? (
+            <Text style={[textStyles.bodySmall, { color: c.muted }]}>Goes to {target.seller.businessName}</Text>
+          ) : null}
+          {!target.seller ? (
+            <>
+              <Text style={[textStyles.bodySmall, { color: c.muted }]}>
+                {isNobodySelling
+                  ? `No seller near ${pincode} sells this yet.`
+                  : `Pick up to ${MAX_SELLERS} sellers near ${pincode}`}
+              </Text>
+              {stocking.isPending ? (
+                <ActivityIndicator color={c.muted} style={styles.wait} accessibilityLabel="Loading sellers" />
+              ) : null}
+              {stocking.error ? (
+                <>
+                  <Problem words={stocking.error.message} />
+                  <TextLink label="Try again" variant="strong" onPress={() => void stocking.refetch()} />
+                </>
+              ) : null}
               <View style={styles.sellers}>
                 {sellers.map((seller) => (
                   <CheckboxRow
@@ -182,43 +177,52 @@ function EnquireForm({ place, target, restored, onClose }: EnquireSheetProps & {
                   />
                 ))}
               </View>
-            ) : null}
-          </>
-        ) : null}
+            </>
+          ) : null}
 
-        {isNobodyToAsk ? null : (
-          <>
-            {target.product ? (
-              <View style={styles.field}>
+          {isNobodyToAsk ? null : (
+            <>
+              <View style={styles.fields}>
+                {target.product ? (
+                  <TextField
+                    label={`Quantity, in ${manyOf(target.product.unit)} (optional)`}
+                    value={quantityText}
+                    onChangeText={(next) => setQuantityText(next.replace(/[^\d]/g, ''))}
+                    keyboardType="number-pad"
+                    maxLength={7}
+                  />
+                ) : null}
                 <TextField
-                  label={`Quantity, in ${manyOf(target.product.unit)} (optional)`}
-                  value={quantityText}
-                  onChangeText={(next) => setQuantityText(next.replace(/[^\d]/g, ''))}
-                  keyboardType="number-pad"
-                  maxLength={7}
+                  label="Anything else? (optional)"
+                  value={message}
+                  onChangeText={setMessage}
+                  // A shop's enquiry has no product, so the words carry what is wanted.
+                  placeholder={target.product ? undefined : 'When you need it, grade or size, site location'}
+                  multiline
+                  multilineHeight={target.product ? 88 : 125}
+                  maxLength={MAX_MESSAGE}
                 />
               </View>
-            ) : null}
-            <View style={styles.field}>
-              <TextField
-                label="Anything else? (optional)"
-                value={message}
-                onChangeText={setMessage}
-                multiline
-                multilineHeight={88}
-                maxLength={MAX_MESSAGE}
-              />
-            </View>
-            <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>
-              Sending shares your name and phone number with the {target.seller ? 'seller' : 'sellers you picked'}, so
-              they can call you with a price.
-            </Text>
-          </>
-        )}
-        {problem ? <Problem words={problem} /> : null}
-        {send.error ? <Problem words={send.error.message} /> : null}
-      </View>
+              <Text style={[textStyles.note, styles.note, { color: c.muted }]}>
+                Sending shares your name and phone number with the sellers you picked, so they can call you with a price.
+              </Text>
+            </>
+          )}
+          {problem ? <Problem words={problem} /> : null}
+          {send.error ? <Problem words={send.error.message} /> : null}
+        </View>
+      )}
     </Sheet>
+  );
+}
+
+/** The house that says who will call, or who already had it. */
+function Sent({ result, onClose }: { result: Parameters<typeof enquiryOutcome>[0]; onClose: () => void }) {
+  const outcome = enquiryOutcome(result);
+  return (
+    <HousePanel tone="materials" icon="check" title={outcome.title} message={outcome.message} isAlert>
+      <Button label="Done" onPress={onClose} />
+    </HousePanel>
   );
 }
 
@@ -236,7 +240,6 @@ const styles = StyleSheet.create({
   form: { marginTop: -8 },
   sellers: { marginTop: 8 },
   wait: { marginTop: 20 },
-  field: { marginTop: 20 },
-  note: { marginTop: 16 },
-  sent: { marginTop: 12, gap: 8 },
+  fields: { marginTop: 14, gap: 16 },
+  note: { marginTop: 12 },
 });

@@ -4,6 +4,7 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import {
   amenityNames,
   aboutRows,
+  contactPoster,
   contactWords,
   headline,
   lockedCard,
@@ -54,7 +55,7 @@ test('plots and offices have the drawn short names', () => {
 
 test('the words under the footer price follow the kind, and never claim a lock after a reveal', () => {
   assert.equal(priceNote(home(), false), 'Number is locked');
-  assert.equal(priceNote(home(), true), undefined);
+  assert.equal(priceNote(home(), true), '4 BHK villa');
   assert.equal(priceNote(home({ purpose: 'rent', monthlyRentPaise: 2_800_000 }), false), 'a month');
   assert.equal(priceNote(home({ purpose: 'rent', propertyType: 'pg', monthlyRentPaise: 650_000 }), false), 'a month, per bed');
   assert.equal(priceNote(home({ propertyType: 'plot', plotAreaSqft: 2400 }), false), '2,400 sq ft');
@@ -72,10 +73,18 @@ test('a sale fills the area tile; a rent fills none and adds its two money tiles
 
 test('the reveal sentence says what is shared and what it costs, with no number in it', () => {
   assert.equal(
-    contactWords({ kind: 'can_reveal', remaining: 5, quota: 5, isFree: false }),
+    contactWords({ kind: 'can_reveal', remaining: 5, quota: 5, isFree: false }, 'the owner'),
     'Revealing shares your name and number with the owner, so they can call you back. This uses 1 of your 5 free reveals.',
   );
-  assert.equal(contactWords({ kind: 'signed_out' }), "Sign in to see the owner's number. It's free.");
+  assert.equal(contactWords({ kind: 'signed_out' }, 'the owner'), "Sign in to see the owner's number. It's free.");
+});
+
+test('the words name whoever posted it, and the owner when that is not said', () => {
+  assert.equal(contactPoster(home({ listedBy: 'agent' })), 'agent');
+  assert.equal(contactPoster(home({ listedBy: 'builder' })), 'builder');
+  assert.equal(contactPoster(home({ listedBy: undefined })), 'owner');
+  assert.match(contactWords({ kind: 'loading' }, 'the agent'), /with the agent,/);
+  assert.match(contactWords({ kind: 'signed_out' }, 'the builder'), /the builder's number/);
 });
 
 test('a sale lists its facts in the drawn order and repeats none below', () => {
@@ -158,13 +167,10 @@ test('the listing’s own title is kept only when the page does not already say 
 
 test('the named card is on screen only for a live, locked page that is not a sale', () => {
   const rent = home({ purpose: 'rent', sellerName: 'Meena S.' });
-  const locked = { isOwn: false, isRevealed: false, isRefused: false };
-  assert.equal(lockedCard(rent, locked)?.name, 'Meena S.');
-  assert.equal(lockedCard(home({ sellerName: 'Meena S.' }), locked), null);
-  assert.equal(lockedCard({ ...rent, isAvailable: false }, locked), null);
-  for (const change of [{ isOwn: true }, { isRevealed: true }, { isRefused: true }]) {
-    assert.equal(lockedCard(rent, { ...locked, ...change }), null);
-  }
+  assert.equal(lockedCard(rent, false)?.name, 'Meena S.');
+  assert.equal(lockedCard(home({ sellerName: 'Meena S.' }), false), null);
+  assert.equal(lockedCard({ ...rent, isAvailable: false }, false), null);
+  assert.equal(lockedCard(rent, true), null);
 });
 
 test('the papers note names only the papers that are there', () => {

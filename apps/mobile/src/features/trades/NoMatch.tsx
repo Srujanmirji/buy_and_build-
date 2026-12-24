@@ -12,7 +12,7 @@ import { useColors } from '@/lib/useColors';
 import { PincodeForm } from './PincodeForm';
 import { tradePlural } from './providerDisplay';
 import { otherTrades } from './tradeLayout';
-import { tradeCut, tradeIcon, tradePicture } from './tradePhotos';
+import { tradeCrop, tradeCut, tradeIcon, tradePicture } from './tradePhotos';
 import type { DirectoryArea } from './useDirectoryArea';
 import { useTitleFits } from './useTitleFits';
 
@@ -88,6 +88,7 @@ export function NoMatchBody({ trade, area, onPick, onClear, lift = LIFT }: NoMat
   const tile = (each: string, ratio: number, photo = tradePicture(each)) => (
     <PhotoTile
       photo={photo}
+      crop={tradeCrop(photo)}
       label={tradePlural(each)}
       icon={tradeIcon(each)}
       tone="services"

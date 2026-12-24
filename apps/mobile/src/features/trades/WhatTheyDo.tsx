@@ -5,7 +5,7 @@ import { PhotoLabel } from '@/features/ui/PhotoLabel';
 import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { tradeLabel } from './providerDisplay';
-import { tradeIcon, tradePicture } from './tradePhotos';
+import { tradeCrop, tradeIcon, tradePicture } from './tradePhotos';
 
 /** The design's heights: two photos down the left, pale tiles down the right. */
 const PHOTO_HEIGHTS = [234, 128] as const;
@@ -62,6 +62,7 @@ function PhotoTrade({ trade, height }: { trade: string; height: number }) {
     >
       <Photo
         source={tradePicture(trade)}
+        crop={tradeCrop(tradePicture(trade))}
         fallbackIcon={tradeIcon(trade)}
         iconSize={44}
         emptyColor={c.servicesPale}

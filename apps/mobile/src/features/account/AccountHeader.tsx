@@ -26,6 +26,7 @@ export function AccountHeader({ user }: { user: SessionUser }) {
   return (
     <ScreenHeader
       tone="properties"
+      top={16}
       title={(data ?? user).fullName || 'Add your name'}
       subtitle={formatPhone(user.phone)}
       right={<EditButton isDisabled={!data} />}

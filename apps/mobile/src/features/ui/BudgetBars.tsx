@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/features/ui/Icon';
 import { toneColors, type SectionTone } from '@/features/ui/tone';
-import { radius, textStyles, type Palette } from '@/lib/theme';
+import { fonts, radius, scale, textStyles, type Palette } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 export interface BudgetBar {
@@ -15,10 +15,12 @@ export interface BudgetBar {
 export interface BudgetBarsProps {
   bars: readonly BudgetBar[];
   tone?: SectionTone;
+  /** The first bar's height, and how much taller each next one is. Home's by default. */
+  shortest?: number;
+  step?: number;
+  /** Space at each bar's sides. Home, Discover and Filters are drawn with 10. */
+  sides?: number;
 }
-
-const SHORTEST = 92;
-const STEP = 34;
 
 /** The section's tint deepening to its colour. Only Properties is drawn, and has steps between. */
 function fills(c: Palette, tone: SectionTone): string[] {
@@ -29,7 +31,7 @@ function fills(c: Palette, tone: SectionTone): string[] {
 }
 
 /** Price ranges as bars that grow with the price, standing on a navy line. */
-export function BudgetBars({ bars, tone = 'properties' }: BudgetBarsProps) {
+export function BudgetBars({ bars, tone = 'properties', shortest = 92, step = 34, sides = 8 }: BudgetBarsProps) {
   const c = useColors();
   const steps = fills(c, tone);
   return (
@@ -46,14 +48,16 @@ export function BudgetBars({ bars, tone = 'properties' }: BudgetBarsProps) {
             style={({ pressed }) => [
               styles.bar,
               {
-                minHeight: SHORTEST + index * STEP,
+                minHeight: shortest + index * step,
+                // "₹2.5 Cr" stays on one line on a narrow phone.
+                paddingHorizontal: scale < 1 ? 8 : sides,
                 backgroundColor: isSelected ? c.ink : (steps[index] ?? steps.at(-1)),
               },
               pressed && styles.pressed,
             ]}
           >
             {top ? <Text style={[textStyles.caption, { color }]}>{top}</Text> : null}
-            <Text style={[textStyles.rowTitle, { color }]}>{label}</Text>
+            <Text style={[textStyles.rowTitle, styles.amount, { color }]}>{label}</Text>
             {isSelected ? (
               <View style={styles.tick}>
                 <Icon name="check" size={22} color={c.onInk} />
@@ -70,11 +74,11 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, borderBottomWidth: 3 },
   bar: {
     flex: 1,
-    paddingHorizontal: 8,
     paddingVertical: 14,
     borderTopLeftRadius: radius.control,
     borderTopRightRadius: radius.control,
   },
+  amount: { fontFamily: fonts.headingBlack, letterSpacing: -0.32 },
   tick: { marginTop: 'auto', alignSelf: 'flex-end' },
   pressed: { opacity: 0.75 },
 });

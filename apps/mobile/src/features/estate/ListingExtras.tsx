@@ -4,10 +4,11 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import { listingGroups } from '@buybuild/utils/listing-details';
 import { FactRows } from '@/features/ui/FactRows';
 import { Icon } from '@/features/ui/Icon';
+import { Photo } from '@/features/ui/Photo';
 import { PhotoCard } from '@/features/ui/PhotoCard';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
-import { radius, textStyles } from '@/lib/theme';
+import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { moreRows, ownTitle, pageKind } from './detail/detailModel';
 import { Grid, Section } from './detail/parts';
@@ -31,12 +32,15 @@ export function ListingExtras({
   listing,
   now,
   hasOwnerCard,
+  isSignedOut,
   onSeeAll,
 }: {
   listing: PublicListing;
   now: Date;
   /** The named card is on screen above, so "More details" need not repeat it. */
   hasOwnerCard: boolean;
+  /** Signed out, the page is drawn with smaller similar homes. */
+  isSignedOut: boolean;
   onSeeAll: () => void;
 }) {
   const c = useColors();
@@ -70,7 +74,14 @@ export function ListingExtras({
       ) : null}
 
       {plans.length > 0 ? (
-        <Section title="Floor plans">
+        <Section
+          title="Floor plans"
+          link={{
+            label: 'See all',
+            accessibilityLabel: 'See all floor plans',
+            onPress: () => router.push({ pathname: '/properties/[code]/photos', params: { code: listing.listingCode, plans: '1' } }),
+          }}
+        >
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.plans}>
             {plans.map((uri, index) => (
               <Pressable
@@ -97,7 +108,7 @@ export function ListingExtras({
       ) : null}
 
       <Location listing={listing} />
-      <Similar listing={listing} onSeeAll={onSeeAll} />
+      <Similar listing={listing} isCompact={isSignedOut} onSeeAll={onSeeAll} />
     </>
   );
 }
@@ -127,7 +138,7 @@ function Location({ listing }: { listing: PublicListing }) {
   );
 }
 
-function Similar({ listing, onSeeAll }: { listing: PublicListing; onSeeAll: () => void }) {
+function Similar({ listing, isCompact, onSeeAll }: { listing: PublicListing; isCompact: boolean; onSeeAll: () => void }) {
   const similar = useSimilarListings(listing.listingCode);
   const items = similar.data?.items.slice(0, SIMILAR_SHOWN) ?? [];
   // Extra, not the point of the page: while loading, on error or with none, say nothing.
@@ -137,7 +148,7 @@ function Similar({ listing, onSeeAll }: { listing: PublicListing; onSeeAll: () =
       title={similarTitle(listing)}
       link={{ label: 'See all', accessibilityLabel: 'See all similar ones', onPress: onSeeAll }}
     >
-      <Grid items={items} columns={2} gap={12} render={(item) => <SimilarCard item={item} />} />
+      <Grid items={items} columns={2} gap={12} render={(item) => (isCompact ? <CompactCard item={item} /> : <SimilarCard item={item} />)} />
     </Section>
   );
 }
@@ -166,7 +177,40 @@ function SimilarCard({ item }: { item: PublicListing }) {
   );
 }
 
+/** Board OwnerSignIn: a shorter photo, with the price and one line on a plate no wider than its words. */
+function CompactCard({ item }: { item: PublicListing }) {
+  const c = useColors();
+  const { amount, per } = priceParts(item);
+  const price = per ? `${amount} ${per}` : amount;
+  const name = [homeName(item), item.localityPublic.trim() || item.city].join(', ');
+  return (
+    <View style={styles.compact}>
+      <Pressable
+        onPress={() => router.push(`/properties/${item.listingCode}`)}
+        accessibilityRole="button"
+        accessibilityLabel={`${price}, ${name}`}
+        // The plate is in the flow, so large text makes the card taller instead of covering it.
+        style={({ pressed }) => [styles.compactPress, pressed && styles.pressed]}
+      >
+        <Photo source={imageUri(item.coverImageUrl, API_BASE_URL)} emptyLabel="No photo yet" emptyTop={34} emptyColor={c.propertiesPale} iconSize={28} />
+        <View style={[styles.compactPlate, { backgroundColor: c.overPhoto }]}>
+          <Text style={[textStyles.labelSmall, { color: c.ink }]}>{price}</Text>
+          <Text style={[textStyles.caption, { color: c.muted }]}>{name}</Text>
+        </View>
+      </Pressable>
+      <View style={styles.heart}>
+        <SaveHeart listing={item} />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  compact: { flex: 1, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
+  // 64 at the top keeps the words clear of the heart.
+  compactPress: { flexGrow: 1, minHeight: 196 * scale, justifyContent: 'flex-end', padding: 8, paddingTop: 64 },
+  compactPlate: { alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.segment, borderCurve: 'continuous' },
+  heart: { position: 'absolute', top: 8, right: 8 },
   stack: { gap: 12 },
   plans: { gap: 8 },
   plan: { width: 220, height: 160, borderRadius: radius.control, overflow: 'hidden' },

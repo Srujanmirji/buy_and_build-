@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { browseChips, orderCategories, searchChips } from '@/features/catalogue/categoryList';
 import { groupByProduct, mergeOptions } from '@/features/catalogue/grouping';
@@ -13,6 +13,7 @@ import { useLocation } from '@/features/location/locationStore';
 import { EnquireSheet } from '@/features/marketplace/EnquireSheet';
 import { LoadProblem } from '@/features/marketplace/LoadProblem';
 import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
+import { searchReturnPath } from '@/features/marketplace/enquiry';
 import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
@@ -45,6 +46,8 @@ export default function MaterialSearch() {
   const categories = useCategories();
   const listed = categories.data ?? [];
   const enquiry = useEnquirySheet('/material-search');
+  // Signing in from the sheet comes back to this tab and these words.
+  const returnTo = searchReturnPath(useSegments(), { q, category });
   const [isPickingPincode, setPickingPincode] = useState(false);
 
   // The sizes of one product are one card, as on the website.
@@ -165,7 +168,7 @@ export default function MaterialSearch() {
         )}
       />
       <StatusBarCover tone="materials" />
-      <EnquireSheet {...enquiry.sheet} />
+      <EnquireSheet {...enquiry.sheet} returnTo={returnTo} />
       <PincodeSheet isVisible={isPickingPincode} onClose={() => setPickingPincode(false)} />
     </>
   );

@@ -2,11 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { BlockRequest, BlockedPeople, BlockedPerson } from '@buybuild/contracts/types';
+import type { BlockedPeople, BlockedPerson } from '@buybuild/contracts/types';
 import { listState } from '@/lib/listState';
-import { blockThen } from './blockFlow';
-import { blockUser, fetchBlockedPeople, sendReport, unblockUser } from './blocks.client';
-import { announceBlocked } from './confirmBlock';
+import { fetchBlockedPeople, sendReport, unblockUser } from './blocks.client';
 import { createPendingUnblock } from './pendingUnblock';
 import type { ReportBody, ReportSubject } from './reportSubjects';
 
@@ -14,7 +12,7 @@ import type { ReportBody, ReportSubject } from './reportSubjects';
  * A block or an unblock changes the leads shown, their counts, the Blocked people
  * list, and the requirements: the board, the buyer's own and their responses.
  */
-function useRefreshAfterBlock() {
+export function useRefreshAfterBlock() {
   const queryClient = useQueryClient();
   return () =>
     Promise.all(
@@ -22,11 +20,6 @@ function useRefreshAfterBlock() {
         queryClient.invalidateQueries({ queryKey: [key] }),
       ),
     );
-}
-
-export function useBlock() {
-  const refresh = useRefreshAfterBlock();
-  return useMutation({ mutationFn: (request: BlockRequest) => blockUser(request), onSuccess: refresh });
 }
 
 export function useUnblock() {
@@ -48,18 +41,6 @@ export function useUnblock() {
     onError: (_error, _blockId, context) => context?.before.forEach(([key, data]) => queryClient.setQueryData(key, data)),
     onSettled: refresh,
   });
-}
-
-/** A block followed by the alert with Undo. `onBlocked` closes the sheet it came from. */
-export function useBlockWithUndo() {
-  const block = useBlock();
-  const unblock = useUnblock();
-  const blockWithUndo = (request: BlockRequest, onBlocked: () => void) =>
-    void blockThen(block.mutateAsync, request, (person) => {
-      onBlocked();
-      announceBlocked(person, () => unblock.mutate(person.id));
-    });
-  return { blockWithUndo, isBlocking: block.isPending, blockError: block.error };
 }
 
 export function useBlockedPeople(userId: string | null) {

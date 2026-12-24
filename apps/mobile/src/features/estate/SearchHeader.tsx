@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SearchPill } from '@/features/ui/SearchPill';
 import { Segmented } from '@/features/ui/Segmented';
-import { pageEdge, radius, shadows, textStyles } from '@/lib/theme';
+import { fonts, pageEdge, radius, scale, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { BarButton } from './BarButton';
 import { LISTING_DEALS, dealOf, dealSearch, type ListingDeal } from './deals';
@@ -51,7 +51,7 @@ export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: Sear
 
   return (
     <View style={styles.above}>
-      <ScreenHeader tone="properties" title="Search" overlap={UNDER}>
+      <ScreenHeader tone="properties" title="Search" top={12} overlap={UNDER}>
         <SearchPill
           value={words}
           onChangeText={type}
@@ -94,7 +94,7 @@ function FilterBar({ count, hasBedrooms, onOpen }: { count: number; hasBedrooms:
 export interface SearchSummaryProps {
   purpose: ListingPurpose;
   filters: SearchFilters;
-  /** "4 homes for sale" or "Loading homes for sale". */
+  /** "16 for sale", or "Loading…". */
   status: string;
   onOpenSort: () => void;
 }
@@ -103,7 +103,10 @@ export interface SearchSummaryProps {
 export function SearchSummary({ purpose, filters, status, onOpenSort }: SearchSummaryProps) {
   const c = useColors();
   // Commercial's count is drawn smaller, so that its longer words stay on the line.
-  const countStyle = dealOf(purpose, filters) === 'commercial' ? textStyles.rowTitle : textStyles.heading;
+  const isCommercial = dealOf(purpose, filters) === 'commercial';
+  const countStyle = isCommercial ? [textStyles.rowTitle, styles.longCount] : textStyles.price;
+  // Below the drawn width, the gaps close up too: "16 commercial spaces" is a few points short at 360.
+  const isTight = isCommercial && scale < 1;
   // Kept with its search, so it goes when the search changes.
   const url = webSearchUrl(purpose, filters);
   const [note, setNote] = useState({ url: '', text: '' });
@@ -111,7 +114,7 @@ export function SearchSummary({ purpose, filters, status, onOpenSort }: SearchSu
   return (
     <View style={styles.summary}>
       {/* The two buttons take a second line only when the words do not fit beside them. */}
-      <View style={styles.line}>
+      <View style={[styles.line, isTight && styles.tightLine]}>
         <Text
           style={[countStyle, styles.status, { color: c.ink }]}
           accessibilityRole="header"
@@ -119,7 +122,7 @@ export function SearchSummary({ purpose, filters, status, onOpenSort }: SearchSu
         >
           {status}
         </Text>
-        <View style={styles.links}>
+        <View style={[styles.links, isTight && styles.tightLinks]}>
           <BarButton
             size="line"
             label={SORT_SHORT[filters.sort]}
@@ -156,5 +159,8 @@ const styles = StyleSheet.create({
   summary: { paddingTop: 16, paddingHorizontal: pageEdge, paddingBottom: 6 },
   line: { minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
   status: { flexGrow: 1, flexShrink: 0, maxWidth: '100%' },
-  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, maxWidth: '100%' },
+  longCount: { fontFamily: fonts.headingBlack, letterSpacing: -0.48 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, maxWidth: '100%' },
+  tightLine: { columnGap: 4 },
+  tightLinks: { columnGap: 6 },
 });

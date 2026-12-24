@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { HouseBanner } from '@/features/account/HouseBanner';
 import { useMyListings } from '@/features/estate/useListings';
 import { Icon } from '@/features/ui/Icon';
+import { Photo } from '@/features/ui/Photo';
+import { PICTURES } from '@/features/ui/pictures';
 import { radius, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
@@ -55,7 +56,9 @@ export function MyListingsCard({
       ]}
     >
       <View style={styles.clip}>
-        <HouseBanner name="villaCut" height={148} />
+        <View style={styles.photo}>
+          <Photo source={PICTURES.villaBanner} />
+        </View>
         <View style={styles.words}>
           <View style={styles.titleRow}>
             <Text style={[textStyles.heading, styles.title, { color: c.ink }]}>{title}</Text>
@@ -99,6 +102,7 @@ const styles = StyleSheet.create({
   // The shadow is outside, the rounded clip inside: one view cannot do both.
   card: { borderRadius: radius.card, borderCurve: 'continuous', boxShadow: shadows.card },
   clip: { borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
+  photo: { height: 148 },
   words: { paddingTop: 14, paddingHorizontal: 16, paddingBottom: 16 },
   titleRow: {
     flexDirection: 'row',

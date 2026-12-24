@@ -1,15 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import type { BlockRequest } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { Sheet } from '@/features/ui/Sheet';
+import { toneColors, type SectionTone } from '@/features/ui/tone';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { blockRows } from './blockRows';
 import { blockUser, unblockUser } from './blocks.client';
 import type { BlockableSubject } from './reportSubjects';
+import { useRefreshAfterBlock } from './useBlocks';
 
 /** How the sheet was left, so the page under it can close too, or stay. */
 export type BlockOutcome = 'cancelled' | 'blocked' | 'undone';
@@ -25,9 +27,6 @@ export interface BlockSheetProps {
   onClose: (outcome: BlockOutcome) => void;
 }
 
-/** What a block changes. The same keys as `useBlock` refreshes. */
-const CHANGED = ['received-reveals', 'received-reveal-counts', 'blocked-people', 'requirements'];
-
 /**
  * Asks before a block, then says it is done and offers Undo (boards
  * BlockConfirm and Blocked), in one sheet over whatever is up.
@@ -36,11 +35,12 @@ const CHANGED = ['received-reveals', 'received-reveal-counts', 'blocked-people',
  * away the card it was opened from, and the sheet with it, Undo and all.
  */
 export function BlockSheet({ isVisible, kind, request, whom, onBlocked, onClose }: BlockSheetProps) {
-  const queryClient = useQueryClient();
+  const refreshLists = useRefreshAfterBlock();
+  const tone: SectionTone = kind === 'provider' ? 'services' : 'properties';
   const isStale = useRef(false);
   const refresh = () => {
     isStale.current = false;
-    CHANGED.forEach((key) => void queryClient.invalidateQueries({ queryKey: [key] }));
+    void refreshLists();
   };
   const block = useMutation({
     mutationFn: blockUser,
@@ -106,18 +106,18 @@ export function BlockSheet({ isVisible, kind, request, whom, onBlocked, onClose 
         </View>
       }
     >
-      {person ? <Done /> : <Effects kind={kind} />}
+      {person ? <Done tone={tone} /> : <Effects kind={kind} tone={tone} />}
     </Sheet>
   );
 }
 
-function Effects({ kind }: { kind: BlockSheetProps['kind'] }) {
+function Effects({ kind, tone }: { kind: BlockSheetProps['kind']; tone: SectionTone }) {
   const c = useColors();
   return (
     <View>
       {blockRows(kind).map((row, index) => (
         <View key={row.text} style={[styles.row, index > 0 && [styles.rule, { borderColor: c.line }]]}>
-          <View style={[styles.plate, { backgroundColor: c.propertiesPale }]}>
+          <View style={[styles.plate, { backgroundColor: toneColors(tone).pale }]}>
             <Icon name={row.icon} size={22} color={c.ink} />
           </View>
           <Text style={[textStyles.label, styles.words, { color: c.ink }]}>{row.text}</Text>
@@ -127,12 +127,12 @@ function Effects({ kind }: { kind: BlockSheetProps['kind'] }) {
   );
 }
 
-function Done() {
+function Done({ tone }: { tone: SectionTone }) {
   const c = useColors();
   return (
-    <View style={[styles.done, { backgroundColor: c.propertiesPale }]}>
+    <View style={[styles.done, { backgroundColor: toneColors(tone).pale }]}>
       <View style={[styles.stamp, { backgroundColor: c.page }]}>
-        <Icon name="block" size={28} color={c.ink} />
+        <Icon name="block" size={34} color={c.ink} />
       </View>
       <Text style={[textStyles.label, styles.words, { color: c.ink }]}>
         They are not told. You can unblock them in Account.

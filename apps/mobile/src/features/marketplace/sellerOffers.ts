@@ -1,6 +1,7 @@
 import type { ProductOptions, StockingSellerList } from '@buybuild/contracts/types';
 import { formatINR } from '@buybuild/utils/formatters';
 import { inSizeOrder } from '@buybuild/utils/size-order';
+import { manyOf } from './productWords.ts';
 
 /**
  * The product page's seller list, apart from the screen so it can be tested
@@ -48,10 +49,11 @@ export function pickedSeller(sellers: readonly StockingSeller[], pickedId: strin
   return sellers.find((seller) => seller.id === pickedId) ?? cheapest.find((seller) => seller.inStock) ?? cheapest[0] ?? null;
 }
 
-/** "1,000 bag in stock", "In stock", "Out of stock now". */
+/** "1,000 bags in stock", "In stock", "Out of stock now". */
 export function stockText(seller: StockingSeller, unit: string): string {
   if (!seller.inStock) return 'Out of stock now';
-  if (seller.stockQty != null && seller.stockQty > 0) return `${seller.stockQty.toLocaleString('en-IN')} ${unit} in stock`;
+  const count = seller.stockQty ?? 0;
+  if (count > 0) return `${count.toLocaleString('en-IN')} ${count === 1 ? unit : manyOf(unit)} in stock`;
   return 'In stock';
 }
 
@@ -60,6 +62,30 @@ export function dispatchText(days: number | null | undefined): string | null {
   if (days == null) return null;
   if (days === 0) return 'Dispatch same day';
   return `Dispatch in ${days} ${days === 1 ? 'day' : 'days'}`;
+}
+
+/** "12 mm" is 12; anything that is not a size in millimetres is null. */
+export function millimetres(value: string): number | null {
+  const found = /^(\d+(?:\.\d+)?) ?mm$/i.exec(value.trim());
+  return found ? Number(found[1]) : null;
+}
+
+/** How an option is drawn: a dot per size, one segmented control for a few words, chips for many. */
+export function optionStyle(values: readonly string[]): 'sizes' | 'segmented' | 'chips' {
+  if (values.length > 1 && values.every((value) => millimetres(value) !== null)) return 'sizes';
+  return values.length <= 3 ? 'segmented' : 'chips';
+}
+
+/** The gap between size tiles, and the narrowest a finger can take. */
+export const SIZE_GAP = 6;
+export const SIZE_MIN = 48;
+
+/** Size tiles all of one width: one row where they fit, or rows split evenly (3 and 3, 4 and 3). */
+export function sizeColumns(rowWidth: number, count: number): { columns: number; width: number } {
+  const fit = Math.max(1, Math.floor((rowWidth + SIZE_GAP) / (SIZE_MIN + SIZE_GAP)));
+  const columns = Math.ceil(count / Math.ceil(count / fit));
+  // Rounded down, so a fraction of a point cannot push the last tile onto the next row.
+  return { columns, width: Math.floor((rowWidth - SIZE_GAP * (columns - 1)) / columns) };
 }
 
 type Group = NonNullable<ProductOptions['group']>;

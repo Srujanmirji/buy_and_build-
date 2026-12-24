@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ChoiceBoxes } from '@/features/estate/ChoiceBoxes';
 import { Chip } from '@/features/ui/Chip';
 import { Icon } from '@/features/ui/Icon';
 import { TextField } from '@/features/ui/TextField';
@@ -13,6 +14,8 @@ import { useReport } from './useBlocks';
 const NOTE_MAX = 500;
 /** Two lines, as drawn. */
 const NOTE_HEIGHT = 80;
+/** Three reasons share one row, the longest given the most of it. */
+const THIRDS = [1, 0.94, 1.22];
 
 /** One report's draft and request, so the caller can put "Send report" where its own layout wants it. */
 export function useReportForm(subject: ReportSubject) {
@@ -45,6 +48,8 @@ export function useReportForm(subject: ReportSubject) {
 export function ReportFields({ form }: { form: ReturnType<typeof useReportForm> }) {
   const c = useColors();
   const { copy, receipt } = form;
+  // Enlarged text needs whole chips that wrap, not a third of the row each.
+  const isRow = useWindowDimensions().fontScale <= 1.15 && copy.reasons.length === THIRDS.length;
 
   return (
     <View>
@@ -55,17 +60,31 @@ export function ReportFields({ form }: { form: ReturnType<typeof useReportForm> 
           <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
             {copy.question}
           </Text>
-          <View style={styles.reasons} accessibilityRole="radiogroup" accessibilityLabel={copy.question}>
-            {copy.reasons.map((entry) => (
-              <Chip
-                key={entry.id}
-                label={entry.label}
+          {isRow ? (
+            <View style={styles.row}>
+              <ChoiceBoxes
+                question={copy.question}
                 role="radio"
-                isSelected={form.reason === entry.id}
-                onPress={() => form.setReason(entry.id)}
+                height={48}
+                textStyle={textStyles.noteStrong}
+                options={copy.reasons.map((entry, index) => ({ ...entry, weight: THIRDS[index] }))}
+                isOn={(id) => form.reason === id}
+                onPress={form.setReason}
               />
-            ))}
-          </View>
+            </View>
+          ) : (
+            <View style={styles.reasons} accessibilityRole="radiogroup" accessibilityLabel={copy.question}>
+              {copy.reasons.map((entry) => (
+                <Chip
+                  key={entry.id}
+                  label={entry.label}
+                  role="radio"
+                  isSelected={form.reason === entry.id}
+                  onPress={() => form.setReason(entry.id)}
+                />
+              ))}
+            </View>
+          )}
           <View style={styles.note}>
             <TextField
               label="Anything our team should know? (optional)"
@@ -104,6 +123,7 @@ function ReportSent({ words, tone }: { words: string; tone: SectionTone }) {
 }
 
 const styles = StyleSheet.create({
+  row: { marginTop: 12 },
   reasons: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   note: { marginTop: 22 },
   error: { marginTop: 12 },

@@ -12,7 +12,7 @@ import type { BoardFilters } from './board';
 import { REQUIREMENT_TYPE_OPTIONS, typeLabel } from './requirementForm';
 
 const INTENTS: readonly { id: BoardFilters['intent']; label: string }[] = [
-  { id: '', label: 'Buy or rent' },
+  { id: '', label: 'All' },
   { id: 'buy', label: 'Buy' },
   { id: 'rent', label: 'Rent' },
 ];
@@ -38,9 +38,15 @@ export function BoardFilterBar({ filters, onChange }: BoardFilterBarProps) {
         accessibilityLabel="Buy or rent"
       />
       <View style={styles.pills}>
-        <FilterPill label={filters.city || 'Any city'} hint="Choose a city" onPress={() => setOpen('city')} />
+        <FilterPill
+          label={filters.city || 'Any city'}
+          isSet={filters.city !== ''}
+          hint="Choose a city"
+          onPress={() => setOpen('city')}
+        />
         <FilterPill
           label={filters.propertyType ? typeLabel(filters.propertyType) : 'Any kind'}
+          isSet={filters.propertyType !== ''}
           hint="Choose a kind of property"
           onPress={() => setOpen('kind')}
         />
@@ -76,17 +82,31 @@ export function BoardFilterBar({ filters, onChange }: BoardFilterBarProps) {
   );
 }
 
-function FilterPill({ label, hint, onPress }: { label: string; hint: string; onPress: () => void }) {
+interface FilterPillProps {
+  label: string;
+  hint: string;
+  /** A filter in use is filled navy. */
+  isSet: boolean;
+  onPress: () => void;
+}
+
+function FilterPill({ label, hint, isSet, onPress }: FilterPillProps) {
   const c = useColors();
+  const color = isSet ? c.onInk : c.ink;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityHint={hint}
-      style={({ pressed }) => [styles.pill, { backgroundColor: c.surface }, pressed && styles.pressed]}
+      accessibilityState={{ selected: isSet }}
+      style={({ pressed }) => [
+        styles.pill,
+        { backgroundColor: isSet ? c.ink : c.page, borderColor: isSet ? c.ink : c.controlLine },
+        pressed && styles.pressed,
+      ]}
     >
-      <Text style={[textStyles.label, styles.shrink, { color: c.ink }]}>{label}</Text>
-      <Icon name="chevronDown" size={20} color={c.ink} />
+      <Text style={[textStyles.labelSmall, styles.shrink, { color }]}>{label}</Text>
+      <Icon name="chevronDown" size={20} color={color} />
     </Pressable>
   );
 }
@@ -120,14 +140,20 @@ function CitySheet({ isVisible, city, onClose, onChoose }: CitySheetProps) {
 const styles = StyleSheet.create({
   pills: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: {
+    // Half the row each; a long kind takes a row to itself.
+    flexGrow: 1,
+    flexBasis: 140,
     minHeight: minTouch,
-    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 8,
-    paddingHorizontal: 24,
+    paddingLeft: 16,
+    paddingRight: 12,
     paddingVertical: 8,
-    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
   },
   shrink: { flexShrink: 1 },
   pressed: { opacity: 0.75 },

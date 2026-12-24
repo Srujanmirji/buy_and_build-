@@ -1,5 +1,5 @@
 import type { PublicListing } from '@buybuild/contracts/types';
-import { PROPERTY_TYPES } from './listingDisplay.ts';
+import { PROPERTY_TYPES, propertyTypeLabel } from './listingDisplay.ts';
 import { dealOf } from './deals.ts';
 import {
   BUDGETS,
@@ -154,11 +154,14 @@ const FURNISHING_LABEL: Record<Furnishing, string> = {
 
 const dealWords = (purpose: Purpose) => (purpose === 'rent' ? 'To rent' : 'For sale');
 
+/** PG is a search of its own on both clients, with no entry among the property types. */
+const PG_WORDS: Record<SearchFilters['pgFor'], string> = { '': 'PG', men: 'PG for men', women: 'PG for women' };
+const MEALS_WORDS = 'Meals included';
+const PHOTOS_WORDS = 'With photos';
+
 /** The filters after kind and place, in the label's order. */
 function filterWords(purpose: Purpose, filters: SearchFilters): string[] {
-  const types = filters.propertyTypes.map(
-    (id) => PROPERTY_TYPES.find((type) => type.id === id)?.label ?? id,
-  );
+  const types = filters.propertyTypes.map((id) => (id === 'pg' ? PG_WORDS[filters.pgFor] : propertyTypeLabel(id)));
   const budget = BUDGETS[purpose].find((band) => band.id === filters.budget)?.label;
 
   return [
@@ -172,6 +175,8 @@ function filterWords(purpose: Purpose, filters: SearchFilters): string[] {
     filters.furnishing.map((option) => FURNISHING_LABEL[option]).join(', '),
     filters.isOwnerOnly ? 'Owners only' : undefined,
     filters.isVerifiedOnly ? 'Verified sellers' : undefined,
+    filters.hasMeals ? MEALS_WORDS : undefined,
+    filters.hasPhotosOnly ? PHOTOS_WORDS : undefined,
   ].filter((part): part is string => Boolean(part));
 }
 
@@ -191,6 +196,22 @@ const BUDGET_WORDS: Record<string, string> = {
 
 /** A label the app wrote; the website writes one free sentence. */
 const APP_LABEL = /^(To rent|For sale)( in [^·]+)?( · |$)/;
+
+/** A stored label's words. Older PG searches say "pg" and leave out meals and photos: the URL still has both. */
+function storedWords(label: string, filters: SearchFilters): string[] {
+  const words = label
+    .split(' · ')
+    .slice(1)
+    .map((word) => (word === 'pg' ? PG_WORDS[filters.pgFor] : word));
+  const unsaid = [filters.hasMeals ? MEALS_WORDS : '', filters.hasPhotosOnly ? PHOTOS_WORDS : ''];
+  return [...words, ...unsaid.filter((word) => word !== '' && !words.includes(word))];
+}
+
+/** The first type the words name, for a search whose website URL cannot carry it. */
+function namedType(words: readonly string[]): PropertyType | null {
+  const named = words.flatMap((word) => word.split(', '));
+  return PROPERTY_TYPES.find((type) => named.includes(type.label))?.id ?? null;
+}
 
 export interface SavedSearchParts {
   /** "To rent in Hubballi", or the stored label when the app cannot read the search. */
@@ -216,7 +237,7 @@ export function savedSearchParts({ label, url }: { label: string; url: string })
   const kind = dealWords(purpose);
   const place = filters.city || null;
   const band = BUDGETS[purpose].find((each) => each.id === filters.budget);
-  const words = APP_LABEL.test(label) ? label.split(' · ').slice(1) : filterWords(purpose, filters);
+  const words = APP_LABEL.test(label) ? storedWords(label, filters) : filterWords(purpose, filters);
 
   return {
     heading: place ? `${kind} in ${place}` : kind,
@@ -224,14 +245,8 @@ export function savedSearchParts({ label, url }: { label: string; url: string })
     place,
     budget: band ? (BUDGET_WORDS[band.id] ?? band.label) : null,
     details: words.filter((word) => word !== band?.label),
-    propertyType: filters.propertyTypes[0] ?? null,
+    propertyType: filters.propertyTypes[0] ?? namedType(words),
   };
-}
-
-/** A stored label as the two lines Saved draws. One saved on the website is a single sentence, so it has no second. */
-export function savedSearchLines(label: string): { title: string; detail: string | null } {
-  const [title = label, ...rest] = label.split(' · ');
-  return { title, detail: rest.join(' · ') || null };
 }
 
 /**

@@ -36,7 +36,7 @@ test('the Account tab stays put signed out and offers sign-in itself', () => {
 test('the Sell tab stays put signed out too, but the screens behind it ask', () => {
   // Its own screen says what selling needs; Close on sign-in used to land on Home.
   assert.equal(redirectFor(state({ route: 'sell', path: '/sell' })), null);
-  for (const path of ['/sell/property', '/sell/listings', '/sell/leads', '/sell/service', '/sell/posted']) {
+  for (const path of ['/sell/property', '/sell/listings', '/sell/leads', '/sell/service']) {
     assert.equal(redirectFor(state({ route: 'sell', path })), `/auth?next=${encodeURIComponent(path)}`, path);
   }
 });

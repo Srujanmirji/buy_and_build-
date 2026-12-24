@@ -72,10 +72,11 @@ interface CountFieldProps {
   onChangeText: (digits: string) => void;
   maxLength: number;
   isDisabled: boolean;
+  onFocus?: () => void;
 }
 
 /** A large white box for a count, on the experience panel. */
-export function CountField({ label, value, onChangeText, maxLength, isDisabled }: CountFieldProps) {
+export function CountField({ label, value, onChangeText, maxLength, isDisabled, onFocus }: CountFieldProps) {
   const c = useColors();
   const [isFocused, setFocused] = useState(false);
   return (
@@ -91,7 +92,10 @@ export function CountField({ label, value, onChangeText, maxLength, isDisabled }
         <TextInput
           value={value}
           onChangeText={(text) => onChangeText(text.replace(/\D/g, '').slice(0, maxLength))}
-          onFocus={() => setFocused(true)}
+          onFocus={() => {
+            setFocused(true);
+            onFocus?.();
+          }}
           onBlur={() => setFocused(false)}
           editable={!isDisabled}
           inputMode="numeric"

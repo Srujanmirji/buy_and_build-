@@ -6,7 +6,7 @@ import { Icon } from '@/features/ui/Icon';
 import { TextLink } from '@/features/ui/TextLink';
 import { toneColors, type SectionTone } from '@/features/ui/tone';
 import { standardEase } from '@/lib/motion';
-import { pageEdge, radius, textStyles } from '@/lib/theme';
+import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { allowanceResetsOn, formatPhone, formatPhoneShort } from './contactState';
 import { limitTitle, meterBars, revealsLeft, seenLine } from './revealWords';
@@ -22,9 +22,21 @@ import type { Contact } from './useContact';
 const ROOF = 64;
 const LOCK_TOP = 43;
 const FADE_MS = 200;
+/** The widest these lines run at the drawn text size, so they break where the boards balance them. */
+const LINE = { house: 300, limit: 312, stay: 240 };
 
 /** Signed out: the house that asks them to sign in (board OwnerSignIn). */
-export function SignInPanel({ onPress }: { onPress: () => void }) {
+export function SignInPanel({
+  poster,
+  place,
+  onPress,
+}: {
+  /** Who posted it: "owner", "agent", "builder". */
+  poster: string;
+  /** What they come back to: a plot or a shop is not a "home". */
+  place: 'home' | 'page';
+  onPress: () => void;
+}) {
   const c = useColors();
   const window = useWindowDimensions();
   const [size, setSize] = useState({ width: window.width - pageEdge * 2, height: 0 });
@@ -38,14 +50,14 @@ export function SignInPanel({ onPress }: { onPress: () => void }) {
       <View style={[styles.lock, { backgroundColor: c.page }]}>
         <Icon name="lock" size={28} color={c.ink} />
       </View>
-      <Text style={[textStyles.title, styles.centre, styles.houseTitle, { color: c.ink }]} accessibilityRole="header">
-        Sign in to see the owner’s number
+      <Text style={[textStyles.title, styles.centre, styles.houseTitle, { color: c.ink, maxWidth: LINE.house * scale * window.fontScale }]} accessibilityRole="header">
+        Sign in to see the {poster}’s number
       </Text>
       <Text style={[textStyles.body, styles.centre, styles.houseWords, { color: c.ink }]}>
-        It is free. You come back to this home after.
+        It is free. You come back to this {place} after.
       </Text>
       <View style={styles.houseAction}>
-        <Button label="Contact owner" icon="phone" onPress={onPress} />
+        <Button label={`Contact ${poster}`} icon="phone" onPress={onPress} />
       </View>
     </View>
   );
@@ -117,18 +129,29 @@ export function RevealedCard({
 }
 
 /** None left this month (board RevealLimit). `children` are what can still be done. */
-export function RevealLimitCard({ quota, resetsAt, children }: { quota: number; resetsAt?: string; children?: ReactNode }) {
+export function RevealLimitCard({
+  quota,
+  resetsAt,
+  tone = 'properties',
+  children,
+}: {
+  quota: number;
+  resetsAt?: string;
+  tone?: SectionTone;
+  children?: ReactNode;
+}) {
   const c = useColors();
+  const lineScale = scale * useWindowDimensions().fontScale;
   return (
-    <View style={[styles.card, { backgroundColor: c.propertiesPale }]}>
+    <View style={[styles.card, { backgroundColor: toneColors(tone).pale }]}>
       <RevealMeter remaining={0} quota={quota} />
-      <Text style={[textStyles.title, styles.cardTitle, { color: c.ink }]} accessibilityRole="header">
+      <Text style={[textStyles.title, styles.cardTitle, { color: c.ink, maxWidth: LINE.limit * lineScale }]} accessibilityRole="header">
         {limitTitle(quota)}
       </Text>
       <Text style={[textStyles.label, styles.date, { color: c.ink }]}>
         They come back on {allowanceResetsOn(resetsAt, new Date())}.
       </Text>
-      <Text style={[textStyles.bodySmall, { color: c.ink }]}>Numbers you have already revealed stay in Account.</Text>
+      <Text style={[textStyles.bodySmall, { color: c.ink, maxWidth: LINE.stay * lineScale }]}>Numbers you have already revealed stay in Account.</Text>
       {/* An owner with a paid plan gives this number free. Only the server knows. */}
       <Text style={[textStyles.bodySmall, styles.cover, { color: c.ink, backgroundColor: c.page }]}>
         Some owners cover this for you. If this one does not, we will tell you.
@@ -147,7 +170,8 @@ export function RefusedCard({ message }: { message: string }) {
         <Icon name="phoneOff" size={30} color={c.onInk} />
       </View>
       <Text style={[textStyles.title, styles.cardTitle, { color: c.ink }]} accessibilityRole="alert">
-        {message}
+        {/* Held together, the drawn sentence breaks into its three drawn lines. */}
+        {message.replace('asked not', 'asked\u00A0not')}
       </Text>
     </View>
   );
@@ -182,7 +206,8 @@ const styles = StyleSheet.create({
   lock: { width: 60, height: 60, borderRadius: radius.card, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   centre: { textAlign: 'center' },
   houseTitle: { marginTop: 14 },
-  houseWords: { marginTop: 6 },
+  // Drawn on one line that fills the house's inside; a phone's letters run a touch wider.
+  houseWords: { marginTop: 6, marginHorizontal: -12 },
   houseAction: { alignSelf: 'stretch', marginTop: 16 },
   card: { padding: 20, borderRadius: radius.card, borderCurve: 'continuous' },
   // The link at the foot brings its own space.

@@ -8,13 +8,13 @@ import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { TextField, type TextFieldProps } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
+import { useFieldInView } from '@/features/ui/useFieldInView';
 import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { isCramped } from './layoutRules';
 import type { ProfileField } from './profileForm';
 import { useUnsavedChangesGuard } from './unsavedChanges';
-import { useFieldInView } from './useFieldInView';
 import { useProfileEditor } from './useProfileEditor';
 
 /** How far the card with the name reaches up into the header. */
@@ -36,7 +36,8 @@ export function EditProfileForm({ profile, onDone, onSignIn }: EditProfileFormPr
   // Android's footer rides its own keyboard; iPhone's needs the whole page lifted.
   const cover = useKeyboardCover();
   const lifted = process.env.EXPO_OS === 'ios' ? cover : 0;
-  const { ref: scrollRef, show: showField, track: trackScroll } = useFieldInView(lifted > 0);
+  const fieldInView = useFieldInView(lifted > 0);
+  const showField = fieldInView.onLayout;
   const { width, fontScale } = useWindowDimensions();
   // Stacked when one label would wrap before the other and the boxes stop lining up.
   const isStacked = isCramped(width, fontScale);
@@ -50,13 +51,11 @@ export function EditProfileForm({ profile, onDone, onSignIn }: EditProfileFormPr
         contentContainerStyle={styles.page}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        ref={scrollRef}
-        onLayout={showField}
+        {...fieldInView}
         onScroll={(event) => {
-          trackScroll(event);
+          fieldInView.onScroll(event);
           scrolling.onScroll(event);
         }}
-        scrollEventThrottle={16}
       >
         <ScreenHeader
           tone="properties"

@@ -7,10 +7,11 @@ export interface BusinessNameFieldProps {
   value: string;
   onChangeText: (next: string) => void;
   isDisabled?: boolean;
+  onFocus?: () => void;
 }
 
 /** The first answer of List your business, typed at the size a title is read at. */
-export function BusinessNameField({ value, onChangeText, isDisabled = false }: BusinessNameFieldProps) {
+export function BusinessNameField({ value, onChangeText, isDisabled = false, onFocus }: BusinessNameFieldProps) {
   const c = useColors();
   const [isFocused, setFocused] = useState(false);
   return (
@@ -26,7 +27,10 @@ export function BusinessNameField({ value, onChangeText, isDisabled = false }: B
         <TextInput
           value={value}
           onChangeText={onChangeText}
-          onFocus={() => setFocused(true)}
+          onFocus={() => {
+            setFocused(true);
+            onFocus?.();
+          }}
           onBlur={() => setFocused(false)}
           editable={!isDisabled}
           cursorColor={c.ink}

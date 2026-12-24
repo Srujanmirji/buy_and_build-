@@ -1,13 +1,16 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ListingPhotoTag } from '@buybuild/contracts/types';
 import { PHOTO_TAG_LABELS } from '@buybuild/utils/listing-form/photo-tags';
 import { Button } from '@/features/ui/Button';
+import { Icon } from '@/features/ui/Icon';
+import { Photo } from '@/features/ui/Photo';
 import { Sheet } from '@/features/ui/Sheet';
-import { ChoiceGroup, FieldError } from '../../fields';
+import { minTouch, radius, textStyles } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
+import { FieldError } from '../../fields';
 import type { QueuedPhoto } from '../../photoQueue';
 import { photoTile } from '../../photoTile';
-
-/** The answer for a photo nobody has named yet. */
-const NOT_SURE = 'none';
+import { sourceOf } from './photoSource';
 
 interface PhotoSheetProps {
   isVisible: boolean;
@@ -17,6 +20,7 @@ interface PhotoSheetProps {
   isCover: boolean;
   /** What a photo of this kind of property can show. */
   tags: readonly ListingPhotoTag[];
+  token: string | null;
   onClose: () => void;
   onRetry: () => void;
   onCover: () => void;
@@ -24,27 +28,77 @@ interface PhotoSheetProps {
   onTag: (tag: ListingPhotoTag | null) => void;
 }
 
-/** What can be done with one photo or floor plan. */
-export function PhotoSheet({ isVisible, photo, name, isCover, tags, onClose, onRetry, onCover, onRemove, onTag }: PhotoSheetProps) {
+/** What can be done with one photo or floor plan (PhotoLabel). */
+export function PhotoSheet({ isVisible, photo, name, isCover, tags, token, onClose, onRetry, onCover, onRemove, onTag }: PhotoSheetProps) {
+  const c = useColors();
   const current = photo?.tag ?? null;
   const upload = photo ? photoTile(photo) : null;
+  const picture = photo ? sourceOf(photo, token) : null;
+  const isPhoto = photo?.kind === 'photo';
   // A tag the kind no longer offers stays listed and chosen, as on the website.
   const offered = current !== null && !tags.includes(current) ? [current, ...tags] : tags;
-  const options: { value: ListingPhotoTag | typeof NOT_SURE; label: string }[] = [
-    { value: NOT_SURE, label: 'Not sure' },
-    ...offered.map((tag) => ({ value: tag, label: PHOTO_TAG_LABELS[tag] })),
-  ];
+  const options = [{ tag: null, label: 'Not sure' }, ...offered.map((tag) => ({ tag, label: PHOTO_TAG_LABELS[tag] }))];
+
   return (
-    <Sheet isVisible={isVisible} title={current ? PHOTO_TAG_LABELS[current] : name} onClose={onClose}>
-      <FieldError message={upload?.reason ?? ''} />
-      {upload?.canRetry ? <Button label="Try again" variant="secondary" onPress={onRetry} accessibilityHint="Uploads it again" /> : null}
-      {photo?.kind === 'photo' ? (
-        <>
-          {isCover ? null : <Button label="Make cover" variant="secondary" onPress={onCover} />}
-          <ChoiceGroup legend="What it shows" options={options} value={current ?? NOT_SURE} onChange={(tag) => onTag(tag === NOT_SURE ? null : tag)} />
-        </>
+    <Sheet isVisible={isVisible} title={isPhoto ? `${name}: what it shows` : name} onClose={onClose}>
+      {picture ? (
+        <View style={[styles.preview, { backgroundColor: c.raised }]}>
+          <Photo source={picture.source} headers={picture.headers} />
+        </View>
       ) : null}
-      <Button label="Remove" variant="destructive" onPress={onRemove} />
+      <FieldError message={upload?.reason ?? ''} />
+      {upload?.canRetry ? <Button label="Try again" variant="secondary" icon="refresh" onPress={onRetry} accessibilityHint="Uploads it again" /> : null}
+      {isPhoto ? (
+        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="What it shows">
+          {options.map((option) => {
+            const isOn = option.tag === current;
+            const ink = isOn ? c.onInk : c.ink;
+            return (
+              <Pressable
+                key={option.label}
+                onPress={() => onTag(option.tag)}
+                accessibilityRole="radio"
+                accessibilityLabel={option.label}
+                accessibilityState={{ selected: isOn, checked: isOn }}
+                style={[styles.chip, { backgroundColor: isOn ? c.ink : c.page, borderColor: isOn ? c.ink : c.controlLine }]}
+              >
+                <Text style={[textStyles.labelSmall, { color: ink }]}>{option.label}</Text>
+                {isOn ? <Icon name="check" size={18} color={ink} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+      <View style={[styles.actions, { borderTopColor: c.line }]}>
+        {isPhoto && !isCover ? (
+          <View style={styles.grow}>
+            <Button label="Make cover" variant="quiet" onPress={onCover} />
+          </View>
+        ) : null}
+        <View style={styles.grow}>
+          <Button label="Remove" variant="destructive" onPress={onRemove} />
+        </View>
+      </View>
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  preview: { height: 232, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    flexGrow: 1,
+    minHeight: minTouch,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderWidth: 1.5,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
+  actions: { flexDirection: 'row', gap: 12, paddingTop: 16, borderTopWidth: 1 },
+  grow: { flex: 1 },
+});

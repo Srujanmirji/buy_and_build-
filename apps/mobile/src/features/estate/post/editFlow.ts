@@ -98,6 +98,22 @@ export function editExplainer(role: OwnerListingDraft['role'], status: string): 
     : 'Changes are saved as you go.';
 }
 
+const SAVED_AS_YOU_GO = 'Changes are saved as you go.';
+
+/** `editExplainer`'s words as the card draws them: the first sentence as its heading, saving said last. */
+export function explainerParts(text: string): { title: string; body: string; saved: string } {
+  const [first = '', ...rest] = text.split('. ').map((sentence) => (sentence.endsWith('.') ? sentence : `${sentence}.`));
+  const isSavedLast = rest.at(-1) === SAVED_AS_YOU_GO;
+  return { title: first.slice(0, -1), body: (isSavedLast ? rest.slice(0, -1) : rest).join(' '), saved: isSavedLast ? SAVED_AS_YOU_GO : '' };
+}
+
+/** The word beside the price once an edit is saved; none where no plain word fits. */
+export function editBadge(status: string, isAwaitingCheck: boolean): string | null {
+  if (isAwaitingCheck || status === 'pending_review') return 'Waiting for approval';
+  if (status === 'published') return 'Live';
+  return status === 'paused' ? 'Paused' : null;
+}
+
 /** The line after the last save. */
 export function editedNotice(isAwaitingCheck: boolean): string {
   return isAwaitingCheck

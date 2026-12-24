@@ -1,10 +1,10 @@
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { phoneText, timeText } from '@buybuild/utils/listing-form/post-inputs';
 import { SHOWN_BY_OPTIONS, VISIT_DAY_OPTIONS, asksShowing } from '@buybuild/utils/listing-form/post-review';
-import { SectionTitle } from '@/features/ui/SectionTitle';
 import { TextLink } from '@/features/ui/TextLink';
 import { ToggleRow } from '@/features/ui/ToggleRow';
 import { ChoiceGroup, Field, FieldError, fieldStyles, type FieldsProps } from '../../fields';
+import { Block, RowCard, ToggleCard } from '../../parts';
 import { labelOf } from '../../rowValues';
 import { SheetRow } from '../../SheetRow';
 
@@ -14,7 +14,8 @@ const TIME_KEYBOARD = Platform.select({ ios: 'numbers-and-punctuation', default:
 const NO_VISIT_TIMES = { visitDays: '', visitAllDay: true, visitFrom: '', visitTo: '' } as const;
 
 /** When buyers may come, who opens the door, and a second number. All optional. */
-export function VisitTimes({ draft, errors, update }: FieldsProps) {
+export function VisitTimes(fields: FieldsProps) {
+  const { draft, errors, update } = fields;
   const hasDays = draft.visitDays !== '';
   // Optional, so a second tap on the chosen days takes them back. With times typed, the link does it instead.
   const pickDays = (visitDays: typeof draft.visitDays) => {
@@ -24,9 +25,8 @@ export function VisitTimes({ draft, errors, update }: FieldsProps) {
     AccessibilityInfo.announceForAccessibility('Visit times cleared');
   };
   return (
-    <View>
-      <SectionTitle title="When can people visit?" />
-      <View style={styles.days}>
+    <Block title="When can people visit?">
+      <View style={styles.parts}>
         <ChoiceGroup
           legend="When can people visit?"
           isLegendHidden
@@ -36,40 +36,14 @@ export function VisitTimes({ draft, errors, update }: FieldsProps) {
           onChange={pickDays}
           error={errors.visitDays}
         />
-      </View>
-      <View style={styles.rows}>
-        {hasDays ? <ToggleRow label="Any time of day" isOn={draft.visitAllDay} onChange={(visitAllDay) => update({ visitAllDay })} /> : null}
-        {hasDays && !draft.visitAllDay ? (
-          <View style={styles.times}>
-            <View style={fieldStyles.row}>
-              <View style={fieldStyles.half}>
-                <Field
-                  label="From"
-                  value={draft.visitFrom}
-                  onChangeText={(text) => update({ visitFrom: timeText(text) })}
-                  placeholder="10:00"
-                  hint="24-hour time."
-                  keyboardType={TIME_KEYBOARD}
-                  error={errors.visitFrom}
-                />
-              </View>
-              <View style={fieldStyles.half}>
-                <Field
-                  label="To"
-                  value={draft.visitTo}
-                  onChangeText={(text) => update({ visitTo: timeText(text) })}
-                  placeholder="18:00"
-                  hint="24-hour time."
-                  keyboardType={TIME_KEYBOARD}
-                  error={errors.visitTo}
-                />
-              </View>
-            </View>
-            <TextLink label="Clear visit times" onPress={() => update(NO_VISIT_TIMES)} />
-          </View>
+        {hasDays ? (
+          <ToggleCard>
+            <ToggleRow label="Any time of day" isOn={draft.visitAllDay} onChange={(visitAllDay) => update({ visitAllDay })} />
+          </ToggleCard>
         ) : null}
+        {hasDays && !draft.visitAllDay ? <Times {...fields} /> : null}
         {asksShowing(draft) ? (
-          <>
+          <RowCard>
             <SheetRow title="Who will show it" value={labelOf(SHOWN_BY_OPTIONS, draft.shownBy)} error={errors.shownBy}>
               <ChoiceGroup
                 legend="Who will show it?"
@@ -80,7 +54,12 @@ export function VisitTimes({ draft, errors, update }: FieldsProps) {
                 error={errors.shownBy}
               />
             </SheetRow>
-            <SheetRow title="Second contact number" value={draft.secondaryPhone} error={errors.secondaryPhone}>
+            <SheetRow
+              title="Second contact number"
+              subtitle="Buyers get it only when they unlock your contact"
+              value={draft.secondaryPhone}
+              error={errors.secondaryPhone}
+            >
               <Field
                 label="Second contact number"
                 prefix="+91"
@@ -92,17 +71,48 @@ export function VisitTimes({ draft, errors, update }: FieldsProps) {
                 error={errors.secondaryPhone}
               />
             </SheetRow>
-          </>
+          </RowCard>
         ) : (
           <FieldError message={errors.shownBy ?? errors.secondaryPhone} />
         )}
       </View>
+    </Block>
+  );
+}
+
+function Times({ draft, errors, update }: FieldsProps) {
+  return (
+    <View style={styles.times}>
+      <View style={fieldStyles.row}>
+        <View style={fieldStyles.half}>
+          <Field
+            label="From"
+            value={draft.visitFrom}
+            onChangeText={(text) => update({ visitFrom: timeText(text) })}
+            placeholder="10:00"
+            hint="24-hour time."
+            keyboardType={TIME_KEYBOARD}
+            error={errors.visitFrom}
+          />
+        </View>
+        <View style={fieldStyles.half}>
+          <Field
+            label="To"
+            value={draft.visitTo}
+            onChangeText={(text) => update({ visitTo: timeText(text) })}
+            placeholder="18:00"
+            hint="24-hour time."
+            keyboardType={TIME_KEYBOARD}
+            error={errors.visitTo}
+          />
+        </View>
+      </View>
+      <TextLink label="Clear visit times" onPress={() => update(NO_VISIT_TIMES)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  days: { marginTop: 16 },
-  rows: { marginTop: 12 },
-  times: { gap: 8, paddingVertical: 8 },
+  parts: { gap: 10 },
+  times: { gap: 8 },
 });

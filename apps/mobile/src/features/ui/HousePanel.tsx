@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { HouseShape } from '@/features/ui/HouseShape';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { toneColors, type SectionTone } from '@/features/ui/tone';
-import { pageEdge, textStyles } from '@/lib/theme';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 export interface HousePanelProps {
@@ -11,7 +11,11 @@ export interface HousePanelProps {
   /** A picture between the words and the buttons. */
   art?: ReactNode;
   icon?: IconName;
+  /** A 72 tile with tighter corners, as the product page's pincode house draws it. */
+  hasLargeIcon?: boolean;
   title: string;
+  /** For a title drawn on one line that is wider than the usual 280. Only under an icon, where the roof is wide enough. */
+  isTitleWide?: boolean;
   message?: string;
   /** Buttons and anything else under the words, stretched to the walls. */
   children?: ReactNode;
@@ -29,7 +33,9 @@ export function HousePanel({
   tone = 'neutral',
   art,
   icon,
+  hasLargeIcon = false,
   title,
+  isTitleWide = false,
   message,
   children,
   isOnColour = false,
@@ -50,8 +56,8 @@ export function HousePanel({
       ) : null}
       <View style={[styles.content, { paddingTop: icon ? Math.round(roof * 0.8) : roof }]}>
         {icon ? (
-          <View style={[styles.icon, { backgroundColor: isOnColour ? fill : c.page }]}>
-            <Icon name={icon} size={32} color={c.ink} />
+          <View style={[styles.icon, hasLargeIcon && styles.largeIcon, { backgroundColor: isOnColour ? fill : c.page }]}>
+            <Icon name={icon} size={hasLargeIcon ? 36 : 32} color={c.ink} />
           </View>
         ) : null}
         <View
@@ -60,7 +66,7 @@ export function HousePanel({
           accessibilityLiveRegion={isAlert ? 'polite' : 'none'}
           style={styles.words}
         >
-          <Text style={[textStyles.title, styles.centre, styles.title, { color: c.ink }]} accessibilityRole="header">
+          <Text style={[textStyles.title, styles.centre, isTitleWide ? styles.wideTitle : styles.title, { color: c.ink }]} accessibilityRole="header">
             {title}
           </Text>
           {message ? (
@@ -82,10 +88,12 @@ const styles = StyleSheet.create({
   shape: { position: 'absolute', top: 0, left: 0 },
   content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 24, paddingBottom: 24 },
   icon: { width: 64, height: 64, borderRadius: 20, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
+  largeIcon: { width: 72, height: 72, borderRadius: radius.control, marginBottom: 20 },
   words: { alignItems: 'center', gap: 8 },
   centre: { textAlign: 'center' },
   // Narrow enough to stay clear of the sloping roof.
   title: { maxWidth: 280 },
+  wideTitle: { maxWidth: 324 },
   message: { maxWidth: 300 },
   art: { alignSelf: 'stretch', alignItems: 'center', marginTop: 16 },
   actions: { alignSelf: 'stretch', gap: 10, marginTop: 'auto', paddingTop: 32 },

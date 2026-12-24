@@ -7,7 +7,7 @@ import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { pageEdge, scale } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { tradeCut, tradeIcon, tradePicture } from './tradePhotos';
+import { tradeCrop, tradeCut, tradeIcon, tradePicture } from './tradePhotos';
 
 interface BusinessHeroProps {
   trade: string;
@@ -45,7 +45,7 @@ export function BusinessHero({ trade, name, code, onBack }: BusinessHeroProps) {
           <Icon name={tradeIcon(trade)} size={96} color={c.ink} />
         </View>
       ) : (
-        <Photo source={picture} />
+        <Photo source={picture} crop={tradeCrop(picture)} />
       )}
       <View
         style={[

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { router } from 'expo-router';
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { officeSpace, pgCharges, pgRoomCards } from '@buybuild/utils/listing-highlights';
-import { formatPhone } from '@/features/reveals/contactState';
+import { formatPhone, revealErrorMessage } from '@/features/reveals/contactState';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { RevealSteps } from '@/features/reveals/RevealSteps';
 import { useContact } from '@/features/reveals/useContact';
@@ -24,6 +24,7 @@ import {
   aboutRows,
   aboutTitle,
   amenityNames,
+  contactPoster,
   headline,
   landRows,
   lockedCard,
@@ -67,23 +68,17 @@ export interface ListingDetailProps {
 export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollView>(null);
-  const cardTop = useRef(0);
+  const content = useRef<View>(null);
+  const card = useRef<View>(null);
   const { isScrolled, scrolling } = useScrolled();
   const contact = useContact('listing', listing.listingCode);
   const { state, revealed, close } = contact;
 
-  // The number lands in the card, but the tap may have come from far down the page.
   const shownPhone = revealed?.phone;
   // The server's name for a listing is its title; this is the person who posted it.
-  const ownerName = listing.sellerName ?? 'the owner';
+  const poster = contactPoster(listing);
+  const ownerName = listing.sellerName ?? `the ${poster}`;
   const shownName = revealed && ownerName;
-  useEffect(() => {
-    if (!shownPhone) return;
-    close();
-    scroll.current?.scrollTo({ y: Math.max(0, cardTop.current - insets.top), animated: false });
-    AccessibilityInfo.announceForAccessibility(`${shownName}, phone number ${formatPhone(shownPhone)}`);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per number shown; `close` is new each render
-  }, [shownPhone, shownName]);
 
   const photos = listingPhotos(listing, API_BASE_URL);
   const choice = stickyAction({
@@ -93,40 +88,62 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
     contact: state,
     errorCode: contact.error instanceof ApiError ? contact.error.code : undefined,
   });
-  const hasOwnerCard = lockedCard(listing, { isOwn, isRevealed: revealed !== undefined, isRefused: choice.kind === 'similar' }) !== null;
+  // Signed out, refused or with none left, another card stands where the named one would.
+  const hasOwnerCard = choice.kind === 'reveal' && lockedCard(listing, isOwn) !== null;
+
+  // The answer lands in the card, but the tap may have come from far down the page.
+  const refusal = choice.kind === 'similar' && contact.error ? revealErrorMessage(contact.error) : undefined;
+  const answer = shownPhone ? `${shownName}, phone number ${formatPhone(shownPhone)}` : refusal;
+  useEffect(() => {
+    if (!answer) return;
+    close();
+    // Measured now: the photo above gets shorter with the answer.
+    if (content.current) {
+      card.current?.measureLayout(content.current, (_left, top) =>
+        scroll.current?.scrollTo({ y: Math.max(0, top - insets.top), animated: false }),
+      );
+    }
+    AccessibilityInfo.announceForAccessibility(answer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per answer; `close` is new each render
+  }, [answer]);
+
   const searchHomes = () => router.dismissTo('/properties');
   const searchSimilar = () => {
     const params = Object.entries(toRouteParams(listing.purpose, similarFilters(listing)));
     const given = Object.fromEntries(params.filter((entry): entry is [string, string] => entry[1] !== undefined));
     router.dismissTo({ pathname: '/properties', params: given });
   };
-  // Off the market and not theirs to call: the card holds the way on, so nothing is pinned.
-  const hasFooter = choice.kind !== 'none' && choice.kind !== 'search';
+  // Off the market and not theirs to call, or signed out: the card holds the way on, so nothing is pinned.
+  const isSignedOut = choice.kind === 'sign_in';
+  const hasFooter = choice.kind !== 'none' && choice.kind !== 'search' && !isSignedOut;
   const sides = { left: pageEdge + insets.left, right: pageEdge + insets.right };
   const padded = { paddingLeft: sides.left, paddingRight: sides.right };
+
+  const contactCard = (
+    <ContactCard listing={listing} choice={choice} contact={contact} isOwn={isOwn} onSearch={searchHomes} onCall={call} />
+  );
 
   return (
     <View style={styles.screen}>
       <ScrollView
         ref={scroll}
+        // React Native's own type for this leaves out the null every ref starts with.
+        innerViewRef={content as RefObject<View>}
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: hasFooter ? 12 : Math.max(32, insets.bottom + 16) }}
         {...scrolling}
       >
-        <DetailHero listing={listing} photos={photos.map((photo) => photo.uri)} isOwn={isOwn} />
-        <Intro listing={listing} now={now} style={padded} />
-        <View
-          style={[styles.card, padded]}
-          onLayout={(event) => {
-            cardTop.current = event.nativeEvent.layout.y;
-          }}
-        >
-          <ContactCard listing={listing} choice={choice} contact={contact} isOwn={isOwn} onSearch={searchHomes} onCall={call} />
-        </View>
+        <DetailHero listing={listing} photos={photos.map((photo) => photo.uri)} contact={choice.kind} />
+        <Intro listing={listing} now={now} style={padded} signIn={isSignedOut ? contactCard : null} />
+        {isSignedOut ? null : (
+          <View ref={card} style={[styles.card, padded]}>
+            {contactCard}
+          </View>
+        )}
         <View style={padded}>
           <Body listing={listing} photos={photos} bleed={sides} />
-          <ListingExtras listing={listing} now={now} hasOwnerCard={hasOwnerCard} onSeeAll={searchSimilar} />
+          <ListingExtras listing={listing} now={now} hasOwnerCard={hasOwnerCard} isSignedOut={isSignedOut} onSeeAll={searchSimilar} />
           {isOwn ? null : (
             <View style={styles.report}>
               <ReportOrBlock subject={{ kind: 'listing', code: listing.listingCode }} />
@@ -140,7 +157,7 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
         <StickyAction price={priceParts(listing).amount} note={priceNote(listing, revealed !== undefined)}>
           <Button
             label={choice.kind === 'call' ? `Call ${ownerName}` : choice.label}
-            icon={choice.kind === 'reveal' ? 'lock' : choice.kind === 'call' ? 'phone' : undefined}
+            icon={choice.kind === 'reveal' || choice.kind === 'try' ? 'lock' : choice.kind === 'call' ? 'phone' : undefined}
             isLoading={choice.kind === 'reveal' && (choice.isBusy || contact.isRevealing)}
             onPress={revealed ? () => call(revealed.phone) : choice.kind === 'similar' ? searchSimilar : contact.open}
           />
@@ -148,11 +165,11 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
       ) : null}
       {isOwn ? null : (
         <Sheet
-          isVisible={contact.isOpen && !revealed && choice.kind !== 'search' && choice.kind !== 'similar'}
+          isVisible={contact.isOpen && (choice.kind === 'reveal' || choice.kind === 'try')}
           title={`Contact ${ownerName}`}
           onClose={close}
         >
-          <RevealSteps contact={contact} who="the owner" />
+          <RevealSteps contact={contact} who={`the ${poster}`} />
         </Sheet>
       )}
     </View>
@@ -161,8 +178,18 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
 
 const call = (phone: string) => void Linking.openURL(`tel:${phone}`);
 
-/** The price, the home's name, who posted it, and its large figures. */
-function Intro({ listing, now, style }: { listing: PublicListing; now: Date; style: { paddingLeft: number; paddingRight: number } }) {
+/** The price, the home's name, who posted it, and its large figures. Signed out, the house asking to sign in stands above the figures. */
+function Intro({
+  listing,
+  now,
+  style,
+  signIn,
+}: {
+  listing: PublicListing;
+  now: Date;
+  style: { paddingLeft: number; paddingRight: number };
+  signIn: ReactNode;
+}) {
   const c = useColors();
   const { amount, per } = priceParts(listing);
   const posted = postedByLine(listing, now);
@@ -183,6 +210,7 @@ function Intro({ listing, now, style }: { listing: PublicListing; now: Date; sty
         {pageTitle(listing)}
       </Text>
       {posted ? <Text style={[textStyles.bodySmall, styles.under, { color: c.muted }]}>{posted}</Text> : null}
+      {signIn ? <View style={styles.signIn}>{signIn}</View> : null}
       <HeadlineTiles tiles={tiles} money={money} />
     </View>
   );
@@ -294,6 +322,8 @@ const styles = StyleSheet.create({
   // Drawn a weight lighter than the price above it.
   name: { marginTop: 6, fontFamily: fonts.heading },
   card: { marginTop: 20 },
+  // The figures bring 18 above them; 16 is drawn under the house.
+  signIn: { marginTop: 14, marginBottom: -2 },
   about: { gap: 16 },
   description: { lineHeight: textStyles.body.fontSize * 1.56 },
   report: { marginTop: 12, flexDirection: 'row', justifyContent: 'center' },

@@ -119,7 +119,7 @@ export default function ServiceSearch() {
 
   const header = (
     <View>
-      <ScreenHeader title="Search" tone="services">
+      <ScreenHeader title="Search" tone="services" top={12}>
         <SearchPill
           value={words}
           onChangeText={(next) => {

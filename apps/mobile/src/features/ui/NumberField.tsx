@@ -5,6 +5,9 @@ import { minTouch, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { cleanNumber, fitNumberSize, groupIndian } from './numberText';
 
+/** How much wider a digit is when they are set apart. */
+const SPACED = 1.25;
+
 export interface NumberFieldProps
   extends Pick<TextInputProps, 'placeholder' | 'maxLength' | 'autoFocus' | 'onBlur' | 'onSubmitEditing' | 'returnKeyType' | 'autoComplete' | 'textContentType'> {
   label: string;
@@ -13,6 +16,8 @@ export interface NumberFieldProps
   onChangeText: (digits: string) => void;
   /** `money`: ₹ and commas. `number`: commas, for an area. `code`: neither, for a pincode. */
   kind?: 'money' | 'number' | 'code';
+  /** Digits set apart, as the pincode sheets draw them. */
+  isSpaced?: boolean;
   /** Allows a part after the point: 1200.5 sq ft. */
   hasDecimals?: boolean;
   /** The unit at the right. With `onPress` it is a button that opens the choice of units. */
@@ -39,6 +44,7 @@ export function NumberField({
   value,
   onChangeText,
   kind = 'money',
+  isSpaced = false,
   hasDecimals = false,
   unit,
   readable,
@@ -57,9 +63,9 @@ export function NumberField({
 
   const shown = kind === 'code' ? value : groupIndian(value);
   const isMoney = kind === 'money';
-  const fontSize = fitNumberSize(`${isMoney ? '₹' : ''}${shown}`, width, fontScale);
+  const fontSize = fitNumberSize(`${isMoney ? '₹' : ''}${shown}`, isSpaced ? width / SPACED : width, fontScale);
   // The spacing shrinks with the digits, or a long amount crowds together.
-  const number = [textStyles.pageTitle, { fontSize, letterSpacing: fontSize * -0.04, lineHeight: undefined, includeFontPadding: false, paddingBottom: 0, marginBottom: 0, color: c.ink }];
+  const number = [textStyles.pageTitle, { fontSize, letterSpacing: fontSize * (isSpaced ? 0.12 : -0.04), lineHeight: undefined, includeFontPadding: false, paddingBottom: 0, marginBottom: 0, color: c.ink }];
   const change = (text: string) => {
     const next = cleanNumber(text, hasDecimals);
     // Checked on the digits: the input's own limit would count the commas too.

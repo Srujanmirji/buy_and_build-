@@ -3,7 +3,7 @@ import type {
   MaterialEnquiryResult,
   PriceRange,
 } from '@buybuild/contracts/types';
-import { formatINRRange } from '@buybuild/utils/formatters';
+import { priceSpan } from './productWords.ts';
 
 /**
  * The rules of the enquiry form, apart from the screen so they can be tested
@@ -22,9 +22,9 @@ export function canEnquire(pincode: string | null, sellerCount: number): boolean
   return pincode === null || sellerCount > 0;
 }
 
-/** "₹430 – ₹480 / bag incl. GST": every range has GST in it, and says so. */
+/** "₹430 to ₹480 / bag incl. GST": every range has GST in it, and says so. */
 export function rangeLabel(range: PriceRange, unit: string): string {
-  return `${formatINRRange(range)} / ${unit} incl. GST`;
+  return `${priceSpan(range)} / ${unit} incl. GST`;
 }
 
 /**
@@ -156,4 +156,20 @@ export function enquiryStep(isSignedIn: boolean, draft: EnquiryDraft): EnquirySt
 /** The ticks that still have a row: nobody the buyer cannot see is asked. */
 export function keepPicked(chosen: readonly string[], sellers: readonly { id: string }[]): string[] {
   return chosen.filter((id) => sellers.some((seller) => seller.id === id));
+}
+
+/** The sign-in screen's address, carrying where to come back to (`safeNext` checks it on the way out). */
+export function signInPath(returnTo: string): `/auth?next=${string}` {
+  return `/auth?next=${encodeURIComponent(returnTo)}`;
+}
+
+/** Material search by its full address: the tab it is in, with the words and the category that were on screen. */
+export function searchReturnPath(
+  segments: readonly string[],
+  { q, category }: { q: string; category: string | null },
+): string {
+  const query = [q && `q=${encodeURIComponent(q)}`, category && `category=${encodeURIComponent(category)}`]
+    .filter(Boolean)
+    .join('&');
+  return `/${segments.join('/')}${query ? `?${query}` : ''}`;
 }

@@ -7,7 +7,7 @@ import { dayWords } from '@/lib/dayWords';
 import { fonts, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { shownService } from './tradeLayout';
-import { tradeIcon, tradePortrait, tradeWeekPhoto } from './tradePhotos';
+import { tradeCrop, tradeIcon, tradePortrait, tradeWeekPhoto } from './tradePhotos';
 import type { useMyInterests } from './useInterests';
 
 export type MyInterest = NonNullable<ReturnType<typeof useMyInterests>['data']>[number];
@@ -31,6 +31,7 @@ export function WeekCard({ interest, now }: { interest: MyInterest; now: Date })
         <View style={styles.weekPhoto}>
           <Photo
             source={tradeWeekPhoto(interest.category)}
+            crop={tradeCrop(tradeWeekPhoto(interest.category))}
             fallbackIcon={tradeIcon(interest.category)}
             iconSize={44}
             emptyColor={c.servicesPale}
@@ -81,6 +82,7 @@ export function EarlierRow({ interest, now }: { interest: MyInterest; now: Date 
       >
         <Photo
           source={tradePortrait(interest.category)}
+          crop={tradeCrop(tradePortrait(interest.category))}
           fallbackIcon={tradeIcon(interest.category)}
           iconSize={36}
           emptyColor={c.servicesPale}

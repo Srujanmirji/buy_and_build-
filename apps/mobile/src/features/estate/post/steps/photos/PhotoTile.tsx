@@ -1,39 +1,43 @@
 import type { Ref } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { PHOTO_TAG_LABELS } from '@buybuild/utils/listing-form/photo-tags';
 import { Icon } from '@/features/ui/Icon';
 import { Photo } from '@/features/ui/Photo';
+import { PhotoLabel } from '@/features/ui/PhotoLabel';
+import { minTouch, radius, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { minTouch, radius, textStyles } from '@/lib/theme';
 import type { QueuedPhoto } from '../../photoQueue';
 import { photoTile } from '../../photoTile';
 import { sourceOf } from './photoSource';
-
-/** Width over height, from the design: the cover, one of a pair, one of three. */
-export type TileSize = 'cover' | 'pair' | 'third';
 
 interface PhotoTileProps {
   photo: QueuedPhoto;
   /** "Photo 3" or "Floor plan 2": said until it is known what the photo shows. */
   name: string;
   count: number;
-  size: TileSize;
   isCover: boolean;
+  /** The cover in its own wide place, with its button. Among the failed photos it is one of three. */
+  isLarge: boolean;
   isBusy: boolean;
   token: string | null;
   onPress: () => void;
+  /** Its height, from the row it sits in. */
+  style: StyleProp<ViewStyle>;
   /** Kept by the grid, so a screen reader can land here after the photos change. */
   ref: Ref<View>;
 }
 
-/** One photo or floor plan, with what it shows or where its upload is under it. Tapping it opens what can be done. */
-export function PhotoTile({ photo, name, count, size, isCover, isBusy, token, onPress, ref }: PhotoTileProps) {
+/** One photo or floor plan, with what it shows or where its upload is on it. Tapping it opens what can be done. */
+export function PhotoTile({ photo, name, count, isCover, isLarge, isBusy, token, onPress, style, ref }: PhotoTileProps) {
   const c = useColors();
   const { source, headers } = sourceOf(photo, token);
   const tag = photo.tag ? PHOTO_TAG_LABELS[photo.tag] : '';
   const upload = photoTile(photo);
   const status = upload.state === 'done' ? '' : upload.label;
-  const caption = [isCover ? 'Cover' : '', status || tag || (isCover ? '' : name)].filter(Boolean).join(' · ');
+  const shows = status || tag || (isCover ? '' : name);
+  // One of three has room for one word about the cover: that it is the cover, unless its upload says otherwise.
+  const about = isLarge || status ? shows.toLowerCase() : '';
+  const caption = isCover ? ['Cover', about].filter(Boolean).join(', ') : shows;
   const what = isCover ? 'Cover photo' : tag ? `${tag} photo` : name;
   const choices = photo.kind === 'photo' && !isCover ? 'Change, make cover or remove' : photo.kind === 'photo' ? 'Change or remove' : 'Remove';
 
@@ -43,35 +47,37 @@ export function PhotoTile({ photo, name, count, size, isCover, isBusy, token, on
       onPress={onPress}
       disabled={isBusy}
       accessibilityRole="button"
-      accessibilityLabel={`${[what, status.replace('…', ''), upload.reason?.replace(/\.$/, '')].filter(Boolean).join(', ')}. ${choices}`}
+      accessibilityLabel={`${[what, status.replace('…', '')].filter(Boolean).join(', ')}. ${choices}`}
       accessibilityHint={`${name} of ${count}`}
       accessibilityState={{ disabled: isBusy, busy: isBusy }}
-      style={({ pressed }) => [styles.tile, (pressed || isBusy) && styles.pressed]}
+      style={({ pressed }) => [styles.tile, isLarge && styles.cover, style, { backgroundColor: c.raised }, (pressed || isBusy) && styles.pressed]}
     >
-      <View style={[styles.frame, styles[size]]}>
+      <View style={[StyleSheet.absoluteFill, styles.clip]}>
         <Photo source={source} headers={headers} />
-        {size === 'cover' ? (
-          <View style={[styles.more, { backgroundColor: c.overPhoto }]}>
-            <Icon name="more" size={24} color={c.ink} />
-          </View>
-        ) : null}
       </View>
-      <Text style={[textStyles.caption, { color: photo.status === 'failed' ? c.danger : c.muted }]}>{caption}</Text>
+      {isLarge ? (
+        <View style={[styles.more, { backgroundColor: c.overPhoto }]}>
+          <Icon name="more" size={24} color={c.ink} />
+        </View>
+      ) : null}
+      <View style={[styles.label, isLarge && styles.coverLabel]}>
+        <PhotoLabel label={caption} />
+      </View>
     </Pressable>
   );
 }
 
 interface AddTileProps {
-  size: TileSize;
   /** "Add photos": the tile itself says only "Add". */
   label: string;
   hint: string;
   onPress: () => void;
+  style: StyleProp<ViewStyle>;
   ref: Ref<View>;
 }
 
 /** The last tile: opens the phone's photos. */
-export function AddTile({ size, label, hint, onPress, ref }: AddTileProps) {
+export function AddTile({ label, hint, onPress, style, ref }: AddTileProps) {
   const c = useColors();
   return (
     <Pressable
@@ -80,30 +86,32 @@ export function AddTile({ size, label, hint, onPress, ref }: AddTileProps) {
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
-      style={({ pressed }) => [styles.frame, styles[size], styles.add, { backgroundColor: c.surface }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.tile, styles.add, style, { backgroundColor: c.properties }, pressed && styles.pressed]}
     >
-      <Icon name="plus" size={28} color={c.ink} />
-      <Text style={[textStyles.label, { color: c.ink }]}>Add</Text>
+      <Icon name="plus" size={30} color={c.ink} />
+      <Text style={[textStyles.rowTitle, { color: c.ink }]}>Add</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  tile: { gap: 8 },
-  frame: { overflow: 'hidden', borderCurve: 'continuous' },
-  cover: { aspectRatio: 372 / 320, borderRadius: radius.card },
-  pair: { aspectRatio: 182 / 196, borderRadius: radius.control },
-  third: { aspectRatio: 118 / 148, borderRadius: radius.control },
-  add: { alignItems: 'center', justifyContent: 'center', gap: 8 },
+  tile: { borderRadius: radius.card, borderCurve: 'continuous' },
+  cover: { boxShadow: shadows.card },
+  // The picture is clipped here, not on the tile: clipping there would cut the cover's shadow too.
+  clip: { overflow: 'hidden', borderRadius: radius.card, borderCurve: 'continuous' },
+  add: { alignItems: 'center', justifyContent: 'center', gap: 6 },
   more: {
     position: 'absolute',
-    top: 12,
-    right: 12,
+    top: 10,
+    right: 10,
     width: minTouch,
     height: minTouch,
-    borderRadius: radius.pill,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  label: { position: 'absolute', left: 8, right: 8, bottom: 8 },
+  coverLabel: { left: 10, right: 10, bottom: 10 },
   pressed: { opacity: 0.75 },
 });

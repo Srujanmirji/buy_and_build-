@@ -1,27 +1,21 @@
-import { useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { AccessibilityInfo, Modal } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ListingDocument } from '@buybuild/contracts/types';
 import { listMyListingDocuments, uploadListingDocument } from '@/features/estate/estate.client';
-import { Button } from '@/features/ui/Button';
-import { useColors } from '@/lib/useColors';
-import { textStyles } from '@/lib/theme';
-import { DOCUMENT_KINDS, documentName, sendDocument, type PickedDocument } from '../../documents';
-import { FieldError, Note } from '../../fields';
+import { DisclosureRow } from '@/features/ui/DisclosureRow';
+import { useReduceMotion } from '@/lib/motion';
+import { documentName, sendDocument, type PickedDocument } from '../../documents';
+import { RowItem } from '../../parts';
 import { exportedImage } from '../../pickedImage';
-import { SheetRow } from '../../SheetRow';
+import { RowError } from '../../SheetRow';
+import { DocumentsPage } from './DocumentsPage';
 
 type Kind = ListingDocument['kind'];
 
-/**
- * Proof of ownership on the review step of a saved draft, for any poster (the
- * website offers it from My listings). Private: only the poster and a reviewer ever open a file, so the
- * app lists what is on file and never previews or links it. The API has no way
- * to take a document off, so a new one replaces the old.
- */
-export function ProofRow({ listingId }: { listingId: string }) {
-  const c = useColors();
+/** The documents on file for a draft, and adding or replacing one. */
+function useDocuments(listingId: string) {
   const queryClient = useQueryClient();
   const key = ['listing-documents', listingId];
   const documents = useQuery({ queryKey: key, queryFn: () => listMyListingDocuments(listingId) });
@@ -61,65 +55,46 @@ export function ProofRow({ listingId }: { listingId: string }) {
     await send(kind, label, { ...exportedImage(asset, process.env.EXPO_OS), name: asset.fileName ?? '' });
   };
 
-  // "Add" only once it is known that nothing is there.
-  const value = busy ? 'Uploading…' : documents.isSuccess ? (documents.data.length > 0 ? 'Added' : '') : null;
-
-  return (
-    <SheetRow
-      title="Proof of ownership"
-      subtitle="Only you and our review team can open it"
-      value={value}
-      error={DOCUMENT_KINDS.map(({ kind }) => problems[kind]).find(Boolean)}
-    >
-      <Note>Only you and our review team can open these. A listing with proof on file can earn the Verified badge.</Note>
-      {documents.isPending ? <ActivityIndicator accessibilityLabel="Loading your documents" color={c.muted} /> : null}
-      {documents.isError ? (
-        <View style={styles.document}>
-          <FieldError message={documents.error instanceof Error ? documents.error.message : 'Could not load your documents.'} isLive />
-          <Button label="Try again" variant="secondary" onPress={() => void documents.refetch()} />
-        </View>
-      ) : null}
-      {documents.isSuccess
-        ? DOCUMENT_KINDS.map(({ kind, label, hint }) => {
-            const existing = documents.data.find((row) => row.kind === kind);
-            const retry = failed[kind];
-            return (
-              <View key={kind} style={styles.document}>
-                <View>
-                  <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-                    {label}
-                  </Text>
-                  <Text style={[textStyles.body, { color: c.muted }]}>{hint}</Text>
-                </View>
-                {existing ? (
-                  <Text style={[textStyles.body, { color: c.ink }]}>
-                    On file: {existing.fileName}, uploaded {new Date(existing.uploadedAt).toLocaleDateString('en-IN')}
-                  </Text>
-                ) : null}
-                {busy === kind ? (
-                  <Text style={[textStyles.caption, { color: c.muted }]} accessibilityLiveRegion="polite">
-                    Uploading…
-                  </Text>
-                ) : null}
-                <FieldError message={problems[kind]} isLive />
-                <Button
-                  label={existing ? `Replace ${label.toLowerCase()}` : `Add ${label.toLowerCase()}`}
-                  variant="secondary"
-                  onPress={() => void pick(kind, label)}
-                  isLoading={busy === kind}
-                  disabled={busy !== null}
-                  accessibilityHint="Choose a photo or scan from your gallery"
-                />
-                {retry ? <Button label="Try that file again" variant="secondary" onPress={() => void send(kind, label, retry)} disabled={busy !== null} /> : null}
-              </View>
-            );
-          })
-        : null}
-      <Note>Photos and scans only here, up to 8 MB each once compressed. To send a PDF, add it from the website.</Note>
-    </SheetRow>
-  );
+  return { documents, busy, problems, failed, pick, send };
 }
 
-const styles = StyleSheet.create({
-  document: { gap: 12 },
-});
+export type Documents = ReturnType<typeof useDocuments>;
+
+/**
+ * Proof of ownership on the review step of a saved draft, for any poster (the
+ * website offers it from My listings): a row that opens its own page. Private:
+ * only the poster and a reviewer ever open a file, so the app lists what is on
+ * file and never previews or links it. The API has no way to take a document
+ * off, so a new one replaces the old.
+ */
+export function ProofRow({ listingId, steps, onLeave }: { listingId: string; steps: number; onLeave: () => void }) {
+  const [isOpen, setOpen] = useState(false);
+  const isReduced = useReduceMotion();
+  const proof = useDocuments(listingId);
+  const { documents, busy, problems } = proof;
+  // "Add" only once it is known that nothing is there.
+  const value = busy ? 'Uploading…' : documents.isSuccess ? (documents.data.length > 0 ? 'Added' : 'Add') : undefined;
+  const close = () => setOpen(false);
+  // iPhone drops an alert raised while a page is closing, so leaving the form waits until this one has gone.
+  const isLeaving = useRef(false);
+  const leaveForm = () => {
+    close();
+    if (process.env.EXPO_OS === 'ios') isLeaving.current = true;
+    else onLeave();
+  };
+  const onDismiss = () => {
+    if (!isLeaving.current) return;
+    isLeaving.current = false;
+    onLeave();
+  };
+
+  return (
+    <RowItem>
+      <DisclosureRow title="Proof of ownership" subtitle="Only you and our review team can open it" value={value} onPress={() => setOpen(true)} />
+      <RowError message={Object.values(problems).find(Boolean)} />
+      <Modal visible={isOpen} animationType={isReduced ? 'fade' : 'slide'} statusBarTranslucent navigationBarTranslucent onRequestClose={close} onDismiss={onDismiss}>
+        <DocumentsPage proof={proof} steps={steps} onClose={close} onLeave={leaveForm} />
+      </Modal>
+    </RowItem>
+  );
+}

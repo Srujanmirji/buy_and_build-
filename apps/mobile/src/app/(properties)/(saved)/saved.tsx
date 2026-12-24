@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { ListingCardSkeleton } from '@/features/estate/ListingCardSkeleton';
-import { ListingsMessage } from '@/features/estate/ListingsMessage';
+import { SavedGuest } from '@/features/estate/SavedGuest';
 import { SavedHomes } from '@/features/estate/SavedHomes';
 import { SavedSearches } from '@/features/estate/SavedSearches';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
@@ -35,7 +35,7 @@ export default function Saved() {
     return (
       <SavedPage>
         <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.waiting, { paddingBottom: PAGE_END + tabSpace }]}>
-          <ListingCardSkeleton label="Checking your sign-in" photoHeight={440} />
+          <ListingCardSkeleton label="Checking your sign-in" height={356} />
         </ScrollView>
       </SavedPage>
     );
@@ -53,53 +53,45 @@ export default function Saved() {
 
   if (!user) {
     return (
-      <SavedPage>
-        <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.waiting, { paddingBottom: PAGE_END + tabSpace }]}>
-          <ListingsMessage
-            top={SIGNED_OUT_TOP}
-            icon="heart"
-            title="Sign in to see what you saved"
-            message="Saved homes and searches live on your account, so they are the same here and on the website."
-            action={{ label: 'Sign in', onPress: () => router.push('/auth?next=%2Fsaved') }}
-          />
-        </ScrollView>
-      </SavedPage>
+      <>
+        <Stack.Screen options={{ title: 'Saved', headerShown: false }} />
+        <SavedGuest />
+      </>
     );
   }
 
   return (
-    <SavedPage>
-      <View style={styles.parts}>
+    <SavedPage
+      parts={
         <Segmented<Part>
           options={PARTS}
           selected={part}
           onSelect={(next) => router.setParams({ show: next })}
           accessibilityLabel="Show saved"
         />
-      </View>
+      }
+    >
       {part === 'homes' ? <SavedHomes /> : <SavedSearches />}
     </SavedPage>
   );
 }
 
 /** The title and the switch stay put while a list scrolls, so Undo is always in view under them. */
-function SavedPage({ children }: { children: ReactNode }) {
+function SavedPage({ parts, children }: { parts?: ReactNode; children: ReactNode }) {
   const c = useColors();
   return (
     <View style={[styles.page, { backgroundColor: c.page }]}>
       <Stack.Screen options={{ title: 'Saved', headerShown: false }} />
-      <ScreenHeader title="Saved" isPinned />
+      <ScreenHeader title="Saved" tone="properties" top={12} isPinned>
+        {parts}
+      </ScreenHeader>
       {children}
     </View>
   );
 }
 
-const SIGNED_OUT_TOP = 176;
-
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  // The design centres the title in a 48 high row: 7 under it, then the 12 drawn.
-  parts: { paddingTop: 12, paddingHorizontal: pageEdge },
-  waiting: { flexGrow: 1, paddingTop: 12, paddingHorizontal: pageEdge },
+  waiting: { flexGrow: 1, paddingTop: 20, paddingHorizontal: pageEdge },
   unchecked: { flexGrow: 1 },
 });

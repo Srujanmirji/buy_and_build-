@@ -17,7 +17,7 @@ import {
   canOpenProfile,
 } from './myBusinesses';
 import { tradeLabel } from './providerDisplay';
-import { tradeCut, tradeIcon, tradePicture } from './tradePhotos';
+import { tradeCrop, tradeCut, tradeIcon, tradePicture } from './tradePhotos';
 import { useBusinessMenu } from './useBusinessMenu';
 
 const BADGE = { published: undefined, paused: 'danger' } as const;
@@ -118,6 +118,7 @@ function TopPicture({ business, badge }: { business: OwnProvider; badge: ReactNo
       ) : (
         <Photo
           source={tradePicture(business.category)}
+          crop={tradeCrop(tradePicture(business.category))}
           fallbackIcon={tradeIcon(business.category)}
           iconSize={56}
           emptyColor={c.servicesPale}
@@ -134,6 +135,7 @@ function SidePicture({ business }: { business: OwnProvider }) {
     <View style={styles.side}>
       <Photo
         source={tradePicture(business.category)}
+        crop={tradeCrop(tradePicture(business.category), 'own')}
         fallbackIcon={tradeIcon(business.category)}
         iconSize={36}
         emptyColor={c.servicesPale}

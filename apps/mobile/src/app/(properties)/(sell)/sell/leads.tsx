@@ -1,34 +1,31 @@
 import { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
-import type { ReceivedContactReveal } from '@buybuild/contracts/types';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { asLeadStatus, newLeadsFirst } from '@/features/estate/myListings';
 import { RefreshError } from '@/features/estate/RefreshError';
+import { Art, LinkRows } from '@/features/estate/SellParts';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { LeadFilter } from '@/features/reveals/LeadFilter';
-import { LeadRow } from '@/features/reveals/LeadRow';
+import { LeadFeature, LeadRow } from '@/features/reveals/LeadRow';
 import { LeadSheet } from '@/features/reveals/LeadSheet';
 import { useReceivedReveals } from '@/features/reveals/useReveals';
+import { Icon } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, refreshColors } from '@/lib/theme';
+import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
-/** Space above a row: new leads are large and further apart, then a wider break before the rest. */
-function gapAbove(lead: ReceivedContactReveal, previous: ReceivedContactReveal | undefined): number {
-  if (!previous) return 0;
-  if (lead.status === 'new') return 40;
-  return previous.status === 'new' ? 48 : 32;
-}
+/** How far the newest lead's card reaches up over the header. */
+const OVERLAP = 56;
 
 /**
  * Leads, pushed from See all on Sell: buyers who revealed the owner's number or
- * sent an enquiry (the latest 500), new ones first. The status filter lives in
- * the URL (`/sell/leads?status=new`). Tapping a lead opens its sheet: Call,
- * status and a private note.
+ * sent an enquiry (the latest 500), new ones first, the newest new one on its own
+ * card. The status filter lives in the URL (`/sell/leads?status=new`). Tapping a
+ * lead opens its sheet.
  */
 export default function Leads() {
   const tabSpace = useTabBarSpace();
@@ -40,10 +37,14 @@ export default function Leads() {
   const [openId, setOpenId] = useState<string | null>(null);
   const items = leads.data?.items ?? [];
   const shown = newLeadsFirst(status ? items.filter((lead) => lead.status === status) : items);
+  const feature = shown[0]?.status === 'new' ? shown[0] : null;
+  const rest = feature ? shown.slice(1) : shown;
   const open = items.find((lead) => lead.id === openId);
   const setStatus = (next: string | undefined) => router.setParams({ status: next });
 
   const empty = () => {
+    // The only lead is already on its own card above.
+    if (feature) return null;
     // Signed out, the request never runs; say why instead of loading forever.
     if (!user) {
       return (
@@ -57,7 +58,7 @@ export default function Leads() {
     }
     if (leads.isPending) {
       return (
-        <View style={styles.inset}>
+        <View style={[styles.inset, styles.loading]}>
           <LoadingSkeleton label="Loading leads" variant="row" />
         </View>
       );
@@ -82,37 +83,45 @@ export default function Leads() {
         />
       );
     }
-    return (
-      <ScreenState
-        kind="empty"
-        title="No one has asked yet"
-        message="When a buyer asks for your number or sends an enquiry, they appear here with theirs, so you can call back."
-      />
-    );
+    return <NoOneYet />;
   };
 
   return (
-    <>
+    <View style={styles.screen}>
       <FlatList
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.page }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
-        data={shown}
+        data={rest}
         keyExtractor={(lead) => lead.id}
         renderItem={({ item, index }) => (
-          <View style={[styles.inset, { marginTop: gapAbove(item, shown[index - 1]) }]}>
-            <LeadRow lead={item} onOpen={() => setOpenId(item.id)} />
+          <View style={styles.inset}>
+            <LeadRow
+              lead={item}
+              onOpen={() => setOpenId(item.id)}
+              isFirst={index === 0}
+              isLast={index === rest.length - 1}
+              hasMessage
+            />
           </View>
         )}
-        ListHeaderComponentStyle={styles.header}
         ListHeaderComponent={
           <>
             <Stack.Screen options={{ title: 'Leads', headerShown: false }} />
-            <ScreenHeader leading="back" title="Leads" />
-            {user ? (
-              <View style={styles.filter}>
+            <ScreenHeader
+              leading="back"
+              title="Leads"
+              tone="properties"
+              overlap={feature ? OVERLAP : 0}
+            >
+              {user ? (
                 <LeadFilter selected={status} onSelect={(next) => setStatus(next ?? undefined)} />
+              ) : null}
+            </ScreenHeader>
+            {feature ? (
+              <View style={[styles.inset, styles.feature]}>
+                <LeadFeature lead={feature} onOpen={() => setOpenId(feature.id)} />
               </View>
             ) : null}
             {leads.error && leads.data ? (
@@ -120,20 +129,76 @@ export default function Leads() {
                 <RefreshError message={leads.error.message} onRetry={() => void leads.refetch()} />
               </View>
             ) : null}
+            {rest.length > 0 ? <View style={feature ? styles.gap : styles.top} /> : null}
           </>
         }
         ListEmptyComponent={empty}
-        refreshControl={<RefreshControl {...refreshColors} refreshing={leads.isRefetching} onRefresh={() => void leads.refetch()} />}
+        refreshControl={
+          <RefreshControl
+            {...refreshColors}
+            refreshing={leads.isRefetching}
+            onRefresh={() => void leads.refetch()}
+          />
+        }
       />
-      <StatusBarCover />
+      <StatusBarCover tone="properties" />
       {open ? <LeadSheet key={open.id} lead={open} onClose={() => setOpenId(null)} /> : null}
-    </>
+    </View>
+  );
+}
+
+/** Nobody has asked: the words on navy, a house, and the way to the listings. */
+function NoOneYet() {
+  const c = useColors();
+  return (
+    <View>
+      <View style={[styles.tint, { backgroundColor: c.propertiesPale }]}>
+        <View style={[styles.inset, styles.stretch]}>
+          <View style={[styles.panel, { backgroundColor: c.ink }]}>
+            <Icon name="phone" size={34} color={c.onInk} />
+            <Text style={[textStyles.title, styles.panelTitle, { color: c.onInk }]} accessibilityRole="header">
+              No one has asked yet
+            </Text>
+            <Text style={[textStyles.body, styles.panelWords, { color: c.onInk }]}>
+              When a buyer asks for your number or sends an enquiry, they appear here with theirs, so
+              you can call back.
+            </Text>
+          </View>
+        </View>
+        <View style={styles.house}>
+          <Art name="villaCut" width={390} />
+        </View>
+      </View>
+      <View style={[styles.inset, styles.listings]}>
+        <LinkRows
+          rows={[{ title: 'Your listings', value: 'Manage', onPress: () => router.push('/sell/listings') }]}
+        />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   page: { flexGrow: 1 },
   inset: { paddingHorizontal: pageEdge },
-  header: { marginBottom: 32 },
-  filter: { marginTop: 20 },
+  stretch: { alignSelf: 'stretch' },
+  top: { height: 20 },
+  loading: { paddingTop: 20 },
+  gap: { height: 16 },
+  feature: { marginTop: -OVERLAP },
+  tint: { alignItems: 'center' },
+  panel: {
+    paddingHorizontal: 24,
+    paddingTop: 26,
+    paddingBottom: 28,
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: radius.sheet,
+    borderBottomLeftRadius: radius.sheet,
+    borderBottomRightRadius: radius.sheet,
+  },
+  panelTitle: { marginTop: 16 },
+  panelWords: { marginTop: 10 },
+  house: { marginTop: 24, overflow: 'hidden' },
+  listings: { paddingTop: 16 },
 });

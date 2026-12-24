@@ -1,8 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
+import type { SectionTone } from '@/features/ui/tone';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
-import { revealErrorMessage } from './contactState';
+import { inlineNote, revealErrorMessage } from './contactState';
 import { RevealLimitCard } from './RevealCards';
 import type { Contact } from './useContact';
 
@@ -11,9 +12,9 @@ import type { Contact } from './useContact';
  * owner gets the buyer's name and number (the API's consent rule), and what it
  * costs. Also none left, and an allowance that could not be checked.
  */
-export function RevealSteps({ contact, who }: { contact: Contact; who: string }) {
+export function RevealSteps({ contact, who, tone }: { contact: Contact; who: string; tone?: SectionTone }) {
   const c = useColors();
-  const { state, error, isRevealing, reveal, close, retry } = contact;
+  const { state, error, isRevealing, isRetrying, reveal, close, retry } = contact;
   // Said above every button that can share them.
   const consent = (
     <Text style={[textStyles.label, { color: c.ink }]}>Revealing shares your name and number with {who}, so they can call you back.</Text>
@@ -35,15 +36,21 @@ export function RevealSteps({ contact, who }: { contact: Contact; who: string })
         </>
       ) : state.kind === 'quota_reached' ? (
         <>
-          <RevealLimitCard quota={state.quota} resetsAt={state.resetsAt} />
+          <RevealLimitCard quota={state.quota} resetsAt={state.resetsAt} tone={tone} />
           {consent}
           <Button label="Try this number" isLoading={isRevealing} onPress={reveal} />
           <Button label="Not now" variant="quiet" onPress={close} />
         </>
       ) : state.kind === 'unavailable' ? (
         <>
-          <Text style={[textStyles.body, { color: c.ink }]}>Couldn&apos;t check your free reveals.</Text>
-          <Button label="Try again" onPress={retry} />
+          <Text style={[textStyles.body, { color: c.ink }]}>{inlineNote(state, who, false)}</Text>
+          <Button label="Try again" isLoading={isRetrying} onPress={retry} />
+        </>
+      ) : state.kind === 'loading' ? (
+        // A second try after a failed first one goes back to loading: the sheet stays filled.
+        <>
+          <Text style={[textStyles.body, { color: c.ink }]}>Checking your free reveals…</Text>
+          <Button label="Try again" isLoading onPress={retry} />
         </>
       ) : null}
 

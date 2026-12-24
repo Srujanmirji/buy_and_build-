@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { AccessibilityInfo, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { dealNoun, dealOf, dealSearch } from '@/features/estate/deals';
+import { dealOf, dealSearch } from '@/features/estate/deals';
 import type { ListingPurpose } from '@/features/estate/estate.client';
 import { FilterSheet } from '@/features/estate/FilterSheet';
 import { ListingCardSkeleton } from '@/features/estate/ListingCardSkeleton';
@@ -13,7 +13,7 @@ import { SearchHeader, SearchSummary } from '@/features/estate/SearchHeader';
 import { SortSheet } from '@/features/estate/SortSheet';
 import { searchFromParam, webSearchUrl } from '@/features/estate/savedSearch';
 import type { SearchFilters } from '@/features/estate/searchFilters';
-import { countWords, keptFilters, resultRows } from '@/features/estate/searchResults';
+import { RESULT_HEIGHTS, countWords, foundNoun, keptFilters, resultRows } from '@/features/estate/searchResults';
 import { fromRouteParams, toRouteParams } from '@/features/estate/searchRoute';
 import { useListingPages } from '@/features/estate/useListings';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
@@ -54,11 +54,11 @@ export default function Search() {
   // One clock per render, so every card's "2 days ago" agrees.
   const now = new Date();
   const deal = dealOf(purpose, filters);
-  const noun = dealNoun(deal);
+  const noun = foundNoun(deal);
 
   // Spoken, not only shown: VoiceOver does not read text that merely appears,
   // and a second failure leaves the same text on screen. Once per failure.
-  const loadMoreError = `Couldn't load more ${noun}. Try again.`;
+  const loadMoreError = `Couldn’t load more ${noun}. Try again.`;
   const { isFetchNextPageError, errorUpdateCount } = listings;
   useEffect(() => {
     if (isFetchNextPageError) AccessibilityInfo.announceForAccessibility(loadMoreError);
@@ -98,9 +98,9 @@ export default function Search() {
         {...scrolling}
         data={resultRows(deal, listings.data?.items ?? [])}
         keyExtractor={(row) => row.items.map((listing) => listing.listingCode).join()}
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <View style={styles.card}>
-            <ResultRow kind={item.kind} items={item.items} now={now} />
+            <ResultRow deal={deal} kind={item.kind} items={item.items} isFirst={index === 0} now={now} />
           </View>
         )}
         ItemSeparatorComponent={Gap}
@@ -133,7 +133,7 @@ export default function Search() {
         ListEmptyComponent={
           <View style={[styles.card, isFailed && styles.failed]}>
             {listings.isPending ? (
-              <ListingCardSkeleton label={`Loading ${noun}`} />
+              <ListingCardSkeleton label={`Loading ${noun}`} height={RESULT_HEIGHTS[deal].first} />
             ) : listings.isError ? (
               <SearchError
                 error={listings.error}

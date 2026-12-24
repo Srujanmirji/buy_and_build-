@@ -176,11 +176,11 @@ export function listedLine(listing: PublicListing): string {
 
 const ROLE: Record<NonNullable<PublicListing['listedBy']>, string> = { owner: 'Owner of', agent: 'Agent for', builder: 'Builder of' };
 
-/** Under the poster's name once their number shows: "Owner of this villa in Keshwapur". */
+/** Under the poster's name once their number shows: "Owner of this villa". */
 export function posterLine(listing: PublicListing): string {
   const home = listing.propertyType === 'pg' ? 'PG' : homeName({ ...listing, bedrooms: null }).toLowerCase();
   const role = listing.listedBy ? ROLE[listing.listedBy] : 'Contact for';
-  return `${role} this ${home} in ${listing.localityPublic.trim() || listing.city.trim()}`;
+  return `${role} this ${home}`;
 }
 
 /** The large numbers on the page: bedrooms, bathrooms and area, only those the poster gave. */

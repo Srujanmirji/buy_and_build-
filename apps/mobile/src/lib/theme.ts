@@ -97,7 +97,7 @@ export const fonts = {
 export const displayMaxScale = 1.45;
 
 /**
- * Page 2's type: nine sizes only, 46, 34, 28, 24, 21, 16, 15, 14 and 13.
+ * Page 2's type: ten sizes only, 46, 34, 28, 24, 21, 19, 16, 15, 14 and 13.
  *
  * They scale: React Native multiplies fontSize and lineHeight by the phone's
  * text-size setting. None may opt out; only one-line labels in a fixed space
@@ -116,8 +116,10 @@ const drawnType = {
   title: { fontFamily: fonts.headingBlack, fontSize: 28, lineHeight: 34, letterSpacing: -0.84, paddingBottom: 4, marginBottom: -4 },
   /** Section title on a page, sheet title. */
   titleSmall: { fontFamily: fonts.headingBlack, fontSize: 24, lineHeight: 30, letterSpacing: -0.6, paddingBottom: 3, marginBottom: -3 },
-  /** Card title, form group title, small card price. */
+  /** Card title, form group title. */
   heading: { fontFamily: fonts.headingBlack, fontSize: 21, lineHeight: 28, letterSpacing: -0.42 },
+  /** The price on a small card, and how many results a search found. Nothing else. */
+  price: { fontFamily: fonts.headingBlack, fontSize: 19, lineHeight: 25, letterSpacing: -0.57 },
   /** Row and tile titles in the heading face. */
   rowTitle: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 22 },
   button: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 20 },

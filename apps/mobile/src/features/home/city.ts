@@ -1,6 +1,7 @@
 import type { PlaceSuggestion, PlaceSummaryLink } from '@buybuild/contracts/types';
 import { isOffline } from '../../lib/network.ts';
-import { dealNoun, type ListingDeal } from '../estate/deals.ts';
+import type { ListingDeal } from '../estate/deals.ts';
+import { foundNoun } from '../estate/searchResults.ts';
 
 /** A city somebody chose. The state tells two towns of one name apart on screen. */
 export interface ChosenCity {
@@ -107,7 +108,7 @@ export function cityDetail({ state, total }: CityOption): string | undefined {
 }
 
 export function noHomesLine(deal: ListingDeal, cityName: string): string {
-  return `No ${dealNoun(deal)} in ${cityName} yet`;
+  return `No ${foundNoun(deal)} in ${cityName} yet`;
 }
 
 /** Two towns can share a name, so the states must agree when both are known. */

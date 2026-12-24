@@ -81,6 +81,7 @@ export default function Materials() {
             lead={leadCard(cards)}
             categories={homeTiles(categories.data ?? [])}
             pincode={pincode}
+            asksPincode={cementCards.length === 0}
             onEnquire={enquiry.enquire}
           />
         </View>

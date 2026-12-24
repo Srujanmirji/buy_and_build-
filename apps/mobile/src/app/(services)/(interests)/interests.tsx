@@ -27,6 +27,7 @@ import { useColors } from '@/lib/useColors';
 const header = (
   <ScreenHeader
     title="Interests"
+    top={12}
     subtitle="They see that someone is interested, never who."
     tone="services"
   />

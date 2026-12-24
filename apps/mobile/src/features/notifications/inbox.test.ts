@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { destinationFor, pushDestination, reachable, sectionsByDay, whenLabel } from './inbox.ts';
+import { destinationFor, homeMethod, iconForKind, plainBody, pushDestination, reachable, sectionsByDay, whenLabel } from './inbox.ts';
 
 test('links with a screen in the app open that screen', () => {
   assert.deepEqual(destinationFor('/properties/PROP-2026-000001'), { app: '/properties/PROP-2026-000001' });
@@ -103,4 +103,39 @@ test('a push with no link, or one the app does not trust, opens the inbox', () =
   for (const data of [undefined, null, {}, { link: null }, { link: 42 }, { link: ['/order/BNB-2026-000123'] }, { link: 'https://evil.example' }, { link: '//evil.example' }]) {
     assert.deepEqual(pushDestination(data), { app: '/notifications' }, JSON.stringify(data));
   }
+});
+
+test('each kind of notification has an icon, and a kind this app has not heard of gets the bell', () => {
+  const icons = {
+    contact_revealed: 'phone',
+    enquiry_received: 'user',
+    material_enquiry_received: 'user',
+    service_update: 'user',
+    saved_search_match: 'search',
+    support_replied: 'message',
+    requirement_response: 'message',
+    listing_approved: 'tag',
+    project_reviewed: 'tag',
+    saved_listing_price_drop: 'heart',
+    order_delivered: 'box',
+    something_new: 'bell',
+  };
+  for (const [kind, icon] of Object.entries(icons)) assert.equal(iconForKind(kind), icon, kind);
+});
+
+test('a saved search quoted in a notification reads with commas, not middle dots', () => {
+  assert.equal(
+    plainBody('1 new home matches “To rent in Hubballi · 2 BHK”. Open Saved searches to see it.'),
+    '1 new home matches “To rent in Hubballi, 2 BHK”. Open Saved searches to see it.',
+  );
+  assert.equal(plainBody('Open to read the answer'), 'Open to read the answer');
+});
+
+test('Browse homes switches tabs from another Properties tab, and pops from Home or another section', () => {
+  for (const tab of ['(search)', '(saved)', '(sell)', '(account)']) {
+    assert.equal(homeMethod(['(properties)', tab, 'notifications']), 'push', tab);
+  }
+  assert.equal(homeMethod(['(properties)', '(home)', 'notifications']), 'dismissTo');
+  assert.equal(homeMethod(['(materials)', '(account)', 'inbox']), 'dismissTo');
+  assert.equal(homeMethod(['(services)', '(account)', 'inbox']), 'dismissTo');
 });

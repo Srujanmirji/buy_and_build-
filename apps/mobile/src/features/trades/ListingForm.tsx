@@ -9,8 +9,10 @@ import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { TextField } from '@/features/ui/TextField';
+import { useFieldInView } from '@/features/ui/useFieldInView';
 import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { CountField, FixedTrade, TradeChoice } from './BusinessFields';
 import { BusinessNameField } from './BusinessNameField';
 import type { BusinessDraft } from './businessForm';
@@ -39,6 +41,10 @@ interface BusinessFormProps {
 export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  // Android's footer rides its own keyboard; iPhone's needs the whole page lifted.
+  const cover = useKeyboardCover();
+  const lifted = process.env.EXPO_OS === 'ios' ? cover : 0;
+  const fieldInView = useFieldInView(lifted > 0);
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState('');
   const [isPosting, setPosting] = useState(false);
@@ -59,15 +65,14 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
-      {/* The footer rides up on Android's keyboard, so what is left here is what can be seen. */}
+    <View style={[styles.screen, { backgroundColor: c.page, paddingBottom: lifted }]}>
+      {/* The footer rides up on the keyboard, so what is left here is what can be seen. */}
       <ScrollView
+        {...fieldInView}
         contentInsetAdjustmentBehavior="automatic"
         style={styles.screen}
         contentContainerStyle={styles.page}
         keyboardShouldPersistTaps="handled"
-        // iPhone: the lower fields scroll above the keyboard, and a drag puts it away.
-        automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"
       >
         <ScreenHeader
@@ -86,6 +91,7 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
         />
         <View style={[styles.main, sides]}>
           <BusinessNameField
+            onFocus={fieldInView.onLayout}
             value={draft.businessName}
             onChangeText={(businessName) => set({ businessName })}
             isDisabled={isPosting}
@@ -106,6 +112,7 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
 
           <TextField
             label="About the business (optional)"
+            onFocus={fieldInView.onLayout}
             value={draft.about}
             onChangeText={(about) => set({ about })}
             multiline
@@ -113,7 +120,7 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
             editable={!isPosting}
           />
 
-          <Where draft={draft} set={set} isDisabled={isPosting} />
+          <Where draft={draft} set={set} isDisabled={isPosting} onFocus={fieldInView.onLayout} />
 
           <View style={[styles.experience, { backgroundColor: c.servicesPale }]}>
             <SectionTitle title="Your experience" variant="heading" note="Optional" />
@@ -121,6 +128,7 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
               <View style={styles.years}>
                 <CountField
                   label="Years"
+                  onFocus={fieldInView.onLayout}
                   value={draft.experienceYears}
                   onChangeText={(experienceYears) => set({ experienceYears })}
                   maxLength={2}
@@ -130,6 +138,7 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
               <View style={styles.projects}>
                 <CountField
                   label="Projects completed"
+                  onFocus={fieldInView.onLayout}
                   value={draft.projectsCompleted}
                   onChangeText={(projectsCompleted) => set({ projectsCompleted })}
                   maxLength={6}
@@ -141,7 +150,7 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
         </View>
       </ScrollView>
       <StatusBarCover tone="services" />
-      <StickyAction>
+      <StickyAction isLifted={lifted > 0}>
         <View style={styles.footer}>
           {error ? (
             <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
@@ -153,12 +162,15 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
             onPress={() => void submit()}
             isLoading={isPosting}
           />
-          {/* The rating, the badge and the listing code are the server's: filling this in earns none of them. */}
-          <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>
-            {isEdit
-              ? 'Being listed is not being verified.'
-              : 'Your business shows straight away.\nBeing listed is not being verified.'}
-          </Text>
+          {/* The rating, the badge and the listing code are the server's: filling this in earns none of them.
+              Over a keyboard it would leave no room for the field being typed in. */}
+          {lifted > 0 ? null : (
+            <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>
+              {isEdit
+                ? 'Being listed is not being verified.'
+                : 'Your business shows straight away.\nBeing listed is not being verified.'}
+            </Text>
+          )}
         </View>
       </StickyAction>
     </View>
@@ -169,14 +181,16 @@ interface WhereProps {
   draft: BusinessDraft;
   set: (change: Partial<BusinessDraft>) => void;
   isDisabled: boolean;
+  onFocus: () => void;
 }
 
-function Where({ draft, set, isDisabled }: WhereProps) {
+function Where({ draft, set, isDisabled, onFocus }: WhereProps) {
   return (
     <View style={styles.group}>
       <SectionTitle title="Where you work from" variant="heading" />
       <TextField
         label="Locality"
+        onFocus={onFocus}
         value={draft.locality}
         onChangeText={(locality) => set({ locality })}
         editable={!isDisabled}
@@ -185,6 +199,7 @@ function Where({ draft, set, isDisabled }: WhereProps) {
         <View style={styles.half}>
           <TextField
             label="City"
+            onFocus={onFocus}
             value={draft.city}
             onChangeText={(city) => set({ city })}
             editable={!isDisabled}
@@ -194,6 +209,7 @@ function Where({ draft, set, isDisabled }: WhereProps) {
           {/* Not optional: it is what places a business in an area. */}
           <TextField
             label="Pincode"
+            onFocus={onFocus}
             value={draft.pincode}
             onChangeText={(text) => set({ pincode: text.replace(/\D/g, '').slice(0, 6) })}
             keyboardType="number-pad"

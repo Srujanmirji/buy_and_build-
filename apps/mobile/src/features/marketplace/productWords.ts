@@ -1,5 +1,5 @@
 import type { PriceRange } from '@buybuild/contracts/types';
-import { formatINRRange } from '@buybuild/utils/formatters';
+import { formatINR } from '@buybuild/utils/formatters';
 import type { GroupedProduct, ShelfCard } from '../catalogue/grouping.ts';
 
 /** Units said as words take an s; kg, mt and sq ft stay as the catalogue writes them. */
@@ -23,9 +23,19 @@ export function packOf(unit: string, specification: string | undefined): string 
   return isPack ? words : null;
 }
 
+/** "₹425 to ₹470", or one figure when the ends are the same. */
+export function priceSpan({ lowPaise, highPaise }: PriceRange): string {
+  return lowPaise === highPaise ? formatINR(lowPaise) : `${formatINR(lowPaise)} to ${formatINR(highPaise)}`;
+}
+
+/** What Share sends: the product's page on the website, or its name when no website is set. */
+export function productShareMessage(name: string, skuCode: string, siteUrl: string): string {
+  return siteUrl ? `${name}\n${siteUrl.replace(/\/+$/, '')}/materials/${skuCode}` : `${name} on Buy N Build`;
+}
+
 /** A tile's price and what it is for. No range means nobody here sells it, so no figure. */
 export function priceWords(range: PriceRange | null | undefined, unit: string, pack: string | null = null): { price: string; caption?: string } {
-  return range ? { price: formatINRRange(range), caption: `per ${pack ?? unit}, incl. GST` } : { price: 'Price on request' };
+  return range ? { price: priceSpan(range), caption: `per ${pack ?? unit}, incl. GST` } : { price: 'Price on request' };
 }
 
 /** The same for a product on the shelf. One size's pack must not speak for a range across sizes. */
@@ -62,6 +72,11 @@ export function heroCard(cards: readonly ShelfCard[], hasPhoto: (card: ShelfCard
     pictured[0] ??
     null
   );
+}
+
+/** True where a laid-out line ends inside a word: the words need a wider column. */
+export function breaksAWord(lines: readonly string[]): boolean {
+  return lines.slice(0, -1).some((line) => !/[\s-]$/.test(line));
 }
 
 export interface ShopRow<T> {

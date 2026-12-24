@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { cardPrice } from '@/features/marketplace/productWords';
 import { Button } from '@/features/ui/Button';
 import { PlainBag } from '@/features/ui/PlainBag';
 import { SearchPill } from '@/features/ui/SearchPill';
@@ -9,7 +8,7 @@ import { pageEdge, radius, scale, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import type { ShelfCard } from './grouping';
 import { openMaterialSearch } from './openMaterialSearch';
-import { cementNote, cementTop, isEstimate } from './shelfLayout';
+import { cementNote, cementTop, isEstimate, shelfNote, shelfPrice } from './shelfLayout';
 
 const BAG_WIDTH = 104 * scale;
 /** Without cement listed yet, the bags still stand there. */
@@ -51,18 +50,22 @@ export function CementTop({ cards, pincode }: { cards: readonly ShelfCard[]; pin
         <View style={[styles.card, { backgroundColor: c.page, marginLeft: sides.paddingLeft, marginRight: sides.paddingRight }]}>
           <View style={styles.prices}>
             {top.map((card) => {
-              const { price } = cardPrice(card);
+              const { price } = shelfPrice(card, pincode);
+              const isOurs = price !== undefined && isEstimate(card);
+              // With a pincode and no price, the card says why, as every other material card does.
+              const why = pincode !== null && !price ? shelfNote(card, pincode, false) : undefined;
               return (
                 <Pressable
                   key={card.group.id}
                   onPress={() => openCard(card)}
                   accessibilityRole="button"
-                  accessibilityLabel={[card.name, price, isEstimate(card) && 'estimated price'].filter(Boolean).join(', ')}
+                  accessibilityLabel={[card.name, price, why, isOurs && 'estimated price'].filter(Boolean).join(', ')}
                   style={({ pressed }) => [styles.price, pressed && styles.pressed]}
                 >
-                  <Text style={[textStyles.rowTitle, styles.centre, { color: c.ink }]}>{price}</Text>
-                  <Text style={[textStyles.caption, styles.centre, { color: c.muted }]}>{card.name}</Text>
-                  {isEstimate(card) ? (
+                  {price ? <Text style={[textStyles.rowTitle, styles.centre, { color: c.ink }]}>{price}</Text> : null}
+                  <Text style={[textStyles.caption, styles.centre, { color: price ? c.muted : c.ink }]}>{card.name}</Text>
+                  {why ? <Text style={[textStyles.caption, styles.centre, { color: c.muted }]}>{why}</Text> : null}
+                  {isOurs ? (
                     <Text style={[textStyles.caption, styles.centre, { color: c.muted }]}>Estimated</Text>
                   ) : null}
                 </Pressable>

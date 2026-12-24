@@ -7,7 +7,7 @@ import { Sheet } from '@/features/ui/Sheet';
 import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { tradeLabel } from './providerDisplay';
-import { tradeIcon, tradePicture } from './tradePhotos';
+import { tradeCrop, tradeIcon, tradePicture } from './tradePhotos';
 
 const WHAT_HAPPENS = [
   { icon: 'searchOff', words: 'People won’t find it any more.' },
@@ -70,6 +70,7 @@ export function UnlistSheet({
         <View style={styles.photo}>
           <Photo
             source={tradePicture(business.category)}
+            crop={tradeCrop(tradePicture(business.category), 'own')}
             fallbackIcon={tradeIcon(business.category)}
             iconSize={32}
             emptyColor={c.page}

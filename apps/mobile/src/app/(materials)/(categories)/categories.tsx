@@ -52,7 +52,7 @@ export default function Categories() {
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
       >
         <Stack.Screen options={{ headerShown: false }} />
-        <ScreenHeader title="Categories" tone="materials" />
+        <ScreenHeader title="Categories" tone="materials" top={12} />
         {content()}
       </ScrollView>
       <StatusBarCover tone="materials" />

@@ -7,7 +7,7 @@ import { Photo, type PhotoSource } from '@/features/ui/Photo';
 import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { providerFacts, providerPlace, tradeLabel } from './providerDisplay';
-import { tradeIcon, tradeRowPhoto } from './tradePhotos';
+import { tradeCrop, tradeIcon, tradeRowPhoto } from './tradePhotos';
 import type { SendInterest } from './useSendInterest';
 
 /** What a card says to a screen reader: the trade is often only in the photo or the heading. */
@@ -162,7 +162,7 @@ function TradeSquare({
       {photo === null ? (
         <Icon name={tradeIcon(provider.category)} size={44} color={c.ink} />
       ) : (
-        <Photo source={photo} />
+        <Photo source={photo} crop={tradeCrop(photo)} />
       )}
     </View>
   );

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { Listing } from '@buybuild/contracts/types';
-import { cardActionLabel, ownListingCard, ownListingHref } from './ownListingCard.ts';
+import { cardActionLabel, cardControls, ownListingCard, ownListingHref } from './ownListingCard.ts';
 
 const NOW = new Date('2026-12-25T10:00:00Z');
 const SOON = '2026-12-30T10:00:00Z';
@@ -86,5 +86,47 @@ describe('a listing card’s actions', () => {
     assert.equal(ownListingHref('id-1', 'published', 'photos'), '/sell/property?edit=id-1&step=photos');
     assert.equal(ownListingHref('id-1', 'draft', 'photos'), '/sell/property?draft=id-1&step=photos');
     assert.equal(ownListingHref('id-1', 'draft'), '/sell/property?draft=id-1');
+  });
+});
+
+describe('how a card on My listings reaches its actions', () => {
+  const states: [Listing['status'], Partial<Listing>][] = [
+    ['draft', {}],
+    ['published', { expiresAt: LATER }],
+    ['published', { expiresAt: SOON }],
+    ['paused', {}],
+    ['unavailable', {}],
+    ['expired', {}],
+    ['rejected', {}],
+    ['archived', {}],
+    ['pending_review', {}],
+  ];
+
+  test('nothing is lost: the button, the sheet or the Delete link reaches every action', () => {
+    for (const [status, extra] of states) {
+      const { primary, menu } = card(status, extra);
+      const { button, tap } = cardControls(listing(status, extra), NOW);
+      const opensSheet = button === 'manage' || tap === 'sheet';
+      // A taken-down card has no sheet: what is not its button is its Delete link.
+      const beside = opensSheet || tap === 'none' ? menu : [];
+      const reached = [...(button === 'manage' ? [] : [button]), ...beside];
+      assert.deepEqual(reached.sort(), [...(primary ? [primary] : []), ...menu].sort(), status);
+      if (tap === 'none') assert.deepEqual(menu, ['delete'], status);
+    }
+  });
+
+  test('a card with a page buyers see opens it, or its sheet offers it', () => {
+    for (const [status, extra] of states) {
+      const controls = cardControls(listing(status, extra), NOW);
+      const hasPage = status === 'published' || status === 'unavailable';
+      assert.equal(controls.tap === 'page' || controls.canView, hasPage, status);
+      assert.equal(controls.tap === 'page' && controls.canView, false, status);
+    }
+  });
+
+  test('a card that needs nothing has Manage, and one that does has that button', () => {
+    assert.equal(cardControls(listing('published', { expiresAt: LATER }), NOW).button, 'manage');
+    assert.equal(cardControls(listing('published', { expiresAt: SOON }), NOW).button, 'keep_live');
+    assert.equal(cardControls(listing('draft'), NOW).button, 'continue');
   });
 });

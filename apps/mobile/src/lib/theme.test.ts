@@ -72,7 +72,7 @@ test('the orange fill carries navy words, never white, and no other token shares
   assert.deepEqual(orange.map(([name]) => name), ['action']);
 });
 
-test('type uses the nine sizes of the design', () => {
+test('type uses the ten sizes of the design', () => {
   const sizes = new Set(Object.values(textStyles).map((style) => style.fontSize));
-  assert.deepEqual([...sizes].sort((a, b) => a - b), [13, 14, 15, 16, 21, 24, 28, 34, 46]);
+  assert.deepEqual([...sizes].sort((a, b) => a - b), [13, 14, 15, 16, 19, 21, 24, 28, 34, 46]);
 });

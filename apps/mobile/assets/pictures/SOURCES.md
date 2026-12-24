@@ -12,9 +12,11 @@ their source photo by eye.
 |---|---|---|---|
 | cut-house.webp | hd_architectural_villa.jpg | cut-out | unconfirmed by owner |
 | tab-house.webp | hd_architectural_villa.jpg | cut-out, small | unconfirmed by owner |
+| banner-house.webp | hd_architectural_villa.jpg | crop, as drawn on the Premium offer card | unconfirmed by owner |
 | kind-villa.webp | hd_architectural_villa.jpg | crop | unconfirmed by owner |
 | cat-roofing.webp | hd_architectural_villa.jpg | crop of the roof | unconfirmed by owner |
 | cut-villa.webp | hero-architecture-1536.webp | cut-out | unconfirmed by owner |
+| banner-villa.webp | hero-architecture-1536.webp | crop, as drawn on Account's My listings card | unconfirmed by owner |
 | cut-office.webp | commercial_office_space.jpg | cut-out; names and logos painted out | unconfirmed by owner |
 | kind-office.webp | commercial_office_space.jpg | crop; names and logos painted out | unconfirmed by owner |
 | kind-apartment.webp | prestige_high_fields.jpg | crop | unconfirmed by owner |
@@ -51,4 +53,12 @@ which has a source tracked here.
 
 "Names and logos painted out" means the name patch, the business logos on shirt
 and helmet, and the tower's and shops' signs were removed from the picture. The
-helmet logo was also removed from `assets/trades/contractor-{home,page,sent,wide,row-portrait}.jpg`.
+helmet logo was also removed from `assets/trades/contractor-{page,row-portrait}.jpg`.
+
+The close-ups in `assets/trades/`, from the same two photos:
+
+| File | Source | Changes | Licence |
+|---|---|---|---|
+| electrician-week.jpg | repairs_technician_banner.jpg | crop; the name patch and shirt logo still show | unconfirmed by owner |
+| contractor-week.jpg | trade_contractor_banner.jpg | crop | unconfirmed by owner |
+| contractor-interests.jpg | trade_contractor_banner.jpg | crop | unconfirmed by owner |

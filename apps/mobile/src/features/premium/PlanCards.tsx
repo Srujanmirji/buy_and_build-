@@ -1,9 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { Membership } from '@buybuild/contracts/types';
-import { HouseBanner } from '@/features/account/HouseBanner';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
+import { Photo } from '@/features/ui/Photo';
+import { PICTURES } from '@/features/ui/pictures';
 import { formatShortDate } from '@/lib/dates';
 import { displayMaxScale, radius, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -83,7 +84,9 @@ export function OfferCard({
   const c = useColors();
   return (
     <View style={[styles.card, { borderColor: c.line }]}>
-      <HouseBanner name="houseCut" height={150} />
+      <View style={styles.photo}>
+        <Photo source={PICTURES.houseBanner} />
+      </View>
       <View style={styles.cardWords}>
         <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
           {`Premium for ${WHO[plan]}`}
@@ -187,6 +190,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
+  photo: { height: 150 },
   cardWords: { padding: 18 },
   what: { marginTop: 4 },
   price: { marginTop: 16, marginBottom: 12 },

@@ -9,7 +9,7 @@ import { fonts, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { providerPlace } from './providerDisplay';
 import { SendError, openBusiness, providerSpoken } from './ProviderRow';
-import { tradeCut, tradeIcon, tradePicture } from './tradePhotos';
+import { tradeCrop, tradeCut, tradeIcon, tradePicture } from './tradePhotos';
 import type { SendInterest } from './useSendInterest';
 import { useTitleFits } from './useTitleFits';
 
@@ -73,7 +73,7 @@ export function ProviderFeature({
             {picture === null ? (
               <Icon name={tradeIcon(provider.category)} size={56} color={c.ink} />
             ) : (
-              <Photo source={picture} />
+              <Photo source={picture} crop={tradeCrop(picture)} />
             )}
           </View>
         )}

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dealSearch } from '@/features/estate/deals';
 import { openSearch } from '@/features/estate/openSearch';
 import { BUDGETS, PLOT_TYPES, type SearchFilters } from '@/features/estate/searchFilters';
+import { BUDGET_WORDS } from '@/features/estate/searchResults';
 import { BudgetBars } from '@/features/ui/BudgetBars';
 import { Icon } from '@/features/ui/Icon';
 import { PhotoTile } from '@/features/ui/PhotoTile';
@@ -11,14 +12,6 @@ import { PICTURES } from '@/features/ui/pictures';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { minTouch, pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-
-/** The website's sale bands, in page 2's two-line words. */
-const BUDGET_WORDS: Record<string, { top: string; label: string }> = {
-  'under-50l': { top: 'Under', label: '₹50 L' },
-  '50l-1cr': { top: '₹50 L to', label: '₹1 Cr' },
-  '1cr-2.5cr': { top: '₹1 Cr to', label: '₹2.5 Cr' },
-  '2.5cr-plus': { top: 'Over', label: '₹2.5 Cr' },
-};
 
 /** Drawn 200 by 260 and 160 by 124, so the two columns end level at any width. */
 const TALL = 260 / 200;
@@ -63,6 +56,7 @@ export function HomeKinds({ cityName }: { cityName: string }) {
         </View>
         <View style={styles.bars}>
           <BudgetBars
+            sides={10}
             bars={BUDGETS[purpose].map((band) => ({
               ...(BUDGET_WORDS[band.id] ?? { label: band.label }),
               onPress: () => open({ budget: band.id }),

@@ -27,6 +27,8 @@ export interface ScreenStateProps {
   art?: ReactNode;
   /** In place of the kind's own icon. */
   icon?: IconName;
+  /** A larger icon tile: see `HousePanel`. */
+  hasLargeIcon?: boolean;
   /** A white house, for a section home whose ground is already the section's colour. */
   isOnColour?: boolean;
 }
@@ -40,10 +42,10 @@ const ICONS = { empty: 'home', error: 'refresh', offline: 'offline' } as const;
  * Error and offline are announced as they appear: a person using a screen
  * reader would otherwise not know the content they were waiting for failed.
  */
-export function ScreenState({ kind, title, message, action, secondaryAction, tone = 'properties', art, icon, isOnColour }: ScreenStateProps) {
+export function ScreenState({ kind, title, message, action, secondaryAction, tone = 'properties', art, icon, hasLargeIcon, isOnColour }: ScreenStateProps) {
   return (
     <View style={styles.box}>
-      <HousePanel tone={tone} art={art} icon={icon ?? ICONS[kind]} title={title} message={message} isAlert={kind !== 'empty'} isOnColour={isOnColour}>
+      <HousePanel tone={tone} art={art} icon={icon ?? ICONS[kind]} hasLargeIcon={hasLargeIcon} title={title} message={message} isAlert={kind !== 'empty'} isOnColour={isOnColour}>
         {action || secondaryAction ? (
           <>
             {action ? <Button label={action.label} onPress={action.onPress} /> : null}

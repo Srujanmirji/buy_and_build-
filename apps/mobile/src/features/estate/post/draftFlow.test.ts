@@ -11,6 +11,7 @@ import { CATEGORIES, MAX_PG_ROOMS, SUBTYPE_OPTIONS, addPgRoom } from '@buybuild/
 import {
   DRAFT_STEPS,
   LAST_STEP,
+  beforeRestart,
   canLeave,
   draftPatch,
   errorsFor,
@@ -529,5 +530,26 @@ describe('the review step (M5)', () => {
     assert.equal(patch.shownBy, 'tenant');
     assert.ok(String(patch.secondaryPhone).endsWith('9845012345'));
     assert.equal(patch.shareWithAgents, false);
+  });
+});
+
+describe('keeping the draft as it was', () => {
+  const saved: OwnerListingDraft = { ...LOCATED, serverId: 'draft-1', serverKey: draftKey(LOCATED) };
+  const selling = { ...saved, ...purposePatch(saved, 'sale') };
+
+  test('the answers before the change that would replace the draft are noted', () => {
+    assert.equal(beforeRestart(null, saved, selling), saved);
+  });
+
+  test('later changes do not overwrite them, so keeping goes back past every one', () => {
+    const agent = { ...selling, role: 'agent' as const, agentMandate: 'authorized_agent' as const };
+    const held = beforeRestart(beforeRestart(null, saved, selling), selling, agent);
+    assert.equal(held, saved);
+    assert.equal(savePlan(held ?? agent).kind, 'patch');
+  });
+
+  test('a change the draft can take notes nothing', () => {
+    assert.equal(beforeRestart(null, saved, { ...saved, price: '12000' }), null);
+    assert.equal(beforeRestart(null, BASICS, { ...BASICS, purpose: 'sale' }), null);
   });
 });

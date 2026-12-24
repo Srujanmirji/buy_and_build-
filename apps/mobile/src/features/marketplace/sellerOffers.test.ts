@@ -11,6 +11,9 @@ import {
   stockText,
   withGstPaise,
   type StockingSeller,
+  millimetres,
+  optionStyle,
+  sizeColumns,
 } from './sellerOffers.ts';
 
 const seller = (id: string, pricePaise: number | undefined, extra: Partial<StockingSeller> = {}): StockingSeller => ({
@@ -46,7 +49,9 @@ test('the cheapest seller who has it is picked until the buyer picks another', (
 
 test('prices gain their GST; stock and dispatch read as a buyer would say them', () => {
   assert.equal(withGstPaise(36500, 2800), 46720);
-  assert.equal(stockText(seller('A', 1, { stockQty: 1000 }), 'bag'), '1,000 bag in stock');
+  assert.equal(stockText(seller('A', 1, { stockQty: 1000 }), 'bag'), '1,000 bags in stock');
+  assert.equal(stockText(seller('A', 1, { stockQty: 1 }), 'bag'), '1 bag in stock');
+  assert.equal(stockText(seller('A', 1, { stockQty: 500 }), 'kg'), '500 kg in stock');
   assert.equal(stockText(seller('A', 1), 'bag'), 'In stock');
   assert.equal(stockText(seller('A', 1, { inStock: false, stockQty: 0 }), 'bag'), 'Out of stock now');
   assert.equal(dispatchText(0), 'Dispatch same day');
@@ -99,7 +104,7 @@ test('a card to compare: price with GST, stock and dispatch, the cheapest who ha
     name: 'Cheap',
     inStock: true,
     price: '₹467.20',
-    stock: '40 bag in stock',
+    stock: '40 bags in stock',
     dispatch: 'Dispatch same day',
     isCheapest: true,
   });
@@ -124,4 +129,27 @@ test('who sells it: no pincode, loading, could not load, nobody, or the cards', 
   assert.equal(productSellersState('580020', { data: { items: [] }, error: null }, PRICING).kind, 'none');
   // A refresh that failed keeps the sellers already on screen.
   assert.equal(productSellersState('580020', { data, error: failed }, PRICING).kind, 'ready');
+});
+
+test('sizes in millimetres are drawn as dots, a few words as one control, many as chips', () => {
+  assert.equal(millimetres('12 mm'), 12);
+  assert.equal(millimetres('Fe 500D'), null);
+  assert.equal(optionStyle(['8 mm', '10 mm', '12 mm']), 'sizes');
+  assert.equal(optionStyle(['OPC 53', 'OPC 43']), 'segmented');
+  assert.equal(optionStyle(['20 kg', '10 mm']), 'segmented');
+  assert.equal(optionStyle(['Red', 'Blue', 'Green', 'White']), 'chips');
+});
+
+test('size tiles keep one width, and split evenly when a phone cannot take them in one row', () => {
+  // The card's inside is 292, 307 and 340 on phones 360, 375 and 412 wide.
+  const columns = (row: number, count: number) => sizeColumns(row, count).columns;
+
+  assert.deepEqual([292, 307, 340].map((row) => columns(row, 6)), [3, 3, 6]);
+  assert.deepEqual([292, 307, 340].map((row) => columns(row, 7)), [4, 4, 4]);
+  for (const row of [292, 307, 340]) {
+    for (const count of [6, 7]) {
+      const { columns: across, width } = sizeColumns(row, count);
+      assert.ok(width >= 48 && across * width + (across - 1) * 6 <= row);
+    }
+  }
 });

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   savedSearchLabel,
-  savedSearchLines,
   savedSearchParts,
   searchFromParam,
   searchFromWebUrl,
@@ -103,14 +102,6 @@ test('commercial for sale is the website Commercial tab; photos-only travels', (
   assert.equal(searchFromWebUrl(url)?.purpose, 'sale');
 });
 
-test('a stored label splits into its place and its filters', () => {
-  assert.deepEqual(savedSearchLines('To rent in Hubballi · Apartment · 2 BHK'), {
-    title: 'To rent in Hubballi',
-    detail: 'Apartment · 2 BHK',
-  });
-  assert.deepEqual(savedSearchLines('2 BHK flats for sale'), { title: '2 BHK flats for sale', detail: null });
-});
-
 test('a saved search splits into kind, place, budget and the rest, for its card', () => {
   const url = webSearchUrl('rent', twoBhkInHubballi);
   assert.deepEqual(savedSearchParts({ url, label: savedSearchLabel('rent', twoBhkInHubballi) }), {
@@ -155,4 +146,36 @@ test('a saved search this app cannot read keeps its own words', () => {
     details: [],
     propertyType: null,
   });
+});
+
+test('a plot or independent-house search saved in the app keeps its type, though the website URL drops it', () => {
+  const cases = [
+    ['sale', 'plot'],
+    ['rent', 'independent_house'],
+  ] as const;
+  for (const [purpose, type] of cases) {
+    const filters = { ...EMPTY_FILTERS, city: 'Dharwad', propertyTypes: [type] };
+    const parts = savedSearchParts({ url: webSearchUrl(purpose, filters), label: savedSearchLabel(purpose, filters) });
+    assert.equal(parts.propertyType, type);
+  }
+});
+
+test('a PG search is worded, with who it is for, meals and photos', () => {
+  const pg = { ...EMPTY_FILTERS, city: 'Dharwad', propertyTypes: ['pg' as const] };
+  const women = { ...pg, pgFor: 'women' as const, hasMeals: true, hasPhotosOnly: true };
+  assert.equal(savedSearchLabel('rent', pg), 'To rent in Dharwad · PG');
+  assert.equal(savedSearchLabel('rent', { ...pg, pgFor: 'men' }), 'To rent in Dharwad · PG for men');
+  assert.equal(savedSearchLabel('rent', women), 'To rent in Dharwad · PG for women · Meals included · With photos');
+  const url = webSearchUrl('rent', women);
+  assert.deepEqual(savedSearchParts({ url, label: savedSearchLabel('rent', women) }).details, [
+    'PG for women',
+    'Meals included',
+    'With photos',
+  ]);
+  // Saved before PG was worded: the stored label says "pg" and nothing else.
+  assert.deepEqual(savedSearchParts({ url, label: 'To rent in Dharwad · pg' }).details, [
+    'PG for women',
+    'Meals included',
+    'With photos',
+  ]);
 });

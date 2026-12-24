@@ -140,7 +140,7 @@ const HOME = {
 
 test('a full home fills the drawn lines, numbers and facts in order', () => {
   assert.equal(listedLine(HOME), 'Hubballi · Listed by the owner');
-  assert.equal(posterLine(HOME), 'Owner of this villa in Keshwapur');
+  assert.equal(posterLine(HOME), 'Owner of this villa');
   assert.deepEqual(homeStats(HOME).map((stat) => stat.value), ['4', '4', '2,850']);
   assert.deepEqual(aboutFacts(HOME), [
     { label: 'Facing', value: 'East' },
@@ -156,7 +156,7 @@ test('a plot with little filled in shows only what it has', () => {
     localityPublic: ' ', facing: null, parking: null, listedBy: undefined,
   } as PublicListing;
   assert.equal(listedLine(plot), '');
-  assert.equal(posterLine(plot), 'Contact for this plot or land in Hubballi');
+  assert.equal(posterLine(plot), 'Contact for this plot or land');
   assert.deepEqual(homeStats(plot), [{ label: 'Square feet', value: '1,200' }]);
   assert.deepEqual(aboutFacts(plot), []);
 });

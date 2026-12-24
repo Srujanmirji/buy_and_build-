@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
+import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatPhone, formatPhoneShort, revealedNote, revealErrorMessage } from '@/features/reveals/contactState';
+import { revealErrorMessage } from '@/features/reveals/contactState';
+import { RefusedCard, RevealedCard, RevealLimitCard, SignInPanel } from '@/features/reveals/RevealCards';
 import type { Contact } from '@/features/reveals/useContact';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
@@ -9,12 +11,12 @@ import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { posterLine } from '../listingPage';
 import type { StickyActionChoice } from '../stickyAction';
-import { contactWords, lockedCard, statusLabel } from './detailModel';
+import { contactPoster, contactWords, lockedCard, pageKind, statusLabel } from './detailModel';
 
 /**
- * The tinted card under the figures: who to talk to, then their number once it
- * is revealed. It is given a number only as the answer to a reveal
- * (contact-gating rule); locked, there is none to pass.
+ * Who to talk to: the tinted card under the figures, or signed out the house
+ * above them, then the number once it is revealed. It is given a number only as
+ * the answer to a reveal (contact-gating rule); locked, there is none to pass.
  */
 export function ContactCard({
   listing,
@@ -33,7 +35,25 @@ export function ContactCard({
 }) {
   const c = useColors();
   if (isOwn) return <OwnNotice />;
-  if (contact.revealed) return <Revealed listing={listing} revealed={contact.revealed} onCall={onCall} />;
+  const { state, revealed } = contact;
+  const poster = contactPoster(listing);
+  if (revealed) {
+    return (
+      <RevealedCard
+        name={listing.sellerName ?? `The ${poster}`}
+        line={posterLine(listing)}
+        who={`the ${poster}`}
+        revealed={revealed}
+        quota={state.kind === 'can_reveal' || state.kind === 'quota_reached' ? state.quota : null}
+        onCall={onCall}
+        onFind={findInAccount}
+      />
+    );
+  }
+  if (choice.kind === 'sign_in') {
+    const kind = pageKind(listing);
+    return <SignInPanel poster={poster} place={kind === 'land' || kind === 'commercial' ? 'page' : 'home'} onPress={contact.open} />;
+  }
   if (choice.kind === 'search') {
     return (
       <Card>
@@ -46,24 +66,27 @@ export function ContactCard({
     );
   }
   if (choice.kind === 'similar') {
+    return <RefusedCard message={contact.error ? revealErrorMessage(contact.error) : ''} />;
+  }
+  if (state.kind === 'quota_reached') {
     return (
-      <Card>
-        <View style={[styles.plate, { backgroundColor: c.ink }]}>
-          <Icon name="phoneOff" size={30} color={c.onInk} />
-        </View>
-        <Text style={[textStyles.heading, styles.refusal, { color: c.ink }]} accessibilityRole="alert">
-          {contact.error ? revealErrorMessage(contact.error) : null}
-        </Text>
-      </Card>
+      <View>
+        <RevealLimitCard quota={state.quota} resetsAt={state.resetsAt} />
+        <RevealProblem contact={contact} />
+      </View>
     );
   }
   return <Locked listing={listing} contact={contact} />;
 }
 
+/** The list in this section's Account: a bare `/revealed` opens Materials' copy, and `push` would stack a second set of tabs. */
+const findInAccount = () => router.dismissTo('/(properties)/(account)/revealed', { withAnchor: true });
+
 /** Before a reveal: the poster's name and initials (a sale is drawn without them), never a number. */
 function Locked({ listing, contact }: { listing: PublicListing; contact: Contact }) {
   const c = useColors();
-  const owner = lockedCard(listing, { isOwn: false, isRevealed: false, isRefused: false });
+  const owner = lockedCard(listing, false);
+  const poster = contactPoster(listing);
   return (
     <Card>
       {owner ? (
@@ -77,53 +100,24 @@ function Locked({ listing, contact }: { listing: PublicListing; contact: Contact
           </View>
         </View>
       ) : (
-        <Title>{`Talk to the ${listing.listedBy ?? 'owner'}`}</Title>
+        <Title>{`Talk to the ${poster}`}</Title>
       )}
       <Text style={[textStyles.bodySmall, owner ? styles.afterPerson : styles.afterTitle, { color: c.ink }]}>
-        {contactWords(contact.state)}
+        {contactWords(contact.state, `the ${poster}`)}
       </Text>
-      {/* With the sheet up, the sheet says it. */}
-      {contact.error && !contact.isOpen ? (
-        <Text style={[textStyles.bodySmall, styles.afterTitle, { color: c.danger }]} accessibilityRole="alert">
-          {revealErrorMessage(contact.error)}
-        </Text>
-      ) : null}
+      <RevealProblem contact={contact} />
     </Card>
   );
 }
 
-function Revealed({
-  listing,
-  revealed,
-  onCall,
-}: {
-  listing: PublicListing;
-  revealed: NonNullable<Contact['revealed']>;
-  onCall: (phone: string) => void;
-}) {
+/** Why the last try gave no number. With the sheet up, the sheet says it. */
+function RevealProblem({ contact }: { contact: Contact }) {
   const c = useColors();
-  const second = revealed.secondaryPhone;
+  if (!contact.error || contact.isOpen) return null;
   return (
-    <Card>
-      <Title>{listing.sellerName ?? 'The owner'}</Title>
-      <Text style={[textStyles.note, { color: c.ink }]}>{posterLine(listing)}</Text>
-      <Text
-        style={[textStyles.pageTitle, styles.number, { color: c.ink }]}
-        selectable
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        accessibilityLabel={`Phone number ${formatPhone(revealed.phone)}`}
-      >
-        {formatPhoneShort(revealed.phone)}
-      </Text>
-      <Text style={[textStyles.bodySmall, { color: c.ink }]}>{revealedNote(revealed, 'the owner')}</Text>
-      {/* A listing's second number comes only with the first. */}
-      {second ? (
-        <View style={styles.action}>
-          <Button label={`Also ${formatPhone(second)}`} variant="secondary" onPress={() => onCall(second)} />
-        </View>
-      ) : null}
-    </Card>
+    <Text style={[textStyles.bodySmall, styles.problem, { color: c.danger }]} accessibilityRole="alert">
+      {revealErrorMessage(contact.error)}
+    </Text>
   );
 }
 
@@ -170,7 +164,6 @@ const styles = StyleSheet.create({
   afterPerson: { marginTop: 14 },
   afterTitle: { marginTop: 6 },
   close: { marginTop: 4 },
-  refusal: { marginTop: 18 },
-  number: { marginVertical: 12 },
+  problem: { marginTop: 12 },
   action: { marginTop: 16 },
 });

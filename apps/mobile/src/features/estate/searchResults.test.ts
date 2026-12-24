@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { COMMERCIAL_TYPES, EMPTY_FILTERS } from './searchFilters.ts';
-import { countWords, keptFilters, postedLine, resultRows, resultWords } from './searchResults.ts';
+import { countWords, foundNoun, keptFilters, postedLine, resultRows, resultWords } from './searchResults.ts';
 
 const NOW = new Date('2026-12-25T12:00:00Z');
 const home = (extra: Partial<PublicListing> = {}) =>
@@ -50,14 +50,21 @@ test('rent is a month, and a PG says meals only when the rent covers food', () =
   const pg = home({ purpose: 'rent', propertyType: 'pg', pgFor: 'women', monthlyRentPaise: 650_000 });
   assert.equal(resultWords(pg, 'large', NOW).priceUnit, '/ month');
   assert.equal(resultWords({ ...pg, foodCharges: 'included' }, 'large', NOW).meta, 'Meals included\nOwner');
-  assert.equal(resultWords({ ...pg, meals: ['dinner'] }, 'large', NOW).meta, 'Owner');
+  assert.equal(resultWords({ ...pg, meals: ['dinner'] }, 'large', NOW).meta, 'Meals available\nOwner');
+  assert.equal(resultWords(pg, 'large', NOW).meta, 'Owner');
   assert.equal(postedLine(pg, NOW), 'Owner, 4 days ago');
 });
 
-test('no homes is counted without the deal, a count with it', () => {
-  assert.equal(countWords('buy', 0), '0 homes');
-  assert.equal(countWords('pg', 0), '0 PGs');
-  assert.equal(countWords('rent', 4), '4 homes for rent');
+test('the count never calls shops, plots and PGs homes', () => {
+  assert.equal(countWords('buy', 16), '16 for sale');
+  assert.equal(countWords('buy', 0), '0 for sale');
+  assert.equal(countWords('rent', 17), '17 for rent');
+  assert.equal(countWords('pg', 3), '3 PGs');
+  assert.equal(countWords('pg', 1), '1 PG');
+  assert.equal(countWords('commercial', 1), '1 commercial space');
+  assert.equal(foundNoun('buy'), 'properties for sale');
+  assert.equal(foundNoun('rent'), 'properties for rent');
+  assert.equal(foundNoun('commercial'), 'commercial spaces');
 });
 
 test('the kept filters read as the budget bars do', () => {

@@ -105,6 +105,8 @@ export function DiscoverBrowse({ deal, cityName, citySlug }: DiscoverBrowseProps
         <Title title={BUDGET_TITLE[deal]} />
         <View style={styles.bars}>
           <BudgetBars
+            sides={10}
+            step={28}
             bars={BUDGETS[base.purpose].map((band) => ({
               ...(BUDGET_WORDS[band.id] ?? { label: band.label }),
               onPress: () => open({ budget: band.id }),

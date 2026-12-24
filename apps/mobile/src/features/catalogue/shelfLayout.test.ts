@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ShelfCard } from './grouping.ts';
-import { cementNote, cementTop, leadCard, pricedFirst, searchTitle, shelfLayout, shelfNote } from './shelfLayout.ts';
+import { cementNote, cementTop, leadCard, pricedFirst, searchTitle, shelfLayout, shelfNote, shelfPrice } from './shelfLayout.ts';
 
 interface Options {
   category?: string;
@@ -11,13 +11,15 @@ interface Options {
   unit?: string;
   specification?: string;
   more?: number;
+  /** Sellers who named no price; null is a row nobody sells. */
+  unpriced?: (string | null)[];
 }
 
 function card(id: string, o: Options = {}): ShelfCard {
-  const { category = 'steel', photo = true, price = true, sellers = 1, unit = 'bag', specification = '50 kg bag', more = 0 } = o;
+  const { category = 'steel', photo = true, price = true, sellers = 1, unit = 'bag', specification = '50 kg bag', more = 0, unpriced = [] } = o;
   const product = { category, unit, specification, imageUrl: photo ? `/${id}.jpg` : null };
   return {
-    group: { id, product, sellerCount: sellers, offerCount: sellers, isUnavailable: false },
+    group: { id, product, sellerCount: sellers, offerCount: sellers, isUnavailable: false, offers: unpriced.map((sellerId) => ({ sellerId, pricePaise: null })) },
     name: id,
     priceRange: price ? { lowPaise: 100, highPaise: 200 } : null,
     moreOptions: more,
@@ -63,6 +65,7 @@ test('the cement note names a pack only when every price is for that pack', () =
   assert.equal(cementNote([card('a'), card('b', { specification: '25 kg bag' })], '580020'), 'Per bag, including GST');
   assert.equal(cementNote([card('a', { more: 2 })], '580020'), 'Per bag, including GST');
   assert.equal(cementNote([card('a'), card('b', { unit: 'kg', specification: '' })], '580020'), 'Including GST');
+  assert.equal(cementNote([card('a')], null), 'Set your pincode to see prices near you');
   assert.equal(cementNote([card('a', { price: false })], null), 'Set your pincode to see prices near you');
   assert.equal(cementNote([card('a', { price: false })], '580020'), 'No prices near you yet');
 });
@@ -76,10 +79,21 @@ test('steel leads the home, never cement', () => {
   assert.equal(leadCard([cement]), null);
 });
 
+test('a price is shown only for a pincode, and "on request" only where someone has it', () => {
+  assert.deepEqual(shelfPrice(card('a'), null), {});
+  assert.deepEqual(shelfPrice(card('a', { price: false }), null), {});
+  assert.deepEqual(shelfPrice(card('a', { price: false, unpriced: ['s1'] }), null), {});
+  assert.deepEqual(shelfPrice(card('a', { price: false, unpriced: [null] }), '580020'), {});
+  assert.deepEqual(shelfPrice(card('a', { price: false, unpriced: [null, 's1'] }), '580020'), { price: 'Price on request' });
+  assert.equal(shelfPrice(card('a'), '580020').caption, 'per 50 kg bag, incl. GST');
+});
+
 test('options are counted on the lead only, and no seller is claimed without a pincode', () => {
   assert.equal(shelfNote(card('a', { more: 11, sellers: 2 }), '580020', true), '12 options, 2 sellers near you');
   assert.equal(shelfNote(card('a', { more: 11, sellers: 2 }), '580020', false), '2 sellers near you');
   assert.equal(shelfNote(card('a', { sellers: 2 }), null, false), undefined);
+  assert.equal(shelfNote(card('a', { price: false, sellers: 0, unpriced: ['s1'] }), '580020', false), undefined);
+  assert.equal(shelfNote(card('a', { price: false, sellers: 0 }), '580020', false), 'No seller near you yet');
 });
 
 test('the pair under the shops is the first two, priced ones first', () => {

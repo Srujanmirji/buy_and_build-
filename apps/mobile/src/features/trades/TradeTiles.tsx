@@ -6,7 +6,7 @@ import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { tradePlural } from './providerDisplay';
 import { HOME_SMALL, HOME_TILES } from './tradeLayout';
-import { tradeIcon, tradePicture } from './tradePhotos';
+import { tradeCrop, tradeIcon, tradePicture } from './tradePhotos';
 
 /** A column of the two is this wide on the 412 frame. */
 const COLUMN = 180;
@@ -27,6 +27,7 @@ export function TradeTiles({ onOpen }: { onOpen: (trade: string) => void }) {
               <PhotoTile
                 key={trade}
                 photo={tradePicture(trade)}
+                crop={tradeCrop(tradePicture(trade))}
                 label={tradePlural(trade)}
                 icon={tradeIcon(trade)}
                 tone="services"
@@ -54,7 +55,7 @@ export function TradeTiles({ onOpen }: { onOpen: (trade: string) => void }) {
               {tradePicture(trade) === null ? (
                 <Icon name={tradeIcon(trade)} size={32} color={c.ink} />
               ) : (
-                <Photo source={tradePicture(trade)} />
+                <Photo source={tradePicture(trade)} crop={tradeCrop(tradePicture(trade))} />
               )}
             </View>
             <View style={[styles.label, { paddingHorizontal: side }]}>

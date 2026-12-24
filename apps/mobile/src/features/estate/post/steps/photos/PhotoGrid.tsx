@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { AccessibilityInfo, StyleSheet, View, findNodeHandle } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View, findNodeHandle, type StyleProp, type ViewStyle } from 'react-native';
 import type { ListingPhotoTag } from '@buybuild/contracts/types';
 import { pickPhotos, uploadProgress } from '@buybuild/utils/listing-form/post-photos';
+import { radius } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
 import { FieldError, Note } from '../../fields';
 import { exportedImage } from '../../pickedImage';
-import type { PhotoKind, QueuedPhoto } from '../../photoQueue';
-import { photoTileRows } from '../../rowValues';
+import { PHOTO_LOADING_HOLD, type PhotoKind, type QueuedPhoto } from '../../photoQueue';
 import type { DraftPhotos } from '../../useDraftPhotos';
+import { FailedPhoto } from './FailedPhoto';
+import { mosaicRows, type MosaicRow } from './mosaic';
 import { PhotoSheet } from './PhotoSheet';
-import { AddTile, PhotoTile, type TileSize } from './PhotoTile';
+import { AddTile, PhotoTile } from './PhotoTile';
 
 interface PhotoGridProps {
   photos: DraftPhotos;
@@ -23,7 +26,6 @@ interface PhotoGridProps {
 const ADD = 'add';
 /** The picker hands over a compressed JPEG or PNG copy, whatever the photo was; the limit is on that. */
 const LIMITS = 'Any photo on your phone, up to 8 MB each once compressed';
-const SIZES: readonly TileSize[] = ['cover', 'pair', 'third'];
 /** The sheet over the photos has to be gone before a screen reader can be sent back to them. */
 const SHEET_GONE_MS = 400;
 
@@ -31,8 +33,12 @@ const SHEET_GONE_MS = 400;
  * Photos, or floor plans: picked from the library (several at once), each sent
  * to the draft as soon as it is picked. After a remove, cover or retry the
  * screen reader lands where the website's keyboard focus does.
+ *
+ * Photos sit as PostPhotos draws them. While one has failed it comes first,
+ * large (PostErrors), and the rest close up into threes, as floor plans always do.
  */
 export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProps) {
+  const c = useColors();
   const [note, setNote] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const tiles = useRef(new Map<string, View | null>());
@@ -108,49 +114,92 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
     setFocusOn({ key: isRemoved ? (neighbour?.id ?? ADD) : photo.id });
   };
 
+  const failed = items.filter((photo) => photo.status === 'failed');
+  const rest = items.filter((photo) => photo.status !== 'failed');
+  const isMosaic = kind === 'photo' && failed.length === 0;
+  const keep = (key: string) => (node: View | null) => {
+    tiles.current.set(key, node);
+  };
+  // A place past the last photo is the Add tile's.
+  const tile = (list: readonly QueuedPhoto[], slot: number, style: StyleProp<ViewStyle>) => {
+    const photo = list[slot];
+    if (!photo) {
+      return <AddTile key={ADD} ref={keep(ADD)} style={style} label={items.length ? `Add more ${noun}` : `Add ${noun}`} hint={LIMITS} onPress={() => void pick()} />;
+    }
+    const index = items.indexOf(photo);
+    return (
+      <PhotoTile
+        key={photo.id}
+        ref={keep(photo.id)}
+        style={style}
+        photo={photo}
+        name={nameAt(index)}
+        count={items.length}
+        isCover={kind === 'photo' && index === 0}
+        isLarge={isMosaic && index === 0}
+        isBusy={photos.busy.has(photo.id)}
+        token={photos.token}
+        onPress={() => setOpenId(photo.id)}
+      />
+    );
+  };
+  const mosaicRow = ({ kind: shape, slots }: MosaicRow) => {
+    const [first = 0, second = 0, third = 0] = slots;
+    if (shape === 'cover') return <View key={first}>{tile(items, first, styles.coverTile)}</View>;
+    if (shape === 'trio') {
+      return (
+        <View key={first} style={styles.row}>
+          <View style={styles.wider}>{tile(items, first, styles.tall)}</View>
+          <View style={styles.stack}>
+            {tile(items, second, styles.short)}
+            {tile(items, third, styles.short)}
+          </View>
+        </View>
+      );
+    }
+    return (
+      <View key={first} style={styles.row}>
+        <View style={styles.narrow}>{tile(items, first, styles.wide)}</View>
+        {shape === 'pair' ? <View style={styles.wider}>{tile(items, second, styles.wide)}</View> : null}
+      </View>
+    );
+  };
+  // In threes: what did not fail, then the Add tile.
+  const thirds = Array.from({ length: Math.ceil((rest.length + 1) / 3) }, (_, row) => row * 3);
+
+  if (kind === 'photo' && photos.hold === PHOTO_LOADING_HOLD) {
+    return <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading photos" style={[styles.coverTile, styles.loading, { backgroundColor: c.raised }]} />;
+  }
+
   return (
     <View>
       <View style={styles.rows}>
-        {photoTileRows(items.length + 1).map((slots, row) => {
-          const size = SIZES[Math.min(row, SIZES.length - 1)] ?? 'third';
+        {failed.map((photo) => {
+          const index = items.indexOf(photo);
           return (
-            <View key={slots[0]} style={[styles.row, size === 'third' && styles.thirds]}>
-              {Array.from({ length: Math.min(row + 1, 3) }, (_, column) => {
-                const index = slots[column];
-                const photo = index === undefined ? undefined : items[index];
-                return (
-                  <View key={photo?.id ?? `${column}-empty`} style={styles.slot}>
-                    {photo && index !== undefined ? (
-                      <PhotoTile
-                        ref={(node) => {
-                          tiles.current.set(photo.id, node);
-                        }}
-                        photo={photo}
-                        name={nameAt(index)}
-                        count={items.length}
-                        size={size}
-                        isCover={kind === 'photo' && index === 0}
-                        isBusy={photos.busy.has(photo.id)}
-                        token={photos.token}
-                        onPress={() => setOpenId(photo.id)}
-                      />
-                    ) : index === undefined ? null : (
-                      <AddTile
-                        ref={(node) => {
-                          tiles.current.set(ADD, node);
-                        }}
-                        size={size}
-                        label={items.length ? `Add more ${noun}` : `Add ${noun}`}
-                        hint={LIMITS}
-                        onPress={() => void pick()}
-                      />
-                    )}
-                  </View>
-                );
-              })}
-            </View>
+            <FailedPhoto
+              key={photo.id}
+              ref={keep(photo.id)}
+              photo={photo}
+              name={nameAt(index)}
+              isBusy={photos.busy.has(photo.id)}
+              token={photos.token}
+              onRetry={() => retry(photo)}
+              onRemove={() => void remove(photo, index)}
+            />
           );
         })}
+        {isMosaic
+          ? mosaicRows(items.length + 1).map(mosaicRow)
+          : thirds.map((start) => (
+              <View key={start} style={styles.threes}>
+                {[start, start + 1, start + 2].map((slot) => (
+                  <View key={slot} style={styles.narrow}>
+                    {slot <= rest.length ? tile(rest, slot, styles.third) : null}
+                  </View>
+                ))}
+              </View>
+            ))}
       </View>
       {progress || note ? (
         <View style={styles.notes}>
@@ -164,6 +213,7 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
         name={nameAt(shown?.index ?? 0)}
         isCover={kind === 'photo' && shown?.index === 0}
         tags={tags}
+        token={photos.token}
         onClose={close}
         onRetry={() => open && retry(open)}
         onCover={() => open && void makeCover(open)}
@@ -178,9 +228,18 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
 }
 
 const styles = StyleSheet.create({
-  rows: { gap: 16 },
-  row: { flexDirection: 'row', gap: 8 },
-  thirds: { gap: 9 },
-  slot: { flex: 1 },
+  rows: { gap: 10 },
+  row: { flexDirection: 'row', gap: 10 },
+  threes: { flexDirection: 'row', gap: 8 },
+  stack: { flex: 1, gap: 10 },
+  narrow: { flex: 1 },
+  wider: { flex: 1.3 },
+  // The drawn heights: the words on a photo lie over it, so they do not push against these.
+  coverTile: { height: 300 },
+  tall: { height: 262 },
+  short: { height: 126 },
+  wide: { height: 132 },
+  third: { height: 116 },
+  loading: { borderRadius: radius.card },
   notes: { marginTop: 12, gap: 4 },
 });

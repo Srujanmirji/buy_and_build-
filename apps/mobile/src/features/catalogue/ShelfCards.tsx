@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { canEnquire, type EnquireTarget } from '@/features/marketplace/enquiry';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
-import { cardPrice } from '@/features/marketplace/productWords';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { Photo } from '@/features/ui/Photo';
@@ -12,7 +11,7 @@ import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import type { ShelfCard } from './grouping';
 import { CutSteel } from './CutSteel';
-import { shelfNote } from './shelfLayout';
+import { shelfNote, shelfPrice } from './shelfLayout';
 
 export interface ShelfCardProps {
   card: ShelfCard;
@@ -52,20 +51,21 @@ function Enquire({ card, pincode, onEnquire }: Omit<ShelfCardProps, 'isSearch'>)
 
 interface WordsProps {
   card: ShelfCard;
+  pincode: string | null;
   note: string | undefined;
   size: 'tile' | 'lead';
   /** Keeps room for a two-line name, so two tiles' prices stay level. */
   isNameHeld?: boolean;
 }
 
-function Words({ card, note, size, isNameHeld = false }: WordsProps) {
+function Words({ card, pincode, note, size, isNameHeld = false }: WordsProps) {
   const c = useColors();
-  const { price, caption } = cardPrice(card);
+  const { price, caption } = shelfPrice(card, pincode);
   const isLead = size === 'lead';
   return (
     <>
       <Text style={[isLead ? textStyles.heading : textStyles.labelSmall, isNameHeld && styles.name, { color: c.ink }]}>{card.name}</Text>
-      <Text style={[isLead ? textStyles.title : textStyles.heading, { color: c.ink }]}>{price}</Text>
+      {price ? <Text style={[isLead ? textStyles.title : textStyles.price, { color: c.ink }]}>{price}</Text> : null}
       {caption ? <Text style={[isLead ? textStyles.note : textStyles.caption, { color: isLead ? c.ink : c.muted }]}>{caption}</Text> : null}
       {note ? (
         <Text style={[isLead ? textStyles.note : [textStyles.caption, styles.note], { color: isLead ? c.ink : c.muted }]}>{note}</Text>
@@ -74,8 +74,8 @@ function Words({ card, note, size, isNameHeld = false }: WordsProps) {
   );
 }
 
-const label = (card: ShelfCard, note: string | undefined) => {
-  const { price, caption } = cardPrice(card);
+const label = (card: ShelfCard, pincode: string | null, note: string | undefined) => {
+  const { price, caption } = shelfPrice(card, pincode);
   return [card.name, price, caption, note].filter(Boolean).join(', ');
 };
 
@@ -97,11 +97,11 @@ export function ShelfLead({ card, pincode, onEnquire, isSearch }: ShelfCardProps
     <Pressable
       onPress={() => openCard(card)}
       accessibilityRole="button"
-      accessibilityLabel={label(card, note)}
+      accessibilityLabel={label(card, pincode, note)}
       style={({ pressed }) => [!isSearch && styles.tall, pressed && styles.pressed]}
     >
       <View style={!isSearch && styles.leadWords}>
-        <Words card={card} note={note} size="lead" />
+        <Words card={card} pincode={pincode} note={note} size="lead" />
       </View>
       {isSearch ? null : picture}
     </Pressable>
@@ -138,14 +138,14 @@ export function ShelfTile({ card, pincode, onEnquire, isSearch }: ShelfCardProps
       <Pressable
         onPress={() => openCard(card)}
         accessibilityRole="button"
-        accessibilityLabel={label(card, note)}
+        accessibilityLabel={label(card, pincode, note)}
         style={({ pressed }) => [styles.grow, pressed && styles.pressed]}
       >
         <View style={{ height: (isSearch ? 158 : 128) * scale }}>
           <CardPhoto card={card} />
         </View>
         <View style={styles.tileWords}>
-          <Words card={card} note={note} size="tile" isNameHeld={!isSearch} />
+          <Words card={card} pincode={pincode} note={note} size="tile" isNameHeld={!isSearch} />
         </View>
       </Pressable>
       <View style={styles.tileAction}>
@@ -159,7 +159,7 @@ export function ShelfTile({ card, pincode, onEnquire, isSearch }: ShelfCardProps
 export function ShelfRow({ card, pincode, isSearch, onMore }: Omit<ShelfCardProps, 'onEnquire'> & { onMore: () => void }) {
   const c = useColors();
   const note = shelfNote(card, pincode, false);
-  const price = isSearch ? 'No price yet' : cardPrice(card).price;
+  const price = shelfPrice(card, pincode).price ?? (isSearch && pincode !== null ? 'No price yet' : undefined);
   return (
     <View style={[styles.card, styles.row, isSearch && styles.rowInset, { backgroundColor: c.page, borderColor: c.line }]}>
       <View style={[styles.thumb, isSearch && styles.thumbInset, { backgroundColor: c.materialsPale }]}>
@@ -173,7 +173,7 @@ export function ShelfRow({ card, pincode, isSearch, onMore }: Omit<ShelfCardProp
           style={({ pressed }) => [styles.rowTarget, pressed && styles.pressed]}
         >
           <Text style={[textStyles.labelSmall, { color: c.ink }]}>{card.name}</Text>
-          <Text style={[textStyles.heading, { color: c.ink }]}>{price}</Text>
+          {price ? <Text style={[textStyles.price, { color: c.ink }]}>{price}</Text> : null}
           {note ? <Text style={[textStyles.caption, { color: c.muted }]}>{note}</Text> : null}
         </Pressable>
         {isSearch ? <Button label="More materials" variant="quiet" onPress={onMore} /> : null}

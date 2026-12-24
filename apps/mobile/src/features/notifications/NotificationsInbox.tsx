@@ -1,42 +1,54 @@
 import { useMemo, type ReactNode } from 'react';
 import { Stack, router, type Href } from 'expo-router';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Notification } from '@buybuild/contracts/types';
 import { openSitePage } from '@/features/account/legalLinks';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { OverlapCard } from '@/features/ui/OverlapCard';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
-import { SectionTitle } from '@/features/ui/SectionTitle';
+import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
 import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { minTouch, pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
-import { destinationFor, reachable, sectionsByDay, whenLabel } from './inbox';
+import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
+import { destinationFor, reachable, sectionsByDay } from './inbox';
+import { EarlierRow, TodayRow } from './NotificationRows';
+import { NotificationsEmpty } from './NotificationsEmpty';
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications } from './useNotifications';
 
+/** How far Today's card reaches up into the header. */
+const LIFT = 96;
+
 /**
- * Notifications: Today and Earlier, newest first, the unread ones brighter
- * and bolder. Tapping marks one read and opens what it is about; Mark all
- * read sits beside Back. New ones join the list on the next refresh
- * instead of interrupting (HIG: Notifications, app in the foreground).
+ * Notifications: Today on a card over the header, then Earlier, newest first,
+ * the unread ones marked New. Tapping marks one read and opens what it is
+ * about; Mark all read sits beside Back. New ones join the list on the next
+ * refresh instead of interrupting (HIG: Notifications, app in the foreground).
  *
  * The push permission card is not here: it follows a first order or saved
  * search, where the reason is plain (PushProvider, PHASE1_PLAN N4).
  */
 export function NotificationsInbox() {
   const tabSpace = useTabBarSpace();
+  const insets = useSafeAreaInsets();
   const c = useColors();
   const { user } = useSession();
   const inbox = useNotifications(user?.id ?? null);
   const markRead = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
+  const { isScrolled, scrolling } = useScrolled();
 
   const items = useMemo(() => inbox.data?.pages.flatMap((page) => page.items) ?? [], [inbox.data]);
   // Pages can overlap when new notifications arrive between loads; one row per id.
   const unique = useMemo(() => items.filter((item, index) => items.findIndex((other) => other.id === item.id) === index), [items]);
   const sections = useMemo(() => sectionsByDay(unique, new Date()), [unique]);
+  const today = sections.find((section) => section.title === 'Today')?.data ?? [];
+  const earlier = sections.find((section) => section.title === 'Earlier')?.data ?? [];
   const unreadCount = inbox.data?.pages[0]?.unreadCount ?? 0;
 
   const open = (item: Notification) => {
@@ -48,92 +60,101 @@ export function NotificationsInbox() {
     else openSitePage(destination.site);
   };
 
-  // Above the list, so Back stays in reach and nothing slides behind the clock.
-  const screen = (content: ReactNode) => (
+  // The header scrolls with the page, so that Today's card can sit over it.
+  const header = (
+    <ScreenHeader
+      tone="properties"
+      leading="back"
+      title="Notifications"
+      overlap={today.length > 0 ? LIFT : 0}
+      right={
+        unreadCount > 0 ? (
+          <TextLink
+            label="Mark all read"
+            accessibilityLabel={`Mark all ${unreadCount} read`}
+            onPress={() => markAll.mutate()}
+            isDisabled={markAll.isPending}
+          />
+        ) : undefined
+      }
+    >
+      {markAll.error ? (
+        <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
+          {markAll.error.message}
+        </Text>
+      ) : undefined}
+    </ScreenHeader>
+  );
+
+  const frame = (content: ReactNode) => (
     <View style={[styles.fill, { backgroundColor: c.page }]}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScreenHeader
-        isPinned
-        leading="back"
-        right={
-          unreadCount > 0 ? (
-            <TextLink
-              label="Mark all read"
-              variant="low"
-              accessibilityLabel={`Mark all ${unreadCount} read`}
-              onPress={() => markAll.mutate()}
-              isDisabled={markAll.isPending}
-            />
-          ) : undefined
-        }
-      />
       {content}
+      <StatusBarCover isShown={isScrolled} tone="properties" />
     </View>
   );
-  const title = (
-    <Text style={[textStyles.title, styles.title, { color: c.ink }]} accessibilityRole="header">
-      Notifications
-    </Text>
+  const refresh = (
+    <RefreshControl
+      {...refreshColors}
+      refreshing={inbox.isRefetching && !inbox.isFetchingNextPage}
+      onRefresh={() => void inbox.refetch()}
+      // Android draws under the status bar; iPhone insets the scroll view itself.
+      progressViewOffset={process.env.EXPO_OS === 'android' ? insets.top : 0}
+    />
   );
 
-  if (inbox.isPending) {
-    return screen(
-      <View style={styles.edges}>
-        {title}
-        <LoadingRows />
-      </View>,
-    );
-  }
-
-  if (inbox.error && items.length === 0) {
-    const isUnsent = isOffline(inbox.error);
-    return screen(
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.state, { paddingBottom: PAGE_END + tabSpace }]} contentInsetAdjustmentBehavior="automatic">
-        <View style={styles.edges}>{title}</View>
-        <ScreenState
-          kind={isUnsent ? 'offline' : 'error'}
-          title={isUnsent ? 'You’re offline' : 'Couldn’t load notifications'}
-          message={isUnsent ? 'Notifications need a connection. Check it and try again.' : inbox.error.message}
-          action={{ label: 'Try again', onPress: () => void inbox.refetch() }}
-        />
+  if (unique.length === 0) {
+    const isUnsent = inbox.error !== null && isOffline(inbox.error);
+    return frame(
+      <ScrollView
+        {...scrolling}
+        keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={[styles.state, { paddingBottom: PAGE_END + tabSpace }]}
+        refreshControl={inbox.isPending || inbox.error ? undefined : refresh}
+      >
+        {header}
+        {inbox.isPending ? (
+          <View style={styles.loading}>
+            <LoadingSkeleton label="Loading notifications" variant="row" count={4} />
+          </View>
+        ) : inbox.error ? (
+          <ScreenState
+            kind={isUnsent ? 'offline' : 'error'}
+            title={isUnsent ? 'You’re offline' : 'Couldn’t load notifications'}
+            message={isUnsent ? 'Notifications need a connection. Check it and try again.' : inbox.error.message}
+            action={{ label: 'Try again', onPress: () => void inbox.refetch() }}
+          />
+        ) : (
+          <NotificationsEmpty />
+        )}
       </ScrollView>,
     );
   }
 
-  return screen(
-    <SectionList
+  return frame(
+    <FlatList
+      {...scrolling}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[styles.list, { paddingBottom: PAGE_END + tabSpace }]}
       contentInsetAdjustmentBehavior="automatic"
-      sections={sections}
+      contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
+      data={earlier}
       keyExtractor={(item) => item.id}
-      stickySectionHeadersEnabled={false}
-      refreshControl={<RefreshControl {...refreshColors} refreshing={inbox.isRefetching && !inbox.isFetchingNextPage} onRefresh={() => void inbox.refetch()} />}
+      refreshControl={refresh}
       onEndReached={() => {
         if (inbox.hasNextPage && !inbox.isFetchingNextPage) void inbox.fetchNextPage();
       }}
       onEndReachedThreshold={0.5}
       ListHeaderComponent={
-        <View style={styles.edges}>
-          {title}
-          {markAll.error ? (
-            <Text style={[textStyles.body, styles.problem, { color: c.danger }]} accessibilityRole="alert">
-              {markAll.error.message}
+        <>
+          {header}
+          {today.length > 0 ? <TodayCard items={today} onOpen={open} /> : null}
+          {earlier.length > 0 ? (
+            <Text style={[textStyles.titleSmall, styles.earlierTitle, { color: c.ink }]} accessibilityRole="header">
+              Earlier
             </Text>
           ) : null}
-        </View>
-      }
-      ListEmptyComponent={
-        <ScreenState
-          kind="empty"
-          title="No notifications yet"
-          message={
-            MATERIALS_ORDERING
-              ? 'Order updates, enquiries about your listings and listing reviews will appear here.'
-              : 'Enquiries about your listings and listing reviews will appear here.'
-          }
-          action={{ label: 'Browse homes', onPress: () => router.push('/properties') }}
-        />
+        </>
       }
       ListFooterComponent={
         inbox.isFetchingNextPage ? (
@@ -147,58 +168,44 @@ export function NotificationsInbox() {
           <View style={styles.footer}>
             <TextLink label="Couldn’t refresh. Try again" variant="danger" onPress={() => void inbox.refetch()} />
           </View>
+        ) : earlier.length === 0 && inbox.hasNextPage ? (
+          // With no Earlier rows yet there may be nothing to scroll to the end of.
+          <View style={styles.footer}>
+            <TextLink label="Load older" onPress={() => void inbox.fetchNextPage()} />
+          </View>
         ) : null
       }
-      ItemSeparatorComponent={RowGap}
-      renderSectionHeader={({ section }) => (
-        <View style={[styles.sectionTitle, section.title === sections[0]?.title && styles.firstSection]}>
-          <SectionTitle title={section.title} variant="group" />
+      // One bordered card, drawn a row at a time so a long history stays virtualised.
+      renderItem={({ item, index }) => (
+        <View
+          style={[
+            styles.segment,
+            { borderColor: c.line },
+            index === 0 && styles.firstSegment,
+            index === earlier.length - 1 && styles.lastSegment,
+          ]}
+        >
+          <EarlierRow item={item} isDivided={index > 0} onPress={() => open(item)} />
         </View>
       )}
-      renderItem={({ item }) => <NotificationRow item={item} onPress={() => open(item)} />}
     />,
   );
 }
 
-function RowGap() {
-  return <View style={styles.gap} />;
-}
-
-function NotificationRow({ item, onPress }: { item: Notification; onPress: () => void }) {
-  const c = useColors();
-  const isUnread = item.readAt === null;
-  const when = whenLabel(item.createdAt, new Date());
-
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      // New or read is drawn by weight and colour, so it is said too.
-      accessibilityLabel={`${isUnread ? 'New. ' : ''}${item.title}. ${item.body} ${when}`}
-      style={({ pressed }) => [styles.edges, styles.row, pressed && styles.pressed]}
-    >
-      <View style={styles.titleLine}>
-        <Text style={[isUnread ? textStyles.heading : textStyles.heading, styles.words, { color: isUnread ? c.ink : c.muted }]}>
-          {item.title}
-        </Text>
-        <Text style={[textStyles.caption, { color: c.muted }]}>{when}</Text>
-      </View>
-      <Text style={[textStyles.body, styles.body, { color: isUnread ? c.ink : c.muted }]}>{item.body}</Text>
-    </Pressable>
-  );
-}
-
-/** Still blocks where the words will be. */
-function LoadingRows() {
+function TodayCard({ items, onOpen }: { items: Notification[]; onOpen: (item: Notification) => void }) {
   const c = useColors();
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading notifications" style={styles.loading}>
-      {[0, 1, 2, 3].map((row) => (
-        <View key={row} style={styles.loadingRow}>
-          <View style={[styles.loadingTitle, { backgroundColor: c.surface }]} />
-          <View style={[styles.loadingLine, { backgroundColor: c.surface }]} />
+    <View style={styles.edges}>
+      <OverlapCard lift={LIFT}>
+        <View style={styles.today}>
+          <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
+            Today
+          </Text>
+          {items.map((item, index) => (
+            <TodayRow key={item.id} item={item} isDivided={index > 0} onPress={() => onOpen(item)} />
+          ))}
         </View>
-      ))}
+      </OverlapCard>
     </View>
   );
 }
@@ -207,20 +214,12 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   state: { flexGrow: 1 },
   edges: { paddingHorizontal: pageEdge },
-  title: { marginTop: 12 },
-  problem: { marginTop: 16 },
-  list: { flexGrow: 1 },
-  sectionTitle: { paddingHorizontal: pageEdge, paddingTop: 48, paddingBottom: 16 },
-  firstSection: { paddingTop: 36 },
-  gap: { height: 32 },
-  row: { minHeight: minTouch },
-  titleLine: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 16 },
-  words: { flex: 1 },
-  body: { marginTop: 2 },
-  pressed: { opacity: 0.75 },
+  loading: { paddingTop: 20, paddingHorizontal: pageEdge },
+  // The card pads 16 all round; this one is drawn with 18, 18 and 4.
+  today: { marginTop: 2, marginHorizontal: 2, marginBottom: -12 },
+  earlierTitle: { paddingTop: 36, paddingBottom: 14, paddingHorizontal: pageEdge },
+  segment: { marginHorizontal: pageEdge, paddingHorizontal: 16, borderLeftWidth: 1, borderRightWidth: 1 },
+  firstSegment: { borderTopWidth: 1, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  lastSegment: { borderBottomWidth: 1, borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
   footer: { paddingTop: 32, alignItems: 'center' },
-  loading: { marginTop: 40, gap: 32 },
-  loadingRow: { gap: 12 },
-  loadingTitle: { width: '70%', height: 18, borderRadius: radius.pill },
-  loadingLine: { width: '50%', height: 14, borderRadius: radius.pill },
 });

@@ -117,7 +117,7 @@ test('the chosen row is the same name, and the same state when both say one', ()
 });
 
 test('a city with nothing for a deal says so in that deal\u2019s words', () => {
-  assert.equal(noHomesLine('buy', 'Goa'), 'No homes for sale in Goa yet');
+  assert.equal(noHomesLine('buy', 'Goa'), 'No properties for sale in Goa yet');
   assert.equal(noHomesLine('pg', 'Goa'), 'No PGs in Goa yet');
 });
 

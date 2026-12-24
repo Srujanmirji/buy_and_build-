@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { budgetText, postedOn, requirementLine, requirementRows, requirementTitle } from './requirementDisplay.ts';
+import {
+  asSentence,
+  askingPrice,
+  boardPlaces,
+  budgetBarWords,
+  budgetText,
+  detailsLine,
+  postedOn,
+  requirementKind,
+  requirementLine,
+  requirementRows,
+  requirementTitle,
+} from './requirementDisplay.ts';
 
 const facts = {
   intent: 'rent' as const,
@@ -25,7 +37,7 @@ test('budgets read as a range, a ceiling or a floor, and rent says a month', () 
   assert.equal(budgetText(undefined, undefined, false), null);
   assert.equal(budgetText(undefined, 5_000_000_00, false), 'Up to ₹50 L');
   assert.equal(budgetText(2_500_000_000, undefined, false), '₹2.5 Cr and above');
-  assert.equal(budgetText(10_000_00, 25_000_00, true), '₹10,000 – ₹25,000 a month');
+  assert.equal(budgetText(10_000_00, 25_000_00, true), '₹10,000 to ₹25,000 a month');
 });
 
 test('only the answers given become rows', () => {
@@ -44,8 +56,47 @@ test('an area given both ways reads as one range', () => {
   assert.equal(rows.find((row) => row.label === 'Area')?.value, '1,200 to 2,400 sq ft');
 });
 
-test('one line keeps the order asked for and leaves out what was not answered', () => {
-  assert.equal(requirementLine(facts, ['Bedrooms', 'Possession', 'Localities']), '1 BHK, 3 BHK · Baner, Aundh');
+test('one line says the details, then where', () => {
+  assert.equal(requirementLine(facts), '1 BHK, 3 BHK, semi-furnished in Baner, Aundh');
+  assert.equal(requirementLine({ ...facts, bedrooms: [], furnishing: [] }), 'Baner, Aundh');
+  assert.equal(requirementLine({ ...facts, localities: [] }), '1 BHK, 3 BHK, semi-furnished');
+});
+
+test('details after the first start small, but BHK stays as it is', () => {
+  assert.equal(detailsLine({ ...facts, bedrooms: [2], possession: 'ready' }), '2 BHK, semi-furnished, ready to move');
+  assert.equal(detailsLine({ ...facts, bedrooms: [] }), 'Semi-furnished');
+});
+
+test('a card on the board names the kind, and the city only when the board is not filtered to one', () => {
+  assert.equal(requirementKind(facts), 'Flat to rent');
+  assert.equal(boardPlaces(facts, false), 'Baner, Aundh');
+  assert.equal(boardPlaces(facts, true), 'Baner, Aundh, Pune');
+  assert.equal(boardPlaces({ city: 'Pune', localities: [] }, false), 'Pune');
+});
+
+test('a budget bar says the range in two lines', () => {
+  assert.deepEqual(budgetBarWords(undefined, 5_000_000_00), { top: 'Under', label: '₹50 L' });
+  assert.deepEqual(budgetBarWords(5_000_000_00, 10_000_000_00), { top: '₹50 L to', label: '₹1 Cr' });
+  assert.deepEqual(budgetBarWords(25_000_000_00, undefined), { top: 'Over', label: '₹2.5 Cr' });
+});
+
+test('rent bars write thousands short, so an amount never breaks inside a narrow bar', () => {
+  assert.deepEqual(budgetBarWords(undefined, 10_000_00), { top: 'Under', label: '₹10k' });
+  assert.deepEqual(budgetBarWords(10_000_00, 25_000_00), { top: '₹10k to', label: '₹25k' });
+  assert.deepEqual(budgetBarWords(50_000_00, undefined), { top: 'Over', label: '₹50k' });
+});
+
+test('what is being answered says any budget, and a month only for a rent with a figure', () => {
+  assert.deepEqual(askingPrice({ intent: 'buy' }), { budget: 'Any budget', isMonthly: false });
+  assert.deepEqual(askingPrice({ intent: 'rent' }), { budget: 'Any budget', isMonthly: false });
+  assert.deepEqual(askingPrice({ intent: 'rent', budgetMaxPaise: 25_000_00 }), { budget: 'Up to ₹25,000', isMonthly: true });
+});
+
+test("a team member's reason ends as a sentence, so the next one does not run on", () => {
+  assert.equal(asSentence('Not a genuine request'), 'Not a genuine request.');
+  assert.equal(asSentence('Posted twice. '), 'Posted twice.');
+  assert.equal(asSentence('Is this real?'), 'Is this real?');
+  assert.equal(asSentence('Spam!'), 'Spam!');
 });
 
 test('posted today says so, and older posts give the date', () => {

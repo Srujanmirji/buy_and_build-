@@ -11,11 +11,11 @@ import { ToggleRow } from '@/features/ui/ToggleRow';
 import { useColors } from '@/lib/useColors';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { ChoiceBoxes } from './ChoiceBoxes';
-import { dealOf, dealSearch, resultCount, type ListingDeal } from './deals';
+import { dealOf, dealSearch, type ListingDeal } from './deals';
 import type { ListingPurpose } from './estate.client';
 import { propertyTypeLabel } from './listingDisplay';
 import { BUDGETS, COMMERCIAL_TYPES, PLOT_TYPES, toggled, type PgFor, type SearchFilters } from './searchFilters';
-import { BUDGET_WORDS } from './searchResults';
+import { BUDGET_WORDS, countWords } from './searchResults';
 import { useListings } from './useListings';
 
 type PropertyType = SearchFilters['propertyTypes'][number];
@@ -74,7 +74,7 @@ export interface FilterSheetProps {
 }
 
 /**
- * The filters, a full page over Search. Edits are a draft until "Show N homes",
+ * The filters, a full page over Search. Edits are a draft until "Show N for sale",
  * so Close really cancels; the count is the API's own for the draft. Only
  * filters the API supports are offered; sort lives on the results row.
  */
@@ -121,6 +121,9 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
           <Section title={BUDGET_TITLE[deal]}>
             <BudgetBars
+              sides={10}
+              shortest={isPg ? 100 : 92}
+              step={isPg ? 26 : 28}
               bars={BUDGETS[purpose].map((band) => ({
                 ...(BUDGET_WORDS[band.id] ?? { label: band.label }),
                 isSelected: draft.budget === band.id,
@@ -183,7 +186,7 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
         </ScrollView>
         <StickyAction>
           <Button
-            label={total === undefined ? 'Show results' : `Show ${resultCount(deal, total)}`}
+            label={total === undefined ? 'Show results' : `Show ${countWords(deal, total)}`}
             onPress={() => onApply(draft)}
             isLoading={preview.isFetching && total === undefined}
           />

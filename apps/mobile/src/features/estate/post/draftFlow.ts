@@ -96,6 +96,14 @@ export function savePlan(draft: OwnerListingDraft): SavePlan {
 }
 
 /**
+ * What "Keep it as it was" goes back to: the answers just before the change
+ * that would replace the draft. `held` is what was noted before, if anything.
+ */
+export function beforeRestart(held: OwnerListingDraft | null, current: OwnerListingDraft, next: OwnerListingDraft): OwnerListingDraft | null {
+  return savePlan(current).kind === 'patch' && savePlan(next).kind === 'restart' ? current : held;
+}
+
+/**
  * Whether a step can be saved without being asked anything more: it is
  * finished, and saving it would not replace the draft.
  */

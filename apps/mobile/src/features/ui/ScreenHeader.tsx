@@ -30,6 +30,8 @@ export interface ScreenHeaderProps {
   art?: ReactNode;
   /** More tint under the words, for an `OverlapCard` with the same `lift` to sit on. */
   overlap?: number;
+  /** Space above a title with no button row over it. A tab's tinted first screen is drawn with 12. */
+  top?: number;
   /** Under the title, inside the tint: a search field, a segmented switch, filter chips. */
   children?: ReactNode;
 }
@@ -48,6 +50,7 @@ export function ScreenHeader({
   isPinned = false,
   tone,
   overlap = 0,
+  top = 20,
   ...content
 }: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();
@@ -65,7 +68,7 @@ export function ScreenHeader({
         overflow: content.art ? 'hidden' : 'visible',
         backgroundColor: tone ? toneColors(tone).pale : undefined,
         marginTop: -bleed,
-        paddingTop: bleed + (isInset ? 0 : insets.top) + (hasRow ? 8 : 20),
+        paddingTop: bleed + (isInset ? 0 : insets.top) + (hasRow ? 8 : top),
         paddingBottom: (tone ? 24 : 0) + overlap,
         paddingLeft: pageEdge + insets.left,
         paddingRight: pageEdge + insets.right,
