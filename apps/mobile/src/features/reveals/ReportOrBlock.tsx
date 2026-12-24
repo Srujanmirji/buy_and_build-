@@ -46,7 +46,7 @@ export function ReportOrBlock({ subject, about }: { subject: BlockableSubject; a
         style={styles.link}
         hitSlop={8}
       >
-        <Text style={[textStyles.subheadline, styles.underline, { color: c.muted }]}>Report or block</Text>
+        <Text style={[textStyles.label, styles.underline, { color: c.muted }]}>Report or block</Text>
       </Pressable>
 
       <Sheet
