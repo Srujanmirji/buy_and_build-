@@ -1,72 +1,64 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { router, useFocusEffect, useSegments, type Href } from 'expo-router';
-import {
-  AccessibilityInfo,
-  ActivityIndicator,
-  Linking,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-  type KeyboardTypeOptions,
-} from 'react-native';
-import { useSafeAreaFrame } from 'react-native-safe-area-context';
-import type { UserProfile } from '@buybuild/contracts/types';
+import { AccessibilityInfo, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { SessionUser } from '@buybuild/contracts/types';
+import { AccountGuest } from '@/features/account/AccountGuest';
 import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
-import { usePremiumAccess } from '@/features/premium/useMembership';
+import { EditProfileSheet } from '@/features/account/EditProfileSheet';
 import { LEGAL_PAGES, OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
-import { draftFrom, profilePatch, validateProfile, type ProfileDraft } from '@/features/account/profileForm';
-import { useProfile, useUpdateProfile } from '@/features/account/useProfile';
-import { formatPhone } from '@/features/reveals/contactState';
-import { useContactReveals } from '@/features/reveals/useReveals';
-import { Button } from '@/features/ui/Button';
-import { Icon } from '@/features/ui/Icon';
-import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { useProfile } from '@/features/account/useProfile';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { accountPath, isTabShown } from '@/features/navigation/sections';
 import { usePush } from '@/features/notifications/PushProvider';
 import { isPushAvailable } from '@/features/notifications/pushDevice';
 import { useUnreadCount } from '@/features/notifications/useNotifications';
-import { ScreenState } from '@/features/ui/ScreenState';
+import { usePremiumAccess } from '@/features/premium/useMembership';
+import { BlockedPeople } from '@/features/reveals/BlockedPeople';
+import { formatPhone } from '@/features/reveals/contactState';
+import { RevealedNumbers } from '@/features/reveals/RevealedNumbers';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
+import { Button } from '@/features/ui/Button';
+import { DisclosureRow } from '@/features/ui/DisclosureRow';
+import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { TextLink } from '@/features/ui/TextLink';
+import { ToggleRow } from '@/features/ui/ToggleRow';
 import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
-import { BlockedPeople } from '@/features/reveals/BlockedPeople';
-import { useKeyboardInset } from '@/lib/useKeyboardInset';
-import { colors, fonts, minTouch, radius, textStyles } from '@/lib/theme';
+import { colors, displayMaxScale, pageEdge, textStyles } from '@/lib/theme';
 
 /**
- * Account (screen 13), the same screen in every section's Account tab.
+ * Account, the same screen in every section's Account tab.
  *
  * Signed out it stays a tab: a Sign in button and the legal links, never a
  * redirect, so Close on sign-in has somewhere to come back to and the privacy
  * policy is one tap away for anyone (App Review 5.1.1(i) and (v)).
  *
- * Signed in: who you are (from `/v1/auth/me`), then rows to the screens that
- * hold your things — they already exist, so Account links rather than repeats
- * them — your reveals, blocked people, settings, legal, Sign out, and Delete
- * account last.
+ * Signed in: the design's page down to Delete account, then what the app does
+ * that the design does not draw.
  *
  * No WhatsApp toggle, on purpose: nothing sends WhatsApp yet, so the app does
  * not repeat a promise the product does not keep.
  */
 export default function Account() {
   const { user, isRestoring, uncheckedReason, signOut } = useSession();
-  // How far above the bottom of the window this page ends: the tab bar's height.
-  const [below, setBelow] = useState(0);
-  const keyboard = useKeyboardInset(below);
-  const { height: windowHeight } = useSafeAreaFrame();
+  const { top } = useSafeAreaInsets();
   const segments = useSegments();
   // Said until the person leaves this tab, so a later sign-out does not say it again.
   const [isDeleted, setIsDeleted] = useState(false);
   useFocusEffect(useCallback(() => () => setIsDeleted(false), []));
 
+  // Starts under the status bar, so nothing scrolls behind the clock.
+  const page = {
+    style: { marginTop: top },
+    contentInsetAdjustmentBehavior: 'automatic',
+    contentContainerStyle: styles.page,
+  } as const;
+
   if (isRestoring) {
     return (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <ScrollView {...page}>
         <LoadingSkeleton label="Loading your account" variant="row" count={2} />
       </ScrollView>
     );
@@ -74,8 +66,10 @@ export default function Account() {
 
   if (uncheckedReason !== null) {
     return (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
-        <SessionUnchecked />
+      <ScrollView {...page}>
+        <View style={styles.unchecked}>
+          <SessionUnchecked />
+        </View>
         <Legal />
       </ScrollView>
     );
@@ -83,19 +77,15 @@ export default function Account() {
 
   if (!user) {
     return (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
-        <ScreenState
-          kind="empty"
-          title={isDeleted ? 'Your account has been deleted' : 'Sign in to your account'}
+      <ScrollView {...page}>
+        <AccountGuest
+          title={isDeleted ? 'Your account has been deleted' : 'Sign in to\nyour account'}
           message={
             isDeleted
               ? 'You are signed out. You can still browse homes, materials and services.'
-              : 'Browse homes, materials and services without one. Sign in to contact owners, save homes or post a property.'
+              : 'You do not need one to browse homes,\nmaterials and services.'
           }
-          action={{
-            label: 'Sign in',
-            onPress: () => router.push(`/auth?next=${encodeURIComponent(accountPath(segments))}`),
-          }}
+          onSignIn={() => router.push(`/auth?next=${encodeURIComponent(accountPath(segments))}`)}
         />
         <Legal />
       </ScrollView>
@@ -106,54 +96,38 @@ export default function Account() {
   const leave = () => void signOut();
 
   return (
-    <ScrollView
-      style={{ marginBottom: keyboard }}
-      onLayout={(event) => {
-        // The height comes from the event: the measured one can be a layout behind.
-        const end = event.nativeEvent.layout.height + keyboard;
-        event.currentTarget.measureInWindow((_x, y) => setBelow(Math.max(0, windowHeight - y - end)));
-      }}
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={styles.page}
-      keyboardShouldPersistTaps="handled"
-    >
-      <Profile userId={user.id} />
+    <ScrollView {...page}>
+      <Profile user={user} />
 
-      <Group title="Your activity">
-        <InboxRow userId={user.id} />
-        <Row label="My listings" href="/sell/listings" />
-        <Row label="Leads" detail="People who asked for your number" href="/sell/leads" />
-        <Row label="Saved" detail="Homes and searches" href="/saved" />
-        <Row label="My requirements" detail="What you are looking for" href="/requirements" />
-        {isTabShown('(orders)', { isOrdering: MATERIALS_ORDERING }) ? (
-          <Row label="Orders" detail="Building materials" href="/orders" />
-        ) : null}
+      <View style={styles.activity}>
+        <Row label="My listings" size="large" href="/sell/listings" />
+        <Row label="Leads" size="large" href="/sell/leads" />
+        <Row label="Saved" size="large" href="/saved" />
+        <Row label="My requirements" size="large" href="/requirements" />
         {isTabShown('(interests)', { isOrdering: MATERIALS_ORDERING }) ? (
-          <Row label="Service interests" href="/interests" />
+          <Row label="Service interests" size="large" href="/interests" />
         ) : null}
-        <Row label="Sell materials" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/seller')} />
-      </Group>
+      </View>
 
-      <RevealedNumbers />
-      <PremiumRow userId={user.id} />
-      <BlockedPeople />
+      <View style={styles.section}>
+        <RevealedNumbers userId={user.id} />
+      </View>
 
-      <Group title="Settings">
-        {isPushAvailable ? (
-          <>
-            <PushSwitch />
-            {/* No in-app preferences API: the phone's own settings hold them. */}
-            <Row label="Notification settings" detail="Opens Settings" onPress={() => void Linking.openSettings()} />
-          </>
-        ) : null}
-        <Row label="Help and support" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/support')} />
-      </Group>
+      <Section title="Settings">
+        {isPushAvailable ? <PushSwitch /> : null}
+        <PremiumRow userId={user.id} />
+        <BlockedPeople />
+      </Section>
 
-      <Legal />
+      <Section title="Help and legal" detail={IN_BROWSER}>
+        <Row label="Help and support" onPress={() => openSitePage('/support')} />
+        <LegalRows />
+      </Section>
 
-      <Button label="Sign out" variant="secondary" onPress={leave} />
+      <View style={styles.section}>
+        <Button label="Sign out" variant="secondary" onPress={leave} />
+      </View>
 
-      {/* Last and red: permanent, and it asks first (DESIGN.md, screen 13). */}
       {/* Every session is already revoked on the server; `leave` forgets the
           token and everything cached on the phone. */}
       <DeleteAccount
@@ -164,9 +138,23 @@ export default function Account() {
           leave();
         }}
       />
+
+      {/* Not in the design: what the app also does, below everything it draws. */}
+      <Section title="More">
+        <InboxRow userId={user.id} />
+        {isTabShown('(orders)', { isOrdering: MATERIALS_ORDERING }) ? <Row label="Orders" detail="Building materials" href="/orders" /> : null}
+        {/* No in-app preferences API: the phone's own settings hold them. */}
+        {isPushAvailable ? (
+          <Row label="Notification settings" detail="Opens Settings" onPress={() => void Linking.openSettings()} />
+        ) : null}
+        <Row label="Sell materials" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/seller')} />
+        <Row label="What deleting your account does" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/delete-account')} />
+      </Section>
     </ScrollView>
   );
 }
+
+const IN_BROWSER = 'These open in your browser';
 
 /** Its own component so that signing out, however it happens, closes the sheet for good. */
 function DeleteAccount({ phone, onDeleted }: { phone: string; onDeleted: () => void }) {
@@ -174,8 +162,8 @@ function DeleteAccount({ phone, onDeleted }: { phone: string; onDeleted: () => v
   const close = () => setIsOpen(false);
 
   return (
-    <>
-      <Button label="Delete account" variant="destructive" onPress={() => setIsOpen(true)} />
+    <View style={styles.remove}>
+      <TextLink label="Delete account" variant="danger" onPress={() => setIsOpen(true)} />
       {isOpen ? (
         <DeleteAccountSheet
           isVisible
@@ -187,68 +175,47 @@ function DeleteAccount({ phone, onDeleted }: { phone: string; onDeleted: () => v
           }}
         />
       ) : null}
-    </>
+    </View>
   );
 }
 
-/** Name and number from `/v1/auth/me`, with its loading, offline and error states; Edit opens the form. */
-function Profile({ userId }: { userId: string }) {
-  const profile = useProfile(userId);
+/**
+ * Name and number, from the session until `/v1/auth/me` answers. Without an
+ * answer they still show, and a line says why they can't be edited.
+ */
+function Profile({ user }: { user: SessionUser }) {
+  const profile = useProfile(user.id);
   const [isEditing, setIsEditing] = useState(false);
+  const { data, error } = profile;
 
-  if (profile.isPending) return <LoadingSkeleton label="Loading your profile" variant="row" count={1} />;
-
-  if (profile.error) {
-    const isUnsent = isOffline(profile.error);
-    return (
-      <ScreenState
-        kind={isUnsent ? 'offline' : 'error'}
-        title={isUnsent ? 'You’re offline' : 'Couldn’t load your profile'}
-        message={
-          isUnsent
-            ? 'Your details need a connection. The rows below still open what this phone has already loaded.'
-            : profile.error.message
-        }
-        action={{ label: 'Try again', onPress: () => void profile.refetch() }}
-      />
-    );
-  }
-
-  const { data } = profile;
   return (
-    <>
-      <View style={styles.card}>
-        <View style={styles.headerRow}>
-          <View style={styles.avatar}>
-            <Icon name="user" size={24} color={colors.muted} />
-          </View>
-          <View style={styles.headerText}>
-            <Text style={[textStyles.title, { color: colors.ink }]} accessibilityRole="header">
-              {data.fullName || 'Add your name'}
-            </Text>
-            <Text style={[textStyles.subheadline, { color: colors.muted }]}>{formatPhone(data.phone)}</Text>
-          </View>
-        </View>
-        <Button
-          label={isEditing ? 'Done' : 'Edit profile'}
-          variant="secondary"
-          onPress={() => setIsEditing((current) => !current)}
-        />
+    <View>
+      <Text style={[textStyles.display, { color: colors.ink }]} maxFontSizeMultiplier={displayMaxScale} accessibilityRole="header">
+        {(data ?? user).fullName || 'Add your name'}
+      </Text>
+      <View style={styles.contact}>
+        <Text style={[textStyles.body, styles.phone, { color: colors.muted }]}>{formatPhone(user.phone)}</Text>
+        <TextLink label="Edit profile" onPress={() => setIsEditing(true)} isDisabled={!data} />
       </View>
-      {/* Keyed by account, so the form starts from the saved values once and
-          is never overwritten mid-typing by a background refetch. */}
-      {isEditing ? <ProfileForm key={data.id} profile={data} /> : null}
-    </>
+      {error && !data ? (
+        <View>
+          <Text style={[textStyles.body, { color: colors.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+            {isOffline(error) ? 'You’re offline. Editing your details needs a connection.' : `Couldn’t load your profile. ${error.message}`}
+          </Text>
+          <TextLink label="Try again" onPress={() => void profile.refetch()} />
+        </View>
+      ) : null}
+      {/* Keyed by account, so one person's edits never open for another. */}
+      {isEditing && data ? <EditProfileSheet key={data.id} profile={data} onClose={() => setIsEditing(false)} /> : null}
+    </View>
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, detail, children }: { title: string; detail?: string; children: ReactNode }) {
   return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle} accessibilityRole="header">
-        {title}
-      </Text>
-      {children}
+    <View style={styles.section}>
+      <SectionTitle title={title} variant="group" detail={detail} />
+      <View style={styles.rows}>{children}</View>
     </View>
   );
 }
@@ -256,36 +223,37 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 /** Premium, only while something is on sale or the account already pays (see showsPremium). */
 function PremiumRow({ userId }: { userId: string }) {
   const { isVisible } = usePremiumAccess(userId);
-  if (!isVisible) return null;
-  return (
-    <Group title="Premium">
-      <Row label="Premium" detail="Owner numbers, subscription" href="/premium" />
-    </Group>
-  );
+  return isVisible ? <Row label="Premium" detail="More owner numbers each month" href="/premium" /> : null;
 }
 
-/** The inbox and how much of it is new: the only way there from Materials and Services, which have no bell. */
+/** The inbox and how much of it is new, inside this section's Account so Back returns here. */
 function InboxRow({ userId }: { userId: string }) {
   const unreadCount = useUnreadCount(userId);
   return <Row label="Notifications" detail={unreadCount > 0 ? `${unreadCount} unread` : undefined} href="/inbox" />;
 }
 
-/** One tappable row: a screen in the app (`href`) or something outside it (`onPress`). */
-function Row({ label, detail, href, onPress }: { label: string; detail?: string; href?: Href; onPress?: () => void }) {
-  const open = () => (href ? router.push(href) : onPress?.());
+/** One row: a screen in the app (`href`) or something outside it (`onPress`). */
+function Row({
+  label,
+  detail,
+  size,
+  href,
+  onPress,
+}: {
+  label: string;
+  detail?: string;
+  size?: 'large';
+  href?: Href;
+  onPress?: () => void;
+}) {
   return (
-    <Pressable
-      onPress={open}
-      accessibilityRole={href ? 'button' : 'link'}
-      accessibilityLabel={detail ? `${label}, ${detail}` : label}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.raised }]}
-    >
-      <View style={styles.headerText}>
-        <Text style={[textStyles.body, { color: colors.ink }]}>{label}</Text>
-        {detail ? <Text style={[textStyles.footnote, { color: colors.muted }]}>{detail}</Text> : null}
-      </View>
-      <Icon name="chevronRight" size={18} color={colors.muted} />
-    </Pressable>
+    <DisclosureRow
+      title={label}
+      subtitle={detail}
+      size={size}
+      role={href ? 'button' : 'link'}
+      onPress={() => (href ? router.push(href) : onPress?.())}
+    />
   );
 }
 
@@ -300,11 +268,7 @@ function PushSwitch() {
   // Shown while saving, so the switch doesn't flip back until the answer is in.
   const [pending, setPending] = useState<boolean | null>(null);
   const [error, setError] = useState('');
-  const detail = push.isEnabled
-    ? 'On for this phone'
-    : push.isBlocked
-      ? 'Off in your phone’s Settings'
-      : 'Off';
+  const detail = push.isEnabled ? 'On for this phone' : push.isBlocked ? 'Off in your phone’s Settings' : 'Off';
 
   const toggle = async (isOn: boolean) => {
     setError('');
@@ -325,25 +289,16 @@ function PushSwitch() {
 
   return (
     <View>
-      <View style={styles.row}>
-        <View style={styles.headerText}>
-          <Text style={[textStyles.body, { color: colors.ink }]}>Push notifications</Text>
-          <Text style={[textStyles.footnote, { color: colors.muted }]}>{detail}</Text>
-        </View>
-        {isSaving ? <ActivityIndicator color={colors.muted} /> : null}
-        <Switch
-          value={pending ?? push.isEnabled}
-          onValueChange={(isOn) => void toggle(isOn)}
-          disabled={!push.isReady || isSaving}
-          accessibilityLabel="Push notifications"
-          trackColor={{ true: colors.ink, false: colors.raised }}
-          thumbColor={(pending ?? push.isEnabled) ? colors.page : colors.muted}
-          ios_backgroundColor={colors.raised}
-          accessibilityHint={push.isBlocked && !push.isEnabled ? 'Opens Settings' : undefined}
-        />
-      </View>
+      <ToggleRow
+        label="Push notifications"
+        detail={detail}
+        isOn={pending ?? push.isEnabled}
+        onChange={(isOn) => void toggle(isOn)}
+        isDisabled={!push.isReady || isSaving}
+        accessibilityHint={push.isBlocked && !push.isEnabled ? 'Opens Settings' : undefined}
+      />
       {error ? (
-        <Text style={[textStyles.footnote, { color: colors.error }]} accessibilityLiveRegion="polite">
+        <Text style={[textStyles.caption, { color: colors.danger }]} accessibilityLiveRegion="polite">
           {error}
         </Text>
       ) : null}
@@ -351,292 +306,31 @@ function PushSwitch() {
   );
 }
 
+/** At the bottom of the page when there is room, as drawn. */
 function Legal() {
   return (
-    <Group title="Legal">
-      {LEGAL_PAGES.map((page) => (
-        <Row key={page.path} label={page.label} detail={OPENS_IN_BROWSER} onPress={() => openSitePage(page.path)} />
-      ))}
-    </Group>
-  );
-}
-
-function ProfileForm({ profile }: { profile: UserProfile }) {
-  const original = draftFrom(profile);
-  const [draft, setDraft] = useState<ProfileDraft>(original);
-  const [showErrors, setShowErrors] = useState(false);
-  const save = useUpdateProfile();
-
-  const errors = validateProfile(draft, original);
-  const patch = profilePatch(draft, original);
-  const hasChanges = Object.keys(patch).length > 0 || Object.keys(errors).length > 0;
-  const set = (field: keyof ProfileDraft) => (text: string) => {
-    save.reset();
-    setDraft((current) => ({ ...current, [field]: text }));
-  };
-
-  const submit = () => {
-    setShowErrors(true);
-    if (Object.keys(errors).length > 0 || Object.keys(patch).length === 0) return;
-    save.mutate(patch);
-  };
-
-  return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>Your details</Text>
-
-      <View style={styles.field}>
-        <Text style={styles.label}>Phone</Text>
-        {/* The account is the phone number — changing it is a new sign-in,
-            not a text field. */}
-        <Text style={styles.readOnly}>{formatPhone(profile.phone)}</Text>
+    <View style={styles.legal}>
+      <SectionTitle title="Legal" variant="group" detail={IN_BROWSER} />
+      <View style={styles.rows}>
+        <LegalRows />
       </View>
-
-      <Field label="Name" value={draft.fullName} onChange={set('fullName')} error={showErrors ? errors.fullName : undefined} autoComplete="name" />
-      <Field
-        label="Email"
-        value={draft.email}
-        onChange={set('email')}
-        error={showErrors ? errors.email : undefined}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoComplete="email"
-        optional
-      />
-      <Field label="City" value={draft.city} onChange={set('city')} error={showErrors ? errors.city : undefined} optional />
-      <Field
-        label="Pincode"
-        hint="Which sellers serve you depends on this."
-        value={draft.pincode}
-        onChange={(text) => set('pincode')(text.replace(/\D/g, '').slice(0, 6))}
-        error={showErrors ? errors.pincode : undefined}
-        keyboardType="number-pad"
-        optional
-      />
-      <Field
-        label="GSTIN"
-        hint="For GST invoices on business purchases."
-        value={draft.gstin}
-        onChange={(text) => set('gstin')(text.toUpperCase().slice(0, 15))}
-        error={showErrors ? errors.gstin : undefined}
-        autoCapitalize="characters"
-        optional
-      />
-
-      <Pressable
-        style={[styles.button, (!hasChanges || save.isPending) && styles.buttonDisabled]}
-        disabled={!hasChanges || save.isPending}
-        onPress={submit}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !hasChanges || save.isPending }}
-      >
-        <Text style={[styles.buttonText, (!hasChanges || save.isPending) && styles.buttonTextDisabled]}>{save.isPending ? 'Saving…' : 'Save changes'}</Text>
-      </Pressable>
-
-      {save.isSuccess ? (
-        <Text style={styles.saved} accessibilityLiveRegion="polite">
-          Saved.
-        </Text>
-      ) : null}
-      {save.error ? (
-        <Text style={styles.errorText} accessibilityLiveRegion="polite">
-          {save.error.message}
-        </Text>
-      ) : null}
     </View>
   );
 }
 
-function Field({
-  label,
-  hint,
-  value,
-  onChange,
-  error,
-  optional = false,
-  keyboardType,
-  autoCapitalize,
-  autoComplete,
-}: {
-  label: string;
-  hint?: string;
-  value: string;
-  onChange: (text: string) => void;
-  error: string | undefined;
-  optional?: boolean;
-  keyboardType?: KeyboardTypeOptions;
-  autoCapitalize?: 'none' | 'characters' | 'words' | 'sentences';
-  autoComplete?: 'name' | 'email';
-}) {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.label}>
-        {label}
-        {optional ? <Text style={styles.optional}> · optional</Text> : null}
-      </Text>
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        style={[styles.input, error !== undefined && styles.inputError]}
-        accessibilityLabel={label}
-        accessibilityHint={hint}
-        keyboardType={keyboardType}
-        autoCapitalize={autoCapitalize}
-        autoComplete={autoComplete}
-        autoCorrect={false}
-      />
-      {hint && error === undefined ? <Text style={styles.hint}>{hint}</Text> : null}
-      {error !== undefined ? <Text style={styles.fieldError}>{error}</Text> : null}
-    </View>
-  );
-}
-
-/**
- * The numbers this account has been given, and how many are left.
- *
- * These are the person's own reveals — numbers they already asked for and
- * were given — so showing them again here is not a disclosure, and calling one
- * costs nothing.
- */
-function RevealedNumbers() {
-  const { user } = useSession();
-  const reveals = useContactReveals(user?.id ?? null);
-
-  return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>Numbers you have revealed</Text>
-
-      {reveals.isPending ? <ActivityIndicator color={colors.muted} /> : null}
-      {reveals.error ? <Text style={styles.errorText}>Could not load your reveals.</Text> : null}
-
-      {reveals.data ? (
-        <>
-          <Text style={styles.muted}>
-            {reveals.data.revealsRemaining} of {reveals.data.monthlyQuota} free reveals left this month.
-          </Text>
-          {reveals.data.items.length === 0 ? (
-            <Text style={styles.body}>
-              None yet. Open a property or a business to see its owner&apos;s number.
-            </Text>
-          ) : (
-            reveals.data.items.map((item) => (
-              <View key={item.id} style={styles.revealRow}>
-                <View style={styles.revealText}>
-                  <Text style={styles.revealName}>{item.subjectName}</Text>
-                  <Text style={styles.revealPhone} selectable>
-                    {formatPhone(item.phone)}
-                  </Text>
-                  <Text style={styles.hint}>{item.subjectType === 'listing' ? 'Property' : 'Business'}</Text>
-                </View>
-                <Pressable
-                  style={styles.callButton}
-                  onPress={() => void Linking.openURL(`tel:${item.phone}`)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Call ${item.subjectName}`}
-                >
-                  <Text style={styles.callText}>Call</Text>
-                </Pressable>
-              </View>
-            ))
-          )}
-        </>
-      ) : null}
-    </View>
-  );
+function LegalRows() {
+  return LEGAL_PAGES.map((each) => <Row key={each.path} label={each.label} onPress={() => openSitePage(each.path)} />);
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 14, backgroundColor: colors.page },
-  state: { alignItems: 'center', gap: 10, paddingVertical: 32 },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    padding: 14,
-    gap: 12,
-  },
-  cardTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
-  field: { gap: 4 },
-  label: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
-  optional: { fontFamily: fonts.regular, color: colors.muted },
-  readOnly: { fontSize: 15, fontFamily: fonts.regular, color: colors.body },
-  input: {
-    borderColor: colors.control,
-    borderWidth: 1,
-    borderRadius: radius.control,
-    paddingHorizontal: 12,
-    minHeight: 44,
-    fontSize: 15, fontFamily: fonts.regular,
-    color: colors.ink,
-    backgroundColor: colors.surface,
-  },
-  inputError: { borderColor: colors.error },
-  hint: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
-  fieldError: { fontSize: 12, fontFamily: fonts.bold, color: colors.error },
-  body: { fontSize: 13, fontFamily: fonts.regular, color: colors.body, lineHeight: 19 },
-  muted: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
-  saved: { fontSize: 13, fontFamily: fonts.bold, color: colors.success },
-  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
-  button: {
-    backgroundColor: colors.action,
-    borderRadius: radius.control,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonDisabled: { backgroundColor: colors.raised },
-  buttonTextDisabled: { color: colors.muted },
-  buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
-  buttonQuiet: {
-    borderColor: colors.control,
-    borderWidth: 1,
-    borderRadius: radius.control,
-    minHeight: 44,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonQuietText: { color: colors.ink, fontFamily: fonts.bold, fontSize: 13 },
-  revealRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    borderTopColor: colors.surfaceDim,
-    borderTopWidth: 1,
-    paddingTop: 10,
-  },
-  revealText: { flexShrink: 1, gap: 2 },
-  revealName: { fontSize: 14, fontFamily: fonts.bold, color: colors.ink },
-  revealPhone: { fontSize: 15, fontFamily: fonts.regular, color: colors.ink },
-  callButton: {
-    minHeight: 44,
-    minWidth: 64,
-    paddingHorizontal: 14,
-    borderRadius: radius.control,
-    backgroundColor: colors.raised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  callText: { color: colors.ink, fontFamily: fonts.bold, fontSize: 13 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  headerText: { flexShrink: 1, flexGrow: 1, gap: 2 },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.raised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  row: {
-    minHeight: minTouch,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 6,
-    borderTopColor: colors.surfaceDim,
-    borderTopWidth: 1,
-  },
+  page: { flexGrow: 1, paddingTop: 32, paddingHorizontal: pageEdge, paddingBottom: 32 },
+  // It brings its own side margins.
+  unchecked: { marginHorizontal: -pageEdge },
+  contact: { marginTop: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+  phone: { flexShrink: 1 },
+  activity: { marginTop: 28 },
+  section: { marginTop: 44 },
+  rows: { marginTop: 8 },
+  remove: { marginTop: 8, alignItems: 'center' },
+  legal: { marginTop: 'auto', paddingTop: 44 },
 });
