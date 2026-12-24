@@ -42,7 +42,7 @@ export function shareMessage(listing: Pick<PublicListing, 'title' | 'listingCode
 export function unavailableCopy(stub: UnavailableListing): { title: string; message: string } {
   const place = `${stub.localityPublic}, ${stub.city}`;
   return {
-    title: 'This property is no longer available',
+    title: 'This home is no longer listed',
     message:
       stub.reason === 'expired'
         ? `${stub.title} in ${place} is no longer listed. The listing has expired, and the poster is not taking enquiries.`

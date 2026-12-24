@@ -36,7 +36,7 @@ test('the stub says expired and paused differently, and names the place', () => 
   assert.match(expired.message, /has expired/);
   assert.match(paused.message, /paused it/);
   assert.match(paused.message, /Indiranagar, Bengaluru/);
-  assert.equal(paused.title, 'This property is no longer available');
+  assert.equal(paused.title, 'This home is no longer listed');
 });
 
 test('a saved row that dropped out is badged by why', () => {
