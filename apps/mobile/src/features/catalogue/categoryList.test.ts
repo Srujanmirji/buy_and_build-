@@ -21,8 +21,11 @@ test('a category the API does not list is never shown', () => {
   assert.deepEqual(names(homeRows(listed)), ['Tiles', 'Paint']);
 });
 
-test('the chips start with cement, steel and tiles', () => {
-  assert.deepEqual(names(searchChips(listed)), ['Cement', 'Steel', 'Tiles', 'Tools', 'Paint', 'Laminates & Decor']);
+test('the chips are cement, steel and tiles, then the chosen category when it is another one', () => {
+  assert.deepEqual(names(searchChips(listed, null)), ['Cement', 'Steel', 'Tiles']);
+  assert.deepEqual(names(searchChips(listed, 'steel')), ['Cement', 'Steel', 'Tiles']);
+  assert.deepEqual(names(searchChips(listed, 'paints')), ['Cement', 'Steel', 'Tiles', 'Paint']);
+  assert.deepEqual(names(searchChips(listed, 'not_listed')), ['Cement', 'Steel', 'Tiles']);
   assert.equal(chipCategory({ slug: 'new_one', name: 'New one' }).name, 'New one');
 });
 

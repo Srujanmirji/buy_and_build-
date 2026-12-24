@@ -39,8 +39,8 @@ const DRAWN: readonly DrawnCategory[] = [
   { slug: 'safety', name: 'Safety wear' },
 ];
 
-/** The chips the design puts first, before the rest in list order. */
-const FIRST_CHIPS = ['cement', 'steel', 'tiles'];
+/** The only categories the design draws as chips on Material search. */
+const DRAWN_CHIPS = ['cement', 'steel', 'tiles'];
 /** "Everything else" on the Materials home, in its order. */
 const HOME_ROWS = ['walling', 'tiles', 'plumbing', 'electrical', 'paints'];
 
@@ -62,10 +62,10 @@ export function orderCategories(listed: readonly ShownCategory[]): ShownCategory
   ];
 }
 
-/** The filter chips on Material search. */
-export function searchChips(listed: readonly ShownCategory[]): ShownCategory[] {
-  const all = orderCategories(listed);
-  return [...pick(all, FIRST_CHIPS), ...all.filter(({ slug }) => !FIRST_CHIPS.includes(slug))].map(chipCategory);
+/** The filter chips on Material search: the drawn three, then the chosen category when it is another one. */
+export function searchChips(listed: readonly ShownCategory[], chosen: string | null): ShownCategory[] {
+  const slugs = chosen === null || DRAWN_CHIPS.includes(chosen) ? DRAWN_CHIPS : [...DRAWN_CHIPS, chosen];
+  return pick(orderCategories(listed), slugs).map(chipCategory);
 }
 
 /** A category under its chip name: "Steel". */

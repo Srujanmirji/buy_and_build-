@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { orderCategories, searchChips } from '@/features/catalogue/categoryList';
@@ -117,15 +117,9 @@ export default function MaterialSearch() {
               {pincode ? `${about} near ${pincode}` : about}
             </Text>
             {listed.length > 0 ? (
-              <ScrollView
-                horizontal
-                keyboardShouldPersistTaps="handled"
-                showsHorizontalScrollIndicator={false}
-                style={[styles.bleed, styles.chips]}
-                contentContainerStyle={styles.chipRow}
-              >
+              <View style={styles.chips} role="group" accessibilityLabel="Category">
                 <Chip label="All" isSelected={category === null} onPress={() => router.setParams({ category: '' })} />
-                {searchChips(listed).map((each) => (
+                {searchChips(listed, category).map((each) => (
                   <Chip
                     key={each.slug}
                     label={each.name}
@@ -133,7 +127,7 @@ export default function MaterialSearch() {
                     onPress={() => router.setParams({ category: each.slug })}
                   />
                 ))}
-              </ScrollView>
+              </View>
             ) : null}
             {pincode === null ? (
               <View style={styles.pincode}>
@@ -218,7 +212,6 @@ const styles = StyleSheet.create({
   pill: { flex: 1 },
   title: { marginTop: 32 },
   bleed: { marginHorizontal: -pageEdge },
-  chips: { marginTop: 16 },
+  chips: { marginTop: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pincode: { marginTop: 24, gap: 12 },
-  chipRow: { paddingHorizontal: pageEdge, gap: 8 },
 });
