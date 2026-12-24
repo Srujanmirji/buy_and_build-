@@ -9,6 +9,7 @@ import { useFonts } from 'expo-font';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Appearance } from 'react-native';
 import { DarkTheme, Stack, ThemeProvider, router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CartProvider } from '@/features/cart/cartStore';
@@ -30,6 +31,9 @@ import { isUpdateRequired, subscribe } from '@/lib/updateRequired';
  * phone's light setting, which mixes light and dark on one screen.
  */
 Appearance.setColorScheme('dark');
+
+// Kept up until the fonts are ready, or the phone shows an empty screen between the two.
+void SplashScreen.preventAutoHideAsync();
 
 /**
  * The router's own theme is light until told otherwise, and the tab bars paint
@@ -136,7 +140,11 @@ export default function RootLayout() {
     Manrope_600SemiBold,
     Manrope_700Bold,
   });
-  if (!isFontsLoaded && !fontError) return null;
+  const isReady = isFontsLoaded || fontError !== null;
+  useEffect(() => {
+    if (isReady) SplashScreen.hide();
+  }, [isReady]);
+  if (!isReady) return null;
   if (isOutdated) {
     return (
       <>

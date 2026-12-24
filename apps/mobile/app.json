@@ -32,6 +32,14 @@
     },
     "plugins": [
       ["expo-router", { "sitemap": false }],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#09090B",
+          "image": "./assets/icon/android-foreground.png",
+          "imageWidth": 288
+        }
+      ],
       "expo-secure-store",
       "expo-video",
       "expo-iap",
