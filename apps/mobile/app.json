@@ -40,7 +40,7 @@
           "imageWidth": 288
         }
       ],
-      "expo-secure-store",
+      ["expo-secure-store", { "faceIDPermission": false }],
       "expo-video",
       "expo-iap",
       "expo-font",
