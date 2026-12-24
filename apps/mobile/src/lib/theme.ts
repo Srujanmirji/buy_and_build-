@@ -3,9 +3,20 @@
  * values a phone can use. Screens use these names, never a hex of their own.
  * If this file and DESIGN.md disagree, DESIGN.md wins and this file is the bug.
  *
- * Kept free of React Native imports so the contrast test can load it under
- * plain Node.
+ * The contrast test loads this under plain Node, so React Native is asked for
+ * the screen's width only in the app, where Expo sets EXPO_OS.
  */
+import { designScale, scaleType } from './designWidth.ts';
+
+function screenWidth(): number {
+  if (process.env.EXPO_OS === undefined) return 412;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- a static import would break the Node test
+  const { width, height } = (require('react-native') as typeof import('react-native')).Dimensions.get('window');
+  return Math.min(width, height);
+}
+
+/** For the few drawn widths that must give way with the words beside them. */
+export const scale = designScale(screenWidth());
 
 /** The one palette: the app is dark only. Contrast is checked in theme.test.ts. */
 const tokens = {
@@ -121,7 +132,7 @@ export const displayMaxScale = 1.45;
  * text-size setting. None may opt out; only one-line labels in a fixed space
  * (badges, segments) and `display` set a maximum.
  */
-const type = {
+const drawnType = {
   /** Hero price or title. Two lines at most over a photo. */
   display: { fontFamily: fonts.heading, fontSize: 48, lineHeight: 52, letterSpacing: -1.92 },
   /** Screen and section titles, card price, stat numbers. */
@@ -144,6 +155,8 @@ const type = {
   captionRow: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
   tab: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
 } as const;
+
+const type = scaleType(drawnType, scale);
 
 export const textStyles = {
   ...type,
@@ -170,7 +183,7 @@ export const radius = {
 } as const;
 
 /** Space between a page's content and the sides of the screen. */
-export const pageEdge = 20;
+export const pageEdge = 20 * scale;
 
 /** The smallest thing a finger may be asked to hit. The design uses Android's 48 on both platforms. */
 export const minTouch = 48;
