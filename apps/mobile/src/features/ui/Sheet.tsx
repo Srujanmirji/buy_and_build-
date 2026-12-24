@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/features/ui/Icon';
 import { InsideSheet } from '@/features/ui/insideSheet';
@@ -33,6 +33,11 @@ export function Sheet({ isVisible, title, onClose, onReset, children, footer }: 
   const insets = useSafeAreaInsets();
   // Android: the sheet moves up to sit on the keyboard, which then covers the navigation bar for it.
   const keyboard = useKeyboardInset();
+
+  // Otherwise Android gives the page's field its keyboard back when the sheet closes, over what was just chosen.
+  useEffect(() => {
+    if (isVisible) Keyboard.dismiss();
+  }, [isVisible]);
 
   const header = (
     <View style={styles.header}>

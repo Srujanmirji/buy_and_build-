@@ -8,7 +8,7 @@ import { MAX_SEARCH_TEXT } from '@/features/estate/searchFilters';
 import { usePlaces } from '@/features/estate/useListings';
 import { CityPicker } from '@/features/home/CityPicker';
 import { chooseCity, citiesToOffer } from '@/features/home/homeDeals';
-import { StatusBarCover } from '@/features/home/StatusBarCover';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { Chip } from '@/features/ui/Chip';
 import { Icon } from '@/features/ui/Icon';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';

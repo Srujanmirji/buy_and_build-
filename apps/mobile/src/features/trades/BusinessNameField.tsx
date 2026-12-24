@@ -36,5 +36,5 @@ const styles = StyleSheet.create({
   field: { gap: 8 },
   box: { minHeight: 80, justifyContent: 'center', paddingHorizontal: 20, borderRadius: radius.control, borderCurve: 'continuous' },
   focused: { outlineWidth: 3, outlineOffset: 3 },
-  input: { minHeight: 64, paddingVertical: 8 },
+  input: { minHeight: 64, paddingTop: 8, paddingBottom: 8, marginBottom: 0, paddingHorizontal: 0 },
 });

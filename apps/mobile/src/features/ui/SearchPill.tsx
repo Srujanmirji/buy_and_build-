@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   },
   withClear: { paddingRight: 4 },
   words: { flex: 1, paddingVertical: 12 },
-  input: { flex: 1, minHeight: 56, paddingVertical: 0 },
+  input: { flex: 1, minHeight: 56, paddingVertical: 0, paddingHorizontal: 0 },
   focused: { outlineWidth: 3, outlineOffset: 3 },
   pressed: { opacity: 0.75 },
 });

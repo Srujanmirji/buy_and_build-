@@ -59,7 +59,7 @@ export function TextField({ label, value, onChangeText, hint, prefix, suffix, ha
           accessibilityLabel={input.accessibilityLabel ?? (suffix ? `${label}, ${suffix}` : label)}
           accessibilityHint={hint}
           placeholderTextColor={c.muted}
-          style={[textStyles.body, styles.input, { color: c.ink }, multilineHeight !== undefined && [styles.tallInput, { minHeight: multilineHeight - 12 }]]}
+          style={[textStyles.body, styles.input, !multiline && styles.oneLine, { color: c.ink }, multilineHeight !== undefined && [styles.tallInput, { minHeight: multilineHeight - 12 }]]}
         />
         {suffix ? <Text style={[textStyles.body, { color: c.muted }]}>{suffix}</Text> : null}
       </View>
@@ -84,7 +84,8 @@ const styles = StyleSheet.create({
   // An outline takes no room, so the field does not jump when the message appears.
   error: { outlineWidth: 2 },
   focused: { outlineWidth: 3, outlineOffset: 3 },
-  input: { flex: 1, paddingVertical: 10 },
-  // Fills the box, so a tap anywhere in it starts typing.
+  input: { flex: 1, paddingVertical: 10, paddingHorizontal: 0 },
+  // Fills the box, so a tap anywhere in it starts typing and the keyboard never cuts the box off.
+  oneLine: { minHeight: 56 },
   tallInput: { textAlignVertical: 'top' },
 });
