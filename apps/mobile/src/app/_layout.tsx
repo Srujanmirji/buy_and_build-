@@ -17,6 +17,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CartProvider } from '@/features/cart/cartStore';
 import { LocationProvider } from '@/features/location/locationStore';
 import { redirectFor, returnPath, safeNext } from '@/lib/routeGuard';
+import { CrashScreen } from '@/features/errors/CrashScreen';
 import { ModalCloseButton } from '@/features/navigation/ModalCloseButton';
 import { PushProvider } from '@/features/notifications/PushProvider';
 import { PremiumPurchaseProvider } from '@/features/premium/PremiumPurchaseProvider';
@@ -114,6 +115,9 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
 
   return <>{children}</>;
 }
+
+/** The router draws this if the app's own frame breaks. */
+export { CrashScreen as ErrorBoundary };
 
 /** Properties is the root: a link straight into Materials still has it underneath, for Back. */
 export const unstable_settings = { anchor: '(properties)' };

@@ -60,6 +60,12 @@ test('a listing repeated across pages is shown once, and paging still moves on',
   assert.equal(merged.nextOffset, 120, 'counts what the server sent, not what is shown');
 });
 
+test('the next page starts after what the server sent, not after what this app could read', () => {
+  const merged = mergePages([{ items: many('P1', 59), received: 60, total: 130 }]);
+
+  assert.equal(merged.nextOffset, 60);
+});
+
 test('an empty last page stops paging, even when the total says more', () => {
   const merged = mergePages([
     { items: many('P1', 60), total: 130 },

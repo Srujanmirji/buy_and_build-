@@ -13,7 +13,7 @@ import type {
   SellerStorePage,
   StockingSellerList,
 } from '@buybuild/contracts/types';
-import { apiRequest, parsedWith } from '@/lib/api';
+import { apiRequest, parsedList, parsedWith } from '@/lib/api';
 
 /**
  * The materials marketplace: sellers near the buyer, a seller's own shop, who
@@ -27,7 +27,7 @@ import { apiRequest, parsedWith } from '@/lib/api';
 export function listSellersNearby(pincode: string): Promise<NearbySellerList> {
   return apiRequest(
     `/v1/catalogue/sellers?pincode=${encodeURIComponent(pincode)}`,
-    parsedWith<NearbySellerList>(zNearbySellerList),
+    parsedList(zNearbySellerList),
     { anonymous: true, fallbackError: 'Could not load the sellers near you.' },
   );
 }
@@ -63,7 +63,7 @@ export function getProductOptions(skuCode: string): Promise<ProductOptions> {
 export function listSellersStocking(skuCode: string, pincode: string): Promise<StockingSellerList> {
   return apiRequest(
     `/v1/catalogue/skus/${encodeURIComponent(skuCode)}/sellers?pincode=${encodeURIComponent(pincode)}`,
-    parsedWith<StockingSellerList>(zStockingSellerList),
+    parsedList(zStockingSellerList),
     { anonymous: true, fallbackError: 'Could not load the sellers for this product.' },
   );
 }

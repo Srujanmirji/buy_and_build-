@@ -1,6 +1,6 @@
 import { zSearchProjectsResponse } from '@buybuild/contracts/schemas';
 import type { ProjectSearchResult } from '@buybuild/contracts/types';
-import { apiRequest, parsedWith } from '@/lib/api';
+import { apiRequest, parsedList } from '@/lib/api';
 
 /** How many new projects Home shows in its row. */
 const HOME_PROJECT_LIMIT = 10;
@@ -13,7 +13,7 @@ export function searchProjects(city: string): Promise<ProjectSearchResult> {
   const query = [`limit=${HOME_PROJECT_LIMIT}`, city ? `city=${encodeURIComponent(city)}` : null]
     .filter(Boolean)
     .join('&');
-  return apiRequest(`/v1/projects/search?${query}`, parsedWith(zSearchProjectsResponse), {
+  return apiRequest(`/v1/projects/search?${query}`, parsedList(zSearchProjectsResponse), {
     anonymous: true,
     fallbackError: 'Could not load new projects.',
   });

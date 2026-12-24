@@ -6,7 +6,7 @@ import type {
   PublicProvider,
   UpdateProviderRequest,
 } from '@buybuild/contracts/types';
-import { apiRequest, parsedWith } from '@/lib/api';
+import { apiRequest, parsedList, parsedWith } from '@/lib/api';
 import { providerSearchPath, type ProviderFilter } from './providerSearch';
 import { parseMyBusinesses, type BusinessAction } from './myBusinesses';
 
@@ -37,7 +37,7 @@ export type Trade = PublicProvider['category'];
 
  */
 export function searchProviders(filter: ProviderFilter, offset = 0): Promise<ProviderSearchResult> {
-  return apiRequest(providerSearchPath(filter, offset), parsedWith(zProviderSearchResult), {
+  return apiRequest(providerSearchPath(filter, offset), parsedList(zProviderSearchResult), {
     anonymous: true,
     fallbackError: 'Could not load services.',
   });

@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext, SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScreenGuard } from '@/features/errors/ScreenGuard';
 import { SessionGate } from '@/features/session/SessionGate';
 import { needsAccount } from '@/lib/routeGuard';
 import { useColors } from '@/lib/useColors';
@@ -25,10 +26,13 @@ function SideSafeArea({ children }: { children: ReactNode }) {
  * `screenLayout` for every native stack. On the iPhone Duo iOS stands the tab
  * bar and the status bar down one side of the screen, so content has to keep
  * clear of the left and right safe area. Both are zero on an upright iPhone.
- * A screen that needs an account also waits here for an unchecked sign-in.
+ * A screen that needs an account also waits here for an unchecked sign-in, and
+ * one that breaks is caught here.
  */
 export function sideSafeScreenLayout({ children: screen, route }: { children: ReactElement; route: { name: string } }) {
-  const children = needsAccount(route.name) ? <SessionGate>{screen}</SessionGate> : screen;
+  const children = (
+    <ScreenGuard path={route.name}>{needsAccount(route.name) ? <SessionGate>{screen}</SessionGate> : screen}</ScreenGuard>
+  );
   if (process.env.EXPO_OS !== 'ios' || isUntouched(route.name)) return children;
   // The nested provider measures this screen itself. The drawn tab bar floats over it: see useTabBarSpace.
   if (FULL_BLEED.has(route.name)) return <SafeAreaProvider>{children}</SafeAreaProvider>;

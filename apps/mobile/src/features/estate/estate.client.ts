@@ -36,7 +36,7 @@ import type {
   UnavailableListing,
   UpdateListingRequest,
 } from '@buybuild/contracts/types';
-import { apiRequest, apiUpload, parsedWith } from '@/lib/api';
+import { apiRequest, apiUpload, parsedList, parsedWith } from '@/lib/api';
 import { UPLOAD_LIMIT_MS } from '@/lib/network';
 import { MAX_DOCUMENT_BYTES } from './post/documents';
 import { fireAndForget, nullWhenNotFound } from './listingPage';
@@ -106,7 +106,7 @@ export function searchListings(
 ): Promise<ListingSearchResult> {
   return apiRequest(
     `/v1/listings/search?${searchQuery(purpose, filters, offset)}`,
-    parsedWith(zListingSearchResult),
+    parsedList(zListingSearchResult),
     { anonymous: true, fallbackError: 'Could not load properties.' },
   );
 }
@@ -381,7 +381,7 @@ export function unsaveListing(listingCode: string): Promise<void> {
 export function getSimilarListings(listingCode: string): Promise<SimilarListings> {
   return apiRequest(
     `/v1/listings/public/${encodeURIComponent(listingCode)}/similar`,
-    parsedWith(zGetSimilarListingsResponse),
+    parsedList(zGetSimilarListingsResponse),
     { anonymous: true, fallbackError: 'Could not load similar homes.' },
   );
 }
