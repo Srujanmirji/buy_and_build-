@@ -11,6 +11,9 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
+import { useBottomInset } from '@/lib/useBottomInset';
+
+const PAGE_END = 40;
 
 /**
  * One seller's shop: everything they sell that reaches the buyer's pincode,
@@ -19,6 +22,7 @@ import { radius, textStyles } from '@/lib/theme';
  */
 export default function SellerShop() {
   const c = useColors();
+  const bottomInset = useBottomInset();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { pincode } = useLocation();
   const [category, setCategory] = useState<string | null>(null);
@@ -37,7 +41,7 @@ export default function SellerShop() {
           kind="empty"
           title="Which pincode is this for?"
           message="Sellers choose the areas they serve. Set your pincode on the Materials home to see what this seller has for you."
-          action={{ label: 'Set pincode', onPress: () => router.navigate('/materials') }}
+          action={{ label: 'Set pincode', onPress: () => router.dismissTo('/materials') }}
         />
       </ScrollView>
     );
@@ -72,7 +76,7 @@ export default function SellerShop() {
       <FlatList
         data={items}
         keyExtractor={(product) => product.skuCode}
-        contentContainerStyle={styles.page}
+        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}
         onEndReached={() =>
           shop.hasNextPage && !shop.isFetchingNextPage && void shop.fetchNextPage()
         }
@@ -161,7 +165,7 @@ export default function SellerShop() {
 
 const styles = StyleSheet.create({
   fill: { flexGrow: 1 },
-  page: { padding: 16, paddingBottom: 40, gap: 10 },
+  page: { padding: 16, gap: 10 },
   header: { gap: 12, marginBottom: 4 },
   card: { borderWidth: 1, borderRadius: radius.card, padding: 16, gap: 8 },
   chips: { gap: 8 },

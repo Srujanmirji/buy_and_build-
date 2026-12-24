@@ -1,9 +1,8 @@
 import { TabStack } from '@/features/navigation/TabStack';
 
 /**
- * One stack per Materials tab. `material/[code]` and `shop/[id]` live in `(shop)`
- * alone: as shared routes their links resolved into `(cart)`, which is hidden
- * while materials take enquiries, and a hidden tab's routes can't open.
+ * One stack per Materials tab. A product's and a seller's own pages are not in
+ * here: they open over the tabs, from the root stack (DESIGN.md, Navigation).
  */
 export const unstable_settings = {
   shop: { anchor: 'materials' },

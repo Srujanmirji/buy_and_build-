@@ -106,6 +106,13 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
 /** Properties is the root: a link straight into Materials still has it underneath, for Back. */
 export const unstable_settings = { anchor: '(properties)' };
 
+/**
+ * A page opened from a tab, drawn over the tabs with none of its own. It says it
+ * has a header until it draws, so Back is there while it loads. No title beside
+ * the arrow: the screen behind is a whole section and has no name to show.
+ */
+const detail = { headerShown: true, title: '', headerBackButtonDisplayMode: 'minimal' } as const;
+
 const modal = {
   presentation: 'fullScreenModal',
   headerShown: true,
@@ -152,6 +159,13 @@ export default function RootLayout() {
                   <Stack.Screen name="(properties)" />
                   <Stack.Screen name="(materials)" options={{ animation: 'fade' }} />
                   <Stack.Screen name="(services)" options={{ animation: 'fade' }} />
+                  {/* Links to these keep their section underneath, or Properties when opened cold. */}
+                  <Stack.Screen name="properties/[code]" options={detail} />
+                  <Stack.Screen name="properties/[code]/photos" options={detail} />
+                  <Stack.Screen name="material/[code]" options={detail} />
+                  <Stack.Screen name="shop/[id]" options={detail} />
+                  <Stack.Screen name="services/[code]" options={detail} />
+                  <Stack.Screen name="premium" options={{ ...detail, title: 'Premium' }} />
                   {/* Full-screen modals cover the tab bar, the one place the HIG allows it. */}
                   <Stack.Screen name="auth" options={{ ...modal, title: '' }} />
                   {/* Titled here too: an account screen waiting on the session has not drawn its own yet. */}

@@ -70,8 +70,7 @@ const UNBUILT_TABS: ReadonlySet<string> = new Set(['(categories)', '(find)', '(i
  * Whether a section tab is shown. While materials take enquiries there is no
  * Cart and no Orders. A hidden tab's routes can't be opened, so gate any link
  * to them on this too, and keep shared routes opened from outside their section
- * out of hidden groups: expo-router may resolve them there (why a pro's profile
- * lives in `(pros)` alone).
+ * out of hidden groups: expo-router may resolve them there.
  */
 export function isTabShown(name: string, state: { isOrdering: boolean }): boolean {
   if (UNBUILT_TABS.has(name)) return false;

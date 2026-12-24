@@ -13,8 +13,10 @@ import { formatShortDate } from '@/lib/dates';
 import { useSession } from '@/lib/sessionContext';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { useBottomInset } from '@/lib/useBottomInset';
 
 const STORE_NAME = STORE_PLATFORM === 'ios' ? 'App Store' : 'Google Play';
+const PAGE_END = 40;
 
 /**
  * Premium, bought in the phone's store (App Review 3.1.1, Play's payments
@@ -24,6 +26,7 @@ const STORE_NAME = STORE_PLATFORM === 'ios' ? 'App Store' : 'Google Play';
  * or the person already pays.
  */
 export default function PremiumScreen() {
+  const bottomInset = useBottomInset();
   const { user } = useSession();
   const premium = usePremium();
   const purchase = usePremiumPurchase();
@@ -64,7 +67,7 @@ export default function PremiumScreen() {
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={[styles.page, { backgroundColor: c.page }]}
+      contentContainerStyle={[styles.page, { backgroundColor: c.page, paddingBottom: PAGE_END + bottomInset }]}
     >
       <Stack.Screen options={{ title: 'Premium' }} />
 
@@ -176,7 +179,7 @@ function stateLine(membership: Membership | undefined): string {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 14 },
+  page: { padding: 20, gap: 14 },
   card: { borderWidth: 1, borderRadius: radius.card, padding: 14, gap: 12 },
   links: { gap: 8 },
 });
