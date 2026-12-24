@@ -10,6 +10,13 @@ test('the search names the trade and the district only when there is one', () =>
   );
 });
 
+test('typed words are trimmed, cut to what the API takes, and left out when blank', () => {
+  const asked = (q: string) => new URLSearchParams(providerSearchPath({ trade: null, city: null, q }).split('?')[1]).get('q');
+  assert.equal(asked('  tile work '), 'tile work');
+  assert.equal(asked('   '), null);
+  assert.equal(asked('x'.repeat(200))?.length, 120);
+});
+
 test('the list waits for the district rather than flashing all of India first', () => {
   const base = { pincode: '110001', isAll: false, district: undefined, hasFailed: false };
   assert.deepEqual(searchArea(base), { city: null, isReady: false });

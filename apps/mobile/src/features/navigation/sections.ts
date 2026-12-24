@@ -63,9 +63,6 @@ export function notificationsPath(section: SectionId): '/notifications' | `/(${S
   return section === 'properties' ? '/notifications' : `/(${section})/(account)/inbox`;
 }
 
-/** Tabs whose screens are not built yet (App Review 2.1). Build one, then take its name out. */
-const UNBUILT_TABS: ReadonlySet<string> = new Set(['(find)', '(interests)']);
-
 /**
  * Whether a section tab is shown. While materials take enquiries there is no
  * Cart and no Orders. A hidden tab's routes can't be opened, so gate any link
@@ -73,6 +70,5 @@ const UNBUILT_TABS: ReadonlySet<string> = new Set(['(find)', '(interests)']);
  * out of hidden groups: expo-router may resolve them there.
  */
 export function isTabShown(name: string, state: { isOrdering: boolean }): boolean {
-  if (UNBUILT_TABS.has(name)) return false;
   return state.isOrdering || (name !== '(cart)' && name !== '(orders)');
 }

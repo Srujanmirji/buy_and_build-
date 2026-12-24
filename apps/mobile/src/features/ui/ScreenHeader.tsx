@@ -49,7 +49,7 @@ export function ScreenHeader({
   // iPhone already insets a scroll view below the status bar.
   const statusBar = process.env.EXPO_OS === 'ios' && !isPinned ? 0 : insets.top;
   const hasRow = leading !== undefined || right !== undefined;
-  // A tab's title stands alone in the design's 48 high row: 34 high, so 7 above it.
+  // A tab's title stands alone in the design's 48 high row: 34 high, so 7 above it and 7 below.
   const isTitleAlone = !hasRow && !below && titleSize === 'title';
 
   return (
@@ -78,7 +78,7 @@ export function ScreenHeader({
       {below ? <View style={styles.below}>{below}</View> : null}
       {title ? (
         <Text
-          style={[textStyles[titleSize], { color: c.ink }, below ? styles.afterBelow : hasRow && styles.afterRow]}
+          style={[textStyles[titleSize], { color: c.ink }, below ? styles.afterBelow : hasRow && styles.afterRow, isTitleAlone && styles.alone]}
           accessibilityRole="header"
           maxFontSizeMultiplier={titleSize === 'display' ? displayMaxScale : undefined}
         >
@@ -99,5 +99,6 @@ const styles = StyleSheet.create({
   below: { marginTop: 8 },
   afterRow: { marginTop: 12 },
   afterBelow: { marginTop: 32 },
+  alone: { marginBottom: 7 },
   subtitle: { marginTop: 4 },
 });

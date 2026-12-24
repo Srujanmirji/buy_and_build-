@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { RequirementResponseResult } from '@buybuild/contracts/types';
-import { Field, Note } from '@/features/estate/post/fields';
+import { Field } from '@/features/estate/post/fields';
 import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
 import { useColors } from '@/lib/useColors';
@@ -12,6 +12,7 @@ import { ApiError } from '@/lib/api';
 
 interface Props {
   requirementId: string;
+  /** What is being answered: "Villa to buy in Hubballi, ₹1 Cr – ₹2.5 Cr". */
   title: string;
   onClose: () => void;
   onResponded: (result: RequirementResponseResult) => void;
@@ -59,17 +60,19 @@ export function RespondSheet({ requirementId, title, onClose, onResponded, onSta
       footer={<Button label={respond.isPending ? 'Sending…' : 'Send response'} isLoading={respond.isPending} onPress={send} />}
     >
       <View style={styles.body}>
-        <Text style={[textStyles.subheadline, { color: c.muted }]}>{title}</Text>
+        <Text style={[textStyles.body, { color: c.muted }]}>{title}</Text>
         <Field
           label="Your message"
           multiline
+          multilineHeight={104}
           maxLength={MESSAGE_MAX}
           value={message}
           onChangeText={setMessage}
           error={problems.message}
+          hint="Phone numbers, emails and links are removed."
         />
         <Field
-          label="One of your listings that fits (code)"
+          label="Code of your listing that fits"
           isOptional
           autoCapitalize="characters"
           autoCorrect={false}
@@ -79,12 +82,11 @@ export function RespondSheet({ requirementId, title, onClose, onResponded, onSta
           error={problems.listingCode}
           hint="It must be one of your own live listings."
         />
-        <Note>
-          Phone numbers, emails and links in your message are removed. The buyer is told someone responded and sees your name and
-          message. If they chose to share their number, you see it as soon as you respond.
-        </Note>
+        <Text style={[textStyles.body, { color: c.inkSoft }]}>
+          The buyer sees your name and message. You get their number only if they chose to share it.
+        </Text>
         {failure ? (
-          <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">
+          <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
             {failure}
           </Text>
         ) : null}
@@ -93,4 +95,5 @@ export function RespondSheet({ requirementId, title, onClose, onResponded, onSta
   );
 }
 
-const styles = StyleSheet.create({ body: { gap: 16 } });
+// Up by the sheet's own 8: the design's first line touches the title row.
+const styles = StyleSheet.create({ body: { gap: 20, marginTop: -8 } });

@@ -8,7 +8,9 @@ export interface ChipProps {
   label: string;
   isSelected: boolean;
   onPress: () => void;
-  /** More than the visible words, where they need their group's name: "Grade OPC 53". */
+  /** `radio` or `checkbox` when it answers a question in a form. */
+  role?: 'button' | 'radio' | 'checkbox';
+  /** More than the visible words, such as the question it answers: "Bedrooms: 3 BHK". */
   accessibilityLabel?: string;
 }
 
@@ -17,7 +19,7 @@ export interface ChipProps {
  * weight of the words changes too, and the state is announced, so it never
  * rests on colour alone.
  */
-export function Chip({ label, isSelected, onPress, accessibilityLabel = label }: ChipProps) {
+export function Chip({ label, isSelected, onPress, role = 'button', accessibilityLabel = label }: ChipProps) {
   const c = useColors();
   const isInSheet = useContext(InsideSheet);
   const { width } = useWindowDimensions();
@@ -28,9 +30,9 @@ export function Chip({ label, isSelected, onPress, accessibilityLabel = label }:
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
+      accessibilityRole={role}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected: isSelected }}
+      accessibilityState={role === 'button' ? { selected: isSelected } : { checked: isSelected }}
       style={({ pressed }) => [
         styles.chip,
         { paddingHorizontal: side, backgroundColor: isSelected ? c.ink : isInSheet ? c.raised : c.surface },

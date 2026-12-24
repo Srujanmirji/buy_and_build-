@@ -1,5 +1,6 @@
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
+import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { Sheet } from '@/features/ui/Sheet';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
@@ -14,6 +15,8 @@ interface ContactPanelProps {
   who: string;
   /** Their public name, when there is one: the sheet says "Contact Ravi K.". */
   name?: string | null;
+  /** A row instead of the main button, on a page whose main button is something else. */
+  isQuiet?: boolean;
 }
 
 /**
@@ -21,16 +24,26 @@ interface ContactPanelProps {
  * The sheet says what it costs, then shows the number. A property shows the
  * number in its hero instead (`ListingDetail`); both ask through `useContact`.
  */
-export function ContactPanel({ subjectType, subjectCode, who, name }: ContactPanelProps) {
+export function ContactPanel({ subjectType, subjectCode, who, name, isQuiet = false }: ContactPanelProps) {
   const c = useColors();
   const contact = useContact(subjectType, subjectCode);
   const { state, revealed } = contact;
   const second = revealed?.secondaryPhone;
 
   return (
-    <View style={styles.inline}>
-      <Button label={revealed ? 'Show number' : 'Reveal number'} onPress={contact.open} isLoading={state.kind === 'loading'} />
-      <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>{inlineNote(state, who, Boolean(revealed))}</Text>
+    <View style={!isQuiet && styles.inline}>
+      {isQuiet ? (
+        <DisclosureRow
+          title="Show number"
+          subtitle={state.kind === 'loading' ? 'Checking your free reveals…' : inlineNote(state, who, Boolean(revealed))}
+          onPress={() => (state.kind === 'loading' ? undefined : contact.open())}
+        />
+      ) : (
+        <>
+          <Button label={revealed ? 'Show number' : 'Reveal number'} onPress={contact.open} isLoading={state.kind === 'loading'} />
+          <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>{inlineNote(state, who, Boolean(revealed))}</Text>
+        </>
+      )}
 
       <Sheet isVisible={contact.isOpen} title={revealed ? revealed.name : `Contact ${name ?? who}`} onClose={contact.close}>
         {revealed ? (
