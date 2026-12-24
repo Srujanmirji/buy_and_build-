@@ -25,7 +25,7 @@ function Cart() {
   const totals = priceCart(lines, data ?? []);
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
       <Stack.Screen options={{ headerShown: true, title: 'Cart' }} />
 
       {isPending && <ActivityIndicator color={colors.muted} style={styles.spinner} />}

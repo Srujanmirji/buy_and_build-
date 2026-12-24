@@ -9,6 +9,7 @@ import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { Segmented } from '@/features/ui/Segmented';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { TextLink } from '@/features/ui/TextLink';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useColors } from '@/lib/useColors';
 import { pageEdge, textStyles } from '@/lib/theme';
 import { ChipGroup } from './ChipGroup';
@@ -200,6 +201,7 @@ export function RequirementFormView({ initial, saved, title, submitLabel, onSubm
           </View>
         </View>
       </ScrollView>
+      <StatusBarCover />
 
       <StickyAction>
         <View style={styles.send}>

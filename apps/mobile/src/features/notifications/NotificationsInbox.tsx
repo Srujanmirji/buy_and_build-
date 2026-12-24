@@ -86,7 +86,7 @@ export function NotificationsInbox() {
   if (inbox.error && items.length === 0) {
     const isUnsent = isOffline(inbox.error);
     return screen(
-      <ScrollView contentContainerStyle={styles.state} contentInsetAdjustmentBehavior="automatic">
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.state} contentInsetAdjustmentBehavior="automatic">
         <View style={styles.edges}>{title}</View>
         <ScreenState
           kind={isUnsent ? 'offline' : 'error'}
@@ -100,6 +100,7 @@ export function NotificationsInbox() {
 
   return screen(
     <SectionList
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.list}
       contentInsetAdjustmentBehavior="automatic"
       sections={sections}

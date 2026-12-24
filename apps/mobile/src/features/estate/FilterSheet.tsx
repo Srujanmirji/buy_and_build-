@@ -111,7 +111,7 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
           onLeading={onClose}
           right={<TextLink label="Reset" onPress={reset} isAtEnd />}
         />
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
           <Text style={[textStyles.title, styles.title, { color: c.ink }]} accessibilityRole="header">
             Filters
           </Text>

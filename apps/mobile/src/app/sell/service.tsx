@@ -12,6 +12,7 @@ import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { TextField } from '@/features/ui/TextField';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { ApiError } from '@/lib/api';
 import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -177,6 +178,7 @@ export default function ListService() {
           </Text>
         </View>
       </ScrollView>
+      <StatusBarCover />
       <StickyAction>
         <View style={styles.footer}>
           {error ? (

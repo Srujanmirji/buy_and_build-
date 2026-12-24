@@ -9,7 +9,7 @@ export function RequirementsPage({ title, children }: { title?: string; children
   return (
     <View style={[styles.screen, { backgroundColor: c.page }]}>
       <ScreenHeader leading="back" title={title} isPinned />
-      <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>{children}</ScrollView>
     </View>
   );
 }

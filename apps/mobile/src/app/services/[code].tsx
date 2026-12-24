@@ -19,6 +19,7 @@ import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatTrio } from '@/features/ui/StatTrio';
+import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { ApiError } from '@/lib/api';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, textStyles } from '@/lib/theme';
@@ -44,7 +45,7 @@ export default function ServiceDetail() {
     <View style={[styles.screen, { backgroundColor: c.page }]}>
       <Stack.Screen options={{ headerShown: false, title: 'Business' }} />
       <ScreenHeader leading="back" onLeading={goBack} isPinned />
-      <ScrollView contentContainerStyle={styles.state}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.state}>
         {isPending ? (
           <View style={styles.loading}>
             <LoadingSkeleton label="Loading this business" variant="full" count={1} />
@@ -71,6 +72,7 @@ function Business({ provider }: { provider: PublicProvider }) {
   const { pincode } = useLocation();
   const { district } = useSearchArea(pincode, false);
   const interest = useShowInterest();
+  const { isScrolled, scrolling } = useScrolled();
   const [sent, setSent] = useState<ShowInterestRequest | null>(null);
   const close = useCallback(() => setSent(null), []);
 
@@ -108,83 +110,88 @@ function Business({ provider }: { provider: PublicProvider }) {
   const services = provider.alsoCategories ?? [];
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={{ backgroundColor: c.page }}
-      contentContainerStyle={{ paddingBottom: PAGE_END + bottomInset }}
-    >
-      <Stack.Screen options={{ headerShown: false, title: provider.businessName }} />
-      <PhotoHero
-        photo={tradePhoto(provider.category, 'page')}
-        noPhotoLabel="No photo yet"
-        ratio={640 / 412}
-        textRise={164}
-        title={provider.businessName}
-        actionsGap={8}
-        top={<RoundIconButton icon="chevronLeft" label="Back" onPress={goBack} variant="onPhoto" />}
+    <>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        {...scrolling}
+        contentInsetAdjustmentBehavior="automatic"
+        style={{ backgroundColor: c.page }}
+        contentContainerStyle={{ paddingBottom: PAGE_END + bottomInset }}
       >
-        <View>
-          <Text style={[textStyles.heading, { color: c.ink }]}>{tradeAndPlace(provider)}</Text>
-          <Text style={[textStyles.body, styles.city, { color: c.inkSoft }]}>
-            {[provider.city, provider.pincode].filter(Boolean).join(' ')}
-          </Text>
-          <View style={styles.action}>
-            <Button label="I'm interested" onPress={showInterest} isLoading={interest.isPending} />
-          </View>
-          <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>They see that someone is interested, never who</Text>
-          {interest.error ? (
-            <Text style={[textStyles.body, styles.note, { color: c.danger }]} accessibilityRole="alert">
-              {interest.error.message}
+        <Stack.Screen options={{ headerShown: false, title: provider.businessName }} />
+        <PhotoHero
+          photo={tradePhoto(provider.category, 'page')}
+          noPhotoLabel="No photo yet"
+          ratio={640 / 412}
+          textRise={164}
+          title={provider.businessName}
+          actionsGap={8}
+          top={<RoundIconButton icon="chevronLeft" label="Back" onPress={goBack} variant="onPhoto" />}
+        >
+          <View>
+            <Text style={[textStyles.heading, { color: c.ink }]}>{tradeAndPlace(provider)}</Text>
+            <Text style={[textStyles.body, styles.city, { color: c.inkSoft }]}>
+              {[provider.city, provider.pincode].filter(Boolean).join(' ')}
             </Text>
-          ) : null}
-          <View style={styles.number}>
-            <ContactPanel subjectType="provider" subjectCode={provider.listingCode} who="this business" isQuiet />
-          </View>
-        </View>
-      </PhotoHero>
-
-      <View style={styles.body}>
-        {stats.length > 0 ? (
-          <View style={styles.stats}>
-            <StatTrio stats={stats} />
-          </View>
-        ) : null}
-
-        {services.length > 0 ? (
-          <View style={styles.services}>
-            <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
-              What they do
-            </Text>
-            <View style={styles.list}>
-              {services.map((service) => (
-                <Text key={service} style={[textStyles.headingLight, { color: c.ink }]}>
-                  {tradeLabel(service)}
-                </Text>
-              ))}
+            <View style={styles.action}>
+              <Button label="I'm interested" onPress={showInterest} isLoading={interest.isPending} />
+            </View>
+            <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>They see that someone is interested, never who</Text>
+            {interest.error ? (
+              <Text style={[textStyles.body, styles.note, { color: c.danger }]} accessibilityRole="alert">
+                {interest.error.message}
+              </Text>
+            ) : null}
+            <View style={styles.number}>
+              <ContactPanel subjectType="provider" subjectCode={provider.listingCode} who="this business" isQuiet />
             </View>
           </View>
-        ) : null}
+        </PhotoHero>
 
-        {provider.about ? (
-          <View style={styles.about}>
-            <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
-              About
-            </Text>
-            <Text style={[textStyles.body, styles.words, { color: c.inkSoft }]}>{provider.about}</Text>
+        <View style={styles.body}>
+          {stats.length > 0 ? (
+            <View style={styles.stats}>
+              <StatTrio stats={stats} />
+            </View>
+          ) : null}
+
+          {services.length > 0 ? (
+            <View style={styles.services}>
+              <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
+                What they do
+              </Text>
+              <View style={styles.list}>
+                {services.map((service) => (
+                  <Text key={service} style={[textStyles.headingLight, { color: c.ink }]}>
+                    {tradeLabel(service)}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          ) : null}
+
+          {provider.about ? (
+            <View style={styles.about}>
+              <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
+                About
+              </Text>
+              <Text style={[textStyles.body, styles.words, { color: c.inkSoft }]}>{provider.about}</Text>
+            </View>
+          ) : null}
+
+          <View style={styles.report}>
+            <ReportOrBlock subject={{ kind: 'provider', code: provider.listingCode }} />
           </View>
-        ) : null}
 
-        <View style={styles.report}>
-          <ReportOrBlock subject={{ kind: 'provider', code: provider.listingCode }} />
+          <View style={styles.listing}>
+            <FactRows
+              facts={[...(provider.isVerified ? [{ label: 'Status', value: 'Verified' }] : []), { label: 'Listing', value: provider.listingCode }]}
+            />
+          </View>
         </View>
-
-        <View style={styles.listing}>
-          <FactRows
-            facts={[...(provider.isVerified ? [{ label: 'Status', value: 'Verified' }] : []), { label: 'Listing', value: provider.listingCode }]}
-          />
-        </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+      <StatusBarCover isShown={isScrolled} />
+    </>
   );
 }
 

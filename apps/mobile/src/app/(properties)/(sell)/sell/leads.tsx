@@ -11,6 +11,7 @@ import { useReceivedReveals } from '@/features/reveals/useReveals';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, refreshColors } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -91,6 +92,7 @@ export default function Leads() {
   return (
     <>
       <FlatList
+        keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.page }}
         contentContainerStyle={styles.page}
@@ -121,6 +123,7 @@ export default function Leads() {
         ListEmptyComponent={empty}
         refreshControl={<RefreshControl {...refreshColors} refreshing={leads.isRefetching} onRefresh={() => void leads.refetch()} />}
       />
+      <StatusBarCover />
       {open ? <LeadSheet key={open.id} lead={open} onClose={() => setOpenId(null)} /> : null}
     </>
   );

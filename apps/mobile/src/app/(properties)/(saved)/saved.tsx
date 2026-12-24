@@ -32,7 +32,7 @@ export default function Saved() {
   if (isRestoring) {
     return (
       <SavedPage>
-        <ScrollView contentContainerStyle={styles.waiting}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.waiting}>
           <ListingCardSkeleton label="Checking your sign-in" photoHeight={440} />
         </ScrollView>
       </SavedPage>
@@ -42,7 +42,7 @@ export default function Saved() {
   if (uncheckedReason !== null) {
     return (
       <SavedPage>
-        <ScrollView contentContainerStyle={styles.unchecked}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.unchecked}>
           <SessionUnchecked />
         </ScrollView>
       </SavedPage>
@@ -52,7 +52,7 @@ export default function Saved() {
   if (!user) {
     return (
       <SavedPage>
-        <ScrollView contentContainerStyle={styles.waiting}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.waiting}>
           <ListingsMessage
             top={SIGNED_OUT_TOP}
             icon="heart"

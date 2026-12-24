@@ -10,6 +10,7 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { Photo } from '@/features/ui/Photo';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
@@ -21,26 +22,29 @@ export default function Categories() {
   const [lead, ...rest] = orderCategories(data ?? []);
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
-      <Stack.Screen options={{ headerShown: false }} />
-      <ScreenHeader title="Categories" />
-      {isPending ? (
-        <View style={styles.list}>
-          <LoadingSkeleton label="Loading categories" variant="full" count={2} />
-        </View>
-      ) : error && !data ? (
-        <LoadProblem error={error} title="Couldn’t load categories" onRetry={() => void refetch()} />
-      ) : lead ? (
-        <View style={styles.list}>
-          <LeadCategory category={lead} />
-          {rest.map((category, index) => (
-            <CategoryRow key={category.slug} category={category} before={rest[index - 1]} />
-          ))}
-        </View>
-      ) : (
-        <ScreenState kind="empty" title="Nothing here yet" message="No categories are listed yet." />
-      )}
-    </ScrollView>
+    <>
+      <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <ScreenHeader title="Categories" />
+        {isPending ? (
+          <View style={styles.list}>
+            <LoadingSkeleton label="Loading categories" variant="full" count={2} />
+          </View>
+        ) : error && !data ? (
+          <LoadProblem error={error} title="Couldn’t load categories" onRetry={() => void refetch()} />
+        ) : lead ? (
+          <View style={styles.list}>
+            <LeadCategory category={lead} />
+            {rest.map((category, index) => (
+              <CategoryRow key={category.slug} category={category} before={rest[index - 1]} />
+            ))}
+          </View>
+        ) : (
+          <ScreenState kind="empty" title="Nothing here yet" message="No categories are listed yet." />
+        )}
+      </ScrollView>
+      <StatusBarCover />
+    </>
   );
 }
 

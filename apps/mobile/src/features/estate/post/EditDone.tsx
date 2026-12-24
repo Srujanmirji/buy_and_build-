@@ -22,7 +22,7 @@ interface EditDoneProps {
 export function EditDone({ headingRef, notice, isVideoFailed, videoRefusal = null, isRetrying, onRetry }: EditDoneProps) {
   const c = useColors();
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.page }} contentContainerStyle={styles.page}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.page }} contentContainerStyle={styles.page}>
       <Text ref={headingRef} style={[textStyles.largeTitle, { color: c.ink }]} accessibilityRole="header">
         Changes saved
       </Text>

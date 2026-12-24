@@ -9,6 +9,7 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { MediaRow } from '@/features/ui/MediaRow';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { dayWords, isThisWeek } from '@/lib/dayWords';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
@@ -68,61 +69,69 @@ export default function Interests() {
 
   if (sections.length === 0) {
     return (
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: c.page }}
-        contentContainerStyle={styles.page}
-        refreshControl={
-          user ? <RefreshControl {...refreshColors} refreshing={isRefetching} onRefresh={() => void refetch()} /> : undefined
-        }
-      >
-        {header}
-        {state()}
-      </ScrollView>
+      <>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentInsetAdjustmentBehavior="automatic"
+          style={{ backgroundColor: c.page }}
+          contentContainerStyle={styles.page}
+          refreshControl={
+            user ? <RefreshControl {...refreshColors} refreshing={isRefetching} onRefresh={() => void refetch()} /> : undefined
+          }
+        >
+          {header}
+          {state()}
+        </ScrollView>
+        <StatusBarCover />
+      </>
     );
   }
 
   return (
-    <SectionList
-      contentInsetAdjustmentBehavior="automatic"
-      style={{ backgroundColor: c.page }}
-      contentContainerStyle={styles.page}
-      sections={sections}
-      stickySectionHeadersEnabled={false}
-      // One person can ask one business for several services.
-      keyExtractor={(interest) => `${interest.listingCode} ${interest.service}`}
-      ListHeaderComponent={
-        <>
-          {header}
-          {error ? (
-            <View style={styles.edges}>
-              <RefreshError message={error.message} onRetry={() => void refetch()} />
-            </View>
-          ) : null}
-        </>
-      }
-      renderSectionHeader={({ section }) => (
-        <Text
-          style={[textStyles.groupLabel, styles.edges, section === sections[0] ? styles.first : styles.next, { color: c.muted }]}
-          accessibilityRole="header"
-        >
-          {section.title}
-        </Text>
-      )}
-      ItemSeparatorComponent={Gap}
-      renderItem={({ item }) => (
-        <View style={styles.edges}>
-          <MediaRow
-            photo={tradePhoto(item.category, 'interest')}
-            title={item.businessName}
-            detail={item.service}
-            caption={dayWords(item.createdAt, now)}
-            onPress={() => router.push(`/services/${item.listingCode}`)}
-          />
-        </View>
-      )}
-      refreshControl={<RefreshControl {...refreshColors} refreshing={isRefetching} onRefresh={() => void refetch()} />}
-    />
+    <>
+      <SectionList
+        keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="automatic"
+        style={{ backgroundColor: c.page }}
+        contentContainerStyle={styles.page}
+        sections={sections}
+        stickySectionHeadersEnabled={false}
+        // One person can ask one business for several services.
+        keyExtractor={(interest) => `${interest.listingCode} ${interest.service}`}
+        ListHeaderComponent={
+          <>
+            {header}
+            {error ? (
+              <View style={styles.edges}>
+                <RefreshError message={error.message} onRetry={() => void refetch()} />
+              </View>
+            ) : null}
+          </>
+        }
+        renderSectionHeader={({ section }) => (
+          <Text
+            style={[textStyles.groupLabel, styles.edges, section === sections[0] ? styles.first : styles.next, { color: c.muted }]}
+            accessibilityRole="header"
+          >
+            {section.title}
+          </Text>
+        )}
+        ItemSeparatorComponent={Gap}
+        renderItem={({ item }) => (
+          <View style={styles.edges}>
+            <MediaRow
+              photo={tradePhoto(item.category, 'interest')}
+              title={item.businessName}
+              detail={item.service}
+              caption={dayWords(item.createdAt, now)}
+              onPress={() => router.push(`/services/${item.listingCode}`)}
+            />
+          </View>
+        )}
+        refreshControl={<RefreshControl {...refreshColors} refreshing={isRefetching} onRefresh={() => void refetch()} />}
+      />
+      <StatusBarCover />
+    </>
   );
 }
 

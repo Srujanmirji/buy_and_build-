@@ -126,6 +126,7 @@ export default function OrderDetail() {
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.page}
       refreshControl={<RefreshControl {...refreshColors} refreshing={isPulling} onRefresh={pull} />}
     >

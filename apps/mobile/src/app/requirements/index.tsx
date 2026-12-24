@@ -10,6 +10,7 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StickyAction } from '@/features/ui/StickyAction';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, refreshColors } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -57,6 +58,7 @@ export default function MyRequirements() {
   return (
     <View style={[styles.screen, { backgroundColor: c.page }]}>
       <FlatList
+        keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.page}
         data={list}
@@ -78,6 +80,7 @@ export default function MyRequirements() {
         }
         refreshControl={<RefreshControl {...refreshColors} refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()} />}
       />
+      <StatusBarCover />
       <StickyAction>
         <Button label="Post what you are looking for" onPress={post} />
       </StickyAction>

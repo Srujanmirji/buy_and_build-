@@ -25,6 +25,7 @@ import { PhotoHero } from '@/features/ui/PhotoHero';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { pageEdge, textStyles } from '@/lib/theme';
@@ -160,14 +161,20 @@ const isBuyable = (offer: Sku) => offer.offerId !== null && offer.pricePaise !==
 
 function Page({ children }: { children: ReactNode }) {
   const bottomInset = useBottomInset();
+  const { isScrolled, scrolling } = useScrolled();
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}
-    >
-      <Stack.Screen options={{ headerShown: false }} />
-      {children}
-    </ScrollView>
+    <>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        {...scrolling}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}
+      >
+        <Stack.Screen options={{ headerShown: false }} />
+        {children}
+      </ScrollView>
+      <StatusBarCover isShown={isScrolled} />
+    </>
   );
 }
 

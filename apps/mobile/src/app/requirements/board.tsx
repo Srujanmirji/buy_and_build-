@@ -12,6 +12,7 @@ import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { ApiError } from '@/lib/api';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
@@ -88,67 +89,70 @@ export default function Board() {
   };
 
   return (
-    <FlatList
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardShouldPersistTaps="handled"
-      style={{ backgroundColor: c.page }}
-      contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}
-      data={items}
-      keyExtractor={(requirement) => requirement.id}
-      renderItem={({ item, index }) => (
-        <View style={index === 0 ? styles.first : styles.next}>
-          <BoardCard
-            requirement={item}
-            isFirst={index === 0}
-            onResponded={(id, buyerPhone) => {
-              setNotice('');
-              setAnswered((current) => ({ ...current, [id]: buyerPhone }));
-            }}
-            onStale={(message) => {
-              setNotice(message);
-              void board.refetch();
-            }}
+    <>
+      <FlatList
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        style={{ backgroundColor: c.page }}
+        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}
+        data={items}
+        keyExtractor={(requirement) => requirement.id}
+        renderItem={({ item, index }) => (
+          <View style={index === 0 ? styles.first : styles.next}>
+            <BoardCard
+              requirement={item}
+              isFirst={index === 0}
+              onResponded={(id, buyerPhone) => {
+                setNotice('');
+                setAnswered((current) => ({ ...current, [id]: buyerPhone }));
+              }}
+              onStale={(message) => {
+                setNotice(message);
+                void board.refetch();
+              }}
+            />
+          </View>
+        )}
+        ListHeaderComponent={
+          <>
+            <ScreenHeader leading="back" title={TITLE} subtitle={'What people want to buy or rent.\nYou never see who they are.'} />
+            <View style={styles.filters}>
+              <BoardFilterBar filters={filters} onChange={(patch) => setFilters((current) => ({ ...current, ...patch }))} />
+              {notice ? (
+                <Text style={[textStyles.body, styles.notice, { color: c.danger }]} accessibilityRole="alert">
+                  {notice}
+                </Text>
+              ) : null}
+              {board.error && merged && !board.isFetchNextPageError ? (
+                <RefreshError message={describeFailure(board.error, 'Could not refresh.')} onRetry={() => void board.refetch()} />
+              ) : null}
+            </View>
+          </>
+        }
+        ListEmptyComponent={empty}
+        ListFooterComponent={
+          board.isFetchingNextPage ? (
+            <ActivityIndicator color={c.muted} style={styles.footer} accessibilityLabel="Loading more requirements" />
+          ) : board.isFetchNextPageError ? (
+            <View style={styles.edges}>
+              <RefreshError message={describeFailure(board.error, 'Could not load more.')} onRetry={() => void board.fetchNextPage()} />
+            </View>
+          ) : null
+        }
+        onEndReachedThreshold={0.5}
+        onEndReached={() => {
+          if (board.hasNextPage && !board.isFetchingNextPage && !board.isFetchNextPageError) void board.fetchNextPage();
+        }}
+        refreshControl={
+          <RefreshControl
+            {...refreshColors}
+            refreshing={board.isRefetching && !board.isFetchingNextPage}
+            onRefresh={() => void board.refetch()}
           />
-        </View>
-      )}
-      ListHeaderComponent={
-        <>
-          <ScreenHeader leading="back" title={TITLE} subtitle={'What people want to buy or rent.\nYou never see who they are.'} />
-          <View style={styles.filters}>
-            <BoardFilterBar filters={filters} onChange={(patch) => setFilters((current) => ({ ...current, ...patch }))} />
-            {notice ? (
-              <Text style={[textStyles.body, styles.notice, { color: c.danger }]} accessibilityRole="alert">
-                {notice}
-              </Text>
-            ) : null}
-            {board.error && merged && !board.isFetchNextPageError ? (
-              <RefreshError message={describeFailure(board.error, 'Could not refresh.')} onRetry={() => void board.refetch()} />
-            ) : null}
-          </View>
-        </>
-      }
-      ListEmptyComponent={empty}
-      ListFooterComponent={
-        board.isFetchingNextPage ? (
-          <ActivityIndicator color={c.muted} style={styles.footer} accessibilityLabel="Loading more requirements" />
-        ) : board.isFetchNextPageError ? (
-          <View style={styles.edges}>
-            <RefreshError message={describeFailure(board.error, 'Could not load more.')} onRetry={() => void board.fetchNextPage()} />
-          </View>
-        ) : null
-      }
-      onEndReachedThreshold={0.5}
-      onEndReached={() => {
-        if (board.hasNextPage && !board.isFetchingNextPage && !board.isFetchNextPageError) void board.fetchNextPage();
-      }}
-      refreshControl={
-        <RefreshControl
-          {...refreshColors}
-          refreshing={board.isRefetching && !board.isFetchingNextPage}
-          onRefresh={() => void board.refetch()}
-        />
-      }
-    />
+        }
+      />
+      <StatusBarCover />
+    </>
   );
 }
 

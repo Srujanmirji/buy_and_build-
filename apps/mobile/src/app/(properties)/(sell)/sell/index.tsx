@@ -18,6 +18,7 @@ import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { TextLink } from '@/features/ui/TextLink';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { displayMaxScale, pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
@@ -48,16 +49,19 @@ export default function Sell() {
 
   if (!user) {
     return (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.page }} contentContainerStyle={styles.signedOut}>
-        {screen}
-        <ScreenHeader title="Sell" />
-        <ScreenState
-          kind="empty"
-          title="Sign in to sell"
-          message="Post a property, see who asked for your number and manage your listings, here and on the website."
-          action={{ label: 'Sign in', onPress: () => router.push('/auth?next=%2Fsell') }}
-        />
-      </ScrollView>
+      <>
+        <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.page }} contentContainerStyle={styles.signedOut}>
+          {screen}
+          <ScreenHeader title="Sell" />
+          <ScreenState
+            kind="empty"
+            title="Sign in to sell"
+            message="Post a property, see who asked for your number and manage your listings, here and on the website."
+            action={{ label: 'Sign in', onPress: () => router.push('/auth?next=%2Fsell') }}
+          />
+        </ScrollView>
+        <StatusBarCover />
+      </>
     );
   }
 
@@ -74,99 +78,103 @@ export default function Sell() {
   };
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={{ backgroundColor: c.page }}
-      contentContainerStyle={styles.page}
-      refreshControl={<RefreshControl {...refreshColors} refreshing={isRefreshing} onRefresh={refresh} />}
-    >
-      {screen}
-      <ScreenHeader title="Sell" />
-      <View style={styles.main}>
-        <Headline
-          people={leads.data ? peopleCount(askedThisMonth(leads.data.items, new Date())) : null}
-          isLoading={leads.isPending}
-          liveCount={liveCount}
-        />
-        <View style={styles.post}>
-          <Button label="Post a property" onPress={() => router.push('/sell/property')} />
-        </View>
-        <Text style={[textStyles.caption, styles.postNote, { color: c.muted }]}>
-          {application.data
-            ? 'For sale or rent. Agents’ and builders’ listings wait for our approval before they go live.'
-            : 'For sale or rent. Owners’ listings go live straight away.'}
-        </Text>
-
-        <View style={styles.leads}>
-          <SectionTitle title="Recent leads" action={{ onPress: () => router.push('/sell/leads') }} />
-          <Loaded query={leads} what="leads" skeletons={2}>
-            {leads.data?.items.length === 0 ? (
-              <Text style={[textStyles.body, { color: c.muted }]}>
-                When a buyer asks for your number, they appear here with theirs, so you can call back.
-              </Text>
-            ) : null}
-            <View style={styles.leadRows}>
-              {leads.data?.items.slice(0, LEADS_SHOWN).map((lead) => <LeadRow key={lead.id} lead={lead} />)}
-            </View>
-          </Loaded>
-        </View>
-
-        <View style={styles.listings}>
-          <SectionTitle title="Your listings" action={{ label: 'Manage', onPress: () => router.push('/sell/listings') }} />
-          <Loaded query={listings} what="listings" skeletons={2}>
-            {listings.data?.length === 0 ? (
-              <Text style={[textStyles.body, { color: c.muted }]}>
-                Nothing posted yet. What you post shows here, with how many people asked about it.
-              </Text>
-            ) : null}
-            {first ? <MyListingCard listing={first} askedCount={asked(first.listingCode)} /> : null}
-            {others.map((listing) => (
-              <View key={listing.id} style={styles.brief}>
-                <MyListingBrief listing={listing} askedCount={asked(listing.listingCode)} />
-              </View>
-            ))}
-          </Loaded>
-        </View>
-
-        <View style={styles.links}>
-          <DisclosureRow
-            size="large"
-            title="Buyer requirements"
-            subtitle="See what buyers and tenants want"
-            onPress={() => router.push('/requirements/board')}
+    <>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="automatic"
+        style={{ backgroundColor: c.page }}
+        contentContainerStyle={styles.page}
+        refreshControl={<RefreshControl {...refreshColors} refreshing={isRefreshing} onRefresh={refresh} />}
+      >
+        {screen}
+        <ScreenHeader title="Sell" />
+        <View style={styles.main}>
+          <Headline
+            people={leads.data ? peopleCount(askedThisMonth(leads.data.items, new Date())) : null}
+            isLoading={leads.isPending}
+            liveCount={liveCount}
           />
-          <DisclosureRow
-            size="large"
-            title="List your business"
-            subtitle="People who need your work can find you"
-            onPress={() => router.push('/sell/service')}
-          />
-        </View>
-
-        {application.data || application.error ? (
-          <View style={styles.extra}>
-            <SectionTitle title="Your application" />
-            <Loaded query={application} what="application" skeletons={1}>
-              {application.data ? <AgentApplicationCard application={application.data} /> : null}
-            </Loaded>
+          <View style={styles.post}>
+            <Button label="Post a property" onPress={() => router.push('/sell/property')} />
           </View>
-        ) : null}
+          <Text style={[textStyles.caption, styles.postNote, { color: c.muted }]}>
+            {application.data
+              ? 'For sale or rent. Agents’ and builders’ listings wait for our approval before they go live.'
+              : 'For sale or rent. Owners’ listings go live straight away.'}
+          </Text>
 
-        {providers.data?.length || providers.error ? (
-          <View style={styles.extra}>
-            <SectionTitle title="Your business" />
-            <Loaded query={providers} what="businesses" skeletons={1}>
+          <View style={styles.leads}>
+            <SectionTitle title="Recent leads" action={{ onPress: () => router.push('/sell/leads') }} />
+            <Loaded query={leads} what="leads" skeletons={2}>
+              {leads.data?.items.length === 0 ? (
+                <Text style={[textStyles.body, { color: c.muted }]}>
+                  When a buyer asks for your number, they appear here with theirs, so you can call back.
+                </Text>
+              ) : null}
               <View style={styles.leadRows}>
-                {providers.data?.map((business) => <MyBusinessRow key={business.listingCode} business={business} />)}
+                {leads.data?.items.slice(0, LEADS_SHOWN).map((lead) => <LeadRow key={lead.id} lead={lead} />)}
               </View>
-              <Text style={[textStyles.caption, styles.verified, { color: c.muted }]}>
-                Being listed is not being verified. A verified badge is something our team adds after checking.
-              </Text>
             </Loaded>
           </View>
-        ) : null}
-      </View>
-    </ScrollView>
+
+          <View style={styles.listings}>
+            <SectionTitle title="Your listings" action={{ label: 'Manage', onPress: () => router.push('/sell/listings') }} />
+            <Loaded query={listings} what="listings" skeletons={2}>
+              {listings.data?.length === 0 ? (
+                <Text style={[textStyles.body, { color: c.muted }]}>
+                  Nothing posted yet. What you post shows here, with how many people asked about it.
+                </Text>
+              ) : null}
+              {first ? <MyListingCard listing={first} askedCount={asked(first.listingCode)} /> : null}
+              {others.map((listing) => (
+                <View key={listing.id} style={styles.brief}>
+                  <MyListingBrief listing={listing} askedCount={asked(listing.listingCode)} />
+                </View>
+              ))}
+            </Loaded>
+          </View>
+
+          <View style={styles.links}>
+            <DisclosureRow
+              size="large"
+              title="Buyer requirements"
+              subtitle="See what buyers and tenants want"
+              onPress={() => router.push('/requirements/board')}
+            />
+            <DisclosureRow
+              size="large"
+              title="List your business"
+              subtitle="People who need your work can find you"
+              onPress={() => router.push('/sell/service')}
+            />
+          </View>
+
+          {application.data || application.error ? (
+            <View style={styles.extra}>
+              <SectionTitle title="Your application" />
+              <Loaded query={application} what="application" skeletons={1}>
+                {application.data ? <AgentApplicationCard application={application.data} /> : null}
+              </Loaded>
+            </View>
+          ) : null}
+
+          {providers.data?.length || providers.error ? (
+            <View style={styles.extra}>
+              <SectionTitle title="Your business" />
+              <Loaded query={providers} what="businesses" skeletons={1}>
+                <View style={styles.leadRows}>
+                  {providers.data?.map((business) => <MyBusinessRow key={business.listingCode} business={business} />)}
+                </View>
+                <Text style={[textStyles.caption, styles.verified, { color: c.muted }]}>
+                  Being listed is not being verified. A verified badge is something our team adds after checking.
+                </Text>
+              </Loaded>
+            </View>
+          ) : null}
+        </View>
+      </ScrollView>
+      <StatusBarCover />
+    </>
   );
 }
 
