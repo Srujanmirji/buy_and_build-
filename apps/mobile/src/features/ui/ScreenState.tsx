@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
+import { Icon } from '@/features/ui/Icon';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
 
@@ -22,7 +23,8 @@ export interface ScreenStateProps {
 }
 
 /**
- * The empty, error and offline states from screen 22. Loading is
+ * The empty, error and offline states, left aligned. Only offline has an icon:
+ * a no-signal picture on a server error would name the wrong cause. Loading is
  * `LoadingSkeleton`. The tab bar stays in every state, so this fills the
  * screen's content area only.
  *
@@ -35,14 +37,15 @@ export function ScreenState({ kind, title, message, action, secondaryAction }: S
 
   return (
     <View style={styles.box}>
+      {kind === 'offline' ? <Icon name="offline" size={40} color={c.muted} /> : null}
       <View
         accessible
         accessibilityRole={isAlert ? 'alert' : undefined}
         accessibilityLiveRegion={isAlert ? 'polite' : 'none'}
         style={styles.words}
       >
-        <Text style={[textStyles.section, styles.center, { color: c.ink }]}>{title}</Text>
-        <Text style={[textStyles.subheadline, styles.center, { color: c.muted }]} selectable>
+        <Text style={[textStyles.title, { color: c.ink }]}>{title}</Text>
+        <Text style={[textStyles.body, { color: c.inkSoft }]} selectable>
           {message}
         </Text>
       </View>
@@ -59,8 +62,7 @@ export function ScreenState({ kind, title, message, action, secondaryAction }: S
 }
 
 const styles = StyleSheet.create({
-  box: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 48, gap: 20 },
+  box: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 48, gap: 20 },
   words: { gap: 8 },
-  center: { textAlign: 'center' },
-  actions: { gap: 12, alignSelf: 'stretch' },
+  actions: { gap: 8, marginTop: 4, alignSelf: 'stretch' },
 });

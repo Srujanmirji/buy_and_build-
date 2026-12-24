@@ -18,7 +18,7 @@ export interface StepperProps {
 /**
  * A quantity stepper (screen 15). One adjustable element for screen readers,
  * so VoiceOver's swipe up/down and TalkBack's volume keys change it, plus two
- * 44 pt / 48 dp buttons for touch.
+ * 48 dp buttons for touch.
  */
 export function Stepper({ value, onChange, min, max = Number.MAX_SAFE_INTEGER, step = 1, label, unit }: StepperProps) {
   const c = useColors();
@@ -37,10 +37,10 @@ export function Stepper({ value, onChange, min, max = Number.MAX_SAFE_INTEGER, s
       accessibilityValue={{ text: spoken }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(event) => (event.nativeEvent.actionName === 'increment' ? increase() : decrease())}
-      style={[styles.box, { borderColor: c.control, backgroundColor: c.surface }]}
+      style={[styles.box, { backgroundColor: c.surface }]}
     >
       <StepButton symbol="−" isEnabled={canDecrease} onPress={decrease} />
-      <Text style={[textStyles.headline, styles.value, { color: c.ink }]}>{spoken}</Text>
+      <Text style={[textStyles.body, styles.value, { color: c.ink }]}>{spoken}</Text>
       <StepButton symbol="+" isEnabled={canIncrease} onPress={increase} />
     </View>
   );
@@ -55,9 +55,9 @@ function StepButton({ symbol, isEnabled, onPress }: { symbol: string; isEnabled:
       // The parent is the accessible element; these are for fingers only.
       importantForAccessibility="no"
       accessibilityElementsHidden
-      style={({ pressed }) => [styles.button, pressed && { backgroundColor: c.surfaceDim }]}
+      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
-      <Text style={[textStyles.title, { color: isEnabled ? c.ink : c.control }]}>{symbol}</Text>
+      <Text style={[textStyles.headingLight, { color: isEnabled ? c.ink : c.muted }]}>{symbol}</Text>
     </Pressable>
   );
 }
@@ -67,11 +67,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    borderWidth: 1,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-    overflow: 'hidden',
+    gap: 4,
+    borderRadius: radius.pill,
   },
   button: { minWidth: minTouch, minHeight: minTouch, alignItems: 'center', justifyContent: 'center' },
-  value: { minWidth: 64, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  pressed: { opacity: 0.75 },
+  value: { minWidth: 24, textAlign: 'center', fontVariant: ['tabular-nums'] },
 });

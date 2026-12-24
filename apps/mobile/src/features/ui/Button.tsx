@@ -1,14 +1,15 @@
+import { useContext } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { InsideSheet } from '@/features/ui/insideSheet';
 import { useColors } from '@/lib/useColors';
-import { minTouch, radius, textStyles } from '@/lib/theme';
+import { radius, textStyles } from '@/lib/theme';
 
 export interface ButtonProps {
   label: string;
   onPress: () => void;
   /**
-   * Primary: the orange fill, one per screen. Secondary: outlined. Destructive:
-   * outlined with a red label, for what cannot be undone (iOS and Material both
-   * mark it by colour of the text, not a red fill).
+   * Primary: the orange fill, one per screen. Secondary: raised grey.
+   * Destructive: raised grey with a red label, for what cannot be undone.
    */
   variant?: 'primary' | 'secondary' | 'destructive';
   isLoading?: boolean;
@@ -19,9 +20,12 @@ export interface ButtonProps {
   isExpanded?: boolean;
 }
 
+const HEIGHT = 56;
+
 /**
- * The app's button. A solid fill, never glass: the HIG keeps Liquid Glass for
- * the control layer, and Contact owner, Pay and Add to cart are content.
+ * The app's button: a solid pill, never glass. Busy keeps the fill and the
+ * label and adds a spinner, so the button still says what it is doing;
+ * disabled loses the fill.
  *
  * Minimum height, not a fixed one, so the label can grow with the phone's
  * text size without clipping.
@@ -36,9 +40,13 @@ export function Button({
   isExpanded,
 }: ButtonProps) {
   const c = useColors();
+  const isInSheet = useContext(InsideSheet);
   const isPrimary = variant === 'primary';
   const isInert = disabled || isLoading;
-  const ink = isPrimary ? c.onAction : variant === 'destructive' ? c.error : c.ink;
+  // Callers often disable a button while it works; it should look busy then, not unavailable.
+  const isOff = disabled && !isLoading;
+  const fill = isOff ? (isInSheet ? c.raised : c.surface) : isPrimary ? c.action : c.raised;
+  const ink = isOff ? c.muted : isPrimary ? c.onAction : variant === 'destructive' ? c.danger : c.ink;
 
   return (
     <Pressable
@@ -48,33 +56,25 @@ export function Button({
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isInert, busy: isLoading, expanded: isExpanded }}
-      style={({ pressed }) => [
-        styles.base,
-        isPrimary
-          ? { backgroundColor: pressed ? c.actionPressed : c.action }
-          : { borderWidth: 1, borderColor: c.control, backgroundColor: pressed ? c.surfaceDim : c.surface },
-        disabled && styles.disabled,
-      ]}
+      style={({ pressed }) => [styles.base, { backgroundColor: fill }, pressed && styles.pressed]}
     >
-      {isLoading ? (
-        <ActivityIndicator color={ink} />
-      ) : (
-        <Text style={[textStyles.headline, styles.label, { color: ink }]}>{label}</Text>
-      )}
+      {isLoading ? <ActivityIndicator size="small" color={ink} /> : null}
+      <Text style={[textStyles.button, styles.label, { color: ink }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: minTouch,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: radius.button,
-    borderCurve: 'continuous',
+    minHeight: HEIGHT,
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { textAlign: 'center' },
-  disabled: { opacity: 0.45 },
+  label: { flexShrink: 1, textAlign: 'center' },
+  pressed: { opacity: 0.75 },
 });
