@@ -10,6 +10,7 @@ import { LISTING_DEALS, dealOf, dealSearch, type ListingDeal } from './deals';
 import type { ListingPurpose } from './estate.client';
 import { filterLabels } from './filterLabels';
 import { SaveSearchButton } from './SaveSearchButton';
+import { webSearchUrl } from './savedSearch';
 import { MAX_SEARCH_TEXT, type SearchFilters } from './searchFilters';
 import { SORT_LABELS } from './SortSheet';
 
@@ -34,7 +35,9 @@ export function SearchHeader({ purpose, filters, status, onChange, onOpenFilters
     setShownWords(filters.q);
     setWords(filters.q);
   }
-  const [note, setNote] = useState('');
+  // Kept with its search, so it goes when the search changes.
+  const url = webSearchUrl(purpose, filters);
+  const [note, setNote] = useState({ url: '', text: '' });
   const count = filterLabels(purpose, filters).length;
   const order = SORT_LABELS[filters.sort];
 
@@ -89,11 +92,11 @@ export function SearchHeader({ purpose, filters, status, onChange, onOpenFilters
             accessibilityHint="Change the order"
             onPress={onOpenSort}
           />
-          <SaveSearchButton purpose={purpose} filters={filters} onNote={setNote} />
+          <SaveSearchButton purpose={purpose} filters={filters} onNote={(text) => setNote({ url, text })} />
         </View>
-        {note ? (
+        {note.text && note.url === url ? (
           <Text style={[textStyles.captionRow, { color: c.muted }]} accessibilityLiveRegion="polite">
-            {note}
+            {note.text}
           </Text>
         ) : null}
 
