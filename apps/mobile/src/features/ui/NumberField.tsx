@@ -7,7 +7,7 @@ import { useColors } from '@/lib/useColors';
 import { cleanNumber, fitNumberSize, groupIndian } from './numberText';
 
 export interface NumberFieldProps
-  extends Pick<TextInputProps, 'placeholder' | 'maxLength' | 'autoFocus' | 'onBlur' | 'onSubmitEditing' | 'returnKeyType'> {
+  extends Pick<TextInputProps, 'placeholder' | 'maxLength' | 'autoFocus' | 'onBlur' | 'onSubmitEditing' | 'returnKeyType' | 'autoComplete' | 'textContentType'> {
   label: string;
   /** Digits only, "18500000": commas are drawn, never stored. */
   value: string;
