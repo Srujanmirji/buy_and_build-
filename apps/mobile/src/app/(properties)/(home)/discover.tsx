@@ -86,7 +86,8 @@ export default function Discover() {
             ))}
           </View>
 
-          <DiscoverBrowse deal={deal} cityName={cityName} citySlug={city?.slug ?? null} />
+          {/* Wait for the city, so the shortcuts and localities are for the right place. */}
+          {places.isPending ? null : <DiscoverBrowse deal={deal} cityName={cityName} citySlug={city?.slug ?? null} />}
         </View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} />
