@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { phoneText, timeText } from '@buybuild/utils/listing-form/post-inputs';
 import { SHOWN_BY_OPTIONS, VISIT_DAY_OPTIONS, asksShowing } from '@buybuild/utils/listing-form/post-review';
 import { SectionTitle } from '@/features/ui/SectionTitle';
@@ -11,9 +11,18 @@ import { SheetRow } from '../../SheetRow';
 // iOS's number pad has no ":"; Android's numeric keyboard does.
 const TIME_KEYBOARD = Platform.select({ ios: 'numbers-and-punctuation', default: 'numeric' } as const);
 
+const NO_VISIT_TIMES = { visitDays: '', visitAllDay: true, visitFrom: '', visitTo: '' } as const;
+
 /** When buyers may come, who opens the door, and a second number. All optional. */
 export function VisitTimes({ draft, errors, update }: FieldsProps) {
   const hasDays = draft.visitDays !== '';
+  // Optional, so a second tap on the chosen days takes them back. With times typed, the link does it instead.
+  const pickDays = (visitDays: typeof draft.visitDays) => {
+    if (visitDays !== draft.visitDays) return update({ visitDays });
+    if (!draft.visitAllDay) return;
+    update(NO_VISIT_TIMES);
+    AccessibilityInfo.announceForAccessibility('Visit times cleared');
+  };
   return (
     <View>
       <SectionTitle title="When can people visit?" />
@@ -24,7 +33,7 @@ export function VisitTimes({ draft, errors, update }: FieldsProps) {
           isSegmented
           options={VISIT_DAY_OPTIONS}
           value={draft.visitDays}
-          onChange={(visitDays) => update({ visitDays })}
+          onChange={pickDays}
           error={errors.visitDays}
         />
       </View>
@@ -56,7 +65,7 @@ export function VisitTimes({ draft, errors, update }: FieldsProps) {
                 />
               </View>
             </View>
-            <TextLink label="Clear visit times" onPress={() => update({ visitDays: '', visitAllDay: true, visitFrom: '', visitTo: '' })} />
+            <TextLink label="Clear visit times" onPress={() => update(NO_VISIT_TIMES)} />
           </View>
         ) : null}
         {asksShowing(draft) ? (
