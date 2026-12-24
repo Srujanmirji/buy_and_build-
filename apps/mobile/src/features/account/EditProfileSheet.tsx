@@ -27,7 +27,8 @@ export function EditProfileSheet({ profile, onClose }: { profile: UserProfile; o
   const shown = showErrors ? errors : {};
   const problem = save.error?.message ?? (Object.keys(shown).length > 0 ? 'Check the details marked above.' : '');
   const set = (field: keyof ProfileDraft) => (text: string) => {
-    save.reset();
+    // Resetting a running save would drop its answer.
+    if (!save.isPending) save.reset();
     setDraft((current) => ({ ...current, [field]: text }));
   };
 
@@ -41,7 +42,8 @@ export function EditProfileSheet({ profile, onClose }: { profile: UserProfile; o
     <Sheet
       isVisible
       title="Edit profile"
-      onClose={onClose}
+      // Only this sheet shows the save's error, so it stays until the answer is in.
+      onClose={save.isPending ? () => {} : onClose}
       // The answer sits by the button, or the keyboard and a long form would hide it.
       footer={
         <View style={styles.field}>
