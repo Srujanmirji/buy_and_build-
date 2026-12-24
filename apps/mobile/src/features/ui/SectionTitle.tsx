@@ -38,7 +38,7 @@ export function SectionTitle({ title, variant = 'title', action, note, detail }:
         ) : null}
         {note ? <Text style={[textStyles.body, { color: c.muted }]}>{note}</Text> : null}
       </View>
-      {detail ? <Text style={[textStyles.caption, { color: c.muted }]}>{detail}</Text> : null}
+      {detail ? <Text style={[textStyles.caption, styles.detail, { color: c.muted }]}>{detail}</Text> : null}
     </View>
   );
 }
@@ -47,4 +47,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   withLink: { minHeight: minTouch },
   title: { flex: 1 },
+  detail: { marginTop: 2 },
 });
