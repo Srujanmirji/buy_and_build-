@@ -57,7 +57,8 @@ export function NumberField({
   const shown = kind === 'code' ? value : groupIndian(value);
   const isMoney = kind === 'money';
   const fontSize = fitNumberSize(`${isMoney ? '₹' : ''}${shown}`, width, fontScale);
-  const number = [textStyles.display, { fontSize, lineHeight: undefined, color: c.ink }];
+  // The spacing shrinks with the digits, or a long amount crowds together.
+  const number = [textStyles.display, { fontSize, letterSpacing: fontSize * -0.04, lineHeight: undefined, color: c.ink }];
   const change = (text: string) => {
     const next = cleanNumber(text, hasDecimals);
     // Checked on the digits: the input's own limit would count the commas too.

@@ -111,11 +111,15 @@ export const fonts = {
   bold: 'Inter_600SemiBold',
 } as const;
 
+/** The most `display` grows. "₹1,25,000" then still fits one line on a 360 wide phone. */
+export const displayMaxScale = 1.45;
+
 /**
  * The design's type: five sizes only, 48, 28, 20, 16 and 13.
  *
  * They scale: React Native multiplies fontSize and lineHeight by the phone's
- * text-size setting unless a Text opts out, and none may.
+ * text-size setting. None may opt out; only one-line labels in a fixed space
+ * (badges, segments) and `display` set a maximum.
  */
 const type = {
   /** Hero price or title. Two lines at most over a photo. */

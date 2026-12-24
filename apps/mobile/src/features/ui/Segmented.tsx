@@ -3,6 +3,8 @@ import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 
 const MIN_LABEL_SCALE = 0.7;
+/** Past this, "Properties" is cut off in a third of a 360 wide phone, even shrunk. */
+const MAX_LABEL_SCALE = 1.6;
 
 export interface SegmentedProps<T extends string> {
   options: readonly { id: T; label: string }[];
@@ -47,6 +49,7 @@ export function Segmented<T extends string>({ options, selected, onSelect, acces
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={MIN_LABEL_SCALE}
+              maxFontSizeMultiplier={MAX_LABEL_SCALE}
               style={[isSelected ? textStyles.labelStrong : textStyles.label, styles.label, { color: c.ink }]}
             >
               {option.label}
