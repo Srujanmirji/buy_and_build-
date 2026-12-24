@@ -37,7 +37,11 @@ export function ScreenState({ kind, title, message, action, secondaryAction }: S
 
   return (
     <View style={styles.box}>
-      {kind === 'offline' ? <Icon name="offline" size={40} color={c.muted} /> : null}
+      {kind === 'offline' ? (
+        <View style={styles.icon}>
+          <Icon name="offline" size={40} color={c.muted} />
+        </View>
+      ) : null}
       <View
         accessible
         accessibilityRole={isAlert ? 'alert' : undefined}
@@ -50,7 +54,7 @@ export function ScreenState({ kind, title, message, action, secondaryAction }: S
         </Text>
       </View>
       {action || secondaryAction ? (
-        <View style={styles.actions}>
+        <View style={[styles.actions, kind === 'offline' && styles.afterOffline]}>
           {action ? <Button label={action.label} onPress={action.onPress} /> : null}
           {secondaryAction ? (
             <Button label={secondaryAction.label} onPress={secondaryAction.onPress} variant="secondary" />
@@ -63,6 +67,9 @@ export function ScreenState({ kind, title, message, action, secondaryAction }: S
 
 const styles = StyleSheet.create({
   box: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 48, gap: 20 },
+  // Pulled out so the drawing, not its box, lines up with the words.
+  icon: { marginLeft: -6 },
   words: { gap: 8 },
   actions: { gap: 8, marginTop: 4, alignSelf: 'stretch' },
+  afterOffline: { marginTop: 8 },
 });
