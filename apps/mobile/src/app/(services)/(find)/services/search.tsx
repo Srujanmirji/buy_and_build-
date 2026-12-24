@@ -34,6 +34,18 @@ export default function ServiceSearch() {
   const { trade: tradeParam, q = '' } = useLocalSearchParams<{ trade?: string; q?: string }>();
   const trade = tradeParam || null;
   const area = useDirectoryArea();
+  // The words being typed. They are searched for on the keyboard's search key, on
+  // leaving the field, once cleared, or with a tap that changes the search.
+  const [words, setWords] = useState(q);
+  // Home can open another search here. Not a `key`: that would close the keyboard on "Clear search".
+  const [shownFor, setShownFor] = useState(q);
+  if (q !== shownFor) {
+    setShownFor(q);
+    setWords(q);
+  }
+  const search = (next: string) => {
+    if (next !== q) router.setParams({ q: next });
+  };
   const { data, error, refetch, isRefetching, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } =
     useProviders({ trade, city: area.city, q }, area.isReady);
   const refresh = () => void (area.canRetry && !area.isAll ? area.retry() : refetch());
@@ -50,7 +62,7 @@ export default function ServiceSearch() {
       );
     }
     const clear = { label: 'Clear search', onPress: () => router.setParams({ trade: '', q: '' }) };
-    const everywhere = { label: 'Show all areas', onPress: () => area.setAll(true) };
+    const everywhere = { label: 'Show all areas', onPress: () => router.setParams({ all: area.pincode ?? '', q: words.trim() }) };
     const what = trade === null ? 'businesses' : tradePlural(trade).toLowerCase();
     return (
       <ScreenState
@@ -79,7 +91,17 @@ export default function ServiceSearch() {
           <View>
             <ScreenHeader title="Search" />
             <View style={styles.controls}>
-              <SearchWords q={q} onSearch={(next) => router.setParams({ q: next })} />
+              <SearchPill
+                value={words}
+                onChangeText={(next) => {
+                  setWords(next);
+                  if (next === '') search('');
+                }}
+                onSubmit={search}
+                onBlur={() => search(words.trim())}
+                placeholder="Search by trade or business"
+                maxLength={SEARCH_WORDS_MAX}
+              />
               <View style={styles.chips} accessibilityLabel="Trade">
                 {TRADE_CHIPS.map((id) => (
                   <Chip
@@ -87,7 +109,7 @@ export default function ServiceSearch() {
                     label={tradePlural(id)}
                     isSelected={id === trade}
                     // No "All" is drawn: tapping the chosen trade again shows every trade.
-                    onPress={() => router.setParams({ trade: id === trade ? '' : id })}
+                    onPress={() => router.setParams({ trade: id === trade ? '' : id, q: words.trim() })}
                   />
                 ))}
               </View>
@@ -136,33 +158,6 @@ export default function ServiceSearch() {
       />
       <AreaSheet isVisible={isPickingArea} onClose={() => setPickingArea(false)} area={area} />
     </>
-  );
-}
-
-/** The words being typed. They are searched for on the keyboard's search key, on leaving the field, or once cleared. */
-function SearchWords({ q, onSearch }: { q: string; onSearch: (q: string) => void }) {
-  const [words, setWords] = useState(q);
-  // Home can open another search here. Not a `key`: that would close the keyboard on "Clear search".
-  const [shownFor, setShownFor] = useState(q);
-  if (q !== shownFor) {
-    setShownFor(q);
-    setWords(q);
-  }
-  const search = (next: string) => {
-    if (next !== q) onSearch(next);
-  };
-  return (
-    <SearchPill
-      value={words}
-      onChangeText={(next) => {
-        setWords(next);
-        if (next === '') search('');
-      }}
-      onSubmit={search}
-      onBlur={() => search(words.trim())}
-      placeholder="Search by trade or business"
-      maxLength={SEARCH_WORDS_MAX}
-    />
   );
 }
 
