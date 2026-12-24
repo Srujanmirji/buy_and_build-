@@ -75,7 +75,7 @@ function CategoryRow({ category, before }: { category: ShownCategory; before: Sh
 const styles = StyleSheet.create({
   page: { flexGrow: 1, paddingBottom: 40 },
   // The design's 16, and the 7 its 48 high title row leaves under the words.
-  list: { paddingHorizontal: pageEdge, paddingTop: 23 },
+  list: { paddingHorizontal: pageEdge, paddingTop: 16 },
   leadPhoto: { aspectRatio: 372 / 272, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
   leadName: { marginTop: 16 },
   pressed: { opacity: 0.75 },

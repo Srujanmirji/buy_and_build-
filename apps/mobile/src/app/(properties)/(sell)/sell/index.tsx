@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
   signedOut: { flexGrow: 1 },
   page: { paddingBottom: 48 },
   // The title's row is 48 high in the design, 7 of it under the words.
-  main: { paddingTop: 27, paddingHorizontal: pageEdge },
+  main: { paddingTop: 20, paddingHorizontal: pageEdge },
   waiting: { width: '55%', minHeight: 52, borderRadius: radius.pill },
   asked: { marginTop: 6 },
   live: { marginTop: 2 },
