@@ -32,7 +32,7 @@ test('a rent says a month beside the amount', () => {
 });
 
 test('nothing is made up for what the poster left out', () => {
-  const plot = listing({ propertyType: 'plot', bedrooms: null, localityPublic: ' ', builtUpAreaSqft: null, listedBy: null });
+  const plot = listing({ propertyType: 'plot', bedrooms: null, localityPublic: ' ', builtUpAreaSqft: null, listedBy: undefined });
   assert.equal(cardTitle(plot), 'Plot or land, Hubballi');
   assert.equal(cardDetail(plot, 'posted', NOW), '2 days ago');
   assert.equal(cardDetail({ ...plot, possessionStatus: null }, 'possession', NOW), '');
