@@ -78,7 +78,7 @@ Google's help page confirms all three limits: name 30, short description 80, ful
 The app icon and the feature graphic are made. Upload these two files as they are:
 
 - `images/play-icon-512.png`: the app's own icon. It is a plain full square because Google adds the rounded corners and the shadow.
-- `images/play-feature-graphic-1024x500.png`: the logo, the name and one line, "Property, materials and local services".
+- `images/play-feature-graphic-1024x500.png`: the name, "Homes, materials and local trades", and three houses for Homes, Materials and Services.
 
 To change one, edit the HTML file beside it, then follow the note at the top of `images/render.mjs`. **The phone screenshots are still to take.**
 
@@ -88,27 +88,12 @@ To change one, edit the HTML file beside it, then follow the note at the top of 
 | Feature graphic   | 1024 x 500 px                                                                                                 | JPEG, or 24-bit PNG with no transparency                  | 1. Done                                                                                                          |
 | Phone screenshots | Each side 320 to 3,840 px. The long side can't be more than 2.3 times the short side. Use 1080 x 1920 upright | JPEG, or 24-bit PNG with no transparency, up to 8 MB each | 2 to 8. Make at least 4 at this size: Google asks for that before it will recommend an app in its larger formats |
 
-Tablet screenshots are not needed to start.
-
-Suggested six screenshots, in this order:
-
-1. Properties home
-2. Property search results
-3. A property page with photos
-4. Materials: the product list with estimated price ranges (scroll past "Sellers near you", which says "Verified seller")
-5. Services directory
-6. Account tab, signed out (signed in, it shows a phone number)
-
-A "Verified" badge can also appear on property cards, a property page and the Services list. For pictures 1, 2, 3 and 5, choose a view without one.
-
-Take them on Android, from the build you are uploading. The Android build shows an "Open in Maps" button instead of a map on a property page, so don't use an iPhone picture with a map in it.
-
-Rules: use real content you are allowed to show. No made-up listings, sellers or reviews. No phone number on screen. Real prices inside the app screen are fine; don't add prices, counts, 'best', 'No. 1' or 'Download now' as extra words on a picture or on the feature graphic. Clear the phone's notification bar first.
+Which screens to take, and the iPhone sizes, are in `README.md`, "Screenshots for both stores".
 
 Write a short description (alt text, up to 140 characters) for each picture, for example "Property search results with price and size". For the feature graphic:
 
 ```text
-Buy N Build logo on orange with the words Property, materials and local services
+Buy N Build: homes, materials and local trades, shown as three houses on orange
 ```
 
 Google's rules for these pictures, checked 23 December 2026: [preview assets](https://support.google.com/googleplay/android-developer/answer/9866151), [icon design](https://developer.android.com/distribute/google-play/resources/icon-design-specifications) and [metadata policy](https://support.google.com/googleplay/android-developer/answer/9898842).

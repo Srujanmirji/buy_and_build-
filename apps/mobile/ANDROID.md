@@ -26,7 +26,7 @@ the other person checks it on their platform before it's marked done.
 **Every task is done only when:**
 
 - `pnpm --filter @buybuild/app typecheck`, `lint` and `test` pass, and `pnpm lint` passes at the root.
-- It works in light and dark on an Android phone, and the owner has checked it on iPhone.
+- It works on an Android phone (the app is light only since 25 December 2026), and the owner has checked it on iPhone.
 - TalkBack reads it, and nothing clips at the largest font size.
 
 ## Design is the source of truth
@@ -45,7 +45,7 @@ match it: layout, tokens, copy, states and section tabs.
   fix the code, then update the canvas and DESIGN.md the same day, so the two
   never drift.
 - **Every screen PR** includes a screenshot of the build next to the canvas
-  board, in light and dark.
+  board.
 
 ## Motion and UX principles
 
@@ -170,7 +170,7 @@ error and filled.
   - filter chips 32 dp tall inside a 48 dp touch target
   - modal bottom sheets with a drag handle
   - outlined fields
-- [ ] **4.2 Edge-to-edge** with correct system bar colours in light and dark.
+- [ ] **4.2 Edge-to-edge** with correct system bar colours.
 - [ ] **4.3 Predictive back:** `android:enableOnBackInvokedCallback="true"`, and test back from every sheet and modal.
 - [ ] **4.4 Android permissions:** the photo picker (no storage permission), and notifications on Android 13 and later, asked in context.
 - [ ] **4.5 Android tablet:** the navigation rail and the search split view.
@@ -180,7 +180,7 @@ error and filled.
 - [ ] **5.1 Play Console account** as an organisation, which needs a D-U-N-S number (see `TASKS-app.md`), plus the package name.
 - [~] **5.2 Google Play billing rules for Premium:** researched and recorded in DESIGN.md (19 Dec). Play Billing is required; Cashfree only beside it under the India programme. Left: choose Play Billing only, Cashfree beside it, or no Android purchase. To sell with Play Billing, first remove `com.android.vending.BILLING` from `blockedPermissions` in `app.json`; while it is there the store cannot connect.
 - [ ] **5.3 Data safety form** and the account-deletion link that Play requires. Check the rules on Google's pages.
-- [ ] **5.4 Device testing:** TalkBack, largest font size and dark mode on a real Android phone.
+- [ ] **5.4 Device testing:** TalkBack and largest font size on a real Android phone.
 - [ ] **5.5 Closed test,** then production.
 
 ## Working together

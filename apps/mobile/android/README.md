@@ -1,6 +1,6 @@
 # Android
 
-The platform we ship first.
+Ships together with the iPhone app.
 
 **No app code lives here.** Screens are written once in `../src/`. This folder
 is native build output that Expo generates from `../app.json` — see
