@@ -95,4 +95,5 @@ export function RespondSheet({ requirementId, title, onClose, onResponded, onSta
   );
 }
 
-const styles = StyleSheet.create({ body: { gap: 20 } });
+// Up by the sheet's own 8: the design's first line touches the title row.
+const styles = StyleSheet.create({ body: { gap: 20, marginTop: -8 } });
