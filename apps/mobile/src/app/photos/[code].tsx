@@ -14,6 +14,8 @@ import { API_BASE_URL, ASSET_BASE_URL } from '@/lib/config';
 import { colors, pageEdge, radius, textStyles } from '@/lib/theme';
 
 const THUMB = 64;
+/** Five thumbs fill the design's row from margin to margin. */
+const THUMB_GAP = 13;
 const MAX_ZOOM = 3;
 /** The design's photo, on its 412 x 915 frame. */
 const PHOTO_SHAPE = 400 / 412;
@@ -78,6 +80,7 @@ function Pager({ listing, photos, start, isPlans }: { listing: PublicListing; ph
   const [current, setCurrent] = useState(first);
   const [isWhole, setWhole] = useState(false);
   const pages = useRef<FlatList<string>>(null);
+  const strip = useRef<ScrollView>(null);
   const noun = isPlans ? 'Floor plan' : 'Photo';
   const photoHeight = Math.round(Math.min(width * PHOTO_SHAPE, height * PHOTO_SHARE));
 
@@ -89,6 +92,14 @@ function Pager({ listing, photos, start, isPlans }: { listing: PublicListing; ph
     pagedWidth.current = width;
     pages.current?.scrollToIndex({ index: current, animated: false });
   }, [width, current]);
+
+  // Keep the current thumb in the middle of the strip, or as near as its ends allow.
+  const thumbStart = pageEdge + current * (THUMB + THUMB_GAP);
+  const stripWidth = 2 * pageEdge + photos.length * (THUMB + THUMB_GAP) - THUMB_GAP;
+  const stripX = Math.max(0, Math.min(thumbStart - (width - THUMB) / 2, stripWidth - width));
+  useEffect(() => {
+    strip.current?.scrollTo({ x: stripX, animated: false });
+  }, [stripX]);
 
   const go = (next: number) => {
     const clamped = Math.min(Math.max(next, 0), photos.length - 1);
@@ -150,6 +161,9 @@ function Pager({ listing, photos, start, isPlans }: { listing: PublicListing; ph
 
       <View style={styles.gapBelow} />
       <ScrollView
+        ref={strip}
+        // The first scroll has to wait until the thumbs are laid out.
+        onContentSizeChange={() => strip.current?.scrollTo({ x: stripX, animated: false })}
         horizontal
         showsHorizontalScrollIndicator={false}
         style={styles.strip}
@@ -186,8 +200,7 @@ const styles = StyleSheet.create({
   pages: { flexGrow: 0, flexShrink: 0 },
   steps: { marginTop: 28, flexDirection: 'row', justifyContent: 'center', gap: 16 },
   strip: { flexGrow: 0, flexShrink: 0 },
-  // 13: five fill the design's row from margin to margin.
-  thumbs: { gap: 13, paddingHorizontal: pageEdge },
+  thumbs: { gap: THUMB_GAP, paddingHorizontal: pageEdge },
   thumb: { width: THUMB, height: THUMB, borderRadius: radius.control, overflow: 'hidden' },
   thumbOff: { opacity: 0.5 },
 });
