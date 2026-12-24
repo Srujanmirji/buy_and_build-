@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import { ScrollView, TextInput, type NativeScrollEvent, type NativeSyntheticEvent, type View } from 'react-native';
+import { useEffect, useEffectEvent, useRef } from 'react';
+import { Keyboard, ScrollView, TextInput, type NativeScrollEvent, type NativeSyntheticEvent, type View } from 'react-native';
 import { scrollToShow } from '@/lib/keyboardSheet';
 
 /**
@@ -19,14 +19,20 @@ export function useScrollIntoView(isTyping: boolean) {
         if (by !== 0) scroll.current?.scrollTo({ y: Math.max(0, offset.current + by), animated: isAnimated });
       }),
     );
-  const onLayout = () => {
+  const showField = () => {
     const field = TextInput.State.currentlyFocusedInput();
     if (process.env.EXPO_OS !== 'ios' || !isTyping || !field) return;
     showView(field);
   };
+  // iOS scrolls to the field too, flush with the edge, which cuts its focus ring: once it has finished, ask again.
+  const showSettled = useEffectEvent(showField);
+  useEffect(() => {
+    const subscription = Keyboard.addListener('keyboardDidShow', () => showSettled());
+    return () => subscription.remove();
+  }, []);
   const scrollProps = {
     ref: scroll,
-    onLayout,
+    onLayout: showField,
     onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       offset.current = event.nativeEvent.contentOffset.y;
     },

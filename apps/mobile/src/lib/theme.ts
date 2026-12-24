@@ -113,6 +113,9 @@ export const bigNumberMaxScale = 1.15;
  * Android clips a line to its height, and the big sizes' lines are shorter than
  * their letters, which cut the tail off a last-line "g" or "y". The padding
  * makes room to draw it and the margin takes the room back.
+ *
+ * iPhone reuses a field's box, letter spacing included, so the styles worn by
+ * fields say 0: left out, a search hint wears the sign-in number's tight letters.
  */
 const drawnType = {
   /** One huge count: at the top of Sell, and the reveals left on Numbers you have revealed. Cap it with `bigNumberMaxScale`. */
@@ -132,12 +135,12 @@ const drawnType = {
   /** The price on a small card, and how many results a search found. Nothing else. */
   price: { fontFamily: fonts.headingBlack, fontSize: 19, lineHeight: 25, letterSpacing: -0.57, paddingBottom: 3, marginBottom: -3 },
   /** Row and tile titles in the heading face. */
-  rowTitle: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 22 },
+  rowTitle: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 22, letterSpacing: 0 },
   button: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 20 },
-  body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22 },
+  body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, letterSpacing: 0 },
   /** Field labels, chips, links and the value in a fact row. */
-  label: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 22 },
-  bodySmall: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21 },
+  label: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 22, letterSpacing: 0 },
+  bodySmall: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, letterSpacing: 0 },
   labelSmall: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21 },
   note: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
   noteStrong: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20 },

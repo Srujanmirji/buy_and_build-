@@ -123,17 +123,10 @@ export { CrashScreen as ErrorBoundary };
 export const unstable_settings = { anchor: '(properties)' };
 
 /**
- * A page opened from a tab, drawn over the tabs with none of its own. It says it
- * has a header until it draws, so Back is there while it loads. No title beside
- * the arrow: the screen behind is a whole section and has no name to show.
+ * Every page draws its own header, Back or Close included, from its first moment:
+ * a native one that the page then hides would flash and make the page jump.
  */
-const detail = { headerShown: true, title: '', headerBackButtonDisplayMode: 'minimal' } as const;
-
-const modal = {
-  presentation: 'fullScreenModal',
-  headerShown: true,
-  headerLeft: () => <ModalCloseButton />,
-} as const;
+const modal = { presentation: 'fullScreenModal' } as const;
 
 export default function RootLayout() {
   const stackOptions = useStackScreenOptions();
@@ -201,16 +194,19 @@ export default function RootLayout() {
                   <Stack.Screen name="(materials)" options={{ animation: 'fade' }} />
                   <Stack.Screen name="(services)" options={{ animation: 'fade' }} />
                   {/* Links to these keep their section underneath, or Properties when opened cold. */}
-                  <Stack.Screen name="properties/[code]" options={detail} />
-                  <Stack.Screen name="properties/[code]/photos" options={detail} />
-                  <Stack.Screen name="material/[code]" options={detail} />
-                  <Stack.Screen name="shop/[id]" options={detail} />
-                  <Stack.Screen name="services/[code]" options={detail} />
-                  <Stack.Screen name="premium" options={{ ...detail, title: 'Premium' }} />
+                  <Stack.Screen name="properties/[code]" />
+                  <Stack.Screen name="properties/[code]/photos" />
+                  <Stack.Screen name="material/[code]" />
+                  <Stack.Screen name="shop/[id]" />
+                  <Stack.Screen name="services/[code]" />
+                  <Stack.Screen name="premium" options={{ title: 'Premium' }} />
                   {/* Full-screen modals cover the tab bar, the one place the HIG allows it. */}
-                  <Stack.Screen name="auth" options={{ ...modal, title: '' }} />
-                  {/* Titled here too: an account screen waiting on the session has not drawn its own yet. */}
-                  <Stack.Screen name="checkout" options={{ ...modal, title: 'Checkout' }} />
+                  <Stack.Screen name="auth" options={modal} />
+                  {/* Switched off at launch, and still on the native header. */}
+                  <Stack.Screen
+                    name="checkout"
+                    options={{ ...modal, title: 'Checkout', headerShown: true, headerLeft: () => <ModalCloseButton /> }}
+                  />
                   <Stack.Screen name="sell/property" options={{ ...modal, title: 'Post your property' }} />
                   <Stack.Screen name="sell/service" options={{ ...modal, title: 'List your business' }} />
                   {/* The photo viewer draws its own chrome, Close included, and fades in over the photo that was tapped. */}
