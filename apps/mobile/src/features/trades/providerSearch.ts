@@ -71,3 +71,22 @@ export function areaNote({
   if (district === null) return 'Finding your district…';
   return isAll ? 'Businesses from all areas.' : `Businesses in ${district}.`;
 }
+
+/**
+ * The page to come back to after signing in, with the filters its route holds;
+ * the path alone would land on an unfiltered list.
+ */
+export function signInReturn(
+  pathname: string,
+  params: Readonly<Record<string, string | string[] | undefined>>,
+): string {
+  const query = new URLSearchParams();
+  for (const key of ['trade', 'q', 'all']) {
+    const value = params[key];
+    // `/trades/plumbers` already names its trade.
+    if (key === 'trade' && pathname.startsWith('/trades/')) continue;
+    if (typeof value === 'string' && value !== '') query.set(key, value);
+  }
+  const text = query.toString();
+  return text === '' ? pathname : `${pathname}?${text}`;
+}

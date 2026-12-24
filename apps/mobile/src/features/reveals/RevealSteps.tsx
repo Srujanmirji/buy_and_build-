@@ -2,7 +2,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
-import { allowanceResetsOn, revealErrorMessage } from './contactState';
+import { revealErrorMessage } from './contactState';
+import { RevealLimitCard } from './RevealCards';
 import type { Contact } from './useContact';
 
 /**
@@ -13,16 +14,16 @@ import type { Contact } from './useContact';
 export function RevealSteps({ contact, who }: { contact: Contact; who: string }) {
   const c = useColors();
   const { state, error, isRevealing, reveal, close, retry } = contact;
+  // Said above every button that can share them.
+  const consent = (
+    <Text style={[textStyles.label, { color: c.ink }]}>Revealing shares your name and number with {who}, so they can call you back.</Text>
+  );
 
   return (
     <View style={styles.block}>
       {state.kind === 'can_reveal' ? (
         <>
-          {state.isFree ? null : (
-            <Text style={[textStyles.label, { color: c.ink }]}>
-              Revealing shares your name and number with {who}, so they can call you back.
-            </Text>
-          )}
+          {state.isFree ? null : consent}
           <Text style={[textStyles.body, { color: c.ink }]}>
             {state.isFree
               ? 'You revealed this before, so it is free.'
@@ -30,22 +31,14 @@ export function RevealSteps({ contact, who }: { contact: Contact; who: string })
           </Text>
           {/* Busy in flight: a second tap on a slow connection is a second request. */}
           <Button label="Reveal number" isLoading={isRevealing} onPress={reveal} />
-          <Button label="Not now" variant="secondary" onPress={close} />
+          <Button label="Not now" variant="quiet" onPress={close} />
         </>
       ) : state.kind === 'quota_reached' ? (
         <>
-          <Text style={[textStyles.label, { color: c.ink }]}>
-            You&apos;ve used your {state.quota} free reveals this month.
-          </Text>
-          <Text style={[textStyles.body, { color: c.ink }]}>
-            They come back on {allowanceResetsOn(state.resetsAt, new Date())}. Numbers you&apos;ve already revealed stay in Account.
-          </Text>
-          {/* An owner with a paid plan gives this number free. Only the server knows, so ask it. */}
-          <Text style={[textStyles.body, { color: c.ink }]}>
-            Some owners cover this for you. If this one doesn&apos;t, we&apos;ll tell you.
-          </Text>
+          <RevealLimitCard quota={state.quota} resetsAt={state.resetsAt} />
+          {consent}
           <Button label="Try this number" isLoading={isRevealing} onPress={reveal} />
-          <Button label="Not now" variant="secondary" onPress={close} />
+          <Button label="Not now" variant="quiet" onPress={close} />
         </>
       ) : state.kind === 'unavailable' ? (
         <>

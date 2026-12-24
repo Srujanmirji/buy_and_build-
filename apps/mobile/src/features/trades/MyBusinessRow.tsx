@@ -1,86 +1,72 @@
 import { router } from 'expo-router';
-import { AccessibilityInfo, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { OwnProvider } from '@buybuild/contracts/types';
 import { ActionMenu } from '@/features/ui/ActionMenu';
 import { useColors } from '@/lib/useColors';
 import { minTouch, textStyles } from '@/lib/theme';
-import {
-  BUSINESS_ACTION_LABEL,
-  businessActions,
-  businessStatus,
-  canOpenProfile,
-  chooseBusinessAction,
-} from './myBusinesses';
+import { BUSINESS_ACTION_LABEL, businessActions, businessStatus } from './myBusinesses';
 import { tradeLabel } from './providerDisplay';
-import { useBusinessAction } from './useProviders';
+import { useBusinessMenu } from './useBusinessMenu';
 
 /**
  * One of the owner's businesses on the Sell hub: its true status, our team's
  * reason when they paused it, and a ⋯ menu with what the API allows from
- * there. Only a live business opens its public page; any other would 404.
- * Editing details stays on the website for now.
+ * there. A tap opens Your business, where it can be edited or looked at.
  */
 export function MyBusinessRow({ business }: { business: OwnProvider }) {
   const c = useColors();
-  const action = useBusinessAction();
+  const menu = useBusinessMenu(business);
   const status = businessStatus(business);
-  const canOpen = canOpenProfile(business.status);
-  const actions = businessActions(business.status);
   const summary = `${business.businessName}, ${tradeLabel(business.category)}, ${status.label}`;
 
-  const menuItems = actions.map((each) => ({
+  const menuItems = businessActions(business.status).map((each) => ({
     label: BUSINESS_ACTION_LABEL[each],
     isDestructive: each === 'unlist',
-    onPress: () =>
-      chooseBusinessAction(each, business, {
-        alert: Alert.alert,
-        announce: (message) => AccessibilityInfo.announceForAccessibility(message),
-        change: (chosen) => action.mutateAsync({ listingCode: business.listingCode, action: chosen }),
-      }),
+    onPress: () => menu.run(each),
   }));
 
   const isLive = business.status === 'published';
   const hasMenu = menuItems.length > 0;
-  const body = (
-    <>
-      <Text style={[textStyles.heading, hasMenu && styles.besideMenu, { color: c.ink }]}>{business.businessName}</Text>
-      <Text style={[textStyles.body, styles.line, { color: c.muted }]}>{tradeLabel(business.category)}</Text>
-      <Text style={[textStyles.label, styles.line, { color: status.tone === 'error' ? c.danger : c.ink }]}>{status.label}</Text>
-      {isLive ? null : (
-        <Text style={[textStyles.caption, styles.note, { color: c.muted }]} selectable>
-          {status.note}
-        </Text>
-      )}
-    </>
-  );
 
   return (
     <View>
-      {canOpen ? (
-        <Pressable
-          onPress={() => router.push(`/services/${business.listingCode}`)}
-          accessibilityRole="button"
-          accessibilityLabel={summary}
-          accessibilityHint="Opens the page customers see"
-          style={({ pressed }) => [styles.main, pressed && styles.pressed]}
+      <Pressable
+        onPress={() => router.push('/sell/business')}
+        accessibilityRole="button"
+        accessibilityLabel={isLive ? summary : `${summary}. ${status.note}`}
+        accessibilityHint="Opens Your business"
+        style={({ pressed }) => [styles.main, pressed && styles.pressed]}
+      >
+        <Text style={[textStyles.heading, hasMenu && styles.besideMenu, { color: c.ink }]}>
+          {business.businessName}
+        </Text>
+        <Text style={[textStyles.body, styles.line, { color: c.muted }]}>
+          {tradeLabel(business.category)}
+        </Text>
+        <Text
+          style={[
+            textStyles.label,
+            styles.line,
+            { color: status.tone === 'error' ? c.danger : c.ink },
+          ]}
         >
-          {body}
-        </Pressable>
-      ) : (
-        <View style={styles.main} accessible accessibilityLabel={`${summary}. ${status.note}`}>
-          {body}
-        </View>
-      )}
+          {status.label}
+        </Text>
+        {isLive ? null : (
+          <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>{status.note}</Text>
+        )}
+      </Pressable>
       {hasMenu ? (
         <View style={styles.menu}>
           <ActionMenu
             title={business.businessName}
             accessibilityLabel={`Actions for ${business.businessName}`}
             items={menuItems}
-            isDisabled={action.isPending}
+            isDisabled={menu.isBusy}
           />
         </View>
       ) : null}
+      {menu.sheet}
     </View>
   );
 }

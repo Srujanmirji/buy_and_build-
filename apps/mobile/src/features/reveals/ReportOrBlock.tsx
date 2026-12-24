@@ -6,11 +6,10 @@ import { Sheet } from '@/features/ui/Sheet';
 import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { textStyles } from '@/lib/theme';
-import { confirmBlock } from './confirmBlock';
+import { radius, textStyles } from '@/lib/theme';
+import { BlockSheet } from './BlockSheet';
 import { ReportFields, useReportForm } from './ReportForm';
 import { REPORT_COPY, type BlockableSubject } from './reportSubjects';
-import { useBlockWithUndo } from './useBlocks';
 
 /**
  * "Report or block" on property details (screen 5), a business's page, a post on
@@ -26,26 +25,21 @@ export function ReportOrBlock({ subject, about }: { subject: BlockableSubject; a
   const { user } = useSession();
   const path = usePathname();
   const [isOpen, setOpen] = useState(false);
+  const [isBlockOpen, setBlockOpen] = useState(false);
   const form = useReportForm(subject);
-  const { blockWithUndo, isBlocking, blockError } = useBlockWithUndo();
+  // A page of one thing draws the link in the middle; in a card of a list it sits at the left.
+  const isPageFoot = subject.kind === 'listing' || subject.kind === 'provider';
 
   const open = () => (user === null ? router.push(`/auth?next=${encodeURIComponent(path)}`) : setOpen(true));
 
-  const blockPoster = () =>
-    confirmBlock(
-      copy.whom,
-      () => blockWithUndo({ from: subject.kind, ref: subject.code }, () => setOpen(false)),
-      copy.confirmText,
-    );
-
   return (
     <>
-      <View style={styles.link}>
+      <View style={isPageFoot ? styles.centred : styles.link}>
         <TextLink label="Report or block" variant="low" onPress={open} accessibilityLabel={about ? `Report or block ${about}` : undefined} />
       </View>
 
       <Sheet isVisible={isOpen} title="Report or block" onClose={() => setOpen(false)}>
-        <View style={styles.sheet}>
+        <View>
           <ReportFields form={form} />
           {form.receipt ? null : (
             <View style={styles.send}>
@@ -53,35 +47,38 @@ export function ReportOrBlock({ subject, about }: { subject: BlockableSubject; a
             </View>
           )}
 
-          <View style={styles.block}>
-            <View style={styles.words}>
-              <Text style={[textStyles.label, { color: c.ink }]} accessibilityRole="header">
-                {copy.blockTitle}
-              </Text>
-              <Text style={[textStyles.caption, { color: c.muted }]}>{copy.blockText}</Text>
-            </View>
-            {/* The small button aligns itself to the top; the box centres it on the words. */}
-            <View>
-              <Button label="Block" variant="secondary" size="pill" onPress={blockPoster} isLoading={isBlocking} />
+          <View style={[styles.block, { backgroundColor: c.surface }]}>
+            <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
+              {copy.blockTitle}
+            </Text>
+            <View style={styles.row}>
+              <Text style={[textStyles.note, styles.words, { color: c.ink }]}>{copy.blockText}</Text>
+              <View style={styles.button}>
+                <Button label="Block" variant="destructive" onPress={() => setBlockOpen(true)} />
+              </View>
             </View>
           </View>
-          {blockError ? (
-            <Text style={[textStyles.body, styles.error, { color: c.danger }]} accessibilityRole="alert">
-              {blockError.message}
-            </Text>
-          ) : null}
         </View>
       </Sheet>
+      <BlockSheet
+        isVisible={isBlockOpen}
+        kind={subject.kind}
+        request={{ from: subject.kind, ref: subject.code }}
+        whom={copy.whom}
+        onBlocked={() => setOpen(false)}
+        onClose={() => setBlockOpen(false)}
+      />
     </>
   );
 }
 
 const styles = StyleSheet.create({
   link: { alignSelf: 'flex-start' },
-  // With the sheet's own 48 below it, the 56 the design leaves.
-  sheet: { paddingBottom: 8 },
-  send: { marginTop: 24 },
-  block: { marginTop: 36, flexDirection: 'row', alignItems: 'center', gap: 20 },
-  words: { flex: 1, gap: 4 },
-  error: { marginTop: 12 },
+  centred: { alignSelf: 'center' },
+  send: { marginTop: 18 },
+  block: { marginTop: 24, padding: 16, borderRadius: radius.card, borderCurve: 'continuous' },
+  // At the largest text sizes the button drops under the words rather than splitting "Block".
+  row: { marginTop: 4, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 },
+  words: { flexGrow: 1, flexShrink: 1, flexBasis: 120 },
+  button: { minWidth: 104, flexShrink: 0 },
 });

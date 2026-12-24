@@ -15,8 +15,14 @@ export function BusinessNameField({ value, onChangeText, isDisabled = false }: B
   const [isFocused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
-      <Text style={[textStyles.label, { color: c.ink }]}>Business name</Text>
-      <View style={[styles.box, { backgroundColor: c.surface }, isFocused && [styles.focused, { outlineColor: c.ink }]]}>
+      <Text style={[textStyles.labelSmall, { color: c.ink }]}>Business name</Text>
+      <View
+        style={[
+          styles.box,
+          { backgroundColor: c.surface, borderColor: c.controlLine },
+          isFocused && [styles.focused, { outlineColor: c.ink }],
+        ]}
+      >
         <TextInput
           value={value}
           onChangeText={onChangeText}
@@ -34,7 +40,14 @@ export function BusinessNameField({ value, onChangeText, isDisabled = false }: B
 
 const styles = StyleSheet.create({
   field: { gap: 8 },
-  box: { minHeight: 80, justifyContent: 'center', paddingHorizontal: 20, borderRadius: radius.control, borderCurve: 'continuous' },
+  box: {
+    minHeight: 76,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    borderWidth: 1.5,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
   focused: { outlineWidth: 3, outlineOffset: 3 },
   input: { minHeight: 64, paddingTop: 8, paddingBottom: 8, marginBottom: 0, paddingHorizontal: 0 },
 });

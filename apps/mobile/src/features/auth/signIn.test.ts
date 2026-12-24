@@ -9,6 +9,7 @@ import {
   resendSecondsLeft,
   sentNotice,
   signInErrorMessage,
+  shortCodeMessage,
 } from './signIn.ts';
 import { OFFLINE_MESSAGE } from '../../lib/network.ts';
 
@@ -69,4 +70,11 @@ test('the server\'s own words are shown for a wrong, expired or rate-limited cod
 test('a failure on this phone says what failed, not that the phone is offline', () => {
   const stored = new Error('Could not save your sign-in on this phone. Try again.');
   assert.equal(signInErrorMessage(stored), stored.message);
+});
+
+test('Sign in with no new digits says what is true about the code on screen', () => {
+  assert.equal(shortCodeMessage('', ''), 'Enter the 6-digit code.');
+  assert.equal(shortCodeMessage('407', ''), 'Enter the 6-digit code.');
+  // Six red digits show, so "enter the code" would read as nonsense.
+  assert.equal(shortCodeMessage('', '407182'), 'That code did not work. Type it again or ask for a new one.');
 });

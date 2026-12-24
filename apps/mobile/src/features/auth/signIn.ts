@@ -69,3 +69,10 @@ export function signInErrorMessage(cause: unknown): string {
   if (!(cause instanceof Error) || cause instanceof TypeError) return OFFLINE_MESSAGE;
   return cause.message || 'Something went wrong. Try again.';
 }
+
+/** What Sign in says without six new digits. `refused` is the code still shown in red. */
+export function shortCodeMessage(code: string, refused: string): string {
+  return code === '' && refused !== ''
+    ? 'That code did not work. Type it again or ask for a new one.'
+    : 'Enter the 6-digit code.';
+}

@@ -1,19 +1,26 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { RadioRow } from '@/features/ui/RadioRow';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { Chip } from '@/features/ui/Chip';
+import { Icon } from '@/features/ui/Icon';
 import { TextField } from '@/features/ui/TextField';
+import { toneColors, type SectionTone } from '@/features/ui/tone';
 import { useColors } from '@/lib/useColors';
-import { textStyles } from '@/lib/theme';
+import { radius, textStyles } from '@/lib/theme';
 import { REPORT_COPY, type ReportBody, type ReportSubject } from './reportSubjects';
+import { receiptWords } from './revealWords';
 import { useReport } from './useBlocks';
 
 const NOTE_MAX = 500;
+/** Two lines, as drawn. */
+const NOTE_HEIGHT = 80;
 
 /** One report's draft and request, so the caller can put "Send report" where its own layout wants it. */
 export function useReportForm(subject: ReportSubject) {
   const [reason, setReason] = useState<ReportBody['reason'] | null>(null);
   const [note, setNote] = useState('');
   const report = useReport(subject);
+  // A business's page is Services green; everywhere else a report is made from is blue.
+  const tone: SectionTone = subject.kind === 'provider' ? 'services' : 'properties';
 
   const send = () => {
     if (reason === null) return;
@@ -22,6 +29,7 @@ export function useReportForm(subject: ReportSubject) {
 
   return {
     copy: REPORT_COPY[subject.kind],
+    tone,
     reason,
     setReason,
     note,
@@ -33,7 +41,7 @@ export function useReportForm(subject: ReportSubject) {
   };
 }
 
-/** Why, and anything more; once sent, the thanks. Used by "Report or block" and by a lead's sheet. */
+/** Why, and anything more; once sent, the thanks (boards ReportListing and ReportSent). Used by "Report or block" and by a lead's sheet. */
 export function ReportFields({ form }: { form: ReturnType<typeof useReportForm> }) {
   const c = useColors();
   const { copy, receipt } = form;
@@ -41,21 +49,20 @@ export function ReportFields({ form }: { form: ReturnType<typeof useReportForm> 
   return (
     <View>
       {receipt ? (
-        <Text style={[textStyles.label, { color: c.ink }]} accessibilityLiveRegion="polite">
-          {receipt === 'received' ? copy.received : copy.alreadyReported}
-        </Text>
+        <ReportSent words={receiptWords(receipt === 'received' ? copy.received : copy.alreadyReported)} tone={form.tone} />
       ) : (
         <>
-          <Text style={[textStyles.label, { color: c.ink }]} accessibilityRole="header">
+          <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
             {copy.question}
           </Text>
           <View style={styles.reasons} accessibilityRole="radiogroup" accessibilityLabel={copy.question}>
             {copy.reasons.map((entry) => (
-              <RadioRow
+              <Chip
                 key={entry.id}
                 label={entry.label}
+                role="radio"
                 isSelected={form.reason === entry.id}
-                onSelect={() => form.setReason(entry.id)}
+                onPress={() => form.setReason(entry.id)}
               />
             ))}
           </View>
@@ -65,7 +72,7 @@ export function ReportFields({ form }: { form: ReturnType<typeof useReportForm> 
               value={form.note}
               onChangeText={form.setNote}
               multiline
-              multilineHeight={96}
+              multilineHeight={NOTE_HEIGHT}
               maxLength={NOTE_MAX}
               hint={copy.hint}
             />
@@ -81,8 +88,26 @@ export function ReportFields({ form }: { form: ReturnType<typeof useReportForm> 
   );
 }
 
+function ReportSent({ words, tone }: { words: string; tone: SectionTone }) {
+  const c = useColors();
+  useEffect(() => AccessibilityInfo.announceForAccessibility(words), [words]);
+  return (
+    <View style={[styles.sent, { backgroundColor: toneColors(tone).pale }]}>
+      <View style={[styles.tick, { backgroundColor: c.page }]}>
+        <Icon name="check" size={32} color={c.ink} />
+      </View>
+      <Text style={[textStyles.title, styles.thanks, { color: c.ink }]} accessibilityRole="header">
+        {words}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  reasons: { marginTop: 4 },
-  note: { marginTop: 20 },
+  reasons: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  note: { marginTop: 22 },
   error: { marginTop: 12 },
+  sent: { padding: 20, borderRadius: radius.card, borderCurve: 'continuous' },
+  tick: { width: 56, height: 56, borderRadius: radius.card, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  thanks: { marginTop: 16 },
 });

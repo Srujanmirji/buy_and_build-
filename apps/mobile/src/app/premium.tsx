@@ -2,26 +2,27 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Redirect, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Membership } from '@buybuild/contracts/types';
 import { TermsAndPrivacy } from '@/features/account/TermsAndPrivacy';
+import { FreeDuringLaunch } from '@/features/premium/FreeDuringLaunch';
+import { FirstOffer, HeldCard, OfferCard, STORE_NAME, WHO } from '@/features/premium/PlanCards';
 import { usePremiumPurchase } from '@/features/premium/PremiumPurchaseProvider';
 import { isHeld, useMembership, usePremium, usePremiumAccess } from '@/features/premium/useMembership';
 import type { PremiumPlan } from '@/features/premium/purchaseFlow';
-import { STORE_PLATFORM } from '@/features/premium/store';
 import { Button } from '@/features/ui/Button';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
-import { TextLink } from '@/features/ui/TextLink';
-import { formatShortDate } from '@/lib/dates';
+import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
-import { displayMaxScale, pageEdge, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
-const STORE_NAME = STORE_PLATFORM === 'ios' ? 'App Store' : 'Google Play';
 const PLANS: readonly PremiumPlan[] = ['viewer', 'owner'];
+/** How far the first card reaches up into the header: over an offer, or a plan already held. */
+const LIFT = { offer: 52, held: 148 };
+const HELD_OVERLAP = 142;
 
 /**
  * A link can open /premium from anywhere, so it asks what Account asks before
@@ -30,15 +31,7 @@ const PLANS: readonly PremiumPlan[] = ['viewer', 'owner'];
 export default function PremiumScreen() {
   const { user, isRestoring } = useSession();
   const access = usePremiumAccess(user?.id ?? null);
-  if (isRestoring || access.isChecking) {
-    return (
-      <Page>
-        <View style={styles.loading}>
-          <LoadingSkeleton label="Loading Premium" variant="row" count={2} />
-        </View>
-      </Page>
-    );
-  }
+  if (isRestoring || access.isChecking) return <Loading />;
   return access.isVisible || access.couldNotCheck ? <Premium /> : <Redirect href="/" />;
 }
 
@@ -49,27 +42,18 @@ export default function PremiumScreen() {
  * the person already pays.
  */
 function Premium() {
-  const { bottom } = useSafeAreaInsets();
   const { user } = useSession();
   const premium = usePremium();
   const purchase = usePremiumPurchase();
   const viewer = useMembership('viewer', user?.id ?? null);
   const owner = useMembership('owner', user?.id ?? null);
-  const c = useColors();
 
-  if (premium.isPending) {
-    return (
-      <Page>
-        <View style={styles.loading}>
-          <LoadingSkeleton label="Loading Premium" variant="row" count={2} />
-        </View>
-      </Page>
-    );
-  }
+  if (premium.isPending) return <Loading />;
   if (premium.isError || !premium.data) {
     const isUnsent = isOffline(premium.error);
     return (
       <Page>
+        <ScreenHeader tone="properties" leading="back" title="Premium" />
         <ScreenState
           kind={isUnsent ? 'offline' : 'error'}
           title={isUnsent ? 'You’re offline' : 'Could not load Premium'}
@@ -83,165 +67,140 @@ function Premium() {
   const data = premium.data;
   const memberships = { viewer: viewer.data, owner: owner.data };
   const shown = PLANS.filter((plan) => isHeld(memberships[plan]) || purchase.plans.includes(plan));
+  const [first, ...others] = shown;
 
-  if (shown.length === 0) {
+  if (!first) {
     return (
       <Page>
-        <ScreenState
-          kind="empty"
-          title="Free during launch"
-          message={`Every account can reveal ${data.freeMonthlyReveals} owner numbers a month, at no charge. Premium is not on sale yet.`}
-        />
+        <FreeDuringLaunch freeReveals={data.freeMonthlyReveals} />
       </Page>
     );
   }
 
+  const held = memberships[first];
+  const isFirstHeld = held !== undefined && isHeld(held);
+  // A plan that is running needs nothing done, so the one other plan on sale takes the orange button.
+  const isOfferPrimary = isFirstHeld && held.state === 'active' && others.length === 1;
+  const members = data.memberMonthlyReveals;
+  const gain =
+    first === 'owner'
+      ? 'People who ask for your number see it without using up their monthly allowance, so more of them get in touch.'
+      : members != null
+        ? `${members} owner numbers a month, instead of the ${data.freeMonthlyReveals} everyone gets free.`
+        : `More owner numbers each month than the ${data.freeMonthlyReveals} everyone gets free.`;
+
   return (
     <Page>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.page, { paddingBottom: Math.max(32, bottom + 16) }]}>
-        {shown.map((plan, index) => (
-          <Plan
-            key={plan}
-            plan={plan}
-            isFirst={index === 0}
-            membership={memberships[plan]}
-            freeReveals={data.freeMonthlyReveals}
-          />
-        ))}
-
-        {purchase.message ? (
-          <Text
-            accessibilityRole="alert"
-            accessibilityLiveRegion="polite"
-            style={[textStyles.body, styles.message, { color: c.ink }]}
-          >
-            {purchase.message}
-          </Text>
-        ) : null}
-
-        <View style={styles.about}>
-          <SectionTitle title="About payment" variant="group" />
-          <Text style={[textStyles.caption, styles.terms, { color: c.muted }]}>
-            {`Payment is charged to your ${STORE_NAME} account. The subscription renews every month until you cancel it in your ${STORE_NAME} subscription settings, at least 24 hours before the renewal date. Cancelling keeps Premium until the end of the period you paid for.`}
-          </Text>
-          <View style={styles.links}>
-            <TextLink
-              label={purchase.busy === 'restoring' ? 'Restoring purchases…' : 'Restore purchases'}
-              isDisabled={!purchase.isReady || purchase.busy !== 'idle'}
-              onPress={() => void purchase.restore()}
-            />
-            <TermsAndPrivacy />
-          </View>
-          {/* Not in the design: how many numbers the money buys. */}
-          {data.memberMonthlyReveals != null && shown.includes('viewer') ? (
-            <Text style={[textStyles.caption, styles.terms, { color: c.muted }]}>
-              {`Premium for buyers gives ${data.memberMonthlyReveals} owner numbers a month, instead of ${data.freeMonthlyReveals}.`}
-            </Text>
-          ) : null}
-        </View>
-      </ScrollView>
+      {isFirstHeld ? (
+        <ScreenHeader tone="properties" leading="back" title="Premium" titleSize="display" overlap={HELD_OVERLAP} />
+      ) : (
+        <ScreenHeader
+          tone="properties"
+          leading="back"
+          title={`Premium\nfor ${WHO[first]}`}
+          titleSize="display"
+          subtitle={gain}
+          overlap={LIFT.offer}
+        />
+      )}
+      <View style={styles.sides}>
+        {isFirstHeld ? (
+          <HeldCard plan={first} membership={held} lift={LIFT.held} />
+        ) : (
+          <FirstOffer plan={first} lift={LIFT.offer} />
+        )}
+        {others.map((plan) => {
+          const membership = memberships[plan];
+          return membership && isHeld(membership) ? (
+            <View key={plan} style={styles.second}>
+              <HeldCard plan={plan} membership={membership} />
+            </View>
+          ) : (
+            <OfferCard key={plan} plan={plan} freeReveals={data.freeMonthlyReveals} isPrimary={isOfferPrimary} />
+          );
+        })}
+        {/* A held plan's card has no room for it: how many numbers the money buys. */}
+        <About members={isFirstHeld && first === 'viewer' ? members : null} free={data.freeMonthlyReveals} />
+      </View>
     </Page>
   );
 }
 
-/** Back, pinned above whatever state the page is in. */
+function About({ members, free }: { members: number | null | undefined; free: number }) {
+  const c = useColors();
+  const purchase = usePremiumPurchase();
+  const isRestoring = purchase.busy === 'restoring';
+  return (
+    <View>
+      {purchase.message ? (
+        <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[textStyles.body, styles.message, { color: c.ink }]}>
+          {purchase.message}
+        </Text>
+      ) : null}
+      <View style={styles.about}>
+        <SectionTitle title="About payment" variant="heading" />
+        <Text style={[textStyles.bodySmall, styles.terms, { color: c.muted }]}>
+          {`Payment is charged to your ${STORE_NAME} account. The subscription renews every month until you cancel it in your ${STORE_NAME} subscription settings, at least 24 hours before the renewal date. If you cancel, you keep Premium until the end of the period you paid for.`}
+        </Text>
+        {members != null ? (
+          <Text style={[textStyles.bodySmall, styles.terms, { color: c.muted }]}>
+            {`Premium for buyers gives ${members} owner numbers a month, instead of ${free}.`}
+          </Text>
+        ) : null}
+      </View>
+      <View style={styles.restore}>
+        <Button
+          label={isRestoring ? 'Restoring purchases…' : 'Restore purchases'}
+          variant="quiet"
+          isLoading={isRestoring}
+          disabled={!purchase.isReady || purchase.busy !== 'idle'}
+          onPress={() => void purchase.restore()}
+        />
+        <TermsAndPrivacy />
+      </View>
+    </View>
+  );
+}
+
+function Loading() {
+  return (
+    <Page>
+      <ScreenHeader tone="properties" leading="back" title="Premium" />
+      <View style={styles.loading}>
+        <LoadingSkeleton label="Loading Premium" variant="row" count={2} />
+      </View>
+    </Page>
+  );
+}
+
+/** A page without a tab bar, its tinted header scrolling with it. */
 function Page({ children }: { children: ReactNode }) {
   const c = useColors();
+  const { bottom } = useSafeAreaInsets();
+  const { isScrolled, scrolling } = useScrolled();
   return (
     <View style={[styles.fill, { backgroundColor: c.page }]}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScreenHeader isPinned leading="back" />
-      {children}
-    </View>
-  );
-}
-
-/** A plan to buy, or one already held with the way to manage it. The first opens the page in the largest type. */
-function Plan({
-  plan,
-  isFirst,
-  membership,
-  freeReveals,
-}: {
-  plan: PremiumPlan;
-  isFirst: boolean;
-  membership: Membership | undefined;
-  freeReveals: number;
-}) {
-  const c = useColors();
-  const purchase = usePremiumPurchase();
-  const offer = purchase.offerFor(plan);
-  const held = isHeld(membership);
-  const who = plan === 'viewer' ? 'buyers' : 'owners';
-
-  return (
-    <View style={!isFirst && styles.second}>
-      <Text
-        style={[isFirst ? textStyles.display : textStyles.title, { color: c.ink }]}
-        maxFontSizeMultiplier={isFirst ? displayMaxScale : undefined}
-        accessibilityRole="header"
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingBottom: Math.max(32, bottom + 16) }}
+        {...scrolling}
       >
-        {isFirst ? `Premium\nfor ${who}` : `Premium for ${who}`}
-      </Text>
-      <Text style={[textStyles.body, styles.what, { color: c.ink }]}>
-        {plan === 'viewer'
-          ? `More owner numbers each month\nthan the ${freeReveals} everyone gets free.`
-          : 'People who ask for your number see it without using up their monthly allowance, so more of them get in touch.'}
-      </Text>
-
-      {held ? (
-        <Text style={[textStyles.heading, styles.price, { color: c.ink }]}>{stateLine(membership)}</Text>
-      ) : offer ? (
-        <Text style={[textStyles.heading, styles.price, { color: c.ink }]}>{`${offer.displayPrice} a month`}</Text>
-      ) : (
-        <Text style={[textStyles.body, styles.price, { color: c.muted }]}>
-          {purchase.isReady ? `The price is not available from ${STORE_NAME} right now.` : `Connecting to ${STORE_NAME}…`}
-        </Text>
-      )}
-
-      <View style={styles.action}>
-        {held ? (
-          <Button label={`Manage in ${STORE_NAME}`} variant="secondary" onPress={() => void purchase.manage(plan)} />
-        ) : (
-          <Button
-            label={plan === 'viewer' ? 'Subscribe' : 'Subscribe as an owner'}
-            variant={isFirst ? 'primary' : 'secondary'}
-            disabled={!offer || purchase.busy !== 'idle'}
-            isLoading={purchase.busy === 'buying' || purchase.busy === 'verifying'}
-            onPress={() => void purchase.buy(plan)}
-          />
-        )}
-      </View>
-      {isFirst && !held ? (
-        <Text style={[textStyles.caption, styles.renews, { color: c.muted }]}>Renews every month until you cancel</Text>
-      ) : null}
+        {children}
+      </ScrollView>
+      <StatusBarCover isShown={isScrolled} tone="properties" />
     </View>
   );
-}
-
-function stateLine(membership: Membership | undefined): string {
-  if (!membership) return '';
-  const renews = formatShortDate(membership.renewsAt);
-  const ends = formatShortDate(membership.endsAt);
-  if (membership.state === 'active') return renews ? `Active. Renews on ${renews}.` : 'Active.';
-  if (membership.state === 'cancelled')
-    return ends ? `Cancelled. Premium stays until ${ends}.` : 'Cancelled.';
-  if (membership.state === 'on_hold')
-    return `Your payment did not go through. Update it in ${STORE_NAME} to keep Premium.`;
-  return 'Being set up. This can take a minute.';
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  sides: { paddingHorizontal: pageEdge },
   loading: { paddingHorizontal: pageEdge, paddingTop: 12 },
-  page: { paddingTop: 12, paddingHorizontal: pageEdge },
-  second: { marginTop: 52 },
-  what: { marginTop: 12 },
-  price: { marginTop: 20 },
-  action: { marginTop: 16 },
-  renews: { marginTop: 12, textAlign: 'center' },
+  second: { marginTop: 28 },
   message: { marginTop: 24 },
-  about: { marginTop: 44 },
-  terms: { marginTop: 8 },
-  links: { marginTop: 16, alignItems: 'flex-start' },
+  about: { marginTop: 30 },
+  terms: { marginTop: 6 },
+  restore: { marginTop: 16, gap: 6 },
 });

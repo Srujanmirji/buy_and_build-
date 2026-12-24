@@ -86,11 +86,11 @@ test('deleting the account says so, once', () => {
 
   (find((drawn) => 'onDeleted' in drawn.props).onDeleted as () => void)();
   phone.user = null;
-  assert.equal(signedOut().title, 'Your account has been deleted');
+  assert.equal(signedOut().title, 'Your account\nhas been deleted');
 
   // Leaving the tab ends it: a later ordinary sign-out must not claim a deletion.
   phone.blur();
-  assert.equal(signedOut().title, 'Sign in to\nyour account');
+  assert.equal(signedOut().title, 'Sign in to your account');
 });
 
 test('Account opens the inbox from every section and says how many are unread', () => {

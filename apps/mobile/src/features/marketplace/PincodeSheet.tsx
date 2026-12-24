@@ -38,24 +38,29 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
   return (
     <Sheet
       isVisible
-      title="Your pincode"
+      title="Set your pincode"
       onClose={onClose}
-      footer={<Button label="Show sellers" onPress={() => choose(draft)} disabled={!isReady} />}
+      // Pinned, so the keyboard never covers it.
+      footer={<Button label="Show" onPress={() => choose(draft)} disabled={!isReady} />}
     >
-      <Text style={[textStyles.body, { color: c.ink }]}>
-        {isFromAccount
-          ? 'From your account. Change it here for a site somewhere else.'
-          : 'Enter your site’s pincode to see the sellers who serve it.'}
-      </Text>
-      <NumberField
-        label="Pincode"
-        kind="code"
-        value={draft}
-        onChangeText={setDraft}
-        maxLength={6}
-        returnKeyType="done"
-        onSubmitEditing={() => isReady && choose(draft)}
-      />
+      <View style={styles.field}>
+        <NumberField
+          label="Your pincode"
+          kind="code"
+          value={draft}
+          onChangeText={setDraft}
+          maxLength={6}
+          placeholder="580020"
+          autoFocus
+          returnKeyType="done"
+          onSubmitEditing={() => isReady && choose(draft)}
+        />
+        <Text style={[textStyles.note, { color: c.muted }]}>
+          {isFromAccount
+            ? 'From your account. Change it here for a site somewhere else.'
+            : 'Enter your site’s pincode to see the sellers who serve it.'}
+        </Text>
+      </View>
       {pincode !== null && !isFromAccount ? (
         <View style={styles.clear}>
           <TextLink label="Clear pincode" onPress={() => choose(null)} />
@@ -65,4 +70,7 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
   );
 }
 
-const styles = StyleSheet.create({ clear: { alignItems: 'flex-start' } });
+const styles = StyleSheet.create({
+  field: { gap: 8 },
+  clear: { alignItems: 'flex-start' },
+});

@@ -8,6 +8,7 @@ import {
   changeBusinessStatus,
   getPublicProvider,
   listMyProviders,
+  listProvider,
   searchProviders,
   updateBusiness,
 } from './trades.client';
@@ -67,6 +68,12 @@ function useReloadBusinesses() {
       queryClient.invalidateQueries({ queryKey: ['providers'] }),
       queryClient.invalidateQueries({ queryKey: ['provider'] }),
     ]);
+}
+
+/** Lists a new business, so Your business and Sell show it at once. */
+export function useListBusiness() {
+  const reload = useReloadBusinesses();
+  return useMutation({ mutationFn: listProvider, onSuccess: reload });
 }
 
 /** Pause, resume or unlist. */

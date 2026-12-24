@@ -9,6 +9,13 @@ export const SORT_LABELS: Record<SortOrder, string> = {
   price_high_low: 'Price: high to low',
 };
 
+/** The same, beside the result count. */
+export const SORT_SHORT: Record<SortOrder, string> = {
+  recent: 'Newest',
+  price_low_high: 'Low to high',
+  price_high_low: 'High to low',
+};
+
 export interface SortSheetProps {
   isVisible: boolean;
   sort: SortOrder;
@@ -30,6 +37,6 @@ export function SortSheet({ isVisible, sort, onChoose, onClose }: SortSheetProps
 }
 
 const styles = StyleSheet.create({
-  // The sheet leaves 8 above and 16 below its content; the design draws 4 and 24 here.
-  options: { marginTop: -4, marginBottom: 8 },
+  // The rows bring 4 of their own above and below; page 2 draws 12 over them and 50 under.
+  options: { marginTop: -4, marginBottom: 18 },
 });
