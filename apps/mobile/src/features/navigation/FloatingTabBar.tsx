@@ -62,7 +62,7 @@ function TabButton({ tab, badge = 0 }: { tab: SectionTab; badge?: number }) {
         ) : null}
       </View>
       <Text
-        style={[textStyles.tab, { color }]}
+        style={[textStyles.tab, styles.label, { color }]}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={MIN_LABEL_FIT}
@@ -128,6 +128,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.bar,
     boxShadow: shadows.tabBar,
   },
+  // Centred, because iOS keeps the old box when the phone's text size changes while the app is open.
+  label: { textAlign: 'center' },
   item: {
     flex: 1,
     minWidth: 0,

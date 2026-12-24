@@ -3,6 +3,7 @@ import type { Href } from 'expo-router';
 import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
 import { useCart } from '@/features/cart/cartStore';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { FreshOnTextSize } from '@/features/ui/FreshOnTextSize';
 import { FloatingTabBar } from './FloatingTabBar';
 import { SectionTabsNative } from './SectionTabsNative';
 import type { SectionId } from './sections';
@@ -17,7 +18,9 @@ function DrawnTabs({ section }: { section: SectionId }) {
     // As the system bar does it: Back from another tab's first screen returns to Home, then leaves.
     <Tabs options={{ backBehavior: 'initialRoute' }}>
       <TabSlot />
-      <FloatingTabBar tabs={tabs} badges={{ '(cart)': count }} />
+      <FreshOnTextSize>
+        <FloatingTabBar tabs={tabs} badges={{ '(cart)': count }} />
+      </FreshOnTextSize>
       {/* This list makes the routes, from its own children only, so it is kept apart from the drawn bar. */}
       <TabList style={styles.routes}>
         {tabs.map((tab) => (
