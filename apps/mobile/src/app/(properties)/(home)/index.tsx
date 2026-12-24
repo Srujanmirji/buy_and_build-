@@ -8,7 +8,7 @@ import { MAX_SEARCH_TEXT } from '@/features/estate/searchFilters';
 import { useListings, usePlaces } from '@/features/estate/useListings';
 import { CityPicker } from '@/features/home/CityPicker';
 import { HomeCard } from '@/features/home/HomeCard';
-import { HOME_DEALS, chooseCity, type HomeDeal } from '@/features/home/homeDeals';
+import { HOME_DEALS, chooseCity, citiesToOffer, type HomeDeal } from '@/features/home/homeDeals';
 import { homeWords, newestHomes } from '@/features/home/homeListings';
 import { HomeLoading } from '@/features/home/HomeLoading';
 import { StatusBarCover } from '@/features/home/StatusBarCover';
@@ -61,7 +61,8 @@ export default function Home() {
   const isMotionReduced = useReduceMotion();
   const params = useLocalSearchParams<{ deal?: string; city?: string }>();
   const places = usePlaces();
-  const city = chooseCity(places.data ?? [], params.city);
+  const cities = citiesToOffer(places.data);
+  const city = chooseCity(cities, params.city);
   const cityName = city?.name ?? '';
   // Wait for the city, so the homes are asked for once and for the right place.
   const homes = useNewestHomes(cityName, !places.isPending);
@@ -231,7 +232,7 @@ export default function Home() {
 
       <CityPicker
         isVisible={isPickingCity}
-        places={places.data ?? []}
+        places={cities}
         chosenSlug={city?.slug ?? null}
         onChoose={(slug) => {
           setPickingCity(false);

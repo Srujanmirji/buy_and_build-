@@ -7,7 +7,7 @@ import { openSearch } from '@/features/estate/openSearch';
 import { MAX_SEARCH_TEXT } from '@/features/estate/searchFilters';
 import { usePlaces } from '@/features/estate/useListings';
 import { CityPicker } from '@/features/home/CityPicker';
-import { chooseCity } from '@/features/home/homeDeals';
+import { chooseCity, citiesToOffer } from '@/features/home/homeDeals';
 import { StatusBarCover } from '@/features/home/StatusBarCover';
 import { Chip } from '@/features/ui/Chip';
 import { Icon } from '@/features/ui/Icon';
@@ -28,7 +28,8 @@ export default function Discover() {
   const params = useLocalSearchParams<{ deal?: string; city?: string }>();
   const deal = parseDeal(params.deal);
   const places = usePlaces();
-  const city = chooseCity(places.data ?? [], params.city);
+  const cities = citiesToOffer(places.data);
+  const city = chooseCity(cities, params.city);
   const cityName = city?.name ?? '';
   const [isPickingCity, setPickingCity] = useState(false);
   const [isScrolled, setScrolled] = useState(false);
@@ -94,7 +95,7 @@ export default function Discover() {
 
       <CityPicker
         isVisible={isPickingCity}
-        places={places.data ?? []}
+        places={cities}
         chosenSlug={city?.slug ?? null}
         onChoose={(slug) => {
           setPickingCity(false);

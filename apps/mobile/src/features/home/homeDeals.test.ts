@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dealSearch } from '../estate/deals.ts';
-import { HOME_DEALS, chooseCity } from './homeDeals.ts';
+import { HOME_DEALS, chooseCity, citiesToOffer } from './homeDeals.ts';
 
 const DHARWAD = { name: 'Dharwad', slug: 'dharwad', total: 40 };
 const HUBLI = { name: 'Hubballi', slug: 'hubballi', total: 12 };
@@ -30,4 +30,11 @@ test('the chosen city wins, else the busiest, else none', () => {
   // A city that dropped off the list falls back rather than showing nothing.
   assert.equal(chooseCity([DHARWAD, HUBLI], 'belagavi'), DHARWAD);
   assert.equal(chooseCity([], 'dharwad'), null);
+});
+
+test('the design\'s two cities can always be chosen, after the ones the API lists', () => {
+  const names = (places?: { name: string; slug: string; total: number }[]) => citiesToOffer(places).map((city) => city.name);
+  assert.deepEqual(names(undefined), ['Dharwad', 'Hubballi']);
+  assert.deepEqual(names([]), ['Dharwad', 'Hubballi']);
+  assert.deepEqual(names([{ name: 'Belagavi', slug: 'belagavi', total: 9 }, { name: 'Hubballi', slug: 'hubballi', total: 4 }]), ['Belagavi', 'Hubballi', 'Dharwad']);
 });
