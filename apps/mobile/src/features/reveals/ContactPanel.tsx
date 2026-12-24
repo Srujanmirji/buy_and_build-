@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { router, usePathname } from 'expo-router';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
+import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { Sheet } from '@/features/ui/Sheet';
 import { StatusPill } from '@/features/ui/StatusPill';
 import { useSession } from '@/lib/sessionContext';
@@ -17,6 +18,8 @@ interface ContactPanelProps {
   who: string;
   /** The poster's public name, when the listing has one: the sheet says "Contact Ravi K.". */
   name?: string | null;
+  /** A row instead of the main button, on a page whose main button is something else. */
+  isQuiet?: boolean;
 }
 
 /**
@@ -29,7 +32,7 @@ interface ContactPanelProps {
  * the listing, not in a cache, not on disk. That is the contact-gating rule:
  * a locked number is absent from everything the app holds, not hidden in it.
  */
-export function ContactPanel({ subjectType, subjectCode, who, name }: ContactPanelProps) {
+export function ContactPanel({ subjectType, subjectCode, who, name, isQuiet = false }: ContactPanelProps) {
   const c = useColors();
   const { user } = useSession();
   const path = usePathname();
@@ -57,13 +60,23 @@ export function ContactPanel({ subjectType, subjectCode, who, name }: ContactPan
     state.kind === 'signed_out' ? router.push(`/auth?next=${encodeURIComponent(path)}`) : setOpen(true);
 
   return (
-    <View style={styles.inline}>
-      <Button
-        label={revealed ? 'Show number' : who === 'the owner' ? 'Contact owner' : 'Show number'}
-        onPress={open}
-        isLoading={state.kind === 'loading'}
-      />
-      <Text style={[textStyles.footnote, { color: c.muted }]}>{inlineNote(state, who, Boolean(revealed))}</Text>
+    <View style={!isQuiet && styles.inline}>
+      {isQuiet ? (
+        <DisclosureRow
+          title="Show number"
+          subtitle={state.kind === 'loading' ? 'Checking your free reveals…' : inlineNote(state, who, Boolean(revealed))}
+          onPress={() => (state.kind === 'loading' ? undefined : open())}
+        />
+      ) : (
+        <>
+          <Button
+            label={revealed ? 'Show number' : who === 'the owner' ? 'Contact owner' : 'Show number'}
+            onPress={open}
+            isLoading={state.kind === 'loading'}
+          />
+          <Text style={[textStyles.footnote, { color: c.muted }]}>{inlineNote(state, who, Boolean(revealed))}</Text>
+        </>
+      )}
 
       <Sheet isVisible={isOpen} title={revealed ? revealed.name : label} onClose={() => setOpen(false)}>
         {revealed ? (
