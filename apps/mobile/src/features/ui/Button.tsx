@@ -20,6 +20,8 @@ export interface ButtonProps {
   size?: 'regular' | 'small' | 'pill';
   isLoading?: boolean;
   disabled?: boolean;
+  /** Said instead of the label where several buttons read the same: "Call Imran S." on a row's Call. */
+  accessibilityLabel?: string;
   /** Read after the label, only when the result of the tap is not obvious. */
   accessibilityHint?: string;
   /** For a button that opens and closes something under it: read out as expanded or collapsed. */
@@ -45,6 +47,7 @@ export function Button({
   size = 'regular',
   isLoading = false,
   disabled = false,
+  accessibilityLabel = label,
   accessibilityHint,
   isExpanded,
 }: ButtonProps) {
@@ -61,7 +64,7 @@ export function Button({
       onPress={onPress}
       disabled={isInert}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isInert, busy: isLoading, expanded: isExpanded }}
       style={({ pressed }) => [styles.base, size !== 'regular' && styles.small, size === 'pill' && (icon ? styles.iconPill : styles.pill), { backgroundColor: fill }, pressed && styles.pressed]}
