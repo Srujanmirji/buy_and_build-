@@ -109,7 +109,7 @@ tiles do this.
 | Choice of deal type | System segmented control | `surface` track, 56dp, the chosen part `raised` |
 | Chips | 48pt pills; selected = ink fill | The same |
 | Switches | iOS switch, ink track when on | Material switch, ink track when on |
-| Icons               | SF Symbols when built                                                                | Material Symbols when built                                                                  |
+| Icons               | SF Symbols in the tab bar, the design's own elsewhere | The design's own; Material Symbols for Cart and Orders |
 
 ---
 
@@ -216,8 +216,10 @@ screen is made from, and where pages open. No screen was redesigned.
   bar" (2026-11-19). Addresses are unchanged. "Search homes", "See all materials"
   and "Set pincode" on these pages go back to the tabs, so they close the page.
 - **The Android tab bar is still the system's**, with the design's own icons and 13
-  labels. iPhone keeps SF Symbols and its own label size. Categories, Services
+  labels. iPhone keeps SF Symbols and its own label size. It takes one label face, so
+  the chosen tab's label turns ink but stays at weight 500; the design draws 600. Categories, Services
   Search and Interests stay hidden until their screens are built.
+- **Buttons gained an icon and a 48 high size**, both drawn in the design, for Call and Respond.
 - **The bell stays in your section.** From Materials and Services it opens the inbox
   in that section's Account tab; `/notifications` would switch you to Properties.
 - **Every hero has the top fade.** The design leaves it off some photos, where the
