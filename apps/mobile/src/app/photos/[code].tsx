@@ -99,7 +99,7 @@ function Pager({ listing, photos, start, isPlans }: { listing: PublicListing; ph
   const stripX = Math.max(0, Math.min(thumbStart - (width - THUMB) / 2, stripWidth - width));
   useEffect(() => {
     strip.current?.scrollTo({ x: stripX, animated: false });
-  }, [stripX]);
+  }, [current, stripX]);
 
   const go = (next: number) => {
     const clamped = Math.min(Math.max(next, 0), photos.length - 1);
