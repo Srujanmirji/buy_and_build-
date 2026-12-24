@@ -15,6 +15,7 @@ import { BadRequestError, ConflictError, NotFoundError } from '../../platform/ht
 import { interestShown } from '../notifications/lead-messages.js';
 import type { ErasureNotifier } from './account-erasure.js';
 import type { OwnerMove, ProviderSearch, TradesRepository } from './trades.repository.js';
+import { assertCleanText } from '../../platform/content/word-filter.js';
 
 type Repository = Pick<
   TradesRepository,
@@ -43,6 +44,11 @@ type Repository = Pick<
 function assertNoContactDetails(fields: (string | undefined)[]): void {
   if (fields.some((field) => field !== undefined && hasContactDetails(field)))
     throw new BadRequestError('CONTACT_DETAILS_IN_LISTING', CONTACT_DETAILS_MESSAGE);
+}
+
+/** The words every visitor reads on a business. */
+function assertPublicText({ businessName, about, city, locality }: UpdateProviderRequest): void {
+  assertCleanText({ businessName, about, city, locality });
 }
 
 /** Each other service once, and never the main trade again. */
@@ -128,6 +134,7 @@ export class TradesService {
     userId: string,
     now = new Date(),
   ): Promise<ShowInterestResult> {
+    assertCleanText({ service: input.service, area: input.area });
     const target = await this.repository.findInterestTarget(listingCode);
     if (!target) throw new NotFoundError('PROVIDER_NOT_FOUND', 'No such provider');
     if (target.ownerUserId === userId)
@@ -215,6 +222,7 @@ export class TradesService {
    */
   async list(input: ListProviderRequest, userId: string): Promise<PublicProvider> {
     assertNoContactDetails([input.businessName, input.about, input.city, input.locality]);
+    assertPublicText(input);
     // Optional in the request for older rows' sake; a new business without one
     // is missing from its own district's directory.
     if (!input.pincode)
@@ -266,6 +274,7 @@ export class TradesService {
     const owned = await this.repository.findOwnedByCode(userId, listingCode);
     if (!owned) throw new NotFoundError('PROVIDER_NOT_FOUND', 'No such provider');
     assertNoContactDetails([input.businessName, input.about, input.city, input.locality]);
+    assertPublicText(input);
 
     const alsoCategories =
       input.alsoCategories && otherServices(input.alsoCategories, owned.category);

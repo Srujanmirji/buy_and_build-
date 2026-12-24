@@ -1,8 +1,9 @@
 import { zAdInput, zAdPatch } from '@buybuild/contracts/schemas';
-import express, { type RequestHandler, Router } from 'express';
+import { type RequestHandler, Router } from 'express';
 import type { z } from 'zod';
 
 import { noCache } from '../../platform/cache/response-cache.js';
+import { uploadBody } from '../../platform/http/upload-body.js';
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
 import { sendStream } from '../../platform/http/send-stream.js';
 import type { IdentityService } from '../identity/identity.service.js';
@@ -89,7 +90,10 @@ export function createAdsRouter(
   /** One image as the raw request body, as for listing photos: no multipart dependency. */
   router.put(
     '/admin/:adId/image',
-    express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' }),
+    uploadBody(
+      (request) => requireAdsOps(readSessionToken(request)),
+      { type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' },
+    ),
     async (request, response) => {
       const admin = await requireAdsOps(readSessionToken(request));
       const bytes = Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0);

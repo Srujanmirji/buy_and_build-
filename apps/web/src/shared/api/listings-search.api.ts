@@ -1,4 +1,4 @@
-import { apiUrl } from './api-origin';
+import { apiFetch } from './api-origin';
 import { problemError } from './problem';
 import {
   zListingSearchResult,
@@ -73,7 +73,7 @@ export async function searchListings(filters: ListingFilters, headers?: HeadersI
     if (value !== undefined && value !== '') params.set(key, String(value));
   }
 
-  const response = await fetch(apiUrl(`/v1/listings/search?${params}`), { headers });
+  const response = await apiFetch(`/v1/listings/search?${params}`, { headers });
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
@@ -87,7 +87,7 @@ export async function searchListings(filters: ListingFilters, headers?: HeadersI
 
 /** One published listing, by its code. Null when there is no such listing. */
 export async function fetchPublicListing(listingCode: string, headers?: HeadersInit): Promise<PublicListing | null> {
-  const response = await fetch(apiUrl(`/v1/listings/public/${encodeURIComponent(listingCode)}`), { headers });
+  const response = await apiFetch(`/v1/listings/public/${encodeURIComponent(listingCode)}`, { headers });
   if (response.status === 404) return null;
 
   const json: unknown = await response.json().catch(() => null);
@@ -105,7 +105,7 @@ export async function fetchUnavailableListing(
   listingCode: string,
   headers?: HeadersInit,
 ): Promise<UnavailableListing | null> {
-  const response = await fetch(apiUrl(`/v1/listings/public/${encodeURIComponent(listingCode)}/unavailable`), { headers });
+  const response = await apiFetch(`/v1/listings/public/${encodeURIComponent(listingCode)}/unavailable`, { headers });
   if (response.status === 404) return null;
 
   const json: unknown = await response.json().catch(() => null);
@@ -120,7 +120,7 @@ export async function fetchUnavailableListing(
 
 /** Counts one view. Best effort: the answer is ignored and a failure is silent. */
 export function recordListingView(listingCode: string): void {
-  void fetch(apiUrl(`/v1/listings/public/${encodeURIComponent(listingCode)}/views`), {
+  void apiFetch(`/v1/listings/public/${encodeURIComponent(listingCode)}/views`, {
     method: 'POST',
     credentials: 'include',
   }).catch((): null => null);
@@ -128,10 +128,7 @@ export function recordListingView(listingCode: string): void {
 
 /** Live listings like this one, for the bottom of its page. */
 export async function fetchSimilarListings(listingCode: string, headers?: HeadersInit): Promise<PublicListing[]> {
-  const response = await fetch(
-    apiUrl(`/v1/listings/public/${encodeURIComponent(listingCode)}/similar`),
-    { headers },
-  );
+  const response = await apiFetch(`/v1/listings/public/${encodeURIComponent(listingCode)}/similar`, { headers });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     throw problemError(response, json, 'Could not load similar properties.');

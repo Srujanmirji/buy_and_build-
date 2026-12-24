@@ -90,7 +90,10 @@ export const serviceRequests = tradesSchema.table(
     status: text('status').notNull().default('open'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('service_request_customer').on(t.customerId)],
+  (t) => [
+    index('service_request_customer').on(t.customerId),
+    check('service_request_status_check', sql`${t.status} in ('open','accepted','withdrawn')`),
+  ],
 );
 
 export const requestRecipients = tradesSchema.table(
@@ -104,7 +107,11 @@ export const requestRecipients = tradesSchema.table(
       .notNull()
       .references(() => providers.id),
   },
-  (t) => [uniqueIndex('service_recipient_unique').on(t.requestId, t.providerId)],
+  (t) => [
+    uniqueIndex('service_recipient_unique').on(t.requestId, t.providerId),
+    // A business's inbox reads by provider, which the unique index above cannot serve.
+    index('service_recipient_provider').on(t.providerId),
+  ],
 );
 
 export const serviceQuotes = tradesSchema.table(
@@ -127,6 +134,10 @@ export const serviceQuotes = tradesSchema.table(
   (t) => [
     check('service_quote_price', sql`${t.pricePaise} > 0`),
     index('service_quotes_request').on(t.requestId),
+    check(
+      'service_quote_status_check',
+      sql`${t.status} in ('offered','superseded','accepted','declined','withdrawn')`,
+    ),
   ],
 );
 
@@ -171,6 +182,15 @@ export const serviceJobs = tradesSchema.table(
     uniqueIndex('service_job_idempotency').on(t.customerId, t.idempotencyKey),
     check('service_job_money', sql`${t.pricePaise} > 0 and ${t.quantity} between 1 and 100`),
     index('service_job_provider').on(t.providerId),
+    // Every status the service writes (services.service.ts). A new one needs a migration.
+    check(
+      'service_job_status_check',
+      sql`${t.status} in ('requested','accepted','scheduled','on_the_way','arrived','in_progress','site_visit','planning','milestone_work','milestone_review','milestone_approved','inspection','awaiting_approval','repairing','testing','completion_pending','completed','cancelled','rejected','disputed')`,
+    ),
+    check(
+      'service_job_payment_status_check',
+      sql`${t.paymentStatus} in ('pay_provider_directly','customer_reported','provider_acknowledged')`,
+    ),
   ],
 );
 

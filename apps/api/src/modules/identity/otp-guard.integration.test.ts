@@ -63,7 +63,8 @@ async function setup() {
 }
 
 test('the fifth wrong code locks the number, and the sixth never reaches MSG91', async () => {
-  const { calls, signIn } = await setup();
+  const { calls, service, signIn } = await setup();
+  await service.sendOtp(PHONE);
 
   for (let attempt = 1; attempt < OTP_MAX_WRONG_CODES; attempt += 1) {
     await assert.rejects(signIn(), UnauthorizedError);
@@ -87,6 +88,8 @@ test('MSG91’s wrong-code answers count towards the lock, and its faults do not
   const signIn = () =>
     service.verifyMsg91AndCreateSession({ phone: PHONE, code: CODE, rememberMe: false });
 
+  await service.sendOtp(PHONE);
+
   for (let attempt = 0; attempt <= OTP_MAX_WRONG_CODES; attempt += 1) {
     await assert.rejects(signIn(), UpstreamServiceError);
   }
@@ -102,7 +105,10 @@ test('a correct code sent with a burst of wrong ones is refused once the number 
   // Every guess in the burst passes the first check, before any is counted.
   let isLocked = false;
   const service = new IdentityService(
-    { findOtpLock: async () => (isLocked ? new Date(Date.now() + 60_000) : null) } as never,
+    {
+      findOtpLock: async () => (isLocked ? new Date(Date.now() + 60_000) : null),
+      hasRecentText: async () => true,
+    } as never,
     async () => PHONE,
     {
       send: async () => {},
@@ -120,9 +126,13 @@ test('a correct code sent with a burst of wrong ones is refused once the number 
 });
 
 test('the lock for wrong codes ends, and the next one needs five fresh guesses', async () => {
-  const { pg, signIn } = await setup();
-  const expire = () =>
-    pg.query(`update identity.otp_attempts set locked_until = now() - interval '1 second'`);
+  const { pg, service, signIn } = await setup();
+  await service.sendOtp(PHONE);
+  // Both locks: the visitor's, and the one on the whole number.
+  const expire = async () => {
+    await pg.query(`update identity.otp_attempts set locked_until = now() - interval '1 second'`);
+    await pg.query(`update identity.otp_challenges set expires_at = now() - interval '1 second'`);
+  };
 
   for (let round = 0; round < 2; round += 1) {
     for (let attempt = 1; attempt < OTP_MAX_WRONG_CODES; attempt += 1) {
@@ -204,7 +214,8 @@ test('wrong codes are still counted, and still lock, while texts are refused', a
 });
 
 test('signing in on the website does not hand a guesser a fresh set of guesses', async () => {
-  const { calls, signIn, signInWithToken } = await setup();
+  const { calls, service, signIn, signInWithToken } = await setup();
+  await service.sendOtp(PHONE);
   for (let attempt = 0; attempt < OTP_MAX_WRONG_CODES; attempt += 1) await assert.rejects(signIn());
 
   await signInWithToken();

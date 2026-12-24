@@ -40,7 +40,7 @@ function asOffset(value: string | undefined): number | undefined {
 
 function asPrice(value: string | undefined): number | undefined {
   const price = Number(value);
-  return value !== undefined && Number.isInteger(price) && price >= 0 && price <= 100_000_000
+  return value?.trim() && Number.isInteger(price) && price >= 0 && price <= 100_000_000
     ? price
     : undefined;
 }
@@ -170,7 +170,8 @@ export function createTradesRouter(
     if (query.minRating !== undefined && asRating(query.minRating) === undefined)
       throw new BadRequestError('INVALID_FILTER', 'A rating filter is a number from 1 to 5.');
     for (const key of ['minPricePaise', 'maxPricePaise']) {
-      if (query[key] !== undefined && asPrice(query[key]) === undefined)
+      // Blank is a filter left empty, not a price of zero.
+      if (query[key]?.trim() && asPrice(query[key]) === undefined)
         throw new BadRequestError('INVALID_FILTER', 'Use a valid price range.');
     }
     const asEnum = <T extends string>(value: string | undefined, allowed: readonly T[]) =>
@@ -188,7 +189,8 @@ export function createTradesRouter(
         maxPricePaise: asPrice(query.maxPricePaise),
         minRating: asRating(query.minRating),
         sort: asEnum(query.sort, ['rating', 'experience', 'recent', 'lowest_rating'] as const),
-        limit: Number.isFinite(Number(query.limit)) ? Number(query.limit) : undefined,
+        // Blank reads as 0: not asked for. The repository bounds the rest.
+        limit: Number(query.limit) || undefined,
         offset: asOffset(query.offset),
       }),
     );

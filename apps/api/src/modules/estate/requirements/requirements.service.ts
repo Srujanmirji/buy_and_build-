@@ -23,6 +23,7 @@ import {
   type RequirementRow,
   type RequirementsRepository,
 } from './requirements.repository.js';
+import { assertCleanText } from '../../../platform/content/word-filter.js';
 
 /** Enough for a buyer looking in a few places at once; more is usually spam. */
 export const MAX_OPEN_REQUIREMENTS = 10;
@@ -110,6 +111,7 @@ export class RequirementsService {
 
   async respond(viewer: Viewer, id: string, body: RespondToRequirementRequest): Promise<RequirementResponseResult> {
     await this.assertCanRespond(viewer);
+    assertCleanText({ message: body.message });
     const requirement = await this.repository.findOpen(id, viewer.id);
     if (!requirement) throw new NotFoundError('REQUIREMENT_NOT_FOUND', 'That requirement is no longer open');
     if (requirement.userId === viewer.id) {
@@ -226,6 +228,7 @@ function assertSensible(wishes: Wishes): void {
  * refused; a note loses any phone number, email or link typed into it.
  */
 function fields(input: Wishes): Partial<RequirementFields> {
+  assertCleanText({ city: input.city, localities: input.localities?.join(', '), note: input.note });
   const places: Array<['city' | 'localities', ReadonlyArray<string>]> = [
     ['city', input.city === undefined ? [] : [input.city]],
     // Together too, as agents read them: a number split across two places is still a number.

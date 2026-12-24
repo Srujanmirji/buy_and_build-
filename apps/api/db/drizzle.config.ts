@@ -1,4 +1,5 @@
 import { defineConfig } from 'drizzle-kit';
+import { withLockTimeout } from '../src/platform/database/migration-url.js';
 import { assertLocalData } from '../src/platform/runtime/local-data-guard.js';
 
 const databaseUrl = process.env.DATABASE_PUBLIC_URL ?? process.env.DATABASE_URL;
@@ -14,7 +15,7 @@ const usesRailwayProxy = hostname.endsWith('.proxy.rlwy.net');
 
 export default defineConfig({
   dbCredentials: {
-    url: databaseUrl,
+    url: withLockTimeout(databaseUrl),
     ssl: usesRailwayProxy ? { rejectUnauthorized: false } : undefined,
   },
   dialect: 'postgresql',

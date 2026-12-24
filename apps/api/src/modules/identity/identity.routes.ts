@@ -56,6 +56,7 @@ export function createIdentityRouter(
       phone: parsed.data.phone,
       code: parsed.data.code,
       ipAddress: clientIp(request),
+      visitor: clientIpKey(request),
       rememberMe: parsed.data.rememberMe,
       userAgent: request.get('user-agent'),
     });
@@ -92,8 +93,8 @@ export function createIdentityRouter(
   /**
    * Texts a code. For the app, which cannot run the browser widget.
    *
-   * Same limit per visitor as /otp/request, and one on the number as a whole.
-   * Both are checked before the send, so a locked number costs nothing in SMS.
+   * Same limit per visitor as /otp/request, and more on what is paid for. All
+   * are checked before the send, so a refusal costs nothing in SMS.
    */
   router.post('/otp/send', async (request, response) => {
     const parsed = zRequestOtpRequest.safeParse(request.body);
@@ -165,7 +166,7 @@ export function createIdentityRouter(
         throw new BadRequestError('INVALID_REQUEST_BODY', 'Send the code we texted to your number');
       }
 
-      await deletion.deleteAccount(readSessionToken(request), parsed.data);
+      await deletion.deleteAccount(readSessionToken(request), parsed.data, clientIpKey(request));
 
       // Every session is already revoked; this just stops the browser sending
       // a dead cookie. Same attributes as it was set with, as on logout.

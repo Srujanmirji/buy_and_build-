@@ -125,9 +125,8 @@ export class VerificationService {
       await this.storage.remove(stored.key);
       throw error;
     }
-    // The new file is committed; failing to tidy the old one away only leaves
-    // an unreferenced file, so it doesn't fail the request.
-    if (saved.replacedKey) await this.storage.remove(saved.replacedKey).catch(() => undefined);
+    // Queued with the new file's row, so a failure here is tried again.
+    if (saved.replacedKey) await this.storage.remove(saved.replacedKey);
     return shown(saved.check);
   }
 

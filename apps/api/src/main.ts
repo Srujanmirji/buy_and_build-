@@ -7,6 +7,7 @@ import { connectRedis, forgetCached, responseCache } from './platform/cache/resp
 import { R2Blobs, r2Settings } from './platform/storage/r2-blobs.js';
 import { assertLocalData } from './platform/runtime/local-data-guard.js';
 import { StorageService } from './platform/storage/storage.service.js';
+import { oneAtATime, queueFileDeletion, sweepFileDeletions } from './modules/files/file-deletions.js';
 import { NotificationsRepository } from './modules/notifications/notifications.repository.js';
 import { NotificationsService } from './modules/notifications/notifications.service.js';
 import { InboxRepository } from './modules/notifications/inbox.repository.js';
@@ -18,7 +19,7 @@ import { createInboxRouter } from './modules/notifications/inbox.routes.js';
 
 import { IdentityRepository } from './modules/identity/identity.repository.js';
 import { createIdentityRouter } from './modules/identity/identity.routes.js';
-import { IdentityService } from './modules/identity/identity.service.js';
+import { IdentityService, otpTextCapFromEnv } from './modules/identity/identity.service.js';
 import { parseHeadAdminPhones } from './modules/identity/staff-roles.js';
 import { reviewerLoginFromEnv } from './modules/identity/reviewer-login.js';
 import { AccountDeletionService } from './modules/identity/account-deletion.service.js';
@@ -189,7 +190,13 @@ if (!r2 && !storageRoot && process.env.NODE_ENV === 'production') {
 const storagePath = storageRoot || '.storage';
 if (!r2) await mkdir(storagePath, { recursive: true });
 
-const storage = new StorageService(r2 ? new R2Blobs(r2) : storagePath);
+const storage = new StorageService(r2 ? new R2Blobs(r2) : storagePath, async (key, error) => {
+  logger.warn({ err: error, storageKey: key }, 'file not deleted; queued to try again');
+  // Logged, not thrown: it would replace the answer, or the error, the person should get.
+  await queueFileDeletion(database, [key]).catch((failed: unknown) =>
+    logger.error({ err: failed, storageKey: key }, 'file not deleted and not queued'),
+  );
+});
 
 logger.info(r2 ? { bucket: r2.bucket } : { storagePath }, r2 ? 'file storage ready: R2' : 'file storage ready: disk');
 
@@ -230,6 +237,7 @@ const identityService = new IdentityService(
     : undefined,
   reviewerLogin ?? undefined,
   headAdminPhones,
+  { ...otpTextCapFromEnv(process.env), logger },
 );
 
 if (!msg91AuthKey && !useDevAuthBypass) {
@@ -788,6 +796,28 @@ if (process.env.NODE_ENV === 'production') {
       .catch((error: unknown) => logger.error({ err: error }, 'abandoned upload sweep failed'));
   setTimeout(sweepUploads, 15 * 60 * 1000).unref();
   setInterval(sweepUploads, 60 * 60 * 1000).unref();
+}
+
+/**
+ * Files whose row is gone (files.file_deletions), hourly: each is deleted from
+ * storage and then forgotten. One still there a day later is an error for
+ * somebody to look at: it may be a person's identity paper.
+ */
+if (process.env.NODE_ENV === 'production') {
+  const OVERDUE_MS = 24 * 60 * 60 * 1000;
+  const sweepDeletions = oneAtATime(() =>
+    sweepFileDeletions(database, storage)
+      .then(({ removed, failures }) => {
+        logger.info({ removed, failed: failures.length }, 'queued files deleted');
+        for (const { error, storageKey, queuedAt } of failures) {
+          const level = Date.now() - queuedAt.getTime() > OVERDUE_MS ? 'error' : 'warn';
+          logger[level]({ err: error, storageKey, queuedAt }, 'queued file still in storage');
+        }
+      })
+      .catch((error: unknown) => logger.error({ err: error }, 'queued file deletion failed')),
+  );
+  setTimeout(sweepDeletions, 20 * 60 * 1000).unref();
+  setInterval(sweepDeletions, 60 * 60 * 1000).unref();
 }
 
 /**

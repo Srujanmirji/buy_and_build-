@@ -1,14 +1,16 @@
 name: Database backup
 
 # Railway's Hobby plan keeps no scheduled backups of Postgres, so this makes
-# one every night and keeps the last 30 days in a private R2 bucket — away
+# one every 6 hours and keeps the last 30 days in a private R2 bucket — away
 # from Railway, so a problem there does not take the backups with it.
+# backup-freshness.yml raises the alarm when a run never starts at all.
 # Restore: download a file and `gunzip -c file.sql.gz | psql "$TARGET_URL"`
 # with PostgreSQL 18 tools (tested on 9 Nov 2026: 44 tables, 21,131 rows).
 
 on:
   schedule:
-    - cron: '30 21 * * *' # 03:00 India time
+    # GitHub starts scheduled runs late; minute 17 avoids its busiest moments.
+    - cron: '17 */6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -82,13 +84,21 @@ jobs:
           done
 
       # Nobody reads Actions emails at 03:00. An open issue stays on the
-      # repository's front page until someone closes it.
+      # repository's front page until someone closes it; later failures add a
+      # comment to it instead of opening four more a day.
       - name: Open an issue when the backup fails
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
+          TITLE: Database backup failed
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh issue create --repo "$GITHUB_REPOSITORY" \
-            --title "Database backup failed $(date -u +%Y-%m-%d)" \
-            --body "The nightly Postgres backup did not finish: $RUN_URL. Until one succeeds, the newest restorable copy is older than a day."
+          set -euo pipefail
+          BODY="A Postgres backup did not finish on $(date -u +%Y-%m-%d): $RUN_URL. Until one succeeds, the newest restorable copy keeps getting older."
+          OPEN=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\") | .number][0] // empty")
+          if [ -n "$OPEN" ]; then
+            gh issue comment "$OPEN" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
+          fi

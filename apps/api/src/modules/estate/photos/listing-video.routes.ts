@@ -1,5 +1,6 @@
-import express, { Router } from 'express';
+import { Router } from 'express';
 
+import { uploadBody } from '../../../platform/http/upload-body.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
 import { sendStream } from '../../../platform/http/send-stream.js';
 import type { IdentityService } from '../../identity/identity.service.js';
@@ -89,7 +90,10 @@ export function createListingVideoRouter(
   /** One piece as the raw body. The limit stops a bigger one arriving at all. */
   router.put(
     `/:listingId/${single}/uploads/:uploadId/pieces/:index`,
-    express.raw({ type: 'application/octet-stream', limit: VIDEO_PIECE_BYTES }),
+    uploadBody(
+      (request) => identity.requireUser(readSessionToken(request)),
+      { type: 'application/octet-stream', limit: VIDEO_PIECE_BYTES },
+    ),
     async (request, response) => {
       const user = await identity.requireUser(readSessionToken(request));
       if (!Buffer.isBuffer(request.body)) {

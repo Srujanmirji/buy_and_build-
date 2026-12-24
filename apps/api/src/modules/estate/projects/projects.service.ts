@@ -13,6 +13,7 @@ import type {
   VerifyProjectReraRequest,
 } from '@buybuild/contracts/types';
 
+import { assertCleanText } from '../../../platform/content/word-filter.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../../platform/http/app-error.js';
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import { hasAnyStaffRole } from '../../identity/staff-roles.js';
@@ -160,8 +161,16 @@ function toPublic(
   };
 }
 
-/** What a project form sends, as columns: blanks become nulls, text is trimmed. */
+/** What a project form sends, as columns: blanks become nulls, text is trimmed, blocked words refused. */
 function projectColumns(input: ProjectInput) {
+  assertCleanText({
+    name: input.name,
+    description: input.description,
+    locality: input.localityPublic,
+    city: input.city,
+    state: input.state,
+    amenities: input.amenities?.join(', '),
+  });
   const text = (value: string | null | undefined) => {
     const trimmed = value?.trim() ?? '';
     return trimmed === '' ? null : trimmed;
@@ -226,6 +235,8 @@ export class ProjectsService {
   async saveMyBuilder(userId: string, input: BuilderInput): Promise<Builder> {
     await this.requireBuilderRep(userId);
     const name = input.name.trim();
+    // Public at once: an approved builder's page is not reviewed again.
+    assertCleanText({ name, description: input.description });
     if (name.length < 2) throw new BadRequestError('INVALID_NAME', 'Give the builder’s name.');
 
     const existing = await this.repository.findBuilderByManager(userId);

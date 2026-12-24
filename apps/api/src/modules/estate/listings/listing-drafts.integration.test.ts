@@ -110,6 +110,41 @@ test('an owner\'s draft goes live when published, and only once', async () => {
   assert.equal(published.status, 'published');
   assert.ok((await status(draft.id))!.published_at instanceof Date);
   assert.equal((await estate.findPublic(draft.listingCode)).title, COMPLETE.title);
+  const publishedAt = (await status(draft.id))!.published_at;
+
+  // The first answer was lost on a weak connection: asking again is the same answer.
+  assert.deepEqual(await estate.publish(draft.id, owner), published);
+  assert.deepEqual((await status(draft.id))!.published_at, publishedAt, 'it did not go live again');
+});
+
+test('publishing again answers with the listing, waiting or live, and only its owner', async () => {
+  const { owner, agent, estate } = await setup();
+  const draft = await estate.startDraft({ purpose: 'rent', propertyType: 'apartment', relationship: 'developer_rep' } as never, agent);
+  await estate.update(draft.id, agent, COMPLETE as never);
+  await estate.publish(draft.id, agent);
+
+  assert.equal((await estate.publish(draft.id, agent)).status, 'pending_review');
+  await assert.rejects(estate.publish(draft.id, owner), { code: 'LISTING_NOT_FOUND' });
+});
+
+test('two publishes at once both succeed', async () => {
+  const { owner, estate } = await setup();
+  const draft = await estate.startDraft({ purpose: 'rent', propertyType: 'apartment', relationship: 'owner' } as never, owner);
+  await estate.update(draft.id, owner, COMPLETE as never);
+
+  const [first, second] = await Promise.all([estate.publish(draft.id, owner), estate.publish(draft.id, owner)]);
+
+  assert.equal(first.status, 'published');
+  assert.deepEqual(second, first);
+});
+
+test('a listing that has moved on from being published is not published again', async () => {
+  const { owner, estate } = await setup();
+  const draft = await estate.startDraft({ purpose: 'rent', propertyType: 'apartment', relationship: 'owner' } as never, owner);
+  await estate.update(draft.id, owner, COMPLETE as never);
+  await estate.publish(draft.id, owner);
+  await estate.setPaused(draft.id, owner, { isPaused: true });
+
   await assert.rejects(estate.publish(draft.id, owner), { code: 'LISTING_STATE' });
 });
 

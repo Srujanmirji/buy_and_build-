@@ -22,6 +22,7 @@ import {
 } from '@buybuild/contracts/contact-details';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import type { ServicesRepository } from './services.repository.js';
+import { assertCleanText } from '../../../platform/content/word-filter.js';
 
 const refuse = (message: string): never => {
   throw new ConflictError('SERVICE_ACTION_REFUSED', message);
@@ -152,6 +153,7 @@ export class ServicesService {
     }));
   }
   async offering(userId: string, input: SaveServiceOffering) {
+    assertCleanText({ title: input.title, unit: input.unit, inclusions: input.inclusions });
     // A package is public, so a number in it would skip contact access, as one
     // in a business name would (TradesService.list refuses those the same way).
     if ([input.title, input.unit, input.inclusions].some(hasContactDetails))
@@ -188,6 +190,7 @@ export class ServicesService {
         'INVALID_REQUEST_BODY',
         'Change at least one detail of the package.',
       );
+    assertCleanText({ title: edit.title, unit: edit.unit, inclusions: edit.inclusions });
     // Refused as on create: a package is public, and a number in it would skip contact access.
     if ([edit.title, edit.unit, edit.inclusions].some((text) => text && hasContactDetails(text)))
       throw new BadRequestError('CONTACT_DETAILS_IN_LISTING', CONTACT_DETAILS_MESSAGE);
@@ -230,6 +233,7 @@ export class ServicesService {
     });
   }
   async request(userId: string, input: CreateServiceRequest) {
+    assertCleanText({ brief: input.brief, address: input.address });
     return this.repository.transaction(async (store) => {
       const d = await this.definition(store, input.serviceId);
       if (d.niche === 'consultation')
@@ -267,6 +271,8 @@ export class ServicesService {
     });
   }
   async quote(userId: string, id: string, input: CreateServiceQuote) {
+    const { scope, exclusions, materials } = input;
+    assertCleanText({ scope, exclusions, materials });
     return this.repository.transaction(async (store) => {
       await this.lockPeople(store, userId, [(await store.request(id))?.customerId]);
       const r = await store.lockRequest(id);
@@ -331,6 +337,7 @@ export class ServicesService {
     input: BookServicePackage,
     consultation?: { mode: 'video' | 'chat' | 'site_visit'; notes: string },
   ) {
+    assertCleanText({ address: input.address });
     return this.repository.transaction(async (store) => {
       // The accounts, the business, then the slot: the order account erasure takes them in.
       const offered = await store.offering(input.offeringId);
@@ -410,6 +417,7 @@ export class ServicesService {
     });
   }
   async action(userId: string, id: string, input: ServiceJobAction, admin = false) {
+    assertCleanText({ reason: input.reason, scope: input.scope });
     const result = await this.repository.transaction(async (store) => {
       const known = await store.job(id);
       if (!known) missing();
@@ -626,6 +634,7 @@ export class ServicesService {
     return { id };
   }
   async message(userId: string, id: string, input: SendServiceMessage) {
+    assertCleanText({ message: input.body });
     const r = await this.repository.request(id);
     if (!r) missing();
     const people = await this.repository.recipients(id);
@@ -648,6 +657,7 @@ export class ServicesService {
     });
   }
   async review(userId: string, id: string, input: ReviewServiceJob) {
+    assertCleanText({ review: input.body });
     return this.repository.transaction(async (store) => {
       const j = await store.lockJob(id);
       if (!j || j.customerId !== userId) missing();

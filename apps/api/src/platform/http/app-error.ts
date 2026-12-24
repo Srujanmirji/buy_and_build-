@@ -39,6 +39,12 @@ export class ForbiddenError extends AppError {
   }
 }
 
+export class RequestTimeoutError extends AppError {
+  constructor(code: string, detail?: string) {
+    super(408, code, 'Request Timeout', detail);
+  }
+}
+
 export class ConflictError extends AppError {
   constructor(code: string, detail?: string) {
     super(409, code, 'Conflict', detail);

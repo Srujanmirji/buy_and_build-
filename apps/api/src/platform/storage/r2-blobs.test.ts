@@ -118,6 +118,19 @@ test('pieces join in order, and a piece out of order is refused', async () => {
   assert.deepEqual([...objects.keys()], [finished]);
 });
 
+test('joining may leave the pieces, for a caller that removes them itself', async () => {
+  const { objects, storage } = fakeBucket();
+  const key = await storage.startPieces('video/mp4');
+  await storage.appendPiece(key, 0, Buffer.from('abc'));
+
+  const finished = await storage.promote(key, 'listings', true);
+
+  assert.equal(await text((await storage.read(finished)).stream), 'abc');
+  assert.equal(await storage.sizeOf(key), 3);
+  await storage.remove(key);
+  assert.deepEqual([...objects.keys()], [finished]);
+});
+
 test('pieces sent twice at once land on one part, so an upload never outgrows its size', async () => {
   const { storage } = fakeBucket();
   const key = await storage.startPieces('video/mp4');

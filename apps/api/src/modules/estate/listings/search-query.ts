@@ -45,7 +45,8 @@ export function parseSearchQuery(raw: Record<string, unknown>): ListingSearch {
   const asPaise = (value: string | undefined) => {
     const paise = Number(value);
     // Safe integers only: 1e21 is an "integer" to JS but overflows the bigint column.
-    return value !== undefined && Number.isSafeInteger(paise) && paise >= 0 ? paise : undefined;
+    // Blank is a filter left empty: Number('') is 0, which would hide every listing.
+    return value?.trim() && Number.isSafeInteger(paise) && paise >= 0 ? paise : undefined;
   };
 
   /** A whole number from min to max, or nothing: a stray limit or offset falls back to the default. */
@@ -57,7 +58,7 @@ export function parseSearchQuery(raw: Record<string, unknown>): ListingSearch {
   /** A floor is a whole number, basements negative: -5 to 200, as the post form allows. */
   const asFloor = (value: string | undefined) => {
     const floor = Number(value);
-    return value !== undefined && Number.isInteger(floor) && floor >= -5 && floor <= 200 ? floor : undefined;
+    return value?.trim() && Number.isInteger(floor) && floor >= -5 && floor <= 200 ? floor : undefined;
   };
 
   /** Age is a smallint column: 0 to 200, as the contract says. */

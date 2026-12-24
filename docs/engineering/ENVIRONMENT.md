@@ -12,7 +12,7 @@ All four are in the Railway project `powerful-enthusiasm`, environment `producti
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
 | `buy_and_build-` | The API. 2 replicas, private host `buyandbuild.railway.internal`.                                                                       | default limits              |
 | `web`            | The website, server-rendered. 1 replica.                                                                                                | 2 vCPU, 2 GB                |
-| `Postgres`       | Railway's Postgres. Private host `postgres.railway.internal`, plus a public TCP proxy on 5432 for the nightly backup and local tools.   | 2 vCPU, 2 GB, 5 GB volume   |
+| `Postgres`       | Railway's Postgres. Private host `postgres.railway.internal`, plus a public TCP proxy on 5432 for the 6-hourly backup and local tools.    | 2 vCPU, 2 GB, 5 GB volume   |
 | `Redis`          | Railway's Redis, used as a cache only: no saving to disk, 256 MB max, oldest keys evicted first. Private host `redis.railway.internal`. | 1 vCPU, 2 GB, 500 MB volume |
 
 Outside Railway:
@@ -20,7 +20,7 @@ Outside Railway:
 | Resource       | Where         | Used for                                                                  |
 | -------------- | ------------- | ------------------------------------------------------------------------- |
 | Uploads bucket | Cloudflare R2 | Listing photos and documents, when `FILE_STORAGE=r2`                      |
-| Backup bucket  | Cloudflare R2 | Nightly `pg_dump` files, kept 30 days (`.github/workflows/db-backup.yml`) |
+| Backup bucket  | Cloudflare R2 | 6-hourly `pg_dump` files, kept 30 days (`.github/workflows/db-backup.yml`) |
 | Payments       | Cashfree      | Online checkout and its webhook                                           |
 | OTP sign-in    | MSG91         | The website widget and the app's OTP                                      |
 | Maps           | Google Cloud  | The map picker and nearby places                                          |
@@ -38,8 +38,11 @@ No custom domain is attached to any service in the pull: only Railway's generate
 | `STORAGE_ROOT`                                                      | yes            | with disk storage   | no     | Folder for uploads when not on R2. **No volume is attached to the API**, so files written here are lost on redeploy. Production must use R2. |
 | `R2_ACCOUNT_ID`, `R2_BUCKET`                                        | yes            | with R2             | no     | The uploads bucket.                                                                                                                          |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`                          | yes            | with R2             | yes    | An R2 token scoped to that one bucket, Object Read & Write.                                                                                  |
+| `IDENTITY_NUMBER_KEY`                                               | not checked    | to take PANs        | yes    | Seals PANs before they are stored: 32 bytes of base64. **A database cannot be read without the key it was written with.** Never replace it. |
+| `PAYOUT_ACCOUNT_KEY`                                                | not checked    | to pay agents       | yes    | Seals agents' bank account numbers, the same way. A key of its own. Never replace it.                                                         |
 | `MSG91_AUTH_KEY`                                                    | yes            | for sign-in         | yes    | MSG91 server key. Without it, sign-in answers "unavailable".                                                                                 |
 | `MSG91_OTP_TEMPLATE_ID`                                             | **no**         | for app sign-in     | no     | DLT-approved OTP template. Until it is set, the mobile app cannot sign in. The website's widget does not need it.                            |
+| `OTP_TEXTS_PER_HOUR`, `OTP_TEXTS_PER_DAY`                           | no             | no                  | no     | The most sign-in texts to all numbers together. Default 200 and 1000. The API logs an error at half. Raise them as sign-ups grow, and keep them well above the 30 and 100 that one network address may cause. |
 | `CASHFREE_CLIENT_ID`                                                | **no**         | for online payment  | no     | Cashfree App ID. Without both Cashfree keys, checkout falls back to cash on delivery.                                                        |
 | `CASHFREE_CLIENT_SECRET`                                            | **no**         | for online payment  | yes    | Cashfree Secret Key. Authenticates the API and checks webhook signatures.                                                                    |
 | `CASHFREE_ENV`                                                      | **no**         | for online payment  | no     | `production` for live money; unset or `sandbox` for testing. Anything else switches Cashfree off, and sandbox is refused on the live server. |
@@ -70,12 +73,31 @@ No custom domain is attached to any service in the pull: only Railway's generate
 | `VITE_GOOGLE_MAPS_API_KEY`                      | yes        | no          | Map picker and nearby places. Restrict it in Google Cloud to our domains and the APIs used. |
 | `VITE_MATERIALS_ORDERING`                       | **no**     | no          | `true` shows the cart and checkout. Set it with the API's `MATERIALS_ORDERING`.             |
 
+### `API_ORIGIN` and the rate limits
+
+The API counts requests per visitor by the `X-Real-IP` header ([`client-ip.ts`](../../apps/api/src/platform/http/client-ip.ts)). Without that header it uses the connection's own address. Railway's edge sets the header on the way into the website, and the website passes it on. It survives only when the website calls the API over the private network. Over the API's public address Railway's edge replaces it with the website's address, so **every website visitor shares one allowance** for sign-in, browsing and support.
+
+Set on the `web` service in Railway:
+
+```
+API_ORIGIN=http://buyandbuild.railway.internal:<port>
+```
+
+- `http`, not `https`: the private network has no TLS.
+- `<port>` is the port the API listens on: the `port` field of the `API listening` line in the API's deploy log. Railway supplies `PORT`. If you add it as a variable on `buy_and_build-`, use that same number: a different one can cut off the public address, which the app uses.
+- A change to `API_ORIGIN` needs a redeploy of `web`.
+
+The website logs one error as it starts when `API_ORIGIN` is missing or is not a `.railway.internal` (or localhost) address: search the `web` log for `API_ORIGIN`. It still starts.
+
+To check the live result, request `https://www.buynbuild.in/v1/services/catalogue` from two different networks (for example Wi-Fi and mobile data) and compare the `pk` value in the `RateLimit-Policy` response header. The two must differ. If they match although `API_ORIGIN` is private, something else between the visitor and the API is replacing `X-Real-IP`.
+
 ## GitHub Actions
 
 | Name                                                                                                 | Kind      | Used by                                            |
 | ---------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------- |
 | `BACKUP_DATABASE_URL`                                                                                | secret    | `db-backup.yml`: Postgres through its public proxy |
-| `BACKUP_R2_ACCOUNT_ID`, `BACKUP_R2_BUCKET`, `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY` | secrets   | `db-backup.yml`: the backup bucket                 |
+| `BACKUP_R2_ACCOUNT_ID`, `BACKUP_R2_BUCKET`, `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY` | secrets   | `db-backup.yml`, `backup-freshness.yml`, `restore-drill.yml` |
+| `BACKUP_R2_READ_ACCESS_KEY_ID`, `BACKUP_R2_READ_SECRET_ACCESS_KEY` (optional)                        | secrets   | A read-only key for the freshness check and drill  |
 | `SMOKE_API_URL`, `SMOKE_WEB_URL`                                                                     | variables | `smoke.yml`, after each deploy                     |
 
 ## Where the values live

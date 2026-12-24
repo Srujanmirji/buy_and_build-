@@ -10,6 +10,7 @@ import type { NotificationsService } from '../notifications/notifications.servic
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import type { EnquiryStatus, OrdersRepository } from './orders.repository.js';
 import { requirePincode } from './shops.service.js';
+import { assertCleanText } from '../../platform/content/word-filter.js';
 
 type Repository = Pick<
   OrdersRepository,
@@ -78,6 +79,7 @@ export class MaterialEnquiriesService {
 
   async send(userId: string, input: MaterialEnquiryRequest): Promise<MaterialEnquiryResult> {
     const pincode = requirePincode(input.pincode);
+    assertCleanText({ message: input.message });
     const sellerIds = [...new Set(input.sellerIds)];
     if (sellerIds.length === 0 || sellerIds.length > MATERIAL_ENQUIRY_MAX_SELLERS) {
       throw new BadRequestError(

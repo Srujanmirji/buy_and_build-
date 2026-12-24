@@ -14,11 +14,13 @@ import type { StorageService } from '../../../platform/storage/storage.service.j
 import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
 import { scrubContactDetails as clean } from '@buybuild/contracts/contact-details';
 import { toPublicProvider } from '../trades.service.js';
+import { queueFileDeletion } from '../../files/file-deletions.js';
 import { lockActiveAccount } from '../../identity/account-lock.js';
 import type { ServicesRepository } from '../work/services.repository.js';
 import type { ServicesService } from '../work/services.service.js';
 import { VerificationRepository } from '../verification/verification.repository.js';
 import { portfolioImageKey, portfolioImageUrl } from './portfolio-image.js';
+import { assertCleanText } from '../../../platform/content/word-filter.js';
 const missing = (): never => {
   throw new NotFoundError('PROFESSIONAL_NOT_FOUND', 'No such professional record.');
 };
@@ -55,6 +57,12 @@ export class ProfessionalsService {
     return p;
   }
   async saveProfile(userId: string, id: string, input: SaveProfessionalProfile) {
+    assertCleanText({
+      headline: input.headline,
+      credentials: input.credentials,
+      specializations: input.specializations.join(', '),
+      languages: input.languages.join(', '),
+    });
     const p = await this.own(userId, id);
     if (input.isExpert && p.category !== 'expert_advisory')
       refuse('List an expert advisory business before creating an expert profile.');
@@ -137,6 +145,8 @@ export class ProfessionalsService {
     };
   }
   async addPortfolio(userId: string, id: string, input: SavePortfolioItem) {
+    const { title, description, city, category } = input;
+    assertCleanText({ title, description, city, category });
     await this.own(userId, id);
     if ((await this.store.portfolio(id)).length >= 50)
       refuse('A portfolio can contain up to 50 projects.');
@@ -159,9 +169,12 @@ export class ProfessionalsService {
     const item = await this.store.portfolioItem(id);
     if (!item) return missing();
     await this.own(userId, item.providerId);
-    const result = await this.store.removePortfolio(id);
     const key = portfolioImageKey(item.imageUrl, id);
-    if (key) await this.storage?.remove(key).catch(() => undefined);
+    const result = await this.store.transaction(async (store) => {
+      await queueFileDeletion(store.executor, [key]);
+      return store.removePortfolio(id);
+    });
+    if (key) await this.storage?.remove(key);
     return result;
   }
   async portfolioImage(id: string, file: string) {
@@ -184,16 +197,20 @@ export class ProfessionalsService {
     const file = stored.key.split('/')[1]!;
     const oldKey = portfolioImageKey(item.imageUrl, id);
     try {
-      // Gone while the image was uploading: removed, or its owner's account deleted.
-      if (!(await this.store.setPortfolioImage(id, portfolioImageUrl(id, file)))) missing();
+      await this.store.transaction(async (store) => {
+        // Gone while the image was uploading: removed, or its owner's account deleted.
+        if (!(await store.setPortfolioImage(id, portfolioImageUrl(id, file)))) missing();
+        await queueFileDeletion(store.executor, [oldKey]);
+      });
     } catch (error) {
       await this.storage!.remove(stored.key);
       throw error;
     }
-    if (oldKey) await this.storage!.remove(oldKey).catch(() => undefined);
+    if (oldKey) await this.storage!.remove(oldKey);
     return { id, imageUrl: portfolioImageUrl(id, file) };
   }
   async book(userId: string, input: BookExpertConsultation) {
+    assertCleanText({ notes: input.notes });
     return this.work.book(
       userId,
       {
@@ -235,6 +252,7 @@ export class ProfessionalsService {
     };
   }
   async message(userId: string, id: string, body: string) {
+    assertCleanText({ message: body });
     const { job, provider } = await this.participant(userId, id);
     if (['cancelled', 'rejected'].includes(job.status)) refuse('This job is closed.');
     return this.store.transaction(async (tx) => {
@@ -264,6 +282,7 @@ export class ProfessionalsService {
     });
   }
   async enquiry(input: ProviderEnquiry) {
+    assertCleanText({ name: input.name });
     const phone = input.phone.replace(/^\+91/, '');
     const result = await this.store.insertEnquiry({
       ...input,

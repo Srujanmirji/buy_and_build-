@@ -5,8 +5,12 @@ import { renderToPipeableStream } from 'react-dom/server';
 import { ServerRouter } from 'react-router';
 import type { EntryContext, HandleErrorFunction } from 'react-router';
 
+import { checkApiOrigin } from '@/shared/api/api-origin';
 import { isAdminHost } from '@/shared/lib/admin-host';
 import { logServerError, requestIdOf } from '@/shared/lib/server-log';
+
+// Once, as the server loads this module.
+if (import.meta.env.PROD) checkApiOrigin();
 
 /** A render that has not finished by now is a failure, not a slow page. */
 const ABORT_AFTER_MS = 10_000;

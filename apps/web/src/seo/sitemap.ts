@@ -1,7 +1,7 @@
 import { publicUrl } from '../shared/lib/public-url';
 import { zCatalogueSitemap, zSitemap } from '@buybuild/contracts/schemas';
 import type { LoaderFunctionArgs } from 'react-router';
-import { apiUrl, visitorHeaders } from '../shared/api/api-origin';
+import { apiFetch, visitorHeaders } from '../shared/api/api-origin';
 import { listBuilders, searchProjects } from '../shared/api/projects.api';
 
 /**
@@ -69,7 +69,7 @@ async function collect<T>(page: (offset: number) => Promise<{ items: T[]; total:
 /** Every live product, or none if they cannot be read: extras, like projects. */
 async function readProducts(headers: HeadersInit) {
   try {
-    const response = await fetch(apiUrl('/v1/catalogue/sitemap'), { headers });
+    const response = await apiFetch('/v1/catalogue/sitemap', { headers });
     const parsed = zCatalogueSitemap.safeParse(await response.json());
     return response.ok && parsed.success ? parsed.data.products : [];
   } catch {
@@ -89,7 +89,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const origin = publicUrl(request).origin;
   const headers = visitorHeaders(request);
 
-  const response = await fetch(apiUrl('/v1/listings/sitemap'), { headers });
+  const response = await apiFetch('/v1/listings/sitemap', { headers });
   const parsed = zSitemap.safeParse(await response.json().catch(() => null));
 
   // A sitemap that silently drops every listing would read to a crawler as

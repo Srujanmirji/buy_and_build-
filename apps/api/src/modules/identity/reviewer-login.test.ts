@@ -61,6 +61,9 @@ function build(
       return options.role ? { role: options.role, staffRoles: [] } : null;
     },
     async clearOtpAttempts() {},
+    async hasRecentText() {
+      return true;
+    },
     async findOrCreateVerifiedUser(phone: string) {
       calls.users.push(phone);
       return { id: 'user-1', phone, role: 'buyer', disabledAt: null, isOnboarded: true };
@@ -196,7 +199,11 @@ test('a wrong code is refused and counted toward the lock', async () => {
       code: 'OTP_VERIFICATION_INVALID',
       statusCode: 401,
     });
-    assert.deepEqual(calls.wrong, [[PHONE, 5, 60]], code);
+    assert.deepEqual(
+      calls.wrong,
+      [[PHONE, 'unknown', { perVisitor: 5, perNumber: 20, lockMinutes: 60 }]],
+      code,
+    );
     assert.deepEqual(calls.checked, [], 'MSG91 is never asked about the reviewer number');
     assert.equal(calls.sessions, 0);
   }
@@ -255,7 +262,7 @@ for (const role of ['admin', 'verifier', 'driver', 'agent'] as const) {
     await assert.rejects(
       unconfigured.service.verifyFreshOtp(
         { phone: PHONE, code: CODE },
-        { allowReviewerCode: true },
+        { ownPhone: PHONE, allowReviewerCode: true },
       ),
       { code: 'OTP_SENDER_UNCONFIGURED' },
     );
@@ -275,16 +282,22 @@ test('a fresh-code check accepts the fixed code only where it is asked for', asy
   const { service } = build();
 
   assert.equal(
-    await service.verifyFreshOtp({ phone: '9876500042', code: CODE }, { allowReviewerCode: true }),
+    await service.verifyFreshOtp(
+      { phone: '9876500042', code: CODE },
+      { ownPhone: PHONE, allowReviewerCode: true },
+    ),
     PHONE,
   );
   // Everything else that asks for a fresh code, such as changing a payout bank account.
-  await assert.rejects(service.verifyFreshOtp({ phone: PHONE, code: CODE }), {
+  await assert.rejects(service.verifyFreshOtp({ phone: PHONE, code: CODE }, { ownPhone: PHONE }), {
     code: 'OTP_SENDER_UNCONFIGURED',
   });
 
   const live = build({ withSender: true });
-  await assert.rejects(live.service.verifyFreshOtp({ phone: PHONE, code: CODE }), /MSG91 says no/);
+  await assert.rejects(
+    live.service.verifyFreshOtp({ phone: PHONE, code: CODE }, { ownPhone: PHONE }),
+    /MSG91 says no/,
+  );
   assert.deepEqual(live.calls.checked, [PHONE]);
 });
 
@@ -393,13 +406,19 @@ test('against the real schema: a buyer holding a staff role gets no fixed code, 
   );
   // Account deletion is the one caller that asks for the fixed code.
   await assert.rejects(
-    service.verifyFreshOtp({ phone: PHONE, code: CODE }, { allowReviewerCode: true }),
+    service.verifyFreshOtp(
+      { phone: PHONE, code: CODE },
+      { ownPhone: PHONE, allowReviewerCode: true },
+    ),
     { code: 'OTP_SENDER_UNCONFIGURED' },
   );
 
   await pg.query('delete from identity.staff_roles');
   assert.equal(
-    await service.verifyFreshOtp({ phone: PHONE, code: CODE }, { allowReviewerCode: true }),
+    await service.verifyFreshOtp(
+      { phone: PHONE, code: CODE },
+      { ownPhone: PHONE, allowReviewerCode: true },
+    ),
     PHONE,
   );
 });

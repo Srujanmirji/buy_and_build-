@@ -96,3 +96,42 @@ test('provider search and detail are cached; the signed-in routes never are', as
     await once(server, 'close');
   }
 });
+
+test('a blank limit or price is one not asked for, not a page of none', async () => {
+  const limits: unknown[] = [];
+  const prices: unknown[] = [];
+  const trades = {
+    search: async (filters: { limit?: number; maxPricePaise?: number }) => {
+      limits.push(filters.limit);
+      prices.push(filters.maxPricePaise);
+      return { items: [], total: 0 };
+    },
+  };
+  const server = createApp(
+    pino({ level: 'silent' }),
+    undefined, // identity
+    undefined, // referral
+    undefined, // estate
+    undefined, // orders
+    undefined, // geo
+    createTradesRouter(trades as never, {} as never),
+  ).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const address = server.address();
+    assert(address && typeof address === 'object');
+    for (const query of ['', '?limit=', '?limit=%20', '?limit=ten', '?limit=12']) {
+      await fetch(`http://127.0.0.1:${address.port}/v1/providers/search${query}`);
+    }
+    assert.deepEqual(limits, [undefined, undefined, undefined, undefined, 12]);
+    prices.length = 0;
+    for (const query of ['?maxPricePaise=', '?maxPricePaise=0', '?maxPricePaise=500']) {
+      const answer = await fetch(`http://127.0.0.1:${address.port}/v1/providers/search${query}`);
+      assert.equal(answer.status, 200);
+    }
+    assert.deepEqual(prices, [undefined, 0, 500]);
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+});

@@ -1,4 +1,4 @@
-import { apiUrl } from './api-origin';
+import { apiFetch } from './api-origin';
 import { problemError } from './problem';
 import {
   zBuilder,
@@ -37,7 +37,7 @@ import type {
 type Schema<T> = { safeParse: (value: unknown) => { success: boolean; data?: T } };
 
 async function request<T>(path: string, init: RequestInit, schema: Schema<T>, fallback: string): Promise<T> {
-  const response = await fetch(path, { credentials: 'include', ...init });
+  const response = await apiFetch(path, { credentials: 'include', ...init });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, fallback);
   const parsed = schema.safeParse(json);
@@ -89,12 +89,12 @@ export function searchProjects(filters: ProjectFilters, headers?: HeadersInit): 
       .filter(([, value]) => value !== undefined && value !== '')
       .map(([key, value]) => [key, String(value)]),
   );
-  return request(apiUrl(`/v1/projects/search?${query}`), { headers }, zProjectSearchResult, 'Could not load projects.');
+  return request(`/v1/projects/search?${query}`, { headers }, zProjectSearchResult, 'Could not load projects.');
 }
 
 export function fetchPublicProject(projectCode: string, headers?: HeadersInit): Promise<PublicProject> {
   return request(
-    apiUrl(`/v1/projects/public/${encodeURIComponent(projectCode)}`),
+    `/v1/projects/public/${encodeURIComponent(projectCode)}`,
     { headers },
     zPublicProject,
     'Could not load this project.',
@@ -118,12 +118,12 @@ export function listBuilders(
       .filter(([, value]) => value !== undefined && value !== '')
       .map(([key, value]) => [key, String(value)]),
   );
-  return request(apiUrl(`/v1/projects/builders?${query}`), { headers }, zBuilderDirectoryResult, 'Could not load builders.');
+  return request(`/v1/projects/builders?${query}`, { headers }, zBuilderDirectoryResult, 'Could not load builders.');
 }
 
 export function fetchBuilderPage(slug: string, headers?: HeadersInit): Promise<BuilderPage> {
   return request(
-    apiUrl(`/v1/projects/builders/${encodeURIComponent(slug)}`),
+    `/v1/projects/builders/${encodeURIComponent(slug)}`,
     { headers },
     zBuilderPage,
     'Could not load this builder.',

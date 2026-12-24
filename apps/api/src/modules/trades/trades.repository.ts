@@ -27,6 +27,15 @@ export interface ProviderSearch {
   sort?: 'rating' | 'experience' | 'recent' | 'lowest_rating';
 }
 
+const PAGE_SIZE = 24;
+const MAX_PAGE_SIZE = 60;
+
+/** Bounded here, where every caller passes: Drizzle drops a LIMIT below 0 and returns every row. */
+function pageSize(limit: number | undefined): number {
+  const isUsable = limit !== undefined && Number.isInteger(limit) && limit >= 1;
+  return isUsable ? Math.min(limit, MAX_PAGE_SIZE) : PAGE_SIZE;
+}
+
 /**
  * The only columns a stranger may see.
  *
@@ -270,7 +279,7 @@ export class TradesRepository {
         // The id breaks ties. Without it, two businesses on the same rating can
         // swap places between requests, and paging repeats one and skips the other.
         .orderBy(orderBy, asc(providers.id))
-        .limit(Math.min(filters.limit ?? 24, 60))
+        .limit(pageSize(filters.limit))
         .offset(filters.offset ?? 0),
       this.database.select({ value: count() }).from(providers).where(where),
     ]);

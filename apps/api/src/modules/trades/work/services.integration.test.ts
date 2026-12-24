@@ -483,7 +483,7 @@ test('a customer can send ten service requests a day, counting ones since closed
         address: 'House 12, Vidyanagar',
       });
     for (let sent = 0; sent < 10; sent += 1) await send(x.customer);
-    await x.pg.query(`update trades.service_requests set status = 'cancelled'`);
+    await x.pg.query(`update trades.service_requests set status = 'withdrawn'`);
 
     await assert.rejects(send(x.customer), {
       message: 'You can send 10 service requests a day. Try again tomorrow.',

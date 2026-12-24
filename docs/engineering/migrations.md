@@ -22,14 +22,42 @@ A change that removes or reshapes something ships in separate releases:
 3. **Contract.** Once no running code reads the old shape (at least one release
    later), drop or rename it.
 
-| Change                                                                    | Safe in one release?                | How                                                     |
-| ------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------- |
-| Add a nullable column, a table, an index (`CONCURRENTLY` on large tables) | Yes                                 |                                                         |
-| Add a `NOT NULL` column                                                   | Yes, with a default                 | Otherwise expand, backfill, then `SET NOT NULL`         |
-| Rename a column or table                                                  | No                                  | Add the new one, dual-write, switch reads, drop the old |
-| Change a column's type                                                    | No                                  | New column, backfill, switch, drop                      |
-| Drop a column or table                                                    | Only once no deployed code reads it | Contract step                                           |
-| `DELETE` or `TRUNCATE` data                                               | Only with a backup taken first      | See below                                               |
+| Change                                                       | Safe in one release?                | How                                                     |
+| ------------------------------------------------------------ | ----------------------------------- | ------------------------------------------------------- |
+| Add a nullable column, a table, or an index on a small table | Yes                                 | A large table needs the online build below              |
+| Add a `NOT NULL` column                                      | Yes, with a default                 | Otherwise expand, backfill, then `SET NOT NULL`         |
+| Rename a column or table                                     | No                                  | Add the new one, dual-write, switch reads, drop the old |
+| Change a column's type                                       | No                                  | New column, backfill, switch, drop                      |
+| Drop a column or table                                       | Only once no deployed code reads it | Contract step                                           |
+| `DELETE` or `TRUNCATE` data                                  | Only with a backup taken first      | See below                                               |
+
+## Locks
+
+All pending migrations run in **one transaction**, so every lock one of them
+takes is held until the last one ends. The migration connection sets
+`lock_timeout=5s` (`apps/api/db/drizzle.config.ts`): a change that cannot get
+its lock in 5 seconds fails the deploy, instead of making every later query on
+that table wait behind it. If a deploy fails with `canceling statement due to
+lock timeout`, redeploy when the long query or the running backup has finished.
+
+**An index on a large table.** `CREATE INDEX CONCURRENTLY` does not block
+writes, but Postgres refuses it inside a transaction, so it cannot be in a
+migration. Build it before the release:
+
+1. In `psql` on the production database, outside any transaction:
+   `CREATE INDEX CONCURRENTLY IF NOT EXISTS <name> ON <schema.table> (...);`
+2. Check that it finished:
+   `SELECT indisvalid FROM pg_index WHERE indexrelid = '<schema.name>'::regclass;`
+   If it says `f`, run `DROP INDEX CONCURRENTLY <schema.name>;` and start again.
+3. Release the schema change, adding `IF NOT EXISTS` to the generated
+   `CREATE INDEX`. In production it does nothing; everywhere else it builds the
+   index.
+
+**A new CHECK constraint** scans the whole table under a lock that blocks reads.
+On a large table, add `NOT VALID` to the generated `ADD CONSTRAINT`, which
+checks new rows only, and run `ALTER TABLE ... VALIDATE CONSTRAINT ...` in a
+migration of a **later** release (in the same release it is the same
+transaction, and the first lock is still held).
 
 ## Destructive migrations need a backup first
 

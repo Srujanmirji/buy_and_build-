@@ -22,6 +22,9 @@ function buildService(options: { lockedUntil?: Date | null; requestCount?: numbe
       return options.lockedUntil ?? null;
     },
     async clearOtpAttempts() {},
+    async hasRecentText() {
+      return true;
+    },
     async findOrCreateVerifiedUser(phone: string) {
       return { id: 'user-1', phone, role: 'buyer', disabledAt: null, isOnboarded: true };
     },

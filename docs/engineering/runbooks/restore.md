@@ -1,15 +1,19 @@
 # Restore the database
 
 Backups: the **Database backup** workflow (`.github/workflows/db-backup.yml`)
-writes a full `pg_dump` to the private R2 bucket every night at 03:00 IST and
-keeps 30 days. If a run fails it opens a GitHub issue. Worst case, a restore
-from it loses up to a day (RPO 24 h) unless point-in-time recovery is enabled
-(see [platform-settings.md](platform-settings.md)).
+writes a full `pg_dump` to the private R2 bucket every 6 hours and keeps 30
+days. A run that fails opens a GitHub issue. **Backup freshness** looks at the
+bucket on its own schedule and opens one when the newest file is 12 hours old or
+more, which also catches runs that never started. A restore loses whatever was
+written since the last dump: about 6 hours when GitHub starts the runs on time,
+and it is often hours late. Point-in-time recovery is what brings that to
+minutes (see [before-launch.md](before-launch.md)).
 
 ## Restore into a new database, never over the live one
 
-1. **Stop writes.** Scale the API service to 0 replicas in Railway, or redeploy
-   it with maintenance on, so nothing writes while you switch.
+1. **Stop writes.** In Railway, open the API service → **Deployments** → the
+   active deployment's menu → **Remove**. That stops it; the site shows errors
+   until step 7. Merge nothing until then, because a merge deploys the API again.
 2. **Note who was erased since the backup.** If the live database still
    answers, list accounts deleted after the backup was taken. A restore would
    bring their personal data back:
@@ -31,44 +35,80 @@ from it loses up to a day (RPO 24 h) unless point-in-time recovery is enabled
    them. The migrations come first: the script erases what today's code
    erases, and an older dump may lack what that needs (for example migration
    0077, which lets erasure blank a reason in service job history; without
-   it, erasing anyone with service history fails and rolls back). Put the ids
-   in a file, one per line, inside the deployed API container, and run both
-   there against the new database (its private URL from the new Postgres
-   service's Variables tab):
+   it, erasing anyone with service history fails and rolls back).
+
+   The API is stopped, so run this in a service made for the restore. In the
+   Railway project, create a service named `restore-shell` from this repository:
+   the API's build command (from `.railway/railway.ts`), start command
+   `sleep infinity`, **no public domain**, no pre-deploy command, and a copy of
+   the API's variables. It runs none of the API. Once it has deployed:
+
    ```bash
-   railway ssh --service buy_and_build-
-   # inside the container:
-   cat > /tmp/ids.txt        # paste the ids, then Ctrl-D
+   railway ssh --service restore-shell
+   # inside the container (the new database's private URL is on the new
+   # Postgres service's Variables tab):
    cd apps/api
    export DATABASE_URL='<new database private URL>'
    # The migrate config prefers DATABASE_PUBLIC_URL; unset it so this can
    # only reach the new database, never the live one.
    env -u DATABASE_PUBLIC_URL node ../../node_modules/drizzle-kit/bin.cjs migrate --config=db/drizzle.config.ts
+   cat > /tmp/ids.txt        # paste the ids from step 2, then Ctrl-D
    node dist/src/scripts/re-erase-accounts.js /tmp/ids.txt
    rm /tmp/ids.txt
+   node dist/src/scripts/check-sealed-values.js
    exit
    ```
-   It erases exactly what account deletion erases and prints one line per id.
-   It does not delete files; it prints the keys of the files it found
-   (photos and video, identity documents and service request attachments) so
-   you can check they are already gone from R2. Deletions before late
-   December 2026 left photos and video behind: delete those files by hand.
+
+   The re-erase script erases exactly what account deletion erases and prints
+   one line per id. It deletes no files itself. It prints the key of each file it
+   found (photos and video, identity documents and service request attachments)
+   and queues them all in `files.file_deletions`: the API's hourly sweep deletes
+   them from R2, starting about 20 minutes after the API is started in step 7.
+   Nothing needs deleting by hand. If you want to look at any of the printed
+   files first, do it before step 7.
+
+   The last command opens one sealed PAN of each kind and one payout account,
+   without printing them. `DID NOT OPEN` means `IDENTITY_NUMBER_KEY` or
+   `PAYOUT_ACCOUNT_KEY` is not the key the data was sealed with: find the right
+   one in the password manager before going on. `none stored` means there is
+   nothing of that kind to check. Delete `restore-shell` when the restore is over.
+
 7. **Point the API at it.** Set the API service's `DATABASE_URL` to the new
-   database (reference variable), redeploy, scale back up. The migrations
+   database (reference variable) and deploy the change. If the API stays
+   stopped, choose **Redeploy** on the deployment you removed. The migrations
    were applied in step 6; the pre-deploy step finds nothing left to apply.
 8. **Reconcile payments.** Orders placed after the backup are gone from the
    database but their payments exist at Cashfree, and the reconcile job only
    checks orders it still has. In the Cashfree dashboard, list successful
    payments between the backup time and the incident, and refund or re-create
    each order by hand.
-9. Keep the old database, renamed, for a week in case something was missed.
+9. **Point the backups at the new database.** Until you do, every backup is a
+   copy of the abandoned one, and passes. In GitHub → Settings → Secrets and
+   variables → Actions, set `BACKUP_DATABASE_URL` to the new database's public
+   URL (add a TCP proxy on the new service if it has none). Then run the
+   **Database backup** workflow by hand, and after it the **Restore drill**.
+10. **Check that the backup is of the new database.** The drill's summary gives
+    a table count and a total row count. Run this on the new database and
+    compare: the tables must match, and the rows be close (the site is live
+    again, so it has moved on a little).
+    ```sql
+    SELECT count(*) AS tables,
+      sum((xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %I.%I',
+        table_schema, table_name), false, true, '')))[1]::text::bigint) AS rows
+    FROM information_schema.tables
+    WHERE table_type = 'BASE TABLE' AND table_schema NOT IN ('pg_catalog', 'information_schema');
+    ```
+11. Keep the old database, renamed, for a week in case something was missed.
+    `.railway/railway.ts` still describes the service named `Postgres`: read
+    `railway config plan` before any later apply, and stop if it would delete or
+    create a database.
 
 ## Drill (once before launch, then every quarter)
 
 GitHub → Actions → **Restore drill** → Run workflow. It loads the newest backup
 into a throwaway database on GitHub's runner, never near the live one, and
 checks what came back. Its summary gives the line to add below. The load is
-only part of a real restore (steps 1 to 8 take longer), whose target is under
+only part of a real restore (all the steps above take longer), whose target is under
 1 hour (RTO).
 
 | Date       | Who                         | Backup file                     | Tables / users rows        | Minutes       |

@@ -249,7 +249,7 @@ export const otpAttempts = identitySchema.table(
     /** Sends inside the current day, so the hourly limit cannot be repeated all day. */
     dayRequestCount: smallint('day_request_count').notNull().default(0),
     dayStartedAt: timestamp('day_started_at', { withTimezone: true }).notNull().defaultNow(),
-    /** Wrong codes since the last lock or sign-in. Each one is a guess at the code. */
+    /** -1 while wrong codes have the number locked. The codes are counted in `otp_challenges`. */
     failedCodeCount: smallint('failed_code_count').notNull().default(0),
   },
   (table) => [

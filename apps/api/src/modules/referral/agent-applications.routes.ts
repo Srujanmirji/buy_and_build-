@@ -1,8 +1,9 @@
-import express, { Router } from 'express';
+import { Router } from 'express';
 
 import type { AuditRepository } from '../admin/audit.repository.js';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
+import { uploadBody } from '../../platform/http/upload-body.js';
 import { inlineDisposition } from '../../platform/http/content-disposition.js';
 import { BadRequestError } from '../../platform/http/app-error.js';
 import { sendStream } from '../../platform/http/send-stream.js';
@@ -55,10 +56,10 @@ export function createAgentApplicationsRouter(
   // seller documents — see seller.routes.ts for why not multipart.
   router.put(
     '/documents/:kind',
-    express.raw({
-      type: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
-      limit: '8mb',
-    }),
+    uploadBody(
+      (request) => identity.requireUser(readSessionToken(request)),
+      { type: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], limit: '8mb' },
+    ),
     async (request, response) => {
       const user = await identity.requireUser(readSessionToken(request));
 

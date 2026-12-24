@@ -9,8 +9,9 @@ import {
   zProviderEnquiry,
   zReviewProviderEnquiry,
 } from '@buybuild/contracts/schemas';
-import { Router, raw, type Request } from 'express';
+import { Router, type Request } from 'express';
 
+import { uploadBody } from '../../../platform/http/upload-body.js';
 import { ipLimit } from '../../../platform/http/ip-limit.js';
 import { shareOf } from '../../../platform/runtime/workers.js';
 import {
@@ -210,7 +211,7 @@ export function createServicesRouter(
   });
   router.put(
     '/requests/:id/attachment',
-    raw({ type: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], limit: '8mb' }),
+    uploadBody(user, { type: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], limit: '8mb' }),
     async (r, s) => {
       const u = await user(r),
         id = uuid(String(r.params.id));
@@ -261,14 +262,16 @@ export function createServicesRouter(
 
   router.get('/experts', async (r, s) => {
     const number = (key: string) => {
-      if (r.query[key] === undefined) return undefined;
+      // Blank is a filter left empty, not zero.
+      if (r.query[key] === undefined || r.query[key] === '') return undefined;
       const v = Number(r.query[key]);
       if (!Number.isSafeInteger(v) || v < 0 || v > 2000000000)
         throw new BadRequestError('INVALID_FILTER', 'Use non-negative integer filter values.');
       return v;
     };
     const text = (key: string) => {
-      if (r.query[key] === undefined) return undefined;
+      // Blank is a filter left empty, not zero.
+      if (r.query[key] === undefined || r.query[key] === '') return undefined;
       const value = r.query[key];
       const list = key === 'type' || key === 'city' || key === 'specialization';
       const limit = list ? 2000 : 160;
@@ -318,7 +321,7 @@ export function createServicesRouter(
   });
   router.put(
     '/portfolio/:id/image',
-    raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' }),
+    uploadBody(user, { type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' }),
     async (r, s) => {
       const u = await user(r);
       if (!Buffer.isBuffer(r.body))

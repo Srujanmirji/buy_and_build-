@@ -112,6 +112,13 @@ interface Viewer {
  * the listing's earlier video.
  */
 export class ListingVideoService {
+  /**
+   * Finishes under way, so a repeat that arrives meanwhile shares the answer
+   * instead of doing the work twice. Per process: a repeat that reaches another
+   * one works on the same pieces, and `finish` lets the database pick one.
+   */
+  private readonly finishing = new Map<string, Promise<ListingVideo>>();
+
   constructor(
     private readonly repository: Repository,
     private readonly storage: Storage,
@@ -175,7 +182,37 @@ export class ListingVideoService {
     }
   }
 
+  /** Safe to ask again: a finished upload answers as it did the first time. */
   async complete(listingId: string, userId: string, uploadId: string): Promise<ListingVideo> {
+    // Before anyone shares an answer: it must be this account's listing.
+    await this.ownListing(listingId, userId, true);
+    const key = `${listingId}/${uploadId}`;
+    let running = this.finishing.get(key);
+    if (!running) {
+      running = this.finish(listingId, userId, uploadId).finally(() => this.finishing.delete(key));
+      this.finishing.set(key, running);
+    }
+    return running;
+  }
+
+  /**
+   * The pieces are deleted only after the database has the finished file. So
+   * several processes may do this at once, and whatever goes wrong in one
+   * because another has finished and cleared the pieces is not a failure.
+   */
+  private async finish(listingId: string, userId: string, uploadId: string): Promise<ListingVideo> {
+    const done = await this.finished(listingId, uploadId);
+    if (done) return done;
+    try {
+      return await this.join(listingId, userId, uploadId);
+    } catch (error) {
+      const theirs = await this.finished(listingId, uploadId);
+      if (theirs) return theirs;
+      throw error;
+    }
+  }
+
+  private async join(listingId: string, userId: string, uploadId: string): Promise<ListingVideo> {
     const upload = await this.ownUpload(listingId, userId, uploadId);
     if ((await this.storage.sizeOf(upload.storageKey)) !== upload.sizeBytes) {
       throw new ConflictError('UPLOAD_INCOMPLETE', 'Some of the video has not arrived yet.');
@@ -197,10 +234,18 @@ export class ListingVideoService {
       },
       upload.contentType ?? '',
     );
-    const storageKey = await this.storage.promote(upload.storageKey, 'listings');
+    const storageKey = await this.storage.promote(upload.storageKey, 'listings', true);
     const url = this.url(uploadId);
-    const oldKeys = await this.repository.finishVideo(uploadId, listingId, storageKey, url, this.media.kind);
+    const oldKeys = await this.repository
+      .finishVideo(uploadId, listingId, storageKey, url, this.media.kind)
+      .catch(async (error: unknown) => {
+        // Still pending, so nothing points at the copy. Otherwise it may be the listing's video: keep it.
+        const pending = await this.repository.findVideoUpload(uploadId, this.media.kind);
+        if (pending) await this.storage.remove(storageKey);
+        throw error;
+      });
     if (oldKeys === null) {
+      // Another process finished it first and its file is the listing's, or the upload was deleted.
       await this.storage.remove(storageKey);
       throw new NotFoundError('UPLOAD_NOT_FOUND', 'That upload is not here. Start again.');
     }
@@ -247,6 +292,12 @@ export class ListingVideoService {
   toVideo(row: { id: string; url: string; contentType: string | null } | null): ListingVideo | null {
     if (row === null || !this.media.types.has(row.contentType ?? '')) return null;
     return { id: row.id, url: row.url, contentType: row.contentType as ListingVideo['contentType'] };
+  }
+
+  /** This upload, if it is already the listing's finished file. */
+  private async finished(listingId: string, uploadId: string): Promise<ListingVideo | null> {
+    const video = await this.repository.findVideo(listingId, this.media.kind);
+    return video?.id === uploadId ? this.toVideo(video) : null;
   }
 
   private async ownUpload(listingId: string, userId: string, uploadId: string) {

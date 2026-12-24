@@ -6,6 +6,7 @@ import {
 import { Router } from 'express';
 
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
+import { clientIpKey } from '../../platform/http/client-ip.js';
 
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
@@ -59,7 +60,15 @@ export function createReferralRouter(referral: Referral, identity: Identity): Ro
       throw new BadRequestError('INVALID_REQUEST_BODY', 'Send the account name, number and IFSC.');
     }
 
-    response.status(200).json(await referral.setPayoutAccount(user, body as Record<string, unknown>));
+    response
+      .status(200)
+      .json(
+        await referral.setPayoutAccount(
+          user,
+          body as Record<string, unknown>,
+          clientIpKey(request),
+        ),
+      );
   });
 
   router.post('/withdrawals', async (request, response) => {

@@ -864,7 +864,7 @@ export function createAdminRouter(
       action: body.isDisabled ? 'user.disabled' : 'user.restored',
       subjectType: 'user',
       subjectId: userId,
-      detail: { phone: target.phone, role: target.role, ...(body.isDisabled ? { reason } : {}) },
+      detail: { role: target.role, ...(body.isDisabled ? { reason } : {}) },
     });
 
     const saved = await repository.setUserDisabled(target.id, body.isDisabled ? new Date() : null);
@@ -920,7 +920,7 @@ export function createAdminRouter(
       action: parsed.data.isBlocked ? 'user.blocked' : 'user.unblocked',
       subjectType: 'user',
       subjectId: userId,
-      detail: { phone: target.phone, reason: parsed.data.isBlocked ? reason : null },
+      detail: { reason: parsed.data.isBlocked ? reason : null },
     });
 
     const saved = await repository.setUserBlocked(
@@ -988,7 +988,7 @@ export function createAdminRouter(
       action: 'user.staff_roles_changed',
       subjectType: 'user',
       subjectId: userId,
-      detail: { phone: target.phone, before: previousRoles, after: nextRoles },
+      detail: { before: previousRoles, after: nextRoles },
     });
 
     // An owner's head_admin comes from HEAD_ADMIN_PHONES alone. Stored, as a row
@@ -1033,7 +1033,6 @@ export function createAdminRouter(
       action: driver ? 'user.driver_granted' : 'user.driver_removed',
       subjectType: 'user',
       subjectId: userId,
-      detail: { phone: target.phone },
     });
 
     response.status(200).json(saved);
@@ -1070,7 +1069,6 @@ export function createAdminRouter(
       action: verifier ? 'user.verifier_granted' : 'user.verifier_removed',
       subjectType: 'user',
       subjectId: userId,
-      detail: { phone: target.phone },
     });
 
     const saved = await repository.setVerifier(userId, verifier);

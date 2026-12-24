@@ -99,7 +99,10 @@ test('a number MSG91 has already proven signs in even while codes for it are loc
   });
 
   assert.equal(session.response.user.id, 'u1');
-  assert.equal(await service.verifyFreshOtp({ accessToken: 'valid-token' }), '+919845012345');
+  assert.equal(
+    await service.verifyFreshOtp({ accessToken: 'valid-token' }, { ownPhone: '+919845012345' }),
+    '+919845012345',
+  );
 });
 
 test('signing in successfully clears the counter', async () => {

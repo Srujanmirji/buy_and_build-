@@ -20,6 +20,7 @@ import { panContext, sealPan } from '../identity/identity-numbers.js';
 import { parseListing, parseOffers, storedListing, type ApplicationListing } from './application-listing.js';
 import { erasedPhone } from '../identity/erased-phone.js';
 import { refuseOwnReview } from '../identity/refuse-own-review.js';
+import { assertCleanText } from '../../platform/content/word-filter.js';
 
 type Repository = Pick<
   SellerRepository,
@@ -505,6 +506,12 @@ export class SellerService {
     if (ifscCode !== null && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode)) {
       throw new BadRequestError('INVALID_IFSC', 'That is not a valid IFSC code.');
     }
+
+    assertCleanText({
+      businessName: trimmedOrNull(business.businessName),
+      businessType: trimmedOrNull(business.businessType),
+      city: trimmedOrNull(business.primaryCity) ?? trimmedOrNull(source.primaryCity),
+    });
 
     const application: NewSellerApplication = {
       userId,

@@ -1,5 +1,6 @@
-import express, { Router } from 'express';
+import { Router } from 'express';
 
+import { uploadBody } from '../../platform/http/upload-body.js';
 import { sendStream } from '../../platform/http/send-stream.js';
 import type { AuditRepository } from '../admin/audit.repository.js';
 import type { IdentityService } from '../identity/identity.service.js';
@@ -72,7 +73,10 @@ export function createBulkProductsRouter(
   /** One photo as the raw request body, as for ads: no multipart dependency. */
   router.post(
     '/admin/products/photos',
-    express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' }),
+    uploadBody(
+      (request) => requireCatalogueOps(readSessionToken(request)),
+      { type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' },
+    ),
     async (request, response) => {
       const admin = await requireCatalogueOps(readSessionToken(request));
       const bytes = Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0);

@@ -1,6 +1,7 @@
 import { zProviderCheckDecision } from '@buybuild/contracts/schemas';
-import { raw, type Response, type Router } from 'express';
+import type { Response, Router } from 'express';
 
+import { uploadBody } from '../../../platform/http/upload-body.js';
 import { BadRequestError } from '../../../platform/http/app-error.js';
 import { sendStream } from '../../../platform/http/send-stream.js';
 import type { IdentityService } from '../../identity/identity.service.js';
@@ -98,7 +99,10 @@ export function addVerificationRoutes(
   });
   router.put(
     '/providers/:id/checks/:kind',
-    raw({ type: FILE_TYPES, limit: '8mb' }),
+    uploadBody(
+      (r) => identity.requireUser(readSessionToken(r)),
+      { type: FILE_TYPES, limit: '8mb' },
+    ),
     async (r, s) => {
       const user = await identity.requireUser(readSessionToken(r));
       if (!Buffer.isBuffer(r.body))

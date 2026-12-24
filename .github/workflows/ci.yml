@@ -34,6 +34,11 @@ jobs:
           cache: pnpm
       - name: Install
         run: pnpm install --frozen-lockfile
+      - name: The contract still serves apps already released
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-contract-compat.mjs "origin/${{ github.base_ref }}"
+      - name: Repository script tests
+        run: node --test scripts/*.test.mjs
       - name: Generated API types match openapi.yaml
         # Hand-edited generated files, or a contract change without
         # `pnpm gen:contracts`, would let the clients and the API disagree.

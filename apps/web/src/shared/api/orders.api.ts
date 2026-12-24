@@ -1,4 +1,4 @@
-import { apiUrl } from './api-origin';
+import { apiFetch } from './api-origin';
 import { problemError, UnreadableResponseError } from './problem';
 import { zCatalogueFacets, zOrder, zOrderQuote, zPaymentIntent, zSku } from '@buybuild/contracts/schemas';
 import type {
@@ -226,7 +226,7 @@ export async function fetchCatalogueFacets(
     maxPricePaise: query.maxPricePaise,
   });
   const extra = allBrands ? `${search ? '&' : '?'}allBrands=true` : '';
-  const response = await fetch(apiUrl(`/v1/catalogue/facets${search}${extra}`), { credentials: 'include' });
+  const response = await apiFetch(`/v1/catalogue/facets${search}${extra}`, { credentials: 'include' });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, 'Could not load the filters.');
 
@@ -247,7 +247,7 @@ export async function fetchCataloguePage(
   query: CatalogueQuery,
   headers?: HeadersInit,
 ): Promise<{ items: Sku[]; total: number; cardTotal: number }> {
-  const response = await fetch(apiUrl(`/v1/catalogue/skus${catalogueSearch(query)}`), {
+  const response = await apiFetch(`/v1/catalogue/skus${catalogueSearch(query)}`, {
     credentials: 'include',
     headers,
   });

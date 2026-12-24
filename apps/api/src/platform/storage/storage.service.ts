@@ -118,8 +118,14 @@ export interface StoredFile {
 export class StorageService {
   private readonly blobs: Blobs;
 
-  /** A path is a directory on disk; anything else is the backend to use. */
-  constructor(backend: string | Blobs) {
+  /**
+   * A path is a directory on disk; anything else is the backend to use.
+   * `onRemovalFailed` keeps a key whose file would not delete, to try again.
+   */
+  constructor(
+    backend: string | Blobs,
+    private readonly onRemovalFailed?: (key: string, error: unknown) => Promise<void>,
+  ) {
     this.blobs = typeof backend === 'string' ? new DiskBlobs(backend) : backend;
   }
 
@@ -197,11 +203,14 @@ export class StorageService {
     await this.blobs.replace(key, bytes, TYPE_FOR.get(extension) as string);
   }
 
-  /** Moves a finished upload into `folder`, under a fresh name. */
-  async promote(key: string, folder: StorageFolder): Promise<string> {
+  /**
+   * Moves a finished upload into `folder`, under a fresh name. With
+   * `keepPieces` it is copied, for a caller that removes the upload itself.
+   */
+  async promote(key: string, folder: StorageFolder, keepPieces = false): Promise<string> {
     const extension = checked(key).slice(key.lastIndexOf('.') + 1);
     const next = checked(`${folder}/${randomUUID()}.${extension}`);
-    await this.blobs.finishPieces(key, next, TYPE_FOR.get(extension) as string);
+    await this.blobs.finishPieces(key, next, TYPE_FOR.get(extension) as string, keepPieces);
     return next;
   }
 
@@ -222,9 +231,24 @@ export class StorageService {
 
   /**
    * Deleting something already gone is not an error — the caller wanted it gone.
-   * A photo's smaller copies go with it: nothing else points at them.
+   * A delete that fails is kept for later (`onRemovalFailed`) rather than
+   * thrown: by then the row is gone, so the person could not ask again.
    */
   async remove(key: string): Promise<void> {
+    checked(key);
+    try {
+      await this.removeNow(key);
+    } catch (error) {
+      if (!this.onRemovalFailed) throw error;
+      await this.onRemovalFailed(key, error);
+    }
+  }
+
+  /**
+   * As remove, but a failure is thrown: for the retry, which must know.
+   * A photo's smaller copies go with it: nothing else points at them.
+   */
+  async removeNow(key: string): Promise<void> {
     await this.blobs.remove(checked(key));
     if (contentTypeOf(key)?.startsWith('image/')) await this.removeSized(key);
   }

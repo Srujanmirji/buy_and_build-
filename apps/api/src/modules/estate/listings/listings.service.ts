@@ -43,7 +43,7 @@ import {
   type PhotoTag,
   type TenantKind,
 } from './listings.repository.js';
-import { assertNoContactDetails, contactProblem, youTubeUrlOrThrow } from './listing-text-rules.js';
+import { assertListingText, contactProblem, youTubeUrlOrThrow } from './listing-text-rules.js';
 
 type Repository = Pick<
   EstateRepository,
@@ -55,6 +55,7 @@ type Repository = Pick<
   | 'create'
   | 'findAwaitingReview'
   | 'findOwned'
+  | 'findOwnedListing'
   | 'listForUser'
   | 'countForUser'
   | 'moveStatus'
@@ -93,6 +94,8 @@ function numberOrNull(value: bigint | null): number | null {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RENEWABLE: readonly ListingStatus[] = ['published', 'expired'];
+/** Where publishing leaves a draft: live, or waiting for an admin. */
+const ALREADY_PUBLISHED: ReadonlySet<string> = new Set<ListingStatus>(['published', 'pending_review']);
 
 /**
  * When a live listing leaves search: 60 days after it was confirmed, but never
@@ -791,16 +794,17 @@ export class EstateService {
         'Our team took this listing down, so it stays on your account as the record. Nobody else can see it.',
       );
     }
-    // ponytail: a file whose removal fails is left behind unreferenced; a sweep of unreferenced keys if that ever matters.
     await this.forgetPublic?.(deleted.listingCode);
+    // Queued with the rows, so one that fails here goes in the hourly sweep: never a reason to
+    // tell the person their listing was not deleted when it was.
     const results = await Promise.allSettled(deleted.storageKeys.map((key) => this.files?.remove(key)));
+    for (const result of results) {
+      if (result.status === 'rejected') this.logger?.warn({ err: result.reason }, 'listing file not deleted; the sweep tries again');
+    }
     await this.audit?.record({
       action: 'listing.deleted_by_poster',
       actorUserId: userId,
-      detail: {
-        files: deleted.storageKeys.length,
-        filesNotRemoved: results.filter((result) => result.status === 'rejected').length,
-      },
+      detail: { files: deleted.storageKeys.length },
       subjectType: 'listing',
       subjectId: deleted.listingCode,
     });
@@ -823,7 +827,7 @@ export class EstateService {
   }
 
   async submit(input: SubmitListingRequest, userId: string): Promise<Listing> {
-    assertNoContactDetails(input);
+    assertListingText(input);
     const bedRent = pgRent(input);
     const reraNumber = normaliseRera(input.reraNumber);
     const videoUrl = input.videoUrl === undefined ? undefined : youTubeUrlOrThrow(input.videoUrl);
@@ -853,7 +857,7 @@ export class EstateService {
    * step fills it in; `publish` refuses it until then.
    */
   async startDraft(input: StartListingDraftRequest, userId: string): Promise<Listing> {
-    assertNoContactDetails(input);
+    assertListingText(input);
     pgRent(input, false);
     const cap = await this.capFor(userId, input.relationship);
 
@@ -872,19 +876,19 @@ export class EstateService {
 
   /**
    * A finished draft becomes a listing. Each saved step was checked as it was
-   * given; this checks the whole is complete, as submit would.
+   * given; this checks the whole is complete, as submit would. Safe to ask
+   * again: the answer to a publish that worked can be lost on a weak connection.
    */
   async publish(listingId: string, userId: string): Promise<Listing> {
     const draft = await this.mine(listingId, userId);
-    const refusal = 'Only a draft can be published.';
-    if (draft.status !== 'draft') throw new ConflictError('LISTING_STATE', refusal);
+    if (draft.status !== 'draft') return this.publishedAlready(listingId, userId);
 
     const missing = (['title', 'localityPublic', 'city', 'state'] as const).filter((field) => !draft[field].trim());
     if (missing.length > 0) {
       throw new BadRequestError('DRAFT_INCOMPLETE', `Still to fill in: ${missing.join(', ')}`);
     }
     // Text saved before the rule existed is checked here too, as submit checks it.
-    assertNoContactDetails(draft satisfies Record<ListingTextField, unknown>);
+    assertListingText(draft satisfies Record<ListingTextField, unknown>);
     pgRent(draft);
     const shape = mergedShape(draft, {});
     assertCoherent(shape);
@@ -893,10 +897,17 @@ export class EstateService {
     await this.capFor(userId, draft.relationship);
 
     const published = await this.repository.publishDraft(listingId, userId, goesLiveAs(draft.relationship));
-    // Published or deleted between the read and the write.
-    if (!published) throw new ConflictError('LISTING_STATE', refusal);
+    // No row: published or deleted between the read and the write.
+    return published ? toListing(published) : this.publishedAlready(listingId, userId);
+  }
 
-    return toListing(published);
+  /** What a repeat of publish answers; any other state is refused. */
+  private async publishedAlready(listingId: string, userId: string): Promise<Listing> {
+    const row = await this.repository.findOwnedListing(listingId, userId);
+    if (!row || !ALREADY_PUBLISHED.has(row.status)) {
+      throw new ConflictError('LISTING_STATE', 'Only a draft can be published.');
+    }
+    return toListing(row);
   }
 
   /** The public marketplace browse. No session, no seller details. */
@@ -1010,7 +1021,7 @@ export class EstateService {
   ): Promise<Listing> {
     const current = await this.mine(listingId, userId);
     // Only what this edit sends: text already stored is not re-judged.
-    assertNoContactDetails(patch);
+    assertListingText(patch);
     if (typeof patch.videoUrl === 'string') patch = { ...patch, videoUrl: youTubeUrlOrThrow(patch.videoUrl) };
     assertWholePoint(patch.latitude, patch.longitude);
     const bedRent = pgRent({

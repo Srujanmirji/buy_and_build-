@@ -4,14 +4,14 @@ import {
   zServiceOffering,
   zServiceMutationResult,
 } from '@buybuild/contracts/schemas';
-import { apiUrl } from '../../shared/api/api-origin';
+import { apiFetch } from '../../shared/api/api-origin';
 import { problemError } from '../../shared/api/problem';
 export async function serviceCall<T>(
   path: string,
   schema: { safeParse: (v: unknown) => { success: boolean; data?: T } },
   options: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(apiUrl(`/v1/services${path}`), {
+  const response = await apiFetch(`/v1/services${path}`, {
     credentials: 'include',
     ...options,
   });

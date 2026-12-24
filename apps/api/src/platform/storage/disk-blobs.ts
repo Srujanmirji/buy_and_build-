@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, open, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, open, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { BadRequestError, ConflictError, NotFoundError } from '../http/app-error.js';
@@ -105,10 +105,15 @@ export class DiskBlobs implements Blobs {
     await rename(temp, target);
   }
 
-  async finishPieces(key: string, next: string): Promise<void> {
+  async finishPieces(
+    key: string,
+    next: string,
+    _contentType: string,
+    keepPieces: boolean,
+  ): Promise<void> {
     const target = this.pathFor(next);
     await mkdir(path.dirname(target), { recursive: true });
-    await rename(this.pathFor(key), target);
+    await (keepPieces ? copyFile : rename)(this.pathFor(key), target);
   }
 
   /**

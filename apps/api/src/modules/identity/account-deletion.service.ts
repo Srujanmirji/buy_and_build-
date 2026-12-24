@@ -1,6 +1,6 @@
 import type { AccountDeletionBlocker, AccountDeletionCheck } from '@buybuild/contracts/types';
 
-import { BadRequestError, ConflictError, ForbiddenError } from '../../platform/http/app-error.js';
+import { BadRequestError, ConflictError } from '../../platform/http/app-error.js';
 import type { Executor } from '../notifications/notifications.repository.js';
 import type { IdentityRepository } from './identity.repository.js';
 import type { IdentityService } from './identity.service.js';
@@ -86,7 +86,12 @@ export class AccountDeletionService {
     return { canDelete: blockers.length === 0, blockers };
   }
 
-  async deleteAccount(sessionToken: string | undefined, input: DeleteAccountInput): Promise<void> {
+  async deleteAccount(
+    sessionToken: string | undefined,
+    input: DeleteAccountInput,
+    /** Whose wrong codes these are: their network address. */
+    visitor?: string,
+  ): Promise<void> {
     const user = await this.identity.requireUser(sessionToken);
 
     const hasCode = Boolean(input.phone && input.code);
@@ -102,10 +107,11 @@ export class AccountDeletionService {
 
     // The code must prove this account's own number. A session alone is not
     // enough: a borrowed, unlocked phone must not be able to delete an account.
-    const verified = await this.identity.verifyFreshOtp(input, { allowReviewerCode: true });
-    if (verified !== user.phone) {
-      throw new ForbiddenError('OTP_WRONG_NUMBER', 'That code was for a different number from this account’s.');
-    }
+    await this.identity.verifyFreshOtp(input, {
+      ownPhone: user.phone,
+      visitor,
+      allowReviewerCode: true,
+    });
 
     await this.erase(user.id, true);
   }

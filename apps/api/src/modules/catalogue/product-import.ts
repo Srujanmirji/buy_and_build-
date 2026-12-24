@@ -1,6 +1,7 @@
 import { BadRequestError } from '../../platform/http/app-error.js';
 import { parseDescription, parseFeatures, parseHsnCode, parseSpecs, type ProductSpec } from './product-details.js';
 import { parseOptionNames } from './product-groups.js';
+import { assertCleanText } from '../../platform/content/word-filter.js';
 
 /**
  * New products from a sheet, checked before anything is written. A mistake
@@ -77,6 +78,7 @@ function parseRow(
   if (brandName === '' || brandName.length > 80) throw new BadRequestError('INVALID_BRAND', 'say who makes it.');
   const unit = tidy(row.unit);
   if (unit === '' || unit.length > 40) throw new BadRequestError('INVALID_UNIT', 'say how it is sold: piece, bag, metre.');
+  assertCleanText({ name, brandName, unit, specification: tidy(row.specification) });
 
   const category = tidy(row.category);
   if (!categorySlugs.has(category)) throw new BadRequestError('CATEGORY_NOT_FOUND', `there is no category "${category}".`);
@@ -133,6 +135,7 @@ function parseGroup(raw: unknown): NewProduct['group'] {
     }
     values[optionName] = value;
   }
+  assertCleanText({ groupName: name, optionValues: Object.values(values).join(', ') });
   return { name, optionNames, values };
 }
 

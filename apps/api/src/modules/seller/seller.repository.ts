@@ -22,6 +22,7 @@ import {
 } from '../identity/identity.schema.js';
 import { requireActiveAccount } from '../identity/account-lock.js';
 import { lockApplicant } from '../identity/lock-applicant.js';
+import { queueFileDeletion } from '../files/file-deletions.js';
 import { storedListing, type ApplicationListing, type ListedOffer } from './application-listing.js';
 
 /** What a seller may sell: every live product but the demo ones. */
@@ -225,6 +226,7 @@ export class SellerRepository {
           uploadedAt: sellerApplicationDocuments.uploadedAt,
         });
 
+      await queueFileDeletion(tx, [previous?.storageKey ?? null]);
       return { document: row, replacedKey: previous?.storageKey ?? null };
     });
   }
@@ -253,12 +255,15 @@ export class SellerRepository {
   }
 
   async removeDocument(id: string) {
-    const [row] = await this.database
-      .delete(sellerApplicationDocuments)
-      .where(eq(sellerApplicationDocuments.id, id))
-      .returning({ storageKey: sellerApplicationDocuments.storageKey });
+    return this.database.transaction(async (tx) => {
+      const [row] = await tx
+        .delete(sellerApplicationDocuments)
+        .where(eq(sellerApplicationDocuments.id, id))
+        .returning({ storageKey: sellerApplicationDocuments.storageKey });
+      await queueFileDeletion(tx, [row?.storageKey ?? null]);
 
-    return row?.storageKey ?? null;
+      return row?.storageKey ?? null;
+    });
   }
 
   /**
