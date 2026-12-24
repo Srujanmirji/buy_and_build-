@@ -1,7 +1,19 @@
 import type { PublicListing, Shortlist, UnavailableListing } from '@buybuild/contracts/types';
 import { HELD_DOC_OPTIONS, KHATA_OPTIONS, visitLabel } from '@buybuild/utils/listing-form/post-review';
+import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatMemberSince, postedAgo } from '../../lib/dates.ts';
 import { imageUri } from '../../lib/images.ts';
-import { photoUrls } from './listingDisplay.ts';
+import { homeName } from './listingCard.ts';
+import {
+  dealLabel,
+  detailFacts,
+  listingSpecs,
+  photoUrls,
+  pricePerSqft,
+  rentTerms,
+  sellerBadge,
+  unavailableLabel,
+} from './listingDisplay.ts';
 
 /**
  * What the property page decides beyond the bare facts: the stub of a paused
@@ -130,4 +142,83 @@ export function fireAndForget(request: () => Promise<unknown>): void {
   } catch {
     // Nothing to tell the viewer: a missed view count is not their problem.
   }
+}
+
+type Fact = { label: string; value: string };
+const given = (rows: [string, string | null | undefined][]): Fact[] =>
+  rows.flatMap(([label, value]) => (value ? [{ label, value }] : []));
+
+const LISTED_BY: Record<NonNullable<PublicListing['listedBy']>, string> = {
+  owner: 'Listed by the owner',
+  agent: 'Listed by an agent',
+  builder: 'Listed by the builder',
+};
+
+/** Under the home's name: "Hubballi · Listed by the owner". A home off the market says so instead. */
+export function listedLine(listing: PublicListing): string {
+  // Without a locality the home's name already ends in the city.
+  const city = listing.localityPublic.trim() ? listing.city.trim() : null;
+  const status = listing.isAvailable
+    ? listing.listedBy && LISTED_BY[listing.listedBy]
+    : `${unavailableLabel(listing)}, no longer available`;
+  return [city, status].filter(Boolean).join(' · ');
+}
+
+const ROLE: Record<NonNullable<PublicListing['listedBy']>, string> = { owner: 'Owner of', agent: 'Agent for', builder: 'Builder of' };
+
+/** Under the poster's name once their number shows: "Owner of this villa in Keshwapur". */
+export function posterLine(listing: PublicListing): string {
+  const home = listing.propertyType === 'pg' ? 'PG' : homeName({ ...listing, bedrooms: null }).toLowerCase();
+  const role = listing.listedBy ? ROLE[listing.listedBy] : 'Contact for';
+  return `${role} this ${home} in ${listing.localityPublic.trim() || listing.city.trim()}`;
+}
+
+/** The large numbers on the page: bedrooms, bathrooms and area, only those the poster gave. */
+export function homeStats(listing: PublicListing): { value: string; label: string }[] {
+  const area = listedAreaSqft(listing) ?? listing.plotAreaSqft;
+  return given([
+    [listing.bedrooms === 1 ? 'Bedroom' : 'Bedrooms', listing.bedrooms ? String(listing.bedrooms) : null],
+    [listing.bathrooms === 1 ? 'Bathroom' : 'Bathrooms', listing.bathrooms ? String(listing.bathrooms) : null],
+    ['Square feet', area ? formatArea(area).replace(' sq.ft', '') : null],
+  ]);
+}
+
+const NO_AGE = new Set<PublicListing['propertyType']>(['plot', 'agricultural', 'pg']);
+
+function homeAge(listing: PublicListing): string | null {
+  const years = listing.propertyAgeYears;
+  if (years == null || NO_AGE.has(listing.propertyType)) return null;
+  if (years === 0) return 'Under a year';
+  return years === 1 ? '1 year' : `${years} years`;
+}
+
+/** The four facts under "About this home", in the design's order. */
+export function aboutFacts(listing: PublicListing): Fact[] {
+  const spec = (label: string) => listingSpecs(listing).find((entry) => entry.label === label)?.value;
+  return given([
+    ['Facing', spec('Facing')?.replace(/ facing$/, '')],
+    ['Parking', spec('Parking')],
+    ['Age', homeAge(listing)],
+    ['Price per sq ft', pricePerSqft(listing)?.replace(' / sq.ft', '')],
+  ]);
+}
+
+const IN_STATS = new Set(['Bedrooms', 'Bathrooms', 'Area']);
+
+/** Everything else the page has always said, for its "More details" list. */
+export function moreFacts(listing: PublicListing, now: Date): Fact[] {
+  const badge = sellerBadge(listing);
+  const posted = postedAgo(listing.publishedAt, now);
+  return [
+    ...detailFacts(listing).filter((fact) => !IN_STATS.has(fact.label)),
+    ...given([
+      ['Other costs', rentTerms(listing)],
+      ['Listed as', dealLabel(listing)],
+      ['Posted', posted && posted.charAt(0).toUpperCase() + posted.slice(1)],
+      ['Posted by', listing.sellerName],
+      ['On Buy N Build since', formatMemberSince(listing.sellerSince)?.replace('Member since ', '')],
+      // Only what was checked, in the website's words.
+      ['Checked', badge?.isVerified ? badge.label : null],
+    ]),
+  ];
 }

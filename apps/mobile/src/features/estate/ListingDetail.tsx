@@ -1,39 +1,38 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { ContactPanel } from '@/features/reveals/ContactPanel';
+import { formatPhone, formatPhoneShort, revealedNote, revealErrorMessage, revealNote } from '@/features/reveals/contactState';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
+import { RevealSteps } from '@/features/reveals/RevealSteps';
+import { useContact, type Contact } from '@/features/reveals/useContact';
+import { Button } from '@/features/ui/Button';
+import { FactRows } from '@/features/ui/FactRows';
+import { PhotoMosaic } from '@/features/ui/PhotoMosaic';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { Sheet } from '@/features/ui/Sheet';
+import { StatTrio } from '@/features/ui/StatTrio';
+import { StickyAction } from '@/features/ui/StickyAction';
+import { TextLink } from '@/features/ui/TextLink';
 import { API_BASE_URL } from '@/lib/config';
-import { formatMemberSince } from '@/lib/dates';
-import { imageUri } from '@/lib/images';
 import { useColors } from '@/lib/useColors';
-import { minTouch, radius, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { DetailHero } from './DetailHero';
-import {
-  dealLabel,
-  detailFacts,
-  furnishedItems,
-  houseRules,
-  listingPlace,
-  mapsUrl,
-  photoBadge,
-  postedLine,
-  priceParts,
-  rentTerms,
-  unavailableLabel,
-} from './listingDisplay';
-import { ListingMap } from './ListingMap';
-import { floorPlanUrls, listingPapers } from './listingPage';
-import { ListingRowCard } from './ListingRowCard';
-import { ListingVideo } from './ListingVideo';
-import { PhotoBadge } from './PhotoBadge';
-import { useSimilarListings } from './useListings';
+import { cardPrice, cardTitle } from './listingCard';
+import { photoUrls } from './listingDisplay';
+import { ListingExtras } from './ListingExtras';
+import { aboutFacts, homeStats, listedLine, posterLine } from './listingPage';
 
 /** Lines of "About this home" before Read more. */
 const ABOUT_LINES = 4;
-const EDGE = 16;
+/** The price bar comes in when the main button has scrolled off: 660 down a hero that ends at 740. */
+const BAR_BEFORE_HERO_END = 80;
+const BAR_HEIGHT = 72;
+/** The buyer is told this before revealing: the number goes both ways. */
+const WHO = 'the owner';
+
+type Revealed = NonNullable<Contact['revealed']>;
 
 export interface ListingDetailProps {
   listing: PublicListing;
@@ -43,250 +42,218 @@ export interface ListingDetailProps {
 }
 
 /**
- * Property details (screen 5), top to bottom as the board: photo, badges,
- * price and contact right under it, facts, about, amenities, house rules,
- * location, who posted it, and similar homes. The tab bar stays, so no
- * action bar is stacked on it.
+ * A property's page. The price stands over the photo until the buyer reveals
+ * the number; then the number does, and the price moves below it.
  *
- * The owner's number is never on this screen: ContactPanel asks for it, and
- * only when the buyer does (project rule).
+ * The number is never in the listing: `useContact` asks for it, and only when
+ * the buyer does (project rule). Give this a `key` of the listing's code.
  */
 export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { amount, per } = priceParts(listing);
-  const badge = photoBadge(listing);
-  const terms = rentTerms(listing);
-  const facts = detailFacts(listing);
-  const rules = houseRules(listing);
-  const items = listing.furnishing !== 'unfurnished' ? furnishedItems(listing) : [];
-  const amenities = [...(listing.amenities ?? []), ...items];
-  const mapLink = mapsUrl(listing);
-  const papers = listingPapers(listing);
-  const plans = floorPlanUrls(listing, API_BASE_URL);
-  const videoUri = listing.video ? imageUri(listing.video.url, API_BASE_URL) : null;
+  const scroll = useRef<ScrollView>(null);
+  const [heroEnd, setHeroEnd] = useState<number | null>(null);
+  const [isPastButton, setPastButton] = useState(false);
+  const contact = useContact('listing', listing.listingCode);
+  const { state, revealed, close } = contact;
+
+  // The number replaces the price at the top, but the tap may have come from the bar at the bottom.
+  const shownPhone = revealed?.phone;
+  const shownName = revealed?.name;
+  useEffect(() => {
+    if (!shownPhone) return;
+    close();
+    scroll.current?.scrollTo({ y: 0, animated: false });
+    AccessibilityInfo.announceForAccessibility(`${shownName}, phone number ${formatPhone(shownPhone)}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per number shown; `close` is new each render
+  }, [shownPhone, shownName]);
+
+  const photos = photoUrls(listing, API_BASE_URL);
+  const { amount, unit } = cardPrice(listing);
+  const title = cardTitle(listing);
+  const stats = homeStats(listing);
+
+  const action = revealed ? (
+    <Button label={`Call ${revealed.name}`} onPress={() => call(revealed.phone)} />
+  ) : (
+    <Button
+      label="Reveal number"
+      isLoading={state.kind === 'loading' || contact.isRevealing}
+      // A number they already had costs nothing and shares nothing new, so there is nothing to agree to.
+      onPress={state.kind === 'can_reveal' && state.isFree ? contact.reveal : contact.open}
+    />
+  );
+  const barSpace = BAR_HEIGHT + Math.max(24, insets.bottom + 16);
 
   return (
-    <View style={styles.page}>
-      <DetailHero listing={listing} />
-
-      <View style={[styles.body, { paddingLeft: EDGE + insets.left, paddingRight: EDGE + insets.right }]}>
-        <View style={styles.summary}>
-          <View style={styles.badges}>
-            {badge ? <PhotoBadge label={badge} isInline /> : null}
-            <View style={[styles.pill, { backgroundColor: c.surfaceDim }]}>
-              <Text style={[textStyles.caption, { color: c.ink }]}>{dealLabel(listing)}</Text>
-            </View>
-          </View>
-
-          {!listing.isAvailable ? (
-            <Text style={[textStyles.headline, styles.gone, { color: c.ink, backgroundColor: c.surfaceDim }]}>
-              {unavailableLabel(listing)}. The owner marked it no longer available.
-            </Text>
-          ) : null}
-
-          <Text style={[textStyles.largeTitle, { color: c.ink }]} accessibilityRole="header">
-            {amount}
-            {per ? <Text style={[textStyles.body, { color: c.muted }]}>{per}</Text> : null}
-          </Text>
-          {terms ? <Text style={[textStyles.subheadline, { color: c.muted }]}>{terms}</Text> : null}
-          <Text style={[textStyles.headline, { color: c.ink }]}>{listing.title}</Text>
-          {listing.isVerified ? (
-            // A badge that does not say what it checked is decoration.
-            <Text style={[textStyles.footnote, { color: c.ink }]}>
-              Ownership checked: our team has seen a document showing who owns this property.
-            </Text>
-          ) : null}
-          <Text style={[textStyles.footnote, { color: c.muted }]}>{postedLine(listing, now)}</Text>
-
-          {isOwn ? (
-            <Text style={[textStyles.subheadline, { color: c.muted }]}>
-              This is your listing, as buyers see it. They reveal your number from here.
-            </Text>
+    <View style={styles.screen}>
+      <ScrollView
+        ref={scroll}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingBottom: isOwn ? Math.max(32, insets.bottom + 16) : barSpace }}
+        scrollEventThrottle={16}
+        onScroll={(event) =>
+          setPastButton(heroEnd !== null && event.nativeEvent.contentOffset.y > heroEnd - BAR_BEFORE_HERO_END)
+        }
+      >
+        <View onLayout={(event) => setHeroEnd(event.nativeEvent.layout.height)}>
+          {revealed ? (
+            <RevealedHero listing={listing} photos={photos} revealed={revealed}>
+              {action}
+            </RevealedHero>
           ) : (
-            <ContactPanel subjectType="listing" subjectCode={listing.listingCode} who="the owner" name={listing.sellerName} />
+            <DetailHero listing={listing} photos={photos} title={amount} titleUnit={unit ?? undefined} line={title} detail={listedLine(listing)}>
+              {isOwn ? (
+                <Text style={[textStyles.caption, { color: c.muted }]}>
+                  This is your listing, as buyers see it. They reveal your number from here.
+                </Text>
+              ) : (
+                <>
+                  {action}
+                  <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>{revealNote(state, WHO)}</Text>
+                  {/* With the sheet up, the sheet says it. */}
+                  {contact.error && !contact.isOpen ? (
+                    <Text style={[textStyles.caption, styles.note, { color: c.danger }]} accessibilityRole="alert">
+                      {revealErrorMessage(contact.error)}
+                    </Text>
+                  ) : null}
+                </>
+              )}
+            </DetailHero>
           )}
         </View>
 
-        {facts.length > 0 ? (
-          <View style={styles.facts}>
-            {facts.map((fact) => (
-              <View key={fact.label} style={[styles.fact, { backgroundColor: c.surfaceDim }]} accessible>
-                <Text style={[textStyles.caption, { color: c.muted }]}>{fact.label}</Text>
-                <Text style={[textStyles.headline, { color: c.ink }]}>{fact.value}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        {listing.description ? <About text={listing.description} /> : null}
-
-        {papers.length > 0 ? (
-          <Section title="Visits and papers">
-            <View style={styles.facts}>
-              {papers.map((paper) => (
-                <View key={paper.label} style={[styles.paper, { backgroundColor: c.surfaceDim }]} accessible>
-                  <Text style={[textStyles.caption, { color: c.muted }]}>{paper.label}</Text>
-                  <Text style={[textStyles.headline, { color: c.ink }]}>{paper.value}</Text>
-                </View>
-              ))}
+        <View style={{ paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }}>
+          {revealed ? (
+            <View style={styles.price}>
+              <Text style={[textStyles.title, { color: c.ink }]}>
+                {amount}
+                {unit ? <Text style={[textStyles.heading, { color: c.inkSoft }]}> {unit}</Text> : null}
+              </Text>
+              <Text style={[textStyles.headingLight, { color: c.ink }]}>{title}</Text>
             </View>
-          </Section>
-        ) : null}
-
-        {plans.length > 0 ? (
-          <Section title="Floor plans">
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.plans}>
-              {plans.map((uri, index) => (
-                <Pressable
-                  key={uri}
-                  onPress={() =>
-                    router.push({ pathname: '/photos/[code]', params: { code: listing.listingCode, index: String(index), plans: '1' } })
-                  }
-                  accessibilityRole="imagebutton"
-                  accessibilityLabel={`Floor plan ${index + 1} of ${plans.length}. Opens full screen`}
-                  style={[styles.plan, { backgroundColor: c.surfaceDim }]}
-                >
-                  <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="contain" />
-                </Pressable>
-              ))}
-            </ScrollView>
-          </Section>
-        ) : null}
-
-        {amenities.length > 0 ? (
-          <Section title="Amenities">
-            <View style={styles.amenities}>
-              {amenities.map((amenity) => (
-                <View key={amenity} style={[styles.amenity, { borderColor: c.border }]}>
-                  <Text style={[textStyles.subheadline, { color: c.ink }]}>{amenity}</Text>
-                </View>
-              ))}
-            </View>
-          </Section>
-        ) : null}
-
-        {rules ? (
-          <Section title="House rules">
-            <Text style={[textStyles.body, { color: c.ink }]}>{rules}</Text>
-          </Section>
-        ) : null}
-
-        {videoUri ? <ListingVideo uri={videoUri} title={listing.title} /> : null}
-
-        <Section title="Location">
-          {mapLink && listing.latitude != null && listing.longitude != null ? (
-            <ListingMap latitude={listing.latitude} longitude={listing.longitude} title={listing.title} mapsUrl={mapLink} />
           ) : null}
-          <Text style={[textStyles.headline, { color: c.ink }]}>{listingPlace(listing)}</Text>
-          <Text style={[textStyles.footnote, { color: c.muted }]}>
-            Approximate area. The owner shares the exact address once you&apos;re in touch.
-          </Text>
-        </Section>
+          {stats.length > 0 ? (
+            <View style={revealed ? styles.statsAfterPrice : styles.stats}>
+              <StatTrio stats={stats} />
+            </View>
+          ) : null}
 
-        {listing.sellerName ? <Poster listing={listing} /> : null}
-        {isOwn ? null : <ReportOrBlock subject={{ kind: 'listing', code: listing.listingCode }} />}
+          <Inside listing={listing} photos={photos} />
+          <About listing={listing} />
+          <ListingExtras listing={listing} now={now} />
 
-        <Similar listingCode={listing.listingCode} />
-      </View>
+          {isOwn ? null : (
+            <View style={styles.report}>
+              <ReportOrBlock subject={{ kind: 'listing', code: listing.listingCode }} />
+            </View>
+          )}
+        </View>
+      </ScrollView>
+
+      {isOwn ? null : (
+        <>
+          <StickyAction isShown={isPastButton} price={amount}>
+            {action}
+          </StickyAction>
+          <Sheet isVisible={contact.isOpen && !revealed} title={`Contact ${listing.sellerName ?? WHO}`} onClose={close}>
+            <RevealSteps contact={contact} who={WHO} />
+          </Sheet>
+        </>
+      )}
     </View>
   );
 }
 
-function About({ text }: { text: string }) {
+const call = (phone: string) => void Linking.openURL(`tel:${phone}`);
+
+/** The hero once the number was given. Only ever drawn with the answer to a reveal. */
+function RevealedHero({
+  listing,
+  photos,
+  revealed,
+  children,
+}: {
+  listing: PublicListing;
+  photos: readonly string[];
+  revealed: Revealed;
+  children: React.ReactNode;
+}) {
+  const c = useColors();
+  const second = revealed.secondaryPhone;
+  return (
+    <DetailHero
+      listing={listing}
+      photos={photos}
+      title={formatPhoneShort(revealed.phone)}
+      titleLabel={`Phone number ${formatPhone(revealed.phone)}`}
+      isTitleSelectable
+      line={revealed.name}
+      detail={posterLine(listing)}
+    >
+      {children}
+      <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>{revealedNote(revealed, WHO)}</Text>
+      {/* A listing's second number comes only with the first. */}
+      {second ? <Button label={`Also ${formatPhone(second)}`} variant="secondary" onPress={() => call(second)} /> : null}
+    </DetailHero>
+  );
+}
+
+/** The photos after the cover, which is already the hero. */
+function Inside({ listing, photos }: { listing: PublicListing; photos: readonly string[] }) {
+  const insets = useSafeAreaInsets();
+  const code = listing.listingCode;
+  if (photos.length < 2) return null;
+  return (
+    <View style={styles.inside}>
+      <SectionTitle title="Inside" action={{ label: 'All photos', onPress: () => router.push(`/properties/${code}/photos`) }} />
+      <PhotoMosaic
+        photos={photos.slice(1)}
+        before={1}
+        bleed={pageEdge + insets.left}
+        onOpen={(index) => router.push({ pathname: '/photos/[code]', params: { code, index: String(index + 1) } })}
+      />
+    </View>
+  );
+}
+
+function About({ listing }: { listing: PublicListing }) {
   const c = useColors();
   const [isOpen, setOpen] = useState(false);
   const [isLong, setLong] = useState(false);
+  const facts = aboutFacts(listing);
+  if (!listing.description && facts.length === 0) return null;
   return (
-    <Section title="About this home">
-      <Text
-        style={[textStyles.body, { color: c.ink }]}
-        numberOfLines={isOpen ? undefined : ABOUT_LINES}
-        onTextLayout={(event) => !isOpen && setLong(event.nativeEvent.lines.length >= ABOUT_LINES)}
-      >
-        {text}
-      </Text>
-      {isLong ? (
-        <Pressable onPress={() => setOpen((open) => !open)} accessibilityRole="button" style={styles.more}>
-          <Text style={[textStyles.headline, { color: c.actionText }]}>{isOpen ? 'Read less' : 'Read more'}</Text>
-        </Pressable>
-      ) : null}
-    </Section>
-  );
-}
-
-function Poster({ listing }: { listing: PublicListing }) {
-  const c = useColors();
-  const name = listing.sellerName ?? '';
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase())
-    .join('');
-  const role = listing.listedBy === 'agent' ? 'Agent' : listing.listedBy === 'builder' ? 'Builder' : 'Owner';
-  const since = formatMemberSince(listing.sellerSince);
-  return (
-    <View style={[styles.poster, { borderColor: c.border }]} accessible>
-      <View style={[styles.avatar, { backgroundColor: c.ink }]} accessibilityElementsHidden>
-        <Text style={[textStyles.headline, { color: c.page }]}>{initials}</Text>
-      </View>
-      <View style={styles.posterWords}>
-        <Text style={[textStyles.headline, { color: c.ink }]}>{name}</Text>
-        <Text style={[textStyles.footnote, { color: c.muted }]}>
-          {[role, since?.replace('Member since', 'on Buy N Build since')].filter(Boolean).join(' · ')}
+    <View style={styles.about}>
+      <SectionTitle title="About this home" />
+      {listing.description ? (
+        <Text
+          style={[textStyles.body, styles.description, { color: c.inkSoft }]}
+          numberOfLines={isOpen ? undefined : ABOUT_LINES}
+          onTextLayout={(event) => !isOpen && setLong(event.nativeEvent.lines.length >= ABOUT_LINES)}
+        >
+          {listing.description}
         </Text>
-      </View>
-    </View>
-  );
-}
-
-function Similar({ listingCode }: { listingCode: string }) {
-  const similar = useSimilarListings(listingCode);
-  const items = similar.data?.items ?? [];
-  // Extra, not the point of the page: while loading, on error or with none, say nothing.
-  if (items.length === 0) return null;
-  return (
-    <Section title="Similar homes nearby">
-      <View style={styles.similar}>
-        {items.map((item) => (
-          <ListingRowCard key={item.listingCode} listing={item} />
-        ))}
-      </View>
-    </Section>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const c = useColors();
-  return (
-    <View style={styles.section}>
-      <Text style={[textStyles.section, { color: c.ink }]} accessibilityRole="header">
-        {title}
-      </Text>
-      {children}
+      ) : null}
+      {isLong ? <TextLink label={isOpen ? 'Read less' : 'Read more'} onPress={() => setOpen((open) => !open)} /> : null}
+      {facts.length > 0 ? (
+        <View style={styles.facts}>
+          <FactRows facts={facts} />
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 0 },
-  body: { paddingTop: 18, gap: 24 },
-  summary: { gap: 6 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill },
-  gone: { padding: 10, borderRadius: radius.control, overflow: 'hidden' },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  fact: { flexGrow: 1, flexBasis: '30%', gap: 2, padding: 12, borderRadius: radius.control },
-  section: { gap: 10 },
-  paper: { flexBasis: '100%', gap: 2, padding: 12, borderRadius: radius.control },
-  plans: { gap: 8 },
-  plan: { width: 220, height: 160, borderRadius: radius.control, overflow: 'hidden' },
-  amenities: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  amenity: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1 },
-  more: { minHeight: minTouch, justifyContent: 'center', alignSelf: 'flex-start' },
-  poster: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderWidth: 1, borderRadius: radius.card },
-  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  posterWords: { flex: 1, gap: 2 },
-  similar: { gap: 14 },
+  screen: { flex: 1 },
+  note: { textAlign: 'center' },
+  price: { marginTop: 44, gap: 4 },
+  stats: { marginTop: 44 },
+  statsAfterPrice: { marginTop: 28 },
+  inside: { marginTop: 44, gap: 12 },
+  about: { marginTop: 52 },
+  description: { marginTop: 12 },
+  facts: { marginTop: 28 },
+  report: { marginTop: 28 },
 });

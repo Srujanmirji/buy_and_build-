@@ -2,10 +2,11 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { ListingDetail } from '@/features/estate/ListingDetail';
+import { ListingGone, ListingLoading } from '@/features/estate/ListingStates';
 import { recordListingView } from '@/features/estate/estate.client';
 import { missingView, shouldRecordView, unavailableCopy } from '@/features/estate/listingPage';
 import { useListing, useMyListings, useUnavailableListing } from '@/features/estate/useListings';
-import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { ApiError } from '@/lib/api';
 import { useSession } from '@/lib/sessionContext';
@@ -15,8 +16,8 @@ import { useBottomInset } from '@/lib/useBottomInset';
 const PAGE_END = 24;
 
 /**
- * One property's own page (screen 5). The photo runs under the status bar, so
- * the stack's header is off and the page draws its own back, share and save.
+ * One property's own page, or why there is none: still loading, no longer
+ * listed, or not reached.
  */
 export default function PropertyDetail() {
   const c = useColors();
@@ -40,50 +41,50 @@ export default function PropertyDetail() {
     if (isCountable && code) recordListingView(code);
   }, [isCountable, code]);
 
+  const search = () => router.dismissTo('/properties');
+
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={{ backgroundColor: c.page }}
-      contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}
-    >
-      {/* No header over the photo; while loading or on an error, the system header keeps Back. */}
-      <Stack.Screen options={{ headerShown: !listing.data, title: listing.data?.city ?? '' }} />
-      {listing.isPending ? (
-        <View style={styles.state}>
-          <LoadingSkeleton label="Loading this home" variant="full" count={1} />
-        </View>
-      ) : listing.data ? (
-        <ListingDetail listing={listing.data} isOwn={isOwn} now={new Date()} />
-      ) : missing === 'checking' ? (
-        <View style={styles.state}>
-          <LoadingSkeleton label="Loading this home" variant="full" count={1} />
-        </View>
-      ) : missing === 'stub' && stub.data ? (
-        // Paused or expired: the link was good once, so say what happened and where to go.
-        <ScreenState
-          kind="empty"
-          title={unavailableCopy(stub.data).title}
-          message={unavailableCopy(stub.data).message}
-          action={{ label: 'Search homes', onPress: () => router.dismissTo('/properties') }}
-        />
+    <View style={[styles.screen, { backgroundColor: c.page }]}>
+      {/* The photo runs under the status bar, and every state draws its own Back. */}
+      <Stack.Screen options={{ headerShown: false }} />
+      {listing.data ? (
+        // Keyed, so a number revealed for one home can never stand on another's page.
+        <ListingDetail key={listing.data.listingCode} listing={listing.data} isOwn={isOwn} now={new Date()} />
       ) : (
-        // A home that was taken down and a server nobody reached are different answers.
-        <ScreenState
-          kind={missing === 'gone' ? 'empty' : 'error'}
-          title={missing === 'gone' ? 'This home is no longer listed' : "Couldn't load this home"}
-          message={missing === 'gone' ? 'The owner took it down. Search has more like it.' : 'Check your connection, then try again.'}
-          action={
-            missing === 'gone'
-              ? undefined
-              : { label: 'Try again', onPress: () => void (isNotFound ? stub.refetch() : listing.refetch()) }
-          }
-        />
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={[styles.state, { paddingBottom: PAGE_END + bottomInset }]}
+        >
+          {listing.isPending || missing === 'checking' ? (
+            <ListingLoading />
+          ) : missing === 'stub' && stub.data ? (
+            // Paused or expired: the link was good once, so say what happened and where to go.
+            <ListingGone {...unavailableCopy(stub.data)} onSearch={search} />
+          ) : missing === 'gone' ? (
+            <ListingGone
+              title="This home is no longer listed"
+              message="The owner took it down. Search has more like it."
+              onSearch={search}
+            />
+          ) : (
+            // A home that was taken down and a server nobody reached are different answers.
+            <>
+              <ScreenHeader leading="back" />
+              <ScreenState
+                kind="error"
+                title="Couldn't load this home"
+                message="Check your connection, then try again."
+                action={{ label: 'Try again', onPress: () => void (isNotFound ? stub.refetch() : listing.refetch()) }}
+              />
+            </>
+          )}
+        </ScrollView>
       )}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1 },
-  state: { padding: 16 },
+  screen: { flex: 1 },
+  state: { flexGrow: 1 },
 });
