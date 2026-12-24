@@ -101,7 +101,13 @@ function Shop({ seller, total, pincode }: ShopProps) {
     if (shelf.isFetchingNextPage) {
       return <ActivityIndicator color={c.muted} style={styles.more} accessibilityLabel="Loading more products" />;
     }
-    return shelf.isFetchNextPageError ? <RefreshError message={shelf.error.message} onRetry={loadMore} /> : null;
+    if (shelf.isFetchNextPageError) return <RefreshError message={shelf.error.message} onRetry={loadMore} />;
+    // Reaching the end during a refresh asks for nothing and does not ask again, so there is always a button too.
+    return shelf.hasNextPage ? (
+      <View style={styles.more}>
+        <Button label="Show more" variant="secondary" onPress={loadMore} />
+      </View>
+    ) : null;
   };
 
   const empty = () => {
