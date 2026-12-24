@@ -116,7 +116,7 @@ One dark palette. There is no light version.
 | -------------- | ------------------------ | ------------------------------------------------------------------------------------- | -------- |
 | `page`         | `#09090B`                | Screen, tab bar, sticky footer, a field inside a sheet                                 | —        |
 | `surface`      | `#1A1A1E`                | Field, chip that is off, segmented track, sheet, card without a photo, loading block   | —        |
-| `raised`       | `#3A3A40`                | Secondary button, selected segment and tab, chip that is off inside a sheet            | —        |
+| `raised`       | `#3A3A40`                | Secondary or disabled button, selected segment and tab, chip off inside a sheet        | —        |
 | `ink`          | `#F5F5F7`                | Main text and icons; the fill of anything that is on                                   | 18.3:1 on page, 15.9 on surface, 10.4 on raised |
 | `onInk`        | `#09090B`                | Text on an `ink` fill                                                                  | 18.3:1   |
 | `inkSoft`      | `#C9C9CF`                | Paragraphs, price units                                                                | 12.1:1 on page, 10.5 on surface |
@@ -161,7 +161,7 @@ It suits that one bundled photo; the new heroes have their own.
 
 `src/lib/theme.ts` holds these tokens as `colors` (also `useColors()`),
 `textStyles`, `radius` and `minTouch`. Contrast for every text pair is checked by
-`src/lib/theme.test.ts`. A field, chip or disabled button inside a `Sheet` picks its
+`src/lib/theme.test.ts`. A field or chip inside a `Sheet` picks its
 sheet fill by itself (`features/ui/insideSheet.ts`).
 
 ---
@@ -200,7 +200,8 @@ replaces the light and navy palettes, the orange text and the per-platform corne
   progress bars, unread dots, count badges and links are ink. The logo tile keeps it.
 - **Fields have a thin `muted` outline.** The design draws none, but its field is
   only 1.15:1 against the page, and a control's edge needs 3:1.
-- **States the design does not draw.** Disabled: grey fill, muted text. Busy: the
+- **States the design does not draw.** Disabled: `raised` fill, muted
+  text; the proposed `surface` fill would vanish on a card or a sheet. Busy: the
   fill and the button's own words stay and a spinner joins them; one "Sending…"
   would be wrong on Delete or Reveal. Field error: 2 px `danger` outline, message
   under it. Focused field: a 3 px ink outline set 3 px off.
