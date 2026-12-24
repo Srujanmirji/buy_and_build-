@@ -6,6 +6,7 @@ import { Button } from '@/features/ui/Button';
 import { CheckboxRow } from '@/features/ui/CheckboxRow';
 import { Sheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
+import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
@@ -122,8 +123,8 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
     !stocking.isPending &&
     !stocking.error &&
     sellers.length === 0;
-  // Then there is nothing to fill in or send, only the reason why.
-  const isNobodyToAsk = isNobodySelling || (!target.seller && !pincode);
+  // No sellers, or none yet: nothing to fill in or send, only the reason why.
+  const isNobodyToAsk = !target.seller && sellers.length === 0;
   const label = !user
     ? 'Sign in to send'
     : `Send to ${count} ${count === 1 ? 'seller' : 'sellers'}`;
@@ -158,7 +159,12 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
             {stocking.isPending && pincode ? (
               <ActivityIndicator color={c.muted} style={styles.wait} accessibilityLabel="Loading sellers" />
             ) : null}
-            {stocking.error ? <Problem words={stocking.error.message} /> : null}
+            {stocking.error ? (
+              <>
+                <Problem words={stocking.error.message} />
+                <TextLink label="Try again" variant="strong" onPress={() => void stocking.refetch()} />
+              </>
+            ) : null}
             {sellers.length > 0 ? (
               <View style={styles.sellers}>
                 {sellers.map((seller) => (
