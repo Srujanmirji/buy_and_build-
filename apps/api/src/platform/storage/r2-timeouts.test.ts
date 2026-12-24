@@ -95,3 +95,17 @@ test('a large file still on its way to storage is given longer than an answer is
 
   assert.ok(received >= video.length);
 });
+
+test('a write of a few bytes gets the short limit, not the one for a large file', async (t) => {
+  const blobs = await against(t, () => {});
+
+  const outcome = await Promise.race([
+    blobs.put('erased-accounts/a', Buffer.from('2026-12-25'), 'text/plain').then(
+      () => 'answered',
+      (error: Error) => error.name,
+    ),
+    new Promise<string>((resolve) => setTimeout(() => resolve('still waiting'), 5_000).unref()),
+  ]);
+
+  assert.equal(outcome, 'TimeoutError');
+});

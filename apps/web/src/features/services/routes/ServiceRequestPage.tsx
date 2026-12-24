@@ -31,6 +31,9 @@ export default function ServiceRequestPage() {
     data?.services.find((s) => s.category === params.get('category'))?.id ??
     '';
   const key = useRef(crypto.randomUUID());
+  // One per service for as long as the page is open: a second try after a lost
+  // answer finds the saved request, and another service is another request.
+  const requestKeys = useRef<Record<string, string>>({});
   const providerCode = params.get('provider');
   const definition = data?.services.find((s) => s.id === serviceId);
   const offer = offers.find((o) => o.id === offeringId);
@@ -98,6 +101,7 @@ export default function ServiceRequestPage() {
       } else {
         if (selected.length === 0) throw new Error('Choose at least one provider.');
         result = await mutateService('/requests', {
+          idempotencyKey: (requestKeys.current[serviceId] ??= crypto.randomUUID()),
           serviceId,
           providerCodes: selected,
           brief: form.get('brief'),

@@ -19,6 +19,8 @@ import { workerCount } from './platform/runtime/workers.js';
 const MAX_CRASHES = 5;
 const CRASH_WINDOW_MS = 60_000;
 const RESTART_DELAY_MS = 1_000;
+/** Above each copy's own 10 s grace (main.ts), below the 15 s drain (.railway/railway.ts). */
+const STOP_LIMIT_MS = 12_000;
 
 const workers = workerCount();
 
@@ -28,8 +30,13 @@ if (workers > 1 && cluster.isPrimary) {
 
   for (let i = 0; i < workers; i += 1) cluster.fork();
 
+  const running = () => Object.values(cluster.workers ?? {}).filter((w) => w && !w.isDead());
+
   cluster.on('exit', (worker, code, signal) => {
-    if (isStopping) return;
+    if (isStopping) {
+      if (running().length === 0) process.exit(0);
+      return;
+    }
     const now = Date.now();
     crashes.push(now);
     while (crashes.length > 0 && now - (crashes[0] as number) > CRASH_WINDOW_MS) crashes.shift();
@@ -42,14 +49,22 @@ if (workers > 1 && cluster.isPrimary) {
       );
       process.exit(1);
     }
-    setTimeout(() => cluster.fork(), RESTART_DELAY_MS).unref();
+    // Not unref'd: with no copy left this timer is all that keeps the process
+    // alive, and leaving here would exit 0, which Railway does not restart.
+    setTimeout(() => {
+      if (!isStopping) cluster.fork();
+    }, RESTART_DELAY_MS);
   });
 
-  // A deploy sends SIGTERM: pass it on so each copy finishes what it is doing.
+  // A deploy sends SIGTERM: pass it on so each copy finishes what it is doing,
+  // and leave only when the last has gone. This is the container's main process,
+  // so its exit ends every request still open. (cluster.disconnect returned at
+  // once: each copy had already closed its server.)
   const stop = (signal: NodeJS.Signals) => {
     isStopping = true;
-    for (const worker of Object.values(cluster.workers ?? {})) worker?.process.kill(signal);
-    cluster.disconnect(() => process.exit(0));
+    if (running().length === 0) process.exit(0);
+    for (const worker of running()) worker?.process.kill(signal);
+    setTimeout(() => process.exit(1), STOP_LIMIT_MS).unref();
   };
   process.once('SIGTERM', () => stop('SIGTERM'));
   process.once('SIGINT', () => stop('SIGINT'));

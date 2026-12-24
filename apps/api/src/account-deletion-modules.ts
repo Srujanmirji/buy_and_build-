@@ -11,6 +11,7 @@ import { eraseReferralAccount, unpaidAgentRupees } from './modules/referral/acco
 import { eraseRevealsAccount } from './modules/reveals/account-erasure.js';
 import { eraseSupportAccount } from './modules/support/account-erasure.js';
 import { eraseTradesAccount, type ErasureNotifier } from './modules/trades/account-erasure.js';
+import type { StorageService } from './platform/storage/storage.service.js';
 
 /**
  * What each module contributes to deleting an account, in one place so the API
@@ -26,7 +27,7 @@ import { eraseTradesAccount, type ErasureNotifier } from './modules/trades/accou
  */
 export function accountDeletionModules(
   database: Executor,
-  files: Pick<AccountDeletionModules, 'removeFile' | 'onFileRemovalFailed'>,
+  files: Pick<AccountDeletionModules, 'removeFile' | 'onFileRemovalFailed' | 'recordErased'>,
   notifier: ErasureNotifier,
   forgetListing?: (listingCode: string) => Promise<void>,
 ): AccountDeletionModules {
@@ -48,5 +49,27 @@ export function accountDeletionModules(
     ],
     ...files,
     afterErase: forgetListing && ((userId) => forgetErasedListings(database, userId, forgetListing)),
+  };
+}
+
+/**
+ * Notes an erasure outside the database. The id is logged first: a process
+ * stopped during the write says nothing more, and a restore needs every id
+ * (docs/engineering/runbooks/restore.md quotes both messages).
+ */
+export function erasureRecorder(
+  storage: Pick<StorageService, 'recordErasedAccount'>,
+  logger: Record<'info' | 'error', (fields: object, message: string) => void>,
+): (userId: string) => Promise<void> {
+  return async (userId) => {
+    logger.info({ userId }, 'account deletion: erased');
+    try {
+      await storage.recordErasedAccount(userId);
+    } catch (error) {
+      logger.error(
+        { err: error, userId },
+        'account deletion: not recorded for restores; add it by hand (runbooks/restore.md)',
+      );
+    }
   };
 }

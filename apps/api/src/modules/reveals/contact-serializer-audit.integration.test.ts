@@ -49,6 +49,7 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
   /** The contents of every seeded file. */
   const FILE = 'file-bytes';
   return [
+    ['/live', null, 'ok'],
     ['/health', null, 'ok'],
 
     // Listings and everything hung off them.

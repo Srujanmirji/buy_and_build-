@@ -1,5 +1,9 @@
--- Additive only: the code already running ignores all of it. The four CHECKs are NOT VALID, so
--- they hold for every new or changed row without reading the whole table under a blocking lock.
+-- destructive-ok: deletes and rewrites nothing, so it needs no backup of its own; two orders with one gateway order would stop it before anything changed
+-- rollback-ok: the previous version writes only the listed statuses, and gives every payment attempt a gateway order id of its own; it reads none of the rest
+-- previous-test-breaks: a customer can send ten service requests a day, counting ones since closed
+-- That test sets a request to 'cancelled' by hand, which the released code never does: it closes one as 'withdrawn'.
+-- The four CHECKs are NOT VALID, so they hold for every new or changed row without reading the
+-- whole table under a blocking lock.
 -- A later release checks the old rows: ALTER TABLE ... VALIDATE CONSTRAINT ... (docs/engineering/migrations.md).
 CREATE SCHEMA "files";
 --> statement-breakpoint

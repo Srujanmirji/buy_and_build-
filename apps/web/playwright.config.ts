@@ -22,6 +22,16 @@ const WEB_PORT = 3100;
 const ADMIN_DATABASE_URL = process.env.E2E_DATABASE_URL ?? 'postgres://localhost:5432/postgres';
 const databaseUrl = new URL(ADMIN_DATABASE_URL);
 databaseUrl.pathname = '/bb_e2e';
+/**
+ * e2e/phone.spec.ts runs on phone screens and the rest on a desktop. The iPhone
+ * project needs WebKit, which `playwright install chromium` does not fetch, so
+ * it runs where E2E_WEBKIT=1 says WebKit is installed.
+ */
+const PHONE_SPEC = /phone\.spec\.ts/;
+const IPHONE =
+  process.env.E2E_WEBKIT === '1'
+    ? [{ name: 'phone-webkit', use: { ...devices['iPhone 15'] }, testMatch: PHONE_SPEC }]
+    : [];
 
 export default defineConfig({
   testDir: './e2e',
@@ -35,7 +45,11 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: PHONE_SPEC },
+    { name: 'phone-chrome', use: { ...devices['Pixel 7'] }, testMatch: PHONE_SPEC },
+    ...IPHONE,
+  ],
   webServer: [
     {
       command:
@@ -52,6 +66,9 @@ export default defineConfig({
         PORT: String(API_PORT),
         STORAGE_ROOT: 'e2e-storage',
         LOG_LEVEL: 'warn',
+        // A key for this run's throwaway database only: without one the API takes
+        // no PAN, so no seller or agent can apply.
+        IDENTITY_NUMBER_KEY: Buffer.alloc(32, 'e2e').toString('base64'),
         // The server's own ordering switch, matching the website's below.
         MATERIALS_ORDERING,
       },

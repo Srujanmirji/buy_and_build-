@@ -62,3 +62,21 @@ export async function pingDatabase(): Promise<void> {
     clearTimeout(timer);
   }
 }
+
+const WAIT_BETWEEN_PINGS_MS = 1_000;
+
+/**
+ * Resolves once Postgres answers. main.ts waits here before it listens, so a
+ * process that cannot reach the database is never given a request, and a deploy
+ * of it never passes Railway's health check (.railway/railway.ts).
+ */
+export async function waitForDatabase(onWait: (error: unknown) => void): Promise<void> {
+  for (;;) {
+    try {
+      return await pingDatabase();
+    } catch (error) {
+      onWait(error);
+      await new Promise((resolve) => setTimeout(resolve, WAIT_BETWEEN_PINGS_MS));
+    }
+  }
+}

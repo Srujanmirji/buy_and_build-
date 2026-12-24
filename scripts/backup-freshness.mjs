@@ -9,7 +9,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const BACKUP_NAME = /railway-(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})Z\.sql\.gz$/;
+// `.gpg` when db-backup.yml has a public key to encrypt with.
+const BACKUP_NAME = /railway-(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})Z\.sql\.gz(\.gpg)?$/;
 const HOUR_MS = 3_600_000;
 
 /** The newest backup in an `aws s3 ls` listing, or null when it holds none. */

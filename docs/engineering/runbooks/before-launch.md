@@ -34,8 +34,24 @@ Today one storage key can write and delete every backup.
    `BACKUP_R2_READ_SECRET_ACCESS_KEY`. The restore drill and the freshness check
    use it as soon as both exist. Run both once to see that they pass.
 
-The dumps are not encrypted with a key of our own. Adding that means changing
-`db-backup.yml` and keeping a private key safe, and it has not been done.
+4. Cloudflare → the same bucket → **Settings** → **Object lifecycle rules**:
+   delete objects under `postgres/` after 31 days, one day past the lock. Then
+   set the GitHub repository variable `BACKUP_EXPIRY_BY_R2` to `true`, and the
+   workflow stops deleting old backups itself.
+5. Encrypt the dumps, so a stolen storage key reads nothing. On a trusted
+   computer:
+   ```bash
+   gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'BnB backups' future-default default never
+   gpg --armor --export 'BnB backups' > backup-public.asc
+   gpg --armor --export-secret-keys 'BnB backups' > backup-private.asc
+   ```
+   Save `backup-private.asc` in the team's password manager **first**: without
+   it no encrypted backup can ever be restored. Put its text in the GitHub
+   secret `BACKUP_PRIVATE_KEY` (for the restore drill), and the text of
+   `backup-public.asc` in the repository **variable** `BACKUP_PUBLIC_KEY`. Then
+   delete both files and the key from that computer. Run the **Database backup**
+   workflow and then the **Restore drill**. Backups made before this stay
+   unencrypted until they expire.
 
 Done:
 
@@ -96,7 +112,11 @@ Done:
 ## 6. Make sure someone hears the alarm
 
 1. GitHub → **Watch** → **Custom** → **Issues**, for at least two people.
-2. The freshness check runs on GitHub's scheduler too. GitHub starts scheduled
+2. One time each day, sign in on the live website and in the app with a phone
+   the team owns, and note the result. The **Sign-in page check** workflow only
+   sees that the page and MSG91's script load: not a wrong widget id, an expired
+   SMS template or an empty balance.
+3. The freshness check runs on GitHub's scheduler too. GitHub starts scheduled
    runs late, and switches them off in a public repository that has had no
    activity for 60 days. An uptime or cron monitor outside GitHub that checks
    the bucket would not share either weakness.

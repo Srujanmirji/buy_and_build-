@@ -22,6 +22,8 @@ export interface S3Like {
  * the file takes to send, and a joined video is up to 50MB.
  */
 const PUT_TIMEOUT_MS = 60_000;
+/** Up to this size sending takes no time, so the client's own limit stands. */
+const SMALL_PUT_BYTES = 64 * 1024;
 
 /**
  * The four R2 settings, or null if none are set. Some but not all is a
@@ -107,7 +109,7 @@ export class R2Blobs implements Blobs {
         Body: bytes,
         ContentType: contentType,
       }),
-      { requestTimeout: PUT_TIMEOUT_MS },
+      bytes.length > SMALL_PUT_BYTES ? { requestTimeout: PUT_TIMEOUT_MS } : undefined,
     );
   }
 
