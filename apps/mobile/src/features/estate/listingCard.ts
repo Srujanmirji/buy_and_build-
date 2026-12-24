@@ -33,7 +33,8 @@ export function cardTitle(listing: PublicListing): string {
   return [homeName(listing), place].filter(Boolean).join(', ');
 }
 
-function homeName(listing: PublicListing): string {
+/** "4 BHK villa", "Plot or land", "PG for women": the home without its place. */
+export function homeName(listing: PublicListing): string {
   // A PG's headline is already its short name, and holds no area.
   if (listing.propertyType === 'pg') return cardHeadline(listing);
   const type = SHORT_TYPE[listing.propertyType] ?? propertyTypeLabel(listing.propertyType).toLowerCase();

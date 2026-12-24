@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { cardDetail, cardPrice, cardTitle } from './listingCard.ts';
+import { cardDetail, cardPrice, cardTitle, homeName } from './listingCard.ts';
 
 const NOW = new Date('2026-12-24T12:00:00Z');
 const listing = (over: Partial<PublicListing>) =>
@@ -24,6 +24,10 @@ test('a card reads as the design words it', () => {
   assert.equal(cardDetail(listing({}), 'posted', NOW), '1,640 sq ft · Builder, 2 days ago');
   assert.equal(cardDetail(listing({}), 'possession', NOW), '1,640 sq ft · Ready to move');
   assert.deepEqual(cardPrice(listing({})), { amount: '₹1.24 Cr', unit: null });
+});
+
+test('the home alone, for a row that gives the place its own line', () => {
+  assert.equal(homeName(listing({ bedrooms: 2 })), '2 BHK flat');
 });
 
 test('a rent says a month beside the amount', () => {

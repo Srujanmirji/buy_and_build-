@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { ListingCardSkeleton } from '@/features/estate/ListingCardSkeleton';
 import { ListingsMessage } from '@/features/estate/ListingsMessage';
 import { SavedHomes } from '@/features/estate/SavedHomes';
 import { SavedSearches } from '@/features/estate/SavedSearches';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
-import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { Segmented } from '@/features/ui/Segmented';
 import { useSession } from '@/lib/sessionContext';
@@ -33,7 +33,7 @@ export default function Saved() {
     return (
       <SavedPage>
         <ScrollView contentContainerStyle={styles.waiting}>
-          <LoadingSkeleton label="Checking your sign-in" variant="row" count={3} />
+          <ListingCardSkeleton label="Checking your sign-in" photoHeight={440} />
         </ScrollView>
       </SavedPage>
     );

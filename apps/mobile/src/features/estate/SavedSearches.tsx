@@ -1,11 +1,10 @@
 import { router } from 'expo-router';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import type { SavedSearch } from '@buybuild/contracts/types';
-import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { minTouch, pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { minTouch, pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
 import { ListingsMessage, LoadFailed } from './ListingsMessage';
 import { RefreshError } from './RefreshError';
 import { savedSearchLines, searchFromWebUrl, searchParam } from './savedSearch';
@@ -28,7 +27,7 @@ export function SavedSearches() {
   const { remove } = useSavedSearchActions(userId);
 
   const empty = () => {
-    if (saved.isPending) return <LoadingSkeleton label="Loading saved searches" variant="row" count={2} />;
+    if (saved.isPending) return <LoadingSearches />;
     if (saved.error) {
       return (
         <LoadFailed
@@ -102,6 +101,7 @@ export function SavedSearches() {
       </View>
       <FlatList
         style={styles.list}
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         data={saved.data ?? []}
         keyExtractor={(search) => search.id}
@@ -123,6 +123,22 @@ export function SavedSearches() {
   );
 }
 
+/** Still grey bars where the title and filters of two searches will be. */
+function LoadingSearches() {
+  const c = useColors();
+  const block = { backgroundColor: c.surface };
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading saved searches" style={styles.loading}>
+      {[0, 1].map((row) => (
+        <View key={row}>
+          <View style={[styles.loadingTitle, block]} />
+          <View style={[styles.loadingDetail, block]} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function Gap() {
   return <View style={styles.gap} />;
 }
@@ -139,5 +155,8 @@ const styles = StyleSheet.create({
   // Pulled out so the bin, not the space around it, lines up with the margin.
   bin: { marginRight: -12 },
   note: { marginTop: 48 },
+  loading: { gap: 40 },
+  loadingTitle: { width: 204, height: 24, marginVertical: 5, borderRadius: radius.pill },
+  loadingDetail: { width: 208, height: 14, marginTop: 9, marginBottom: 5, borderRadius: radius.pill },
   pressed: { opacity: 0.75 },
 });

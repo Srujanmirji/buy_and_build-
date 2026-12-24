@@ -5,9 +5,9 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import { TextLink } from '@/features/ui/TextLink';
 import { useColors } from '@/lib/useColors';
 import { minTouch, pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
-import { cardTitle } from './listingCard';
+import { cardTitle, homeName } from './listingCard';
 import { ListingCardSkeleton } from './ListingCardSkeleton';
-import { unavailableLabel } from './listingDisplay';
+import { listingPlace, unavailableLabel } from './listingDisplay';
 import { ListingFullCard } from './ListingFullCard';
 import { goneBadge, goneLabel, savedRows, type SavedRow } from './listingPage';
 import { ListingsMessage, LoadFailed } from './ListingsMessage';
@@ -92,13 +92,14 @@ export function SavedHomes() {
     // Sold or rented out: it has no page to open any more.
     if (!listing.isAvailable) {
       const status = unavailableLabel(listing);
-      const name = cardTitle(listing);
+      const name = homeName(listing);
+      const place = listingPlace(listing);
       return (
         <GoneRow
           status={status}
           name={name}
-          place={listing.city}
-          label={`${status}. ${name}, ${listing.city}`}
+          place={place}
+          label={`${status}. ${name}, ${place}`}
           onRemove={() => remove(listing)}
         />
       );
@@ -143,6 +144,7 @@ export function SavedHomes() {
       <FlatList
         ref={list}
         style={styles.list}
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         data={savedRows(query.data)}
         keyExtractor={(item) => (item.kind === 'live' ? item.listing.listingCode : `gone-${item.stub.listingCode}`)}
