@@ -174,7 +174,11 @@ export default function Sell() {
 function Headline({ people, isLoading, liveCount }: { people: string | null; isLoading: boolean; liveCount: number | undefined }) {
   const c = useColors();
   return (
-    <View accessible accessibilityState={{ busy: isLoading }}>
+    <View
+      accessible
+      accessibilityLabel={isLoading ? 'Loading how many people asked for your number this month' : undefined}
+      accessibilityState={{ busy: isLoading }}
+    >
       {isLoading ? <View style={[styles.waiting, { backgroundColor: c.surface }]} /> : null}
       {people ? (
         <Text style={[textStyles.display, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>

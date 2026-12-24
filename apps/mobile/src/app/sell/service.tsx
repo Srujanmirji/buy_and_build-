@@ -95,13 +95,16 @@ export default function ListService() {
 
           <View style={styles.group}>
             <SectionTitle title="Trade" variant="heading" />
-            <View
-              accessibilityRole="radiogroup"
-              accessibilityLabel="Trade"
-              style={[styles.chips, { pointerEvents: isPosting ? 'none' : 'auto' }]}
-            >
+            <View style={styles.chips}>
               {TRADES.map((trade) => (
-                <Chip key={trade.id} label={trade.label} isSelected={trade.id === category} onPress={() => setCategory(trade.id)} />
+                <Chip
+                  key={trade.id}
+                  label={trade.label}
+                  isSelected={trade.id === category}
+                  onPress={() => {
+                    if (!isPosting) setCategory(trade.id);
+                  }}
+                />
               ))}
             </View>
           </View>
