@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { useFieldInView } from '@/features/ui/useFieldInView';
 import { useReduceMotion } from '@/lib/motion';
+import { usePageTop } from '@/lib/pageTop';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { ShownProblems, type Problem } from './problems';
 
@@ -37,7 +38,8 @@ export function WizardScroll({
 }: WizardScrollProps) {
   const fieldInView = useFieldInView(useKeyboardCover() > 0);
   const scroll = fieldInView.ref;
-  useEffect(() => scroll.current?.scrollTo({ y: 0, animated: false }), [isWho, scroll]);
+  const pageTop = usePageTop();
+  useEffect(() => scroll.current?.scrollTo({ y: pageTop, animated: false }), [isWho, pageTop, scroll]);
 
   const [problems] = useState(() => new Set<Problem>());
   const offset = useRef(0);
@@ -56,7 +58,7 @@ export function WizardScroll({
           const place = height * PROBLEM_PLACE;
           if (tops.length > 0 && (first < place / 2 || first > height * 0.8)) {
             scroll.current?.scrollTo({
-              y: Math.max(0, offset.current + first - place),
+              y: Math.max(pageTop, offset.current + first - place),
               animated: !isStill,
             });
           }
@@ -64,7 +66,7 @@ export function WizardScroll({
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [refusals, problems, scroll, isStill]);
+  }, [refusals, problems, scroll, isStill, pageTop]);
   return (
     <ShownProblems value={problems}>
       <ScrollView

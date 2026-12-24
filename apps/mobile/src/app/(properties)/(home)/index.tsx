@@ -24,6 +24,7 @@ import { NewProjects } from '@/features/projects/NewProjects';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
+import { usePageTop } from '@/lib/pageTop';
 import { minTouch, pageEdge, refreshColors } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
@@ -50,6 +51,7 @@ function useBackFromProjects(isProjects: boolean) {
 export default function Home() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const pageTop = usePageTop();
   const queryClient = useQueryClient();
   const tabSpace = useTabBarSpace();
   const { height: windowHeight } = useWindowDimensions();
@@ -85,7 +87,7 @@ export default function Home() {
   const openDeal = (deal: HomeDeal) => {
     if (deal === 'projects') {
       router.setParams({ deal });
-      page.current?.scrollTo({ y: 0, animated: false });
+      page.current?.scrollTo({ y: pageTop, animated: false });
       return AccessibilityInfo.announceForAccessibility('New projects');
     }
     if (deal === 'buy' && isProjects) return router.setParams({ deal: undefined });
