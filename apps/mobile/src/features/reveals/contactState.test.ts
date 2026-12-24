@@ -5,9 +5,12 @@ import {
   allowanceResetsOn,
   contactState,
   formatPhone,
+  formatPhoneShort,
   inlineNote,
   leadSubjectLine,
   revealErrorMessage,
+  revealNote,
+  revealedNote,
 } from './contactState.ts';
 
 const summary = (over: Partial<ContactRevealSummary> = {}): ContactRevealSummary => ({
@@ -166,4 +169,25 @@ test('signed in, the note quotes the allowance the server sent', () => {
   const note = inlineNote({ kind: 'can_reveal', remaining: 6, quota: 7, isFree: false }, 'the owner', false);
 
   assert.match(note, /6 of your 7 free reveals/);
+});
+
+test('the property page shows the number without the country code, and leaves other numbers alone', () => {
+  assert.equal(formatPhoneShort('+919845012345'), '98450 12345');
+  assert.equal(formatPhoneShort('+14155550123'), '+14155550123');
+});
+
+test('the line under Reveal number says what is left, and never a made-up allowance', () => {
+  const left = (remaining: number, isFree = false) => revealNote({ kind: 'can_reveal', remaining, quota: 5, isFree }, 'the owner');
+  assert.equal(left(5), 'You have 5 free reveals this month');
+  assert.equal(left(1), 'You have 1 free reveal left this month');
+  assert.equal(left(0, true), 'You revealed this before, so it is free.');
+  assert.doesNotMatch(revealNote({ kind: 'signed_out' }, 'the owner'), /\d/);
+});
+
+test('the line under Call says who sees the caller, and that a repeat was free', () => {
+  assert.equal(
+    revealedNote({ wasAlreadyRevealed: false, revealsRemaining: 4 }, 'the owner'),
+    'The owner can see your name and number.\n4 free reveals left this month. Find it again in Account.',
+  );
+  assert.match(revealedNote({ wasAlreadyRevealed: true, revealsRemaining: 4 }, 'the owner'), /no reveal was used/);
 });
