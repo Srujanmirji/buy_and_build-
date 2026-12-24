@@ -8,7 +8,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const idFrom = (value: unknown) => (typeof value === 'string' && UUID.test(value) ? value : undefined);
 
 /**
- * Post a property (screen 8): a full-screen modal; Close is the root stack's.
+ * Post a property (screens 31 to 37): a full-screen modal; the wizard draws its own Back and Close.
  * The listing is a draft on the account from the first step, so sign in
  * first. `?draft=<id>` (a draft row in My listings) carries on that draft;
  * `?edit=<id>` edits a posted listing; `?again=<code>&reason=…` marks a draft
@@ -26,7 +26,7 @@ export default function PostProperty() {
   }
   return (
     <>
-      <Stack.Screen options={{ title: editId ? 'Edit your listing' : 'Post your property' }} />
+      <Stack.Screen options={{ title: editId ? 'Edit your listing' : 'Post your property', headerShown: false }} />
       {/* Keyed by the draft, so opening another one starts the wizard afresh. */}
       <DraftWizard
         key={editId ? `edit-${editId}` : (draftId ?? 'newest')}

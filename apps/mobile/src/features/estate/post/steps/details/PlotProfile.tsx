@@ -3,7 +3,7 @@ import { CONSTRUCTION_OPTIONS, ELECTRICITY_OPTIONS, SEWAGE_OPTIONS, branchAsks, 
 import { YES_NO, digits } from '@buybuild/utils/listing-form/post-inputs';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
-import { CheckGroup, ChoiceGroup, Field, Subhead, fieldStyles, type FieldsProps } from '../../fields';
+import { CheckGroup, ChoiceGroup, Field, fieldStyles, type FieldsProps } from '../../fields';
 
 /**
  * "About the land" (the website's PlotProfile): its sides, what may be built,
@@ -17,7 +17,6 @@ export function PlotProfile({ draft, errors, update }: FieldsProps) {
 
   return (
     <>
-      <Subhead>About the land</Subhead>
       <View style={fieldStyles.row}>
         <View style={fieldStyles.half}>
           <Field
@@ -43,7 +42,7 @@ export function PlotProfile({ draft, errors, update }: FieldsProps) {
         </View>
       </View>
       {/* Always mounted, so a screen reader hears the text when it appears. */}
-      <Text style={[textStyles.footnote, { color: c.muted }]} accessibilityLiveRegion="polite">
+      <Text style={[textStyles.caption, { color: c.muted }]} accessibilityLiveRegion="polite">
         {sidesSqft === undefined ? '' : `Length × breadth = ${sidesSqft.toLocaleString('en-IN')} sq ft`}
       </Text>
       {ask.floorsAllowed ? (

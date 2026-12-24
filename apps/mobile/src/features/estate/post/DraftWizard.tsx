@@ -1,21 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { router, useFocusEffect } from 'expo-router';
+import { Stack, router, useFocusEffect } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccessibilityInfo, Alert, BackHandler, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View, findNodeHandle } from 'react-native';
 import { fromOwnedListing } from '@buybuild/utils/listing-form/post-draft';
 import type { Listing } from '@buybuild/contracts/types';
 import { postedHealth } from '@buybuild/utils/listing-form/post-health';
-import { EMPTY_DRAFT, postSteps, stepSummary, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import { EMPTY_DRAFT, postSteps, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { Button } from '@/features/ui/Button';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { RoundIconButton } from '@/features/ui/RoundIconButton';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { StepProgress } from '@/features/ui/StepProgress';
+import { StickyAction } from '@/features/ui/StickyAction';
 import { ownerRoleProblem } from '@/features/professional/applicationState';
 import { useMyAgentApplication } from '@/features/professional/useMyAgentApplication';
 import { useSession } from '@/lib/sessionContext';
-import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { useColors } from '@/lib/useColors';
-import { textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import {
   deleteListing,
   getOwnListing,
@@ -62,8 +65,7 @@ import { DetailsStep } from './steps/DetailsStep';
 import { PhotosStep } from './steps/PhotosStep';
 import { PricingStep } from './steps/PricingStep';
 import { ReviewStep } from './steps/ReviewStep';
-import { ListingDocuments } from './steps/review/ListingDocuments';
-import { ListingPreview } from './steps/review/ListingPreview';
+import { ReviewHero } from './steps/review/ReviewHero';
 import { PostAgainBanner } from './PostAgainBanner';
 
 const API: PublishApi = {
@@ -78,21 +80,31 @@ const API: PublishApi = {
 /** An edit is saved to the posted listing itself, and the server's answer says whether it went back to review. */
 const EDIT_API = { update: updateListing };
 
-/** The website's step titles and leads, so the two read the same. */
-const STEP_COPY: Record<DraftStep, { title: string; lead: string }> = {
-  basics: { title: 'What are you listing?', lead: 'Who you are, rent or sale, and what kind of property it is.' },
-  location: { title: 'Where is it?', lead: 'Buyers search by area. Your exact address is never shown.' },
-  details: { title: 'Property profile', lead: 'The details buyers compare first.' },
-  pricing: { title: 'Price and terms', lead: 'What it costs, and the terms that come with it.' },
-  photos: { title: 'Photos and a title', lead: 'Clear photos and a plain title get far more enquiries.' },
-  amenities: { title: 'Amenities and rules', lead: 'What comes with it, and your rules.' },
-  review: { title: 'Review and post', lead: 'When people can visit, your papers, then one last look before posting.' },
-};
+/** Each step's question, as the design words it. The review has its photo in place of one. */
+function stepCopy(step: Exclude<DraftStep, 'review'>, draft: OwnerListingDraft): { title: string; lead?: string } {
+  const isPg = draft.propertyType === 'pg';
+  switch (step) {
+    case 'basics':
+      return { title: 'What are you listing?' };
+    case 'location':
+      return { title: 'Where is it?', lead: 'Buyers search by area.' };
+    case 'details':
+      return { title: isPg ? 'What are the rooms like?' : 'How big is it?', lead: 'The details buyers compare first.' };
+    case 'pricing':
+      return { title: isPg ? 'What else is charged?' : draft.purpose === 'rent' ? 'What is the rent?' : 'What is your price?' };
+    case 'photos':
+      return { title: 'What does it look like?', lead: 'The first is the cover. Tap one to change it.' };
+    case 'amenities':
+      return { title: 'What comes with it?', lead: 'Tap everything it has.' };
+  }
+}
 
-/** The review step's words when editing: nothing is posted, the changes are saved. */
-const EDIT_REVIEW_COPY = { title: 'Review and save', lead: 'When people can visit, your papers, then one last look before saving.' };
+/** Said once as the draft opens, and shown under the step it opens on. */
+const RESUMED_NOTE = 'Carrying on with the draft saved to your account.';
 
-type Load = { state: 'loading' } | { state: 'failed'; message: string } | { state: 'ready'; isResumed: boolean; isMissing: boolean };
+const closeForm = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+type Load = { state: 'loading' } | { state: 'failed'; message: string } | { state: 'ready'; openedAt: DraftStep; isResumed: boolean; isMissing: boolean };
 /** The draft asked for (or else the account's newest) as the form holds it, or null to start a new one; missing when the one asked for is gone. */
 async function loadSavedDraft(wantedId?: string): Promise<{ saved: OwnerListingDraft | null; isMissing: boolean }> {
   const id = pickDraft(await listMyListings(), wantedId);
@@ -158,7 +170,6 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
   const isEditing = editId !== undefined;
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const keyboard = useKeyboardInset();
   const queryClient = useQueryClient();
   const { user } = useSession();
   // A registered agent or builder cannot post as Owner; known here so it is said before a save, not after.
@@ -208,7 +219,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
           setDraft(result.session.draft);
           setStep('basics');
           setEditStatus(result.status);
-          setLoad({ state: 'ready', isResumed: false, isMissing: false });
+          setLoad({ state: 'ready', openedAt: 'basics', isResumed: false, isMissing: false });
         })
         .catch((cause: unknown) => {
           if (isCurrent) setLoad({ state: 'failed', message: cause instanceof Error ? cause.message : 'Could not open this listing.' });
@@ -221,8 +232,9 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
       .then(({ saved, isMissing }) => {
         if (!isCurrent) return;
         setDraft(saved ?? EMPTY_DRAFT);
-        setStep(saved ? resumeStep(saved, accountPhone) : 'basics');
-        setLoad({ state: 'ready', isResumed: saved !== null, isMissing });
+        const openedAt = saved ? resumeStep(saved, accountPhone) : 'basics';
+        setStep(openedAt);
+        setLoad({ state: 'ready', openedAt, isResumed: saved !== null, isMissing });
       })
       .catch((cause: unknown) => {
         if (isCurrent) setLoad({ state: 'failed', message: cause instanceof Error ? cause.message : 'Could not load your saved listing.' });
@@ -240,23 +252,36 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
     if (load.state === 'ready' && node !== null) AccessibilityInfo.setAccessibilityFocus(node);
   }, [step, load.state]);
 
+  // The note is under the fields, out of sight on a long step, so it is also said.
+  useEffect(() => {
+    if (load.state === 'ready' && load.isResumed && !load.isMissing) AccessibilityInfo.announceForAccessibility(RESUMED_NOTE);
+  }, [load]);
+
   const retry = () => {
     setLoad({ state: 'loading' });
     setAttempt((count) => count + 1);
   };
 
+  const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
+
   if (load.state === 'loading') {
     return (
-      <View style={[styles.screen, styles.page, { backgroundColor: c.page }]}>
-        <LoadingSkeleton label={isEditing ? 'Opening your listing' : 'Looking for your saved listing'} variant="row" count={3} />
+      <View style={[styles.screen, { backgroundColor: c.page }]}>
+        <ScreenHeader leading="close" isPinned />
+        <View style={[styles.loading, sides]}>
+          <LoadingSkeleton label={isEditing ? 'Opening your listing' : 'Looking for your saved listing'} variant="row" count={3} />
+        </View>
       </View>
     );
   }
   if (load.state === 'failed') {
     return (
-      <ScrollView contentContainerStyle={styles.fill} style={{ backgroundColor: c.page }}>
-        <ScreenState kind="error" title={isEditing ? 'Could not open your listing' : 'Could not load your listing'} message={load.message} action={{ label: 'Try again', onPress: retry }} />
-      </ScrollView>
+      <View style={[styles.screen, { backgroundColor: c.page }]}>
+        <ScreenHeader leading="close" isPinned />
+        <ScrollView contentContainerStyle={styles.fill}>
+          <ScreenState kind="error" title={isEditing ? 'Could not open your listing' : 'Could not load your listing'} message={load.message} action={{ label: 'Try again', onPress: retry }} />
+        </ScrollView>
+      </View>
     );
   }
 
@@ -425,29 +450,37 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
     setStep(to);
   };
 
+  const uploadedPhotos = photos.photos.filter((photo) => photo.status === 'uploaded').length;
+
   if (step === 'done' && edited) {
     return (
-      <EditDone
-        headingRef={heading}
-        notice={edited.notice}
-        isVideoFailed={edited.failedVideo !== null}
-        videoRefusal={edited.failedVideo?.refusal}
-        isRetrying={edited.isRetrying}
-        onRetry={() => void retryEditVideo()}
-      />
+      <>
+        <Stack.Screen options={{ headerShown: true }} />
+        <EditDone
+          headingRef={heading}
+          notice={edited.notice}
+          isVideoFailed={edited.failedVideo !== null}
+          videoRefusal={edited.failedVideo?.refusal}
+          isRetrying={edited.isRetrying}
+          onRetry={() => void retryEditVideo()}
+        />
+      </>
     );
   }
   if (step === 'done' && posted) {
     return (
-      <PostDone
-        headingRef={heading}
-        listing={posted.listing}
-        health={postedHealth(draft, photos.photos.filter((photo) => photo.status === 'uploaded').length)}
-        isVideoFailed={posted.failedVideo !== null}
-        videoRefusal={posted.failedVideo?.refusal}
-        isRetrying={posted.isRetrying}
-        onRetry={() => void retryVideo()}
-      />
+      <>
+        <Stack.Screen options={{ headerShown: true }} />
+        <PostDone
+          headingRef={heading}
+          listing={posted.listing}
+          health={postedHealth(draft, uploadedPhotos)}
+          isVideoFailed={posted.failedVideo !== null}
+          videoRefusal={posted.failedVideo?.refusal}
+          isRetrying={posted.isRetrying}
+          onRetry={() => void retryVideo()}
+        />
+      </>
     );
   }
   // 'done' is reached only by posting; anything else is the review again.
@@ -457,13 +490,11 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
   const isLooking = place.isLooking;
   const steps = postSteps(draft);
   const stepNumber = steps.indexOf(step) + 1;
-  const copy = isEditing && step === 'review' ? EDIT_REVIEW_COPY : STEP_COPY[step];
+  const copy = step === 'review' ? null : stepCopy(step, draft);
   const back = previousStep(step);
   // Said until every photo is up; it goes by itself after a Retry or a Remove.
   const firstError = Object.values(errors)[0] ?? (isHoldShown && (step === 'photos' || step === 'review') ? photos.hold : '');
-  const openedAt = load.isResumed ? resumeStep(draft, accountPhone) : 'basics';
   const gone = load.isMissing ? `That draft was already posted or removed${load.isResumed ? ', so your newest draft is open instead' : ''}.` : '';
-  const loadNote = gone || (load.isResumed ? 'Carrying on with the draft saved to your account.' : '');
   // What an edit does, said where the owner starts and where they save.
   const explainer = isEditing && (step === 'basics' || step === 'review') ? editExplainer(draft.role, editStatus) : '';
 
@@ -475,91 +506,94 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
     return true;
   };
 
+  const goBackOrClose = () => (back ? goBack(step, back) : closeForm());
+  const notes = [explainer, step === load.openedAt ? gone : ''].filter(Boolean);
+  const fields = { draft, errors, update };
+
   return (
-    <KeyboardAvoidingView
-      behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined}
-      style={[styles.screen, { backgroundColor: c.page, paddingBottom: keyboard }]}
-    >
+    <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { backgroundColor: c.page }]}>
       <OnAndroidBack onBack={onAndroidBack} />
       {/* Keyed by step, so each step opens at its top rather than where the last one was scrolled to. */}
       <ScrollView key={step} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
-        <View style={styles.progress} accessible accessibilityRole="progressbar"
-          accessibilityLabel={`Step ${stepNumber} of ${steps.length}`}
-          accessibilityValue={{ min: 1, max: steps.length, now: stepNumber }}
-        >
-          <Text style={[textStyles.footnote, { color: c.muted }]}>
-            {stepNumber} of {steps.length}
-          </Text>
-          <View style={styles.bars}>
-            {steps.map((each, i) => (
-              <View key={each} style={[styles.bar, { backgroundColor: i < stepNumber ? c.ink : c.border }]} />
-            ))}
-          </View>
-        </View>
-        <View style={styles.heading}>
-          <Text ref={heading} style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
-            {copy.title}
-          </Text>
-          <Text style={[textStyles.subheadline, { color: c.muted }]}>{copy.lead}</Text>
-        </View>
-        {postAgain && step === 'basics' ? <PostAgainBanner notice={postAgain} /> : null}
-        {explainer ? <Text style={[textStyles.footnote, { color: c.muted }]}>{explainer}</Text> : null}
-        {loadNote && step === openedAt ? <Text style={[textStyles.footnote, { color: c.muted }]}>{loadNote}</Text> : null}
+        {copy ? (
+          <>
+            <ScreenHeader
+              leading="back"
+              onLeading={goBackOrClose}
+              isRightIcon
+              right={
+                <View style={styles.place}>
+                  <Text style={[textStyles.body, styles.count, { color: c.muted }]}>
+                    {stepNumber} of {steps.length}
+                  </Text>
+                  <RoundIconButton icon="close" label="Close" variant="plain" onPress={closeForm} />
+                </View>
+              }
+              below={<StepProgress step={stepNumber} total={steps.length} />}
+            />
+            {/* Drawn here, not by the header: a new step sends the screen reader to it. */}
+            <View style={sides}>
+              <Text ref={heading} style={[textStyles.title, styles.title, { color: c.ink }]} accessibilityRole="header">
+                {copy.title}
+              </Text>
+              {copy.lead ? <Text style={[textStyles.body, styles.lead, { color: c.muted }]}>{copy.lead}</Text> : null}
+            </View>
+          </>
+        ) : (
+          <ReviewHero
+            draft={draft}
+            photos={photos.photos}
+            token={photos.token}
+            step={stepNumber}
+            total={steps.length}
+            headingRef={heading}
+            onBack={goBackOrClose}
+            onClose={closeForm}
+          />
+        )}
 
-        <View style={[styles.body, isSaving && styles.locked]}>
-          {step === 'basics' ? <BasicsFields draft={draft} errors={errors} update={update} isLocked={isEditing} /> : null}
-          {step === 'details' ? <DetailsStep draft={draft} errors={errors} update={update} /> : null}
-          {step === 'pricing' ? <PricingStep draft={draft} errors={errors} update={update} /> : null}
-          {step === 'photos' ? <PhotosStep draft={draft} errors={errors} update={update} photos={photos} video={video} onVideo={setVideo} /> : null}
-          {step === 'amenities' ? <AmenitiesStep draft={draft} errors={errors} update={update} /> : null}
-          {step === 'review' ? (
-            <>
-              <ReviewStep
-                draft={draft}
-                errors={errors}
-                update={update}
-                earlier={DRAFT_STEPS.filter((each) => each !== 'review').map((each) => ({
-                  step: each,
-                  title: STEP_COPY[each].title,
-                  summary: stepSummary(each, draft),
-                }))}
-                onEdit={(to) => goBack('review', to)}
-              />
-              {/* Once the draft is saved, proof of ownership can go up for any role before posting (the website offers it later, from My listings). */}
-              {draft.serverId ? <ListingDocuments listingId={draft.serverId} /> : null}
-              <ListingPreview draft={draft} photos={photos.photos} token={photos.token} />
-            </>
+        <View style={[sides, isSaving && styles.locked]}>
+          {notes.map((note) => (
+            <Text key={note} style={[textStyles.body, styles.note, { color: c.inkSoft }]}>
+              {note}
+            </Text>
+          ))}
+          {postAgain && step === 'basics' ? <PostAgainBanner notice={postAgain} /> : null}
+
+          {step === 'basics' ? <BasicsFields {...fields} isLocked={isEditing} /> : null}
+          {step === 'location' ? (
+            <LocationFields {...fields} isLooking={isLooking} localities={place.localities} failure={place.failure} onRetry={place.onRetry} />
           ) : null}
-          {step === 'location' ? <LocationFields draft={draft} errors={errors} update={update} isLooking={isLooking} localities={place.localities} failure={place.failure} onRetry={place.onRetry} /> : null}
+          {step === 'details' ? <DetailsStep {...fields} /> : null}
+          {step === 'pricing' ? <PricingStep {...fields} /> : null}
+          {step === 'photos' ? <PhotosStep {...fields} photos={photos} video={video} onVideo={setVideo} /> : null}
+          {step === 'amenities' ? <AmenitiesStep {...fields} /> : null}
+          {step === 'review' ? <ReviewStep {...fields} photoCount={uploadedPhotos} onEdit={(to) => goBack('review', to)} /> : null}
+          {load.isResumed && !load.isMissing && step === load.openedAt ? (
+            <Text style={[textStyles.body, styles.resumed, { color: c.inkSoft }]}>{RESUMED_NOTE}</Text>
+          ) : null}
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { borderTopColor: c.border, backgroundColor: c.page, paddingBottom: keyboard > 0 ? 16 : Math.max(insets.bottom, 16) }]}>
-        {saveError ? (
-          <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">
-            {saveError}
-          </Text>
-        ) : null}
-        {/* A long step's first problem may be scrolled out of sight; it is said here too (announced already by Next). */}
-        {firstError && !saveError ? <Text style={[textStyles.subheadline, { color: c.error }]}>{firstError}</Text> : null}
-        <View style={styles.buttons}>
-          {back ? (
-            <View style={styles.grow}>
-              <Button label="Back" variant="secondary" onPress={() => goBack(step, back)} disabled={isSaving} />
-            </View>
+      <StickyAction>
+        <View style={styles.footer}>
+          {saveError ? (
+            <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
+              {saveError}
+            </Text>
           ) : null}
-          <View style={styles.main}>
-            <Button
-              label={saveError ? 'Try again' : step === 'review' ? (isEditing ? 'Save changes' : 'Post listing') : 'Save and continue'}
-              onPress={() => next(step)}
-              isLoading={isSaving}
-              // Until the pincode is checked there is no city yet, and Next would wrongly say it is unknown.
-              disabled={isSaving || (step === 'location' && isLooking)}
-              accessibilityHint={step === 'location' && isLooking ? 'Waiting while the pincode is checked' : undefined}
-            />
-          </View>
+          {/* A long step's first problem may be scrolled out of sight; it is said here too (announced already by Next). */}
+          {firstError && !saveError ? <Text style={[textStyles.body, { color: c.danger }]}>{firstError}</Text> : null}
+          <Button
+            label={saveError ? 'Try again' : step === 'review' ? (isEditing ? 'Save changes' : 'Post listing') : 'Save and continue'}
+            onPress={() => next(step)}
+            isLoading={isSaving}
+            // Until the pincode is checked there is no city yet, and Next would wrongly say it is unknown.
+            disabled={isSaving || (step === 'location' && isLooking)}
+            accessibilityHint={step === 'location' && isLooking ? 'Waiting while the pincode is checked' : undefined}
+          />
         </View>
-      </View>
+      </StickyAction>
     </KeyboardAvoidingView>
   );
 }
@@ -567,15 +601,14 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   fill: { flexGrow: 1 },
-  page: { padding: 16, gap: 20, paddingBottom: 32 },
-  progress: { gap: 6 },
-  bars: { flexDirection: 'row', gap: 6 },
-  bar: { flex: 1, height: 4, borderRadius: 2 },
-  heading: { gap: 4 },
-  body: { gap: 20 },
+  loading: { paddingTop: 32 },
+  page: { paddingBottom: 40 },
+  place: { flexDirection: 'row', alignItems: 'center' },
+  count: { paddingHorizontal: 4 },
+  title: { marginTop: 32 },
+  lead: { marginTop: 6 },
+  note: { marginTop: 16 },
+  resumed: { marginTop: 32 },
   locked: { pointerEvents: 'none' },
-  grow: { flex: 1 },
-  main: { flex: 2 },
-  footer: { paddingHorizontal: 16, paddingTop: 12, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
-  buttons: { flexDirection: 'row', gap: 10 },
+  footer: { gap: 12 },
 });

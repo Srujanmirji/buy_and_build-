@@ -1,184 +1,163 @@
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { phoneText, timeText } from '@buybuild/utils/listing-form/post-inputs';
-import {
-  HELD_DOC_OPTIONS,
-  KHATA_OPTIONS,
-  SHOWN_BY_OPTIONS,
-  VISIT_DAY_OPTIONS,
-  asksKhata,
-  asksPapers,
-  asksReraApproval,
-  asksShowing,
-} from '@buybuild/utils/listing-form/post-review';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { YES_NO } from '@buybuild/utils/listing-form/post-inputs';
+import { HELD_DOC_OPTIONS, KHATA_OPTIONS, asksKhata, asksPapers, asksReraApproval } from '@buybuild/utils/listing-form/post-review';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { StatTrio } from '@/features/ui/StatTrio';
+import { ToggleRow } from '@/features/ui/ToggleRow';
 import { useColors } from '@/lib/useColors';
 import { minTouch, textStyles } from '@/lib/theme';
-import type { DraftStep } from '../draftFlow';
-import { CheckBox, CheckGroup, ChoiceGroup, Field, Note, Subhead, type FieldsProps } from '../fields';
+import { DRAFT_STEPS, type DraftStep } from '../draftFlow';
+import { CheckGroup, ChoiceGroup, type FieldsProps } from '../fields';
+import { labelOf, labelsOf, reviewLine, reviewStats } from '../rowValues';
+import { SheetRow } from '../SheetRow';
+import { ProofRow } from './review/ProofRow';
+import { StrengthRow } from './review/StrengthRow';
+import { VisitTimes } from './review/VisitTimes';
 
 interface ReviewStepProps extends FieldsProps {
-  /** Each earlier step with what it said, to check before posting. */
-  earlier: readonly { step: DraftStep; title: string; summary: string }[];
+  photoCount: number;
   onEdit: (step: DraftStep) => void;
 }
 
-const YES_NO = [
-  { value: 'yes', label: 'Yes' },
-  { value: 'no', label: 'No' },
-] as const;
-
-// iOS's number pad has no ":"; Android's numeric keyboard does.
-const TIME_KEYBOARD = Platform.select({ ios: 'numbers-and-punctuation', default: 'numeric' } as const);
+type EarlierStep = Exclude<DraftStep, 'review'>;
+const EARLIER = DRAFT_STEPS.filter((step): step is EarlierStep => step !== 'review');
+const STEP_NAMES: Record<EarlierStep, string> = {
+  basics: 'What it is',
+  location: 'Where',
+  details: 'Size',
+  pricing: 'Price',
+  photos: 'Photos and title',
+  amenities: 'What comes with it',
+};
 
 /**
- * The last step, as on the website: when buyers may visit, the papers the
- * owner holds, an owner's own choices, then everything said so far with a
- * way back to each part. Every question here is optional; each is asked only
- * where the listing type has it.
+ * The last step under its photo: everything said so far with a way back to
+ * each part, when buyers may visit, the papers the owner holds, and an owner's
+ * own choices. Every question here is optional; each is asked only where the
+ * listing type has it.
  */
-export function ReviewStep({ draft, errors, update, earlier, onEdit }: ReviewStepProps) {
+export function ReviewStep({ draft, errors, update, photoCount, onEdit }: ReviewStepProps) {
   const c = useColors();
+  const stats = reviewStats(draft);
   const hasPapers = asksPapers(draft) || asksReraApproval(draft);
+  const fields = { draft, errors, update };
 
   return (
     <>
-      <Subhead>Visits</Subhead>
-      <ChoiceGroup
-        legend="When can people visit?"
-        options={VISIT_DAY_OPTIONS}
-        value={draft.visitDays}
-        onChange={(visitDays) => update({ visitDays })}
-        error={errors.visitDays}
-        isOptional
-      />
-      {draft.visitDays !== '' ? (
-        <>
-          <CheckBox label="Any time of day" checked={draft.visitAllDay} onChange={(visitAllDay) => update({ visitAllDay })} />
-          {draft.visitAllDay ? null : (
-            <View style={styles.row}>
+      {stats.length > 0 ? (
+        <View style={styles.stats}>
+          <StatTrio stats={stats} />
+        </View>
+      ) : null}
+
+      <View style={styles.section}>
+        <SectionTitle title="Check your listing" />
+        <View style={styles.recap}>
+          {EARLIER.map((step) => (
+            <View key={step} style={styles.recapRow}>
               <View style={styles.grow}>
-                <Field
-                  label="From"
-                  value={draft.visitFrom}
-                  onChangeText={(text) => update({ visitFrom: timeText(text) })}
-                  placeholder="10:00"
-                  hint="24-hour time."
-                  keyboardType={TIME_KEYBOARD}
-                  error={errors.visitFrom}
-                />
+                <Text style={[textStyles.body, { color: c.muted }]}>{STEP_NAMES[step]}</Text>
+                <Text style={[textStyles.body, { color: c.ink }]}>{reviewLine(step, draft) || 'Nothing added'}</Text>
               </View>
-              <View style={styles.grow}>
-                <Field
-                  label="To"
-                  value={draft.visitTo}
-                  onChangeText={(text) => update({ visitTo: timeText(text) })}
-                  placeholder="18:00"
-                  hint="24-hour time."
-                  keyboardType={TIME_KEYBOARD}
-                  error={errors.visitTo}
-                />
-              </View>
+              <EditLink name={STEP_NAMES[step]} onPress={() => onEdit(step)} />
             </View>
-          )}
-          <TextLink label="Clear visit times" onPress={() => update({ visitDays: '', visitAllDay: true, visitFrom: '', visitTo: '' })} />
-        </>
-      ) : null}
+          ))}
+        </View>
+      </View>
 
-      {asksShowing(draft) ? (
-        <>
-          <ChoiceGroup
-            legend="Who will show it?"
-            options={SHOWN_BY_OPTIONS}
-            value={draft.shownBy}
-            onChange={(shownBy) => update({ shownBy })}
-            error={errors.shownBy}
-            isOptional
-          />
-          <Field
-            label="Second contact number"
-            isOptional
-            prefix="+91"
-            value={draft.secondaryPhone}
-            onChangeText={(text) => update({ secondaryPhone: phoneText(text) })}
-            keyboardType="phone-pad"
-            autoComplete="off"
-            hint="Buyers get it only when they unlock your contact, with your main number. It is never shown on the listing."
-            error={errors.secondaryPhone}
-          />
-        </>
-      ) : null}
+      <View style={styles.section}>
+        <VisitTimes {...fields} />
+      </View>
 
-      {hasPapers ? (
-        <>
-          <Subhead>Papers</Subhead>
-          <Note>Buyers see this as your own statement. We do not check these documents.</Note>
-          {asksPapers(draft) ? (
-            <CheckGroup legend="Documents I have" options={HELD_DOC_OPTIONS} values={draft.heldDocs} onChange={(heldDocs) => update({ heldDocs })} />
+      {hasPapers || draft.serverId ? (
+        <View style={styles.lowerSection}>
+          <SectionTitle title="Your papers" />
+          {hasPapers ? (
+            <Text style={[textStyles.body, styles.lead, { color: c.muted }]}>Buyers see documents and khata as your own word. We do not check them.</Text>
           ) : null}
-          {asksKhata(draft) ? (
-            <ChoiceGroup legend="The property's khata" options={KHATA_OPTIONS} value={draft.khata} onChange={(khata) => update({ khata })} isOptional />
-          ) : null}
-          {asksReraApproval(draft) ? (
-            <ChoiceGroup
-              legend="Is the layout RERA approved?"
-              options={YES_NO}
-              value={draft.reraApproved}
-              onChange={(reraApproved) => update({ reraApproved })}
-              isOptional
-            />
-          ) : null}
-        </>
+          <View style={styles.rows}>
+            {asksPapers(draft) ? (
+              <SheetRow title="Documents I have" value={labelsOf(HELD_DOC_OPTIONS, draft.heldDocs)}>
+                <CheckGroup legend="Documents I have" isLegendHidden options={HELD_DOC_OPTIONS} values={draft.heldDocs} onChange={(heldDocs) => update({ heldDocs })} />
+              </SheetRow>
+            ) : null}
+            {asksKhata(draft) ? (
+              <SheetRow title="Khata" value={labelOf(KHATA_OPTIONS, draft.khata)}>
+                <ChoiceGroup legend="The property's khata" isLegendHidden options={KHATA_OPTIONS} value={draft.khata} onChange={(khata) => update({ khata })} />
+              </SheetRow>
+            ) : null}
+            {/* Once the draft is saved, proof of ownership can go up for any role before posting (the website offers it later, from My listings). */}
+            {draft.serverId ? <ProofRow listingId={draft.serverId} /> : null}
+            {asksReraApproval(draft) ? (
+              <SheetRow title="Layout approved by RERA" value={labelOf(YES_NO, draft.reraApproved)}>
+                <ChoiceGroup
+                  legend="Is the layout RERA approved?"
+                  options={YES_NO}
+                  value={draft.reraApproved}
+                  onChange={(reraApproved) => update({ reraApproved })}
+                  isOptional
+                />
+              </SheetRow>
+            ) : null}
+          </View>
+        </View>
       ) : null}
 
       {draft.role === 'owner' ? (
-        <>
-          <Subhead>Your choices</Subhead>
-          <View style={styles.choice}>
-            <CheckBox label="I'm listing this only on BuyNBuild" checked={draft.isExclusive} onChange={(isExclusive) => update({ isExclusive })} />
-            <Note>Only our team sees this.</Note>
-          </View>
-          <View style={styles.choice}>
-            <CheckBox
+        <View style={styles.lowerSection}>
+          <SectionTitle title="Your choices" />
+          <View style={styles.choices}>
+            <ToggleRow
               label="Agents may contact me"
-              checked={!draft.noBrokerResponses}
-              onChange={(checked) => update({ noBrokerResponses: !checked })}
+              detail="Turn off to keep your number from agents"
+              isOn={!draft.noBrokerResponses}
+              onChange={(isOn) => update({ noBrokerResponses: !isOn })}
+              accessibilityHint="Off stops agents and builders from getting your number. Buyers see that you prefer no agents."
             />
-            <Note>Untick to stop agents and builders from getting your number. Buyers see that you prefer no agents.</Note>
+            <ToggleRow
+              label="I am listing this only on BuyNBuild"
+              detail="Only our team sees this"
+              isOn={draft.isExclusive}
+              onChange={(isExclusive) => update({ isExclusive })}
+            />
           </View>
-        </>
+        </View>
       ) : null}
 
-      <Subhead>Check your listing</Subhead>
-      <View style={styles.recap}>
-        {earlier.map(({ step, title, summary }) => (
-          <View key={step} style={[styles.recapRow, { borderBottomColor: c.border }]}>
-            <View style={styles.grow}>
-              <Text style={[textStyles.headline, { color: c.ink }]}>{title}</Text>
-              {/* Not every step reads back as a line (amenities does not): then the title alone. */}
-              {summary ? <Text style={[textStyles.footnote, { color: c.muted }]}>{summary}</Text> : null}
-            </View>
-            <TextLink label="Edit" accessibilityLabel={`Edit ${title}`} onPress={() => onEdit(step)} />
-          </View>
-        ))}
+      <View style={styles.strength}>
+        <StrengthRow draft={draft} photoCount={photoCount} />
       </View>
     </>
   );
 }
 
-function TextLink({ label, accessibilityLabel = label, onPress }: { label: string; accessibilityLabel?: string; onPress: () => void }) {
+/** The shared `TextLink` starts its words at the left of its box; here they end at the margin. */
+function EditLink({ name, onPress }: { name: string; onPress: () => void }) {
   const c = useColors();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
-      <Text style={[textStyles.subheadline, { color: c.actionText }]}>{label}</Text>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Edit ${name.toLowerCase()}`}
+      style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
+    >
+      <Text style={[textStyles.label, styles.underlined, { color: c.inkSoft }]}>Edit</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 12 },
-  grow: { flex: 1, gap: 2 },
-  choice: { gap: 4 },
-  recap: { gap: 0 },
-  recapRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
-  link: { minHeight: minTouch, minWidth: minTouch, justifyContent: 'center', alignSelf: 'flex-start' },
-  pressed: { opacity: 0.6 },
+  stats: { marginTop: 36 },
+  section: { marginTop: 52 },
+  lowerSection: { marginTop: 44 },
+  lead: { marginTop: 6 },
+  recap: { marginTop: 20, gap: 20 },
+  recapRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  grow: { flex: 1 },
+  edit: { minWidth: minTouch, minHeight: minTouch, alignItems: 'flex-end', justifyContent: 'center' },
+  underlined: { textDecorationLine: 'underline' },
+  pressed: { opacity: 0.75 },
+  rows: { marginTop: 12 },
+  choices: { marginTop: 8, gap: 8 },
+  strength: { marginTop: 28 },
 });

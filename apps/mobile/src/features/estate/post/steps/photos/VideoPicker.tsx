@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { videoProblem } from '@buybuild/utils/listing-form/post-video';
 import { Button } from '@/features/ui/Button';
+import { TextLink } from '@/features/ui/TextLink';
 import { useColors } from '@/lib/useColors';
-import { minTouch, textStyles } from '@/lib/theme';
+import { textStyles } from '@/lib/theme';
 import { FieldError, Note } from '../../fields';
 import type { PickedVideo } from '../../publishFlow';
 
@@ -45,23 +46,13 @@ export function VideoPicker({ video, onVideo }: { video: PickedVideo | null; onV
 
   return (
     <View style={styles.section}>
-      <Text style={[textStyles.headline, { color: c.ink }]}>
-        Video<Text style={[textStyles.footnote, { color: c.muted }]}> (optional)</Text>
-      </Text>
       <Note>A short walk-through, MP4 or WebM, up to 50MB. It goes up once your listing is posted.</Note>
       {video ? (
         <View style={styles.chosen}>
-          <Text style={[textStyles.subheadline, styles.grow, { color: c.ink }]} numberOfLines={1}>
+          <Text style={[textStyles.body, styles.grow, { color: c.ink }]}>
             Video chosen{video.size > 0 ? `, ${Math.max(1, Math.round(video.size / 1024 / 1024))}MB` : ''}
           </Text>
-          <Pressable
-            onPress={() => onVideo(null)}
-            accessibilityRole="button"
-            accessibilityLabel="Remove the video"
-            style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-          >
-            <Text style={[textStyles.subheadline, { color: c.actionText }]}>Remove</Text>
-          </Pressable>
+          <TextLink label="Remove" accessibilityLabel="Remove the video" onPress={() => onVideo(null)} />
         </View>
       ) : null}
       <Button label={video ? 'Choose another video' : 'Add a video'} variant="secondary" onPress={() => void pick()} />
@@ -72,9 +63,7 @@ export function VideoPicker({ video, onVideo }: { video: PickedVideo | null; onV
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 8 },
-  chosen: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  section: { gap: 16 },
+  chosen: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   grow: { flex: 1 },
-  link: { minHeight: minTouch, minWidth: minTouch, justifyContent: 'center', alignItems: 'center' },
-  pressed: { opacity: 0.6 },
 });

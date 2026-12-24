@@ -5,7 +5,7 @@ import { ROOM_FACILITY_OPTIONS, roomBedsProblem } from '@buybuild/utils/listing-
 import { digits, moneyText } from '@buybuild/utils/listing-form/post-inputs';
 import { Button } from '@/features/ui/Button';
 import { useColors } from '@/lib/useColors';
-import { radius, textStyles } from '@/lib/theme';
+import { textStyles } from '@/lib/theme';
 import { CheckBox, CheckGroup, ChoiceGroup, Field, fieldStyles } from '../../fields';
 
 interface PgRoomCardProps {
@@ -28,8 +28,8 @@ export function PgRoomCard({ room, index, headingRef, onChange, onRemove }: PgRo
   const rent = parseRupeesToPaise(room.rent);
 
   return (
-    <View style={[styles.card, { borderColor: c.border }]}>
-      <Text ref={headingRef} style={[textStyles.headline, { color: c.ink }]} accessibilityRole="header">
+    <View style={styles.room}>
+      <Text ref={headingRef} style={[textStyles.labelStrong, { color: c.ink }]} accessibilityRole="header">
         {name}
       </Text>
       <ChoiceGroup legend={`Sharing in room ${index + 1}`} options={SHARING_OPTIONS} value={room.sharing} onChange={(sharing) => onChange({ sharing })} />
@@ -79,5 +79,5 @@ export function PgRoomCard({ room, index, headingRef, onChange, onRemove }: PgRo
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 16, padding: 14, borderWidth: 1, borderRadius: radius.control, borderCurve: 'continuous' },
+  room: { gap: 24 },
 });

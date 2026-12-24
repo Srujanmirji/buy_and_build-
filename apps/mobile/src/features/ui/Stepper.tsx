@@ -1,4 +1,7 @@
+import { useContext } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/features/ui/Icon';
+import { InsideSheet } from '@/features/ui/insideSheet';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 
@@ -13,6 +16,8 @@ export interface StepperProps {
   /** What is being counted, read with the number: "Quantity, 50 bags". */
   label: string;
   unit?: string;
+  /** Drawn and read out in place of the number: "9+", or a dash when nothing is chosen yet. */
+  valueText?: { shown: string; spoken: string };
 }
 
 /**
@@ -20,11 +25,13 @@ export interface StepperProps {
  * so VoiceOver's swipe up/down and TalkBack's volume keys change it, plus two
  * 48 dp buttons for touch.
  */
-export function Stepper({ value, onChange, min, max = Number.MAX_SAFE_INTEGER, step = 1, label, unit }: StepperProps) {
+export function Stepper({ value, onChange, min, max = Number.MAX_SAFE_INTEGER, step = 1, label, unit, valueText }: StepperProps) {
   const c = useColors();
+  // A sheet is `surface` itself, so there the control is one step lighter, as a chip is.
+  const isInSheet = useContext(InsideSheet);
   const canDecrease = value - step >= min;
   const canIncrease = value + step <= max;
-  const spoken = unit ? `${value} ${unit}` : String(value);
+  const plain = unit ? `${value} ${unit}` : String(value);
 
   const decrease = () => canDecrease && onChange(value - step);
   const increase = () => canIncrease && onChange(value + step);
@@ -34,19 +41,19 @@ export function Stepper({ value, onChange, min, max = Number.MAX_SAFE_INTEGER, s
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
-      accessibilityValue={{ text: spoken }}
+      accessibilityValue={{ text: valueText?.spoken ?? plain }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(event) => (event.nativeEvent.actionName === 'increment' ? increase() : decrease())}
-      style={[styles.box, { backgroundColor: c.surface }]}
+      style={[styles.box, { backgroundColor: isInSheet ? c.raised : c.surface }]}
     >
-      <StepButton symbol="−" isEnabled={canDecrease} onPress={decrease} />
-      <Text style={[textStyles.body, styles.value, { color: c.ink }]}>{spoken}</Text>
-      <StepButton symbol="+" isEnabled={canIncrease} onPress={increase} />
+      <StepButton icon="minus" isEnabled={canDecrease} onPress={decrease} />
+      <Text style={[textStyles.body, styles.value, { color: c.ink }]}>{valueText?.shown ?? plain}</Text>
+      <StepButton icon="plus" isEnabled={canIncrease} onPress={increase} />
     </View>
   );
 }
 
-function StepButton({ symbol, isEnabled, onPress }: { symbol: string; isEnabled: boolean; onPress: () => void }) {
+function StepButton({ icon, isEnabled, onPress }: { icon: 'minus' | 'plus'; isEnabled: boolean; onPress: () => void }) {
   const c = useColors();
   return (
     <Pressable
@@ -57,7 +64,7 @@ function StepButton({ symbol, isEnabled, onPress }: { symbol: string; isEnabled:
       accessibilityElementsHidden
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
-      <Text style={[textStyles.headingLight, { color: isEnabled ? c.ink : c.muted }]}>{symbol}</Text>
+      <Icon name={icon} size={24} color={isEnabled ? c.ink : c.muted} />
     </Pressable>
   );
 }

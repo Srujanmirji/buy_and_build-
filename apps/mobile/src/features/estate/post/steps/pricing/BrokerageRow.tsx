@@ -1,12 +1,12 @@
 import { brokerageText, isAgentOrBuilder } from '@buybuild/utils/listing-form/post-inputs';
-import { Field, Subhead, type FieldsProps } from '../../fields';
+import { Field, type FieldsProps } from '../../fields';
+import { SheetRow } from '../../SheetRow';
 
 /** Brokerage from an agent or builder. An owner turns agents away on the review step instead. */
-export function Brokers({ draft, errors, update }: FieldsProps) {
+export function BrokerageRow({ draft, errors, update }: FieldsProps) {
   if (!isAgentOrBuilder(draft)) return null;
   return (
-    <>
-      <Subhead>Brokers</Subhead>
+    <SheetRow title="Brokerage" value={draft.brokerage && `${draft.brokerage}%`} error={errors.brokerage}>
       <Field
         label="Brokerage (%)"
         keyboardType="decimal-pad"
@@ -18,6 +18,6 @@ export function Brokers({ draft, errors, update }: FieldsProps) {
         error={errors.brokerage}
         isOptional
       />
-    </>
+    </SheetRow>
   );
 }

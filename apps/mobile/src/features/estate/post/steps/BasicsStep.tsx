@@ -1,4 +1,4 @@
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { categoryPatch, hasLaterAnswers, purposePatch, rolePatch, typePatch } from '@buybuild/utils/listing-form/post-basics';
 import {
   CATEGORIES,
@@ -11,31 +11,52 @@ import {
   asksOccupancy,
   type OwnerListingDraft,
 } from '@buybuild/utils/listing-form/post-property';
-import { useColors } from '@/lib/useColors';
-import { radius, textStyles } from '@/lib/theme';
-import { ChoiceGroup, Note, type FieldsProps } from '../fields';
+import { FactRows } from '@/features/ui/FactRows';
+import { ChoiceGroup, Note, Space, Subhead, type FieldsProps } from '../fields';
+import { inOrder, labelOf } from '../rowValues';
 
 const PURPOSE_OPTIONS = [
   { value: 'rent', label: 'Rent it out' },
   { value: 'sale', label: 'Sell it' },
 ] as const;
 
+const KIND_LEGEND: Record<string, string> = {
+  residential: 'What kind of home',
+  commercial: 'What kind of space',
+  plot: 'What kind of land',
+};
+
+/** The design's order for the kinds of home. */
+const HOME_ORDER = [
+  'apartment',
+  'villa',
+  'duplex',
+  'independent_house',
+  'penthouse',
+  'serviced_apartment',
+  'builder_floor',
+  'farmhouse',
+];
+
 /** Who is posting and rent or sale, read-only: they cannot change once a listing is posted. */
 function LockedBasics({ draft }: Pick<FieldsProps, 'draft'>) {
-  const c = useColors();
-  const role = ROLE_OPTIONS.find((option) => option.value === draft.role)?.label ?? draft.role;
-  const mandate = MANDATE_OPTIONS.find((option) => option.value === draft.agentMandate)?.label;
+  const role = labelOf(ROLE_OPTIONS, draft.role) || draft.role;
+  const mandate = labelOf(MANDATE_OPTIONS, draft.agentMandate);
   const who = mandate ? `${role}, ${mandate}` : role;
-  const want = draft.purpose === 'sale' ? 'Sell it' : 'Rent it out';
+  const want = labelOf(PURPOSE_OPTIONS, draft.purpose);
   return (
     <View
       accessible
-      accessibilityLabel={`Fixed once posted. I am: ${who}. You want to: ${want}. These stay as they were when you posted. To change them, post a new listing.`}
-      style={[styles.locked, { borderColor: c.border, backgroundColor: c.surface }]}
+      accessibilityLabel={`Fixed once posted. I am the: ${who}. I want to: ${want}. These stay as they were when you posted. To change them, post a new listing.`}
+      style={styles.locked}
     >
-      <Text style={[textStyles.headline, { color: c.ink }]}>Fixed once posted</Text>
-      <Text style={[textStyles.subheadline, { color: c.ink }]}>I am: {who}</Text>
-      <Text style={[textStyles.subheadline, { color: c.ink }]}>You want to: {want}</Text>
+      <Subhead>Fixed once posted</Subhead>
+      <FactRows
+        facts={[
+          { label: 'I want to', value: want },
+          { label: 'I am the', value: who },
+        ]}
+      />
       <Note>These stay as they were when you posted. To change them, post a new listing.</Note>
     </View>
   );
@@ -57,69 +78,97 @@ export function BasicsFields({ draft, errors, update, isLocked = false }: Fields
   };
   return (
     <>
-      {isLocked ? <LockedBasics draft={draft} /> : null}
-      {isLocked ? null : (
-        <ChoiceGroup legend="I am" options={ROLE_OPTIONS} value={draft.role} onChange={(role) => update(rolePatch(role))} error={errors.role} />
-      )}
-      {!isLocked && draft.role === 'agent' ? (
-        <ChoiceGroup
-          legend="How you are listing it"
-          options={MANDATE_OPTIONS}
-          value={draft.agentMandate}
-          onChange={(agentMandate) => update({ agentMandate })}
-          error={errors.agentMandate}
-        />
-      ) : null}
-      {!isLocked && (draft.role === 'agent' || draft.role === 'builder') ? (
-        <Note>Listings from agents and builders go live once our team approves them, usually within a working day.</Note>
-      ) : null}
-      {isLocked ? null : (
-        <ChoiceGroup legend="You want to" options={PURPOSE_OPTIONS} value={draft.purpose} onChange={(purpose) => change(purposePatch(draft, purpose))} />
-      )}
+      <Space size={24} />
       <ChoiceGroup
         legend="Property type"
+        isLegendHidden
         options={categories.map((option) => ({ value: option.id, label: option.label }))}
         value={draft.category}
         onChange={(next) => change(categoryPatch(draft, next))}
       />
       {draft.category === 'pg' || !category ? null : (
-        <ChoiceGroup
-          legend={`What kind of ${category.label.toLowerCase()} property`}
-          options={category.types}
-          value={draft.propertyType}
-          onChange={(propertyType) => update(typePatch(propertyType))}
-          error={errors.propertyType}
-        />
+        <>
+          <Space size={40} />
+          <ChoiceGroup
+            legend={KIND_LEGEND[category.id] ?? 'What kind'}
+            options={inOrder(category.types, HOME_ORDER)}
+            value={draft.propertyType}
+            onChange={(propertyType) => update(typePatch(propertyType))}
+            error={errors.propertyType}
+          />
+        </>
       )}
       {subtype ? (
-        <ChoiceGroup
-          legend={subtype.legend}
-          options={subtype.options}
-          value={draft.propertySubtype}
-          onChange={(propertySubtype) => update({ propertySubtype })}
-          error={errors.propertySubtype}
-          isOptional={draft.category !== 'commercial'}
-        />
+        <>
+          <Space size={40} />
+          <ChoiceGroup
+            legend={subtype.legend}
+            options={subtype.options}
+            value={draft.propertySubtype}
+            onChange={(propertySubtype) => update({ propertySubtype })}
+            error={errors.propertySubtype}
+            isOptional={draft.category !== 'commercial'}
+          />
+        </>
       ) : null}
       {draft.propertyType === 'commercial_shop' ? (
-        <ChoiceGroup legend="Your shop is located inside" options={LOCATED_IN_OPTIONS} value={draft.locatedIn} onChange={(locatedIn) => update({ locatedIn })} isOptional />
+        <>
+          <Space size={40} />
+          <ChoiceGroup legend="Your shop is located inside" options={LOCATED_IN_OPTIONS} value={draft.locatedIn} onChange={(locatedIn) => update({ locatedIn })} isOptional />
+        </>
       ) : null}
+
+      <Space size={52} />
+      {isLocked ? (
+        <LockedBasics draft={draft} />
+      ) : (
+        <>
+          <ChoiceGroup legend="I want to" isSegmented options={PURPOSE_OPTIONS} value={draft.purpose} onChange={(purpose) => change(purposePatch(draft, purpose))} />
+          <Space size={32} />
+          <ChoiceGroup legend="I am the" isSegmented options={ROLE_OPTIONS} value={draft.role} onChange={(role) => update(rolePatch(role))} error={errors.role} />
+          {draft.role === 'agent' ? (
+            <>
+              <Space size={32} />
+              <ChoiceGroup
+                legend="How you are listing it"
+                options={MANDATE_OPTIONS}
+                value={draft.agentMandate}
+                onChange={(agentMandate) => update({ agentMandate })}
+                error={errors.agentMandate}
+              />
+            </>
+          ) : null}
+          {draft.role === 'agent' || draft.role === 'builder' ? (
+            <>
+              <Space size={16} />
+              <Note>Listings from agents and builders go live once our team approves them, usually within a working day.</Note>
+            </>
+          ) : null}
+        </>
+      )}
       {draft.purpose === 'sale' ? (
-        <ChoiceGroup
-          legend="New or resale?"
-          options={TRANSACTION_OPTIONS}
-          value={draft.transactionType}
-          onChange={(transactionType) => update({ transactionType })}
-          isOptional
-        />
+        <>
+          <Space size={32} />
+          <ChoiceGroup
+            legend="New or resale?"
+            isSegmented
+            options={TRANSACTION_OPTIONS}
+            value={draft.transactionType}
+            onChange={(transactionType) => update({ transactionType })}
+            isOptional
+          />
+        </>
       ) : null}
       {asksOccupancy(draft) ? (
-        <ChoiceGroup legend="You are renting out" options={OCCUPANCY_OPTIONS} value={draft.occupancy} onChange={(occupancy) => update({ occupancy })} isOptional />
+        <>
+          <Space size={32} />
+          <ChoiceGroup legend="You are renting out" options={OCCUPANCY_OPTIONS} value={draft.occupancy} onChange={(occupancy) => update({ occupancy })} isOptional />
+        </>
       ) : null}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  locked: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.card, borderCurve: 'continuous', padding: 12, gap: 4 },
+  locked: { gap: 8 },
 });
