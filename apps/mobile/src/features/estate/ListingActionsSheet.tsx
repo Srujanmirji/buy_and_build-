@@ -3,11 +3,11 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensio
 import type { Listing } from '@buybuild/contracts/types';
 import { ConfirmSheet } from '@/features/ui/ConfirmSheet';
 import { Icon, type IconName } from '@/features/ui/Icon';
-import { Photo, type PhotoSource } from '@/features/ui/Photo';
 import { PhotoLabel } from '@/features/ui/PhotoLabel';
 import { Sheet } from '@/features/ui/Sheet';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { OwnPhoto } from './OwnPhoto';
 import { cardActionLabel, type CardAction } from './ownListingCard';
 
 export type SheetChoice = CardAction | 'view';
@@ -18,7 +18,7 @@ export interface ListingActionsSheetProps {
   price: string;
   /** "2 people asked", or what stands in for it on a draft. */
   asked: string | null;
-  photo: PhotoSource;
+  photo: string | null;
   badge: ReactNode;
   choices: readonly SheetChoice[];
   isBusy: boolean;
@@ -98,7 +98,7 @@ export function ListingActionsSheet(props: ListingActionsSheetProps) {
     >
       <View style={styles.head}>
         <View style={[styles.thumb, { backgroundColor: c.line }]}>
-          <Photo source={props.photo} />
+          <OwnPhoto url={props.photo} />
         </View>
         <View style={styles.words}>
           <Text style={[textStyles.titleSmall, { color: c.ink }]}>{props.price}</Text>
@@ -179,7 +179,7 @@ function Choice({ shape, icon, label, detail: line, isDisabled, isBusy, onPress 
 export interface DeleteListingSheetProps {
   listing: Listing;
   isVisible: boolean;
-  photo: PhotoSource;
+  photo: string | null;
   isDeleting: boolean;
   error?: string;
   onDelete: () => void;
@@ -205,7 +205,7 @@ export function DeleteListingSheet(props: DeleteListingSheetProps) {
       onClose={props.onClose}
     >
       <View style={styles.deletePhoto}>
-        <Photo source={props.photo} />
+        <OwnPhoto url={props.photo} />
         <View style={styles.deleteName}>
           <PhotoLabel label={props.listing.title.trim() || 'Untitled draft'} />
         </View>

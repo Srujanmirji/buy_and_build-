@@ -2,13 +2,13 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Listing } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
-import { Photo } from '@/features/ui/Photo';
 import { PhotoLabel } from '@/features/ui/PhotoLabel';
 import { TextLink } from '@/features/ui/TextLink';
 import { radius, scale, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { listingCaption, reviewNote } from './myListings';
 import { AddPhotos, pageOf, statusBadge, type wordsFor } from './myListingParts';
+import { OwnPhoto } from './OwnPhoto';
 import { cardActionLabel, type CardAction, type CardControls, type OwnListingCard } from './ownListingCard';
 import { postAgainNote } from './post/editFlow';
 import type { useCardActions } from './useCardActions';
@@ -133,7 +133,7 @@ export function LargeCard(props: CardProps) {
     <View>
       <View style={[styles.large, { backgroundColor: c.line }]}>
         <CardTap {...props}>
-          <Photo source={words.photo} emptyLabel="No photo yet" />
+          <OwnPhoto url={words.photo} emptyLabel="No photo yet" />
         </CardTap>
         <Quiet style={styles.largeStatus}>
           <View style={[styles.statusPlate, { backgroundColor: c.overPhoto }]}>
@@ -167,7 +167,7 @@ export function CompactCard(props: CardProps) {
           <AddPhotos listing={listing} name={words.name} style={styles.thumb} />
         ) : (
           <View style={[styles.thumb, styles.quiet]}>
-            <Photo source={words.photo} />
+            <OwnPhoto url={words.photo} />
           </View>
         )}
         <Quiet style={styles.words}>
@@ -229,7 +229,7 @@ export function TakenDownCard({ listing, words, controls, actions }: CardProps) 
     <View style={[styles.takenDown, { backgroundColor: c.page }]}>
       <View style={[styles.top, styles.takenTop]} accessible>
         <View style={styles.thumb}>
-          <Photo source={words.photo} />
+          <OwnPhoto url={words.photo} />
         </View>
         <View style={[styles.words, styles.centred]}>
           {statusBadge(listing.status, words.status)}

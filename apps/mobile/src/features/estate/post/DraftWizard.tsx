@@ -75,6 +75,7 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   const [step, setStep] = useState<WizardStep>('basics');
   const { isScrolled, scrolling } = useScrolled(step);
   const [showErrors, setShowErrors] = useState(false);
+  const [refusals, setRefusals] = useState(0);
   const [isSaving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   // Photos go to the draft as they are picked; Next waits for them, with the reason shown until they are up.
@@ -147,6 +148,7 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
     setServerErrors({ step: named, errors: { [refusal.field]: refusal.message } });
     setStep(named);
     setShowErrors(true);
+    setRefusals((count) => count + 1);
   };
 
   const save = async (to: DraftStep, from: DraftStep) => {
@@ -236,6 +238,7 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
     const errors = Object.values(errorsFor(from, draft, accountPhone));
     if (errors.length > 0) {
       setShowErrors(true);
+      setRefusals((count) => count + 1);
       AccessibilityInfo.announceForAccessibility(errors[0] ?? '');
       return;
     }
@@ -319,7 +322,7 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
     <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { backgroundColor: c.page }]}>
       <OnAndroidBack onBack={pressBack} />
       <OnBackground run={saveQuietly} />
-      <WizardScroll key={step} isWho={isWho} onScroll={scrolling.onScroll} contentContainerStyle={styles.page}>
+      <WizardScroll key={step} isWho={isWho} refusals={refusals} onScroll={scrolling.onScroll} contentContainerStyle={styles.page}>
         <WizardHeader
           title={copy.title}
           lead={copy.lead}

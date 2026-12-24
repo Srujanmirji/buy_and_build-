@@ -37,7 +37,7 @@ export function PostDone({ listing, health, isVideoFailed, ...video }: PostDoneP
   const isWaiting = listing.status === 'pending_review';
   const title = isWaiting ? 'We are checking your listing' : 'Your listing is live';
   const message = isWaiting
-    ? 'Our team checks listings from agents and builders before buyers see them. We will tell you when yours is live.'
+    ? 'Our team checks some listings before buyers see them. We will tell you when yours is live.'
     : 'Buyers can find it now. If anything needs changing, you will see a note in your account.';
 
   // The form's last button is gone, so the screen reader is moved to the result.

@@ -24,3 +24,24 @@ export function imageUri(path: string | null | undefined, assetBaseUrl: string):
 
   return `${assetBaseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
 }
+
+export interface PrivateImage {
+  source: string | null;
+  headers?: Record<string, string>;
+}
+
+/**
+ * A photo the API shows only to its owner: a draft's, or a listing that is not
+ * live. Nothing is asked for until the session has been read, because a request
+ * without it is refused and a refused photo is not tried again. The session goes
+ * only to the API itself, never to another host a URL might name.
+ */
+export function privateImage(
+  path: string | null | undefined,
+  token: string | null,
+  apiBaseUrl: string,
+): PrivateImage {
+  const source = imageUri(path, apiBaseUrl);
+  if (!source?.startsWith(`${apiBaseUrl.replace(/\/+$/, '')}/`)) return { source };
+  return token ? { source, headers: { Authorization: `Bearer ${token}` } } : { source: null };
+}

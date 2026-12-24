@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { CheckboxRow } from '@/features/ui/CheckboxRow';
@@ -8,6 +8,7 @@ import { TextField, type TextFieldProps } from '@/features/ui/TextField';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 import { SubLegend } from './parts';
+import { ShownProblems } from './problems';
 
 /** What every step of the draft wizard is given. */
 export interface FieldsProps {
@@ -179,9 +180,15 @@ export function Subhead({ children }: { children: string }) {
  */
 export function FieldError({ message, isLive = false }: { message?: string; isLive?: boolean }) {
   const c = useColors();
+  const problems = useContext(ShownProblems);
   if (!message) return null;
   return (
     <Text
+      ref={(node) => {
+        if (!node || !problems) return undefined;
+        problems.add(node);
+        return () => void problems.delete(node);
+      }}
       style={[textStyles.note, { color: c.danger }]}
       accessibilityRole={isLive ? 'alert' : undefined}
       accessibilityLiveRegion={isLive ? 'polite' : undefined}

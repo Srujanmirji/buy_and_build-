@@ -55,7 +55,7 @@ export function PostDone({ listing, health, failedMedia, isRetrying, onRetry, li
       </h2>
       {isWaiting ? (
         <p>
-          Our team checks listings from agents and builders before buyers see them.
+          Our team checks some listings before buyers see them.
           We will tell you when <strong>{listing.title}</strong> is live.
         </p>
       ) : (
