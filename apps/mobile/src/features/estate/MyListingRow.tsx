@@ -1,51 +1,119 @@
 import { router } from 'expo-router';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Listing } from '@buybuild/contracts/types';
 import { ActionMenu } from '@/features/ui/ActionMenu';
-import { Button } from '@/features/ui/Button';
-import { Icon } from '@/features/ui/Icon';
-import { StatusPill } from '@/features/ui/StatusPill';
+import { MediaRow } from '@/features/ui/MediaRow';
+import { Photo } from '@/features/ui/Photo';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
-import { listingPrice, listingStatusLabel } from './listingDisplay';
-import { actionLabel, askedLabel, expiryNote, listingActions, listingStrength, ownerStatus, reviewNote, type ListingAction } from './myListings';
+import { listingStatusLabel } from './listingDisplay';
+import { actionLabel, askedLabel, listingActions, listingCaption, ownerStatus, ownListingName, ownListingPrice, reviewNote, type ListingAction } from './myListings';
 import { canEdit, canPostAgain, postAgainNote } from './post/editFlow';
 import { usePostAgain } from './post/usePostAgain';
 import { useListingAction } from './useListings';
-
-const PHOTO_SIZE = 72;
 
 export interface MyListingRowProps {
   listing: Listing;
   /** From the one counts request; null while it loads or if it failed. */
   askedCount: number | null;
-  /** My listings (10) has the ⋯ menu; the Sell hub (9) only shows the row. */
-  hasMenu?: boolean;
+}
+
+/** What each of the three layouts says about a listing, and where tapping it goes. */
+function wordsFor({ listing, askedCount }: MyListingRowProps) {
+  const isDraft = listing.status === 'draft';
+  const status = ownerStatus(listing)?.label ?? listingStatusLabel(listing.status);
+  const asked = askedCount === null ? null : askedLabel(askedCount);
+  // After the dot it is the middle of a line: "Live · no one has asked yet".
+  const after = isDraft ? 'not posted yet' : asked && asked.charAt(0).toLowerCase() + asked.slice(1);
+  // A draft may not have a title or a price yet; "on request" would be a claim the poster never made.
+  const title = isDraft ? listing.title.trim() || 'Untitled draft' : ownListingPrice(listing);
+  const line = isDraft ? 'Carry on where you left it' : ownListingName(listing);
+  return {
+    title,
+    line,
+    status,
+    after: after ? ` · ${after}` : '',
+    /** What the menu and its button call it. */
+    name: isDraft ? title : line,
+    photo: imageUri(listing.coverImageUrl, API_BASE_URL),
+    fallbackIcon: isDraft ? ('pencil' as const) : ('camera' as const),
+    isDimmed: listing.status === 'paused',
+    ...opens(listing),
+  };
 }
 
 /**
- * One of the owner's listings (screens 9 and 10): status, price, how many
- * asked, how complete it is, and the reviewer's note when there is one.
- *
- * A live, sold or rented listing opens its page; a paused one would 404, so
- * it doesn't open, and says it is hidden from buyers. A draft opens in the
- * posting wizard, to carry on where it was left.
+ * A live, sold or rented listing opens its page; a paused one would 404, so it
+ * doesn't open. A draft opens in the posting wizard, to carry on where it was left.
  */
-export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListingRowProps) {
+function opens(listing: Listing): { onPress?: () => void; hint?: string } {
+  if (listing.status === 'draft') {
+    return { onPress: () => router.push(`/sell/property?draft=${listing.id}`), hint: 'Carries on with this draft' };
+  }
+  if (listing.status === 'published' || listing.status === 'unavailable') {
+    return { onPress: () => router.push(`/properties/${listing.listingCode}`), hint: 'Opens the page buyers see' };
+  }
+  return {};
+}
+
+/** The first listing on the Sell tab, with its photo large. */
+export function MyListingCard(props: MyListingRowProps) {
+  const c = useColors();
+  const words = wordsFor(props);
+  const body = (
+    <>
+      <View style={[styles.cardPhoto, words.isDimmed && styles.dimmed]}>
+        <Photo source={words.photo} fallbackIcon={words.fallbackIcon} />
+      </View>
+      <Text style={[textStyles.title, styles.price, { color: c.ink }]}>{words.title}</Text>
+      <Text style={[textStyles.headingLight, styles.home, { color: c.ink }]}>{words.line}</Text>
+      <Text style={[textStyles.body, styles.status, { color: c.muted }]}>{`${words.status}${words.after}`}</Text>
+    </>
+  );
+  return words.onPress ? (
+    <Pressable
+      onPress={words.onPress}
+      accessibilityRole="button"
+      accessibilityHint={words.hint}
+      style={({ pressed }) => pressed && styles.pressed}
+    >
+      {body}
+    </Pressable>
+  ) : (
+    <View accessible>{body}</View>
+  );
+}
+
+/** The other listings on the Sell tab: compact, without a menu. */
+export function MyListingBrief(props: MyListingRowProps) {
+  const words = wordsFor(props);
+  return (
+    <MediaRow
+      photo={words.photo}
+      fallbackIcon={words.fallbackIcon}
+      isDimmed={words.isDimmed}
+      title={words.title}
+      detail={words.line}
+      caption={`${words.status}${words.after}`}
+      onPress={words.onPress}
+      accessibilityHint={words.hint}
+    />
+  );
+}
+
+/**
+ * One row of My listings: price, home, status and how many asked, what would
+ * make it stronger, and the ⋯ menu with only what the API accepts from there.
+ * The team's note on a listing sits under its row.
+ */
+export function MyListingRow(props: MyListingRowProps) {
+  const { listing } = props;
   const c = useColors();
   const action = useListingAction();
   const postAgain = usePostAgain();
-  const uri = imageUri(listing.coverImageUrl, API_BASE_URL);
-  const status = ownerStatus(listing) ?? { label: listingStatusLabel(listing.status), tone: 'warning' as const };
-  const strength = listingStrength(listing);
-  const canOpen = listing.status === 'published' || listing.status === 'unavailable';
-  const isDraft = listing.status === 'draft';
-  // A draft may not have a title or a price yet; "on request" would be a claim the poster never made.
-  const title = listing.title.trim() || 'Untitled draft';
-  const price = isDraft ? null : listingPrice(listing);
-  const expiry = expiryNote(listing);
+  const words = wordsFor(props);
   const note = reviewNote(listing);
   const isPostAgain = canPostAgain(listing.status);
 
@@ -58,13 +126,13 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
 
   const confirmDelete = () =>
     Alert.alert(
-      `Delete “${title}”?`,
+      `Delete “${listing.title.trim() || words.name}”?`,
       listing.status === 'draft'
         ? 'The draft and its photos are deleted. This can’t be undone.'
         : 'Its photos and everything buyers saved go with it. This can’t be undone.',
       [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => run('delete') },
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => run('delete') },
       ],
     );
 
@@ -81,112 +149,60 @@ export function MyListingRow({ listing, askedCount, hasMenu = false }: MyListing
     })),
   ];
 
-  const asked = askedCount === null ? null : askedLabel(askedCount);
-  const summary = [title, status.label, price, asked, expiry].filter(Boolean).join(', ');
-  const postAgainError = postAgain.error ? postAgain.error.message : '';
-
-  const body = (
-    <>
-      {uri ? (
-        <Image source={{ uri }} style={styles.photo} resizeMode="cover" />
-      ) : (
-        <View style={[styles.photo, styles.noPhoto, { backgroundColor: c.raised }]}>
-          <Icon name="home" size={22} color={c.muted} />
-        </View>
-      )}
-      <View style={styles.words}>
-        <Text style={[textStyles.headline, { color: c.ink }]} numberOfLines={2}>
-          {title}
-        </Text>
-        <Text style={[textStyles.footnote, { color: c.muted }]}>
-          {[price, asked].filter(Boolean).join(' · ')}
-        </Text>
-        <View style={styles.pillRow}>
-          <StatusPill label={status.label} tone={status.tone} />
-          {listing.status === 'paused' || isDraft ? (
-            <Text style={[textStyles.caption, { color: c.muted }]}>{isDraft ? 'Not posted yet' : 'Hidden from buyers'}</Text>
-          ) : null}
-        </View>
-        {expiry ? <Text style={[textStyles.footnote, { color: c.warning }]}>{expiry}</Text> : null}
-      </View>
-    </>
-  );
-
   return (
-    <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface }]}>
-      <View style={styles.top}>
-        {canOpen || isDraft ? (
-          <Pressable
-            // A draft opens in the wizard where it was left; a live one opens as buyers see it.
-            onPress={() => router.push(isDraft ? `/sell/property?draft=${listing.id}` : `/properties/${listing.listingCode}`)}
-            accessibilityRole="button"
-            accessibilityLabel={summary}
-            accessibilityHint={isDraft ? 'Carries on with this draft' : 'Opens the page buyers see'}
-            style={styles.main}
-          >
-            {body}
-          </Pressable>
-        ) : (
-          <View style={styles.main} accessible accessibilityLabel={summary}>
-            {body}
-          </View>
-        )}
-        {hasMenu ? (
+    <View>
+      <MediaRow
+        size="tall"
+        photo={words.photo}
+        fallbackIcon={words.fallbackIcon}
+        isDimmed={words.isDimmed}
+        title={words.title}
+        line={words.line}
+        detail={
+          <>
+            <Text style={[textStyles.labelStrong, { color: c.ink }]}>{words.status}</Text>
+            {words.after}
+          </>
+        }
+        caption={listingCaption(listing) ?? undefined}
+        onPress={words.onPress}
+        accessibilityHint={words.hint}
+        right={
           <ActionMenu
-            title={title}
-            accessibilityLabel={`Actions for ${title}`}
+            title={words.name}
+            accessibilityLabel={`Actions for ${words.name}`}
             items={menuItems}
             isDisabled={action.isPending || postAgain.isPending}
           />
-        ) : null}
-      </View>
-
-      {strength && strength.tip ? (
-        <Text style={[textStyles.footnote, { color: c.muted }]}>
-          <Text style={{ color: c.actionText }}>{strength.percent}% complete. </Text>
-          {strength.tip}
-        </Text>
-      ) : null}
-
+        }
+      />
       {note ? (
-        <View style={[styles.note, { backgroundColor: c.page }]}>
-          <Text style={[textStyles.caption, { color: c.warning }]}>{note.title}</Text>
-          <Text style={[textStyles.footnote, { color: c.ink }]} selectable>
+        <View style={styles.note}>
+          <Text style={[textStyles.labelStrong, { color: c.ink }]}>{note.title}</Text>
+          <Text style={[textStyles.body, { color: c.inkSoft }]} selectable>
             {note.text}
           </Text>
         </View>
       ) : null}
-
       {isPostAgain ? (
-        <View style={styles.again}>
-          <Button
-            label={postAgain.isPending ? 'Starting' : 'Post again with these details'}
-            variant="secondary"
-            onPress={() => postAgain.mutate(listing)}
-            isLoading={postAgain.isPending}
-            disabled={postAgain.isPending}
-            accessibilityHint={`Starts a new listing from ${title}`}
-          />
-          <Text style={[textStyles.footnote, { color: c.muted }]}>{postAgainNote(listing.status)}</Text>
-          {postAgainError ? (
-            <Text style={[textStyles.footnote, { color: c.error }]} accessibilityRole="alert">
-              {postAgainError}
-            </Text>
-          ) : null}
-        </View>
+        <Text style={[textStyles.caption, styles.again, { color: c.muted }]}>{`Post again: ${postAgainNote(listing.status)}`}</Text>
+      ) : null}
+      {postAgain.error ? (
+        <Text style={[textStyles.body, styles.again, { color: c.danger }]} accessibilityRole="alert">
+          {postAgain.error.message}
+        </Text>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.card, borderCurve: 'continuous', padding: 12, gap: 10 },
-  top: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
-  main: { flex: 1, flexDirection: 'row', gap: 12 },
-  photo: { width: PHOTO_SIZE, height: PHOTO_SIZE, borderRadius: radius.control, borderCurve: 'continuous' },
-  noPhoto: { alignItems: 'center', justifyContent: 'center' },
-  words: { flex: 1, gap: 4 },
-  pillRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  note: { borderRadius: radius.control, padding: 10, gap: 2 },
-  again: { gap: 8 },
+  cardPhoto: { aspectRatio: 372 / 300, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
+  dimmed: { opacity: 0.45 },
+  price: { marginTop: 16 },
+  home: { marginTop: 4 },
+  status: { marginTop: 2 },
+  note: { marginTop: 12, gap: 2 },
+  again: { marginTop: 8 },
+  pressed: { opacity: 0.75 },
 });

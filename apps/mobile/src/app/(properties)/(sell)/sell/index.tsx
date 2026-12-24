@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { router } from 'expo-router';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { MyListingRow } from '@/features/estate/MyListingRow';
+import { Stack, router } from 'expo-router';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { MyListingBrief, MyListingCard } from '@/features/estate/MyListingRow';
 import { RefreshError } from '@/features/estate/RefreshError';
-import { askedByCode, askedThisMonth } from '@/features/estate/myListings';
+import { askedByCode, askedThisMonth, hubListings, peopleCount } from '@/features/estate/myListings';
 import { useMyListings } from '@/features/estate/useListings';
 import { LeadRow } from '@/features/reveals/LeadRow';
 import { useReceivedRevealCounts, useReceivedReveals } from '@/features/reveals/useReveals';
@@ -12,22 +12,26 @@ import { useMyAgentApplication } from '@/features/professional/useMyAgentApplica
 import { MyBusinessRow } from '@/features/trades/MyBusinessRow';
 import { useMyProviders } from '@/features/trades/useProviders';
 import { Button } from '@/features/ui/Button';
+import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { minTouch, radius, textStyles, refreshColors } from '@/lib/theme';
+import { displayMaxScale, pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
 
 /** The hub shows the latest few; See all and Manage open the full lists. */
-const PREVIEW = 3;
+const LEADS_SHOWN = 3;
+const LISTINGS_SHOWN = 2;
 
 /**
- * The Sell tab (screen 9): a place, not an action. Post a property first,
- * then two numbers the API really has (no view counts: views aren't
- * recorded), recent leads with Call, and the owner's listings.
+ * The Sell tab: a place, not an action. How many people asked this month, Post a
+ * property, recent leads with Call, and the owner's listings. Below them, what
+ * the design does not draw: the agent application and the owner's businesses.
  *
- * Three requests in parallel, none per row: listings, received leads, and
- * the per-listing counts.
+ * Requests run in parallel, none per row.
  */
 export default function Sell() {
   const c = useColors();
@@ -39,11 +43,14 @@ export default function Sell() {
   const providers = useMyProviders(userId);
   const application = useMyAgentApplication(userId);
 
-  if (isRestoring) return null;
+  const screen = <Stack.Screen options={{ title: 'Sell', headerShown: false }} />;
+  if (isRestoring) return screen;
 
   if (!user) {
     return (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.signedOut}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.page }} contentContainerStyle={styles.signedOut}>
+        {screen}
+        <ScreenHeader title="Sell" />
         <ScreenState
           kind="empty"
           title="Sign in to sell"
@@ -56,6 +63,7 @@ export default function Sell() {
 
   const asked = askedByCode(counts.data);
   const liveCount = listings.data?.filter((listing) => listing.status === 'published').length;
+  const [first, ...others] = hubListings(listings.data ?? [], LISTINGS_SHOWN);
   const isRefreshing = listings.isRefetching || leads.isRefetching || counts.isRefetching || providers.isRefetching || application.isRefetching;
   const refresh = () => {
     void listings.refetch();
@@ -72,151 +80,172 @@ export default function Sell() {
       contentContainerStyle={styles.page}
       refreshControl={<RefreshControl {...refreshColors} refreshing={isRefreshing} onRefresh={refresh} />}
     >
-      <View style={styles.post}>
-        <Button label="Post a property" onPress={() => router.push('/sell/property')} />
-        <Text style={[textStyles.footnote, { color: c.muted }]}>
+      {screen}
+      <ScreenHeader title="Sell" />
+      <View style={styles.main}>
+        <Headline
+          people={leads.data ? peopleCount(askedThisMonth(leads.data.items, new Date())) : null}
+          isLoading={leads.isPending}
+          liveCount={liveCount}
+        />
+        <View style={styles.post}>
+          <Button label="Post a property" onPress={() => router.push('/sell/property')} />
+        </View>
+        <Text style={[textStyles.caption, styles.postNote, { color: c.muted }]}>
           {application.data
             ? 'For sale or rent. Agents’ and builders’ listings wait for our approval before they go live.'
-            : 'For sale or rent. Owners’ listings go live straight away. Agents’ and builders’ wait for our approval.'}
+            : 'For sale or rent. Owners’ listings go live straight away.'}
         </Text>
+
+        <View style={styles.leads}>
+          <SectionTitle title="Recent leads" action={{ onPress: () => router.push('/sell/leads') }} />
+          <Loaded query={leads} what="leads" skeletons={2}>
+            {leads.data?.items.length === 0 ? (
+              <Text style={[textStyles.body, { color: c.muted }]}>
+                When a buyer asks for your number, they appear here with theirs, so you can call back.
+              </Text>
+            ) : null}
+            <View style={styles.leadRows}>
+              {leads.data?.items.slice(0, LEADS_SHOWN).map((lead) => <LeadRow key={lead.id} lead={lead} />)}
+            </View>
+          </Loaded>
+        </View>
+
+        <View style={styles.listings}>
+          <SectionTitle title="Your listings" action={{ label: 'Manage', onPress: () => router.push('/sell/listings') }} />
+          <Loaded query={listings} what="listings" skeletons={2}>
+            {listings.data?.length === 0 ? (
+              <Text style={[textStyles.body, { color: c.muted }]}>
+                Nothing posted yet. What you post shows here, with how many people asked about it.
+              </Text>
+            ) : null}
+            {first ? <MyListingCard listing={first} askedCount={asked(first.listingCode)} /> : null}
+            {others.map((listing) => (
+              <View key={listing.id} style={styles.brief}>
+                <MyListingBrief listing={listing} askedCount={asked(listing.listingCode)} />
+              </View>
+            ))}
+          </Loaded>
+        </View>
+
+        <View style={styles.links}>
+          <DisclosureRow
+            size="large"
+            title="Buyer requirements"
+            subtitle="See what buyers and tenants want"
+            onPress={() => router.push('/requirements/board')}
+          />
+          <DisclosureRow
+            size="large"
+            title="List your business"
+            subtitle="People who need your work can find you"
+            onPress={() => router.push('/sell/service')}
+          />
+        </View>
+
+        {application.data || application.error ? (
+          <View style={styles.extra}>
+            <SectionTitle title="Your application" />
+            <Loaded query={application} what="application" skeletons={1}>
+              {application.data ? <AgentApplicationCard application={application.data} /> : null}
+            </Loaded>
+          </View>
+        ) : null}
+
+        {providers.data?.length || providers.error ? (
+          <View style={styles.extra}>
+            <SectionTitle title="Your business" />
+            <Loaded query={providers} what="businesses" skeletons={1}>
+              <View style={styles.leadRows}>
+                {providers.data?.map((business) => <MyBusinessRow key={business.listingCode} business={business} />)}
+              </View>
+              <Text style={[textStyles.caption, styles.verified, { color: c.muted }]}>
+                Being listed is not being verified. A verified badge is something our team adds after checking.
+              </Text>
+            </Loaded>
+          </View>
+        ) : null}
       </View>
-
-      {application.data ? <AgentApplicationCard application={application.data} /> : null}
-      {application.error && !application.data ? (
-        <RefreshError message={application.error.message} onRetry={() => void application.refetch()} />
-      ) : null}
-
-      <View style={styles.stats}>
-        <Stat
-          value={leads.data ? askedThisMonth(leads.data.items, new Date()) : null}
-          label="people asked for your number this month"
-        />
-        <Stat value={liveCount === undefined ? null : String(liveCount)} label={liveCount === 1 ? 'listing live' : 'listings live'} />
-      </View>
-
-      <Section title="Recent leads" link={{ label: 'See all', onPress: () => router.push('/sell/leads') }}>
-        {leads.isPending ? <LoadingSkeleton label="Loading leads" variant="row" count={2} /> : null}
-        {leads.error && !leads.data ? (
-          <ScreenState
-            kind="error"
-            title="Couldn’t load your leads"
-            message={leads.error.message}
-            action={{ label: 'Try again', onPress: () => void leads.refetch() }}
-          />
-        ) : null}
-        {leads.error && leads.data ? (
-          <RefreshError message={leads.error.message} onRetry={() => void leads.refetch()} />
-        ) : null}
-        {leads.data?.items.length === 0 ? (
-          <Text style={[textStyles.subheadline, { color: c.muted }]}>
-            When a buyer asks for your number, they appear here with theirs, so you can call back.
-          </Text>
-        ) : null}
-        {leads.data?.items.slice(0, PREVIEW).map((lead) => <LeadRow key={lead.id} lead={lead} />)}
-      </Section>
-
-      <Section title="Your listings" link={{ label: 'Manage', onPress: () => router.push('/sell/listings') }}>
-        {listings.isPending ? <LoadingSkeleton label="Loading your listings" variant="row" count={2} /> : null}
-        {listings.error && !listings.data ? (
-          <ScreenState
-            kind="error"
-            title="Couldn’t load your listings"
-            message={listings.error.message}
-            action={{ label: 'Try again', onPress: () => void listings.refetch() }}
-          />
-        ) : null}
-        {listings.error && listings.data ? (
-          <RefreshError message={listings.error.message} onRetry={() => void listings.refetch()} />
-        ) : null}
-        {listings.data?.length === 0 ? (
-          <Text style={[textStyles.subheadline, { color: c.muted }]}>
-            Nothing posted yet. What you post shows here, with how many people asked about it.
-          </Text>
-        ) : null}
-        {listings.data?.slice(0, PREVIEW).map((listing) => (
-          <MyListingRow key={listing.id} listing={listing} askedCount={asked(listing.listingCode)} />
-        ))}
-      </Section>
-
-      <Section title="Buyer requirements" link={{ label: 'Open board', onPress: () => router.push('/requirements/board') }}>
-        <Text style={[textStyles.subheadline, { color: c.muted }]}>
-          Buyers and tenants post what they are looking for. Respond with a message, and a listing of yours if one fits.
-        </Text>
-      </Section>
-
-      <Section title="Your business">
-        {providers.isPending ? <LoadingSkeleton label="Loading your businesses" variant="row" count={1} /> : null}
-        {providers.error && !providers.data ? (
-          <ScreenState
-            kind="error"
-            title="Couldn’t load your businesses"
-            message={providers.error.message}
-            action={{ label: 'Try again', onPress: () => void providers.refetch() }}
-          />
-        ) : null}
-        {providers.error && providers.data ? (
-          <RefreshError message={providers.error.message} onRetry={() => void providers.refetch()} />
-        ) : null}
-        {providers.data?.map((business) => <MyBusinessRow key={business.listingCode} business={business} />)}
-        <TextLink label="List your business" onPress={() => router.push('/sell/service')} />
-      </Section>
-
-      <Text style={[textStyles.footnote, { color: c.muted }]}>
-        Being listed is not being verified. A verified badge is something our team adds after checking.
-      </Text>
     </ScrollView>
   );
 }
 
-function Stat({ value, label }: { value: string | null; label: string }) {
+/** "5 people / asked for your number this month / 2 listings live". Left out if the leads could not be loaded: their section says why. */
+function Headline({ people, isLoading, liveCount }: { people: string | null; isLoading: boolean; liveCount: number | undefined }) {
   const c = useColors();
   return (
-    <View style={[styles.stat, { backgroundColor: c.surfaceDim }]} accessible accessibilityLabel={`${value ?? 'Loading'} ${label}`}>
-      <Text style={[textStyles.title, { color: c.ink }]}>{value ?? '–'}</Text>
-      <Text style={[textStyles.footnote, { color: c.muted }]}>{label}</Text>
+    <View accessible accessibilityState={{ busy: isLoading }}>
+      {isLoading ? <View style={[styles.waiting, { backgroundColor: c.surface }]} /> : null}
+      {people ? (
+        <Text style={[textStyles.display, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
+          {people}
+        </Text>
+      ) : null}
+      {people || isLoading ? (
+        <Text style={[textStyles.heading, styles.asked, { color: c.ink }]}>asked for your number this month</Text>
+      ) : null}
+      {liveCount === undefined ? null : (
+        <Text style={[textStyles.body, styles.live, { color: c.inkSoft }]}>
+          {`${liveCount} ${liveCount === 1 ? 'listing' : 'listings'} live`}
+        </Text>
+      )}
     </View>
   );
 }
 
-function Section({
-  title,
-  link,
-  children,
-}: {
-  title: string;
-  link?: { label: string; onPress: () => void };
+interface LoadedProps {
+  query: { data?: unknown; error: Error | null; isPending: boolean; refetch: () => Promise<unknown> };
+  /** "leads", as in "Loading your leads". */
+  what: string;
+  skeletons: number;
   children: ReactNode;
-}) {
+}
+
+/** One section's loading and error states. Plain words, not a full-screen state: the rest of the page still works. */
+function Loaded({ query, what, skeletons, children }: LoadedProps) {
   const c = useColors();
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionHead}>
-        <Text style={[textStyles.section, { color: c.ink }]} accessibilityRole="header">
-          {title}
-        </Text>
-        {link ? <TextLink label={link.label} onPress={link.onPress} /> : null}
+  const retry = () => void query.refetch();
+  if (query.isPending) {
+    return (
+      <View style={styles.content}>
+        <LoadingSkeleton label={`Loading your ${what}`} variant="row" count={skeletons} />
       </View>
+    );
+  }
+  if (query.error && query.data === undefined) {
+    return (
+      <View>
+        <Text style={[textStyles.body, styles.content, { color: c.inkSoft }]} accessibilityRole="alert">
+          {`Couldn’t load your ${what}. ${query.error.message}`}
+        </Text>
+        <TextLink label="Try again" variant="strong" onPress={retry} />
+      </View>
+    );
+  }
+  return (
+    <View style={styles.content}>
+      {query.error ? <RefreshError message={query.error.message} onRetry={retry} /> : null}
       {children}
     </View>
   );
 }
 
-function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
-  const c = useColors();
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={styles.link} hitSlop={4}>
-      <Text style={[textStyles.headline, { color: c.actionText }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  signedOut: { flexGrow: 1, padding: 20 },
-  page: { padding: 20, paddingBottom: 40, gap: 28 },
-  post: { gap: 8 },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  stat: { flexGrow: 1, flexBasis: 140, padding: 14, gap: 2, borderRadius: radius.card, borderCurve: 'continuous' },
-  section: { gap: 12 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
-  link: { minHeight: minTouch, justifyContent: 'center', alignSelf: 'flex-start' },
+  signedOut: { flexGrow: 1 },
+  page: { paddingBottom: 48 },
+  // The title's row is 48 high in the design, 7 of it under the words.
+  main: { paddingTop: 27, paddingHorizontal: pageEdge },
+  waiting: { width: '55%', minHeight: 52, borderRadius: radius.pill },
+  asked: { marginTop: 6 },
+  live: { marginTop: 2 },
+  post: { marginTop: 24 },
+  postNote: { marginTop: 12, textAlign: 'center' },
+  leads: { marginTop: 48 },
+  listings: { marginTop: 52 },
+  content: { marginTop: 12 },
+  leadRows: { gap: 28 },
+  brief: { marginTop: 32 },
+  links: { marginTop: 56, gap: 32 },
+  extra: { marginTop: 52 },
+  verified: { marginTop: 24 },
 });
