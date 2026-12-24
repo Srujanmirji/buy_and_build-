@@ -52,6 +52,7 @@ export default function PropertyDetail() {
         <ListingDetail key={listing.data.listingCode} listing={listing.data} isOwn={isOwn} now={new Date()} />
       ) : (
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={[styles.state, { paddingBottom: PAGE_END + bottomInset }]}
         >

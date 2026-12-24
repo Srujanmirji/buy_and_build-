@@ -27,6 +27,11 @@ export function cardPrice(listing: PublicListing): { amount: string; unit: strin
   return { amount, unit: per ? 'a month' : null };
 }
 
+/** "villa", "flat", "plot or land": the type inside a sentence. */
+export function shortType(type: PropertyType): string {
+  return SHORT_TYPE[type] ?? propertyTypeLabel(type).toLowerCase();
+}
+
 /** "4 BHK villa, Keshwapur", "Plot or land, Unkal", "PG for women, Vidyanagar". */
 export function cardTitle(listing: PublicListing): string {
   const place = listing.localityPublic.trim() || listing.city.trim();
@@ -37,7 +42,7 @@ export function cardTitle(listing: PublicListing): string {
 export function homeName(listing: PublicListing): string {
   // A PG's headline is already its short name, and holds no area.
   if (listing.propertyType === 'pg') return cardHeadline(listing);
-  const type = SHORT_TYPE[listing.propertyType] ?? propertyTypeLabel(listing.propertyType).toLowerCase();
+  const type = shortType(listing.propertyType);
   if (listing.bedrooms != null && listing.bedrooms > 0) return `${listing.bedrooms} BHK ${type}`;
   return type.charAt(0).toUpperCase() + type.slice(1);
 }

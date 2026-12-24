@@ -58,7 +58,7 @@ export default function Account() {
 
   if (isRestoring) {
     return (
-      <ScrollView {...page}>
+      <ScrollView keyboardShouldPersistTaps="handled" {...page}>
         <LoadingSkeleton label="Loading your account" variant="row" count={2} />
       </ScrollView>
     );
@@ -66,7 +66,7 @@ export default function Account() {
 
   if (uncheckedReason !== null) {
     return (
-      <ScrollView {...page}>
+      <ScrollView keyboardShouldPersistTaps="handled" {...page}>
         <View style={styles.unchecked}>
           <SessionUnchecked />
         </View>
@@ -77,7 +77,7 @@ export default function Account() {
 
   if (!user) {
     return (
-      <ScrollView {...page}>
+      <ScrollView keyboardShouldPersistTaps="handled" {...page}>
         <AccountGuest
           title={isDeleted ? 'Your account has been deleted' : 'Sign in to\nyour account'}
           message={
@@ -96,7 +96,7 @@ export default function Account() {
   const leave = () => void signOut();
 
   return (
-    <ScrollView {...page}>
+    <ScrollView keyboardShouldPersistTaps="handled" {...page}>
       <Profile user={user} />
 
       <View style={styles.activity}>

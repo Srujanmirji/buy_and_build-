@@ -16,6 +16,7 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ProductTile } from '@/features/ui/ProductTile';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
@@ -136,6 +137,7 @@ function Shop({ seller, total, pincode }: ShopProps) {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <FlatList
+        keyboardShouldPersistTaps="handled"
         data={rows}
         keyExtractor={(row) => `${row.kind}-${row.items[0]?.skuCode}`}
         contentInsetAdjustmentBehavior="automatic"
@@ -192,6 +194,7 @@ function Shop({ seller, total, pincode }: ShopProps) {
           </View>
         )}
       />
+      <StatusBarCover />
       <EnquireSheet
         target={isEnquiring ? { seller: { id: seller.id, businessName: seller.businessName } } : null}
         onClose={() => setEnquiring(false)}
@@ -227,11 +230,14 @@ function ProductRow({ row }: { row: ShopRow<ShopProduct> }) {
 
 function StatePage({ children }: { children: ReactNode }) {
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.fill}>
-      <Stack.Screen options={{ headerShown: false }} />
-      <ScreenHeader leading="back" />
-      {children}
-    </ScrollView>
+    <>
+      <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.fill}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <ScreenHeader leading="back" />
+        {children}
+      </ScrollView>
+      <StatusBarCover />
+    </>
   );
 }
 

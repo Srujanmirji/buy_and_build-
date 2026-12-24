@@ -9,7 +9,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const { isRestoring, uncheckedReason } = useSession();
   if (!isRestoring && uncheckedReason === null) return children;
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
       {isRestoring ? <LoadingSkeleton label="Checking your sign-in" variant="row" count={3} /> : <SessionUnchecked />}
     </ScrollView>
   );

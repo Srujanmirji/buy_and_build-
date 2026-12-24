@@ -18,6 +18,7 @@ import { PhotoHero } from '@/features/ui/PhotoHero';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SearchPill } from '@/features/ui/SearchPill';
 import { SectionTitle } from '@/features/ui/SectionTitle';
+import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { pageEdge, refreshColors } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
@@ -32,6 +33,7 @@ const NEAR_YOU = 2;
  */
 export default function Services() {
   const c = useColors();
+  const { isScrolled, scrolling } = useScrolled();
   const [isPickingArea, setPickingArea] = useState(false);
   const area = useDirectoryArea();
   const { data, error, refetch, isRefetching } = useProviders({ trade: null, city: area.city }, area.isReady);
@@ -59,6 +61,8 @@ export default function Services() {
     <>
       <Stack.Screen options={{ headerShown: false, title: 'Services' }} />
       <ScrollView
+        keyboardShouldPersistTaps="handled"
+        {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.page }}
         contentContainerStyle={styles.page}
@@ -128,6 +132,7 @@ export default function Services() {
           </View>
         ) : null}
       </ScrollView>
+      <StatusBarCover isShown={isScrolled} />
       <AreaSheet isVisible={isPickingArea} onClose={() => setPickingArea(false)} area={area} />
     </>
   );

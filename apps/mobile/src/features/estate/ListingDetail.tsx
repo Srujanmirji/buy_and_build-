@@ -15,6 +15,7 @@ import { Sheet } from '@/features/ui/Sheet';
 import { StatTrio } from '@/features/ui/StatTrio';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { TextLink } from '@/features/ui/TextLink';
+import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { API_BASE_URL } from '@/lib/config';
 import { useColors } from '@/lib/useColors';
 import { pageEdge, textStyles } from '@/lib/theme';
@@ -53,6 +54,7 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollView>(null);
+  const { isScrolled, scrolling } = useScrolled();
   const hero = useRef<View>(null);
   const mainButton = useRef<View>(null);
   const [buttonEnd, setButtonEnd] = useState<number | null>(null);
@@ -63,7 +65,9 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
 
   // The number replaces the price at the top, but the tap may have come from the bar at the bottom.
   const shownPhone = revealed?.phone;
-  const shownName = revealed?.name;
+  // The server's name for a listing is its title; this is the person who posted it.
+  const ownerName = listing.sellerName ?? WHO;
+  const shownName = revealed && ownerName;
   useEffect(() => {
     if (!shownPhone) return;
     close();
@@ -78,7 +82,7 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
   const stats = homeStats(listing);
 
   const action = revealed ? (
-    <Button label={`Call ${revealed.name}`} onPress={() => call(revealed.phone)} />
+    <Button label={`Call ${ownerName}`} onPress={() => call(revealed.phone)} />
   ) : (
     <Button
       label="Reveal number"
@@ -101,13 +105,15 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
   return (
     <View style={styles.screen}>
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         ref={scroll}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: isOwn ? Math.max(32, insets.bottom + 16) : barHeight }}
         scrollEventThrottle={16}
-        onScroll={(event) =>
-          setPastButton(buttonEnd !== null && event.nativeEvent.contentOffset.y > buttonEnd - BAR_BEFORE_BUTTON_END)
-        }
+        onScroll={(event) => {
+          scrolling.onScroll(event);
+          setPastButton(buttonEnd !== null && event.nativeEvent.contentOffset.y > buttonEnd - BAR_BEFORE_BUTTON_END);
+        }}
       >
         <View ref={hero} onLayout={measureButton}>
           {revealed ? (
@@ -163,13 +169,14 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
           )}
         </View>
       </ScrollView>
+      <StatusBarCover isShown={isScrolled} />
 
       {isOwn ? null : (
         <>
           <StickyAction isShown={isPastButton} price={amount} onHeight={setBarHeight}>
             {action}
           </StickyAction>
-          <Sheet isVisible={contact.isOpen && !revealed} title={`Contact ${listing.sellerName ?? WHO}`} onClose={close}>
+          <Sheet isVisible={contact.isOpen && !revealed} title={`Contact ${ownerName}`} onClose={close}>
             <RevealSteps contact={contact} who={WHO} />
           </Sheet>
         </>
@@ -201,7 +208,7 @@ function RevealedHero({
       title={formatPhoneShort(revealed.phone)}
       titleLabel={`Phone number ${formatPhone(revealed.phone)}`}
       isTitleSelectable
-      line={revealed.name}
+      line={listing.sellerName ?? 'The owner'}
       detail={posterLine(listing)}
     >
       {children}

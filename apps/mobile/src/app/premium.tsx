@@ -79,7 +79,7 @@ export default function PremiumScreen() {
 
   return (
     <Page>
-      <ScrollView contentContainerStyle={[styles.page, { paddingBottom: Math.max(32, bottom + 16) }]}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.page, { paddingBottom: Math.max(32, bottom + 16) }]}>
         {shown.map((plan, index) => (
           <Plan
             key={plan}

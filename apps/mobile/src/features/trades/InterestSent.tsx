@@ -37,7 +37,7 @@ export function InterestSent({ businessName, category, service, area, onClose }:
 
   return (
     <View style={[styles.screen, { backgroundColor: c.page }]}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
         <PhotoHero
           photo={tradePhoto(category, 'sent')}
           noPhotoLabel="No photo yet"

@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   // Android clips tall digits to a set line height, and the whole box is the target.
-  phoneInput: { flex: 1, minHeight: 72, paddingVertical: 0, paddingHorizontal: 0, lineHeight: undefined },
+  phoneInput: { flex: 1, minHeight: 72, paddingTop: 0, paddingBottom: 0, marginBottom: 0, paddingHorizontal: 0, lineHeight: undefined },
   boxes: { flexDirection: 'row', gap: 12 },
   codeBox: {
     flex: 1,

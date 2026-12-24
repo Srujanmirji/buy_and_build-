@@ -100,6 +100,7 @@ export function SavedSearches() {
         ) : null}
       </View>
       <FlatList
+        keyboardShouldPersistTaps="handled"
         style={styles.list}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}

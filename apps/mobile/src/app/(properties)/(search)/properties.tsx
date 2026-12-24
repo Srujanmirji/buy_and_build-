@@ -16,6 +16,7 @@ import type { SearchFilters } from '@/features/estate/searchFilters';
 import { fromRouteParams, toRouteParams } from '@/features/estate/searchRoute';
 import { useListingPages } from '@/features/estate/useListings';
 import { Button } from '@/features/ui/Button';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
@@ -170,6 +171,7 @@ export default function Search() {
           ) : null
         }
       />
+      <StatusBarCover />
 
       <FilterSheet
         isVisible={isFiltering}

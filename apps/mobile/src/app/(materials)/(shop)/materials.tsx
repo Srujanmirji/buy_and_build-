@@ -24,6 +24,7 @@ import { ProductTile } from '@/features/ui/ProductTile';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SearchPill } from '@/features/ui/SearchPill';
 import { SectionTitle } from '@/features/ui/SectionTitle';
+import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { pageEdge, refreshColors } from '@/lib/theme';
@@ -42,6 +43,7 @@ const useCards = (rows: Parameters<typeof groupByProduct>[0] | undefined) =>
  */
 export default function Materials() {
   const { pincode } = useLocation();
+  const { isScrolled, scrolling } = useScrolled();
   const shelf = useShelf({ q: '', category: null });
   const cement = useShelf({ q: '', category: 'cement' });
   const categories = useCategories();
@@ -118,12 +120,15 @@ export default function Materials() {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
+        keyboardShouldPersistTaps="handled"
+        {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.page}
         refreshControl={<RefreshControl {...refreshColors} refreshing={shelf.isRefetching} onRefresh={refresh} />}
       >
         {content()}
       </ScrollView>
+      <StatusBarCover isShown={isScrolled} />
       <EnquireSheet target={enquiry} onClose={() => setEnquiry(null)} />
       <PincodeSheet isVisible={isPickingPincode} onClose={() => setPickingPincode(false)} />
     </>

@@ -17,6 +17,7 @@ import { ProductTile } from '@/features/ui/ProductTile';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SearchPill } from '@/features/ui/SearchPill';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
@@ -156,6 +157,7 @@ export default function MaterialSearch() {
           />
         )}
       />
+      <StatusBarCover />
       <PincodeSheet isVisible={isPickingPincode} onClose={() => setPickingPincode(false)} />
     </>
   );

@@ -14,6 +14,7 @@ import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StepProgress } from '@/features/ui/StepProgress';
 import { StickyAction } from '@/features/ui/StickyAction';
+import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { ownerRoleProblem } from '@/features/professional/applicationState';
 import { useMyAgentApplication } from '@/features/professional/useMyAgentApplication';
 import { useSession } from '@/lib/sessionContext';
@@ -177,6 +178,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [draft, setDraft] = useState<OwnerListingDraft>(EMPTY_DRAFT);
   const [step, setStep] = useState<WizardStep>('basics');
+  const { isScrolled, scrolling } = useScrolled(step);
   const [showErrors, setShowErrors] = useState(false);
   const [isSaving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -278,7 +280,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
     return (
       <View style={[styles.screen, { backgroundColor: c.page }]}>
         <ScreenHeader leading="close" isPinned />
-        <ScrollView contentContainerStyle={styles.fill}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.fill}>
           <ScreenState kind="error" title={isEditing ? 'Could not open your listing' : 'Could not load your listing'} message={load.message} action={{ label: 'Try again', onPress: retry }} />
         </ScrollView>
       </View>
@@ -514,7 +516,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
     <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { backgroundColor: c.page }]}>
       <OnAndroidBack onBack={onAndroidBack} />
       {/* Keyed by step, so each step opens at its top rather than where the last one was scrolled to. */}
-      <ScrollView key={step} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
+      <ScrollView key={step} {...scrolling} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
         {copy ? (
           <>
             <ScreenHeader
@@ -574,6 +576,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
           ) : null}
         </View>
       </ScrollView>
+      <StatusBarCover isShown={isScrolled} />
 
       <StickyAction>
         <View style={styles.footer}>

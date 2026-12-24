@@ -142,6 +142,7 @@ export function SavedHomes() {
         ) : null}
       </View>
       <FlatList
+        keyboardShouldPersistTaps="handled"
         ref={list}
         style={styles.list}
         contentInsetAdjustmentBehavior="automatic"

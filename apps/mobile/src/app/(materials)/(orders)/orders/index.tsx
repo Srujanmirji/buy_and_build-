@@ -35,6 +35,7 @@ export default function Orders() {
 
   return (
     <FlatList
+      keyboardShouldPersistTaps="handled"
       data={orders}
       keyExtractor={(order) => order.orderCode}
       contentContainerStyle={styles.page}

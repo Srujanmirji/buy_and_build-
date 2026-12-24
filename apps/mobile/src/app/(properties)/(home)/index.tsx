@@ -11,7 +11,7 @@ import { HomeCard } from '@/features/home/HomeCard';
 import { HOME_DEALS, chooseCity, citiesToOffer, type HomeDeal } from '@/features/home/homeDeals';
 import { homeWords, newestHomes } from '@/features/home/homeListings';
 import { HomeLoading } from '@/features/home/HomeLoading';
-import { StatusBarCover } from '@/features/home/StatusBarCover';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { SectionHeader } from '@/features/navigation/SectionHeader';
 import { NewProjects } from '@/features/projects/NewProjects';
 import { Button } from '@/features/ui/Button';

@@ -17,6 +17,7 @@ import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SearchPill } from '@/features/ui/SearchPill';
 import { TextLink } from '@/features/ui/TextLink';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
@@ -165,6 +166,7 @@ export default function ServiceSearch() {
           ) : null
         }
       />
+      <StatusBarCover />
       <AreaSheet isVisible={isPickingArea} onClose={() => setPickingArea(false)} area={area} />
     </>
   );

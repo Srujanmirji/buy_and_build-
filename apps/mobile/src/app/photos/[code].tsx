@@ -129,7 +129,7 @@ function Pager({ listing, photos, start, isPlans }: { listing: PublicListing; ph
         style={[styles.pages, { height: photoHeight }]}
         renderItem={({ item, index: i }) => (
           // Pinch to zoom: the system scroll view does it on iPhone.
-          <ScrollView style={{ width, height: photoHeight }} maximumZoomScale={MAX_ZOOM} centerContent>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ width, height: photoHeight }} maximumZoomScale={MAX_ZOOM} centerContent>
             {isPlans ? (
               <Image
                 source={{ uri: item }}

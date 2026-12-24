@@ -131,13 +131,17 @@ export const displayMaxScale = 1.45;
  * They scale: React Native multiplies fontSize and lineHeight by the phone's
  * text-size setting. None may opt out; only one-line labels in a fixed space
  * (badges, segments) and `display` set a maximum.
+ *
+ * Android clips a line to its height, and the big sizes' lines are shorter than
+ * their letters, which cut the tail off a last-line "g" or "y". The padding
+ * makes room to draw it and the margin takes the room back.
  */
 const drawnType = {
   /** Hero price or title. Two lines at most over a photo. */
-  display: { fontFamily: fonts.heading, fontSize: 48, lineHeight: 52, letterSpacing: -1.92 },
+  display: { fontFamily: fonts.heading, fontSize: 48, lineHeight: 52, letterSpacing: -1.92, paddingBottom: 6, marginBottom: -6 },
   /** Screen and section titles, card price, stat numbers. */
-  title: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.7 },
-  titleLight: { fontFamily: fonts.headingMedium, fontSize: 28, lineHeight: 34, letterSpacing: -0.7 },
+  title: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.7, paddingBottom: 4, marginBottom: -4 },
+  titleLight: { fontFamily: fonts.headingMedium, fontSize: 28, lineHeight: 34, letterSpacing: -0.7, paddingBottom: 4, marginBottom: -4 },
   /** Form group title, sheet title, compact row name, price unit. */
   heading: { fontFamily: fonts.headingSemibold, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
   headingLight: { fontFamily: fonts.headingMedium, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },

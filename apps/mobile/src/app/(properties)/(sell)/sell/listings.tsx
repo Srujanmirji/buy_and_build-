@@ -10,6 +10,7 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { Segmented } from '@/features/ui/Segmented';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
@@ -80,72 +81,76 @@ export default function MyListings() {
   };
 
   return (
-    <FlatList
-      contentInsetAdjustmentBehavior="automatic"
-      style={{ backgroundColor: c.page }}
-      contentContainerStyle={styles.page}
-      data={shown}
-      keyExtractor={(listing) => listing.id}
-      renderItem={({ item }) => (
-        <View style={styles.inset}>
-          <MyListingRow listing={item} askedCount={asked(item.listingCode)} />
-        </View>
-      )}
-      ItemSeparatorComponent={Gap}
-      ListHeaderComponentStyle={styles.header}
-      ListHeaderComponent={
-        <>
-          <Stack.Screen options={{ title: 'My listings', headerShown: false }} />
-          <ScreenHeader leading="back" title="My listings" />
-          {user ? (
-            <View style={[styles.inset, styles.filter]}>
-              <Segmented<ListingFilter>
-                options={LISTING_FILTERS}
-                selected={filter}
-                onSelect={(next) => router.setParams({ filter: next })}
-                accessibilityLabel="Show listings"
-              />
-              {listings.error && listings.data && !listings.isFetchNextPageError ? (
-                <RefreshError message={listings.error.message} onRetry={() => void listings.refetch()} />
+    <>
+      <FlatList
+        keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="automatic"
+        style={{ backgroundColor: c.page }}
+        contentContainerStyle={styles.page}
+        data={shown}
+        keyExtractor={(listing) => listing.id}
+        renderItem={({ item }) => (
+          <View style={styles.inset}>
+            <MyListingRow listing={item} askedCount={asked(item.listingCode)} />
+          </View>
+        )}
+        ItemSeparatorComponent={Gap}
+        ListHeaderComponentStyle={styles.header}
+        ListHeaderComponent={
+          <>
+            <Stack.Screen options={{ title: 'My listings', headerShown: false }} />
+            <ScreenHeader leading="back" title="My listings" />
+            {user ? (
+              <View style={[styles.inset, styles.filter]}>
+                <Segmented<ListingFilter>
+                  options={LISTING_FILTERS}
+                  selected={filter}
+                  onSelect={(next) => router.setParams({ filter: next })}
+                  accessibilityLabel="Show listings"
+                />
+                {listings.error && listings.data && !listings.isFetchNextPageError ? (
+                  <RefreshError message={listings.error.message} onRetry={() => void listings.refetch()} />
+                ) : null}
+              </View>
+            ) : null}
+          </>
+        }
+        ListEmptyComponent={empty}
+        ListFooterComponent={
+          listings.data && listings.data.total > 0 ? (
+            <View style={[styles.inset, styles.footer]}>
+              <Text style={[textStyles.caption, { color: c.muted }]} accessibilityLiveRegion="polite">
+                {`Showing ${listings.data.items.length} of ${listings.data.total} listings`}
+              </Text>
+              {listings.isFetchNextPageError ? (
+                <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
+                  {listings.error?.message ?? 'Could not load more.'}
+                </Text>
+              ) : null}
+              {listings.hasNextPage ? (
+                <Button
+                  label={listings.isFetchNextPageError ? 'Try again' : 'Show more'}
+                  variant="secondary"
+                  isLoading={listings.isFetchingNextPage}
+                  onPress={() => void listings.fetchNextPage()}
+                />
               ) : null}
             </View>
-          ) : null}
-        </>
-      }
-      ListEmptyComponent={empty}
-      ListFooterComponent={
-        listings.data && listings.data.total > 0 ? (
-          <View style={[styles.inset, styles.footer]}>
-            <Text style={[textStyles.caption, { color: c.muted }]} accessibilityLiveRegion="polite">
-              {`Showing ${listings.data.items.length} of ${listings.data.total} listings`}
-            </Text>
-            {listings.isFetchNextPageError ? (
-              <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
-                {listings.error?.message ?? 'Could not load more.'}
-              </Text>
-            ) : null}
-            {listings.hasNextPage ? (
-              <Button
-                label={listings.isFetchNextPageError ? 'Try again' : 'Show more'}
-                variant="secondary"
-                isLoading={listings.isFetchingNextPage}
-                onPress={() => void listings.fetchNextPage()}
-              />
-            ) : null}
-          </View>
-        ) : null
-      }
-      refreshControl={
-        <RefreshControl
-          {...refreshColors}
-          refreshing={listings.isRefetching || counts.isRefetching}
-          onRefresh={() => {
-            void listings.refetch();
-            void counts.refetch();
-          }}
-        />
-      }
-    />
+          ) : null
+        }
+        refreshControl={
+          <RefreshControl
+            {...refreshColors}
+            refreshing={listings.isRefetching || counts.isRefetching}
+            onRefresh={() => {
+              void listings.refetch();
+              void counts.refetch();
+            }}
+          />
+        }
+      />
+      <StatusBarCover />
+    </>
   );
 }
 
