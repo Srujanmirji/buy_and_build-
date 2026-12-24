@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '@/features/ui/Icon';
@@ -28,7 +28,7 @@ export interface PhotoHeroProps {
   onPressPhoto?: () => void;
   /** Said for that button: "Open photo gallery, 8 photos". */
   photoLabel?: string;
-  /** Said in place of a missing photo. */
+  /** Said in place of a missing photo, or one that will not load. */
   noPhotoLabel?: string;
   fallbackIcon?: IconName;
 }
@@ -62,6 +62,7 @@ export function PhotoHero({
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const [failed, setFailed] = useState<PhotoSource>(null);
   const photoHeight = Math.round(width * ratio);
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
@@ -69,7 +70,7 @@ export function PhotoHero({
     // iPhone insets the scroll view below the status bar, so only there is the photo pulled back up.
     <View style={{ marginTop: process.env.EXPO_OS === 'ios' ? -insets.top : 0 }}>
       <View style={[styles.photo, { height: photoHeight }]}>
-        <Photo source={photo} fallbackIcon={fallbackIcon} iconSize={40} />
+        <Photo source={photo} fallbackIcon={fallbackIcon} iconSize={40} onFail={() => setFailed(photo)} />
         {onPressPhoto ? (
           <Pressable
             onPress={onPressPhoto}
@@ -84,7 +85,7 @@ export function PhotoHero({
 
       <View style={[styles.over, styles.above, sides, { minHeight: photoHeight - textRise, paddingTop: insets.top + 8 }]}>
         {top}
-        {photo === null ? <Text style={[textStyles.caption, { color: c.muted }]}>{noPhotoLabel}</Text> : null}
+        {photo === null || photo === failed ? <Text style={[textStyles.caption, { color: c.muted }]}>{noPhotoLabel}</Text> : null}
       </View>
 
       <View style={[styles.over, sides]}>

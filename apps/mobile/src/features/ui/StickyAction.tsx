@@ -17,7 +17,8 @@ export interface StickyActionProps extends FooterProps {
   /**
    * Left out: a footer that is always there, below the ScrollView in a column.
    * Given: a bar over the page that slides in when true, as on Property once
-   * the main button has scrolled off.
+   * the main button has scrolled off. It covers the end of the page, so leave
+   * 72 plus the larger of 32 and the bottom inset + 16 free under the content.
    */
   isShown?: boolean;
 }

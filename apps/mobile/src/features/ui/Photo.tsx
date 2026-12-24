@@ -13,6 +13,8 @@ export interface PhotoProps {
   iconSize?: number;
   /** Product cut-outs: drops the photo's white ground onto the `productPlate` behind it. */
   isOnPlate?: boolean;
+  /** Told when the photo will not load and the grey box is drawn instead. */
+  onFail?: () => void;
 }
 
 /**
@@ -20,7 +22,7 @@ export interface PhotoProps {
  * overflow. Never read out: the row, tile or button around it says what it is.
  * Pass catalogue paths through `imageUri()` first.
  */
-export function Photo({ source, fallbackIcon = 'camera', iconSize = 24, isOnPlate = false }: PhotoProps) {
+export function Photo({ source, fallbackIcon = 'camera', iconSize = 24, isOnPlate = false, onFail }: PhotoProps) {
   const c = useColors();
   // The source that failed, not a flag, so a new photo in the same place gets its own try.
   const [failed, setFailed] = useState<PhotoSource>(null);
@@ -41,7 +43,10 @@ export function Photo({ source, fallbackIcon = 'camera', iconSize = 24, isOnPlat
         <View style={[StyleSheet.absoluteFill, isOnPlate && styles.blend]}>
           <Image
             source={typeof source === 'string' ? { uri: source } : source}
-            onError={() => setFailed(source)}
+            onError={() => {
+              setFailed(source);
+              onFail?.();
+            }}
             resizeMode="cover"
             style={styles.image}
             accessibilityIgnoresInvertColors
