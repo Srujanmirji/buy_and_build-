@@ -5,6 +5,7 @@ import {
   useSession,
   type SessionRole,
 } from '../../shared/stores/session.store';
+import { KeepOnRefusal } from '../../shared/components/KeepOnRefusal';
 import { MarketplaceIcon } from '../../shared/components/MarketplaceIcon';
 
 interface RequireAuthProps {
@@ -21,14 +22,20 @@ interface RequireAuthProps {
  * role again on the server, and must not send privileged data to an
  * unauthorised client in the first place. See shared/stores/session.store.ts.
  */
-export function RequireAuth({ children, role }: RequireAuthProps) {
-  const session = useSession();
+export function RequireAuth(props: RequireAuthProps) {
   const location = useLocation();
+  const redirect = encodeURIComponent(location.pathname + location.search);
 
-  if (!session) {
-    const redirect = encodeURIComponent(location.pathname + location.search);
-    return <Navigate to={`/auth?redirect=${redirect}`} replace />;
-  }
+  return (
+    <KeepOnRefusal signedOut={<Navigate to={`/auth?redirect=${redirect}`} replace />}>
+      <Permitted {...props} />
+    </KeepOnRefusal>
+  );
+}
+
+function Permitted({ children, role }: RequireAuthProps) {
+  const session = useSession();
+  if (!session) return null;
 
   const allowedRoles = role ? [role].flat() : null;
   const isPermitted =

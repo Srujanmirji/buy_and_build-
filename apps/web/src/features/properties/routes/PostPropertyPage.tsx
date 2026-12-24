@@ -30,7 +30,7 @@ import { ListingDocuments } from '../../../shared/components/ListingDocuments';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { SignInDialog } from '../../../shared/components/SignInDialog';
-import { useSession } from '../../../shared/stores/session.store';
+import { forgetRefusedUser, getSession, refusedUserId, useSession } from '../../../shared/stores/session.store';
 import '../post-property.css';
 import { BasicsStep } from '../components/post/BasicsStep';
 import { DetailsStep } from '../components/post/DetailsStep';
@@ -54,7 +54,7 @@ import {
   stepSummary,
 } from '@buybuild/utils/listing-form/post-property';
 import { rolePatch } from '@buybuild/utils/listing-form/post-basics';
-import { clearDraft, loadDraft, saveDraft } from '../post-draft-storage';
+import { clearDraft, hasUnsentAnswers, loadDraft, markUnsent, saveDraft } from '../post-draft-storage';
 
 export const meta: MetaFunction = () => [
   { title: 'Post your property for free — Buy N Build' },
@@ -196,12 +196,28 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
     ...(referralRefusal ? { referralCode: referralRefusal } : {}),
   };
 
+  /** Counts changed answers, so a save only clears the mark if nothing was typed while it ran. */
+  const changes = useRef(0);
   const update = useCallback((patch: Partial<OwnerListingDraft>) => {
-    setDraft((current) => ({ ...current, ...patch }));
+    setDraft((current) => {
+      // A step can write back what is already there (the pincode's city): that is not a change.
+      const isChange = Object.entries(patch).some(([key, value]) => current[key as keyof OwnerListingDraft] !== value);
+      if (isChange && !isEditing) {
+        changes.current += 1;
+        markUnsent(true);
+      }
+      return { ...current, ...patch };
+    });
     setServerErrors((current) =>
       Object.fromEntries(Object.entries(current).filter(([field]) => !(field in patch))),
     );
-  }, []);
+  }, [isEditing]);
+
+  /**
+   * The kept draft waits for someone else, whose session was refused: it is not
+   * shown here, and not written over until this visitor types.
+   */
+  const isAnothersDraft = useRef(false);
 
   // Restored after the page has rendered: the server has no saved draft, and
   // reading one during the first render would make the two disagree.
@@ -212,7 +228,9 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   useEffect(() => {
     // A posted listing is the server's: nothing is restored from, or kept in, this browser.
     if (!isEditing) {
-      const restored = loadDraft();
+      const owner = refusedUserId();
+      isAnothersDraft.current = owner !== null && owner !== getSession()?.user.id;
+      const restored = isAnothersDraft.current ? EMPTY_DRAFT : loadDraft();
       setDraft(presetRole && !restored.serverId ? { ...restored, ...rolePatch(presetRole) } : restored);
     }
     setIsRestored(true);
@@ -220,36 +238,72 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   }, [isEditing]);
 
   useEffect(() => {
-    if (isRestored && !isEditing && submission.state !== 'done') setCanSave(saveDraft(draft));
+    if (!isRestored || isEditing || submission.state === 'done') return;
+    if (isAnothersDraft.current) {
+      if (changes.current === 0) return;
+      forgetRefusedUser();
+      isAnothersDraft.current = false;
+    }
+    setCanSave(saveDraft(draft));
   }, [draft, isEditing, isRestored, submission.state]);
 
-  // Signed in, the server copy is the truth: a draft named in the link, else the
-  // one this browser was saving to. With neither, a draft saved elsewhere is offered.
+  // Signed in, the server copy is the truth, except for answers typed here since
+  // the last save: a draft named in the link, else the one this browser was
+  // saving to. With neither, a draft saved elsewhere is offered.
   const sessionId = session?.user.id;
   const serverIdRef = useRef(draft.serverId);
   serverIdRef.current = draft.serverId;
+  /** A saved draft that could not be read; `isGone` when the server says there is none. */
+  const [openFailure, setOpenFailure] = useState<{ id: string; isGone: boolean } | null>(null);
   const resume = useCallback((id: string, isCurrent: () => boolean) => {
-    fetchOwnListing(id)
+    return fetchOwnListing(id)
       .then((owned) => {
         if (!isCurrent()) return;
+        setOpenFailure(null);
         if (owned.status === 'draft') {
           sentText.current = { title: owned.listing.title, description: owned.listing.description ?? '' };
-          setDraft(fromOwnedListing(owned));
+          // Typed on this page, or left unsent by an earlier one. The count also covers signing
+          // in again here: the session that ended took the stored mark with it.
+          if (serverIdRef.current !== id || (changes.current === 0 && !hasUnsentAnswers())) {
+            setDraft(fromOwnedListing(owned));
+            markUnsent(false);
+          }
           void loadPhotos(id);
         }
         // Posted already, here or elsewhere: this browser stops saving to it.
         else setDraft((current) => ({ ...current, serverId: '', serverKey: '' }));
       })
-      .catch(() => {
-        if (isCurrent()) setDraft((current) => ({ ...current, serverId: '', serverKey: '' }));
+      .catch((cause: unknown) => {
+        if (!isCurrent()) return;
+        // Only "there is no such draft" forgets it. Offline or a server fault keeps it, to try again.
+        const isGone = cause instanceof ApiError && cause.status === 404;
+        if (isGone) {
+          setDraft((current) => (current.serverId === id ? { ...current, serverId: '', serverKey: '' } : current));
+        }
+        setOpenFailure({ id, isGone });
       });
   }, [loadPhotos]);
+  /** The latest "Try again": "Start a new one" and leaving the page overtake it. */
+  const attempt = useRef(0);
+  const [isRetrying, setIsRetrying] = useState(false);
+  useEffect(() => () => void (attempt.current += 1), []);
+  const retryOpen = (id: string) => {
+    const mine = ++attempt.current;
+    const isLatest = () => attempt.current === mine;
+    setIsRetrying(true);
+    void resume(id, isLatest).finally(() => {
+      if (isLatest()) setIsRetrying(false);
+    });
+  };
+  // Continue waits, or it would start a second draft beside the one not yet read. Not once
+  // signed out: Continue is then the way back to sign-in, which reads the draft again.
+  const isUnopened = sessionId !== undefined && openFailure !== null && !openFailure.isGone;
 
   // Once per sign-in: this browser's own draft, or an offer of one saved elsewhere.
   useEffect(() => {
     if (!sessionId || !isRestored || requestedDraft || isEditing) return;
     let isCurrent = true;
-    if (serverIdRef.current) resume(serverIdRef.current, () => isCurrent);
+    if (serverIdRef.current) void resume(serverIdRef.current, () => isCurrent);
     else
       fetchMyListings()
         .then((mine) => {
@@ -267,7 +321,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   useEffect(() => {
     if (!sessionId || !isRestored || !requestedDraft || isEditing) return;
     let isCurrent = true;
-    resume(requestedDraft, () => isCurrent);
+    void resume(requestedDraft, () => isCurrent);
     return () => {
       isCurrent = false;
     };
@@ -352,6 +406,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
    */
   const saveToServer = async (): Promise<string | null> => {
     setSubmission({ state: 'sending', message: 'Saving…' });
+    const changesSent = changes.current;
     try {
       let id = draft.serverId;
       if (isEditing) {
@@ -393,6 +448,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
       const patch = savePatch(draft, sent);
       await updateListing(id, patch);
       sentText.current = { title: patch.title ?? sent.title, description: patch.description ?? sent.description };
+      if (changes.current === changesSent) markUnsent(false);
       setSubmission({ state: 'editing' });
       return id;
     } catch (cause) {
@@ -615,6 +671,42 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
             </div>
           ) : null}
 
+          {isUnopened ? (
+            <div className="property-post-resume" role="alert">
+              <p>
+                <strong>We could not open your saved listing.</strong> Check your connection and try again.
+              </p>
+              <div className="property-post-resume-actions">
+                <button
+                  type="button"
+                  className="property-primary-button"
+                  disabled={isRetrying}
+                  onClick={() => retryOpen(openFailure.id)}
+                >
+                  {isRetrying ? 'Trying…' : 'Try again'}
+                </button>
+                <button
+                  type="button"
+                  className="property-outline-button"
+                  onClick={() => {
+                    attempt.current += 1;
+                    setIsRetrying(false);
+                    setOpenFailure(null);
+                    setDraft((current) => ({ ...current, serverId: '', serverKey: '' }));
+                  }}
+                >
+                  Start a new one
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {/* A draft this browser kept is forgotten quietly; a link to one is answered. */}
+          {openFailure?.isGone && openFailure.id === requestedDraft ? (
+            <p className="property-post-error" role="alert">
+              We could not find that saved listing. It may have been deleted.
+            </p>
+          ) : null}
+
           {elsewhere && !draft.serverId ? (
             <div className="property-post-resume" role="region" aria-label="Unfinished listing">
               <p>
@@ -708,7 +800,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
             <button
               type="submit"
               className="property-primary-button"
-              disabled={isSending}
+              disabled={isSending || isUnopened}
               aria-disabled={isSending}
             >
               {isSending ? submission.message : step === 'review' ? (isEditing ? 'Save and finish' : 'Post listing') : 'Continue'}

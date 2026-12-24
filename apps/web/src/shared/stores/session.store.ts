@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { StaffRole } from '@buybuild/contracts/types';
 import type { UserProfile } from '../types/auth';
 import { lookupPincode } from '../api/geo.api';
@@ -30,6 +30,15 @@ import { getStoredPlace, hasChosenPlace, setProfilePlace } from './location.stor
 
 const STORAGE_KEY = 'buybuild_session_v1';
 const SESSION_CHANGED_EVENT = 'buybuild:session-changed';
+/** Set while a sign-out has not reached the server. About the device, so sign-out does not clear it. */
+const SIGN_OUT_PENDING_KEY = 'buybuild_sign_out_pending_v1';
+/** A retried sign-out is given up after this, so it cannot arrive long after. */
+const SIGN_OUT_RETRY_TIMEOUT_MS = 10_000;
+/**
+ * The account whose session the server refused, until someone signs in or out.
+ * It owns the property draft kept through that, which does not name its owner.
+ */
+const REFUSED_USER_KEY = 'buybuild_session_refused_v1';
 
 /**
  * The account role, as the server issues it.
@@ -97,6 +106,12 @@ export interface Session {
 /** The seller application in progress (features/seller/application-draft.ts). */
 const SELLER_DRAFT_KEY = 'buybuild_seller_application_draft_v1';
 
+/** The property form's draft and its unsent mark (features/properties/post-draft-storage.ts). */
+const OWNER_DRAFT_KEYS: readonly string[] = [
+  'buybuild_owner_listing_draft_v1',
+  'buybuild_owner_listing_unsent_v1',
+];
+
 /**
  * Everything kept per person besides the session itself. Sign-out removes all
  * of it, so the next person on a shared device starts with nothing of theirs.
@@ -105,7 +120,8 @@ const SELLER_DRAFT_KEY = 'buybuild_seller_application_draft_v1';
 const USER_DATA_KEYS = [
   'buybuild_agent_drafts_v1',
   'buybuild_agent_listings_v1',
-  'buybuild_owner_listing_draft_v1',
+  ...OWNER_DRAFT_KEYS,
+  REFUSED_USER_KEY,
   'buybuild_saved_properties_v1',
   SELLER_DRAFT_KEY,
   // Listings viewed, compared and searches saved in this browser: a house hunt is the person's.
@@ -154,6 +170,12 @@ export function setSession(
         role,
       };
   try {
+    // The new cookie replaces the old one: a retry now would sign this person out.
+    cancelPendingSignOut();
+    localStorage.removeItem(SIGN_OUT_PENDING_KEY);
+    const refused = refusedUserId();
+    if (refused !== null && refused !== user.id) OWNER_DRAFT_KEYS.forEach((key) => localStorage.removeItem(key));
+    localStorage.removeItem(REFUSED_USER_KEY);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
   } catch {
     // Storage unavailable (private mode, quota); the session stays in-memory
@@ -181,26 +203,63 @@ export async function startFromPincode(pincode: unknown): Promise<void> {
   }
 }
 
+/** Asks the server to end the cookie's session. False when it did not. */
+async function revokeSession(signal?: AbortSignal): Promise<boolean> {
+  try {
+    const request: RequestInit = { method: 'POST', credentials: 'include' };
+    return (await fetch('/v1/auth/logout', signal ? { ...request, signal } : request)).ok;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Ends the session on the server, then locally.
  *
  * clearSession alone only forgets the browser's copy — the session cookie is
  * HttpOnly and the server would still accept it, so "Sign Out" left the user
  * signed in. The local clear happens whatever the request does: a network
- * failure must not leave someone stuck in an account they asked to leave.
+ * failure must not leave someone stuck in an account they asked to leave. A
+ * sign-out the server did not get is remembered, and verifyStoredSession sends
+ * it again.
  */
 export async function signOut(): Promise<void> {
+  const isRevoked = await revokeSession();
+  // A held checkout attempt belongs to the person signing out. Not on an
+  // expired session (clearSession alone): signing back in must find the
+  // same key, or a retry could place a second order.
+  clearCheckoutAttempt();
+  clearSession();
+  if (isRevoked) return;
   try {
-    await fetch('/v1/auth/logout', { method: 'POST', credentials: 'include' });
+    localStorage.setItem(SIGN_OUT_PENDING_KEY, '1');
   } catch {
-    // Offline or the API is down. The server session outlives this, which is
-    // why it is also given a finite expiry.
-  } finally {
-    // A held checkout attempt belongs to the person signing out. Not on an
-    // expired session (clearSession alone): signing back in must find the
-    // same key, or a retry could place a second order.
-    clearCheckoutAttempt();
-    clearSession();
+    // Storage unavailable: nothing to retry from. The session still expires.
+  }
+}
+
+let pendingRetry: AbortController | null = null;
+
+/**
+ * Cancels a retried sign-out still on its way. Its answer clears the session
+ * cookie whichever session that now holds, so this runs before a new one is made.
+ */
+export function cancelPendingSignOut(): void {
+  pendingRetry?.abort();
+}
+
+async function retryPendingSignOut(): Promise<void> {
+  try {
+    if (!localStorage.getItem(SIGN_OUT_PENDING_KEY)) return;
+    cancelPendingSignOut();
+    const retry = new AbortController();
+    pendingRetry = retry;
+    const timer = setTimeout(() => retry.abort(), SIGN_OUT_RETRY_TIMEOUT_MS);
+    const isRevoked = await revokeSession(retry.signal);
+    clearTimeout(timer);
+    if (isRevoked) localStorage.removeItem(SIGN_OUT_PENDING_KEY);
+  } catch {
+    // Storage unavailable: no sign-out was remembered.
   }
 }
 
@@ -223,7 +282,8 @@ export const DEV_DEMO_USER_ID = 'dev-user';
  */
 export async function verifyStoredSession(): Promise<void> {
   const session = getSession();
-  if (!session) return;
+  // Signed out here: the server may not have heard yet.
+  if (!session) return retryPendingSignOut();
   // Drops the fields older builds kept (email, GSTIN, address). Same session,
   // so no event: nothing on screen changes.
   try {
@@ -279,18 +339,39 @@ function adoptServerRole(session: Session, body: unknown): void {
   window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
 }
 
+/** Whose session the server refused, when nobody has signed in or out since. */
+export function refusedUserId(): string | null {
+  try {
+    return localStorage.getItem(REFUSED_USER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function forgetRefusedUser(): void {
+  try {
+    localStorage.removeItem(REFUSED_USER_KEY);
+  } catch {
+    // Storage unavailable: nothing was remembered.
+  }
+}
+
 /**
- * `keepSellerDraft` is for a session that expired: "Save & Continue Later" must
- * still be there after signing in again. The draft names its account, so nobody
- * else is shown it; the other keys do not, and always go.
+ * `keepSellerDraft` is for a session that expired: the seller application and the
+ * property form must still be there after signing in again. Only their owner is
+ * shown them: the application names its account, and for the property draft the
+ * account is kept beside it. The other keys always go.
  */
 export function clearSession({ keepSellerDraft = false } = {}): void {
   try {
+    const owner = keepSellerDraft ? (getSession()?.user.id ?? refusedUserId()) : null;
     localStorage.removeItem(STORAGE_KEY);
     USER_DATA_KEYS.forEach((key) => {
       if (keepSellerDraft && key === SELLER_DRAFT_KEY) return;
+      if (owner !== null && OWNER_DRAFT_KEYS.includes(key)) return;
       localStorage.removeItem(key);
     });
+    if (owner !== null) localStorage.setItem(REFUSED_USER_KEY, owner);
   } catch {
     // Ignore storage errors — the event below still updates the UI.
   }
@@ -329,7 +410,17 @@ function getSnapshot(): Session | null {
   return cachedSession;
 }
 
+/** The session a page kept open after a refusal still sees (shared/components/KeepOnRefusal). */
+export const HeldSession = createContext<Session | null>(null);
+
+/** The same, re-rendering when a sign-in or sign-out ends it. */
+export function useRefusedUserId(): string | null {
+  return useSyncExternalStore(subscribe, refusedUserId, () => null);
+}
+
 /** Subscribe a component to the current session. */
 export function useSession(): Session | null {
-  return useSyncExternalStore(subscribe, getSnapshot, () => null);
+  const held = useContext(HeldSession);
+  const live = useSyncExternalStore(subscribe, getSnapshot, () => null);
+  return held ?? live;
 }

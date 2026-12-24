@@ -285,6 +285,8 @@ export function MaterialsPage() {
   const [isCatalogueLoading, setIsCatalogueLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [catalogueError, setCatalogueError] = useState('');
+  const [catalogueAttempt, setCatalogueAttempt] = useState(0);
+  const retryCatalogue = () => setCatalogueAttempt((current) => current + 1);
   const [moreError, setMoreError] = useState('');
   // The query a "Show more" belongs to: a page that lands after the filters
   // changed belongs to a shelf nobody is looking at any more.
@@ -319,7 +321,7 @@ export function MaterialsPage() {
       isCurrent = false;
       clearTimeout(timer);
     };
-  }, [shelfQuery]);
+  }, [shelfQuery, catalogueAttempt]);
 
   const cart = useCart();
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
@@ -557,6 +559,7 @@ export function MaterialsPage() {
             items={cards.slice(0, 8)}
             isLoading={isCatalogueLoading}
             error={catalogueError}
+            onRetry={retryCatalogue}
             allProductsHref="/materials?view=all"
           />
           <BrandGrid brands={FILTER_BRANDS} />
@@ -587,9 +590,11 @@ export function MaterialsPage() {
               </span>
             )}
           </button>
-          <p className="text-xs font-semibold text-slate-500">
-            {cardTotal} {cardTotal === 1 ? 'product' : 'products'}
-          </p>
+          {!catalogueError && (
+            <p className="text-xs font-semibold text-slate-500">
+              {cardTotal} {cardTotal === 1 ? 'product' : 'products'}
+            </p>
+          )}
         </div>
 
         <aside
@@ -706,9 +711,11 @@ export function MaterialsPage() {
                     ? `Results for "${searchQuery.trim()}"`
                     : 'Building products'}
               </h2>
-              <p className="text-xs text-slate-500 font-semibold mt-0.5">
-                Showing {cards.length === 0 ? 0 : `1–${cards.length}`} of {cardTotal} {cardTotal === 1 ? 'result' : 'results'} for {deliveryPincode}
-              </p>
+              {!catalogueError && (
+                <p className="text-xs text-slate-500 font-semibold mt-0.5">
+                  Showing {cards.length === 0 ? 0 : `1–${cards.length}`} of {cardTotal} {cardTotal === 1 ? 'result' : 'results'} for {deliveryPincode}
+                </p>
+              )}
             </div>
 
             <div className="flex items-center gap-2">
@@ -830,7 +837,14 @@ export function MaterialsPage() {
               data-testid="catalogue-error"
               className="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
             >
-              {catalogueError}
+              <p>{catalogueError}</p>
+              <button
+                type="button"
+                onClick={retryCatalogue}
+                className="mt-2 rounded-full bg-rose-900 px-4 py-2 min-h-11 text-xs font-black text-white cursor-pointer"
+              >
+                Try again
+              </button>
             </div>
           ) : shelf.length === 0 ? (
             <EmptyState

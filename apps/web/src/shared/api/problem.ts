@@ -49,14 +49,25 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Fired on the window when the server refuses the session itself, so the app
+ * can check it and offer sign-in again. An event, not an import: the session
+ * store imports API clients, which import this file.
+ */
+export const SESSION_REFUSED_EVENT = 'buybuild:session-refused';
+
 /** The error to throw for a response that was not ok, once its body is read. */
 export function problemError(response: Response, json: unknown, fallback: string): ApiError {
   const parsed = zProblem.safeParse(json);
-  return new ApiError(
-    response.status,
-    problemMessage(json, fallback),
-    parsed.success ? parsed.data.code : undefined,
-  );
+  const code = parsed.success ? parsed.data.code : undefined;
+  if (
+    response.status === 401 &&
+    (code === 'SESSION_REQUIRED' || code === 'SESSION_INVALID') &&
+    typeof window !== 'undefined'
+  ) {
+    window.dispatchEvent(new Event(SESSION_REFUSED_EVENT));
+  }
+  return new ApiError(response.status, problemMessage(json, fallback), code);
 }
 
 /**

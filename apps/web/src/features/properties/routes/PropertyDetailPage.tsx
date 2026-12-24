@@ -169,7 +169,8 @@ export function PropertyDetailPage({ loaderData }: { loaderData: PropertyDetailL
     return unavailable ? <UnavailableListingNotice listing={unavailable} similar={similar} /> : null;
   }
 
-  return <PublicListingDetail listing={listing} similar={similar} locality={place} />;
+  // Keyed: a similar listing opens on this same route, and its player and report form start fresh.
+  return <PublicListingDetail key={listing.listingCode} listing={listing} similar={similar} locality={place} />;
 }
 
 // Route module: the framework renders the default export for this path.

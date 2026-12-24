@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { Link, Outlet, ScrollRestoration } from 'react-router';
 import { SkipLink } from '../../../shared/components/SkipLink';
 import { RouteFocus } from '../../../shared/components/RouteFocus';
+import { NavigationStatus } from '../../../shared/components/NavigationStatus';
 import { LoadingFallback } from '../../../shared/components/LoadingFallback';
 import { StorageNotice } from '../../../shared/components/StorageNotice';
 import { PropertyBrand, PropertyHeader } from '../components/PropertyHeader';
@@ -18,6 +19,7 @@ export function PropertyLayout() {
       <ScrollRestoration />
       <SkipLink />
       <RouteFocus />
+      <NavigationStatus />
       <PropertyHeader />
       <main id="main-content" tabIndex={-1}>
         <Suspense fallback={<LoadingFallback />}>

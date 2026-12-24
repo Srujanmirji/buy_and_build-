@@ -141,23 +141,53 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
   // signed out, they stay in this browser as before.
   const session = useSession();
   const [accountSaved, setAccountSaved] = useState<AccountSavedSearch[] | null>(null);
-  const [saveNote, setSaveNote] = useState('');
+  const [saveNote, setSaveNote] = useState<{ text: string; isError?: boolean } | null>(null);
+  /** Counts newer knowledge of the list, so a slower read cannot replace it. */
+  const listVersion = useRef(0);
   useEffect(() => {
+    const version = ++listVersion.current;
     setAccountSaved(null);
     if (!session) return;
     fetchSavedSearches()
-      .then(setAccountSaved)
-      .catch(() => setAccountSaved(null));
+      .then((list) => {
+        if (listVersion.current === version) setAccountSaved(list);
+      })
+      .catch(() => {
+        if (listVersion.current === version) setAccountSaved(null);
+      });
   }, [session]);
-  const accountMatch = accountSaved?.find((saved) => saved.url === here);
-  const isSaved = accountSaved ? Boolean(accountMatch) : savedSearches.some((saved) => saved.url === here);
+  // The note is about one search, so it goes when the search changes.
+  const shownSearch = useRef(here);
+  useEffect(() => {
+    shownSearch.current = here;
+    setSaveNote(null);
+  }, [here]);
+  // Signed in, only the account counts: the alerts never read the browser's list.
+  const isSaved = session
+    ? Boolean(accountSaved?.some((saved) => saved.url === here))
+    : savedSearches.some((saved) => saved.url === here);
 
-  async function toggleAccountSaved(list: AccountSavedSearch[]) {
+  function keepList(list: AccountSavedSearch[]) {
+    listVersion.current += 1;
+    setAccountSaved(list);
+  }
+
+  async function toggleAccountSaved() {
+    setSaveNote(null);
+    // A save that ends after the search changed says nothing about the new one.
+    const note = (next: { text: string; isError?: boolean }) => {
+      if (shownSearch.current === here) setSaveNote(next);
+    };
     try {
-      if (accountMatch) {
-        await deleteSavedSearch(accountMatch.id);
-        setAccountSaved(list.filter((saved) => saved.id !== accountMatch.id));
-        setSaveNote('');
+      // The first read may have failed or still be on its way, so ask again.
+      const list = accountSaved ?? (await fetchSavedSearches());
+      keepList(list);
+      const match = list.find((saved) => saved.url === here);
+      if (match) {
+        // Removed only if the button said it was saved when it was pressed.
+        if (!isSaved) return;
+        await deleteSavedSearch(match.id);
+        keepList(list.filter((saved) => saved.id !== match.id));
         return;
       }
       // What this page searches for, without paging or order: what the alert job runs.
@@ -165,19 +195,19 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
         Object.entries(queryFor(params, city)).filter(([key]) => !['limit', 'offset', 'sort'].includes(key)),
       );
       const saved = await saveSearch({ label: heading, url: here, query });
-      setAccountSaved([saved, ...list.filter((item) => item.id !== saved.id)]);
-      setSaveNote('Saved. We will tell you when new homes match, at most once a day.');
+      keepList([saved, ...list.filter((item) => item.id !== saved.id)]);
+      note({ text: 'Saved. We will tell you when new homes match, at most once a day.' });
     } catch (cause: unknown) {
-      setSaveNote(cause instanceof Error ? cause.message : 'Could not save this search.');
+      note({ text: cause instanceof Error ? cause.message : 'Could not save this search.', isError: true });
     }
   }
 
   function toggleSaved() {
-    if (accountSaved) {
-      void toggleAccountSaved(accountSaved);
+    if (session) {
+      void toggleAccountSaved();
       return;
     }
-    if (!isSaved) setSaveNote('Saved in this browser. Sign in to be told about new matches.');
+    setSaveNote(isSaved ? null : { text: 'Saved in this browser. Sign in to be told about new matches.' });
     const current = readList<SavedSearch>(SAVED_SEARCHES.key);
     writeList(
       SAVED_SEARCHES.key,
@@ -259,9 +289,6 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
                   {isSaved ? 'Search saved' : 'Save search'}
                 </span>
               </button>
-              <span role="status" className="sr-only">
-                {saveNote}
-              </span>
               <label className="property-sort">
                 <span className="property-wide-label">Sort by</span>
                 <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
@@ -293,6 +320,16 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
               </div>
             </div>
           </div>
+
+          {/* The status region stays on the page, so its text is announced when it arrives. */}
+          <p role="status" className={saveNote && !saveNote.isError ? 'property-save-note' : 'sr-only'}>
+            {saveNote?.isError ? '' : saveNote?.text}
+          </p>
+          {saveNote?.isError && (
+            <p role="alert" className="property-error">
+              {saveNote.text}
+            </p>
+          )}
 
           {typeOptions.length > 0 && (
             <div className="property-type-chips" role="group" aria-label="Property type">
