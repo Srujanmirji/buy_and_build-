@@ -10,7 +10,7 @@ import { ListingFullCard } from '@/features/estate/ListingFullCard';
 import { ListingsMessage, LoadFailed } from '@/features/estate/ListingsMessage';
 import { SearchHeader } from '@/features/estate/SearchHeader';
 import { SortSheet } from '@/features/estate/SortSheet';
-import { searchFromParam } from '@/features/estate/savedSearch';
+import { searchFromParam, webSearchUrl } from '@/features/estate/savedSearch';
 import type { SearchFilters } from '@/features/estate/searchFilters';
 import { fromRouteParams, toRouteParams } from '@/features/estate/searchRoute';
 import { useListingPages } from '@/features/estate/useListings';
@@ -64,6 +64,16 @@ export default function Search() {
 
   const narrowedBy = [filters.q.trim() ? `“${filters.q.trim()}”` : '', ...filterLabels(purpose, filters)].filter(Boolean);
   const city = filters.city.trim();
+  const emptyTitle = narrowedBy.length > 0 || city ? `No ${noun} match` : `No ${noun} here yet`;
+
+  // Spoken once per search: the message arrives with its words already in it,
+  // which a live region does not reliably read.
+  const isEmpty = total === 0 && !listings.isError;
+  const searchUrl = webSearchUrl(purpose, filters);
+  useEffect(() => {
+    if (isEmpty) AccessibilityInfo.announceForAccessibility(emptyTitle);
+  }, [isEmpty, emptyTitle, searchUrl]);
+
   const clearFilters = () => {
     // The place stays unless it is the only thing that can be cleared.
     const fresh = dealSearch(deal, narrowedBy.length > 0 ? filters.city : '');
@@ -117,7 +127,7 @@ export default function Search() {
             ) : narrowedBy.length > 0 || city ? (
               <ListingsMessage
                 top={MESSAGE_TOP}
-                title={`No ${noun} match`}
+                title={emptyTitle}
                 line={narrowedBy.join(' · ') || city}
                 message="Fewer filters show more. Save this search above to hear when one is posted."
                 action={{ label: 'Clear filters', onPress: clearFilters }}
@@ -125,7 +135,7 @@ export default function Search() {
             ) : (
               <ListingsMessage
                 top={MESSAGE_TOP}
-                title={`No ${noun} here yet`}
+                title={emptyTitle}
                 message="New listings appear here as soon as they are posted."
               />
             )}

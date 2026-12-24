@@ -29,11 +29,14 @@ export function ListingsMessage({ top, icon, title, line, message, action, isAle
         </View>
       ) : null}
       <View
-        accessible
+        // One stop when it fails; otherwise the title is a heading of its own.
+        accessible={isAlert}
         accessibilityRole={isAlert ? 'alert' : undefined}
         accessibilityLiveRegion={isAlert ? 'polite' : 'none'}
       >
-        <Text style={[textStyles.title, { color: c.ink }]}>{title}</Text>
+        <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole={isAlert ? undefined : 'header'}>
+          {title}
+        </Text>
         {line ? <Text style={[textStyles.heading, styles.line, { color: c.muted }]}>{line}</Text> : null}
         <Text style={[textStyles.body, line ? styles.afterLine : styles.message, { color: c.inkSoft }]}>{message}</Text>
       </View>
