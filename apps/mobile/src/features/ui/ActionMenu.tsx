@@ -41,9 +41,9 @@ export function ActionMenu({ title, accessibilityLabel, items, isDisabled = fals
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ disabled: isDisabled, busy: isDisabled }}
-        style={({ pressed }) => [styles.button, pressed && { backgroundColor: c.surfaceDim }]}
+        style={({ pressed }) => [styles.button, pressed && { backgroundColor: c.raised }]}
       >
-        <Icon name="more" size={22} color={c.ink} />
+        <Icon name="more" size={24} color={c.ink} />
       </Pressable>
       <Sheet isVisible={isOpen} title={title} onClose={close}>
         <View>
@@ -55,9 +55,9 @@ export function ActionMenu({ title, accessibilityLabel, items, isDisabled = fals
                 item.onPress();
               }}
               accessibilityRole="button"
-              style={({ pressed }) => [styles.item, pressed && { backgroundColor: c.surfaceDim }]}
+              style={({ pressed }) => [styles.item, pressed && { backgroundColor: c.raised }]}
             >
-              <Text style={[textStyles.body, { color: item.isDestructive ? c.error : c.ink }]}>{item.label}</Text>
+              <Text style={[textStyles.body, { color: item.isDestructive ? c.danger : c.ink }]}>{item.label}</Text>
             </Pressable>
           ))}
         </View>
@@ -72,7 +72,8 @@ const styles = StyleSheet.create({
     minHeight: minTouch,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.control,
+    borderRadius: radius.pill,
   },
-  item: { minHeight: minTouch, justifyContent: 'center', paddingHorizontal: 8, borderRadius: radius.control },
+  // Pulled out by its padding, so the words line up with the sheet's title.
+  item: { minHeight: 56, justifyContent: 'center', marginHorizontal: -12, paddingHorizontal: 12, borderRadius: radius.control },
 });

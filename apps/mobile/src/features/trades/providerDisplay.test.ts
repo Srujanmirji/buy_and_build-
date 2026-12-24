@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicProvider } from '@buybuild/contracts/types';
-import { providerFacts, providerPlace, tradeLabel } from './providerDisplay.ts';
+import { directoryHeading, providerFacts, providerPlace, tradeAndPlace, tradeLabel, tradePlural } from './providerDisplay.ts';
 
 const provider = (over: Partial<PublicProvider> = {}): PublicProvider => ({
   id: 'p1',
@@ -51,4 +51,18 @@ test('every trade the API can send has a label', () => {
 test('a trade this version does not know reads as words, not as a code', () => {
   assert.equal(tradeLabel('painting'), 'Painting');
   assert.equal(tradeLabel('interior_designers'), 'Interior designers');
+});
+
+test('the heading counts what is listed, by trade, words and place', () => {
+  const all = { total: 4, trade: null, city: null, q: '' };
+  assert.equal(directoryHeading({ ...all, trade: 'contractors', city: 'Hubballi' }), '4 contractors in Hubballi');
+  assert.equal(directoryHeading({ ...all, total: 1, trade: 'plumbers' }), '1 plumber');
+  assert.equal(directoryHeading({ ...all, q: 'tiles', city: 'Hubballi' }), '4 businesses for “tiles” in Hubballi');
+  assert.equal(directoryHeading({ ...all, total: 1 }), '1 business');
+});
+
+test('a row names the trade and the locality, or the city when there is none', () => {
+  assert.equal(tradeAndPlace(provider()), 'Plumber, Gokul Road');
+  assert.equal(tradeAndPlace(provider({ locality: ' ' })), 'Plumber, Hubballi');
+  assert.equal(tradePlural('interior_designers'), 'Interior designers');
 });

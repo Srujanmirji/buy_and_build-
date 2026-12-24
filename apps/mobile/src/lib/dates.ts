@@ -32,17 +32,21 @@ const DATE_FROM_DAYS = 60;
 
 /**
  * How long ago a listing went live, as cards say it: "today", "2 days ago",
- * "3 weeks ago", then the date once it is old enough that weeks stop helping.
+ * "1 week ago", then the date once it is old enough that weeks stop helping.
+ * Days are calendar days on this phone: 11 pm last night is "yesterday" at 10 am.
  * `now` is passed in so the words can be tested.
  */
 export function postedAgo(iso: string | null | undefined, now: Date): string | null {
   if (iso == null) return null;
   const then = new Date(iso);
   if (Number.isNaN(then.getTime())) return null;
-  const days = Math.floor((now.getTime() - then.getTime()) / DAY_MS);
+  const midnight = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  // Rounded, because a day the clocks change on is not exactly 24 hours.
+  const days = Math.round((midnight(now) - midnight(then)) / DAY_MS);
   if (days <= 0) return 'today';
   if (days === 1) return 'yesterday';
-  if (days < WEEKS_FROM_DAYS * 2) return `${days} days ago`;
+  if (days < WEEKS_FROM_DAYS) return `${days} days ago`;
+  if (days < WEEKS_FROM_DAYS * 2) return '1 week ago';
   if (days < DATE_FROM_DAYS) return `${Math.floor(days / WEEKS_FROM_DAYS)} weeks ago`;
   return formatShortDate(iso);
 }

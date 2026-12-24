@@ -34,13 +34,13 @@ function accountScreen(section: string) {
       useFocusEffect: (effect: () => () => void) => void (phone.blur = effect()),
     },
     'react-native': { StyleSheet: { create: (styles: object) => styles }, ScrollView: 'ScrollView', AccessibilityInfo: { announceForAccessibility: () => {} } },
-    'react-native-safe-area-context': { useSafeAreaFrame: () => ({ height: 800 }) },
+    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0 }) },
     '@/lib/sessionContext': {
       useSession: () => ({ user: phone.user, isRestoring: false, uncheckedReason: null, signOut: async () => void (phone.user = null) }),
     },
     '@/features/navigation/sections': sections,
     '@/features/notifications/useNotifications': { useUnreadCount: (userId: string | null) => (userId === null ? 0 : phone.unread) },
-    '@/features/ui/ScreenState': { ScreenState: 'ScreenState' },
+    '@/features/account/AccountGuest': { AccountGuest: 'AccountGuest' },
     '@/lib/theme': { colors: {}, fonts: {}, radius: {}, textStyles: {} },
   };
   const { outputText } = ts.transpileModule(readFileSync(SCREEN, 'utf8'), {
@@ -69,14 +69,14 @@ function accountScreen(section: string) {
       .map((drawn) => (nameOf(drawn) === 'InboxRow' ? (drawn.type as (props: object) => Drawn)(drawn.props) : drawn))
       .filter((drawn) => nameOf(drawn) === 'Row');
   };
-  return { phone, find, rows, signedOut: () => find((drawn) => drawn.type === 'ScreenState') };
+  return { phone, find, rows, signedOut: () => find((drawn) => drawn.type === 'AccountGuest') };
 }
 
 test('Sign in from Account comes back to the section it was tapped in', () => {
   for (const section of ['properties', 'materials', 'services']) {
     const { phone, signedOut } = accountScreen(section);
     phone.user = null;
-    (signedOut().action as { onPress: () => void }).onPress();
+    (signedOut().onSignIn as () => void)();
     assert.deepEqual(phone.pushed, [`/auth?next=${encodeURIComponent(`/(${section})/(account)/account`)}`]);
   }
 });
@@ -90,7 +90,7 @@ test('deleting the account says so, once', () => {
 
   // Leaving the tab ends it: a later ordinary sign-out must not claim a deletion.
   phone.blur();
-  assert.equal(signedOut().title, 'Sign in to your account');
+  assert.equal(signedOut().title, 'Sign in to\nyour account');
 });
 
 test('Account opens the inbox from every section and says how many are unread', () => {

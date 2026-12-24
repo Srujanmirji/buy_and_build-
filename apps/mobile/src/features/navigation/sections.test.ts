@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accountPath, isTabShown, sectionMove, sectionOf } from './sections.ts';
+import { accountPath, isTabShown, notificationsPath, sectionMove, sectionOf } from './sections.ts';
 
 test('staying in a section is not a move', () => {
   assert.equal(sectionMove('materials', 'materials'), null);
@@ -34,12 +34,22 @@ test('Account names its section, because every section has one', () => {
   assert.equal(accountPath([]), '/(properties)/(account)/account');
 });
 
-test('the tabs that are not built yet are hidden, whatever the flag', () => {
+test('the bell keeps you in your section', () => {
+  assert.equal(notificationsPath('properties'), '/notifications');
+  assert.equal(notificationsPath('materials'), '/(materials)/(account)/inbox');
+  assert.equal(notificationsPath('services'), '/(services)/(account)/inbox');
+});
+
+test('Categories, Services Search and Interests are shown, whatever the flag', () => {
   for (const isOrdering of [false, true]) {
     for (const name of ['(categories)', '(find)', '(interests)']) {
-      assert.equal(isTabShown(name, { isOrdering }), false, name);
+      assert.equal(isTabShown(name, { isOrdering }), true, name);
     }
   }
+});
+
+test('Categories is built, so its tab shows whatever the flag', () => {
+  for (const isOrdering of [false, true]) assert.equal(isTabShown('(categories)', { isOrdering }), true);
 });
 
 test('without ordering there is no Cart and no Orders', () => {

@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Icon } from '@/features/ui/Icon';
+import { useContext } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
+import { InsideSheet } from '@/features/ui/insideSheet';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 
@@ -7,69 +8,52 @@ export interface ChipProps {
   label: string;
   isSelected: boolean;
   onPress: () => void;
+  /** `radio` or `checkbox` when it answers a question in a form. */
+  role?: 'button' | 'radio' | 'checkbox';
+  /** More than the visible words, such as the question it answers: "Bedrooms: 3 BHK". */
+  accessibilityLabel?: string;
 }
 
-const isAndroid = process.env.EXPO_OS === 'android';
-
-/** Android draws a 32 dp chip and lets the touch area reach 48 dp around it. */
-const ANDROID_CHIP_HEIGHT = 32;
-const ANDROID_SLOP = (minTouch - ANDROID_CHIP_HEIGHT) / 2;
-
 /**
- * A filter or choice chip (DESIGN.md, Navigation table).
- *
- * iPhone: a 44 pt pill, orange fill when selected. Android: a Material filter
- * chip, 32 dp with a 48 dp touch area, tinted with a tick when selected. The
- * selected state is also announced, so it never rests on colour alone.
+ * A filter or choice chip: a grey pill that turns white when it is on. The
+ * weight of the words changes too, and the state is announced, so it never
+ * rests on colour alone.
  */
-export function Chip({ label, isSelected, onPress }: ChipProps) {
+export function Chip({ label, isSelected, onPress, role = 'button', accessibilityLabel = label }: ChipProps) {
   const c = useColors();
-
-  const look = isAndroid
-    ? {
-        backgroundColor: isSelected ? c.indicator : c.surface,
-        borderColor: isSelected ? c.indicator : c.control,
-        ink: c.ink,
-      }
-    : {
-        backgroundColor: isSelected ? c.action : c.surface,
-        borderColor: isSelected ? c.action : c.border,
-        ink: isSelected ? c.onAction : c.ink,
-      };
+  const isInSheet = useContext(InsideSheet);
+  const { width } = useWindowDimensions();
+  // The design is 412 wide. On a narrower phone the sides give way evenly, so
+  // a row of four stays the one line it was drawn as.
+  const side = isInSheet ? 12 : Math.max(12, Math.min(20, 20 - (412 - width) / 8));
 
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: isSelected }}
-      hitSlop={isAndroid ? ANDROID_SLOP : undefined}
+      accessibilityRole={role}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={role === 'button' ? { selected: isSelected } : { checked: isSelected }}
       style={({ pressed }) => [
         styles.chip,
-        { backgroundColor: look.backgroundColor, borderColor: look.borderColor },
+        { paddingHorizontal: side, backgroundColor: isSelected ? c.ink : isInSheet ? c.raised : c.surface },
         pressed && styles.pressed,
       ]}
     >
-      {isAndroid && isSelected ? (
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Icon name="check" size={18} color={look.ink} />
-        </View>
-      ) : null}
-      <Text style={[textStyles.subheadline, { color: look.ink }]}>{label}</Text>
+      <Text style={[isSelected ? textStyles.labelStrong : textStyles.label, { color: isSelected ? c.onInk : c.ink }]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   chip: {
-    minHeight: isAndroid ? ANDROID_CHIP_HEIGHT : minTouch,
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-    borderRadius: radius.chip,
-    borderWidth: 1,
-    flexDirection: 'row',
+    minHeight: minTouch,
+    minWidth: minTouch,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'center',
     alignSelf: 'flex-start',
   },
   pressed: { opacity: 0.75 },

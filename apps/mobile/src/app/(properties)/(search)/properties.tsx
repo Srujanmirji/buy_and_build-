@@ -1,25 +1,31 @@
 import { useEffect, useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { AccessibilityInfo, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { dealNoun, dealOf, dealSearch } from '@/features/estate/deals';
+import { dealNoun, dealOf, dealSearch, resultCount } from '@/features/estate/deals';
 import type { ListingPurpose } from '@/features/estate/estate.client';
 import { FilterSheet } from '@/features/estate/FilterSheet';
+import { filterLabels } from '@/features/estate/filterLabels';
+import { ListingCardSkeleton } from '@/features/estate/ListingCardSkeleton';
 import { ListingFullCard } from '@/features/estate/ListingFullCard';
+import { ListingsMessage, LoadFailed } from '@/features/estate/ListingsMessage';
+import { RefreshError } from '@/features/estate/RefreshError';
 import { SearchHeader } from '@/features/estate/SearchHeader';
 import { SortSheet } from '@/features/estate/SortSheet';
-import { searchFromParam } from '@/features/estate/savedSearch';
-import { activeFilterCount, type SearchFilters } from '@/features/estate/searchFilters';
+import { searchFromParam, webSearchUrl } from '@/features/estate/savedSearch';
+import type { SearchFilters } from '@/features/estate/searchFilters';
 import { fromRouteParams, toRouteParams } from '@/features/estate/searchRoute';
 import { useListingPages } from '@/features/estate/useListings';
 import { Button } from '@/features/ui/Button';
-import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
-import { ScreenState } from '@/features/ui/ScreenState';
-import { textStyles } from '@/lib/theme';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
+import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
+/** The first result's photo is taller than the rest. */
+const FIRST_PHOTO_HEIGHT = 400;
+const MESSAGE_TOP = 96;
+
 /**
- * Search and filters (screen 3), the Search tab. Browsing needs no account.
+ * Search and filters, the Search tab. Browsing needs no account.
  *
  * The search lives in the route's parameters (project rule), so Back restores
  * it and it can be shared. A saved search arrives as `search`, its website
@@ -27,7 +33,6 @@ import { useColors } from '@/lib/useColors';
  */
 export default function Search() {
   const c = useColors();
-  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
   const saved = typeof params.search === 'string' ? searchFromParam(params.search) : null;
   const { purpose, filters } = saved ?? fromRouteParams(params);
@@ -56,6 +61,27 @@ export default function Search() {
     if (isFetchNextPageError) AccessibilityInfo.announceForAccessibility(loadMoreError);
   }, [isFetchNextPageError, errorUpdateCount, loadMoreError]);
 
+  const total = listings.data?.total;
+  const status = listings.isPending ? `Loading ${noun}` : total ? resultCount(deal, total) : '';
+
+  const narrowedBy = [filters.q.trim() ? `“${filters.q.trim()}”` : '', ...filterLabels(purpose, filters)].filter(Boolean);
+  const city = filters.city.trim();
+  const emptyTitle = narrowedBy.length > 0 || city ? `No ${noun} match` : `No ${noun} here yet`;
+
+  // Spoken once per search: the message arrives with its words already in it,
+  // which a live region does not reliably read.
+  const isEmpty = total === 0 && !listings.isError;
+  const searchUrl = webSearchUrl(purpose, filters);
+  useEffect(() => {
+    if (isEmpty) AccessibilityInfo.announceForAccessibility(emptyTitle);
+  }, [isEmpty, emptyTitle, searchUrl]);
+
+  const clearFilters = () => {
+    // The place stays unless it is the only thing that can be cleared.
+    const fresh = dealSearch(deal, narrowedBy.length > 0 ? filters.city : '');
+    show(fresh.purpose, { ...fresh.filters, sort: filters.sort });
+  };
+
   const show = (nextPurpose: ListingPurpose, next: SearchFilters) =>
     router.setParams(toRouteParams(nextPurpose, next));
 
@@ -65,55 +91,65 @@ export default function Search() {
       <FlatList
         data={listings.data?.items ?? []}
         keyExtractor={(listing) => listing.listingCode}
-        renderItem={({ item }) => <ListingFullCard listing={item} now={now} />}
+        renderItem={({ item, index }) => (
+          <View style={styles.card}>
+            <ListingFullCard listing={item} now={now} photoHeight={index === 0 ? FIRST_PHOTO_HEIGHT : undefined} />
+          </View>
+        )}
+        ItemSeparatorComponent={Gap}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        // No header here: iOS insets the list below the status bar itself, Android doesn't.
-        style={{ backgroundColor: c.page, marginTop: process.env.EXPO_OS === 'android' ? insets.top : 0 }}
+        style={{ backgroundColor: c.page }}
         contentContainerStyle={styles.page}
         refreshControl={
-          <RefreshControl refreshing={listings.isRefetching} onRefresh={() => void listings.refetch()} />
+          <RefreshControl {...refreshColors} refreshing={listings.isRefetching} onRefresh={() => void listings.refetch()} />
         }
         ListHeaderComponent={
-          <SearchHeader
-            purpose={purpose}
-            filters={filters}
-            total={listings.data?.total}
-            onChange={show}
-            onOpenFilters={() => setFiltering(true)}
-            onOpenSort={() => setSorting(true)}
-          />
+          <>
+            <SearchHeader
+              purpose={purpose}
+              filters={filters}
+              status={status}
+              onChange={show}
+              onOpenFilters={() => setFiltering(true)}
+              onOpenSort={() => setSorting(true)}
+            />
+            {/* With no homes on screen, the message below says it instead. */}
+            {listings.isRefetchError && total ? (
+              <View style={styles.refreshError}>
+                <RefreshError message={listings.error.message} onRetry={() => void listings.refetch()} />
+              </View>
+            ) : null}
+          </>
         }
         ListEmptyComponent={
-          listings.isPending ? (
-            <LoadingSkeleton label={`Loading ${noun}`} variant="full" count={2} />
-          ) : listings.isError ? (
-            <ScreenState
-              kind="error"
-              title={`Couldn't load ${noun}`}
-              message="Your filters are kept. Check your connection, then try again."
-              action={{ label: 'Try again', onPress: () => void listings.refetch() }}
-            />
-          ) : activeFilterCount(filters) > 0 ? (
-            <ScreenState
-              kind="empty"
-              title={`No ${noun} match`}
-              message="Fewer filters show more. Save this search above to hear when one is posted."
-              action={{
-                label: 'Clear filters',
-                onPress: () => {
-                  const fresh = dealSearch(deal, filters.city, '');
-                  show(fresh.purpose, { ...fresh.filters, sort: filters.sort });
-                },
-              }}
-            />
-          ) : (
-            <ScreenState
-              kind="empty"
-              title={`No ${noun} here yet`}
-              message="New listings appear here as soon as they are posted."
-            />
-          )
+          <View style={styles.card}>
+            {listings.isPending ? (
+              <ListingCardSkeleton label={`Loading ${noun}`} photoHeight={FIRST_PHOTO_HEIGHT} />
+            ) : listings.isError ? (
+              <LoadFailed
+                top={MESSAGE_TOP}
+                error={listings.error}
+                title={`Couldn't load ${noun}`}
+                message="Your filters are kept. Check your connection, then try again."
+                onRetry={() => void listings.refetch()}
+              />
+            ) : narrowedBy.length > 0 || city ? (
+              <ListingsMessage
+                top={MESSAGE_TOP}
+                title={emptyTitle}
+                line={narrowedBy.join(' · ') || city}
+                message="Fewer filters show more. Save this search above to hear when one is posted."
+                action={{ label: 'Clear filters', onPress: clearFilters }}
+              />
+            ) : (
+              <ListingsMessage
+                top={MESSAGE_TOP}
+                title={emptyTitle}
+                message="New listings appear here as soon as they are posted."
+              />
+            )}
+          </View>
         }
         ListFooterComponent={
           // A button, not load-on-scroll, as on Services: the count above says
@@ -121,7 +157,7 @@ export default function Search() {
           listings.hasNextPage ? (
             <View style={styles.footer}>
               {isFetchNextPageError ? (
-                <Text style={[textStyles.footnote, styles.footerError, { color: c.error }]}>
+                <Text style={[textStyles.captionRow, styles.footerError, { color: c.danger }]}>
                   {loadMoreError}
                 </Text>
               ) : null}
@@ -135,6 +171,7 @@ export default function Search() {
           ) : null
         }
       />
+      <StatusBarCover />
 
       <FilterSheet
         isVisible={isFiltering}
@@ -159,8 +196,15 @@ export default function Search() {
   );
 }
 
+function Gap() {
+  return <View style={styles.gap} />;
+}
+
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 16, flexGrow: 1 },
-  footer: { gap: 8 },
+  page: { flexGrow: 1, paddingBottom: 40 },
+  card: { paddingHorizontal: pageEdge },
+  refreshError: { paddingHorizontal: pageEdge, paddingBottom: 16 },
+  gap: { height: 44 },
+  footer: { gap: 8, marginTop: 44, paddingHorizontal: pageEdge },
   footerError: { textAlign: 'center' },
 });

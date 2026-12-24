@@ -1,35 +1,61 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   Inter_400Regular,
   Inter_500Medium,
   Inter_600SemiBold,
-  Inter_700Bold,
 } from '@expo-google-fonts/inter';
-import { Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
+import { Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold } from '@expo-google-fonts/manrope';
 import { useFonts } from 'expo-font';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Appearance } from 'react-native';
-import { Stack, router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CartProvider } from '@/features/cart/cartStore';
 import { LocationProvider } from '@/features/location/locationStore';
-import { redirectFor, returnPath } from '@/lib/routeGuard';
+import { redirectFor, returnPath, safeNext } from '@/lib/routeGuard';
 import { ModalCloseButton } from '@/features/navigation/ModalCloseButton';
 import { PushProvider } from '@/features/notifications/PushProvider';
 import { PremiumPurchaseProvider } from '@/features/premium/PremiumPurchaseProvider';
 import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
 import { UpdateRequired } from '@/features/update/UpdateRequired';
+import { Welcome } from '@/features/welcome/Welcome';
+import { createFirstOpen } from '@/features/welcome/firstOpen';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
+import { readSessionToken } from '@/lib/session';
 import { SessionProvider, useSession } from '@/lib/sessionContext';
+import { colors } from '@/lib/theme';
 import { isUpdateRequired, subscribe } from '@/lib/updateRequired';
 
 /**
- * The app ships light only. app.json's `userInterfaceStyle` does this on
+ * The app is dark only. app.json's `userInterfaceStyle` does this on
  * iPhone, but Android ignores it without expo-system-ui and follows the
- * phone's dark setting, which mixes dark and light on one screen.
+ * phone's light setting, which mixes light and dark on one screen.
  */
-Appearance.setColorScheme('light');
+Appearance.setColorScheme('dark');
+
+// Kept up until the fonts are ready, or the phone shows an empty screen between the two.
+void SplashScreen.preventAutoHideAsync();
+
+const firstOpen = createFirstOpen(SecureStore, readSessionToken);
+
+/**
+ * The router's own theme is light until told otherwise, and the tab bars paint
+ * its background behind a screen that has not drawn yet.
+ */
+const routerTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    primary: colors.ink,
+    background: colors.page,
+    card: colors.page,
+    text: colors.ink,
+    border: colors.raised,
+  },
+};
 
 /**
  * Created once, outside the component, so a re-render does not throw away the
@@ -78,10 +104,14 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
       next,
     });
 
-    // `replace`, not `push`: the back button must not walk out of a gate.
+    // Into a gate, `replace`: the back button must not walk out of it. Out of one,
+    // `dismissTo`: the page that asked is usually still underneath, and `replace`
+    // would put a second copy on top of it. With none there it replaces the gate.
     // The cast is safe because redirectFor only returns '/', '/auth…',
     // '/onboarding…' or a `next` that safeNext has checked is an in-app path.
-    if (destination) router.replace(destination as Href, { withAnchor: true });
+    if (!destination) return;
+    const leave = safeNext(destination) === null ? router.replace : router.dismissTo;
+    leave(destination as Href, { withAnchor: true });
   }, [isRestoring, isUnchecked, user, route, path, next]);
 
   return <>{children}</>;
@@ -89,6 +119,13 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
 
 /** Properties is the root: a link straight into Materials still has it underneath, for Back. */
 export const unstable_settings = { anchor: '(properties)' };
+
+/**
+ * A page opened from a tab, drawn over the tabs with none of its own. It says it
+ * has a header until it draws, so Back is there while it loads. No title beside
+ * the arrow: the screen behind is a whole section and has no name to show.
+ */
+const detail = { headerShown: true, title: '', headerBackButtonDisplayMode: 'minimal' } as const;
 
 const modal = {
   presentation: 'fullScreenModal',
@@ -99,23 +136,48 @@ const modal = {
 export default function RootLayout() {
   const stackOptions = useStackScreenOptions();
   const isOutdated = useSyncExternalStore(subscribe, isUpdateRequired);
+  // Null until the phone says whether this is the first open. A link to a page goes straight there, so only a plain launch is greeted.
+  const path = usePathname();
+  const [isPlainLaunch] = useState(path === '/');
+  const [isWelcome, setWelcome] = useState<boolean | null>(isPlainLaunch ? null : false);
+  useEffect(() => {
+    if (isPlainLaunch) void firstOpen.isFirstOpen().then(setWelcome);
+  }, [isPlainLaunch]);
   // The website's faces. Nothing draws until they load, so no screen flashes
   // in the system font first; if they fail, the app still opens in it.
   const [isFontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
-    Inter_700Bold,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
     Manrope_700Bold,
-    Manrope_800ExtraBold,
   });
-  if (!isFontsLoaded && !fontError) return null;
+  const isReady = (isFontsLoaded || fontError !== null) && isWelcome !== null;
+  useEffect(() => {
+    if (isReady) SplashScreen.hide();
+  }, [isReady]);
+  if (!isReady) return null;
   if (isOutdated) {
     return (
       <>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         <UpdateRequired />
       </>
+    );
+  }
+
+  if (isWelcome) {
+    return (
+      <SafeAreaProvider>
+        <StatusBar style="light" />
+        <Welcome
+          onBrowse={() => {
+            void firstOpen.markSeen();
+            setWelcome(false);
+          }}
+        />
+      </SafeAreaProvider>
     );
   }
 
@@ -126,15 +188,23 @@ export default function RootLayout() {
         <LocationProvider>
           <CartProvider>
             <SafeAreaProvider>
-              <StatusBar style="dark" />
+              <StatusBar style="light" />
               <RouteGuard>
                 <PushProvider>
                 <PremiumPurchaseProvider>
+                <ThemeProvider value={routerTheme}>
                 <Stack screenOptions={{ ...stackOptions, headerShown: false }} screenLayout={sideSafeScreenLayout}>
                   {/* Each section is its own tab bar; switching fades rather than slides. */}
                   <Stack.Screen name="(properties)" />
                   <Stack.Screen name="(materials)" options={{ animation: 'fade' }} />
                   <Stack.Screen name="(services)" options={{ animation: 'fade' }} />
+                  {/* Links to these keep their section underneath, or Properties when opened cold. */}
+                  <Stack.Screen name="properties/[code]" options={detail} />
+                  <Stack.Screen name="properties/[code]/photos" options={detail} />
+                  <Stack.Screen name="material/[code]" options={detail} />
+                  <Stack.Screen name="shop/[id]" options={detail} />
+                  <Stack.Screen name="services/[code]" options={detail} />
+                  <Stack.Screen name="premium" options={{ ...detail, title: 'Premium' }} />
                   {/* Full-screen modals cover the tab bar, the one place the HIG allows it. */}
                   <Stack.Screen name="auth" options={{ ...modal, title: '' }} />
                   {/* Titled here too: an account screen waiting on the session has not drawn its own yet. */}
@@ -142,9 +212,10 @@ export default function RootLayout() {
                   <Stack.Screen name="sell/property" options={{ ...modal, title: 'Post your property' }} />
                   <Stack.Screen name="sell/service" options={{ ...modal, title: 'List your business' }} />
                   <Stack.Screen name="sell/posted" options={{ ...modal, headerLeft: () => null }} />
-                  {/* The photo viewer draws its own black chrome, Close included. */}
+                  {/* The photo viewer draws its own chrome, Close included. */}
                   <Stack.Screen name="photos/[code]" options={{ presentation: 'fullScreenModal', headerShown: false }} />
                 </Stack>
+                </ThemeProvider>
                 </PremiumPurchaseProvider>
                 </PushProvider>
               </RouteGuard>

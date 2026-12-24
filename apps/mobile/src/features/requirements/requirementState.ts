@@ -81,7 +81,6 @@ export function requirementActions(status: MyBuyerRequirement['status']): Requir
 }
 
 export const STATUS_WORDS = { open: 'Open', closed: 'Closed', removed: 'Removed by our team' } as const;
-export const STATUS_TONES = { open: 'success', closed: 'neutral', removed: 'error' } as const;
 
 export function responseCountText(count: number): string {
   return count === 1 ? '1 response' : `${count} responses`;
@@ -95,7 +94,7 @@ export function contactLine(preference: MyBuyerRequirement['contactPreference'])
 export function responsesNote(preference: MyBuyerRequirement['contactPreference']): string {
   return preference === 'share_phone'
     ? 'Each person who responded was given your number and can call you. You cannot reply from here.'
-    : 'Your number stays private, and there is no reply from here yet. To talk to a responder, open the listing they quote.';
+    : 'Your number is private, and there is no reply from here yet. To talk to someone, open the listing they quote.';
 }
 
 /** The text of a response, or what is wrong with it. The API strips contact details from the message itself. */
@@ -112,5 +111,5 @@ export function respondProblem(message: string, listingCode: string): { message?
 export function answeredLine(buyerPhone: string | null): string {
   return buyerPhone
     ? 'You responded. The buyer shared their number.'
-    : 'You responded. There is no number to show you: the buyer sees your response in the app.';
+    : 'You responded. The buyer sees it in the app.';
 }

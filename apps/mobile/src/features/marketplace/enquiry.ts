@@ -111,15 +111,17 @@ function names(sellers: readonly { businessName: string }[]): string {
 }
 
 /** What the buyer is told after sending: who will call, and who already had it. */
-export function enquiryOutcome(result: MaterialEnquiryResult): string {
-  const parts: string[] = [];
-  if (result.sentTo.length > 0) {
-    parts.push(`Sent to ${names(result.sentTo)}. They’ll call you on your account’s number.`);
-  }
-  if (result.alreadySent.length > 0) {
-    parts.push(
-      `You’d already asked ${names(result.alreadySent)} about this, so it wasn’t sent again.`,
-    );
-  }
-  return parts.join(' ');
+export function enquiryOutcome({ sentTo, alreadySent }: MaterialEnquiryResult): { title: string; message: string } {
+  const count = sentTo.length;
+  const already =
+    alreadySent.length > 0
+      ? `You’d already asked ${names(alreadySent)} about this, so it wasn’t sent again.`
+      : '';
+  if (count === 0) return { title: 'Already sent', message: already };
+
+  const sent = `Sent to ${names(sentTo)}. They will use the number on your account.`;
+  return {
+    title: `${count} ${count === 1 ? 'seller' : 'sellers'} will call you`,
+    message: already ? `${sent} ${already}` : sent,
+  };
 }

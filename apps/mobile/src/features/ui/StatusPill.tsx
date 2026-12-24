@@ -1,33 +1,25 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useColors } from '@/lib/useColors';
-import type { Palette } from '@/lib/theme';
 import { radius, textStyles } from '@/lib/theme';
 
 export type StatusTone = 'neutral' | 'progress' | 'success' | 'warning' | 'error';
 
 export interface StatusPillProps {
-  /** Always a word ("Live", "Out for delivery"): the colour only repeats it. */
+  /** Always a word ("Live", "Out for delivery"): the colour never says it alone. */
   label: string;
   tone: StatusTone;
 }
 
-const TONES: Record<StatusTone, (c: Palette) => { background: string; ink: string }> = {
-  neutral: (c) => ({ background: c.surfaceDim, ink: c.muted }),
-  progress: (c) => ({ background: c.actionPale, ink: c.actionText }),
-  success: (c) => ({ background: c.successPale, ink: c.success }),
-  warning: (c) => ({ background: c.warningPale, ink: c.warning }),
-  error: (c) => ({ background: c.errorPale, ink: c.error }),
-};
-
 /**
  * An order, listing or lead status. Not tappable, so no touch target; it
  * wraps instead of truncating, because a status cut short says nothing.
+ * The word carries the status: only an error is coloured, as danger text.
  */
 export function StatusPill({ label, tone }: StatusPillProps) {
-  const look = TONES[tone](useColors());
+  const c = useColors();
   return (
-    <View style={[styles.pill, { backgroundColor: look.background }]}>
-      <Text style={[textStyles.caption, { color: look.ink }]}>{label}</Text>
+    <View style={[styles.pill, { backgroundColor: c.raised }]}>
+      <Text style={[textStyles.caption, { color: tone === 'error' ? c.danger : c.ink }]}>{label}</Text>
     </View>
   );
 }

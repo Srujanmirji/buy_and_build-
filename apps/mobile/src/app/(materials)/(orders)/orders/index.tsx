@@ -17,7 +17,7 @@ import { useMyOrders } from '@/features/orders/useMyOrders';
 import { formatShortDate } from '@/lib/dates';
 import { formatINR } from '@buybuild/utils/formatters';
 import { useSession } from '@/lib/sessionContext';
-import { colors, fonts, radius } from '@/lib/theme';
+import { colors, fonts, radius, refreshColors } from '@/lib/theme';
 
 /**
  * Every order this account has placed.
@@ -35,14 +35,15 @@ export default function Orders() {
 
   return (
     <FlatList
+      keyboardShouldPersistTaps="handled"
       data={orders}
       keyExtractor={(order) => order.orderCode}
       contentContainerStyle={styles.page}
-      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
+      refreshControl={<RefreshControl {...refreshColors} refreshing={isRefetching} onRefresh={() => void refetch()} />}
       ListHeaderComponent={<Stack.Screen options={{ headerShown: true, title: 'Your orders' }} />}
       ListEmptyComponent={
         isPending ? (
-          <ActivityIndicator style={styles.state} />
+          <ActivityIndicator color={colors.muted} style={styles.state} />
         ) : error ? (
           <View style={styles.state}>
             <Text style={styles.errorText}>{error.message}</Text>

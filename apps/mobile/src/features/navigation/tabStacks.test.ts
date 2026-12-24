@@ -43,6 +43,8 @@ const screens = (children: unknown): Drawn[] =>
 
 /** Every tab group's stack: '(home,search)/_layout.tsx' is two, one for each. */
 const tabStacks = readdirSync(APP, { recursive: true, encoding: 'utf8' })
+  // Windows lists them with backslashes, which left nothing to test there.
+  .map((file) => file.replaceAll('\\', '/'))
   .filter((file) => /^\([^)]+\)\/\([^)]+\)\/_layout\.tsx$/.test(file))
   .flatMap((file) => {
     const parts = file.split('/');

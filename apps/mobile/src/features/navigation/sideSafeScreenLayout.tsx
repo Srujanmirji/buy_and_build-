@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SessionGate } from '@/features/session/SessionGate';
 import { needsAccount } from '@/lib/routeGuard';
 import { useColors } from '@/lib/useColors';
@@ -12,9 +12,11 @@ const isUntouched = (name: string) => name.startsWith('(') || name === 'photos/[
 
 function SideSafeArea({ children }: { children: ReactNode }) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.fill, { backgroundColor: c.page }]}>
-      {children}
+      {/* The sides are padded here, so a header or footer inside must not pad for them again. */}
+      <SafeAreaInsetsContext.Provider value={{ ...insets, left: 0, right: 0 }}>{children}</SafeAreaInsetsContext.Provider>
     </SafeAreaView>
   );
 }

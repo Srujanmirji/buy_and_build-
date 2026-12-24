@@ -10,10 +10,11 @@ import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptio
 export default function RequirementsStack() {
   const options = useStackScreenOptions();
   return (
-    <Stack screenOptions={options} screenLayout={sideSafeScreenLayout}>
+    // Each screen draws its own header.
+    <Stack screenOptions={{ ...options, headerShown: false }} screenLayout={sideSafeScreenLayout}>
       <Stack.Screen name="index" options={{ title: 'My requirements' }} />
       <Stack.Screen name="board" options={{ title: 'Buyer requirements' }} />
-      <Stack.Screen name="form" options={{ title: 'What you are looking for' }} />
+      <Stack.Screen name="form" options={{ title: 'Post what you are looking for' }} />
     </Stack>
   );
 }

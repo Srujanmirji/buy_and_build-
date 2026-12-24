@@ -5,7 +5,7 @@ import { ScreenState } from '@/features/ui/ScreenState';
 /** An old or mistyped link: the app's own page, instead of the router's developer one. */
 export default function NotFound() {
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
       <Stack.Screen options={{ headerShown: true, title: '' }} />
       <ScreenState
         kind="empty"

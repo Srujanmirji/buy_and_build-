@@ -24,8 +24,8 @@ const ROW_MEDIA_WIDTH = 112;
 
 /**
  * The card shell every listing, product and pro card is built on (screen 4).
- * Cards sit flat on the page with a Line border: no shadow (DESIGN.md) and
- * never glass (DESIGN-AUDIT.md). What goes inside is the screen's business.
+ * Cards are a grey surface with no border and no shadow (DESIGN.md). What goes
+ * inside is the screen's business.
  */
 export function Card({ variant, media, children, onPress, accessibilityLabel }: CardProps) {
   const c = useColors();
@@ -40,7 +40,7 @@ export function Card({ variant, media, children, onPress, accessibilityLabel }: 
 
   const shell = [
     styles.card,
-    { backgroundColor: c.surface, borderColor: c.border },
+    { backgroundColor: c.surface },
     isRow && styles.row,
     variant === 'small' && styles.small,
   ];
@@ -58,7 +58,7 @@ export function Card({ variant, media, children, onPress, accessibilityLabel }: 
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [...shell, pressed && { backgroundColor: c.surfaceDim }]}
+      style={({ pressed }) => [...shell, pressed && styles.pressed]}
     >
       {body}
     </Pressable>
@@ -70,12 +70,12 @@ const styles = StyleSheet.create({
     minHeight: minTouch,
     borderRadius: radius.card,
     borderCurve: 'continuous',
-    borderWidth: 1,
     overflow: 'hidden',
   },
+  pressed: { opacity: 0.75 },
   row: { flexDirection: 'row' },
   small: { width: SMALL_CARD_WIDTH },
   topMedia: { aspectRatio: 4 / 3 },
   rowMedia: { width: ROW_MEDIA_WIDTH, minHeight: ROW_MEDIA_WIDTH },
-  content: { flex: 1, padding: 12, gap: 4 },
+  content: { flex: 1, padding: 16, gap: 4 },
 });

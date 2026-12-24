@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { useLocation } from '@/features/location/locationStore';
 import { Button } from '@/features/ui/Button';
+import { CheckboxRow } from '@/features/ui/CheckboxRow';
 import { Sheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
+import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { minTouch, radius, textStyles } from '@/lib/theme';
+import { textStyles } from '@/lib/theme';
 import {
   MAX_MESSAGE,
   MAX_SELLERS,
@@ -16,6 +18,8 @@ import {
   initialPick,
   togglePick,
 } from './enquiry';
+import { manyOf } from './productWords';
+import { PincodeSheet } from './PincodeSheet';
 import { useSellersStocking, useSendEnquiry } from './useMarketplace';
 
 export interface EnquireTarget {
@@ -42,6 +46,9 @@ export function EnquireSheet({
   target: EnquireTarget | null;
   onClose: () => void;
 }) {
+  const { pincode } = useLocation();
+  // Without a pincode there are no sellers to pick, so that is asked first; the enquiry follows once it is set.
+  if (target && !pincode) return <PincodeSheet isVisible onClose={onClose} onChosen={() => {}} />;
   return target ? <EnquireForm target={target} onClose={onClose} /> : null;
 }
 
@@ -75,16 +82,18 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
     : `Enquire with ${target.seller?.businessName ?? ''}`;
 
   if (send.data) {
+    const outcome = enquiryOutcome(send.data);
     return (
       <Sheet
         isVisible
-        title="Enquiry sent"
+        title={send.data.sentTo.length > 0 ? 'Enquiry sent' : 'Enquiry'}
         onClose={onClose}
-        footer={<Button label="Done" onPress={onClose} />}
+        footer={<Button label="Done" variant="secondary" onPress={onClose} />}
       >
-        <Text style={[textStyles.body, { color: c.ink }]} accessibilityRole="alert">
-          {enquiryOutcome(send.data)}
-        </Text>
+        <View style={styles.sent} accessible accessibilityRole="alert" accessibilityLiveRegion="polite">
+          <Text style={[textStyles.title, { color: c.ink }]}>{outcome.title}</Text>
+          <Text style={[textStyles.body, { color: c.inkSoft }]}>{outcome.message}</Text>
+        </View>
       </Sheet>
     );
   }
@@ -118,8 +127,8 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
     !stocking.isPending &&
     !stocking.error &&
     sellers.length === 0;
-  // Then there is nothing to fill in or send, only the reason why.
-  const isNobodyToAsk = isNobodySelling || (!target.seller && !pincode);
+  // No sellers, or none yet: nothing to fill in or send, only the reason why.
+  const isNobodyToAsk = !target.seller && sellers.length === 0;
   const label = !user
     ? 'Sign in to send'
     : `Send to ${count} ${count === 1 ? 'seller' : 'sellers'}`;
@@ -140,122 +149,91 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
         )
       }
     >
-      {!target.seller ? (
-        <View style={styles.block}>
-          {isNobodySelling ? null : (
-            <Text style={[textStyles.caption, { color: c.muted }]}>
-              {pincode
-                ? `Sellers near ${pincode} who sell this · pick up to ${MAX_SELLERS}`
-                : 'Set your pincode on the Materials home to see which sellers serve it.'}
+      {/* One child, so the gaps inside are the design's and not the sheet's own. */}
+      <View style={styles.form}>
+        {!target.seller ? (
+          <>
+            <Text style={[textStyles.body, { color: c.muted }]}>
+              {isNobodySelling
+                ? `No seller near ${pincode} sells this yet.`
+                : `Pick up to ${MAX_SELLERS} sellers near ${pincode}`}
             </Text>
-          )}
-          {stocking.isPending && pincode ? <ActivityIndicator /> : null}
-          {stocking.error ? (
-            <Text style={[textStyles.footnote, { color: c.error }]}>{stocking.error.message}</Text>
-          ) : null}
-          {isNobodySelling ? (
-            <Text style={[textStyles.footnote, { color: c.muted }]}>
-              No seller near {pincode} sells this yet.
-            </Text>
-          ) : null}
-          {sellers.map((seller) => {
-            const isOn = picked.includes(seller.id);
-            return (
-              <Pressable
-                key={seller.id}
-                onPress={() => setChosen(togglePick(picked, seller.id))}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: isOn }}
-                style={[
-                  styles.seller,
-                  {
-                    borderColor: isOn ? c.action : c.border,
-                    backgroundColor: isOn ? c.actionPale : c.surface,
-                  },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.tick,
-                    {
-                      borderColor: isOn ? c.action : c.control,
-                      backgroundColor: isOn ? c.action : 'transparent',
-                    },
-                  ]}
-                >
-                  {isOn ? <Text style={[styles.tickMark, { color: c.onAction }]}>✓</Text> : null}
-                </View>
-                <Text style={[textStyles.headline, styles.sellerName, { color: c.ink }]}>
-                  {seller.businessName}
-                </Text>
-                {!seller.inStock ? (
-                  <Text style={[textStyles.caption, { color: c.muted }]}>Out of stock now</Text>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
+            {stocking.isPending ? (
+              <ActivityIndicator color={c.muted} style={styles.wait} accessibilityLabel="Loading sellers" />
+            ) : null}
+            {stocking.error ? (
+              <>
+                <Problem words={stocking.error.message} />
+                <TextLink label="Try again" variant="strong" onPress={() => void stocking.refetch()} />
+              </>
+            ) : null}
+            {sellers.length > 0 ? (
+              <View style={styles.sellers}>
+                {sellers.map((seller) => (
+                  <CheckboxRow
+                    key={seller.id}
+                    label={seller.businessName}
+                    detail={seller.inStock ? undefined : 'Out of stock now'}
+                    isChecked={picked.includes(seller.id)}
+                    onChange={() => setChosen(togglePick(picked, seller.id))}
+                  />
+                ))}
+              </View>
+            ) : null}
+          </>
+        ) : null}
 
-      {target.product && !isNobodyToAsk ? (
-        <TextField
-          label={`Quantity, in ${target.product.unit} (optional)`}
-          value={quantityText}
-          onChangeText={(next) => setQuantityText(next.replace(/[^\d]/g, ''))}
-          keyboardType="number-pad"
-          maxLength={7}
-        />
-      ) : null}
-      {isNobodyToAsk ? null : (
-        <>
-          <TextField
-            label="Anything else? (optional)"
-            value={message}
-            onChangeText={setMessage}
-            multiline
-            maxLength={MAX_MESSAGE}
-            placeholder="When you need it, grade or size, site location…"
-          />
-          <Text style={[textStyles.footnote, { color: c.muted }]}>
-            Sending shares your name and phone number with the sellers you picked, so they can call
-            you with a price.
-          </Text>
-        </>
-      )}
-      {problem ? (
-        <Text style={[textStyles.footnote, { color: c.error }]} accessibilityRole="alert">
-          {problem}
-        </Text>
-      ) : null}
-      {send.error ? (
-        <Text style={[textStyles.footnote, { color: c.error }]} accessibilityRole="alert">
-          {send.error.message}
-        </Text>
-      ) : null}
+        {isNobodyToAsk ? null : (
+          <>
+            {target.product ? (
+              <View style={styles.field}>
+                <TextField
+                  label={`Quantity, in ${manyOf(target.product.unit)} (optional)`}
+                  value={quantityText}
+                  onChangeText={(next) => setQuantityText(next.replace(/[^\d]/g, ''))}
+                  keyboardType="number-pad"
+                  maxLength={7}
+                />
+              </View>
+            ) : null}
+            <View style={styles.field}>
+              <TextField
+                label="Anything else? (optional)"
+                value={message}
+                onChangeText={setMessage}
+                multiline
+                multilineHeight={88}
+                maxLength={MAX_MESSAGE}
+              />
+            </View>
+            <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>
+              Sending shares your name and phone number with the {target.seller ? 'seller' : 'sellers you picked'}, so
+              they can call you with a price.
+            </Text>
+          </>
+        )}
+        {problem ? <Problem words={problem} /> : null}
+        {send.error ? <Problem words={send.error.message} /> : null}
+      </View>
     </Sheet>
   );
 }
 
+function Problem({ words }: { words: string }) {
+  const c = useColors();
+  return (
+    <Text style={[textStyles.caption, styles.note, { color: c.danger }]} accessibilityRole="alert">
+      {words}
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create({
-  block: { gap: 8 },
-  seller: {
-    minHeight: minTouch,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderWidth: 1,
-    borderRadius: radius.control,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  sellerName: { flex: 1 },
-  tick: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tickMark: { fontSize: 14, fontWeight: '700' },
+  // The first line sits right under the title.
+  form: { marginTop: -8 },
+  sellers: { marginTop: 8 },
+  wait: { marginTop: 20 },
+  field: { marginTop: 20 },
+  note: { marginTop: 16 },
+  sent: { marginTop: 12, gap: 8 },
 });

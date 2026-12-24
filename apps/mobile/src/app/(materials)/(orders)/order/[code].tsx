@@ -24,7 +24,7 @@ import { cancelOrder, getOrder } from '@/features/orders/orders.client';
 import { openSitePage } from '@/features/account/legalLinks';
 import { Button } from '@/features/ui/Button';
 import { formatINR } from '@buybuild/utils/formatters';
-import { colors, fonts, radius } from '@/lib/theme';
+import { colors, fonts, radius, refreshColors } from '@/lib/theme';
 
 const DELIVERY_CODE_ADVICE =
   "Read this to the driver when your materials arrive. Don't share it before then.";
@@ -92,7 +92,7 @@ export default function OrderDetail() {
     return (
       <View style={styles.centre}>
         <Stack.Screen options={{ headerShown: true, title: 'Order' }} />
-        <ActivityIndicator />
+        <ActivityIndicator color={colors.muted} />
       </View>
     );
   }
@@ -126,8 +126,9 @@ export default function OrderDetail() {
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.page}
-      refreshControl={<RefreshControl refreshing={isPulling} onRefresh={pull} />}
+      refreshControl={<RefreshControl {...refreshColors} refreshing={isPulling} onRefresh={pull} />}
     >
       <Stack.Screen options={{ headerShown: true, title: order.orderCode }} />
 
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
   },
   codeCard: {
     backgroundColor: colors.actionPale,
-    borderColor: colors.action,
+    borderColor: colors.muted,
     borderWidth: 1,
     borderRadius: radius.card,
     padding: 16,

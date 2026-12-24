@@ -1,37 +1,31 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Chip } from '@/features/ui/Chip';
-import { Icon } from '@/features/ui/Icon';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { SearchPill } from '@/features/ui/SearchPill';
+import { TextLink } from '@/features/ui/TextLink';
 import { useColors } from '@/lib/useColors';
-import { minTouch, radius, textStyles } from '@/lib/theme';
-import { LISTING_DEALS, dealOf, dealSearch, resultCount, type ListingDeal } from './deals';
+import { pageEdge, textStyles } from '@/lib/theme';
+import { LISTING_DEALS, dealOf, dealSearch, type ListingDeal } from './deals';
 import type { ListingPurpose } from './estate.client';
+import { filterLabels } from './filterLabels';
 import { SaveSearchButton } from './SaveSearchButton';
-import { BUDGETS, MAX_SEARCH_TEXT, activeFilterCount, type SearchFilters } from './searchFilters';
+import { webSearchUrl } from './savedSearch';
+import { MAX_SEARCH_TEXT, type SearchFilters } from './searchFilters';
 import { SORT_LABELS } from './SortSheet';
 
 export interface SearchHeaderProps {
   purpose: ListingPurpose;
   filters: SearchFilters;
-  /** The API's total for this search, once it is known. */
-  total: number | undefined;
+  /** "4 homes for sale" or "Loading homes for sale"; empty when the message below says it. */
+  status: string;
   onChange: (purpose: ListingPurpose, filters: SearchFilters) => void;
   onOpenFilters: () => void;
   onOpenSort: () => void;
 }
 
-const BEDROOM_WORD: Record<string, string> = { '0': '1 RK', '4': '4+ BHK' };
-
-/**
- * The top of Search (screen 3): words, deal, quick filters, then the count and
- * order. The quick chips show what is set and all open the filter sheet, as
- * the design draws them.
- *
- * No map button yet: a results map needs map clustering the app doesn't have
- * (logged in DESIGN.md). Projects have no search screen, so the deal chips are
- * the four listing deals.
- */
-export function SearchHeader({ purpose, filters, total, onChange, onOpenFilters, onOpenSort }: SearchHeaderProps) {
+/** The top of Search: words, deal, then Filters, order and Save search, and how many were found. */
+export function SearchHeader({ purpose, filters, status, onChange, onOpenFilters, onOpenSort }: SearchHeaderProps) {
   const c = useColors();
   const deal = dealOf(purpose, filters);
   const [words, setWords] = useState(filters.q);
@@ -41,8 +35,17 @@ export function SearchHeader({ purpose, filters, total, onChange, onOpenFilters,
     setShownWords(filters.q);
     setWords(filters.q);
   }
-  const [note, setNote] = useState('');
-  const count = activeFilterCount(filters);
+  // Kept with its search, so it goes when the search changes.
+  const url = webSearchUrl(purpose, filters);
+  const [note, setNote] = useState({ url: '', text: '' });
+  const count = filterLabels(purpose, filters).length;
+  const order = SORT_LABELS[filters.sort];
+
+  const type = (next: string) => {
+    setWords(next);
+    // Emptied, the field must not leave the list narrowed by words nobody can see.
+    if (next === '' && filters.q !== '') onChange(purpose, { ...filters, q: '' });
+  };
 
   // A new deal starts a fresh search in the same place, as budgets and types differ per deal.
   const chooseDeal = (next: ListingDeal) => {
@@ -50,138 +53,72 @@ export function SearchHeader({ purpose, filters, total, onChange, onOpenFilters,
     onChange(fresh.purpose, { ...fresh.filters, sort: filters.sort });
   };
 
-  const budget = BUDGETS[purpose].find((band) => band.id === filters.budget)?.label;
-  const bedrooms = filters.bedrooms.length
-    ? [...filters.bedrooms].sort().map((id) => BEDROOM_WORD[id] ?? `${id} BHK`).join(', ')
-    : null;
-
   return (
-    <View style={styles.header}>
-      <View style={[styles.search, { backgroundColor: c.surfaceDim }]}>
-        <Icon name="search" size={18} color={c.muted} />
-        <TextInput
+    <View>
+      <ScreenHeader title="Search" />
+      <View style={styles.body}>
+        <SearchPill
           value={words}
-          onChangeText={setWords}
-          onSubmitEditing={() => onChange(purpose, { ...filters, q: words.trim() })}
+          onChangeText={type}
+          onSubmit={(q) => onChange(purpose, { ...filters, q })}
           placeholder="Locality, project or landmark"
-          placeholderTextColor={c.placeholder}
-          accessibilityLabel="Search"
           maxLength={MAX_SEARCH_TEXT}
-          returnKeyType="search"
-          enterKeyHint="search"
-          autoCorrect={false}
-          clearButtonMode="while-editing"
-          style={[textStyles.body, styles.input, { color: c.ink }]}
         />
-      </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        accessibilityRole="tablist"
-        accessibilityLabel="Deal type"
-        contentContainerStyle={styles.chips}
-        style={styles.bleed}
-      >
-        {LISTING_DEALS.map((option) => (
-          <Chip
-            key={option.id}
-            label={option.label}
-            isSelected={option.id === deal}
-            onPress={() => chooseDeal(option.id)}
+        <View style={styles.deals} accessibilityRole="tablist" accessibilityLabel="Deal type">
+          {LISTING_DEALS.map((option) => (
+            <Chip
+              key={option.id}
+              label={option.label}
+              isSelected={option.id === deal}
+              onPress={() => chooseDeal(option.id)}
+            />
+          ))}
+        </View>
+
+        <View style={styles.toolbar}>
+          <TextLink
+            variant="toolbar"
+            icon="filter"
+            label={count > 0 ? `Filters · ${count}` : 'Filters'}
+            accessibilityLabel={count > 0 ? `Filters, ${count} applied` : 'Filters'}
+            onPress={onOpenFilters}
           />
-        ))}
-      </ScrollView>
+          <TextLink
+            variant="toolbar"
+            trailingIcon="chevronDown"
+            label={order}
+            accessibilityLabel={`Sort: ${order.toLowerCase()}`}
+            accessibilityHint="Change the order"
+            onPress={onOpenSort}
+          />
+          <SaveSearchButton purpose={purpose} filters={filters} onNote={(text) => setNote({ url, text })} />
+        </View>
+        {note.text && note.url === url ? (
+          <Text style={[textStyles.captionRow, { color: c.muted }]} accessibilityLiveRegion="polite">
+            {note.text}
+          </Text>
+        ) : null}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.bleed}>
-        <QuickChip
-          label={count > 0 ? `Filters · ${count}` : 'Filters'}
-          accessibilityLabel={count > 0 ? `Filters, ${count} applied` : 'Filters'}
-          isSet={count > 0}
-          icon="filter"
-          onPress={onOpenFilters}
-        />
-        <QuickChip label={budget ?? 'Budget'} isSet={Boolean(budget)} onPress={onOpenFilters} />
-        {deal === 'pg' || deal === 'commercial' ? null : (
-          <QuickChip label={bedrooms ?? 'Bedrooms'} isSet={Boolean(bedrooms)} onPress={onOpenFilters} />
-        )}
-        <SaveSearchButton purpose={purpose} filters={filters} onNote={setNote} />
-      </ScrollView>
-      {note ? (
-        <Text style={[textStyles.footnote, { color: c.muted }]} accessibilityLiveRegion="polite">
-          {note}
-        </Text>
-      ) : null}
-
-      <View style={styles.resultRow}>
-        <Text style={[textStyles.headline, styles.count, { color: c.ink }]} accessibilityLiveRegion="polite">
-          {total === undefined ? '' : resultCount(deal, total)}
-        </Text>
-        <Pressable onPress={onOpenSort} accessibilityRole="button" accessibilityHint="Change the order" style={styles.sort}>
-          <Text style={[textStyles.headline, { color: c.actionText }]}>{SORT_LABELS[filters.sort]}</Text>
-          <Icon name="chevronDown" size={14} color={c.actionText} />
-        </Pressable>
+        {status ? (
+          <Text
+            style={[textStyles.groupLabel, styles.status, { color: c.muted }]}
+            accessibilityRole="header"
+            accessibilityLiveRegion="polite"
+          >
+            {status}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
 }
 
-function QuickChip({
-  label,
-  accessibilityLabel,
-  isSet,
-  icon,
-  onPress,
-}: {
-  label: string;
-  accessibilityLabel?: string;
-  isSet: boolean;
-  icon?: 'filter';
-  onPress: () => void;
-}) {
-  const c = useColors();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      style={({ pressed }) => [
-        styles.quick,
-        { borderColor: isSet ? c.ink : c.border, backgroundColor: isSet ? c.surfaceDim : c.surface },
-        pressed && { opacity: 0.75 },
-      ]}
-    >
-      {icon ? <Icon name={icon} size={16} color={c.ink} /> : null}
-      <Text style={[textStyles.subheadline, { color: c.ink }]}>{label}</Text>
-      {icon ? null : <Icon name="chevronDown" size={14} color={c.ink} />}
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  header: { gap: 12, paddingBottom: 4 },
-  search: {
-    minHeight: minTouch,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
-  },
-  input: { flex: 1, paddingVertical: 10 },
-  chips: { gap: 8, paddingRight: 16, alignItems: 'center' },
-  bleed: { marginRight: -16 },
-  quick: {
-    minHeight: minTouch,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderRadius: radius.chip,
-  },
-  resultRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  count: { flexShrink: 1 },
-  sort: { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  // The design centres the title in a 48 high row: 7 under it, then the 16 drawn.
+  body: { paddingTop: 16, paddingHorizontal: pageEdge },
+  deals: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  // Wraps on a narrow phone or at large text rather than cutting a word off.
+  toolbar: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 4 },
+  status: { marginTop: 24, marginBottom: 16 },
 });

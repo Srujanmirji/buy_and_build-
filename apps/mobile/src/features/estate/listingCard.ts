@@ -1,0 +1,59 @@
+import type { PublicListing } from '@buybuild/contracts/types';
+import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
+import { postedAgo } from '../../lib/dates.ts';
+import { cardHeadline, priceParts, propertyTypeLabel } from './listingDisplay.ts';
+
+type PropertyType = PublicListing['propertyType'];
+
+/** The design's short words for a home on a card; every other type keeps its full name. */
+const SHORT_TYPE: Partial<Record<PropertyType, string>> = {
+  apartment: 'flat',
+  villa: 'villa',
+  independent_house: 'house',
+};
+
+const POSTER: Record<NonNullable<PublicListing['listedBy']>, string> = { owner: 'Owner', agent: 'Agent', builder: 'Builder' };
+const POSSESSION: Record<NonNullable<PublicListing['possessionStatus']>, string> = {
+  ready: 'Ready to move',
+  under_construction: 'Under construction',
+};
+
+/** The last line of a card: who posted it and when (Search), or whether it is ready (Saved). */
+export type CardDetail = 'posted' | 'possession';
+
+/** "₹1.85 Cr", or "₹18,000" with "a month" beside it. */
+export function cardPrice(listing: PublicListing): { amount: string; unit: string | null } {
+  const { amount, per } = priceParts(listing);
+  return { amount, unit: per ? 'a month' : null };
+}
+
+/** "villa", "flat", "plot or land": the type inside a sentence. */
+export function shortType(type: PropertyType): string {
+  return SHORT_TYPE[type] ?? propertyTypeLabel(type).toLowerCase();
+}
+
+/** "4 BHK villa, Keshwapur", "Plot or land, Unkal", "PG for women, Vidyanagar". */
+export function cardTitle(listing: PublicListing): string {
+  const place = listing.localityPublic.trim() || listing.city.trim();
+  return [homeName(listing), place].filter(Boolean).join(', ');
+}
+
+/** "4 BHK villa", "Plot or land", "PG for women": the home without its place. */
+export function homeName(listing: PublicListing): string {
+  // A PG's headline is already its short name, and holds no area.
+  if (listing.propertyType === 'pg') return cardHeadline(listing);
+  const type = shortType(listing.propertyType);
+  if (listing.bedrooms != null && listing.bedrooms > 0) return `${listing.bedrooms} BHK ${type}`;
+  return type.charAt(0).toUpperCase() + type.slice(1);
+}
+
+/** "2,850 sq ft · Owner, today" or "1,640 sq ft · Ready to move". Only what was filled in. */
+export function cardDetail(listing: PublicListing, detail: CardDetail, now: Date): string {
+  const area = listedAreaSqft(listing);
+  const poster = listing.listedBy ? POSTER[listing.listedBy] : null;
+  const last =
+    detail === 'possession'
+      ? listing.possessionStatus && POSSESSION[listing.possessionStatus]
+      : [poster, postedAgo(listing.publishedAt, now)].filter(Boolean).join(', ');
+  return [area ? formatArea(area).replace('sq.ft', 'sq ft') : null, last].filter(Boolean).join(' · ');
+}

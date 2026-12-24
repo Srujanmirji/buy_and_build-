@@ -1,0 +1,108 @@
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
+import { phoneText, timeText } from '@buybuild/utils/listing-form/post-inputs';
+import { SHOWN_BY_OPTIONS, VISIT_DAY_OPTIONS, asksShowing } from '@buybuild/utils/listing-form/post-review';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { TextLink } from '@/features/ui/TextLink';
+import { ToggleRow } from '@/features/ui/ToggleRow';
+import { ChoiceGroup, Field, FieldError, fieldStyles, type FieldsProps } from '../../fields';
+import { labelOf } from '../../rowValues';
+import { SheetRow } from '../../SheetRow';
+
+// iOS's number pad has no ":"; Android's numeric keyboard does.
+const TIME_KEYBOARD = Platform.select({ ios: 'numbers-and-punctuation', default: 'numeric' } as const);
+
+const NO_VISIT_TIMES = { visitDays: '', visitAllDay: true, visitFrom: '', visitTo: '' } as const;
+
+/** When buyers may come, who opens the door, and a second number. All optional. */
+export function VisitTimes({ draft, errors, update }: FieldsProps) {
+  const hasDays = draft.visitDays !== '';
+  // Optional, so a second tap on the chosen days takes them back. With times typed, the link does it instead.
+  const pickDays = (visitDays: typeof draft.visitDays) => {
+    if (visitDays !== draft.visitDays) return update({ visitDays });
+    if (!draft.visitAllDay) return;
+    update(NO_VISIT_TIMES);
+    AccessibilityInfo.announceForAccessibility('Visit times cleared');
+  };
+  return (
+    <View>
+      <SectionTitle title="When can people visit?" />
+      <View style={styles.days}>
+        <ChoiceGroup
+          legend="When can people visit?"
+          isLegendHidden
+          isSegmented
+          options={VISIT_DAY_OPTIONS}
+          value={draft.visitDays}
+          onChange={pickDays}
+          error={errors.visitDays}
+        />
+      </View>
+      <View style={styles.rows}>
+        {hasDays ? <ToggleRow label="Any time of day" isOn={draft.visitAllDay} onChange={(visitAllDay) => update({ visitAllDay })} /> : null}
+        {hasDays && !draft.visitAllDay ? (
+          <View style={styles.times}>
+            <View style={fieldStyles.row}>
+              <View style={fieldStyles.half}>
+                <Field
+                  label="From"
+                  value={draft.visitFrom}
+                  onChangeText={(text) => update({ visitFrom: timeText(text) })}
+                  placeholder="10:00"
+                  hint="24-hour time."
+                  keyboardType={TIME_KEYBOARD}
+                  error={errors.visitFrom}
+                />
+              </View>
+              <View style={fieldStyles.half}>
+                <Field
+                  label="To"
+                  value={draft.visitTo}
+                  onChangeText={(text) => update({ visitTo: timeText(text) })}
+                  placeholder="18:00"
+                  hint="24-hour time."
+                  keyboardType={TIME_KEYBOARD}
+                  error={errors.visitTo}
+                />
+              </View>
+            </View>
+            <TextLink label="Clear visit times" onPress={() => update(NO_VISIT_TIMES)} />
+          </View>
+        ) : null}
+        {asksShowing(draft) ? (
+          <>
+            <SheetRow title="Who will show it" value={labelOf(SHOWN_BY_OPTIONS, draft.shownBy)} error={errors.shownBy}>
+              <ChoiceGroup
+                legend="Who will show it?"
+                isLegendHidden
+                options={SHOWN_BY_OPTIONS}
+                value={draft.shownBy}
+                onChange={(shownBy) => update({ shownBy })}
+                error={errors.shownBy}
+              />
+            </SheetRow>
+            <SheetRow title="Second contact number" value={draft.secondaryPhone} error={errors.secondaryPhone}>
+              <Field
+                label="Second contact number"
+                prefix="+91"
+                value={draft.secondaryPhone}
+                onChangeText={(text) => update({ secondaryPhone: phoneText(text) })}
+                keyboardType="phone-pad"
+                autoComplete="off"
+                hint="Buyers get it only when they unlock your contact, with your main number. It is never shown on the listing."
+                error={errors.secondaryPhone}
+              />
+            </SheetRow>
+          </>
+        ) : (
+          <FieldError message={errors.shownBy ?? errors.secondaryPhone} />
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  days: { marginTop: 16 },
+  rows: { marginTop: 12 },
+  times: { gap: 8, paddingVertical: 8 },
+});

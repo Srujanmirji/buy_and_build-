@@ -1,6 +1,7 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { TextLink } from '@/features/ui/TextLink';
 import { useColors } from '@/lib/useColors';
 import { colors, radius, textStyles } from '@/lib/theme';
 
@@ -23,21 +24,18 @@ export function ListingVideo({ uri, title }: { uri: string; title: string }) {
 
   if (isFailed) {
     return (
-      <View style={[styles.gone, { backgroundColor: c.surfaceDim }]}>
-        <Text style={[textStyles.subheadline, { color: c.muted }]} accessibilityRole="alert">
+      <View>
+        <Text style={[textStyles.body, { color: c.inkSoft }]} accessibilityRole="alert">
           This video can&apos;t be played right now.
         </Text>
-        <Pressable
-          accessibilityRole="button"
+        <TextLink
+          label="Try again"
           accessibilityLabel="Try playing the video again"
-          style={styles.retry}
           onPress={() => {
             setFailed(false);
             void player.replaceAsync(uri);
           }}
-        >
-          <Text style={[textStyles.subheadline, { color: c.ink }]}>Try again</Text>
-        </Pressable>
+        />
       </View>
     );
   }
@@ -56,8 +54,6 @@ export function ListingVideo({ uri, title }: { uri: string; title: string }) {
 }
 
 const styles = StyleSheet.create({
-  frame: { borderRadius: radius.card, overflow: 'hidden', backgroundColor: colors.ink, marginTop: 14 },
+  frame: { borderRadius: radius.card, overflow: 'hidden', backgroundColor: colors.surface },
   video: { width: '100%', aspectRatio: 16 / 9 },
-  gone: { padding: 12, borderRadius: radius.control, overflow: 'hidden', marginTop: 14, gap: 4 },
-  retry: { minHeight: 44, justifyContent: 'center' },
 });

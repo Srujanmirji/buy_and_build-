@@ -24,6 +24,7 @@ export function PincodeBox({ label, inputLabel, note }: { label: string; inputLa
           value={draft}
           onChangeText={(text) => setDraft(text.replace(/\D/g, '').slice(0, 6))}
           onBlur={() => isReady && setPincode(draft)}
+          placeholderTextColor={colors.muted}
           placeholder="580020"
           keyboardType="number-pad"
           maxLength={6}

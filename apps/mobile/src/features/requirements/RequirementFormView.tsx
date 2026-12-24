@@ -1,18 +1,21 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
-import { ChoiceGroup, CheckGroup, Field, FieldError, Note, fieldStyles } from '@/features/estate/post/fields';
+import { Field, FieldError } from '@/features/estate/post/fields';
 import { Button } from '@/features/ui/Button';
-import { Chip } from '@/features/ui/Chip';
-import { useKeyboardInset } from '@/lib/useKeyboardInset';
+import { DisclosureRow } from '@/features/ui/DisclosureRow';
+import { RadioRow } from '@/features/ui/RadioRow';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { Segmented } from '@/features/ui/Segmented';
+import { StickyAction } from '@/features/ui/StickyAction';
+import { TextLink } from '@/features/ui/TextLink';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useColors } from '@/lib/useColors';
-import { textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
+import { ChipGroup } from './ChipGroup';
+import { DetailsSheet, detailsSummary } from './DetailsSheet';
 import {
-  FURNISHING_OPTIONS,
-  MAX_OPEN_REQUIREMENTS,
-  MAX_PROPERTY_TYPES,
   NOTE_MAX,
-  POSSESSION_OPTIONS,
   REQUIREMENT_TYPE_OPTIONS,
   SEARCH_BEDROOM_OPTIONS,
   bandsFor,
@@ -21,22 +24,39 @@ import {
   type Intent,
   type RequirementDraft,
   type RequirementErrors,
+  type RequirementPropertyType,
 } from './requirementForm';
 
-const INTENTS: readonly { value: Intent; label: string }[] = [
-  { value: 'buy', label: 'Buy' },
-  { value: 'rent', label: 'Rent' },
+const INTENTS: readonly { id: Intent; label: string }[] = [
+  { id: 'buy', label: 'Buy' },
+  { id: 'rent', label: 'Rent' },
 ];
 
-const CONTACT: readonly { value: RequirementDraft['contactPreference']; label: string }[] = [
-  { value: 'in_app', label: 'Keep my number private' },
-  { value: 'share_phone', label: 'Share my number with responders' },
+/** The kinds drawn first, in their order. The rest wait behind "Show all kinds". */
+const FIRST_KINDS: readonly RequirementPropertyType[] = [
+  'apartment',
+  'villa',
+  'plot',
+  'independent_house',
+  'commercial_office',
+  'commercial_shop',
 ];
+const FIRST_OPTIONS = FIRST_KINDS.flatMap((kind) => REQUIREMENT_TYPE_OPTIONS.filter((option) => option.value === kind));
+const ALL_OPTIONS = [...FIRST_OPTIONS, ...REQUIREMENT_TYPE_OPTIONS.filter((option) => !FIRST_KINDS.includes(option.value))];
+
+const CONTACT: readonly { value: RequirementDraft['contactPreference']; label: string; detail: string }[] = [
+  { value: 'in_app', label: 'Keep my number private', detail: 'They answer you in the app' },
+  { value: 'share_phone', label: 'Share my number with responders', detail: 'They can call you' },
+];
+
+const toggled = <T,>(list: readonly T[], value: T): T[] =>
+  list.includes(value) ? list.filter((each) => each !== value) : [...list, value];
 
 interface Props {
   initial: RequirementDraft;
   /** Set when changing a requirement: some saved answers cannot be taken away. */
   saved?: MyBuyerRequirement;
+  title: string;
   submitLabel: string;
   /** Sends it. A rejection's message is shown above the button. */
   onSubmit: (draft: RequirementDraft) => Promise<void>;
@@ -45,11 +65,13 @@ interface Props {
 }
 
 /** "Post what you are looking for", and the same form to change one. Every rule is in requirementForm.ts. */
-export function RequirementFormView({ initial, saved, submitLabel, onSubmit, failure, isSending }: Props) {
+export function RequirementFormView({ initial, saved, title, submitLabel, onSubmit, failure, isSending }: Props) {
   const c = useColors();
-  const keyboard = useKeyboardInset();
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<RequirementErrors>({});
+  // A saved kind that is not among the first six must not be hidden.
+  const [isShowingAll, setShowingAll] = useState(() => initial.propertyTypes.some((kind) => !FIRST_KINDS.includes(kind)));
+  const [isAddingDetails, setAddingDetails] = useState(false);
   const update = (patch: Partial<RequirementDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
     // A fixed answer stops being flagged at once; a new problem waits for Send.
@@ -64,147 +86,148 @@ export function RequirementFormView({ initial, saved, submitLabel, onSubmit, fai
     const found = requirementErrors(draft, saved);
     setErrors(found);
     if (Object.keys(found).length === 0) void onSubmit(draft);
+    else if (found.areaMin || found.areaMax) setAddingDetails(true);
   };
 
-  const toggleType = (value: RequirementDraft['propertyTypes'][number]) =>
-    update({
-      propertyTypes: draft.propertyTypes.includes(value)
-        ? draft.propertyTypes.filter((each) => each !== value)
-        : [...draft.propertyTypes, value],
-    });
+  // The button stays on screen while the answer it is about may not be, so the reason is said beside it too.
+  const problem = Object.values(errors).find(Boolean) ?? failure;
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      style={{ backgroundColor: c.page, marginBottom: keyboard }}
-      contentContainerStyle={styles.page}
-    >
-      <Note>
-        Describe the home you want once and let agents, builders and owners come to you. You can keep {MAX_OPEN_REQUIREMENTS} requirements
-        open at a time.
-      </Note>
+    <View style={[styles.screen, { backgroundColor: c.page }]}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={styles.page}
+      >
+        <ScreenHeader leading="back" title={title} subtitle={'Describe the home once.\nAgents, builders and owners come to you.'} />
+        <View style={styles.form}>
+          <Segmented<Intent | ''>
+            options={INTENTS}
+            selected={draft.intent}
+            onSelect={(intent) => {
+              if (intent !== '' && intent !== draft.intent) update(intentPatch(intent));
+            }}
+            accessibilityLabel="Buy or Rent"
+          />
+          <FieldError message={errors.intent} />
 
-      <ChoiceGroup
-        legend="I want to"
-        options={INTENTS}
-        value={draft.intent}
-        onChange={(intent) => update(intentPatch(intent))}
-        error={errors.intent}
-      />
-
-      <View style={styles.group}>
-        <Text style={[textStyles.headline, { color: c.ink }]}>Kind of property (up to {MAX_PROPERTY_TYPES})</Text>
-        <View style={styles.wrap}>
-          {REQUIREMENT_TYPE_OPTIONS.map((option) => (
-            <Chip
-              key={option.value}
-              label={option.label}
-              isSelected={draft.propertyTypes.includes(option.value)}
-              onPress={() => toggleType(option.value)}
+          <View style={styles.section}>
+            <ChipGroup
+              legend="Kind of property"
+              role="checkbox"
+              options={isShowingAll ? ALL_OPTIONS : FIRST_OPTIONS}
+              values={draft.propertyTypes}
+              onToggle={(kind) => update({ propertyTypes: toggled(draft.propertyTypes, kind) })}
+              error={errors.propertyTypes}
             />
-          ))}
+            {isShowingAll ? null : (
+              <View style={styles.showAll}>
+                <TextLink label="Show all kinds" onPress={() => setShowingAll(true)} />
+              </View>
+            )}
+          </View>
+
+          <View style={styles.fields}>
+            <Field label="City" value={draft.city} onChangeText={(city) => update({ city })} error={errors.city} autoCapitalize="words" />
+            <Field
+              label="Localities"
+              isOptional
+              value={draft.localities}
+              onChangeText={(localities) => update({ localities })}
+              error={errors.localities}
+              autoCapitalize="words"
+              hint="Separate with commas, up to 10."
+            />
+          </View>
+
+          <View style={styles.section}>
+            <ChipGroup
+              legend="Budget"
+              role="radio"
+              options={bandsFor(draft).map((band) => ({ value: band.id, label: band.label }))}
+              values={[draft.budgetBand]}
+              onToggle={(budgetBand) => update({ budgetBand })}
+              error={errors.budgetBand}
+            />
+          </View>
+
+          <View style={styles.section}>
+            <ChipGroup
+              legend="Bedrooms"
+              role="checkbox"
+              options={SEARCH_BEDROOM_OPTIONS}
+              values={draft.bedrooms}
+              onToggle={(bedrooms) => update({ bedrooms: toggled(draft.bedrooms, bedrooms) })}
+            />
+          </View>
+
+          <View style={styles.details}>
+            <DisclosureRow
+              title="Add size, furnishing and possession"
+              subtitle={detailsSummary(draft) ?? 'Optional'}
+              onPress={() => setAddingDetails(true)}
+            />
+            <FieldError message={errors.areaMin ?? errors.areaMax} />
+          </View>
+
+          <View style={styles.note}>
+            <Field
+              label="Anything else"
+              isOptional
+              multiline
+              multilineHeight={104}
+              maxLength={NOTE_MAX}
+              value={draft.note}
+              onChangeText={(note) => update({ note })}
+              error={errors.note}
+              hint="Phone numbers, emails and links are removed."
+            />
+          </View>
+
+          <View style={styles.section} accessibilityRole="radiogroup" accessibilityLabel="How they reach you">
+            <Text style={[textStyles.heading, styles.legend, { color: c.ink }]} accessibilityRole="header">
+              How they reach you
+            </Text>
+            {CONTACT.map((option) => (
+              <RadioRow
+                key={option.value}
+                label={option.label}
+                detail={option.detail}
+                isSelected={draft.contactPreference === option.value}
+                onSelect={() => update({ contactPreference: option.value })}
+              />
+            ))}
+          </View>
         </View>
-        <FieldError message={errors.propertyTypes} />
-      </View>
+      </ScrollView>
+      <StatusBarCover />
 
-      <Field label="City" value={draft.city} onChangeText={(city) => update({ city })} error={errors.city} autoCapitalize="words" />
-      <Field
-        label="Localities"
-        isOptional
-        value={draft.localities}
-        onChangeText={(localities) => update({ localities })}
-        error={errors.localities}
-        hint="Separate with commas, up to 10."
-      />
-
-      <ChoiceGroup
-        legend="Budget"
-        isOptional
-        options={bandsFor(draft).map((band) => ({ value: band.id, label: band.label }))}
-        value={draft.budgetBand}
-        onChange={(budgetBand) => update({ budgetBand })}
-        error={errors.budgetBand}
-      />
-
-      <View style={fieldStyles.row}>
-        <View style={fieldStyles.half}>
-          <Field
-            label="Smallest area"
-            isOptional
-            keyboardType="number-pad"
-            suffix="sq ft"
-            value={draft.areaMin}
-            onChangeText={(areaMin) => update({ areaMin })}
-            error={errors.areaMin}
-          />
+      <StickyAction>
+        <View style={styles.send}>
+          {problem ? (
+            <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+              {problem}
+            </Text>
+          ) : null}
+          <Button label={isSending ? 'Sending…' : submitLabel} isLoading={isSending} onPress={send} />
         </View>
-        <View style={fieldStyles.half}>
-          <Field
-            label="Largest area"
-            isOptional
-            keyboardType="number-pad"
-            suffix="sq ft"
-            value={draft.areaMax}
-            onChangeText={(areaMax) => update({ areaMax })}
-            error={errors.areaMax}
-          />
-        </View>
-      </View>
+      </StickyAction>
 
-      <CheckGroup
-        legend="Bedrooms"
-        options={SEARCH_BEDROOM_OPTIONS}
-        values={draft.bedrooms as (typeof SEARCH_BEDROOM_OPTIONS)[number]['value'][]}
-        onChange={(bedrooms) => update({ bedrooms })}
-      />
-      <CheckGroup
-        legend="Furnishing"
-        options={FURNISHING_OPTIONS}
-        values={draft.furnishing as (typeof FURNISHING_OPTIONS)[number]['value'][]}
-        onChange={(furnishing) => update({ furnishing })}
-      />
-      {draft.intent === 'buy' ? (
-        <ChoiceGroup
-          legend="Possession"
-          isOptional
-          options={POSSESSION_OPTIONS}
-          value={draft.possession as (typeof POSSESSION_OPTIONS)[number]['value'] | ''}
-          onChange={(possession) => update({ possession: draft.possession === possession ? '' : possession })}
-        />
-      ) : null}
-
-      <Field
-        label="Anything else"
-        isOptional
-        multiline
-        maxLength={NOTE_MAX}
-        value={draft.note}
-        onChangeText={(note) => update({ note })}
-        error={errors.note}
-        hint="Phone numbers, emails and links are removed. Responders reach you the way you choose below."
-      />
-
-      <ChoiceGroup
-        legend="How responders reach you"
-        options={CONTACT}
-        value={draft.contactPreference}
-        onChange={(contactPreference) => update({ contactPreference })}
-      />
-
-      {failure ? (
-        <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">
-          {failure}
-        </Text>
-      ) : null}
-      <Button label={isSending ? 'Sending…' : submitLabel} isLoading={isSending} onPress={send} />
-    </ScrollView>
+      <DetailsSheet isVisible={isAddingDetails} onClose={() => setAddingDetails(false)} draft={draft} errors={errors} update={update} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 48, gap: 20 },
-  group: { gap: 10 },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  screen: { flex: 1 },
+  page: { paddingBottom: 24 },
+  form: { paddingHorizontal: pageEdge, paddingTop: 28 },
+  section: { marginTop: 44 },
+  showAll: { marginTop: 4, alignItems: 'flex-start' },
+  fields: { marginTop: 36, gap: 20 },
+  details: { marginTop: 36 },
+  note: { marginTop: 32 },
+  legend: { marginBottom: 16 },
+  send: { gap: 12 },
 });
