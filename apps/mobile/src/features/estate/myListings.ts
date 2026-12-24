@@ -156,13 +156,18 @@ export const RECEIVED_LIMIT = 500;
 
 /**
  * People who asked for the owner's number since the 1st of this month, from
- * the received list. That list holds the latest 500 of each kind, so past that
- * the true number may be higher, and the dashboard says "500+".
+ * the received list. One buyer can be several rows (a reveal and an enquiry, or
+ * two listings) and counts once. That list holds the latest 500 of each kind, so
+ * past that the true number may be higher, and the dashboard says "500+".
  */
-export function askedThisMonth(items: readonly Pick<ReceivedContactReveal, 'revealedAt'>[], now: Date): string {
+export function askedThisMonth(
+  items: readonly Pick<ReceivedContactReveal, 'revealedAt' | 'buyerPhone'>[],
+  now: Date,
+): string {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-  const count = items.filter((item) => new Date(item.revealedAt).getTime() >= monthStart).length;
-  return count >= RECEIVED_LIMIT ? `${RECEIVED_LIMIT}+` : String(count);
+  const thisMonth = items.filter((item) => new Date(item.revealedAt).getTime() >= monthStart);
+  if (thisMonth.length >= RECEIVED_LIMIT) return `${RECEIVED_LIMIT}+`;
+  return String(new Set(thisMonth.map((item) => item.buyerPhone)).size);
 }
 
 export const LEAD_STATUSES: readonly { id: LeadStatus; label: string }[] = [

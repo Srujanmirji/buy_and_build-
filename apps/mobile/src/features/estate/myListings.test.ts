@@ -121,11 +121,26 @@ test('asked counts come from one response, listings only', () => {
 
 test('asked this month counts from the 1st, and says 500+ when the list is full', () => {
   const now = new Date(2026, 10, 20);
-  const items = [{ revealedAt: new Date(2026, 10, 2).toISOString() }, { revealedAt: new Date(2026, 9, 30).toISOString() }];
+  const items = [
+    { revealedAt: new Date(2026, 10, 2).toISOString(), buyerPhone: '+919800000001' },
+    { revealedAt: new Date(2026, 9, 30).toISOString(), buyerPhone: '+919800000002' },
+  ];
   assert.equal(askedThisMonth(items, now), '1');
-  const full = Array.from({ length: 500 }, () => ({ revealedAt: new Date(2026, 10, 3).toISOString() }));
+  const full = Array.from({ length: 500 }, (_, index) => ({
+    revealedAt: new Date(2026, 10, 3).toISOString(),
+    buyerPhone: `+91980000${String(index).padStart(4, '0')}`,
+  }));
   assert.equal(askedThisMonth(full, now), '500+');
   assert.equal(askedThisMonth(full.slice(0, 60), now), '60');
+});
+
+test('a buyer who revealed the number and also sent an enquiry is one person', () => {
+  const buyerPhone = '+919800000001';
+  const items = [
+    { revealedAt: new Date(2026, 10, 2).toISOString(), buyerPhone },
+    { revealedAt: new Date(2026, 10, 3).toISOString(), buyerPhone },
+  ];
+  assert.equal(askedThisMonth(items, new Date(2026, 10, 20)), '1');
 });
 
 test('a lead status from the URL is one of the four, or All', () => {
