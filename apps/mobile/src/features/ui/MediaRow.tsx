@@ -17,7 +17,8 @@ export interface MediaRowProps {
   detail?: ReactNode;
   /** Small print under it: "9 years in business · 48 projects". */
   caption?: string;
-  onPress: () => void;
+  /** Left out for a row that opens nothing, such as a paused listing. */
+  onPress?: () => void;
   /** `standard`: 96 square. `tall`: 120 x 148, for the owner's own listings. */
   size?: 'standard' | 'tall';
   /** Fades the photo, for a paused listing. Say so in `detail` too. */
@@ -46,27 +47,38 @@ export function MediaRow({
 }: MediaRowProps) {
   const c = useColors();
   const isTall = size === 'tall';
+  const body = (
+    <>
+      <View style={[styles.photo, isTall && styles.tall, isDimmed && styles.dimmed]}>
+        <Photo source={photo} fallbackIcon={fallbackIcon} />
+      </View>
+      <View style={[styles.words, isTall && styles.tallWords]}>
+        <Text style={[textStyles.heading, right ? styles.besideRight : null, { color: c.ink }]}>{title}</Text>
+        {line ? <Text style={[textStyles.body, styles.detail, { color: c.inkSoft }]}>{line}</Text> : null}
+        {detail ? <Text style={[textStyles.body, styles.detail, { color: c.muted }]}>{detail}</Text> : null}
+        {caption ? (
+          <Text style={[textStyles.caption, styles.caption, isTall && styles.tallCaption, { color: c.muted }]}>{caption}</Text>
+        ) : null}
+      </View>
+    </>
+  );
   return (
     <View>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
-        style={({ pressed }) => [styles.row, isTall && styles.top, pressed && styles.pressed]}
-      >
-        <View style={[styles.photo, isTall && styles.tall, isDimmed && styles.dimmed]}>
-          <Photo source={photo} fallbackIcon={fallbackIcon} />
+      {onPress ? (
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          accessibilityHint={accessibilityHint}
+          style={({ pressed }) => [styles.row, isTall && styles.top, pressed && styles.pressed]}
+        >
+          {body}
+        </Pressable>
+      ) : (
+        <View accessible accessibilityLabel={accessibilityLabel} style={[styles.row, isTall && styles.top]}>
+          {body}
         </View>
-        <View style={[styles.words, isTall && styles.tallWords]}>
-          <Text style={[textStyles.heading, right ? styles.besideRight : null, { color: c.ink }]}>{title}</Text>
-          {line ? <Text style={[textStyles.body, styles.detail, { color: c.inkSoft }]}>{line}</Text> : null}
-          {detail ? <Text style={[textStyles.body, styles.detail, { color: c.muted }]}>{detail}</Text> : null}
-          {caption ? (
-            <Text style={[textStyles.caption, styles.caption, isTall && styles.tallCaption, { color: c.muted }]}>{caption}</Text>
-          ) : null}
-        </View>
-      </Pressable>
+      )}
       {right ? <View style={styles.right}>{right}</View> : null}
     </View>
   );
