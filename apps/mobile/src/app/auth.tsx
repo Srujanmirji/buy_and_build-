@@ -1,29 +1,36 @@
-import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, BackHandler, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Stack } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SessionResponse } from '@buybuild/contracts/types';
-import { mobileDigits } from '@buybuild/utils/formatters';
 import { TermsAndPrivacy } from '@/features/account/TermsAndPrivacy';
 import { sendOtp, signInAsDeveloper, verifyOtp } from '@/features/auth/auth.client';
+import { CODE_LENGTH, CodeBoxes } from '@/features/auth/CodeBoxes';
+import { HeaderHouse } from '@/features/auth/HeaderHouse';
+import { LockedNotice } from '@/features/auth/LockedNotice';
+import { PhoneField } from '@/features/auth/PhoneField';
 import {
-  groupMobile,
   isNetworkFailure,
   isPlausiblePhone,
   lockedMessage,
   resendSecondsLeft,
   sentNotice,
+  shortCodeMessage,
   signInErrorMessage,
 } from '@/features/auth/signIn';
 import { formatPhone } from '@/features/reveals/contactState';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Button } from '@/features/ui/Button';
+import { CutOut } from '@/features/ui/CutOut';
+import { OverlapCard } from '@/features/ui/OverlapCard';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
 import { useBottomInset } from '@/lib/useBottomInset';
-import { useKeyboardInset } from '@/lib/useKeyboardInset';
+import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { useColors } from '@/lib/useColors';
-import { pageEdge, radius, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, scale, textStyles } from '@/lib/theme';
 
 /**
  * Sign-in: phone, then the code that was texted to it.
@@ -38,20 +45,30 @@ import { pageEdge, radius, textStyles } from '@/lib/theme';
  */
 type Step = 'phone' | 'code';
 
-const CODE_LENGTH = 6;
 const PAGE_END = 24;
-/** The digits are already 28: past this, ten of them no longer fit beside +91 on a 360 wide phone. */
-const DIGIT_MAX_SCALE = 1.2;
+const PHONE_NOTE = 'We will text you a 6-digit code.\nNo password to remember.';
+/** The small house starts 14 above the Close button, which the header puts 8 down. */
+const SMALL_HOUSE_TOP = 8 - 14;
+/** Height from the status bar to the foot of Send code with the house showing. Less than this and it gives way. */
+const ROOM_WITH_HOUSE = 500;
+/** How far the card reaches up into the header: under the house, under the locked notice, or barely. */
+const LIFT = { house: 56, locked: 104, plain: 28 };
+/** The house's room under the words: the code step's subtitle is one line shorter, and both headers are drawn 396. */
+const HOUSE_SPACE = { phone: 108, code: 130 };
 
 export default function AuthScreen() {
   const c = useColors();
-  const keyboard = useKeyboardInset();
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardCover();
   const bottomInset = useBottomInset();
+  const { height } = useWindowDimensions();
   const { signIn, uncheckedReason } = useSession();
   const [step, setStep] = useState<Step>('phone');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [lockedFor, setLockedFor] = useState('');
+  const [refused, setRefused] = useState('');
   const [remaining, setRemaining] = useState(0);
   const [isBusy, setIsBusy] = useState(false);
   const [sentAt, setSentAt] = useState(0);
@@ -59,8 +76,15 @@ export default function AuthScreen() {
   const [shake] = useState(() => new Animated.Value(0));
   const isVerifying = useRef(false);
 
+  const { isScrolled, scrolling } = useScrolled(step);
   const e164 = `+91${phone}`;
+  // iPhone's scroll view already starts below the status bar.
+  const underClock = process.env.EXPO_OS === 'ios' ? 0 : insets.top;
   const resendIn = step === 'code' ? resendSecondsLeft(sentAt, now) : 0;
+  const isUnchecked = uncheckedReason !== null && step === 'phone';
+  const isLocked = step === 'phone' && lockedFor !== '';
+  const hasHouse = !isUnchecked && !isLocked && !(keyboard > 0 && height - keyboard < insets.top + ROOM_WITH_HOUSE);
+  const lift = isUnchecked ? 0 : isLocked ? LIFT.locked : hasHouse ? LIFT.house : LIFT.plain;
 
   // Ticks only while the Resend countdown is showing.
   useEffect(() => {
@@ -96,15 +120,22 @@ export default function AuthScreen() {
     }
     setIsBusy(true);
     setError('');
+    setLockedFor('');
     try {
       const allowance = await sendOtp(e164);
       // A locked number is a 200 with allowed:false — "no, for another 47
       // minutes" is an answer, not a fault.
       if (!allowance.allowed) {
-        showError(lockedMessage(allowance.retryAfterSeconds));
+        const message = lockedMessage(allowance.retryAfterSeconds);
+        // The notice over the number says it; on the code step it stays under the boxes.
+        if (step === 'phone') {
+          setLockedFor(message);
+          AccessibilityInfo.announceForAccessibility(message);
+        } else showError(message);
         return;
       }
       setCode('');
+      setRefused('');
       setSentAt(Date.now());
       setNow(Date.now());
       setStep('code');
@@ -132,7 +163,7 @@ export default function AuthScreen() {
     // iOS autofill and a tap on Sign in can arrive together; send the code once.
     if (isVerifying.current) return;
     if (value.length !== CODE_LENGTH) {
-      showError(`Enter the ${CODE_LENGTH}-digit code.`);
+      showError(shortCodeMessage(value, refused));
       return;
     }
     isVerifying.current = true;
@@ -142,6 +173,8 @@ export default function AuthScreen() {
       await beginSession(await verifyOtp(e164, value));
     } catch (cause) {
       setCode('');
+      // Only a code the server turned down is shown in red; one that never reached it was not wrong.
+      setRefused(isNetworkFailure(cause) ? '' : value);
       fail(cause);
     } finally {
       isVerifying.current = false;
@@ -150,10 +183,19 @@ export default function AuthScreen() {
   };
 
   const changeCode = (text: string) => {
+    // The field stays editable while a code is checked, so the keyboard stays up; what is typed then is dropped.
+    if (isBusy || isVerifying.current) return;
     const digits = text.replace(/\D/g, '').slice(0, CODE_LENGTH);
     setCode(digits);
+    // A new digit retires the red code, or deleting back to nothing would bring it back.
+    if (digits !== '') setRefused('');
     // The code from Messages arrives all at once: sign in without another tap.
     if (digits.length === CODE_LENGTH) void submitCode(digits);
+  };
+
+  const clearRefused = () => {
+    setRefused('');
+    setError('');
   };
 
   const skipForDevelopment = async () => {
@@ -168,203 +210,163 @@ export default function AuthScreen() {
     }
   };
 
+  const changeNumber = useCallback(() => {
+    setStep('phone');
+    setCode('');
+    setRefused('');
+    setError('');
+  }, []);
+
+  // Android Back leaves the code step before it closes sign-in.
+  useEffect(() => {
+    if (step !== 'code') return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      changeNumber();
+      return true;
+    });
+    return () => back.remove();
+  }, [step, changeNumber]);
+
+  const errorLine =
+    error !== '' ? (
+      <Animated.View style={[styles.error, { transform: [{ translateX: shake }] }]} accessibilityRole="alert">
+        <Text style={[textStyles.noteStrong, { color: c.danger }]}>{error}</Text>
+      </Animated.View>
+    ) : null;
+
   return (
     <View style={[styles.fill, { backgroundColor: c.page }]}>
       <Stack.Screen options={{ headerShown: false }} />
-      {/* Above the scroll view, so Close stays in reach and nothing slides behind the clock. */}
-      <ScreenHeader isPinned leading="close" />
       <ScrollView
         style={{ marginBottom: keyboard }}
-        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}
+        contentContainerStyle={{ paddingBottom: PAGE_END + bottomInset }}
+        contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
+        {...scrolling}
       >
-        <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
-          {step === 'phone' ? 'Sign in' : 'Enter the code'}
-        </Text>
-        <Text style={[textStyles.body, styles.subtitle, { color: c.muted }]}>
-          {step === 'phone'
-            ? 'We will text you a 6-digit code.\nNo password to remember.'
-            : `Sent to ${formatPhone(e164)}`}
-        </Text>
+        <View>
+          <ScreenHeader
+            tone="properties"
+            leading="close"
+            // Locked, the words are drawn lower than the header's own title, so they are drawn here.
+            title={isLocked ? undefined : step === 'phone' ? 'Sign in' : 'Enter the code'}
+            subtitle={isLocked ? undefined : step === 'phone' ? PHONE_NOTE : `Sent to ${formatPhone(e164)}`}
+            overlap={lift}
+          >
+            {isLocked ? <LockedTitle /> : null}
+            {hasHouse ? <HeaderHouse space={HOUSE_SPACE[step]} width={324} /> : null}
+          </ScreenHeader>
+          {isLocked ? (
+            <View style={[styles.smallHouse, { top: underClock + SMALL_HOUSE_TOP, right: pageEdge + insets.right }]}>
+              <CutOut name="houseCut" height={111 * scale} />
+            </View>
+          ) : null}
+        </View>
 
         {/* Sent here while the saved sign-in is unchecked: no new code may be needed. Once it is confirmed, the route guard goes on to `?next=`. */}
-        {uncheckedReason !== null && step === 'phone' ? (
-          <View style={styles.unchecked}>
-            <SessionUnchecked />
-          </View>
-        ) : null}
+        {isUnchecked ? <SessionUnchecked isCompact /> : null}
 
-        <View style={styles.field}>
-          <Text style={[textStyles.label, { color: c.ink }]}>{step === 'phone' ? 'Mobile number' : '6-digit code'}</Text>
-          {step === 'phone' ? (
-            <View style={[styles.phoneBox, { backgroundColor: c.surface }]}>
-              <Text
-                style={[textStyles.titleLight, { color: c.muted }]}
-                maxFontSizeMultiplier={DIGIT_MAX_SCALE}
-                accessibilityElementsHidden
-                importantForAccessibility="no"
-              >
-                +91
-              </Text>
-              <TextInput
-                style={[textStyles.title, styles.phoneInput, { color: c.ink }]}
-                maxFontSizeMultiplier={DIGIT_MAX_SCALE}
-                value={groupMobile(phone)}
-                onChangeText={(text) => setPhone(mobileDigits(text))}
-                onSubmitEditing={() => void requestCode()}
-                placeholder="00000 00000"
-                placeholderTextColor={c.placeholder}
-                cursorColor={c.ink}
-                selectionColor={c.muted}
-                keyboardType="number-pad"
-                autoComplete="tel-national"
-                textContentType="telephoneNumber"
-                editable={!isBusy}
-                accessibilityLabel="Mobile number, India, plus 91"
-                // The keyboard would cover the note above that signing in again may not be needed.
-                autoFocus={uncheckedReason === null}
-              />
-            </View>
-          ) : (
-            <CodeBoxes code={code} onChange={changeCode} isEditable={!isBusy} />
-          )}
-        </View>
-
-        {error !== '' ? (
-          <Animated.View style={[styles.error, { transform: [{ translateX: shake }] }]} accessibilityRole="alert">
-            <Text style={[textStyles.caption, { color: c.danger }]}>{error}</Text>
-          </Animated.View>
-        ) : null}
-
-        <View style={styles.action}>
-          <Button
-            label={step === 'phone' ? 'Send code' : 'Sign in'}
-            onPress={() => void (step === 'phone' ? requestCode() : submitCode(code))}
-            isLoading={isBusy}
-          />
-        </View>
-
-        {step === 'phone' ? (
-          <View style={styles.legal}>
-            <Text style={[textStyles.caption, { color: c.muted }]}>By continuing you agree to our</Text>
-            <TermsAndPrivacy />
-          </View>
-        ) : (
-          <View style={styles.resend}>
-            <View style={styles.resendWords}>
-              {resendIn > 0 ? (
-                <Text style={[textStyles.body, { color: c.muted }]}>{`Resend code in ${resendIn} s`}</Text>
-              ) : (
-                <View style={styles.raisedLink}>
-                  <TextLink label="Resend code" onPress={() => void requestCode()} isDisabled={isBusy} />
-                </View>
-              )}
-              {remaining > 0 ? (
-                <Text style={[textStyles.caption, { color: c.muted }]}>
-                  {`${remaining} ${remaining === 1 ? 'code' : 'codes'} left before a pause`}
-                </Text>
-              ) : null}
-            </View>
-            <View style={styles.raisedLink}>
-              <TextLink
-                label="Change number"
-                onPress={() => {
-                  setStep('phone');
-                  setCode('');
-                  setError('');
+        <View style={{ paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }}>
+          <OverlapCard lift={lift}>
+            {isLocked ? <LockedNotice message={lockedFor} /> : null}
+            {step === 'phone' ? (
+              <PhoneField
+                phone={phone}
+                onChange={(digits) => {
+                  setPhone(digits);
+                  setLockedFor('');
                 }}
+                onSubmit={() => void requestCode()}
+                isEditable={!isBusy}
+                // The keyboard would cover the note above that signing in again may not be needed.
+                isAutoFocused={uncheckedReason === null}
+              />
+            ) : (
+              <View style={styles.codeField}>
+                <Text style={[textStyles.labelSmall, { color: c.ink }]}>6-digit code</Text>
+                <CodeBoxes code={code} refused={refused} onChange={changeCode} onClearRefused={clearRefused} />
+              </View>
+            )}
+            {errorLine}
+            <View style={styles.action}>
+              <Button
+                label={step === 'phone' ? 'Send code' : 'Sign in'}
+                onPress={() => void (step === 'phone' ? requestCode() : submitCode(code))}
+                isLoading={isBusy}
               />
             </View>
-          </View>
-        )}
+          </OverlapCard>
 
-        {/*
-          Development only. Real sending needs a DLT-approved template the
-          client's registration has not produced yet. `__DEV__` is compile-time
-          false in a release build, so none of this reaches a shipped app.
-        */}
-        {__DEV__ ? (
-          <TextLink label="Developer sign-in (no SMS)" variant="low" onPress={() => void skipForDevelopment()} isDisabled={isBusy} />
-        ) : null}
+          <View style={styles.under}>
+            {step === 'phone' ? (
+              <View>
+                <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>By continuing you agree to our</Text>
+                <TermsAndPrivacy />
+              </View>
+            ) : (
+              <View style={styles.resend}>
+                <View style={styles.resendWords}>
+                  {resendIn > 0 ? (
+                    <Text style={[textStyles.bodySmall, { color: c.ink }]}>{`Resend code in ${resendIn} s`}</Text>
+                  ) : (
+                    <View style={styles.raisedLink}>
+                      <TextLink label="Resend code" onPress={() => void requestCode()} isDisabled={isBusy} />
+                    </View>
+                  )}
+                  {remaining > 0 ? (
+                    <Text style={[textStyles.note, { color: c.muted }]}>
+                      {`${remaining} ${remaining === 1 ? 'code' : 'codes'} left before a pause`}
+                    </Text>
+                  ) : null}
+                </View>
+                <View style={styles.changeNumber}>
+                  <TextLink label="Change number" onPress={changeNumber} />
+                </View>
+              </View>
+            )}
+
+            {/*
+              Development only. Real sending needs a DLT-approved template the
+              client's registration has not produced yet. `__DEV__` is compile-time
+              false in a release build, so none of this reaches a shipped app.
+            */}
+            {__DEV__ ? (
+              <TextLink label="Developer sign-in (no SMS)" variant="low" onPress={() => void skipForDevelopment()} isDisabled={isBusy} />
+            ) : null}
+          </View>
+        </View>
       </ScrollView>
+      <StatusBarCover isShown={isScrolled} tone="properties" />
     </View>
   );
 }
 
-/**
- * Six boxes drawn under one invisible field, so the phone's keyboard, a paste
- * and the code read from the SMS all arrive as they would in any text field.
- */
-function CodeBoxes({ code, onChange, isEditable }: { code: string; onChange: (text: string) => void; isEditable: boolean }) {
+/** "Sign in" and its note, 26 under the Close row: the header gives 18 of that. */
+function LockedTitle() {
   const c = useColors();
   return (
-    <View>
-      <View style={styles.boxes} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {Array.from({ length: CODE_LENGTH }, (_, index) => (
-          <View key={index} style={[styles.codeBox, { backgroundColor: index === code.length ? c.raised : c.surface }]}>
-            {index === code.length ? (
-              <View style={[styles.caret, { backgroundColor: c.ink }]} />
-            ) : (
-              <Text style={[textStyles.title, { color: c.ink }]} maxFontSizeMultiplier={DIGIT_MAX_SCALE}>
-                {code[index]}
-              </Text>
-            )}
-          </View>
-        ))}
-      </View>
-      <TextInput
-        style={[StyleSheet.absoluteFill, styles.codeInput]}
-        value={code}
-        onChangeText={onChange}
-        caretHidden
-        keyboardType="number-pad"
-        /* iPhone offers the code from Messages; Android reads it from the SMS. */
-        textContentType="oneTimeCode"
-        autoComplete="sms-otp"
-        maxLength={CODE_LENGTH}
-        editable={isEditable}
-        accessibilityLabel="6-digit code"
-        autoFocus
-      />
+    <View style={styles.lockedTitle}>
+      <Text style={[textStyles.pageTitle, { color: c.ink }]} accessibilityRole="header" maxFontSizeMultiplier={displayMaxScale}>
+        Sign in
+      </Text>
+      <Text style={[textStyles.body, styles.lockedNote, { color: c.ink }]}>{PHONE_NOTE}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  page: { paddingTop: 12, paddingHorizontal: pageEdge },
-  subtitle: { marginTop: 4 },
-  // It brings its own side margins.
-  unchecked: { marginHorizontal: -pageEdge },
-  field: { marginTop: 40, gap: 8 },
-  phoneBox: {
-    minHeight: 72,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 20,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-  },
-  // Android clips tall digits to a set line height, and the whole box is the target.
-  phoneInput: { flex: 1, minHeight: 72, paddingTop: 0, paddingBottom: 0, marginBottom: 0, paddingHorizontal: 0, lineHeight: undefined },
-  boxes: { flexDirection: 'row', gap: 12 },
-  codeBox: {
-    flex: 1,
-    minHeight: 72,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-  },
-  caret: { width: 2, height: 32 },
-  // One dp wide letters: a tap anywhere puts the hidden cursor after the last digit, never between two.
-  codeInput: { padding: 0, fontSize: 1, color: 'transparent', backgroundColor: 'transparent' },
-  error: { marginTop: 8 },
-  action: { marginTop: 16 },
-  legal: { marginTop: 24 },
-  resend: { marginTop: 20, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 },
+  smallHouse: { position: 'absolute', width: 200 * scale, pointerEvents: 'none' },
+  codeField: { gap: 8 },
+  error: { marginTop: 10 },
+  action: { marginTop: 12 },
+  under: { paddingTop: 14 },
+  centre: { textAlign: 'center' },
+  lockedTitle: { marginTop: 8 },
+  lockedNote: { marginTop: 4 },
+  changeNumber: { flexShrink: 1 },
+  resend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
   resendWords: { flexShrink: 1 },
-  // Centres the 48 dp link on a 24 dp line.
+  // Centres the 48 dp link on its line.
   raisedLink: { marginTop: -12, flexShrink: 1 },
 });

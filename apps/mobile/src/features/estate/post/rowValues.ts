@@ -84,32 +84,44 @@ export function bedroomsShown(bedrooms: string): string {
   return bedrooms === '0' ? '1 RK' : bedrooms === '9' ? '9+' : bedrooms;
 }
 
+/** Facts as one sentence: "Villa, for sale, resale". A short form in capitals ("BHK") keeps them. */
+const asPhrase = (parts: readonly string[]): string =>
+  parts
+    .filter(Boolean)
+    .map((part, index) => (index > 0 && /^[A-Z][a-z]/.test(part) ? part.charAt(0).toLowerCase() + part.slice(1) : part))
+    .join(', ');
+
+/** The shared summary's facts, apart. */
+const summaryParts = (step: DraftStep, draft: OwnerListingDraft): string[] => stepSummary(step, draft).split(' · ');
+
 /** A finished step in one line, as the review draws it. */
 export function reviewLine(step: DraftStep, draft: OwnerListingDraft): string {
-  if (step === 'basics') return basicsLine(draft);
-  if (step === 'pricing') return pricingLine(draft);
-  if (step === 'amenities') return amenitiesLine(draft);
-  return stepSummary(step, draft);
+  if (step === 'basics') return asPhrase(basicsParts(draft));
+  if (step === 'pricing') return asPhrase(pricingParts(draft));
+  if (step === 'amenities') return asPhrase(amenityLabels(draft));
+  if (step === 'details') return asPhrase(summaryParts(step, draft));
+  // A title is the owner's own words; a place keeps its capitals.
+  return step === 'location' ? summaryParts(step, draft).join(', ') : stepSummary(step, draft);
 }
 
-function basicsLine(draft: OwnerListingDraft): string {
+function basicsParts(draft: OwnerListingDraft): string[] {
   const type = labelOf(CATEGORIES.flatMap((category) => category.types), draft.propertyType);
   const isSale = draft.purpose === 'sale';
-  return [type, isSale ? 'For sale' : 'For rent', isSale ? labelOf(TRANSACTION_OPTIONS, draft.transactionType) : ''].filter(Boolean).join(' · ');
+  return [type, isSale ? 'For sale' : 'For rent', isSale ? labelOf(TRANSACTION_OPTIONS, draft.transactionType) : ''];
 }
 
 /** The shared line names only a negotiable or a starting price; the design names every way it is shown. */
-function pricingLine(draft: OwnerListingDraft): string {
-  const line = stepSummary('pricing', draft);
+function pricingParts(draft: OwnerListingDraft): string[] {
+  const parts = summaryParts('pricing', draft);
   const isUnsaid = draft.purpose === 'sale' && (draft.priceDisplay === 'fixed' || draft.priceDisplay === 'call_for_price');
-  return line && isUnsaid ? `${line} · ${labelOf(PRICE_DISPLAY_OPTIONS, draft.priceDisplay)}` : line;
+  return parts[0] && isUnsaid ? [...parts, labelOf(PRICE_DISPLAY_OPTIONS, draft.priceDisplay)] : parts;
 }
 
-function amenitiesLine(draft: OwnerListingDraft): string {
+function amenityLabels(draft: OwnerListingDraft): string[] {
   const group = amenityGroups(draft.propertyType).find((each) => each.name === 'amenities');
-  if (!group) return '';
+  if (!group) return [];
   const ticks = groupTicks(group, draft.amenities);
-  return group.options.filter((option) => ticks.includes(option.value)).map((option) => option.label).join(' · ');
+  return group.options.filter((option) => ticks.includes(option.value)).map((option) => option.label);
 }
 
 const LISTED_BY: Record<string, string> = { agent: 'Listed by an agent', builder: 'Listed by the builder' };

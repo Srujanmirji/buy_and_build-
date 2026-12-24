@@ -47,21 +47,20 @@ export function ToggleRow({ label, detail, isOn, onChange, isDisabled = false, a
     >
       <View style={styles.words}>
         <Text style={[textStyles.body, { color: isDisabled ? c.muted : c.ink }]}>{label}</Text>
-        {detail ? <Text style={[textStyles.captionRow, { color: c.muted }]}>{detail}</Text> : null}
+        {detail ? <Text style={[textStyles.caption, { color: c.muted }]}>{detail}</Text> : null}
       </View>
-      <View style={[styles.track, { backgroundColor: isOn ? c.ink : c.raised }]}>
-        <Animated.View
-          style={[styles.thumb, { backgroundColor: isOn ? c.page : c.muted, transform: [{ translateX: offset }] }]}
-        />
+      <View style={[styles.track, { backgroundColor: isOn ? c.ink : c.muted }, isDisabled && styles.off]}>
+        <Animated.View style={[styles.thumb, { backgroundColor: c.page, transform: [{ translateX: offset }] }]} />
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 56, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  row: { minHeight: 60, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 14 },
   words: { flex: 1 },
   track: { width: 52, height: 32, padding: 4, borderRadius: radius.pill },
   thumb: { width: 24, height: 24, borderRadius: radius.pill },
+  off: { opacity: 0.5 },
   pressed: { opacity: 0.75 },
 });

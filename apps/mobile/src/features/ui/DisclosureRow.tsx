@@ -38,7 +38,7 @@ export function DisclosureRow({
   const isSmall = size === 'small';
   // The arrow belongs to the title's line, not to the middle of both.
   const isArrowOnTitle = size === 'large' && subtitle !== undefined && photo === undefined;
-  const titleStyle = { large: textStyles.title, medium: textStyles.heading, small: textStyles.body }[size];
+  const titleStyle = { large: textStyles.titleSmall, medium: textStyles.heading, small: textStyles.body }[size];
 
   return (
     <Pressable
@@ -57,15 +57,15 @@ export function DisclosureRow({
       <View style={styles.words}>
         <Text style={[titleStyle, { color: c.ink }]}>{title}</Text>
         {subtitle ? (
-          <Text style={[isSmall ? textStyles.captionRow : textStyles.body, !isSmall && styles.under, { color: c.muted }]}>
+          <Text style={[isSmall ? textStyles.caption : textStyles.body, !isSmall && styles.under, { color: c.muted }]}>
             {subtitle}
           </Text>
         ) : null}
       </View>
-      {value ? <Text style={[textStyles.body, styles.value, { color: c.muted }]}>{value}</Text> : null}
+      {value ? <Text style={[textStyles.bodySmall, styles.value, { color: c.muted }]}>{value}</Text> : null}
       {photo === undefined ? (
         <View style={isArrowOnTitle && styles.arrow}>
-          <Icon name="chevronRight" size={isSmall ? 20 : 22} color={c.muted} />
+          <Icon name="chevronRight" size={isSmall ? 18 : 22} color={c.ink} />
         </View>
       ) : (
         <View style={styles.photo}>
@@ -77,12 +77,12 @@ export function DisclosureRow({
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 },
   small: { minHeight: 56, paddingVertical: 8 },
   withPhoto: { minHeight: 112, paddingVertical: 8 },
   top: { alignItems: 'flex-start' },
-  // Centres the 22 icon on the title's 34 line.
-  arrow: { marginTop: 6 },
+  // Centres the 22 icon on the title's 30 line.
+  arrow: { marginTop: 4 },
   words: { flex: 1 },
   under: { marginTop: 6 },
   value: { flexShrink: 1, maxWidth: '50%', textAlign: 'right' },

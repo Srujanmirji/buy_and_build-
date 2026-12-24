@@ -1,5 +1,6 @@
-import type { PublicListing } from '@buybuild/contracts/types';
+import type { ListingPhotoTag, PublicListing } from '@buybuild/contracts/types';
 import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from '@buybuild/utils/listing-form/furnishing-items';
+import { PHOTO_TAG_LABELS } from '@buybuild/utils/listing-form/photo-tags';
 import { formatArea, formatINR, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
 import { formatShortDate, postedAgo } from '../../lib/dates.ts';
 import { imageUri } from '../../lib/images.ts';
@@ -354,12 +355,30 @@ export function dealLabel(listing: Pick<PublicListing, 'purpose' | 'propertyType
   return listing.purpose === 'rent' ? 'For rent' : 'For sale';
 }
 
+export interface LabelledPhoto {
+  uri: string;
+  /** What it shows ("Living room"), when the poster said. */
+  label: string | null;
+}
+
+/** The photos a phone can load, in the order given, each with its label. */
+export function labelledPhotos(photos: readonly { url?: string | null; tag?: ListingPhotoTag | null }[], baseUrl: string): LabelledPhoto[] {
+  return photos.flatMap((photo) => {
+    const uri = imageUri(photo.url, baseUrl);
+    return uri === null ? [] : [{ uri, label: photo.tag ? PHOTO_TAG_LABELS[photo.tag] : null }];
+  });
+}
+
 /** Every photo a phone can load, cover first; the cover alone when the full list didn't come back. */
-export function photoUrls(listing: Pick<PublicListing, 'photos' | 'coverImageUrl'>, baseUrl: string): string[] {
+export function listingPhotos(listing: Pick<PublicListing, 'photos' | 'coverImageUrl'>, baseUrl: string): LabelledPhoto[] {
   const photos = listing.photos ?? [];
   const ordered = [...photos.filter((photo) => photo.isCover), ...photos.filter((photo) => !photo.isCover)];
-  const paths = ordered.length > 0 ? ordered.map((photo) => photo.url) : [listing.coverImageUrl];
-  return paths.map((path) => imageUri(path, baseUrl)).filter((uri): uri is string => uri !== null);
+  return labelledPhotos(ordered.length > 0 ? ordered : [{ url: listing.coverImageUrl }], baseUrl);
+}
+
+/** The same photos, addresses only. */
+export function photoUrls(listing: Pick<PublicListing, 'photos' | 'coverImageUrl'>, baseUrl: string): string[] {
+  return listingPhotos(listing, baseUrl).map((photo) => photo.uri);
 }
 
 const POSTED_BY: Record<NonNullable<PublicListing['listedBy']>, string> = {

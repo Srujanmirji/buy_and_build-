@@ -1,144 +1,214 @@
-import { useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { BuyerRequirementForSeller } from '@buybuild/contracts/types';
-import { formatPhone } from '@buybuild/utils/formatters';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
-import { Button } from '@/features/ui/Button';
-import { FactRows } from '@/features/ui/FactRows';
-import { Icon } from '@/features/ui/Icon';
+import { Badge } from '@/features/ui/Badge';
+import { displayMaxScale, radius, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { displayMaxScale, textStyles } from '@/lib/theme';
-import { budgetText, postedOn, requirementLine, requirementRows, requirementTitle } from './requirementDisplay';
-import { answeredLine } from './requirementState';
-import { RespondSheet } from './RespondSheet';
+import { BoardAnswer } from './BoardAnswer';
+import { leadKind } from './kindArt';
+import {
+  askingPrice,
+  boardPlaces,
+  detailsLine,
+  postedOn,
+  requirementDetails,
+  requirementKind,
+  requirementTitle,
+} from './requirementDisplay';
+import { RequirementBanner, RequirementThumb } from './RequirementPicture';
 
 interface Props {
   requirement: BuyerRequirementForSeller;
-  /** The first on the board is drawn large. */
+  /** The first on the board is drawn large, with its picture. */
   isFirst: boolean;
-  onResponded: (id: string, buyerPhone: string | null) => void;
-  onStale: (message: string) => void;
+  /** The board is not held to one city, so each card says its own. */
+  isCityShown: boolean;
+  /** Answered from this screen just now. */
+  isJustSent: boolean;
+  /** The sheet is the board's, so that it stays with its buyer when the cards change places. */
+  onRespond: () => void;
 }
 
-/** The budget is the headline, so it is not said again. */
-const LINE = ['Localities', 'Bedrooms', 'Area', 'Furnishing', 'Possession'];
+/** A cut-out house is drawn taller than a photo. */
+const CUT_OUT_HEIGHT = 186;
+const PHOTO_HEIGHT = 148;
 
 /**
  * Someone else's requirement, for a lister. The buyer's number appears only
  * when the API returned it: after this lister responded, and only if the buyer
  * chose to share it. It lives in component state, never in a log or a link.
  */
-export function BoardCard({ requirement, isFirst, onResponded, onStale }: Props) {
+export function BoardCard({ requirement, isFirst, isCityShown, isJustSent, onRespond }: Props) {
   const c = useColors();
-  const [isResponding, setIsResponding] = useState(false);
   const title = requirementTitle(requirement);
-  const isRent = requirement.intent === 'rent';
-  const { budgetMinPaise: min, budgetMaxPaise: max } = requirement;
-  const budget = budgetText(min, max, false);
-  const facts = requirementRows(requirement).filter((row) => row.label !== 'Budget');
-  const line = requirementLine(requirement, LINE);
+  const { budget, isMonthly } = askingPrice(requirement);
+  const posted = postedOn(requirement.createdAt);
 
-  const note = requirement.note ? (
-    <Text style={[textStyles.body, isFirst ? styles.firstNote : styles.note, { color: c.inkSoft }]}>“{requirement.note}”</Text>
-  ) : null;
+  const answer = (
+    <BoardAnswer
+      requirement={requirement}
+      isFirst={isFirst}
+      isJustSent={isJustSent}
+      onRespond={onRespond}
+    />
+  );
+  // Not on every board drawing, but on every card: a way to report it is required.
+  const report = (
+    <View style={styles.report}>
+      <ReportOrBlock
+        subject={{ kind: 'requirement', code: requirement.id }}
+        about={`the post, ${title}, posted ${posted}`}
+      />
+    </View>
+  );
+  const props = { requirement, budget, isMonthly, isCityShown };
 
   return (
-    <View>
-      <Text style={[textStyles.caption, { color: c.muted }]}>Posted {postedOn(requirement.createdAt)}</Text>
-      <View style={styles.price} accessible>
-        <Text
-          style={[isFirst ? textStyles.display : textStyles.title, styles.shrink, { color: c.ink }]}
-          maxFontSizeMultiplier={isFirst ? displayMaxScale : undefined}
-        >
-          {budget ?? 'Any budget'}
-        </Text>
-        {budget && isRent ? <Text style={[textStyles.heading, { color: c.inkSoft }]}>a month</Text> : null}
-      </View>
-      <Text
-        style={[isFirst ? textStyles.heading : textStyles.headingLight, isFirst ? styles.firstTitle : styles.title, { color: c.ink }]}
-        accessibilityRole="header"
-      >
-        {title}
-      </Text>
-
-      {isFirst && facts.length > 0 ? (
-        <View style={styles.facts}>
-          <FactRows facts={facts} />
-        </View>
-      ) : null}
-      {!isFirst && line ? <Text style={[textStyles.body, styles.line, { color: c.muted }]}>{line}</Text> : null}
-      {isFirst ? note : null}
-
-      <View style={isFirst ? styles.firstAction : styles.action}>
-        {requirement.hasResponded ? (
-          <View style={styles.answered}>
-            <View style={styles.answeredLine} accessible>
-              <Icon name="check" size={24} color={c.ink} />
-              <Text style={[textStyles.body, styles.shrink, { color: c.ink }]}>{answeredLine(requirement.buyerPhone)}</Text>
-            </View>
-            {requirement.buyerPhone ? (
-              <Button
-                label={`Call ${formatPhone(requirement.buyerPhone)}`}
-                icon="phone"
-                size="small"
-                variant="secondary"
-                accessibilityHint={title}
-                onPress={() => void Linking.openURL(`tel:${requirement.buyerPhone}`)}
-              />
-            ) : null}
-          </View>
-        ) : (
-          <Button
-            label="Respond"
-            variant={isFirst ? 'primary' : 'secondary'}
-            size={isFirst ? 'regular' : 'small'}
-            accessibilityHint={title}
-            onPress={() => setIsResponding(true)}
-          />
-        )}
-      </View>
-
-      {/* Not drawn on a smaller post, so it goes under the drawn part. */}
-      {isFirst ? null : note}
-
-      <View style={styles.report}>
-        <ReportOrBlock
-          subject={{ kind: 'requirement', code: requirement.id }}
-          about={`the post, ${title}, posted ${postedOn(requirement.createdAt)}`}
-        />
-      </View>
-
-      {isResponding ? (
-        <RespondSheet
-          requirementId={requirement.id}
-          title={[title, budgetText(min, max, isRent)].filter(Boolean).join(', ')}
-          onClose={() => setIsResponding(false)}
-          onResponded={(result) => {
-            setIsResponding(false);
-            onResponded(requirement.id, result.buyerPhone);
-          }}
-          onStale={(message) => {
-            setIsResponding(false);
-            onStale(message);
-          }}
-        />
-      ) : null}
+    <View
+      style={[
+        styles.card,
+        isFirst
+          ? [styles.first, { backgroundColor: c.page }]
+          : [styles.plain, { backgroundColor: c.page, borderColor: c.line }],
+      ]}
+    >
+      {isFirst ? (
+        <LeadWords {...props} answer={answer} report={report} />
+      ) : (
+        <PostWords {...props} answer={answer} report={report} />
+      )}
     </View>
   );
 }
 
+interface WordsProps {
+  requirement: BuyerRequirementForSeller;
+  budget: string;
+  isMonthly: boolean;
+  isCityShown: boolean;
+  answer: React.ReactNode;
+  report: React.ReactNode;
+}
+
+function Note({ note }: { note?: string }) {
+  const c = useColors();
+  return note ? (
+    <Text style={[textStyles.bodySmall, styles.note, { color: c.ink }]}>“{note}”</Text>
+  ) : null;
+}
+
+/** The first card: picture, price, what and where, the details as labels. */
+function LeadWords({ requirement, budget, isMonthly, isCityShown, answer, report }: WordsProps) {
+  const c = useColors();
+  const kind = leadKind(requirement.propertyTypes);
+  const isCutOut = kind === 'villa' || kind === 'independent_house';
+  const isToday = postedOn(requirement.createdAt) === 'today';
+  const details = requirementDetails(requirement);
+
+  return (
+    <>
+      <View>
+        <RequirementBanner kind={kind} height={isCutOut ? CUT_OUT_HEIGHT : PHOTO_HEIGHT} />
+        {isToday ? (
+          <View style={styles.badge}>
+            <Badge label="New today" />
+          </View>
+        ) : null}
+      </View>
+      <View style={styles.body}>
+        {isToday ? null : (
+          <Text style={[textStyles.note, { color: c.muted }]}>
+            Posted {postedOn(requirement.createdAt)}
+          </Text>
+        )}
+        <View style={styles.price} accessible>
+          <Text
+            style={[
+              isMonthly ? textStyles.title : textStyles.pageTitle,
+              styles.shrink,
+              { color: c.ink },
+            ]}
+            maxFontSizeMultiplier={displayMaxScale}
+          >
+            {budget}
+          </Text>
+          {isMonthly ? <Text style={[textStyles.bodySmall, { color: c.ink }]}>a month</Text> : null}
+        </View>
+        <Text style={[textStyles.label, styles.line, { color: c.ink }]} accessibilityRole="header">
+          {requirementKind(requirement)}
+        </Text>
+        <Text style={[textStyles.body, { color: c.muted }]}>
+          {boardPlaces(requirement, isCityShown)}
+        </Text>
+        {details.length > 0 ? (
+          <View style={styles.details}>
+            {details.map((detail) => (
+              <Badge key={detail} label={detail} tone="properties" />
+            ))}
+          </View>
+        ) : null}
+        <Note note={requirement.note} />
+        <View style={styles.leadAnswer}>{answer}</View>
+        {report}
+      </View>
+    </>
+  );
+}
+
+/** Every other card: the words beside a small picture. */
+function PostWords({ requirement, budget, isMonthly, isCityShown, answer, report }: WordsProps) {
+  const c = useColors();
+  const details = detailsLine(requirement);
+
+  return (
+    <>
+      <View style={styles.row}>
+        <View style={styles.words}>
+          <Text style={[textStyles.note, { color: c.muted }]}>
+            {postedOn(requirement.createdAt) === 'today'
+              ? 'Posted today'
+              : postedOn(requirement.createdAt)}
+          </Text>
+          <View accessible>
+            <Text style={[textStyles.heading, { color: c.ink }]}>{budget}</Text>
+            {isMonthly ? <Text style={[textStyles.note, { color: c.ink }]}>a month</Text> : null}
+          </View>
+          <Text
+            style={[textStyles.label, styles.line, { color: c.ink }]}
+            accessibilityRole="header"
+          >
+            {requirementKind(requirement)}
+          </Text>
+          <Text style={[textStyles.bodySmall, styles.line, { color: c.muted }]}>
+            {boardPlaces(requirement, isCityShown)}
+          </Text>
+          {details ? (
+            <Text style={[textStyles.bodySmall, { color: c.muted }]}>{details}</Text>
+          ) : null}
+        </View>
+        <RequirementThumb kind={leadKind(requirement.propertyTypes)} />
+      </View>
+      <Note note={requirement.note} />
+      <View style={styles.postAnswer}>{answer}</View>
+      {report}
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  price: { marginTop: 4, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
+  card: { borderRadius: radius.card, borderCurve: 'continuous' },
+  first: { overflow: 'hidden', boxShadow: shadows.card },
+  plain: { paddingHorizontal: 14, paddingTop: 14, paddingBottom: 2, borderWidth: 1 },
+  badge: { position: 'absolute', left: 14, top: 14 },
+  body: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 2 },
+  price: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 },
   shrink: { flexShrink: 1 },
-  firstTitle: { marginTop: 6 },
-  title: { marginTop: 4 },
-  facts: { marginTop: 24 },
   line: { marginTop: 2 },
-  firstNote: { marginTop: 20 },
+  details: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   note: { marginTop: 8 },
-  firstAction: { marginTop: 24 },
-  action: { marginTop: 16 },
-  answered: { gap: 12 },
-  answeredLine: { flexDirection: 'row', gap: 8 },
-  report: { marginTop: 4 },
+  leadAnswer: { marginTop: 16 },
+  row: { flexDirection: 'row', gap: 14 },
+  words: { flex: 1 },
+  postAnswer: { marginTop: 12 },
+  report: { alignSelf: 'center' },
 });

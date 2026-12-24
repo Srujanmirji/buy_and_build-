@@ -135,3 +135,13 @@ test('a video refused for storage says why and is not offered a retry', async ()
   assert.deepEqual(refused, { video: VIDEO, refusal: 'Storage is full.' });
   assert.equal(await sendVideo(LIVE.id, VIDEO, api), null);
 });
+
+test('offline with the reply lost and the list unreachable, the post is not claimed and the draft is kept', async () => {
+  const { api, calls } = fakeApi({ publish: true });
+  const offline = () => Promise.reject(new TypeError('You seem to be offline. Check your connection and try again.'));
+  const result = await publishDraft(DRAFT, VIDEO, { ...api, listMine: offline });
+
+  assert.equal(result.kind, 'failed');
+  assert.equal(result.saved.serverId, DRAFT.serverId);
+  assert.deepEqual(calls.video, []);
+});

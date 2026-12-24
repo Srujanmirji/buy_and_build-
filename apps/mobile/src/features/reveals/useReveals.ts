@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { listState } from '@/lib/listState';
 import type { SubjectType } from './contactState';
+import { revealedPage } from './revealedList';
 import type { SetLeadStatusRequest } from '@buybuild/contracts/types';
 import {
   fetchContactReveals,
@@ -16,6 +18,21 @@ export function useContactReveals(userId: string | null) {
     queryFn: fetchContactReveals,
     enabled: userId !== null,
   });
+}
+
+/** "Numbers you have revealed", for a signed-in account only: signed out it stays loading. */
+export function useRevealedList(userId: string | null) {
+  const query = useContactReveals(userId);
+  const page = query.data ? revealedPage(query.data) : undefined;
+
+  return {
+    state: listState(page?.rows, query.error),
+    page,
+    /** Also set over old rows, when a reload failed. */
+    error: query.error?.message ?? null,
+    isRefreshing: query.isRefetching,
+    refetch: () => void query.refetch(),
+  };
 }
 
 /**

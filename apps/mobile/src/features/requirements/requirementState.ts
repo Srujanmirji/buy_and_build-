@@ -48,10 +48,10 @@ export function boardFailure(failure: Failure): BoardFailure {
 }
 
 /** What a person needs for the board to open, in the words of the API's own rule. */
-export const INELIGIBLE_STEPS: readonly string[] = [
-  'Get an agent or builder application approved, or',
-  'Have a property listing published and checked by a moderator.',
-];
+export const INELIGIBLE_STEPS = [
+  'Get an agent or builder application approved',
+  'Have a property listing published and checked by a moderator',
+] as const;
 
 export function openCount(requirements: readonly Pick<MyBuyerRequirement, 'status'>[]): number {
   return requirements.filter((requirement) => requirement.status === 'open').length;
@@ -107,9 +107,11 @@ export function respondProblem(message: string, listingCode: string): { message?
   return problems;
 }
 
-/** The line shown on a requirement the lister already answered: the number only if the API returned one. */
-export function answeredLine(buyerPhone: string | null): string {
-  return buyerPhone
-    ? 'You responded. The buyer shared their number.'
-    : 'You responded. The buyer sees it in the app.';
+/**
+ * What follows "You responded." on a requirement the lister answered. A number
+ * is mentioned only if the API returned one; right after sending, say why not.
+ */
+export function answeredLine(buyerPhone: string | null, isJustSent = false): string {
+  if (buyerPhone) return 'The buyer shared their number.';
+  return isJustSent ? 'There is no number to show you: the buyer sees your response in the app.' : 'They see it in the app.';
 }

@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Button } from '@/features/ui/Button';
 import { Photo, type PhotoSource } from '@/features/ui/Photo';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -7,11 +7,11 @@ import { useColors } from '@/lib/useColors';
 export interface ProductTileProps {
   photo: PhotoSource;
   name: string;
-  /** Already formatted: "₹430 – ₹480". Leave it out when no seller has a price. */
+  /** Already formatted: "₹430 to ₹480". Leave it out when no seller has a price. */
   price?: string;
   /** What the price is for: "per 50 kg bag, incl. GST". */
   caption?: string;
-  /** One more line, only in `row`: "3 sellers near you". */
+  /** One more line, not drawn on `wide`: "3 sellers near you". */
   note?: string;
   onPress: () => void;
   /**
@@ -23,9 +23,11 @@ export interface ProductTileProps {
   wideRatio?: number;
   /** The words on screen by default. */
   accessibilityLabel?: string;
+  /** A second target on the card, such as "Enquire". Its `accessibilityLabel` should name the product. */
+  action?: { label: string; onPress: () => void; accessibilityLabel?: string };
 }
 
-/** A product: its photo on a light plate, then name, price and unit (SPEC 4.18, 4.19). */
+/** A product: its photo on the materials tint, then name, price and unit, and an optional button. */
 export function ProductTile({
   photo,
   name,
@@ -36,49 +38,98 @@ export function ProductTile({
   layout = 'tile',
   wideRatio = 264 / 372,
   accessibilityLabel,
+  action,
 }: ProductTileProps) {
   const c = useColors();
-  // The photo that failed, not a flag, so a new photo in the same place gets its own try.
-  const [failed, setFailed] = useState<PhotoSource>(null);
   const isWide = layout === 'wide';
   const isRow = layout === 'row';
+
+  const picture = (
+    <View style={[styles.photo, isRow ? styles.rowPhoto : { aspectRatio: isWide ? 1 / wideRatio : 178 / 158 }]}>
+      <Photo source={photo} isOnPlate plateColor={c.materialsPale} emptyLabel="No photo" />
+    </View>
+  );
+  const words = (
+    <View style={[styles.words, isRow && styles.rowWords, isWide && styles.wideWords]}>
+      <Text style={[isWide ? textStyles.heading : textStyles.labelSmall, { color: c.ink }]}>{name}</Text>
+      {price ? <Text style={[isWide ? textStyles.title : textStyles.heading, { color: c.ink }]}>{price}</Text> : null}
+      {/* Ink on the tint; slate is for the white cards. */}
+      {caption ? <Text style={[textStyles.caption, { color: isWide ? c.ink : c.muted }]}>{caption}</Text> : null}
+      {!isWide && note ? <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>{note}</Text> : null}
+    </View>
+  );
+  const button = action ? (
+    <Button label={action.label} onPress={action.onPress} accessibilityLabel={action.accessibilityLabel} variant="secondary" />
+  ) : null;
+
+  const bordered = [styles.bordered, { backgroundColor: c.page, borderColor: c.line }];
+
+  // As drawn, a row's button sits under its words, beside the photo.
+  if (isRow) {
+    return (
+      <View style={[styles.card, styles.row, bordered]}>
+        {/* The words are the button a screen reader meets; this only widens the touch. */}
+        <Pressable
+          onPress={onPress}
+          accessible={false}
+          focusable={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {picture}
+        </Pressable>
+        <View style={styles.rowColumn}>
+          <Pressable
+            onPress={onPress}
+            accessibilityRole="button"
+            accessibilityLabel={accessibilityLabel}
+            style={({ pressed }) => [styles.rowTarget, pressed && styles.pressed]}
+          >
+            {words}
+          </Pressable>
+          {button}
+        </View>
+      </View>
+    );
+  }
+
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [isRow ? styles.row : styles.column, layout === 'tile' && styles.half, pressed && styles.pressed]}
+    <View
+      style={[
+        styles.card,
+        layout === 'tile' && styles.half,
+        isWide ? { backgroundColor: c.materialsPale } : bordered,
+      ]}
     >
-      <View style={[styles.photo, isRow ? styles.rowPhoto : isWide ? { aspectRatio: 1 / wideRatio } : styles.tilePhoto]}>
-        {photo === null || photo === failed ? (
-          <View style={[styles.noPhoto, { backgroundColor: c.surface }]}>
-            <Text style={[textStyles.caption, { color: c.muted }]}>No photo</Text>
-          </View>
-        ) : (
-          <Photo source={photo} isOnPlate onFail={() => setFailed(photo)} />
-        )}
-      </View>
-      <View style={[styles.words, isRow && styles.rowWords, isWide && styles.wideWords]}>
-        <Text style={[isWide ? textStyles.headingLight : textStyles.body, { color: c.ink }]}>{name}</Text>
-        {price ? <Text style={[isWide ? textStyles.title : textStyles.heading, { color: c.ink }]}>{price}</Text> : null}
-        {caption ? <Text style={[textStyles.caption, { color: c.muted }]}>{caption}</Text> : null}
-        {isRow && note ? <Text style={[textStyles.caption, styles.note, { color: c.inkSoft }]}>{note}</Text> : null}
-      </View>
-    </Pressable>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        style={({ pressed }) => [styles.grow, pressed && styles.pressed]}
+      >
+        {isWide ? words : picture}
+        {isWide ? picture : words}
+      </Pressable>
+      {button ? <View style={isWide ? styles.wideAction : styles.tileAction}>{button}</View> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  column: { alignSelf: 'stretch' },
+  card: { alignSelf: 'stretch', borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
+  bordered: { borderWidth: 1 },
   half: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 20 },
-  photo: { borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
-  tilePhoto: { aspectRatio: 180 / 216 },
-  rowPhoto: { width: 144, height: 168 },
-  noPhoto: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  words: { marginTop: 14, gap: 2 },
-  wideWords: { marginTop: 16 },
-  rowWords: { flex: 1, marginTop: 0 },
-  note: { marginTop: 10 },
+  grow: { flexGrow: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
+  photo: { overflow: 'hidden' },
+  rowPhoto: { width: 104, height: 116, borderRadius: radius.control, borderCurve: 'continuous' },
+  words: { padding: 12, gap: 2 },
+  rowWords: { padding: 0 },
+  wideWords: { padding: 18 },
+  note: { marginTop: 6 },
+  tileAction: { padding: 12, paddingTop: 0 },
+  rowColumn: { flex: 1, gap: 8 },
+  rowTarget: { minHeight: 48, justifyContent: 'center' },
+  wideAction: { position: 'absolute', right: 16, bottom: 16, minWidth: 116 },
   pressed: { opacity: 0.75 },
 });

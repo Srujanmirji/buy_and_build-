@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { Icon } from '@/features/ui/Icon';
 import { useColors } from '@/lib/useColors';
-import { minTouch, textStyles } from '@/lib/theme';
+import { minTouch } from '@/lib/theme';
 
 /**
  * Close, top left of a full-screen modal (checkout, sign-in, post wizard).
@@ -15,8 +16,14 @@ export function ModalCloseButton() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
-    <Pressable onPress={close} accessibilityRole="button" hitSlop={8} style={styles.button}>
-      <Text style={[textStyles.headline, { color: c.actionText }]}>Close</Text>
+    <Pressable
+      onPress={close}
+      accessibilityRole="button"
+      accessibilityLabel="Close"
+      hitSlop={8}
+      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+    >
+      <Icon name="close" size={24} color={c.ink} />
     </Pressable>
   );
 }
@@ -27,6 +34,8 @@ const styles = StyleSheet.create({
     minHeight: minTouch,
     minWidth: minTouch,
     justifyContent: 'center',
+    alignItems: 'center',
     marginRight: process.env.EXPO_OS === 'android' ? 16 : 0,
   },
+  pressed: { opacity: 0.75 },
 });

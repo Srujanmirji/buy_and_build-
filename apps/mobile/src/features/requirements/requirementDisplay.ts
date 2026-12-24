@@ -32,19 +32,32 @@ function kindWord(value: string): string {
   return label === label.toUpperCase() ? label : label.toLowerCase();
 }
 
-/** The heading line: "Flat or villa to buy in Hubballi". */
-export function requirementTitle(facts: Pick<RequirementFacts, 'intent' | 'propertyTypes' | 'city'>): string {
+type Headed = Pick<RequirementFacts, 'intent' | 'propertyTypes'>;
+
+/** "Flat or villa to buy". */
+export function requirementKind(facts: Headed): string {
   const kinds = facts.propertyTypes.map(kindWord);
   const last = kinds.at(-1) ?? 'property';
   const words = kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} or ${last}` : last;
-  return `${words.charAt(0).toUpperCase()}${words.slice(1)} to ${facts.intent === 'rent' ? 'rent' : 'buy'} in ${facts.city}`;
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)} to ${facts.intent === 'rent' ? 'rent' : 'buy'}`;
 }
 
-/** "₹50 L – ₹1 Cr", "Up to ₹50 L", "₹2.5 Cr and above", or null when no budget was given. */
+/** The heading line: "Flat or villa to buy in Hubballi". */
+export function requirementTitle(facts: Headed & Pick<RequirementFacts, 'city'>): string {
+  return `${requirementKind(facts)} in ${facts.city}`;
+}
+
+/** The place under a card's kind on the board. The city is said only when the board is not already held to one. */
+export function boardPlaces(facts: Pick<RequirementFacts, 'city' | 'localities'>, isCityShown: boolean): string {
+  const places = isCityShown || facts.localities.length === 0 ? [...facts.localities, facts.city] : facts.localities;
+  return places.join(', ');
+}
+
+/** "₹50 L to ₹1 Cr", "Up to ₹50 L", "₹2.5 Cr and above", or null when no budget was given. */
 export function budgetText(min: number | undefined, max: number | undefined, isRent: boolean): string | null {
   if (min === undefined && max === undefined) return null;
   const suffix = isRent ? ' a month' : '';
-  if (min !== undefined && max !== undefined) return `${formatPropertyPrice(min)} – ${formatPropertyPrice(max)}${suffix}`;
+  if (min !== undefined && max !== undefined) return `${formatPropertyPrice(min)} to ${formatPropertyPrice(max)}${suffix}`;
   if (max !== undefined) return `Up to ${formatPropertyPrice(max)}${suffix}`;
   return `${formatPropertyPrice(min as number)} and above${suffix}`;
 }
@@ -80,10 +93,49 @@ export function requirementRows(facts: RequirementFacts): { label: string; value
   return rows;
 }
 
-/** The same answers on one line, in the order asked for: "Vidyanagar · 2 BHK · Semi-furnished". */
-export function requirementLine(facts: RequirementFacts, order: readonly string[]): string {
+/** A bar is narrow: rent thousands are said short, "₹25k", as the search's own ranges are. */
+const barPrice = (paise: number) => formatPropertyPrice(paise).replace(/,000$/, 'k');
+
+/** A budget choice as its bar says it: "₹50 L to" over "₹1 Cr". */
+export function budgetBarWords(min: number | undefined, max: number | undefined): { top: string; label: string } {
+  if (min === undefined) return { top: 'Under', label: barPrice(max ?? 0) };
+  if (max === undefined) return { top: 'Over', label: barPrice(min) };
+  return { top: `${barPrice(min)} to`, label: barPrice(max) };
+}
+
+/** The price over an answer to someone's requirement, and whether "a month" goes beside it. */
+export function askingPrice(facts: Pick<RequirementFacts, 'intent' | 'budgetMinPaise' | 'budgetMaxPaise'>): {
+  budget: string;
+  isMonthly: boolean;
+} {
+  const budget = budgetText(facts.budgetMinPaise, facts.budgetMaxPaise, false);
+  return { budget: budget ?? 'Any budget', isMonthly: facts.intent === 'rent' && budget !== null };
+}
+
+/** Words someone typed, closed with a full stop so that what follows does not run on from them. */
+export function asSentence(text: string): string {
+  const words = text.trim();
+  return /[.!?]$/.test(words) ? words : `${words}.`;
+}
+
+const DETAILS = ['Bedrooms', 'Area', 'Furnishing', 'Possession'];
+
+/** What is asked of the property itself, one answer each: "4+ BHK", "Ready to move". */
+export function requirementDetails(facts: RequirementFacts): string[] {
   const rows = requirementRows(facts);
-  return order.flatMap((label) => rows.find((row) => row.label === label)?.value ?? []).join(' · ');
+  return DETAILS.flatMap((label) => rows.find((row) => row.label === label)?.value ?? []);
+}
+
+/** The details as one phrase: "2 BHK, semi-furnished". */
+export function detailsLine(facts: RequirementFacts): string {
+  return requirementDetails(facts)
+    .map((detail, index) => (index > 0 && /^[A-Z][a-z]/.test(detail) ? detail.charAt(0).toLowerCase() + detail.slice(1) : detail))
+    .join(', ');
+}
+
+/** A requirement's second line: "3 BHK in Gokul Road, Vidyanagar". */
+export function requirementLine(facts: RequirementFacts): string {
+  return [detailsLine(facts), facts.localities.join(', ')].filter(Boolean).join(' in ');
 }
 
 /** After "Posted": "today", "12 December". */

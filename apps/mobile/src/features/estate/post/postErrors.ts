@@ -58,13 +58,21 @@ export function refusalFor(cause: unknown, fallback: string): Refusal {
   return named ? { message, field: named.field, step: named.step } : { message };
 }
 
-/** Codes where trying the same photo again cannot help: said once, instead of leaving a silent "failed" tile. */
-const MEDIA_CODES = new Set(['STORAGE_QUOTA_EXCEEDED', 'PHOTO_TOO_LARGE']);
+/** The server's ways of saying a photo is too big: its pixels, its bytes, or the request itself. */
+export const TOO_LARGE_CODES: ReadonlySet<string> = new Set(['PHOTO_TOO_LARGE', 'FILE_TOO_LARGE', 'PAYLOAD_TOO_LARGE']);
 
-/** Why a photo upload will not work however often it is retried, or null when it may be a passing fault. */
+/** Refusals where the same file will be refused again however often it is sent. */
+export const HOPELESS_CODES: ReadonlySet<string> = new Set([...TOO_LARGE_CODES, 'PHOTO_UNREADABLE']);
+
+/** Said once, instead of leaving a silent "failed" tile; a full quota can be retried once room is made. */
+const MEDIA_CODES: ReadonlySet<string> = new Set([...HOPELESS_CODES, 'STORAGE_QUOTA_EXCEEDED']);
+
+/** Why a photo upload is refused, or null when it may be a passing fault. */
 export function mediaRefusal(cause: unknown): string | null {
   const code = codeOf(cause);
   if (!code || !MEDIA_CODES.has(code)) return null;
+  // The server's sentence for an oversize request is about any request ("Shorten the text...").
+  if (code === 'PAYLOAD_TOO_LARGE') return 'That file is too large. Choose a smaller one.';
   return sentenceOf(cause) || DEFAULT_MESSAGE[code] || null;
 }
 

@@ -22,14 +22,14 @@ export function AgentApplicationCard({ application }: { application: AgentApplic
         {state.title}
       </Text>
       <Text style={[textStyles.body, styles.line, { color: c.muted }]}>
-        <Text style={[textStyles.labelStrong, { color: state.tone === 'error' ? c.danger : c.ink }]}>{state.pill}</Text>
+        <Text style={[textStyles.label, { color: state.tone === 'error' ? c.danger : c.ink }]}>{state.pill}</Text>
         {` · ${application.referenceNumber}`}
       </Text>
-      <Text style={[textStyles.body, styles.copy, { color: c.inkSoft }]}>{state.copy}</Text>
+      <Text style={[textStyles.body, styles.copy, { color: c.ink }]}>{state.copy}</Text>
       {application.reviewerFeedback ? (
         <View style={styles.note}>
-          <Text style={[textStyles.labelStrong, { color: c.ink }]}>Note from our team</Text>
-          <Text style={[textStyles.body, { color: c.inkSoft }]}>{application.reviewerFeedback}</Text>
+          <Text style={[textStyles.label, { color: c.ink }]}>Note from our team</Text>
+          <Text style={[textStyles.body, { color: c.ink }]}>{application.reviewerFeedback}</Text>
         </View>
       ) : null}
       {action ? (

@@ -1,14 +1,18 @@
 import type { PublicListing, Shortlist, UnavailableListing } from '@buybuild/contracts/types';
 import { HELD_DOC_OPTIONS, KHATA_OPTIONS, visitLabel } from '@buybuild/utils/listing-form/post-review';
-import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatArea, formatINR, listedAreaSqft } from '@buybuild/utils/formatters';
+import { floorLabel, humanise, ratePerSqft } from '@buybuild/utils/listing-facts';
+import { COMMERCIAL_TYPES } from '@buybuild/utils/listing-form/listing-request';
+import { LAND_TYPES } from '@buybuild/utils/listing-form/listing-strength';
 import { formatMemberSince, postedAgo } from '../../lib/dates.ts';
-import { imageUri } from '../../lib/images.ts';
 import { homeName } from './listingCard.ts';
 import {
   dealLabel,
   detailFacts,
+  labelledPhotos,
+  listingPhotos,
   listingSpecs,
-  photoUrls,
+  type LabelledPhoto,
   pricePerSqft,
   rentTerms,
   sellerBadge,
@@ -95,18 +99,24 @@ export function listingPapers(
 
 /** Every live floor plan a phone can load, in upload order. */
 export function floorPlanUrls(listing: Pick<PublicListing, 'floorPlans'>, baseUrl: string): string[] {
-  return (listing.floorPlans ?? [])
-    .map((plan) => imageUri(plan.url, baseUrl))
-    .filter((uri): uri is string => uri !== null);
+  return labelledPhotos(listing.floorPlans ?? [], baseUrl).map((plan) => plan.uri);
 }
 
-/** What the photo screens show: the photos, or the floor plans when asked for. */
+/** What the photo screens show, with labels: the photos, or the floor plans when asked for. */
+export function mediaPhotos(
+  listing: Pick<PublicListing, 'photos' | 'coverImageUrl' | 'floorPlans'>,
+  baseUrl: string,
+  isPlans: boolean,
+): LabelledPhoto[] {
+  return isPlans ? labelledPhotos(listing.floorPlans ?? [], baseUrl) : listingPhotos(listing, baseUrl);
+}
+
 export function mediaUrls(
   listing: Pick<PublicListing, 'photos' | 'coverImageUrl' | 'floorPlans'>,
   baseUrl: string,
   isPlans: boolean,
 ): string[] {
-  return isPlans ? floorPlanUrls(listing, baseUrl) : photoUrls(listing, baseUrl);
+  return mediaPhotos(listing, baseUrl, isPlans).map((photo) => photo.uri);
 }
 
 /** One row of the Saved tab: a live home, or one that dropped out of search. */
@@ -166,11 +176,11 @@ export function listedLine(listing: PublicListing): string {
 
 const ROLE: Record<NonNullable<PublicListing['listedBy']>, string> = { owner: 'Owner of', agent: 'Agent for', builder: 'Builder of' };
 
-/** Under the poster's name once their number shows: "Owner of this villa in Keshwapur". */
+/** Under the poster's name once their number shows: "Owner of this villa". */
 export function posterLine(listing: PublicListing): string {
   const home = listing.propertyType === 'pg' ? 'PG' : homeName({ ...listing, bedrooms: null }).toLowerCase();
   const role = listing.listedBy ? ROLE[listing.listedBy] : 'Contact for';
-  return `${role} this ${home} in ${listing.localityPublic.trim() || listing.city.trim()}`;
+  return `${role} this ${home}`;
 }
 
 /** The large numbers on the page: bedrooms, bathrooms and area, only those the poster gave. */
@@ -181,6 +191,25 @@ export function homeStats(listing: PublicListing): { value: string; label: strin
     [listing.bathrooms === 1 ? 'Bathroom' : 'Bathrooms', listing.bathrooms ? String(listing.bathrooms) : null],
     ['Square feet', area ? formatArea(area).replace(' sq.ft', '') : null],
   ]);
+}
+
+/**
+ * Up to three tiles under the price, by kind of property; one with nothing to
+ * say is dropped. A PG has none: its rooms and beds say it (`pgRoomCards`).
+ */
+export function headlineTiles(listing: PublicListing): { value: string; label: string }[] {
+  if (listing.propertyType === 'pg') return [];
+  const rate = ratePerSqft(listing);
+  const perSqft: [string, string | null] = ['Per sq ft', rate ? formatINR(rate * 100) : null];
+  if (LAND_TYPES.has(listing.propertyType)) {
+    // Its area is in the plot drawing.
+    return given([perSqft, ['Facing', listing.facing ? humanise(listing.facing) : null]]);
+  }
+  if (!COMMERCIAL_TYPES.has(listing.propertyType)) return homeStats(listing);
+  const { propertyFloor: floor, totalFloors } = listing;
+  const onFloor = floor != null && totalFloors ? `${floor || 'Ground'} of ${totalFloors}` : floorLabel(floor, null);
+  const area = homeStats({ ...listing, bedrooms: null, bathrooms: null });
+  return [...area, ...given([['Floor', onFloor], perSqft])];
 }
 
 const NO_AGE = new Set<PublicListing['propertyType']>(['plot', 'agricultural', 'pg']);

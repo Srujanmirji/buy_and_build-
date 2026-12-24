@@ -9,16 +9,21 @@ export interface SectionTitleProps {
   variant?: 'title' | 'heading' | 'group';
   /** The link at the right. `label` is "See all" unless given. */
   action?: { label?: string; onPress: () => void; accessibilityLabel?: string };
+  /** The same link as two plain props. `actionLabel` is "See all" unless given. */
+  actionLabel?: string;
+  onAction?: () => void;
   /** A grey word at the right in place of a link: "Optional". */
   note?: string;
   /** Small print under it: "These open in your browser". */
   detail?: string;
 }
 
-/** The title over a section of a page, read out as a heading. The gap above it is the screen's: 44 or 48. */
-export function SectionTitle({ title, variant = 'title', action, note, detail }: SectionTitleProps) {
+/** The title over a section of a page, read out as a heading. The gap above it is the screen's: 32 to 36. */
+export function SectionTitle(props: SectionTitleProps) {
+  const { title, variant = 'title', actionLabel, onAction, note, detail } = props;
+  const action = props.action ?? (onAction && { label: actionLabel, onPress: onAction, accessibilityLabel: undefined });
   const c = useColors();
-  const style = variant === 'group' ? textStyles.groupLabel : textStyles[variant];
+  const style = { title: textStyles.titleSmall, heading: textStyles.heading, group: textStyles.label }[variant];
   const link = action?.label ?? 'See all';
 
   return (
@@ -34,9 +39,10 @@ export function SectionTitle({ title, variant = 'title', action, note, detail }:
             accessibilityLabel={action.accessibilityLabel ?? `${link}, ${title}`}
             onPress={action.onPress}
             variant="section"
+            trailingIcon={link.startsWith('See') ? 'chevronRight' : undefined}
           />
         ) : null}
-        {note ? <Text style={[textStyles.body, { color: c.muted }]}>{note}</Text> : null}
+        {note ? <Text style={[textStyles.note, { color: c.muted }]}>{note}</Text> : null}
       </View>
       {detail ? <Text style={[textStyles.caption, styles.detail, { color: c.muted }]}>{detail}</Text> : null}
     </View>

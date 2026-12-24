@@ -282,3 +282,9 @@ test('a push tapped over the tabs goes back to them instead of stacking a second
     assert.equal(tapMethod(from, '/sell'), 'push', from.join('/'));
   }
 });
+
+test('a build without push never shows the card', () => {
+  const fresh = { hasAsked: false, isOff: false };
+  const unanswered = { granted: false, canAskAgain: true };
+  assert.equal(shouldOffer(fresh, unanswered, false), false);
+});

@@ -1,4 +1,4 @@
-import type { ListProviderRequest } from '@buybuild/contracts/types';
+import type { ListProviderRequest, OwnProvider, UpdateProviderRequest } from '@buybuild/contracts/types';
 
 /** The "List your business" form as typed. Its rules live here so they are tested without a phone. */
 export interface BusinessDraft {
@@ -58,4 +58,42 @@ export function buildBusiness(draft: BusinessDraft): BuiltBusiness {
       ...(projects === null ? {} : { projectsCompleted: projects }),
     },
   };
+}
+
+/** The listing form filled with a business, for editing it. */
+export function businessDraft(business: OwnProvider): BusinessDraft {
+  const count = (value: number) => (value > 0 ? String(value) : '');
+  return {
+    businessName: business.businessName,
+    category: business.category,
+    about: business.about ?? '',
+    locality: business.locality,
+    city: business.city,
+    pincode: business.pincode ?? '',
+    experienceYears: count(business.experienceYears),
+    projectsCompleted: count(business.projectsCompleted),
+  };
+}
+
+export type BuiltBusinessEdit = { ok: true; changes: UpdateProviderRequest } | { ok: false; error: string };
+
+/**
+ * Only what changed, under the listing form's rules. The trade cannot change,
+ * and the server refuses an edit with nothing in it.
+ */
+export function buildBusinessEdit(draft: BusinessDraft, business: OwnProvider): BuiltBusinessEdit {
+  const built = buildBusiness(draft);
+  if (!built.ok) return built;
+  const { businessName, about = '', locality = '', city, pincode, experienceYears = 0, projectsCompleted = 0 } = built.request;
+  const changes: UpdateProviderRequest = {
+    ...(businessName === business.businessName ? {} : { businessName }),
+    ...(about === (business.about ?? '') ? {} : { about }),
+    ...(locality === business.locality ? {} : { locality }),
+    ...(city === business.city ? {} : { city }),
+    ...(pincode === (business.pincode ?? undefined) ? {} : { pincode }),
+    ...(experienceYears === business.experienceYears ? {} : { experienceYears }),
+    ...(projectsCompleted === business.projectsCompleted ? {} : { projectsCompleted }),
+  };
+  if (Object.keys(changes).length === 0) return { ok: false, error: 'Change a detail first.' };
+  return { ok: true, changes };
 }

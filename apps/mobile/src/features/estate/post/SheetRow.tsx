@@ -4,9 +4,9 @@ import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { moneyText } from '@buybuild/utils/listing-form/post-inputs';
 import { Button } from '@/features/ui/Button';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
-import { SectionTitle } from '@/features/ui/SectionTitle';
 import { Sheet } from '@/features/ui/Sheet';
 import { Field, FieldError } from './fields';
+import { Block, RowCard, RowItem } from './parts';
 
 interface SheetRowProps {
   title: string;
@@ -24,23 +24,31 @@ export function SheetRow({ title, value, subtitle, error, children }: SheetRowPr
   const [isOpen, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
-    <View>
+    <RowItem>
       <DisclosureRow title={title} subtitle={subtitle} value={value === null ? undefined : value || 'Add'} onPress={() => setOpen(true)} />
-      <FieldError message={error} />
+      <RowError message={error} />
       <Sheet isVisible={isOpen} title={title} onClose={close} footer={<Button label="Done" onPress={close} />}>
         <View style={styles.questions}>{children}</View>
       </Sheet>
-    </View>
+    </RowItem>
   );
 }
 
-/** Rows under their heading, all optional: "More about it". */
+/** A row's problem, kept off the line under it. */
+export function RowError({ message }: { message?: string }) {
+  return message ? (
+    <View style={styles.error}>
+      <FieldError message={message} />
+    </View>
+  ) : null;
+}
+
+/** Rows in one card under their heading, all optional: "Other amounts". */
 export function RowGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View>
-      <SectionTitle title={title} variant="heading" note="Optional" />
-      <View style={styles.rows}>{children}</View>
-    </View>
+    <Block title={title} isOptional>
+      <RowCard>{children}</RowCard>
+    </Block>
   );
 }
 
@@ -68,6 +76,5 @@ export function MoneyRow({ title, value, onChange, error }: MoneyRowProps) {
 
 const styles = StyleSheet.create({
   questions: { gap: 24 },
-  // The design's 14 under a heading, less the 8 it pulls a list of rows up by.
-  rows: { marginTop: 6 },
+  error: { paddingBottom: 12 },
 });

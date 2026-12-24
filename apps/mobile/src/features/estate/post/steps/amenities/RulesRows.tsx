@@ -1,133 +1,184 @@
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { amenityQuestions, lockInDigits, ruleChoices, rulesHeading } from '@buybuild/utils/listing-form/amenities';
+import { MAX_LOCK_IN_MONTHS } from '@buybuild/utils/listing-form/post-branches';
 import { digits, timeText } from '@buybuild/utils/listing-form/post-inputs';
 import { ALSO_ALLOWED_OPTIONS, alsoAllowedPatch, alsoAllowedTicks, livingAsks } from '@buybuild/utils/listing-form/post-living';
 import { TENANT_OPTIONS } from '@buybuild/utils/listing-form/post-property';
-import { CheckGroup, ChoiceGroup, Field, Space, type FieldsProps } from '../../fields';
-import { labelOf, labelsOf } from '../../rowValues';
-import { RowGroup, SheetRow } from '../../SheetRow';
+import { displayMaxScale, textStyles } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
+import { ChoiceGroup, CheckGroup, FieldError, Note, type FieldsProps } from '../../fields';
+import { Block, PalePanel } from '../../parts';
+import { hasRules } from '../../stepPlan';
+import { CountTile, TileRow } from '../details/CountTile';
+import { OutlinedCard } from '../details/OutlinedCard';
+import { IconTiles } from '../pricing/IconTiles';
+import { BigField } from './BigField';
 
 const ALLOWED = ruleChoices('Allowed', 'Not allowed');
+/** The longest notice the shared rules take, which they do not export. */
+const MAX_NOTICE_MONTHS = 12;
+/** Under this a day count and its unit do not fit: the two fields then stack. */
+const SPAN_WIDTH = 130;
 
-/** "3 months", or nothing until it is answered. */
-const spanValue = (count: string, unit: string) => count && `${count} ${count === '1' ? unit : `${unit}s`}`;
+const TENANT_ICONS = { family: 'family', bachelor_men: 'user', bachelor_women: 'user', company: 'briefcase' } as const;
 
-/** The owner's rules for a rental: who may rent, food, pets, a PG's gate and notice, the lease's lock-in. One row each. */
-export function RulesRows({ draft, errors, update }: FieldsProps) {
+/**
+ * The owner's rules for a rental (PostRules) or a PG (PostPgRules), under what
+ * comes with it: who may rent, food, pets, a PG's gate and notice, the
+ * lease's lock-in. Rules the owner sets for the place, not labels on the people
+ * who ask.
+ */
+export function RulesRows(fields: FieldsProps) {
+  const { draft, errors, update } = fields;
   const ask = amenityQuestions(draft.propertyType, draft.purpose);
   const living = livingAsks(draft);
   // Maintenance is asked with the price, on the pricing step.
-  const hasRules = ask.homeRules || ask.nonVeg || ask.lockIn || ask.notice || ask.pgRules;
-  if (!hasRules) return null;
+  if (!hasRules(draft)) return null;
+
+  const rule = (legend: string, key: 'guests' | 'nonVeg' | 'pets', isSubLegend = false) => (
+    <ChoiceGroup
+      legend={legend}
+      isSegmented
+      isSubLegend={isSubLegend}
+      isOptional={!isSubLegend}
+      options={ALLOWED}
+      value={draft[key]}
+      onChange={(value) => update({ [key]: value })}
+    />
+  );
 
   return (
-    <>
-      <Space size={44} />
-      {/* Rules the owner sets for the place, not labels on the people who ask. */}
-      <RowGroup title={rulesHeading(draft.propertyType)}>
-        {ask.pgRules ? (
-          <>
-            <SheetRow title="Gate closes at" value={draft.gateClosesAt} error={errors.gateClosesAt}>
-              <Field
-                label="Gate closes at"
+    <View style={styles.rules}>
+      {ask.pgRules ? (
+        <>
+          <OutlinedCard>
+            <View style={styles.tight}>
+              <BigField
+                label="Gate closes at (optional)"
+                icon="clock"
                 keyboardType="numbers-and-punctuation"
                 placeholder="22:30"
                 value={draft.gateClosesAt}
                 onChangeText={(text) => update({ gateClosesAt: timeText(text) })}
-                hint="24-hour time, HH:MM. Leave empty if there is no curfew."
                 error={errors.gateClosesAt}
               />
-            </SheetRow>
-            <SheetRow title="Overnight guests" value={labelOf(ALLOWED, draft.guests)}>
-              <ChoiceGroup legend="Overnight guests" options={ALLOWED} value={draft.guests} onChange={(guests) => update({ guests })} isLegendHidden />
-            </SheetRow>
-          </>
-        ) : null}
-        {ask.homeRules && !living.flatmates ? (
-          <SheetRow title="Who can rent it" value={labelsOf(TENANT_OPTIONS, draft.tenants)}>
-            <CheckGroup
-              legend="Who can rent it"
-              options={TENANT_OPTIONS}
-              values={draft.tenants}
-              onChange={(tenants) => update({ tenants })}
-              hint="Leave all unticked if anyone can."
-              isLegendHidden
-            />
-          </SheetRow>
-        ) : null}
-        {ask.nonVeg ? (
-          <SheetRow title="Non-veg cooking" value={labelOf(ALLOWED, draft.nonVeg)}>
-            <ChoiceGroup legend="Non-veg cooking" options={ALLOWED} value={draft.nonVeg} onChange={(nonVeg) => update({ nonVeg })} isLegendHidden />
-          </SheetRow>
-        ) : null}
-        {ask.homeRules ? (
-          <SheetRow title="Pets" value={labelOf(ALLOWED, draft.pets)}>
-            <ChoiceGroup legend="Pets" options={ALLOWED} value={draft.pets} onChange={(pets) => update({ pets })} isLegendHidden />
-          </SheetRow>
-        ) : null}
-        {living.houseRules ? (
-          <SheetRow title="Also allowed" value={labelsOf(ALSO_ALLOWED_OPTIONS, alsoAllowedTicks(draft))}>
-            <CheckGroup
-              legend="Also allowed"
-              options={ALSO_ALLOWED_OPTIONS}
-              values={alsoAllowedTicks(draft)}
-              onChange={(values) => update(alsoAllowedPatch(draft, values))}
-              isLegendHidden
-            />
-          </SheetRow>
-        ) : null}
-        {living.pg ? (
-          <>
-            <SheetRow title="Notice period" value={spanValue(draft.pgNoticeDays, 'day')} error={errors.pgNoticeDays}>
-              <Field
-                label="Notice period"
-                keyboardType="number-pad"
-                suffix="days"
-                value={draft.pgNoticeDays}
-                onChangeText={(text) => update({ pgNoticeDays: digits(text, 3) })}
-                hint="Up to 365."
-                error={errors.pgNoticeDays}
-              />
-            </SheetRow>
-            <SheetRow title="Lock-in" value={spanValue(draft.pgLockInDays, 'day')} error={errors.pgLockInDays}>
-              <Field
-                label="Lock-in"
-                keyboardType="number-pad"
-                suffix="days"
-                value={draft.pgLockInDays}
-                onChangeText={(text) => update({ pgLockInDays: digits(text, 3) })}
-                hint="Up to 730. 0 for none."
-                error={errors.pgLockInDays}
-              />
-            </SheetRow>
-          </>
-        ) : null}
-        {ask.lockIn && !living.pg ? (
-          <SheetRow title="Lock-in period" value={spanValue(draft.lockInMonths, 'month')} error={errors.lockInMonths}>
-            <Field
-              label="Lock-in period"
-              keyboardType="number-pad"
-              suffix="months"
-              value={draft.lockInMonths}
-              onChangeText={(text) => update({ lockInMonths: digits(text, lockInDigits(draft.category)) })}
-              hint="0 for none."
-              error={errors.lockInMonths}
-            />
-          </SheetRow>
-        ) : null}
-        {ask.notice && !living.pg ? (
-          <SheetRow title="Notice period" value={spanValue(draft.noticeMonths, 'month')} error={errors.noticeMonths}>
-            <Field
-              label="Notice period"
-              keyboardType="number-pad"
-              suffix="months"
-              value={draft.noticeMonths}
-              onChangeText={(text) => update({ noticeMonths: digits(text, 2) })}
-              hint="Up to 12."
-              error={errors.noticeMonths}
-            />
-          </SheetRow>
-        ) : null}
-      </RowGroup>
-    </>
+              <Note>24-hour time. Leave empty if there is no curfew.</Note>
+            </View>
+          </OutlinedCard>
+          {rule('Overnight guests', 'guests')}
+        </>
+      ) : null}
+      {ask.homeRules && !living.flatmates ? (
+        <Block title="Who can rent it?">
+          <Note>Leave all unticked if anyone can.</Note>
+          <IconTiles
+            legend="Who can rent it"
+            options={TENANT_OPTIONS}
+            icons={TENANT_ICONS}
+            values={draft.tenants}
+            onChange={(tenants) => update({ tenants })}
+            columns={2}
+          />
+        </Block>
+      ) : null}
+      {ask.homeRules ? (
+        <Block title={rulesHeading(draft.propertyType)} isOptional>
+          <OutlinedCard>
+            {ask.nonVeg ? rule('Non-veg cooking', 'nonVeg', true) : null}
+            {rule('Pets', 'pets', true)}
+          </OutlinedCard>
+        </Block>
+      ) : ask.nonVeg ? (
+        rule('Non-veg cooking', 'nonVeg')
+      ) : null}
+      {living.houseRules ? (
+        <CheckGroup
+          legend="Also allowed"
+          options={ALSO_ALLOWED_OPTIONS}
+          values={alsoAllowedTicks(draft)}
+          onChange={(values) => update(alsoAllowedPatch(draft, values))}
+        />
+      ) : null}
+      {living.pg ? <PgSpans {...fields} /> : <LeaseSpans {...fields} />}
+    </View>
   );
 }
+
+/** A PG counts its notice and lock-in in days. */
+function PgSpans({ draft, errors, update }: FieldsProps) {
+  const c = useColors();
+  const { fontScale } = useWindowDimensions();
+  const span = { flexGrow: 1, flexBasis: SPAN_WIDTH * Math.min(fontScale, displayMaxScale) };
+  return (
+    <Block title="Lock-in and notice" isOptional>
+      <PalePanel>
+        <View style={styles.spans}>
+          <View style={styles.pair}>
+            <View style={span}>
+              <BigField
+                label="Notice period"
+                suffix="days"
+                keyboardType="number-pad"
+                value={draft.pgNoticeDays}
+                onChangeText={(text) => update({ pgNoticeDays: digits(text, 3) })}
+                error={errors.pgNoticeDays}
+              />
+            </View>
+            <View style={span}>
+              <BigField
+                label="Lock-in"
+                suffix="days"
+                keyboardType="number-pad"
+                value={draft.pgLockInDays}
+                onChangeText={(text) => update({ pgLockInDays: digits(text, 3) })}
+                error={errors.pgLockInDays}
+              />
+            </View>
+          </View>
+          <Text style={[textStyles.bodySmall, { color: c.ink }]}>Notice can be up to 365 days and lock-in up to 730. Use 0 for no lock-in.</Text>
+        </View>
+      </PalePanel>
+    </Block>
+  );
+}
+
+/** A lease counts both in months. A shop's lease may not ask for both. */
+function LeaseSpans({ draft, errors, update }: FieldsProps) {
+  const ask = amenityQuestions(draft.propertyType, draft.purpose);
+  if (!ask.lockIn && !ask.notice) return null;
+  const lockInLength = lockInDigits(draft.category);
+  return (
+    <Block title="Lock-in and notice, in months" isOptional>
+      <TileRow>
+        {ask.lockIn ? (
+          <CountTile
+            isTyped
+            label="Lock-in period"
+            value={draft.lockInMonths}
+            onChange={(lockInMonths) => update({ lockInMonths: digits(lockInMonths, lockInLength) })}
+            max={Math.min(10 ** lockInLength - 1, MAX_LOCK_IN_MONTHS)}
+          />
+        ) : null}
+        {ask.notice ? (
+          <CountTile
+            isTyped
+            label="Notice period"
+            value={draft.noticeMonths}
+            onChange={(noticeMonths) => update({ noticeMonths: digits(noticeMonths, 2) })}
+            max={MAX_NOTICE_MONTHS}
+          />
+        ) : null}
+      </TileRow>
+      <FieldError message={errors.lockInMonths} />
+      <FieldError message={errors.noticeMonths} />
+      <Note>{[ask.lockIn && 'Lock-in: 0 for none.', ask.notice && 'Notice: up to 12 months.'].filter(Boolean).join(' ')}</Note>
+    </Block>
+  );
+}
+
+const styles = StyleSheet.create({
+  rules: { gap: 28 },
+  tight: { gap: 8 },
+  spans: { gap: 12 },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+});

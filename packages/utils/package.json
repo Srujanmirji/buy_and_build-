@@ -7,6 +7,10 @@
   "exports": {
     "./formatters": "./src/formatters.ts",
     "./size-order": "./src/size-order.ts",
+    "./listing-area": "./src/listing-area.ts",
+    "./listing-facts": "./src/listing-facts.ts",
+    "./listing-details": "./src/listing-details.ts",
+    "./listing-highlights": "./src/listing-highlights.ts",
     "./listing-form/post-property": "./src/listing-form/post-property.ts",
     "./listing-form/post-draft": "./src/listing-form/post-draft.ts",
     "./listing-form/post-basics": "./src/listing-form/post-basics.ts",

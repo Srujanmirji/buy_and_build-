@@ -1,21 +1,22 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { useColors } from '@/lib/useColors';
-import { minTouch, radius, textStyles } from '@/lib/theme';
+import { minTouch, radius, textStyles, type Palette } from '@/lib/theme';
 
 export interface ButtonProps {
   label: string;
   onPress: () => void;
   /**
-   * Primary: the orange fill, one per screen. Secondary: raised grey.
-   * Destructive: raised grey with a red label, for what cannot be undone.
+   * Primary: the orange fill, one per screen. Secondary: white with a navy
+   * outline. Destructive: the same in red, for what cannot be undone. Dark:
+   * a navy fill. Quiet: a grey fill.
    */
-  variant?: 'primary' | 'secondary' | 'destructive';
+  variant?: 'primary' | 'secondary' | 'destructive' | 'dark' | 'quiet';
   /** Before the words: a phone on "Call Imran S." */
   icon?: IconName;
   /**
-   * Both 48 high and only as wide as their words. `small`: "Respond" in a card.
-   * `pill`: tighter, in the label face, for "Call" in a row or "Block" in a sheet.
+   * `small` and `pill` are 48 high and only as wide as their words: "Respond"
+   * in a card. `pill` is tighter: "Call" in a row or "Block" in a sheet.
    */
   size?: 'regular' | 'small' | 'pill';
   isLoading?: boolean;
@@ -28,13 +29,23 @@ export interface ButtonProps {
   isExpanded?: boolean;
 }
 
-const HEIGHT = 56;
+const HEIGHT = 52;
+/** Navy at this strength on the grey fill is still 4.5:1 or better. */
+const OFF_OPACITY = 0.7;
+
+function looks(c: Palette, variant: NonNullable<ButtonProps['variant']>) {
+  return {
+    primary: { fill: c.action, ink: c.onAction, outline: c.action },
+    secondary: { fill: c.page, ink: c.ink, outline: c.ink },
+    destructive: { fill: c.page, ink: c.danger, outline: c.danger },
+    dark: { fill: c.ink, ink: c.onInk, outline: c.ink },
+    quiet: { fill: c.raised, ink: c.ink, outline: c.raised },
+  }[variant];
+}
 
 /**
- * The app's button: a solid pill, never glass. Busy keeps the fill and the
- * label and adds a spinner, so the button still says what it is doing;
- * disabled turns grey with muted words. That grey is `raised`, not the design's
- * proposed `surface`, which would vanish on a card or a sheet.
+ * The app's button. Busy keeps the fill and the label and adds a spinner, so
+ * the button still says what it is doing; disabled turns grey with fainter words.
  *
  * Minimum height, not a fixed one, so the label can grow with the phone's
  * text size without clipping.
@@ -52,12 +63,10 @@ export function Button({
   isExpanded,
 }: ButtonProps) {
   const c = useColors();
-  const isPrimary = variant === 'primary';
   const isInert = disabled || isLoading;
   // Callers often disable a button while it works; it should look busy then, not unavailable.
   const isOff = disabled && !isLoading;
-  const fill = isPrimary && !isOff ? c.action : c.raised;
-  const ink = isOff ? c.muted : isPrimary ? c.onAction : variant === 'destructive' ? c.danger : c.ink;
+  const { fill, ink, outline } = looks(c, isOff ? 'quiet' : variant);
 
   return (
     <Pressable
@@ -67,10 +76,18 @@ export function Button({
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isInert, busy: isLoading, expanded: isExpanded }}
-      style={({ pressed }) => [styles.base, size !== 'regular' && styles.small, size === 'pill' && (icon ? styles.iconPill : styles.pill), { backgroundColor: fill }, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.base,
+        size !== 'regular' && styles.small,
+        size === 'pill' && styles.pill,
+        { backgroundColor: fill, borderColor: outline },
+        pressed && styles.pressed,
+      ]}
     >
-      {isLoading ? <ActivityIndicator size="small" color={ink} /> : icon ? <Icon name={icon} size={20} color={ink} /> : null}
-      <Text style={[size === 'pill' ? textStyles.labelStrong : textStyles.button, styles.label, { color: ink }]}>{label}</Text>
+      <View style={[styles.content, isOff && styles.off]}>
+        {isLoading ? <ActivityIndicator size="small" color={ink} /> : icon ? <Icon name={icon} size={20} color={ink} /> : null}
+        <Text style={[textStyles.button, styles.label, { color: ink }]}>{label}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -78,17 +95,18 @@ export function Button({
 const styles = StyleSheet.create({
   base: {
     minHeight: HEIGHT,
-    flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: radius.pill,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderWidth: 1.5,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  small: { minHeight: minTouch, alignSelf: 'flex-start' },
-  pill: { paddingHorizontal: 20 },
-  iconPill: { paddingLeft: 14, paddingRight: 18 },
+  small: { minHeight: minTouch, paddingVertical: 6, alignSelf: 'flex-start' },
+  pill: { paddingHorizontal: 14 },
+  content: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  off: { opacity: OFF_OPACITY },
   label: { flexShrink: 1, textAlign: 'center' },
-  pressed: { opacity: 0.75 },
+  pressed: { transform: [{ scale: 0.97 }] },
 });

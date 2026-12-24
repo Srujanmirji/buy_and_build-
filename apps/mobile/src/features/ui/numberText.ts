@@ -10,9 +10,9 @@ export function groupIndian(value: string): string {
   return [whole.replace(/\B(?=(\d{2})*\d{3}$)/g, ','), ...rest].join('.');
 }
 
-const LARGEST = 48;
+const LARGEST = 34;
 const SMALLEST = 20;
-/** Widths in Manrope 700 as parts of the text size, a little generous, less the display style's tight spacing. */
+/** Widths in Manrope 800 as parts of the text size, a little generous, less the field's tight spacing. */
 const DIGIT = 0.6;
 const MARK = 0.28;
 

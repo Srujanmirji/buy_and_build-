@@ -12,8 +12,8 @@ export function useStackScreenOptions() {
   const c = useColors();
   return {
     headerTintColor: c.ink,
-    headerTitleStyle: { fontFamily: fonts.headingBold, color: c.ink },
-    headerLargeTitleStyle: { fontFamily: fonts.heading, color: c.ink },
+    headerTitleStyle: { fontFamily: fonts.heading, color: c.ink },
+    headerLargeTitleStyle: { fontFamily: fonts.headingBlack, color: c.ink },
     headerStyle: process.env.EXPO_OS === 'android' ? { backgroundColor: c.page } : undefined,
     headerShadowVisible: false,
     contentStyle: { backgroundColor: c.page },

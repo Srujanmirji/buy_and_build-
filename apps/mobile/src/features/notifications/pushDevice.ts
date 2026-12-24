@@ -23,8 +23,12 @@ const PROJECT_ID: string =
  * Whether this build can receive push at all. Where it cannot, nothing asks
  * for permission and Account shows no switch. Expo Go on Android has had no
  * remote push since SDK 53, and its token listener throws there.
+ *
+ * No push at launch: a build turns it on with EXPO_PUBLIC_PUSH=true. A
+ * project id alone is not enough, since `eas init` writes one.
  */
 export const isPushAvailable =
+  process.env.EXPO_PUBLIC_PUSH === 'true' &&
   PROJECT_ID !== '' &&
   !(PLATFORM === 'android' && Constants.executionEnvironment === ExecutionEnvironment.StoreClient);
 
@@ -78,6 +82,8 @@ export async function readPermission(): Promise<Permission> {
 
 /** Alerts and sound only: the app sets no badge, so it does not ask for one. */
 export function requestPermission(): Promise<Permission> {
+  // A build without push never raises the phone's prompt, whoever calls.
+  if (!isPushAvailable) return readPermission();
   return askPermission({
     createChannel,
     request: async () =>

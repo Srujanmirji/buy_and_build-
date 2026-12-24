@@ -16,10 +16,11 @@ import { openSitePage } from '@/features/account/legalLinks';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { reachable } from './inbox';
 import { Button } from '@/features/ui/Button';
+import { Icon, type IconName } from '@/features/ui/Icon';
 import { Sheet } from '@/features/ui/Sheet';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { textStyles } from '@/lib/theme';
+import { radius, textStyles } from '@/lib/theme';
 import { removePushDevice } from './notifications.client';
 import {
   createTapRouter,
@@ -160,7 +161,7 @@ export function PushProvider({ children }: { children: ReactNode }) {
 
   const offerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const offer = useCallback(() => {
-    if (!isPushAvailable || prefs === null || permission === null || !shouldOffer(prefs, permission)) return;
+    if (prefs === null || permission === null || !shouldOffer(prefs, permission, isPushAvailable)) return;
     // An order and a saved search close together show one card, not two.
     if (offerTimer.current !== null) return;
     offerTimer.current = setTimeout(() => setIsOffering(true), OFFER_DELAY_MS);
@@ -242,6 +243,13 @@ export function usePush(): PushValue {
   return value;
 }
 
+const ASKS_FOR: readonly { icon: IconName; words: string }[] = [
+  ...(MATERIALS_ORDERING ? [{ icon: 'box' as const, words: 'When an order is out for delivery or delivered' }] : []),
+  { icon: 'search', words: 'When new homes match a saved search' },
+  { icon: 'tag', words: 'When your listing is approved' },
+  { icon: 'message', words: 'When support replies' },
+];
+
 /**
  * The reason first, then the phone's own prompt (screen 20, approved
  * 2026-11-19). "Continue", not "Allow": the next screen is the system's
@@ -262,19 +270,36 @@ function PushCard({ onAnswer }: { onAnswer: (isYes: boolean) => void }) {
         </View>
       }
     >
-      <Text style={[textStyles.title, { color: c.ink }]}>Hear about it on this phone</Text>
-      <Text style={[textStyles.body, { color: c.body }]}>
-        {MATERIALS_ORDERING
-          ? 'When an order is out for delivery or delivered, when new homes match a saved search, when your listing is approved and when support replies.'
-          : 'When new homes match a saved search, when your listing is approved and when support replies.'}
-      </Text>
-      <Text style={[textStyles.footnote, { color: c.muted }]}>
-        Your phone asks next. You can turn these off any time in Account.
-      </Text>
+      <View style={styles.ask}>
+        <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
+          Hear about it on this phone
+        </Text>
+        <View style={styles.reasons}>
+          {ASKS_FOR.map(({ icon, words }, at) => (
+            <View key={words} style={[styles.reason, at > 0 && [styles.divided, { borderTopColor: c.line }]]}>
+              <View style={[styles.plate, { backgroundColor: c.propertiesPale }]}>
+                <Icon name={icon} size={22} color={c.ink} />
+              </View>
+              <Text style={[textStyles.label, styles.words, { color: c.ink }]}>{words}</Text>
+            </View>
+          ))}
+        </View>
+        <Text style={[textStyles.note, styles.after, { color: c.muted }]}>
+          Your phone asks next. You can turn these off any time in Account.
+        </Text>
+      </View>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
   footer: { gap: 10 },
+  // The heading sits close under the sheet's title, as drawn.
+  ask: { marginTop: -10 },
+  reasons: { marginTop: 8 },
+  reason: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 4 },
+  divided: { borderTopWidth: 1 },
+  plate: { width: 44, height: 44, borderRadius: radius.control, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  words: { flex: 1 },
+  after: { marginTop: 8 },
 });

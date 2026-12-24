@@ -2,6 +2,7 @@ import type { ListingPhoto, ListingPhotoTag, OwnListingPhoto } from '@buybuild/c
 import { photoHold, type PhotoStatus } from '@buybuild/utils/listing-form/post-photos';
 import { postingFailureMessage } from './postingErrors.ts';
 import { mediaRefusal } from './postErrors.ts';
+import { uploadFailure, type PhotoFailure } from './photoTile.ts';
 
 /**
  * Photos and floor plans sent to the server draft as soon as they are picked,
@@ -27,6 +28,8 @@ export interface QueuedPhoto {
   /** The server's id once it is on the draft. */
   serverId: string | null;
   status: PhotoStatus;
+  /** Why the last upload failed; gone once it is sent again. */
+  failure?: PhotoFailure;
 }
 
 export interface PickedFile {
@@ -129,7 +132,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener) {
         uploaded = await api.upload(draftId, { uri: item.uri, mimeType: item.mimeType }, { kind: item.kind, tag: item.tag });
       } catch (cause) {
         if (started === generation) {
-          patch(item.id, { status: 'failed' });
+          patch(item.id, { status: 'failed', failure: uploadFailure(cause) });
           // A full storage quota or an oversize photo fails the same way every time: say why, once.
           const why = mediaRefusal(cause);
           if (why) listener.onProblem(why);
@@ -208,7 +211,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener) {
     /** Only this photo goes again; the rest are where they were. */
     retry(id: string) {
       if (find(id)?.status !== 'failed') return running;
-      patch(id, { status: 'waiting' });
+      patch(id, { status: 'waiting', failure: undefined });
       return drain();
     },
 
@@ -326,7 +329,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener) {
       listingId = draftId;
       const lost = items.filter((item) => !item.uri).length;
       change((list) =>
-        list.filter((item) => item.uri).map((item) => ({ ...item, serverId: null, status: 'waiting' as const })),
+        list.filter((item) => item.uri).map((item) => ({ ...item, serverId: null, status: 'waiting' as const, failure: undefined })),
       );
       void drain();
       return lost;

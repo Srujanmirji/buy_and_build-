@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '@/features/ui/Icon';
 import { Photo, type PhotoSource } from '@/features/ui/Photo';
-import { displayMaxScale, heroFades, pageEdge, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 export interface PhotoHeroProps {
@@ -14,7 +14,7 @@ export interface PhotoHeroProps {
   isOnPlate?: boolean;
   /** Height over width, from the design's 412 wide frame: homes 620/412, property 640/412, product 700/412. */
   ratio?: number;
-  /** Price, name or message, in the largest type. Two lines at most stay over the fade. */
+  /** Price, name or message, in the largest type. */
   title: string;
   /** Read out in place of `title`, where the bare words do not say what they are: a phone number. */
   titleLabel?: string;
@@ -26,12 +26,12 @@ export interface PhotoHeroProps {
   line?: string;
   /** Third line, quieter: "1,640 sq ft · Ready to move". */
   detail?: string;
-  /** Only where the design draws it: the three section homes, welcome, city and post review. */
-  hasTopFade?: boolean;
-  /** How far above the photo's bottom edge the title starts. The design runs from 120 to 164. */
+  /** How much of `ratio`'s height the words take: the photo stops that far short, where the title began. */
   textRise?: number;
-  /** Over the top of the photo, below the status bar: `SectionHeader`, or a row of `RoundIconButton`s. */
+  /** Over the top of the photo, below the status bar: a row of `RoundIconButton`s. */
   top?: ReactNode;
+  /** Something stands above the photo, such as `SectionHeader`: it then starts there, not behind the status bar. */
+  isBelowHeader?: boolean;
   /** Under the text: the main button, a note, the search pill. */
   children?: ReactNode;
   /** Space above `children`: 20 on the section homes, 24 on every other hero. */
@@ -46,11 +46,8 @@ export interface PhotoHeroProps {
 }
 
 /**
- * The photo that opens a page (SPEC 4.16), from the very top of the screen and
- * behind the status bar. The bottom fade carries the text.
- *
- * The text is laid out from a fixed point on the photo and grows downwards, on
- * to the page, so large text never climbs out of the fade.
+ * The older page opener, for pages not yet on `PhotoTop`: the photo from the top
+ * of the screen and behind the status bar, then the words below it on white.
  *
  * Put it first in a ScrollView with `contentInsetAdjustmentBehavior="automatic"`
  * and no top or side padding of its own. For an iPhone with side insets, add the
@@ -60,7 +57,6 @@ export function PhotoHero({
   photo,
   photoHeaders,
   isOnPlate = false,
-  hasTopFade = false,
   ratio = 620 / 412,
   title,
   titleLabel,
@@ -70,6 +66,7 @@ export function PhotoHero({
   detail,
   textRise = 144,
   top,
+  isBelowHeader = false,
   children,
   actionsGap = 20,
   onPressPhoto,
@@ -80,15 +77,16 @@ export function PhotoHero({
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const [failed, setFailed] = useState<PhotoSource>(null);
-  const photoHeight = Math.round(width * ratio);
+  // Never so short that the buttons over the top have no room.
+  const photoHeight = Math.max(220, Math.round(width * ratio) - textRise);
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   return (
     // iPhone insets the scroll view below the status bar, so only there is the photo pulled back up.
-    <View style={{ marginTop: process.env.EXPO_OS === 'ios' ? -insets.top : 0 }}>
-      <View style={[styles.photo, { height: photoHeight }]}>
-        <Photo source={photo} headers={photoHeaders} isOnPlate={isOnPlate} fallbackIcon={fallbackIcon} iconSize={40} onFail={() => setFailed(photo)} />
+    <View style={{ marginTop: process.env.EXPO_OS === 'ios' && !isBelowHeader ? -insets.top : 0 }}>
+      {/* At least this tall: a tall header over the photo, at large text sizes, stretches it. */}
+      <View style={[styles.photo, { minHeight: photoHeight }]}>
+        <Photo source={photo} headers={photoHeaders} isOnPlate={isOnPlate} fallbackIcon={fallbackIcon} iconSize={40} emptyLabel={noPhotoLabel} />
         {onPressPhoto ? (
           <Pressable
             onPress={onPressPhoto}
@@ -97,25 +95,19 @@ export function PhotoHero({
             style={StyleSheet.absoluteFill}
           />
         ) : null}
-        {hasTopFade ? <View style={[styles.fade, styles.topFade]} /> : null}
-        <View style={[styles.fade, styles.bottomFade]} />
+        {top ? <View style={[styles.over, styles.above, sides, { paddingTop: (isBelowHeader ? 0 : insets.top) + 8 }]}>{top}</View> : null}
       </View>
 
-      <View style={[styles.over, styles.above, sides, { minHeight: photoHeight - textRise, paddingTop: insets.top + 8 }]}>
-        {top}
-        {photo === null || photo === failed ? <Text style={[textStyles.caption, { color: c.muted }]}>{noPhotoLabel}</Text> : null}
-      </View>
-
-      <View style={[styles.over, sides]}>
+      <View style={[styles.words, sides, { backgroundColor: c.page }]}>
         <View style={styles.titleRow} accessible accessibilityRole="header" accessibilityLabel={titleLabel}>
           {/* Capped: 48 is already large, and past this "₹1,25,000" breaks mid-number on a 360 wide phone. */}
           <Text style={[textStyles.display, styles.shrink, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale} selectable={isTitleSelectable}>
             {title}
           </Text>
-          {titleUnit ? <Text style={[textStyles.heading, { color: c.inkSoft }]}>{titleUnit}</Text> : null}
+          {titleUnit ? <Text style={[textStyles.heading, { color: c.ink }]}>{titleUnit}</Text> : null}
         </View>
         {line ? <Text style={[textStyles.heading, styles.line, { color: c.ink }]}>{line}</Text> : null}
-        {detail ? <Text style={[textStyles.body, styles.detail, { color: c.inkSoft }]}>{detail}</Text> : null}
+        {detail ? <Text style={[textStyles.body, styles.detail, { color: c.ink }]}>{detail}</Text> : null}
         {children ? <View style={[styles.actions, { marginTop: actionsGap }]}>{children}</View> : null}
       </View>
     </View>
@@ -123,13 +115,11 @@ export function PhotoHero({
 }
 
 const styles = StyleSheet.create({
-  photo: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
-  fade: { position: 'absolute', left: 0, right: 0, pointerEvents: 'none' },
-  topFade: { top: 0, height: heroFades.top.height, experimental_backgroundImage: heroFades.top.image },
-  bottomFade: { bottom: 0, height: heroFades.bottom.height, experimental_backgroundImage: heroFades.bottom.image },
-  // Taps between the words and the buttons still reach the photo.
+  photo: { overflow: 'hidden' },
+  // Taps beside the buttons still reach the photo.
   over: { pointerEvents: 'box-none' },
-  above: { gap: 12 },
+  above: { gap: 12, paddingBottom: 12 },
+  words: { paddingTop: 16 },
   titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
   shrink: { flexShrink: 1 },
   line: { marginTop: 6 },

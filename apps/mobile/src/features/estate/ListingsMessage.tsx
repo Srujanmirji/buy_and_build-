@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
-import { Icon, type IconName } from '@/features/ui/Icon';
+import { HousePanel } from '@/features/ui/HousePanel';
+import type { IconName } from '@/features/ui/Icon';
 import { isOffline } from '@/lib/network';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -10,7 +11,7 @@ interface ListingsMessageProps {
   top: number;
   icon?: IconName;
   title: string;
-  /** Grey, straight under the title: the filters that matched nothing. */
+  /** Bold, between the title and the message: the filters that matched nothing. */
   line?: string;
   message: string;
   action?: { label: string; onPress: () => void };
@@ -18,33 +19,29 @@ interface ListingsMessageProps {
   isAlert?: boolean;
 }
 
-/** Nothing to list (NoResults, SavedEmpty), left aligned under the page's own controls. */
+/** Nothing to list (NoResults, SavedEmpty), in a house. */
 export function ListingsMessage({ top, icon, title, line, message, action, isAlert = false }: ListingsMessageProps) {
   const c = useColors();
   return (
     <View style={{ marginTop: top }}>
-      {icon ? (
-        <View style={[styles.icon, icon === 'offline' && styles.offline]}>
-          <Icon name={icon} size={40} color={c.muted} />
-        </View>
-      ) : null}
-      <View
-        // One stop when it fails; otherwise the title is a heading of its own.
-        accessible={isAlert}
-        accessibilityRole={isAlert ? 'alert' : undefined}
-        accessibilityLiveRegion={isAlert ? 'polite' : 'none'}
+      <HousePanel
+        tone="properties"
+        icon={icon}
+        title={title}
+        message={line ? undefined : message}
+        isAlert={isAlert}
+        // The panel has no slot for a bold line, so both go where a picture would.
+        art={
+          line ? (
+            <View style={styles.words}>
+              <Text style={[textStyles.rowTitle, styles.centre, { color: c.ink }]}>{line}</Text>
+              <Text style={[textStyles.body, styles.centre, styles.message, { color: c.ink }]}>{message}</Text>
+            </View>
+          ) : undefined
+        }
       >
-        <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole={isAlert ? undefined : 'header'}>
-          {title}
-        </Text>
-        {line ? <Text style={[textStyles.heading, styles.line, { color: c.muted }]}>{line}</Text> : null}
-        <Text style={[textStyles.body, line ? styles.afterLine : styles.message, { color: c.inkSoft }]}>{message}</Text>
-      </View>
-      {action ? (
-        <View style={isAlert ? styles.retry : styles.action}>
-          <Button label={action.label} onPress={action.onPress} />
-        </View>
-      ) : null}
+        {action ? <Button label={action.label} onPress={action.onPress} /> : null}
+      </HousePanel>
     </View>
   );
 }
@@ -71,16 +68,13 @@ export function LoadFailed({ top, error, title, message, onRetry }: LoadFailedPr
       isAlert
     />
   ) : (
-    <ListingsMessage top={top} title={title} message={message} action={action} isAlert />
+    <ListingsMessage top={top} icon="refresh" title={title} message={message} action={action} isAlert />
   );
 }
 
 const styles = StyleSheet.create({
-  icon: { alignItems: 'flex-start', marginBottom: 20 },
-  offline: { marginLeft: -6 },
-  line: { marginTop: 4 },
-  message: { marginTop: 8 },
-  afterLine: { marginTop: 16 },
-  action: { marginTop: 24 },
-  retry: { marginTop: 28 },
+  // 8 under the title, not the picture's 16.
+  words: { alignItems: 'center', gap: 6, marginTop: -8 },
+  centre: { textAlign: 'center' },
+  message: { maxWidth: 300 },
 });

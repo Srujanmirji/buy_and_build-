@@ -5,6 +5,7 @@ import { useCart } from '@/features/cart/cartStore';
 import { useBasketSkus } from '@/features/catalogue/useCatalogue';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { formatINR } from '@buybuild/utils/formatters';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { colors, fonts, minTouch, radius } from '@/lib/theme';
 
 /**
@@ -19,13 +20,14 @@ import { colors, fonts, minTouch, radius } from '@/lib/theme';
  * one that gets charged. Delivery is not here at all: it needs a pincode.
  */
 function Cart() {
+  const tabSpace = useTabBarSpace();
   const { lines, setLineQuantity, remove, heldSellers, attempts } = useCart();
   const { data, error, isPending } = useBasketSkus(lines);
 
   const totals = priceCart(lines, data ?? []);
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}>
       <Stack.Screen options={{ headerShown: true, title: 'Cart' }} />
 
       {isPending && <ActivityIndicator color={colors.muted} style={styles.spinner} />}
@@ -204,9 +206,9 @@ function Line({ label, value, strong = false }: { label: string; value: string; 
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 10, backgroundColor: colors.page },
+  page: { padding: 20, gap: 10, backgroundColor: colors.page },
   spinner: { marginTop: 24 },
-  note: { fontSize: 13, fontFamily: fonts.regular, color: colors.body },
+  note: { fontSize: 13, fontFamily: fonts.regular, color: colors.ink },
   group: { gap: 10 },
   groupTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase', marginTop: 6 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 48 },
@@ -214,7 +216,7 @@ const styles = StyleSheet.create({
   link: { color: colors.ink, fontFamily: fonts.bold, fontSize: 13 },
   row: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
+    borderColor: colors.line,
     borderWidth: 1,
     borderRadius: radius.control,
     padding: 14,
@@ -231,7 +233,7 @@ const styles = StyleSheet.create({
     width: minTouch,
     height: minTouch,
     borderRadius: radius.control,
-    borderColor: colors.control,
+    borderColor: colors.controlLine,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -241,10 +243,10 @@ const styles = StyleSheet.create({
   // Dimmed, beside the note saying why: not colour alone.
   locked: { opacity: 0.4 },
   removeButton: { marginLeft: 'auto', minHeight: minTouch, justifyContent: 'center' },
-  remove: { fontSize: 12, fontFamily: fonts.bold, color: colors.error },
+  remove: { fontSize: 12, fontFamily: fonts.bold, color: colors.danger },
   summary: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
+    borderColor: colors.line,
     borderWidth: 1,
     borderRadius: radius.card,
     padding: 14,
@@ -263,8 +265,8 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
-  error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14 },
-  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
+  error: { backgroundColor: colors.dangerPale, borderColor: colors.danger, borderWidth: 1, borderRadius: radius.card, padding: 14 },
+  errorText: { color: colors.danger, fontFamily: fonts.bold, fontSize: 13 },
 });
 
 /**

@@ -1,12 +1,13 @@
-import { useContext, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { CheckboxRow } from '@/features/ui/CheckboxRow';
-import { InsideSheet } from '@/features/ui/insideSheet';
+import { Chip } from '@/features/ui/Chip';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { TextField, type TextFieldProps } from '@/features/ui/TextField';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
+import { SubLegend } from './parts';
 
 /** What every step of the draft wizard is given. */
 export interface FieldsProps {
@@ -26,7 +27,12 @@ interface ChoiceGroupProps<T extends string> {
   isSegmented?: boolean;
   /** The screen's own title asks the question; the legend is then only read out. */
   isLegendHidden?: boolean;
+  /** A question inside a part that has its own heading: said smaller. */
+  isSubLegend?: boolean;
 }
+
+/** A track's answers share it evenly while their words are short; longer ones take the room they need. */
+const EVEN_WORDS = 9;
 
 /** One question, its answers as radio buttons a screen reader reads as one group. */
 export function ChoiceGroup<T extends string>({
@@ -38,24 +44,34 @@ export function ChoiceGroup<T extends string>({
   isOptional = false,
   isSegmented = false,
   isLegendHidden = false,
+  isSubLegend = false,
 }: ChoiceGroupProps<T>) {
   const c = useColors();
-  const Answer = isSegmented ? Segment : ChoiceChip;
+  // Four or more never share evenly: on a narrow phone their words would wrap.
+  const isEven = options.length === 2 || (options.length === 3 && options.every((option) => option.label.length <= EVEN_WORDS));
   return (
     <View style={styles.group}>
-      {isLegendHidden ? null : <SectionTitle title={legend} variant="heading" note={isOptional ? 'Optional' : undefined} />}
+      {isLegendHidden ? null : <Legend title={legend} isSmall={isSubLegend} note={isOptional ? 'Optional' : undefined} />}
       <View
-        style={isSegmented ? [styles.track, { backgroundColor: c.surface }] : styles.wrap}
+        style={isSegmented ? [styles.track, { backgroundColor: c.page, borderColor: c.controlLine }] : styles.wrap}
         accessibilityRole="radiogroup"
         accessibilityLabel={legend}
       >
-        {options.map((option) => (
-          <Answer key={option.value} role="radio" label={option.label} isOn={option.value === value} onPress={() => onChange(option.value)} />
-        ))}
+        {options.map((option) =>
+          isSegmented ? (
+            <Segment key={option.value} label={option.label} isOn={option.value === value} isEven={isEven} onPress={() => onChange(option.value)} />
+          ) : (
+            <Chip key={option.value} role="radio" label={option.label} isSelected={option.value === value} onPress={() => onChange(option.value)} />
+          ),
+        )}
       </View>
       <FieldError message={error} />
     </View>
   );
+}
+
+function Legend({ title, note, isSmall }: { title: string; note?: string; isSmall: boolean }) {
+  return isSmall ? <SubLegend>{title}</SubLegend> : <SectionTitle title={title} variant="heading" note={note} />;
 }
 
 interface CheckGroupProps<T extends string> {
@@ -69,6 +85,8 @@ interface CheckGroupProps<T extends string> {
   drawnOptions?: readonly { value: T; label: string }[];
   /** The screen's own title asks the question. */
   isLegendHidden?: boolean;
+  /** Full-width rows with a box each, as the price's inclusions are drawn. */
+  isRows?: boolean;
 }
 
 /** Choose several: the same chips as checkboxes, in the options' order. Always optional, as on the website. */
@@ -80,80 +98,46 @@ export function CheckGroup<T extends string>({
   hint,
   drawnOptions = options,
   isLegendHidden = false,
+  isRows = false,
 }: CheckGroupProps<T>) {
   const toggle = (value: T) =>
     onChange(options.map((option) => option.value).filter((each) => (each === value ? !values.includes(each) : values.includes(each))));
   return (
     <View style={styles.group}>
       {isLegendHidden ? null : <SectionTitle title={legend} variant="heading" note="Optional" />}
-      <View style={styles.wrap}>
-        {drawnOptions.map((option) => (
-          <ChoiceChip
-            key={option.value}
-            role="checkbox"
-            label={option.label}
-            // The legend is a separate text, so each box says which question it answers.
-            accessibilityLabel={`${legend}: ${option.label}`}
-            isOn={values.includes(option.value)}
-            onPress={() => toggle(option.value)}
-          />
-        ))}
+      <View style={isRows ? undefined : styles.wrap}>
+        {drawnOptions.map((option) => {
+          // The legend is a separate text, so each box says which question it answers.
+          const name = `${legend}: ${option.label}`;
+          const isOn = values.includes(option.value);
+          return isRows ? (
+            <CheckboxRow key={option.value} label={option.label} accessibilityLabel={name} isChecked={isOn} onChange={() => toggle(option.value)} />
+          ) : (
+            <Chip key={option.value} role="checkbox" label={option.label} accessibilityLabel={name} isSelected={isOn} onPress={() => toggle(option.value)} />
+          );
+        })}
       </View>
       {hint ? <Note>{hint}</Note> : null}
     </View>
   );
 }
 
-interface AnswerProps {
-  role: 'radio' | 'checkbox';
-  label: string;
-  isOn: boolean;
-  onPress: () => void;
-  accessibilityLabel?: string;
-}
-
-/** The shared `Chip`'s look, as a radio button or a checkbox: that one is always a button. */
-function ChoiceChip({ role, label, isOn, onPress, accessibilityLabel = label }: AnswerProps) {
-  const c = useColors();
-  const isInSheet = useContext(InsideSheet);
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole={role}
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={role === 'radio' ? { selected: isOn, checked: isOn } : { checked: isOn }}
-      style={({ pressed }) => [
-        styles.chip,
-        isInSheet && styles.chipInSheet,
-        { backgroundColor: isOn ? c.ink : isInSheet ? c.raised : c.surface },
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text style={[isOn ? textStyles.labelStrong : textStyles.label, { color: isOn ? c.onInk : c.ink }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 /** `Segmented`'s look, as a radio button: an answer may still be missing, which that control cannot show. */
-function Segment({ role, label, isOn, onPress }: AnswerProps) {
+function Segment({ label, isOn, isEven, onPress }: { label: string; isOn: boolean; isEven: boolean; onPress: () => void }) {
   const c = useColors();
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole={role}
+      accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ selected: isOn, checked: isOn }}
-      style={({ pressed }) => [styles.segment, isOn && { backgroundColor: c.raised }, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.segment,
+        isEven && styles.even,
+        isOn ? { backgroundColor: c.ink } : pressed && { backgroundColor: c.raised },
+      ]}
     >
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.7}
-        maxFontSizeMultiplier={1.6}
-        style={[isOn ? textStyles.labelStrong : textStyles.label, { color: c.ink }]}
-      >
-        {label}
-      </Text>
+      <Text style={[textStyles.labelSmall, styles.centre, { color: isOn ? c.onInk : c.ink }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -224,27 +208,20 @@ export const fieldStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  group: { gap: 14 },
+  group: { gap: 12 },
   field: { gap: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    minHeight: minTouch,
-    minWidth: minTouch,
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chipInSheet: { paddingHorizontal: 12 },
-  track: { flexDirection: 'row', padding: 4, borderRadius: radius.pill },
+  track: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderWidth: 1, borderRadius: radius.tile, borderCurve: 'continuous' },
   segment: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
     minHeight: minTouch,
     paddingHorizontal: 4,
-    borderRadius: radius.pill,
+    borderRadius: radius.segment,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { opacity: 0.75 },
+  even: { flexBasis: 0 },
+  centre: { textAlign: 'center' },
 });

@@ -14,12 +14,13 @@ import { useContactReveals, useRevealContact } from './useReveals';
  * locked number is absent from everything the app holds, not hidden in it.
  */
 export function useContact(subjectType: SubjectType, subjectCode: string) {
-  const { user } = useSession();
+  const { user, isRestoring, uncheckedReason, recheck } = useSession();
   const path = usePathname();
   const summary = useContactReveals(user?.id ?? null);
   const request = useRevealContact();
   const { reset } = request;
   const [isOpen, setOpen] = useState(false);
+  const [isRetrying, setRetrying] = useState(false);
 
   // The number was given to the person who asked, for this subject. A sign-out
   // or another subject drops it rather than leaving it on screen.
@@ -27,6 +28,8 @@ export function useContact(subjectType: SubjectType, subjectCode: string) {
 
   const state = contactState({
     isSignedIn: user !== null,
+    isRestoring,
+    isUnchecked: uncheckedReason !== null,
     summary: summary.data,
     hasError: summary.isError,
     subjectType,
@@ -44,7 +47,11 @@ export function useContact(subjectType: SubjectType, subjectCode: string) {
     open: () => (state.kind === 'signed_out' ? router.push(`/auth?next=${encodeURIComponent(path)}`) : setOpen(true)),
     close: () => setOpen(false),
     reveal: () => request.mutate({ subjectType, subjectCode }),
-    retry: () => void summary.refetch(),
+    retry: () => {
+      setRetrying(true);
+      void (uncheckedReason === null ? summary.refetch() : recheck()).finally(() => setRetrying(false));
+    },
+    isRetrying,
   };
 }
 

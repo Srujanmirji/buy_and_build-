@@ -11,13 +11,13 @@ export const DELETION_GROUPS = [
   },
   {
     heading: 'Taken down',
-    text: 'Your listings, projects and business pages. Open service requests are withdrawn and unfinished jobs cancelled.',
+    text: 'Your listings, projects and business pages. Their text stays on our records. Open service requests are withdrawn and unfinished jobs cancelled.',
   },
   {
     heading: 'Kept for tax records',
-    text: 'Invoices, payments and referral payouts, with the address but not your name or number.',
+    text: 'Invoices and payments, with the address but not your name or number. Referral payouts, with the last four digits and IFSC of the account paid.',
   },
 ] as const;
 
 export const DELETION_FINAL =
-  'Star ratings you gave also stay. You can sign up again with the same number, as a new account.';
+  'Deletion happens straight away. Star ratings you gave stay. You can sign up again with the same number, as a new account.';

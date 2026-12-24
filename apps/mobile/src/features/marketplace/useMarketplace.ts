@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import {
   getProductOptions,
@@ -6,6 +7,9 @@ import {
   listSellersStocking,
   sendMaterialEnquiry,
 } from './marketplace.client';
+import { nearbySellersState } from './nearbySellers';
+import { productSellersState, type SellerPricing, type SellerSort } from './sellerOffers';
+import { shopState } from './shopState';
 
 /** Sellers who deliver to this pincode. Nothing to ask without one. */
 export function useSellersNearby(pincode: string | null) {
@@ -46,4 +50,31 @@ export function useProductOptions(skuCode: string | null) {
 
 export function useSendEnquiry() {
   return useMutation({ mutationFn: sendMaterialEnquiry });
+}
+
+/** The sellers near the buyer as cards, or why there are none to show. */
+export function useNearbySellers(pincode: string | null) {
+  const query = useSellersNearby(pincode);
+  return { state: nearbySellersState(pincode, query), retry: () => void query.refetch() };
+}
+
+/** A product's sellers as cards to compare, cheapest first until another sort is chosen. */
+export function useProductSellers(skuCode: string, pincode: string | null, pricing: Omit<SellerPricing, 'sort'>) {
+  const query = useSellersStocking(skuCode, pincode);
+  const [sort, setSort] = useState<SellerSort>('price_asc');
+  return {
+    state: productSellersState(pincode, query, { ...pricing, sort }),
+    sort,
+    setSort,
+    retry: () => void query.refetch(),
+  };
+}
+
+/** Which answer a shop's page is showing, read from the whole shop rather than one category of it. */
+export function useShopState(sellerId: string, pincode: string | null) {
+  const query = useSellerShop(sellerId, pincode, null);
+  return {
+    state: shopState(pincode, { data: query.data?.pages[0], error: query.error }),
+    retry: () => void query.refetch(),
+  };
 }

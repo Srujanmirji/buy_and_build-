@@ -49,6 +49,24 @@ export function resumeStep(draft: OwnerListingDraft, accountPhone?: string): Dra
   return DRAFT_STEPS.find((step) => !canLeave(step, draft, accountPhone)) ?? LAST_STEP;
 }
 
+/** A step named in a link (`?step=photos`), which anybody can type. */
+export function asDraftStep(value: unknown): DraftStep | undefined {
+  return DRAFT_STEPS.find((step) => step === value);
+}
+
+/**
+ * Where the form opens. A posted listing opens at the step asked for. A draft
+ * does too ("Add photos"), but never past a step it has not answered.
+ */
+export function openingStep(
+  draft: OwnerListingDraft,
+  { wanted, isEditing, accountPhone }: { wanted?: DraftStep; isEditing: boolean; accountPhone?: string },
+): DraftStep {
+  if (isEditing) return wanted ?? 'basics';
+  const resumeAt = resumeStep(draft, accountPhone);
+  return wanted && DRAFT_STEPS.indexOf(wanted) < DRAFT_STEPS.indexOf(resumeAt) ? wanted : resumeAt;
+}
+
 /**
  * The draft to carry on with, from the account's listings: the one asked for
  * (a draft opened from My listings) while it is still a draft, otherwise the
@@ -77,6 +95,31 @@ export function savePlan(draft: OwnerListingDraft): SavePlan {
   return { kind: 'patch', id: draft.serverId };
 }
 
+/**
+ * What "Keep it as it was" goes back to: the answers just before the change
+ * that would replace the draft. `held` is what was noted before, if anything.
+ */
+export function beforeRestart(held: OwnerListingDraft | null, current: OwnerListingDraft, next: OwnerListingDraft): OwnerListingDraft | null {
+  return savePlan(current).kind === 'patch' && savePlan(next).kind === 'restart' ? current : held;
+}
+
+/**
+ * Whether a step can be saved without being asked anything more: it is
+ * finished, and saving it would not replace the draft.
+ */
+export function canSaveStep(step: DraftStep, draft: OwnerListingDraft, isEditing: boolean, accountPhone?: string): boolean {
+  return canLeave(step, draft, accountPhone) && (isEditing || savePlan(draft).kind === 'patch');
+}
+
+/**
+ * Whether a draft can be saved unasked as the app goes away. A half-answered
+ * step is sent too: the server keeps what it accepts, and a refusal costs nothing.
+ */
+export function canSaveQuietly(draft: OwnerListingDraft, isEditing: boolean): boolean {
+  // Never a posted listing: an unasked save could send a live one back to review.
+  return !isEditing && savePlan(draft).kind === 'patch';
+}
+
 /** Whether the title and description have been asked by the time this step is left. */
 const asksText = (from: DraftStep) => DRAFT_STEPS.indexOf(from) >= DRAFT_STEPS.indexOf('photos');
 
@@ -102,6 +145,17 @@ export function draftPatch(draft: OwnerListingDraft, from: DraftStep = 'basics')
   const description = draft.description.trim();
   if (!listingTextProblem('description', description)) patch.description = description;
   return patch;
+}
+
+/**
+ * The answers the server holds after `draft` was saved on leaving `from`. The
+ * ones `draftPatch` held back are still as they were `before`, so closing the
+ * form can say they would be lost.
+ */
+export function answersHeld(before: OwnerListingDraft, draft: OwnerListingDraft, from: DraftStep, accountPhone?: string): OwnerListingDraft {
+  const refused = DRAFT_STEPS.flatMap((step) => Object.keys(errorsFor(step, draft, accountPhone)) as (keyof OwnerListingDraft)[]);
+  const unsent = asksText(from) ? refused : [...refused, 'title' as const, 'description' as const];
+  return { ...draft, ...Object.fromEntries(unsent.map((field) => [field, before[field]])) };
 }
 
 export interface DraftApi {

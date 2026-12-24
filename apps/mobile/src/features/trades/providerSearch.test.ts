@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { areaNote, canRetryLookup, providerSearchPath, searchArea } from './providerSearch.ts';
+import {
+  areaNote,
+  canRetryLookup,
+  providerSearchPath,
+  searchArea,
+  signInReturn,
+} from './providerSearch.ts';
 
 test('the search names the trade and the district only when there is one', () => {
   assert.equal(providerSearchPath({ trade: null, city: null }), '/v1/providers/search?limit=24&offset=0');
@@ -49,4 +55,21 @@ test('the note says which businesses are listed', () => {
   assert.equal(areaNote({ ...base, district: null }), 'Finding your district…');
   assert.equal(areaNote(base), 'Businesses in Dharwad.');
   assert.equal(areaNote({ ...base, isAll: true }), 'Businesses from all areas.');
+});
+
+test('signing in comes back to the same search, not an unfiltered one', () => {
+  assert.equal(
+    signInReturn('/services/search', { trade: 'plumbers', q: 'pipe works', all: '580020' }),
+    '/services/search?trade=plumbers&q=pipe+works&all=580020',
+  );
+  assert.equal(signInReturn('/services/search', { trade: '', q: '' }), '/services/search');
+  // The trade is already in this path, and a page's own `code` is not a filter.
+  assert.equal(
+    signInReturn('/trades/electricians', { trade: 'electricians', all: '580020' }),
+    '/trades/electricians?all=580020',
+  );
+  assert.equal(
+    signInReturn('/services/SRV-2026-000001', { code: 'SRV-2026-000001' }),
+    '/services/SRV-2026-000001',
+  );
 });
