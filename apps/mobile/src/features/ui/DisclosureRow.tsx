@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/features/ui/Icon';
 import { Photo, type PhotoSource } from '@/features/ui/Photo';
-import { radius, textStyles } from '@/lib/theme';
+import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 export interface DisclosureRowProps {
@@ -86,6 +86,6 @@ const styles = StyleSheet.create({
   words: { flex: 1 },
   under: { marginTop: 6 },
   value: { flexShrink: 1, maxWidth: '50%', textAlign: 'right' },
-  photo: { width: 132, height: 96, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
+  photo: { width: 132 * scale, height: 96 * scale, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
   pressed: { opacity: 0.75 },
 });

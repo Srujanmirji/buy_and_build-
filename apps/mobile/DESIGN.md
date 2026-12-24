@@ -231,6 +231,9 @@ screen is made from, and where pages open. No screen was redesigned.
 - **A hero's text grows down on to the page**, not up out of the fade, and stops at
   1.45 times its size: past that "₹1,25,000" breaks mid-number on a 360 wide phone. The
   section switch's labels stop at 1.6, or "Properties" would be cut off.
+- **Narrower phones get slightly smaller text and side margins** (`lib/designWidth.ts`), so
+  lines break where the 412 wide design breaks them: about 6% at 393, never past 10%, and
+  small print never under 12. Owner's decision, 2026-12-24.
 - **A large number is set smaller when it is too long for its box**, never below 20.
 - **Underlined links use the ordinary underline.** React Native cannot offset it.
 - **Icons are the design's 24.** The ten or so older ones stay on screens not rebuilt yet.
