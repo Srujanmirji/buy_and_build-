@@ -79,8 +79,7 @@ export default function ServiceSearch() {
           <View>
             <ScreenHeader title="Search" />
             <View style={styles.controls}>
-              {/* Starts again when Home opens another search. */}
-              <SearchWords key={q} q={q} onSearch={(next) => router.setParams({ q: next })} />
+              <SearchWords q={q} onSearch={(next) => router.setParams({ q: next })} />
               <View style={styles.chips} accessibilityLabel="Trade">
                 {TRADE_CHIPS.map((id) => (
                   <Chip
@@ -143,6 +142,12 @@ export default function ServiceSearch() {
 /** The words being typed. They are searched for on the keyboard's search key, on leaving the field, or once cleared. */
 function SearchWords({ q, onSearch }: { q: string; onSearch: (q: string) => void }) {
   const [words, setWords] = useState(q);
+  // Home can open another search here. Not a `key`: that would close the keyboard on "Clear search".
+  const [shownFor, setShownFor] = useState(q);
+  if (q !== shownFor) {
+    setShownFor(q);
+    setWords(q);
+  }
   const search = (next: string) => {
     if (next !== q) onSearch(next);
   };

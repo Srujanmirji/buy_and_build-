@@ -60,7 +60,7 @@ export default function Interests() {
       <ScreenState
         kind="empty"
         title="No interests yet"
-        message="Tap “I’m interested” on a business, and it is kept here."
+        message="Tap “I'm interested” on a business, and it is kept here."
         action={{ label: 'Find a business', onPress: () => router.navigate('/services/search') }}
       />
     );

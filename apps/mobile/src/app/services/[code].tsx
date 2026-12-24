@@ -129,7 +129,7 @@ function Business({ provider }: { provider: PublicProvider }) {
             {[provider.city, provider.pincode].filter(Boolean).join(' ')}
           </Text>
           <View style={styles.action}>
-            <Button label="I’m interested" onPress={showInterest} isLoading={interest.isPending} />
+            <Button label="I'm interested" onPress={showInterest} isLoading={interest.isPending} />
           </View>
           <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>They see that someone is interested, never who</Text>
           {interest.error ? (
