@@ -99,6 +99,9 @@ function stepCopy(step: Exclude<DraftStep, 'review'>, draft: OwnerListingDraft):
   }
 }
 
+/** Said once as the draft opens, and shown under the step it opens on. */
+const RESUMED_NOTE = 'Carrying on with the draft saved to your account.';
+
 const closeForm = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 type Load = { state: 'loading' } | { state: 'failed'; message: string } | { state: 'ready'; isResumed: boolean; isMissing: boolean };
@@ -247,6 +250,11 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
     const node = heading.current ? findNodeHandle(heading.current) : null;
     if (load.state === 'ready' && node !== null) AccessibilityInfo.setAccessibilityFocus(node);
   }, [step, load.state]);
+
+  // The note is under the fields, out of sight on a long step, so it is also said.
+  useEffect(() => {
+    if (load.state === 'ready' && load.isResumed && !load.isMissing) AccessibilityInfo.announceForAccessibility(RESUMED_NOTE);
+  }, [load]);
 
   const retry = () => {
     setLoad({ state: 'loading' });
@@ -487,7 +495,6 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
   const firstError = Object.values(errors)[0] ?? (isHoldShown && (step === 'photos' || step === 'review') ? photos.hold : '');
   const openedAt = load.isResumed ? resumeStep(draft, accountPhone) : 'basics';
   const gone = load.isMissing ? `That draft was already posted or removed${load.isResumed ? ', so your newest draft is open instead' : ''}.` : '';
-  const loadNote = gone || (load.isResumed ? 'Carrying on with the draft saved to your account.' : '');
   // What an edit does, said where the owner starts and where they save.
   const explainer = isEditing && (step === 'basics' || step === 'review') ? editExplainer(draft.role, editStatus) : '';
 
@@ -500,7 +507,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
   };
 
   const goBackOrClose = () => (back ? goBack(step, back) : closeForm());
-  const notes = [explainer, step === openedAt ? loadNote : ''].filter(Boolean);
+  const notes = [explainer, step === openedAt ? gone : ''].filter(Boolean);
   const fields = { draft, errors, update };
 
   return (
@@ -562,6 +569,9 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
           {step === 'photos' ? <PhotosStep {...fields} photos={photos} video={video} onVideo={setVideo} /> : null}
           {step === 'amenities' ? <AmenitiesStep {...fields} /> : null}
           {step === 'review' ? <ReviewStep {...fields} photoCount={uploadedPhotos} onEdit={(to) => goBack('review', to)} /> : null}
+          {load.isResumed && !load.isMissing && step === openedAt ? (
+            <Text style={[textStyles.body, styles.resumed, { color: c.inkSoft }]}>{RESUMED_NOTE}</Text>
+          ) : null}
         </View>
       </ScrollView>
 
@@ -598,6 +608,7 @@ const styles = StyleSheet.create({
   title: { marginTop: 32 },
   lead: { marginTop: 6 },
   note: { marginTop: 16 },
+  resumed: { marginTop: 32 },
   locked: { pointerEvents: 'none' },
   footer: { gap: 12 },
 });
