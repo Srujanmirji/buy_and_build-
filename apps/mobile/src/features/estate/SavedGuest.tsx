@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
@@ -23,9 +23,6 @@ export function SavedGuest() {
   const c = useColors();
   const tabSpace = useTabBarSpace();
   const { isScrolled, scrolling } = useScrolled();
-  const { fontScale } = useWindowDimensions();
-  // Broken where the board breaks it. With larger text the forced break would strand a word, so it wraps itself.
-  const title = fontScale > 1 ? 'Sign in to see what you saved' : 'Sign in to see what\nyou saved';
 
   return (
     <View style={[styles.screen, { backgroundColor: c.page }]}>
@@ -35,7 +32,7 @@ export function SavedGuest() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
       >
-        <ScreenHeader tone="properties" title={title} top={12} overlap={OVERLAP}>
+        <ScreenHeader tone="properties" title="Sign in to see what you saved" titleSize="headline" top={12} overlap={OVERLAP}>
           <Mosaic />
         </ScreenHeader>
         <View style={styles.edges}>

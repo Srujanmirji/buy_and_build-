@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
 import { textStyles } from '@/lib/theme';
@@ -26,6 +26,8 @@ export interface ConfirmSheetProps {
 }
 
 const stay = () => {};
+/** Two of these and the gap fit a 320 wide phone; larger text asks for more and they stack. */
+const BUTTON_BASIS = 128;
 
 /**
  * "Are you sure?", in place of a system alert. It may be rendered anywhere,
@@ -45,6 +47,8 @@ export function ConfirmSheet({
   children,
 }: ConfirmSheetProps) {
   const c = useColors();
+  const { fontScale } = useWindowDimensions();
+  const button = [styles.button, { flexBasis: BUTTON_BASIS * fontScale }];
 
   useEffect(() => {
     if (isVisible && error) AccessibilityInfo.announceForAccessibility(error);
@@ -58,10 +62,10 @@ export function ConfirmSheet({
         </Text>
       ) : null}
       <View style={styles.buttons}>
-        <View style={styles.button}>
+        <View style={button}>
           <Button label={cancelLabel} variant="quiet" onPress={onClose} disabled={isLoading} />
         </View>
-        <View style={styles.button}>
+        <View style={button}>
           <Button
             label={confirmLabel}
             variant={isDestructive ? 'destructive' : 'primary'}
@@ -91,5 +95,6 @@ const styles = StyleSheet.create({
   footer: { gap: 12, paddingTop: 8 },
   // Side by side, and one under the other when large text leaves no room.
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  button: { flexGrow: 1, flexBasis: 140 },
+  // Never wider than the sheet, however large the text makes the basis.
+  button: { flexGrow: 1, maxWidth: '100%' },
 });

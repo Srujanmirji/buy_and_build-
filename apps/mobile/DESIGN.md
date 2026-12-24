@@ -85,12 +85,14 @@ WCAG 2.2 AA is the floor. `src/lib/theme.test.ts` checks the pairs.
 ### Type
 
 **Manrope** 800 and 700 for headings, prices and buttons; **Inter** 400, 500, 600
-and 700 for everything else. Ten sizes only. A face carries its weight in its
+and 700 for everything else. Twelve sizes only. A face carries its weight in its
 name, so no style sets `fontWeight`.
 
 | Size / line | Styles in `textStyles` | For |
 | --- | --- | --- |
+| 76 / 84 | `bigNumber`, letter spacing -0.055em | The huge count at the top of Sell, and the reveals left ("4 of 5") on Numbers you have revealed. Nothing else |
 | 46 / 50 | `display` | A property's own price, one big number, the welcome headline |
+| 40 / 44 | `headline` | The line that asks a guest to sign in, on Saved and Sell |
 | 34 / 38 | `pageTitle` | A page's title in its tinted header |
 | 28 / 34 | `title` | Large card price, state panel title, stat numbers |
 | 24 / 30 | `titleSmall` | Section title, sheet title |
@@ -103,8 +105,11 @@ name, so no style sets `fontWeight`.
 
 - All text grows with the phone's text size. No `allowFontScaling={false}` and no
   fixed height around words: use `minHeight`, and let rows wrap.
-- Only `display` and one-line labels in a fixed space (badges, segments, tabs) set
-  a maximum growth. `display` stops at `displayMaxScale`, 1.45.
+- Only `display`, `bigNumber` and one-line labels in a fixed space (badges,
+  segments, tabs) set a maximum growth, and a search field's hint while the
+  field is empty (1.4; typed words grow freely). `display` stops at `displayMaxScale`, 1.45,
+  and `bigNumber` at `bigNumberMaxScale`, 1.15. A page's title in its header,
+  `headline` included, stops at 1.45 too.
 - Narrower phones get slightly smaller text and side margins
   (`lib/designWidth.ts`): about 6% at 393, never past 10%, never under 12. Build
   for 320 to 430 wide. A price is never clipped.
@@ -165,30 +170,30 @@ given; each file says what its props do.
 
 | Part | What it is |
 | --- | --- |
-| `Button` | 52 high. `primary` orange; `secondary` white with a navy outline; `destructive` white with a red outline and red words; `dark` navy; `quiet` grey. Busy keeps its words and adds a spinner. |
+| `Button` | 52 high. `primary` orange; `secondary` white with a navy outline; `destructive` white with a red outline and red words; `dark` navy; `quiet` grey. Busy keeps its words and adds a spinner. `small` and `pill` are 48 high and hug their words unless `isStretched`. |
 | `RoundIconButton` | 48 square with 14 corners, white; grey in a sheet. Always has a spoken label. |
-| `TextLink` | Underlined navy words. |
-| `TextField`, `NumberField`, `SearchPill` | `surface` fill, `controlLine` outline. Error: a `danger` outline and the message under it. A real label on every one. |
+| `TextLink` | Underlined navy words. The `section` link is not underlined, and sits 2 from its arrow. |
+| `TextField`, `NumberField`, `SearchPill` | `surface` fill, `controlLine` outline. Error: a `danger` outline and the message under it. A real label on every one. A number's unit is small and grey; one that opens a choice of units is navy with a chevron. |
 | `Chip`, `ChoiceRow`, `RadioRow`, `CheckboxRow` | White with a `controlLine` outline; chosen is navy (chips) or a navy outline, blue tint and navy tick (rows). |
-| `Segmented` | A white outlined track, the chosen part navy. |
+| `Segmented` | A white outlined track, the chosen part navy. Two choices are equal halves; more are sized by their words. |
 | `ToggleRow` | 52 × 32 switch: navy on, slate off, white thumb. |
 | `Stepper`, `DisclosureRow`, `MediaRow`, `FactRows` | Rows in bordered white cards. |
-| `SectionTitle` | Title with an optional "See all". |
-| `ScreenHeader` | Page title on a tinted band that fills behind the status bar (`tone`, `art`, `overlap`). |
-| `OverlapCard` | White floating card that overlaps the header above. |
-| `PhotoTop` | The photo that opens a page, with the white body's lip and the status tab. `PhotoHero` stays until its last user goes: photo above, words below. |
-| `PhotoCard` | `large`, `carousel` (a home), `project` or `small` card: a photo with a white words plate over its bottom. `height`, `cornerInset` and `emptyIcon` are for boards that draw their own. |
-| `PhotoLabel`, `PhotoTile`, `PeakedPhotoTab` | A label on a photo; a category tile; the peaked status tab. |
-| `Photo`, `PhotoMosaic`, `ProductTile` | Photo and placeholder; the "Inside" grid; a product on its plate. |
+| `SectionTitle` | Title with an optional link: "See all" and "Manage" have an arrow. |
+| `ScreenHeader` | Page title on a tinted band that fills behind the status bar (`tone`, `art`, `overlap`, `titleSize`). |
+| `OverlapCard` | White floating card that overlaps the header above. 16 inside, or the board's own `padding`. |
+| `PhotoTop` | The photo that opens a page, with the white body's lip and the status tab. |
+| `PhotoCard` | `large`, `carousel` (a home), `project` or `small` card: a photo with a white words plate over its bottom. `height`, `cornerInset` and `emptyIcon` are for boards that draw their own. `isLead` is the one large card at the top of Saved, with a bigger price. |
+| `PhotoLabel`, `PhotoTile`, `PeakedPhotoTab` | A label on a photo, its `lead` part bold ("Cover"); a category tile; the peaked status tab. |
+| `Photo`, `PhotoMosaic` | Photo and placeholder; the "Inside" grid. |
 | `CutOut`, `pictures.ts`, `PlainBag` | Bundled cut-out pictures, by name; the unbranded cement bag, drawn in SVG. |
 | `CroppedPicture` | A bundled picture cut where the board cuts it. Use it through `crop` on `Photo` or `PhotoTile`. |
 | `useFieldInView` | iPhone: keeps the field being typed in above the keyboard, on a sheet or a page that pads itself. |
-| `HousePanel`, `ScreenState` | The tall house for empty, error and done states. |
+| `HousePanel`, `ScreenState` | The tall house for empty, error and done states. The icon tile is 64, 72 (`hasLargeIcon`) or 112 (`hasHugeIcon`, `HousePanel` only). |
 | `InfoPanel` | A tinted panel with 18 corners. |
 | `CountTiles`, `StatTrio`, `BudgetBars` | Numbers in tiles; budget choices as rising bars. |
-| `Badge`, `StatusPill` | Status in words, 10 corners. Never colour alone. |
+| `Badge`, `StatusPill` | Status in words, 10 corners: navy, pale tint, grey, red outline or full blue (`solid`). Never colour alone. |
 | `StepProgress` | A row of houses, filled up to the current step. |
-| `Sheet`, `ConfirmSheet` | See [Sheets](#sheets). |
+| `Sheet`, `ConfirmSheet` | See [Sheets](#sheets). Wrap what opens below the fold in `ShowInSheet`. A confirm sheet's two buttons sit side by side from 320 wide, and stack with large text. |
 | `UndoBar` | A message with Undo. Announced; stays until used or replaced, never on a timer. |
 | `StickyAction` | The bottom bar: price and a note, an optional second action, the one main button. |
 | `ActionMenu` | The ⋯ menu: the system menu on iPhone, a sheet on Android. |
@@ -334,6 +339,12 @@ Decided while building, for the owner to confirm:
     and PGs too: "16 for sale", and "properties for sale" in sentences.
 19. Without a pincode a material shows its name and no price; the page asks for the
     pincode once.
+20. A rent that is not the whole home says so in its title, so that a room's rent
+    is not read as the flat's: "Room in 3 BHK flat" (the poster is looking for a
+    flatmate) and "Shared 3 BHK flat" (let on sharing basis). Home, Search, Saved,
+    similar homes and the property page all use these words.
+21. A saved search says "See homes" only when its types or bedrooms rule out land
+    and shops; otherwise "See listings", a plain "For sale" included.
 
 ## Content rules
 
@@ -382,6 +393,34 @@ one.
 ## Decision log
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
+
+**2026-12-25, page 2 screens: what was decided while wiring them.**
+
+- **Two more type sizes, 76 and 40.** Sell's one big count and the guest headlines
+  on Saved and Sell. Both were set in 46 until now, smaller or larger than drawn.
+- **Saved: a home left alone at the end of the list is drawn large**, like the
+  first, since it has no neighbour to sit beside.
+- **Notifications: an unread row under Earlier keeps its "New" chip**, which the
+  board draws only under Today. When there is nothing under Earlier yet and older
+  ones exist, a "Load older" link stands in for scrolling to the end.
+- **The sign-in card names whoever posted the listing** (owner, agent or builder),
+  and on land and commercial listings says "You come back to this page after."
+  Board `BrandOwnerSignIn` draws an owner's home.
+- **A property's photo is as tall as its contact state leaves room for**, and
+  similar homes are smaller when signed out.
+- **Two buttons of a confirm sheet stay side by side on a 320 wide phone.**
+- **PG charge tiles are set in 14 with 9 at the sides**, as their board draws six
+  long words. Other three-column tiles take 9 at the sides under 340 wide.
+- **A tile's one-word label shrinks to fit** rather than breaking in two. When the
+  text is enlarged (past 1.15, or at all under 340 wide) three columns become two.
+- **A saved search's button says "See listings"** where the search can find land
+  or shops (item 21).
+- **A shared rent's title says "Room in" or "Shared"** (item 20), for the owner to
+  confirm.
+- **A lead's sheet keeps a changed status or note through a report:** sending the
+  report saves them, and Save returns once it is sent.
+- **A plain cement bag under a large card's words is 120 wide and stands at the
+  left**, clear of Enquire. No board draws cement there.
 
 **2026-12-25, page 2 shared parts, second pass.** After the first screens were
 laid beside their boards.

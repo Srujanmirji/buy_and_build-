@@ -46,7 +46,7 @@ export function BlockSheet({ isVisible, kind, request, whom, onBlocked, onClose 
     mutationFn: blockUser,
     onSuccess: (person) => {
       isStale.current = true;
-      AccessibilityInfo.announceForAccessibility(`Blocked ${person.label}`);
+      AccessibilityInfo.announceForAccessibility(`Blocked ${whom}`);
       onBlocked?.();
     },
   });
@@ -82,7 +82,7 @@ export function BlockSheet({ isVisible, kind, request, whom, onBlocked, onClose 
     <Sheet
       isOverlay
       isVisible={isVisible}
-      title={person ? `Blocked ${person.label}` : `Block ${whom}?`}
+      title={person ? `Blocked ${whom}` : `Block ${whom}?`}
       onClose={close}
       footer={
         <View style={styles.buttons}>

@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { canEnquire, type EnquireTarget } from '@/features/marketplace/enquiry';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { Photo } from '@/features/ui/Photo';
+import { PlainBag } from '@/features/ui/PlainBag';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
-import { radius, scale, textStyles } from '@/lib/theme';
+import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import type { ShelfCard } from './grouping';
 import { CutSteel } from './CutSteel';
@@ -33,11 +34,44 @@ function NoPhoto() {
   );
 }
 
-/** The product's own photo, cropped to fill its parent, with its white ground dropped onto the pale. */
-export function CardPhoto({ card }: { card: ShelfCard }) {
+/** How wide a cement bag stands in each place, and how far it sinks past the picture's foot. */
+const BAGS = {
+  tile: { width: 100 * scale, sunk: 14 * scale },
+  tallTile: { width: 122 * scale, sunk: 18 * scale },
+  /** Under a large card's words. No board draws cement here: small enough for the shortest such picture. */
+  foot: { width: 120 * scale, sunk: 14 * scale },
+  /** Beside the words of a searched lead. */
+  side: { width: 164 * scale, sunk: 14 * scale },
+};
+
+/** The searched lead's picture column, as a share of its card, and the room the bag leaves in it. */
+const SIDE_SHARE = 0.47;
+const SIDE_GAP = 10;
+
+/**
+ * The product's own photo, cropped to fill its parent, with its white ground
+ * dropped onto the pale. Cement is always an unbranded bag, as on its own page.
+ */
+export function CardPhoto({ card, bag }: { card: ShelfCard; bag: keyof typeof BAGS }) {
   const c = useColors();
+  const { width: screenWidth } = useWindowDimensions();
+  // The Enquire button floats over the right of a large card's foot.
+  const isFoot = bag === 'foot';
+  if (card.group.product.category === 'cement') {
+    const { width, sunk } = BAGS[bag];
+    const column = (screenWidth - 2 * pageEdge) * SIDE_SHARE;
+    return (
+      <View style={[styles.bagStand, isFoot && styles.bagLeft, { backgroundColor: c.materialsPale }]}>
+        <View style={{ marginBottom: -sunk }}>
+          <PlainBag width={bag === 'side' ? Math.min(width, column - SIDE_GAP) : width} />
+        </View>
+      </View>
+    );
+  }
   const source = imageUri(card.group.product.imageUrl, ASSET_BASE_URL);
-  return <Photo source={source} isOnPlate plateColor={c.materialsPale} emptyLabel="No photo" iconSize={28} />;
+  // Under that button "No photo" would be hidden, so there it stands at the top.
+  const emptyTop = isFoot ? 8 : undefined;
+  return <Photo source={source} isOnPlate plateColor={c.materialsPale} emptyLabel="No photo" emptyTop={emptyTop} iconSize={28} />;
 }
 
 /** "Enquire", unless no seller near the buyer has it. */
@@ -90,7 +124,7 @@ export function ShelfLead({ card, pincode, onEnquire, isSearch }: ShelfCardProps
       </View>
     ) : (
       <View style={isSearch ? styles.sidePicture : styles.footPicture}>
-        <CardPhoto card={card} />
+        <CardPhoto card={card} bag={isSearch ? 'side' : 'foot'} />
       </View>
     );
   const target = (
@@ -142,7 +176,7 @@ export function ShelfTile({ card, pincode, onEnquire, isSearch }: ShelfCardProps
         style={({ pressed }) => [styles.grow, pressed && styles.pressed]}
       >
         <View style={{ height: (isSearch ? 158 : 128) * scale }}>
-          <CardPhoto card={card} />
+          <CardPhoto card={card} bag={isSearch ? 'tallTile' : 'tile'} />
         </View>
         <View style={styles.tileWords}>
           <Words card={card} pincode={pincode} note={note} size="tile" isNameHeld={!isSearch} />
@@ -185,6 +219,8 @@ export function ShelfRow({ card, pincode, isSearch, onMore }: Omit<ShelfCardProp
 const styles = StyleSheet.create({
   card: { borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
   noPhoto: { flexGrow: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  bagStand: { flexGrow: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' },
+  bagLeft: { alignItems: 'flex-start', paddingLeft: 18 },
   name: { minHeight: 42 },
   note: { marginTop: 6 },
   tall: { minHeight: 322 * scale },
@@ -193,7 +229,7 @@ const styles = StyleSheet.create({
   footSteel: { marginTop: 'auto', marginBottom: 6 },
   floating: { position: 'absolute', right: 16, bottom: 16, minWidth: 116 },
   side: { minHeight: 236 * scale, flexDirection: 'row', gap: 14, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
-  sideColumn: { width: '47%' },
+  sideColumn: { width: `${SIDE_SHARE * 100}%` },
   sidePicture: { flex: 1 },
   sideWords: { flex: 1, paddingTop: 20, paddingRight: 16, paddingBottom: 16 },
   sideAction: { marginTop: 'auto', paddingTop: 12 },

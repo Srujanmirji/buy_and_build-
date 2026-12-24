@@ -10,7 +10,7 @@ import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { moreRows, ownTitle, pageKind } from './detail/detailModel';
+import { contactPoster, moreRows, ownTitle, pageKind } from './detail/detailModel';
 import { Grid, Section } from './detail/parts';
 import { homeName } from './listingCard';
 import { listingPlace, mapsUrl, priceParts } from './listingDisplay';
@@ -126,7 +126,7 @@ function Location({ listing }: { listing: PublicListing }) {
           <View style={styles.words}>
             <Text style={[textStyles.label, { color: c.ink }]}>{listingPlace(listing)}</Text>
             <Text style={[textStyles.note, styles.under, { color: c.muted }]}>
-              Approximate area. The owner shares the exact address once you are in touch.
+              {`Approximate area. The ${contactPoster(listing)} shares the exact address once you are in touch.`}
             </Text>
           </View>
         </View>

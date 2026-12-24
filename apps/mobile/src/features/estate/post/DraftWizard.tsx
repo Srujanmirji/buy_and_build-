@@ -274,7 +274,7 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   const isLooking = step === 'location' && place.isLooking;
   const steps = postSteps(draft);
   const stepNumber = steps.indexOf(step) + 1;
-  const copy = step === 'review' ? { title: 'Review and post', lead: 'This is how buyers will see it.' } : stepCopy(step, draft);
+  const copy = step === 'review' ? { title: 'Review and post', lead: 'This is how buyers will see it.' } : stepCopy(step, draft, photos.photos.some((photo) => photo.status === 'failed'));
   // Said until every photo is up; it goes by itself after a Retry or a Remove.
   const firstError = Object.values(errors)[0] ?? (isHoldShown && (step === 'photos' || step === 'review') ? photos.hold : '');
   const gone = load.isMissing ? `That draft was already posted or removed${load.isResumed ? ', so your newest draft is open instead' : ''}.` : '';

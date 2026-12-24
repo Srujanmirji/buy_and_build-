@@ -20,7 +20,7 @@ export interface NumberFieldProps
   isSpaced?: boolean;
   /** Allows a part after the point: 1200.5 sq ft. */
   hasDecimals?: boolean;
-  /** The unit at the right. With `onPress` it is a button that opens the choice of units. */
+  /** The unit at the right: small and grey. With `onPress` it is a navy button that opens the choice of units. */
   unit?: { label: string; onPress?: () => void };
   /** The number in words under the box: "₹1.85 Cr". */
   readable?: string;
@@ -115,11 +115,11 @@ export function NumberField({
             accessibilityHint="Choose another unit"
             style={({ pressed }) => [styles.unit, pressed && styles.pressed]}
           >
-            <Text style={[textStyles.heading, { color: c.ink }]}>{unit.label}</Text>
+            <Text style={[textStyles.label, { color: c.ink }]}>{unit.label}</Text>
             <Icon name="chevronDown" size={20} color={c.ink} />
           </Pressable>
         ) : unit ? (
-          <Text style={[textStyles.heading, { color: c.ink }]}>{unit.label}</Text>
+          <Text style={[textStyles.bodySmall, { color: c.muted }]}>{unit.label}</Text>
         ) : null}
       </View>
       {readable ? (

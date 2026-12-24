@@ -33,7 +33,7 @@ export function ProductCard({ product, onEnquire }: ProductCardProps) {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }}>
-      <OverlapCard lift={groundOf(product.category).lift}>
+      <OverlapCard lift={groundOf(product.category).lift} padding={18}>
         <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
           {product.name}
         </Text>

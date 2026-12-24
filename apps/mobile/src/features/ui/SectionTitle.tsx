@@ -39,7 +39,7 @@ export function SectionTitle(props: SectionTitleProps) {
             accessibilityLabel={action.accessibilityLabel ?? `${link}, ${title}`}
             onPress={action.onPress}
             variant="section"
-            trailingIcon={link.startsWith('See') ? 'chevronRight' : undefined}
+            trailingIcon={link === 'Manage' || link.startsWith('See') ? 'chevronRight' : undefined}
           />
         ) : null}
         {note ? <Text style={[textStyles.note, { color: c.muted }]}>{note}</Text> : null}

@@ -7,7 +7,8 @@ import { useColors } from '@/lib/useColors';
 /** The layout the posting steps share, as the page 2 boards draw it. */
 
 interface BlockProps {
-  title: string;
+  /** Left out where a board draws the part with no heading. */
+  title?: string;
   isOptional?: boolean;
   children: ReactNode;
 }
@@ -16,7 +17,7 @@ interface BlockProps {
 export function Block({ title, isOptional = false, children }: BlockProps) {
   return (
     <View style={styles.block}>
-      <SectionTitle title={title} variant="heading" note={isOptional ? 'Optional' : undefined} />
+      {title ? <SectionTitle title={title} variant="heading" note={isOptional ? 'Optional' : undefined} /> : null}
       {children}
     </View>
   );

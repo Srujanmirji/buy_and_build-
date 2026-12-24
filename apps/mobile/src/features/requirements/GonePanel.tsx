@@ -11,7 +11,7 @@ import { useColors } from '@/lib/useColors';
 /** The drawn house: 680 high where it is 372 wide, its roof a quarter of the width less the corner. */
 const DRAWN = { width: 372, height: 680, roof: 92 };
 /** The grey house: cut-house.webp with its colour taken out, since iPhone has no grayscale filter. */
-const GREY_HOUSE = require('./house-grey.webp') as number;
+const GREY_HOUSE = require('../../../assets/pictures/house-grey.webp') as number;
 const HOUSE_SHAPE = 900 / 499;
 
 /** A requirement that can no longer be opened: an empty plot of a house, dashed, with the way back. */

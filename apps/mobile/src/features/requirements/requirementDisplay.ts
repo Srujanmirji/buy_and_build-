@@ -112,6 +112,12 @@ export function askingPrice(facts: Pick<RequirementFacts, 'intent' | 'budgetMinP
   return { budget: budget ?? 'Any budget', isMonthly: facts.intent === 'rent' && budget !== null };
 }
 
+/** The price said on one line: "₹10,000 to ₹25,000 a month". */
+export function priceLine(facts: Parameters<typeof askingPrice>[0]): string {
+  const { budget, isMonthly } = askingPrice(facts);
+  return isMonthly ? `${budget} a month` : budget;
+}
+
 /** Words someone typed, closed with a full stop so that what follows does not run on from them. */
 export function asSentence(text: string): string {
   const words = text.trim();

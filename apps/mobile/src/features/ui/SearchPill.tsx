@@ -71,6 +71,8 @@ function SearchInput({ placeholder, value, onChangeText, onSubmit, onFocus, onBl
           setFocused(false);
           onBlur?.(event);
         }}
+        // Android wraps a long hint inside the one-line box and cuts it in half. Typed words grow freely.
+        maxFontSizeMultiplier={value === '' ? 1.4 : undefined}
         placeholder={placeholder}
         placeholderTextColor={c.muted}
         returnKeyType="search"

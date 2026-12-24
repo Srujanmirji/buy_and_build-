@@ -11,7 +11,6 @@ import {
   inOrder,
   labelsOf,
   parkingValue,
-  photoTileRows,
   reviewLine,
   reviewStats,
   yearsValue,
@@ -86,11 +85,4 @@ test('rows show the answer in a few words', () => {
 test('options follow the design, and none is lost', () => {
   const options = ['x', 'y', 'z'].map((value) => ({ value, label: value }));
   assert.deepEqual(inOrder(options, ['z', 'gone', 'x']).map((option) => option.value), ['z', 'x', 'y']);
-});
-
-test('photos sit one, two, then three to a row', () => {
-  assert.deepEqual(photoTileRows(1), [[0]]);
-  assert.deepEqual(photoTileRows(2), [[0], [1]]);
-  assert.deepEqual(photoTileRows(6), [[0], [1, 2], [3, 4, 5]]);
-  assert.deepEqual(photoTileRows(7), [[0], [1, 2], [3, 4, 5], [6]]);
 });

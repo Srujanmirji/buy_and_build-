@@ -30,10 +30,11 @@ const yourBusiness = () => router.push('/sell/business');
 /**
  * The blue header of the Sell tab. `overlap` is the tint under its words for the
  * card that sits on it; a picture reaches down through it and the header's 24.
+ * The boards start the words at 8, and at 12 signed out.
  */
-export function SellHeader({ overlap, children }: { overlap: number; children: ReactNode }) {
+export function SellHeader({ overlap, top = 8, children }: { overlap: number; top?: number; children: ReactNode }) {
   return (
-    <ScreenHeader tone="properties" top={16} overlap={overlap}>
+    <ScreenHeader tone="properties" top={top} overlap={overlap}>
       {/* The header spaces its children 18 down; the drawing starts them at the top. */}
       <View style={styles.head}>{children}</View>
     </ScreenHeader>
@@ -50,10 +51,12 @@ export function PageName() {
 }
 
 /** The card over the header's foot that holds the one orange button. */
-export function PostCard({ lift, children }: { lift: number; children: ReactNode }) {
+export function PostCard({ lift, padding = 14, children }: { lift: number; padding?: 14 | 18; children: ReactNode }) {
   return (
     <View style={styles.inset}>
-      <OverlapCard lift={lift}>{children}</OverlapCard>
+      <OverlapCard lift={lift} padding={padding}>
+        {children}
+      </OverlapCard>
     </View>
   );
 }
@@ -68,9 +71,9 @@ export function SellSignedOut() {
   const c = useColors();
   return (
     <>
-      <SellHeader overlap={12}>
+      <SellHeader overlap={12} top={12}>
         <Text
-          style={[textStyles.display, styles.signInTitle, { color: c.ink }]}
+          style={[textStyles.headline, { color: c.ink }]}
           accessibilityRole="header"
           maxFontSizeMultiplier={displayMaxScale}
         >
@@ -263,11 +266,8 @@ export function SellApplying({ application, counts, countsProblem }: SellApplyin
           </Text>
         </View>
       </SellHeader>
-      <PostCard lift={68}>
-        {/* This card is drawn with 18 inside; `OverlapCard` leaves 16. */}
-        <View style={styles.application}>
-          <ApplicationCard application={application} />
-        </View>
+      <PostCard lift={68} padding={18}>
+        <ApplicationCard application={application} />
       </PostCard>
       <View style={[styles.inset, styles.applyingPost]}>
         <Button label="Post a property" icon="plus" onPress={post} />
@@ -296,10 +296,9 @@ const styles = StyleSheet.create({
   inset: { paddingHorizontal: pageEdge },
   flex: { flex: 1 },
   head: { marginTop: -18 },
-  signInTitle: { marginTop: 4 },
   signInWords: { marginTop: 8 },
   // Each picture reaches past the margins and down to the tint's foot.
-  guestHouse: { alignSelf: 'flex-start', marginTop: 100, marginLeft: 4 - pageEdge, marginBottom: -36 },
+  guestHouse: { alignSelf: 'flex-start', marginTop: 108, marginLeft: 4 - pageEdge, marginBottom: -36 },
   reasons: { paddingTop: 24 },
   reasonList: { marginTop: 8 },
   reason: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 9 },
@@ -315,7 +314,7 @@ const styles = StyleSheet.create({
   reasonTitle: { flex: 1 },
   newTitle: { marginTop: 10 },
   newWords: { marginTop: 10 },
-  street: { height: 231 * scale, marginTop: 24, marginHorizontal: -pageEdge, marginBottom: -40 },
+  street: { height: 231 * scale, marginTop: 27, marginHorizontal: -pageEdge, marginBottom: -40 },
   tower: { position: 'absolute', left: -34 * scale, bottom: 0 },
   villa: { position: 'absolute', right: -58 * scale, bottom: 0 },
   newNote: { marginTop: 12 },
@@ -323,7 +322,6 @@ const styles = StyleSheet.create({
   leads: { paddingTop: 26 },
   loading: { paddingTop: 28 },
   noLeads: { marginTop: 6 },
-  application: { padding: 2 },
   waiting: {
     flexDirection: 'row',
     gap: 16,

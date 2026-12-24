@@ -11,6 +11,7 @@ import {
   boardPlaces,
   detailsLine,
   postedOn,
+  priceLine,
   requirementDetails,
   requirementKind,
   requirementTitle,
@@ -58,6 +59,7 @@ export function BoardCard({ requirement, isFirst, isCityShown, isJustSent, onRes
       <ReportOrBlock
         subject={{ kind: 'requirement', code: requirement.id }}
         about={`the post, ${title}, posted ${posted}`}
+        summary={{ price: priceLine(requirement), title }}
       />
     </View>
   );

@@ -5,7 +5,7 @@ import { floorLabel, humanise, ratePerSqft } from '@buybuild/utils/listing-facts
 import { COMMERCIAL_TYPES } from '@buybuild/utils/listing-form/listing-request';
 import { LAND_TYPES } from '@buybuild/utils/listing-form/listing-strength';
 import { formatMemberSince, postedAgo } from '../../lib/dates.ts';
-import { homeName } from './listingCard.ts';
+import { shortType } from './listingCard.ts';
 import {
   dealLabel,
   detailFacts,
@@ -178,7 +178,7 @@ const ROLE: Record<NonNullable<PublicListing['listedBy']>, string> = { owner: 'O
 
 /** Under the poster's name once their number shows: "Owner of this villa". */
 export function posterLine(listing: PublicListing): string {
-  const home = listing.propertyType === 'pg' ? 'PG' : homeName({ ...listing, bedrooms: null }).toLowerCase();
+  const home = listing.propertyType === 'pg' ? 'PG' : shortType(listing.propertyType);
   const role = listing.listedBy ? ROLE[listing.listedBy] : 'Contact for';
   return `${role} this ${home}`;
 }

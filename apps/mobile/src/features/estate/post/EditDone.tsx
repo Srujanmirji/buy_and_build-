@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
 import { PhotoTop } from '@/features/ui/PhotoTop';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
@@ -11,7 +12,6 @@ import { displayMaxScale, pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { draftCard } from './draftCard';
 import type { QueuedPhoto } from './photoQueue';
-import { StatusPill } from './StatusPill';
 import { sourceOf } from './steps/photos/photoSource';
 import { VideoFailed, type VideoFailedProps } from './VideoFailed';
 
@@ -78,7 +78,7 @@ export function EditDone({ headingRef, notice, badge, draft, photos, token, isVi
               </View>
               <Text style={[textStyles.body, { color: c.ink }]}>{name}</Text>
             </View>
-            {badge ? <StatusPill label={badge} /> : null}
+            {badge ? <Badge tone="solid" label={badge} /> : null}
           </View>
           {isVideoFailed ? (
             <View style={styles.video}>

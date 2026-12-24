@@ -2,7 +2,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
 import type { IconName } from '@/features/ui/Icon';
-import { isOffline } from '@/lib/network';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
@@ -43,32 +42,6 @@ export function ListingsMessage({ top, icon, title, line, message, action, isAle
         {action ? <Button label={action.label} onPress={action.onPress} /> : null}
       </HousePanel>
     </View>
-  );
-}
-
-interface LoadFailedProps {
-  top: number;
-  error: unknown;
-  /** Used when the phone is online: "Couldn't load your saved homes". */
-  title: string;
-  message: string;
-  onRetry: () => void;
-}
-
-/** A list that did not load: the drawn offline message when that is the cause, the given words when it is not. */
-export function LoadFailed({ top, error, title, message, onRetry }: LoadFailedProps) {
-  const action = { label: 'Try again', onPress: onRetry };
-  return isOffline(error) ? (
-    <ListingsMessage
-      top={top}
-      icon="offline"
-      title="You seem to be offline"
-      message="Check your connection and try again."
-      action={action}
-      isAlert
-    />
-  ) : (
-    <ListingsMessage top={top} icon="refresh" title={title} message={message} action={action} isAlert />
   );
 }
 

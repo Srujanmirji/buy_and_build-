@@ -130,6 +130,11 @@ describe('step 6', () => {
 describe('step titles', () => {
   const title = (step: Exclude<(typeof DRAFT_STEPS)[number], 'review'>, draft: OwnerListingDraft) => stepCopy(step, draft).title;
 
+  test('a photo that did not upload leaves the photos title without its lead', () => {
+    assert.deepEqual(stepCopy('photos', FLAT, true), { title: 'What does it look like?' });
+    assert.equal(stepCopy('photos', FLAT).lead, 'The first is the cover. Tap one to change it.');
+  });
+
   test('the step asks in the words of the kind', () => {
     assert.equal(title('details', FLAT), 'How big is it?');
     assert.equal(title('details', FLATMATE), 'Which room is free?');

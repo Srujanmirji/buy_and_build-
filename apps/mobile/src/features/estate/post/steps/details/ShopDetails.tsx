@@ -36,6 +36,7 @@ export function ShopDetails({ onPick, ...fields }: BoardProps) {
             values={draft.locatedNear}
             onChange={(locatedNear) => update({ locatedNear })}
             columns={3}
+            height={104}
           />
         </Block>
         <Block title="Where it stands" isOptional>

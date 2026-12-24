@@ -3,7 +3,7 @@ import { amenityQuestions, lockInDigits, ruleChoices, rulesHeading } from '@buyb
 import { MAX_LOCK_IN_MONTHS } from '@buybuild/utils/listing-form/post-branches';
 import { digits, timeText } from '@buybuild/utils/listing-form/post-inputs';
 import { ALSO_ALLOWED_OPTIONS, alsoAllowedPatch, alsoAllowedTicks, livingAsks } from '@buybuild/utils/listing-form/post-living';
-import { TENANT_OPTIONS } from '@buybuild/utils/listing-form/post-property';
+import { MAX_NOTICE_MONTHS, TENANT_OPTIONS } from '@buybuild/utils/listing-form/post-property';
 import { displayMaxScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { ChoiceGroup, CheckGroup, FieldError, Note, type FieldsProps } from '../../fields';
@@ -15,8 +15,6 @@ import { IconTiles } from '../pricing/IconTiles';
 import { BigField } from './BigField';
 
 const ALLOWED = ruleChoices('Allowed', 'Not allowed');
-/** The longest notice the shared rules take, which they do not export. */
-const MAX_NOTICE_MONTHS = 12;
 /** Under this a day count and its unit do not fit: the two fields then stack. */
 const SPAN_WIDTH = 130;
 
@@ -78,6 +76,7 @@ export function RulesRows(fields: FieldsProps) {
             values={draft.tenants}
             onChange={(tenants) => update({ tenants })}
             columns={2}
+            height={112}
           />
         </Block>
       ) : null}
@@ -171,7 +170,7 @@ function LeaseSpans({ draft, errors, update }: FieldsProps) {
       </TileRow>
       <FieldError message={errors.lockInMonths} />
       <FieldError message={errors.noticeMonths} />
-      <Note>{[ask.lockIn && 'Lock-in: 0 for none.', ask.notice && 'Notice: up to 12 months.'].filter(Boolean).join(' ')}</Note>
+      <Note>{[ask.lockIn && 'Lock-in: 0 for none.', ask.notice && `Notice: up to ${MAX_NOTICE_MONTHS} months.`].filter(Boolean).join(' ')}</Note>
     </Block>
   );
 }

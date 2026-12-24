@@ -63,7 +63,12 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
         <View style={styles.footer}>
           <Button label={respond.isPending ? 'Sending…' : 'Send response'} isLoading={respond.isPending} onPress={send} />
           <View style={styles.report}>
-            <ReportOrBlock subject={{ kind: 'requirement', code: requirementId }} about={`the post, ${title}`} />
+            <ReportOrBlock
+              subject={{ kind: 'requirement', code: requirementId }}
+              about={`the post, ${title}`}
+              summary={{ price, title }}
+              onBlocked={onClose}
+            />
           </View>
         </View>
       }

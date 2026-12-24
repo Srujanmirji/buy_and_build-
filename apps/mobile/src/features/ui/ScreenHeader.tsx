@@ -20,8 +20,8 @@ export interface ScreenHeaderProps {
   below?: ReactNode;
   title?: string;
   subtitle?: string;
-  /** `display` for Account's name and Sell's headline. */
-  titleSize?: 'title' | 'display';
+  /** `display` for Account's name and Sell's headline; `headline` (40) asks a guest to sign in. */
+  titleSize?: 'title' | 'display' | 'headline';
   /** True when the header stays put above the scroll view instead of scrolling inside it. */
   isPinned?: boolean;
   /** A tinted band behind the header and the status bar. Left out, the header is plain. */
@@ -37,6 +37,7 @@ export interface ScreenHeaderProps {
 }
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+const TITLE_STYLES = { title: textStyles.pageTitle, display: textStyles.display, headline: textStyles.headline };
 /** How far the tint reaches above an iPhone's scroll view, so that pulling it down shows no white gap. */
 const BOUNCE = 600;
 
@@ -130,7 +131,7 @@ function TitleBlock({
         {title ? (
           <Text
             style={[
-              titleSize === 'display' ? textStyles.display : textStyles.pageTitle,
+              TITLE_STYLES[titleSize],
               { color: c.ink },
             ]}
             accessibilityRole="header"

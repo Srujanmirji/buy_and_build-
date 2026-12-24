@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { AccessibilityInfo, Linking, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { LeadStatus, ReceivedContactReveal } from '@buybuild/contracts/types';
 import { LEAD_NOTE_MAX, LEAD_STATUSES, shortTitle } from '@/features/estate/myListings';
 import { Button } from '@/features/ui/Button';
-import { Sheet } from '@/features/ui/Sheet';
+import { Sheet, ShowInSheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { fonts, minTouch, pageEdge, radius, textStyles } from '@/lib/theme';
 import { BlockSheet } from './BlockSheet';
-import { formatPhone, leadSubjectLine } from './contactState';
+import { formatPhone, isLeadEdited, leadSubjectLine } from './contactState';
 import { ReportFields, useReportForm } from './ReportForm';
 import { useSetLeadStatus } from './useReveals';
 
@@ -21,8 +21,6 @@ export interface LeadSheetProps {
 
 /** The note's length is worth saying only once it is close to the most the API takes. */
 const NOTE_NEARLY_FULL = LEAD_NOTE_MAX - 50;
-/** Below this height the report form would open under the fold; the board is 915 tall. */
-const REPORT_FITS_HEIGHT = 900;
 
 /** Takes a screen reader to the report form as it appears; the link that opened it has gone. */
 const focusOnMount = (node: View | null) => {
@@ -37,7 +35,8 @@ const focusOnMount = (node: View | null) => {
  * "Block this buyer" (App Review 1.2) opens the block sheet over this one; once
  * blocked the lead leaves Leads, so this closes too. "Report" adds the form under
  * the lead, and the pinned button then sends the report: a pinned Save there
- * would close the sheet and lose it.
+ * would close the sheet and lose it. Sending also saves a changed status or
+ * note, and once the report is sent Save comes back, so neither is lost.
  */
 export function LeadSheet({ lead, onClose }: LeadSheetProps) {
   const c = useColors();
@@ -46,9 +45,6 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
   // While typing, only the main button stays under the field: the links would leave it no room.
   const isTyping = useKeyboardCover() > 0;
   const [isReporting, setReporting] = useState(false);
-  const { height } = useWindowDimensions();
-  // The sheet cannot be scrolled from here, so a short phone puts status and note away instead.
-  const isCrowded = isReporting && height < REPORT_FITS_HEIGHT;
   const [isBlocking, setBlocking] = useState(false);
   const [status, setStatus] = useState<LeadStatus>(lead.status);
   const [note, setNote] = useState(lead.note ?? '');
@@ -56,11 +52,13 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
   const phone = formatPhone(lead.buyerPhone);
   const dial = () => void Linking.openURL(`tel:${lead.buyerPhone}`);
 
-  const submit = () =>
-    save.mutate(
-      { revealId: lead.id, request: { status, note: note.trim() } },
-      { onSuccess: onClose },
-    );
+  const request = { revealId: lead.id, request: { status, note: note.trim() } };
+  const submit = () => save.mutate(request, { onSuccess: onClose });
+  // Without closing: the sheet stays for the report's thanks.
+  const sendReport = () => {
+    if (isLeadEdited(lead, status, note)) save.mutate(request);
+    report.send();
+  };
 
   const links = isTyping ? null : (
     <View style={styles.links}>
@@ -78,23 +76,27 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
     </View>
   );
 
+  const saveError = save.error ? (
+    <Text style={[textStyles.note, { color: c.danger }]} accessibilityRole="alert">
+      {save.error.message}
+    </Text>
+  ) : null;
+
   const saveFooter = (
     <View style={styles.footer}>
-      {save.error ? (
-        <Text style={[textStyles.note, { color: c.danger }]} accessibilityRole="alert">
-          {save.error.message}
-        </Text>
-      ) : null}
+      {saveError}
       <Button label="Save" onPress={submit} isLoading={save.isPending} />
-      {links}
+      {/* While reporting the links are drawn above the form. */}
+      {isReporting ? null : links}
     </View>
   );
 
-  const sendFooter = report.receipt ? undefined : (
+  const sendFooter = (
     <View style={[styles.send, { backgroundColor: c.propertiesPale }]}>
+      {saveError}
       <Button
         label="Send report"
-        onPress={report.send}
+        onPress={sendReport}
         disabled={report.reason === null}
         isLoading={report.isSending}
       />
@@ -106,7 +108,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
       isVisible
       title={lead.buyerName ?? 'Name not given'}
       onClose={onClose}
-      footer={isReporting ? sendFooter : saveFooter}
+      footer={isReporting && !report.receipt ? sendFooter : saveFooter}
     >
       <View style={[styles.lead, isReporting && styles.reportingLead]}>
         <View style={styles.number}>
@@ -143,37 +145,34 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
           </View>
         )}
 
-        {isCrowded ? null : (
-          <>
-            <Text
-              style={[textStyles.heading, styles.group, { color: c.ink }]}
-              accessibilityRole="header"
-            >
-              Status
-            </Text>
-            <StatusChips selected={status} onSelect={setStatus} />
+        <Text
+          style={[textStyles.heading, styles.group, { color: c.ink }]}
+          accessibilityRole="header"
+        >
+          Status
+        </Text>
+        <StatusChips selected={status} onSelect={setStatus} />
 
-            <View style={styles.group}>
-              <TextField
-                label="Private note"
-                value={note}
-                onChangeText={setNote}
-                multiline
-                multilineHeight={78}
-                maxLength={LEAD_NOTE_MAX}
-                hint={
-                  note.length < NOTE_NEARLY_FULL
-                    ? 'Only you see this'
-                    : `Only you see this. ${note.length} of ${LEAD_NOTE_MAX}.`
-                }
-              />
-            </View>
-          </>
-        )}
+        <View style={styles.group}>
+          <TextField
+            label="Private note"
+            value={note}
+            onChangeText={setNote}
+            multiline
+            multilineHeight={78}
+            maxLength={LEAD_NOTE_MAX}
+            hint={
+              note.length < NOTE_NEARLY_FULL
+                ? 'Only you see this'
+                : `Only you see this. ${note.length} of ${LEAD_NOTE_MAX}.`
+            }
+          />
+        </View>
       </View>
 
       {isReporting ? (
-        <View>
+        // It opens under the status and note, so the sheet scrolls to it.
+        <ShowInSheet>
           {links}
           <View style={[styles.report, { backgroundColor: c.propertiesPale }]}>
             <View
@@ -185,7 +184,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
             />
             <ReportFields form={report} />
           </View>
-        </View>
+        </ShowInSheet>
       ) : null}
       <BlockSheet
         isVisible={isBlocking}
@@ -280,6 +279,7 @@ const styles = StyleSheet.create({
   // Both reach the sheet's sides, so the form and its button read as one panel.
   report: { marginTop: 4, marginHorizontal: -pageEdge, marginBottom: -4, padding: pageEdge },
   send: {
+    gap: 8,
     marginHorizontal: -pageEdge,
     marginTop: -12,
     paddingHorizontal: pageEdge,

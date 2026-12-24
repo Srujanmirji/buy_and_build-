@@ -20,7 +20,7 @@ test('with ordering off the Orders tab is hidden, so an order link opens the web
 test('website paths are translated to where the app keeps the same thing', () => {
   assert.deepEqual(destinationFor('/sell/listed'), { app: '/sell/listings' });
   assert.deepEqual(destinationFor('/account/leads'), { app: '/sell/leads' });
-  assert.deepEqual(destinationFor('/account/searches'), { app: '/saved' });
+  assert.deepEqual(destinationFor('/account/searches'), { app: '/saved?show=searches' });
   assert.deepEqual(destinationFor('/properties/requirements/mine'), { app: '/requirements' });
 });
 
@@ -38,7 +38,7 @@ test('every link a listing notification can carry goes somewhere the app has, or
     ['/sell/listed', { app: '/sell/listings' }],
     ['/sell', { app: '/sell' }],
     ['/account/leads', { app: '/sell/leads' }],
-    ['/account/searches', { app: '/saved' }],
+    ['/account/searches', { app: '/saved?show=searches' }],
     // a response to a buyer requirement: the app's My requirements screen.
     ['/properties/requirements/mine', { app: '/requirements' }],
     ['/properties/projects/PRJ-2026-000001', { site: '/properties/projects/PRJ-2026-000001' }],
@@ -95,7 +95,7 @@ test('a time today reads as a clock time; anything older as its date', () => {
 
 test('tapping a push opens what its link names, the same way the inbox does', () => {
   assert.deepEqual(pushDestination({ link: '/order/BNB-2026-000123' }), { app: '/order/BNB-2026-000123' });
-  assert.deepEqual(pushDestination({ link: '/account/searches' }), { app: '/saved' });
+  assert.deepEqual(pushDestination({ link: '/account/searches' }), { app: '/saved?show=searches' });
   assert.deepEqual(pushDestination({ link: '/support' }), { site: '/support' });
 });
 

@@ -40,6 +40,7 @@ export function Segmented<T extends string>({ options, selected, onSelect, acces
             accessibilityState={{ selected: isSelected }}
             style={({ pressed }) => [
               styles.segment,
+              options.length === 2 && styles.half,
               isSelected ? { backgroundColor: c.ink } : pressed && { backgroundColor: c.raised },
             ]}
           >
@@ -62,7 +63,7 @@ export function Segmented<T extends string>({ options, selected, onSelect, acces
 
 const styles = StyleSheet.create({
   // Each as wide as its word, then sharing what is left: equal quarters cut "Commercial" off on a 320 wide phone.
-  // Large text takes a second line.
+  // Large text takes a second line. Two are drawn as equal halves.
   track: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderWidth: 1, borderRadius: radius.tile, borderCurve: 'continuous' },
   segment: {
     flexGrow: 1,
@@ -74,5 +75,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.segment,
     borderCurve: 'continuous',
   },
+  half: { flexBasis: 0 },
   label: { textAlign: 'center' },
 });

@@ -239,7 +239,12 @@ function detailsCopy(draft: OwnerListingDraft): { title: string; lead?: string }
 }
 
 /** Each step's question, as the design words it. The review has its photo in place of one. */
-export function stepCopy(step: Exclude<DraftStep, 'review'>, draft: OwnerListingDraft): { title: string; lead?: string } {
+export function stepCopy(
+  step: Exclude<DraftStep, 'review'>,
+  draft: OwnerListingDraft,
+  /** The photos board draws no lead while a photo has failed: the failed card says what to do. */
+  hasFailedPhoto = false,
+): { title: string; lead?: string } {
   switch (step) {
     case 'basics':
       return { title: 'What are you listing?' };
@@ -251,7 +256,7 @@ export function stepCopy(step: Exclude<DraftStep, 'review'>, draft: OwnerListing
       if (draft.propertyType === 'pg') return { title: 'What does the rent cover?', lead: 'You set the rent per bed with your rooms.' };
       return { title: draft.purpose === 'rent' ? 'What is the rent?' : 'What is your price?' };
     case 'photos':
-      return { title: 'What does it look like?', lead: 'The first is the cover. Tap one to change it.' };
+      return { title: 'What does it look like?', ...(hasFailedPhoto ? {} : { lead: 'The first is the cover. Tap one to change it.' }) };
     case 'amenities':
       return { title: 'What comes with it?', lead: 'Tap everything it has.' };
   }

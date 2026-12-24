@@ -58,7 +58,7 @@ export function ContactCard({
     return (
       <Card>
         <Title>{statusLabel(listing)}</Title>
-        <Text style={[textStyles.bodySmall, styles.close, { color: c.ink }]}>The owner marked it no longer available.</Text>
+        <Text style={[textStyles.bodySmall, styles.close, { color: c.ink }]}>{`The ${poster} marked it no longer available.`}</Text>
         <View style={styles.action}>
           <Button label={choice.label} onPress={onSearch} />
         </View>

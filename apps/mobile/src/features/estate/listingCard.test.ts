@@ -30,6 +30,16 @@ test('the home alone, for a row that gives the place its own line', () => {
   assert.equal(homeName(listing({ bedrooms: 2 })), '2 BHK flat');
 });
 
+test('a rent that is only a room or a share never reads as the whole home', () => {
+  const rent = (occupancy: PublicListing['occupancy'], bedrooms: number | null = 3) => homeName(listing({ purpose: 'rent', occupancy, bedrooms }));
+  assert.equal(rent('flatmates'), 'Room in 3 BHK flat');
+  assert.equal(rent('flatmates', null), 'Room in flat');
+  assert.equal(rent('sharing'), 'Shared 3 BHK flat');
+  assert.equal(rent('whole'), '3 BHK flat');
+  // A sale keeps no occupancy; an old answer left on one is ignored.
+  assert.equal(homeName(listing({ occupancy: 'flatmates' })), '3 BHK flat');
+});
+
 test('a rent says a month beside the amount', () => {
   assert.equal(cardPrice(listing({ purpose: 'rent', monthlyRentPaise: 18_000_00 })).unit, 'a month');
   assert.equal(cardPrice(listing({ purpose: 'rent', monthlyRentPaise: null })).unit, null);

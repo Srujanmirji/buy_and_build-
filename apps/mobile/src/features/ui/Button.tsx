@@ -19,6 +19,11 @@ export interface ButtonProps {
    * in a card. `pill` is tighter: "Call" in a row or "Block" in a sheet.
    */
   size?: 'regular' | 'small' | 'pill';
+  /**
+   * A `small` or `pill` button takes its parent's width: a 48 high full-width
+   * button, or "Call" in a column of a set width.
+   */
+  isStretched?: boolean;
   isLoading?: boolean;
   disabled?: boolean;
   /** Said instead of the label where several buttons read the same: "Call Imran S." on a row's Call. */
@@ -56,6 +61,7 @@ export function Button({
   variant = 'primary',
   icon,
   size = 'regular',
+  isStretched = false,
   isLoading = false,
   disabled = false,
   accessibilityLabel = label,
@@ -80,6 +86,7 @@ export function Button({
         styles.base,
         size !== 'regular' && styles.small,
         size === 'pill' && styles.pill,
+        isStretched && styles.stretched,
         { backgroundColor: fill, borderColor: outline },
         pressed && styles.pressed,
       ]}
@@ -105,6 +112,7 @@ const styles = StyleSheet.create({
   },
   small: { minHeight: minTouch, paddingVertical: 6, alignSelf: 'flex-start' },
   pill: { paddingHorizontal: 14 },
+  stretched: { alignSelf: 'stretch' },
   content: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   off: { opacity: OFF_OPACITY },
   label: { flexShrink: 1, textAlign: 'center' },

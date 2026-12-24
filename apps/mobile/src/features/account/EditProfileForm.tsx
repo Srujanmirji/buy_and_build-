@@ -136,7 +136,7 @@ export function EditProfileForm({ profile, onDone, onSignIn }: EditProfileFormPr
       </ScrollView>
       <StatusBarCover isShown={isScrolled} tone="properties" />
       {/* The answer sits by the button, or the keyboard and a long form would hide it. */}
-      <StickyAction>
+      <StickyAction isLifted={lifted > 0}>
         <View style={styles.answer}>
           {editor.isSaved ? (
             <Text style={[textStyles.body, { color: c.ink }]} accessibilityLiveRegion="polite">

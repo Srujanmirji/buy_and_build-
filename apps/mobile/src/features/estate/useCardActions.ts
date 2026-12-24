@@ -13,36 +13,37 @@ const SHEET_GONE_MS = 320;
 
 /** The sheets, the actions and what went wrong: the same whatever the card looks like. */
 export function useCardActions(listing: Listing) {
-  const action = useListingAction();
   const postAgain = usePostAgain();
   const [isManaging, setManaging] = useState(false);
   const [isDeleting, setDeleting] = useState(false);
+  const action = useListingAction(() => {
+    setDeleting(false);
+    setManaging(false);
+  });
   // The listing as it was when an action began, so the open sheet does not change under the finger.
   const [before, setBefore] = useState<Listing | null>(null);
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(leaving.current), []);
 
+  // While an action runs the card still shows the old listing, and reset() would forget it is running.
   const openSheet = () => {
+    if (action.isPending) return;
     action.reset();
     setBefore(null);
     setManaging(true);
   };
   const askDelete = () => {
+    if (action.isPending) return;
     action.reset();
     setDeleting(true);
   };
   const run = (chosen: ListingAction) => {
+    if (action.isPending) return;
     setBefore(listing);
     action.mutate(
       { listingId: listing.id, action: chosen },
-      {
-        onSuccess: () => {
-          setDeleting(false);
-          setManaging(false);
-        },
-        // A refusal means the screen was stale: show the listing as it is now.
-        onError: () => setBefore(null),
-      },
+      // A refusal means the screen was stale: show the listing as it is now.
+      { onError: () => setBefore(null) },
     );
   };
   // One page at a time: the tiles can still be tapped while the sheet slides away.

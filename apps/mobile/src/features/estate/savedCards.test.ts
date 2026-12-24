@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { savedSearchLabel, webSearchUrl } from './savedSearch.ts';
 import { cardRows, isCramped, searchCardWords } from './savedCards.ts';
-import { EMPTY_FILTERS } from './searchFilters.ts';
+import { COMMERCIAL_TYPES, EMPTY_FILTERS } from './searchFilters.ts';
 
 const shapes = (items: string[], hasLead: boolean) => cardRows(items, hasLead).map((row) => [row.shape, row.items.join('+')]);
 
@@ -32,6 +32,27 @@ test('a search this app cannot read keeps its own words and has nothing else', (
   assert.equal(words.stacked, 'New projects');
   assert.equal(words.details, '');
   assert.equal(words.spoken, 'New projects');
+});
+
+test('only a search that can find nothing but homes offers to "See homes"', () => {
+  const open = (purpose: 'sale' | 'rent', patch: Partial<typeof EMPTY_FILTERS>) => {
+    const filters = { ...EMPTY_FILTERS, ...patch };
+    return searchCardWords({ url: webSearchUrl(purpose, filters), label: savedSearchLabel(purpose, filters) }).openLabel;
+  };
+  // Untyped, so plots and shops for sale come back too.
+  assert.equal(open('sale', {}), 'See listings');
+  assert.equal(open('sale', { city: 'Hubballi' }), 'See listings');
+  // Only a home has bedrooms.
+  assert.equal(open('sale', { bedrooms: ['3'] }), 'See homes');
+  assert.equal(open('rent', { bedrooms: ['0', '4'] }), 'See homes');
+  assert.equal(open('rent', { propertyTypes: ['apartment'] }), 'See homes');
+  assert.equal(open('sale', { propertyTypes: ['plot', 'agricultural'] }), 'See listings');
+  assert.equal(open('sale', { propertyTypes: ['agricultural'] }), 'See listings');
+  assert.equal(open('sale', { propertyTypes: COMMERCIAL_TYPES }), 'See listings');
+  // Commercial for rent has no website tab, so only the label says what was searched.
+  assert.equal(open('rent', { propertyTypes: COMMERCIAL_TYPES }), 'See listings');
+  assert.equal(open('rent', { propertyTypes: ['apartment', 'commercial_shop'] }), 'See listings');
+  assert.equal(searchCardWords({ label: 'New projects', url: '/projects' }).openLabel, 'See listings');
 });
 
 test('a small phone or large text gets one card to a row', () => {

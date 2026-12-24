@@ -72,7 +72,14 @@ test('the orange fill carries navy words, never white, and no other token shares
   assert.deepEqual(orange.map(([name]) => name), ['action']);
 });
 
-test('type uses the ten sizes of the design', () => {
+test('the drawn headlines: 40 on the guest pages, 76 for the one big number on Sell', () => {
+  const { headline, bigNumber } = textStyles;
+  assert.deepEqual([headline.fontSize, headline.lineHeight], [40, 44]);
+  assert.deepEqual([bigNumber.fontSize, bigNumber.lineHeight], [76, 84]);
+  assert.equal(bigNumber.letterSpacing.toFixed(2), '-4.18');
+});
+
+test('type uses the twelve sizes of the design', () => {
   const sizes = new Set(Object.values(textStyles).map((style) => style.fontSize));
-  assert.deepEqual([...sizes].sort((a, b) => a - b), [13, 14, 15, 16, 19, 21, 24, 28, 34, 46]);
+  assert.deepEqual([...sizes].sort((a, b) => a - b), [13, 14, 15, 16, 19, 21, 24, 28, 34, 40, 46, 76]);
 });

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Listing } from '@buybuild/contracts/types';
 import type { ListingHealth } from '@buybuild/utils/listing-form/listing-health';
 import { nextActions } from '@buybuild/utils/listing-form/post-health';
+import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
@@ -13,7 +14,6 @@ import { useColors } from '@/lib/useColors';
 import { pageEdge, radius, shadows, textStyles } from '@/lib/theme';
 import { ownListingName, ownListingPrice } from '../myListings';
 import { Picture } from './Picture';
-import { StatusPill } from './StatusPill';
 import { StrengthCard } from './steps/review/StrengthCard';
 import { VideoFailed, type VideoFailedProps } from './VideoFailed';
 
@@ -41,7 +41,7 @@ export function PostDone({ listing, health, isVideoFailed, ...video }: PostDoneP
     : 'Buyers can find it now. If anything needs changing, you will see a note in your account.';
 
   // The form's last button is gone, so the screen reader is moved to the result.
-  const result = useRef<View>(null);
+  const result = useRef<Text>(null);
   useEffect(() => {
     const node = findNodeHandle(result.current);
     if (node !== null) AccessibilityInfo.setAccessibilityFocus(node);
@@ -55,20 +55,18 @@ export function PostDone({ listing, health, isVideoFailed, ...video }: PostDoneP
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.page, { paddingBottom: Math.max(32, insets.bottom + 16) }]}
       >
-        {/* Read as one: the panel holds only the words and a picture. */}
-        <View ref={result} accessible accessibilityRole="header" accessibilityLabel={`${title}. ${message}`}>
-          <HousePanel
-            tone="properties"
-            icon={isWaiting ? 'clock' : 'check'}
-            title={title}
-            message={message}
-            art={
-              <View style={styles.art}>
-                <Picture name="villaCut" width="100%" />
-              </View>
-            }
-          />
-        </View>
+        <HousePanel
+          tone="properties"
+          icon={isWaiting ? 'clock' : 'check'}
+          title={title}
+          titleRef={result}
+          message={message}
+          art={
+            <View style={styles.art}>
+              <Picture name="villaCut" width="100%" />
+            </View>
+          }
+        />
         {/* Over the house's corner, as drawn; after it, so it takes the touch. */}
         <View style={styles.close}>
           <RoundIconButton icon="close" label="Close" variant="onPage" onPress={() => router.dismissTo('/sell')} />
@@ -84,7 +82,7 @@ export function PostDone({ listing, health, isVideoFailed, ...video }: PostDoneP
               <Text style={[textStyles.title, { color: c.ink }]}>{ownListingPrice(listing)}</Text>
               <Text style={[textStyles.bodySmall, { color: c.ink }]}>{ownListingName(listing)}</Text>
             </View>
-            <StatusPill label={isWaiting ? 'Waiting for approval' : 'Live'} />
+            <Badge tone="solid" label={isWaiting ? 'Waiting for approval' : 'Live'} />
           </View>
           <View style={styles.buttons}>
             {isWaiting ? null : <Button label="See your listing" onPress={() => router.dismissTo(`/properties/${listing.listingCode}`)} />}

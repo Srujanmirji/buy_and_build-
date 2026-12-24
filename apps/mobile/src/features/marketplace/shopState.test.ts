@@ -31,6 +31,7 @@ test('a failed refresh keeps the shop, unless the server says it no longer comes
 
 test('before a pincode and while loading', () => {
   assert.equal(shopState(null, { data: undefined, error: null }).kind, 'no-pincode');
+  assert.equal(shopState(null, { data: page(3), error: null }).kind, 'no-pincode');
   assert.equal(kind(undefined, null), 'loading');
 });
 

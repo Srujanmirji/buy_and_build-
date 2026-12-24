@@ -8,6 +8,7 @@ import {
   budgetText,
   detailsLine,
   postedOn,
+  priceLine,
   requirementKind,
   requirementLine,
   requirementRows,
@@ -103,4 +104,10 @@ test('posted today says so, and older posts give the date', () => {
   const now = new Date(2026, 11, 24, 9);
   assert.equal(postedOn(new Date(2026, 11, 24, 1).toISOString(), now), 'today');
   assert.equal(postedOn(new Date(2026, 11, 12).toISOString(), now), '12 December');
+});
+
+test('the price line says a month for a rent with a budget, and nothing more otherwise', () => {
+  assert.equal(priceLine({ intent: 'rent', budgetMaxPaise: 25_000_00 }), 'Up to ₹25,000 a month');
+  assert.equal(priceLine({ intent: 'buy', budgetMaxPaise: 5_000_000_00 }), 'Up to ₹50 L');
+  assert.equal(priceLine({ intent: 'rent' }), 'Any budget');
 });
