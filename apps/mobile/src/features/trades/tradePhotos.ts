@@ -1,3 +1,4 @@
+import { canonicalServiceType } from '@buybuild/contracts/service-taxonomy';
 import type { PhotoSource } from '@/features/ui/Photo';
 
 /**
@@ -19,6 +20,17 @@ interface TradePhotos {
   /** The square in Interests. */
   interest: PhotoSource;
 }
+
+/** A trade whose only photo is 416 wide: enough for a card, too small to fill a screen. */
+const smallPhotos = (wide: PhotoSource, row: PhotoSource): TradePhotos => ({
+  home: null,
+  page: null,
+  sent: null,
+  wide,
+  tile: wide,
+  rows: [row],
+  interest: row,
+});
 
 const PHOTOS: Readonly<Record<string, TradePhotos>> = {
   electricians: {
@@ -53,24 +65,25 @@ const PHOTOS: Readonly<Record<string, TradePhotos>> = {
     interest: require('../../../assets/trades/architect-row.jpg'),
   },
   plumbers: {
-    // The design's only plumber is 416 wide: too small to fill a screen.
-    home: null,
-    page: null,
-    sent: null,
-    wide: require('../../../assets/trades/plumber-wide.jpg'),
+    ...smallPhotos(require('../../../assets/trades/plumber-wide.jpg'), require('../../../assets/trades/plumber-row.jpg')),
     tile: require('../../../assets/trades/plumber-tile.jpg'),
-    rows: [require('../../../assets/trades/plumber-row.jpg')],
-    interest: require('../../../assets/trades/plumber-row.jpg'),
   },
+  // In the design's photos, though not on its Services screens.
+  painting: smallPhotos(require('../../../assets/trades/painter-wide.jpg'), require('../../../assets/trades/painter-row.jpg')),
+  flooring: smallPhotos(require('../../../assets/trades/tiler-wide.jpg'), require('../../../assets/trades/tiler-row.jpg')),
+  carpenters: smallPhotos(require('../../../assets/trades/carpenter-wide.jpg'), require('../../../assets/trades/carpenter-row.jpg')),
 };
+
+/** 'civil_contractors' is the same trade as 'contractors'; the API's search joins them the same way. */
+const photosOf = (trade: string): TradePhotos | undefined => PHOTOS[canonicalServiceType(trade)];
 
 /** Null for a trade our team added that has no photo yet: the no-photo box is drawn. */
 export function tradePhoto(trade: string, frame: Exclude<keyof TradePhotos, 'rows'>): PhotoSource {
-  return PHOTOS[trade]?.[frame] ?? null;
+  return photosOf(trade)?.[frame] ?? null;
 }
 
 /** `index` is the row's place in its list, so neighbours of one trade differ. */
 export function tradeRowPhoto(trade: string, index: number): PhotoSource {
-  const rows = PHOTOS[trade]?.rows;
+  const rows = photosOf(trade)?.rows;
   return rows?.[index % rows.length] ?? null;
 }
