@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import { useMemo, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext, SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenGuard } from '@/features/errors/ScreenGuard';
@@ -13,11 +13,14 @@ const isUntouched = (name: string) => name.startsWith('(') || name === 'photos/[
 
 function SideSafeArea({ children }: { children: ReactNode }) {
   const c = useColors();
-  const insets = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
+  // The sides are padded here, so a header or footer inside must not pad for them again.
+  // The same object until a number changes: a screen that reads the insets and sets its own
+  // header options would otherwise draw this again, get new insets, and never stop.
+  const inner = useMemo(() => ({ top, bottom, left: 0, right: 0 }), [top, bottom]);
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.fill, { backgroundColor: c.page }]}>
-      {/* The sides are padded here, so a header or footer inside must not pad for them again. */}
-      <SafeAreaInsetsContext.Provider value={{ ...insets, left: 0, right: 0 }}>{children}</SafeAreaInsetsContext.Provider>
+      <SafeAreaInsetsContext.Provider value={inner}>{children}</SafeAreaInsetsContext.Provider>
     </SafeAreaView>
   );
 }
