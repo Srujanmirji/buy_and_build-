@@ -3,31 +3,83 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { PublicListing } from '@buybuild/contracts/types';
 import { mediaUrls, shareMessage } from '@/features/estate/listingPage';
 import { useListing } from '@/features/estate/useListings';
-import { Icon, type IconName } from '@/features/ui/Icon';
+import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { Photo } from '@/features/ui/Photo';
+import { RoundIconButton } from '@/features/ui/RoundIconButton';
+import { ScreenState } from '@/features/ui/ScreenState';
 import { API_BASE_URL, ASSET_BASE_URL } from '@/lib/config';
-import { colors, minTouch, textStyles } from '@/lib/theme';
+import { colors, pageEdge, radius, textStyles } from '@/lib/theme';
 
-const THUMB = 56;
+const THUMB = 64;
 const MAX_ZOOM = 3;
-const EDGE = 16;
+/** The design's photo, on its 412 x 915 frame. */
+const PHOTO_SHAPE = 400 / 412;
+const PHOTO_SHARE = 400 / 915;
+
+const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 /**
- * The full-screen photo viewer (screen 6), a modal over the tab bar, the one
- * place the HIG allows covering it. Swipe between photos, pinch to zoom, or
- * use Previous and Next: the buttons are for VoiceOver and one hand.
+ * The full-screen photo viewer, a modal over the page it came from. Swipe
+ * between photos, pinch to zoom, or use Previous and Next: the buttons are for
+ * a screen reader and one hand.
  */
 export default function PhotoViewer() {
   const { code, index, plans } = useLocalSearchParams<{ code: string; index?: string; plans?: string }>();
-  const noun = plans === '1' ? 'Floor plan' : 'Photo';
+  const isPlans = plans === '1';
+  const noun = isPlans ? 'floor plan' : 'photo';
   const listing = useListing(code ?? '');
-  const photos = listing.data ? mediaUrls(listing.data, API_BASE_URL, plans === '1') : [];
-  const { width, height } = useWindowDimensions();
+  const photos = listing.data ? mediaUrls(listing.data, API_BASE_URL, isPlans) : [];
+
+  // The pager is drawn only once there are photos, so it opens on the one that was tapped.
+  if (listing.data && photos.length > 0) {
+    return <Pager listing={listing.data} photos={photos} start={Number(index) || 0} isPlans={isPlans} />;
+  }
+  return (
+    <Frame title="" noun={noun}>
+      {listing.isPending ? (
+        <View style={styles.loading}>
+          <LoadingSkeleton label={`Loading ${noun}s`} variant="full" count={1} />
+        </View>
+      ) : (
+        <ScreenState
+          kind={listing.isError ? 'error' : 'empty'}
+          title={listing.isError ? `Couldn't load ${noun}s` : `No ${noun}s yet`}
+          message={listing.isError ? 'Check your connection, then try again.' : `The owner hasn’t added ${noun}s for this home.`}
+          action={listing.isError ? { label: 'Try again', onPress: () => void listing.refetch() } : undefined}
+        />
+      )}
+    </Frame>
+  );
+}
+
+function Frame({ title, noun, onShare, children }: { title: string; noun: string; onShare?: () => void; children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
-  const start = Math.min(Math.max(Number(index) || 0, 0), Math.max(photos.length - 1, 0));
-  const [current, setCurrent] = useState(start);
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}>
+      <StatusBar style="light" />
+      <View style={[styles.bar, { paddingLeft: 8 + insets.left, paddingRight: 8 + insets.right }]}>
+        <RoundIconButton icon="close" label={`Close ${noun}s`} onPress={close} variant="plain" />
+        <Text style={[textStyles.heading, styles.count, { color: colors.ink }]} accessibilityRole="header" accessibilityLiveRegion="polite">
+          {title}
+        </Text>
+        {onShare ? <RoundIconButton icon="share" label={`Share this ${noun}`} onPress={onShare} variant="plain" /> : <View style={styles.noShare} />}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function Pager({ listing, photos, start, isPlans }: { listing: PublicListing; photos: string[]; start: number; isPlans: boolean }) {
+  const { width, height } = useWindowDimensions();
+  const first = Math.min(Math.max(start, 0), photos.length - 1);
+  const [current, setCurrent] = useState(first);
+  const [isWhole, setWhole] = useState(false);
   const pages = useRef<FlatList<string>>(null);
+  const noun = isPlans ? 'Floor plan' : 'Photo';
+  const photoHeight = Math.round(Math.min(width * PHOTO_SHAPE, height * PHOTO_SHARE));
 
   // Pages are one window wide, so folding or unfolding leaves the old offset
   // pointing between photos or at a different one.
@@ -35,8 +87,8 @@ export default function PhotoViewer() {
   useEffect(() => {
     if (pagedWidth.current === width) return;
     pagedWidth.current = width;
-    if (photos.length > 0) pages.current?.scrollToIndex({ index: current, animated: false });
-  }, [width, current, photos.length]);
+    pages.current?.scrollToIndex({ index: current, animated: false });
+  }, [width, current]);
 
   const go = (next: number) => {
     const clamped = Math.min(Math.max(next, 0), photos.length - 1);
@@ -44,51 +96,56 @@ export default function PhotoViewer() {
     pages.current?.scrollToIndex({ index: clamped, animated: true });
   };
   const share = () => {
-    const uri = photos[current];
     // iPhone attaches the photo from `url`; Android shares only the message, so the link is in it.
-    if (uri && listing.data) void Share.share({ url: uri, message: shareMessage(listing.data, ASSET_BASE_URL) });
+    void Share.share({ url: photos[current], message: shareMessage(listing, ASSET_BASE_URL) });
   };
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-      <StatusBar style="light" />
-      <View style={[styles.bar, { paddingLeft: EDGE + insets.left, paddingRight: EDGE + insets.right }]}>
-        <Round icon="close" label={`Close ${noun.toLowerCase()}s`} onPress={() => router.back()} />
-        <Text style={[textStyles.headline, { color: colors.ink }]} accessibilityLiveRegion="polite">
-          {photos.length > 0 ? `${current + 1} of ${photos.length}` : ''}
-        </Text>
-        <Round icon="share" label="Share this photo" onPress={share} />
-      </View>
-
+    <Frame title={`${current + 1} of ${photos.length}`} noun={noun.toLowerCase()} onShare={share}>
+      {/* The gaps share out what a shorter or taller phone leaves, in the design's proportions. */}
+      <View style={styles.gapAbove} />
       <FlatList
         ref={pages}
         data={photos}
         horizontal
         pagingEnabled
-        initialScrollIndex={start}
+        initialScrollIndex={first}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         keyExtractor={(uri) => uri}
+        extraData={isWhole}
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={(event) => setCurrent(Math.round(event.nativeEvent.contentOffset.x / width))}
+        style={[styles.pages, { height: photoHeight }]}
         renderItem={({ item, index: i }) => (
           // Pinch to zoom: the system scroll view does it on iPhone.
-          <ScrollView style={{ width }} contentContainerStyle={styles.page} maximumZoomScale={MAX_ZOOM} centerContent>
-            <Image
-              source={{ uri: item }}
-              style={{ width, height: height * 0.6 }}
-              resizeMode="contain"
+          <ScrollView style={{ width, height: photoHeight }} maximumZoomScale={MAX_ZOOM} centerContent>
+            <Pressable
+              onPress={() => setWhole((whole) => !whole)}
+              disabled={isPlans}
+              accessibilityRole="image"
               accessibilityLabel={`${noun} ${i + 1} of ${photos.length}`}
-            />
+              accessibilityHint={isPlans ? undefined : isWhole ? 'Fills the screen’s width' : 'Shows the whole photo'}
+            >
+              {/* The design fills the frame. That trims a photo's edges, so a tap shows all of it; a plan is never trimmed. */}
+              <Image source={{ uri: item }} style={{ width, height: photoHeight }} resizeMode={isPlans || isWhole ? 'contain' : 'cover'} />
+            </Pressable>
           </ScrollView>
         )}
       />
 
       <View style={styles.steps}>
-        <Round icon="chevronLeft" label={`Previous ${noun.toLowerCase()}`} onPress={() => go(current - 1)} isDisabled={current === 0} />
-        <Round icon="chevronRight" label={`Next ${noun.toLowerCase()}`} onPress={() => go(current + 1)} isDisabled={current >= photos.length - 1} />
+        <RoundIconButton icon="chevronLeft" label={`Previous ${noun.toLowerCase()}`} onPress={() => go(current - 1)} variant="viewer" isDisabled={current === 0} />
+        <RoundIconButton icon="chevronRight" label={`Next ${noun.toLowerCase()}`} onPress={() => go(current + 1)} variant="viewer" isDisabled={current >= photos.length - 1} />
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs} accessibilityLabel={`All ${noun.toLowerCase()}s`}>
+      <View style={styles.gapBelow} />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.strip}
+        contentContainerStyle={styles.thumbs}
+        accessibilityLabel={`All ${noun.toLowerCase()}s`}
+      >
         {photos.map((uri, i) => (
           <Pressable
             key={uri}
@@ -96,47 +153,31 @@ export default function PhotoViewer() {
             accessibilityRole="button"
             accessibilityLabel={`${noun} ${i + 1} of ${photos.length}`}
             accessibilityState={{ selected: i === current }}
-            style={[styles.thumb, i === current ? styles.thumbOn : styles.thumbOff]}
+            style={[styles.thumb, i !== current && styles.thumbOff]}
           >
-            <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+            <Photo source={uri} />
           </Pressable>
         ))}
       </ScrollView>
-    </View>
-  );
-}
-
-function Round({ icon, label, onPress, isDisabled = false }: { icon: IconName; label: string; onPress: () => void; isDisabled?: boolean }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={isDisabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: isDisabled }}
-      style={[styles.round, isDisabled && styles.disabled]}
-    >
-      <Icon name={icon} size={20} color={colors.ink} />
-    </Pressable>
+      <View style={styles.gapEnd} />
+    </Frame>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.page },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 },
-  page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
-  steps: { flexDirection: 'row', justifyContent: 'center', gap: 16, paddingVertical: 12 },
-  round: {
-    width: minTouch,
-    height: minTouch,
-    borderRadius: minTouch / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.raised,
-  },
-  disabled: { opacity: 0.35 },
-  thumbs: { gap: 10, paddingHorizontal: 16, paddingVertical: 6 },
-  thumb: { width: THUMB, height: THUMB, borderRadius: 8, overflow: 'hidden' },
-  thumbOn: { borderWidth: 2, borderColor: colors.ink },
-  thumbOff: { opacity: 0.55 },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  count: { flexShrink: 1, textAlign: 'center' },
+  noShare: { width: 48 },
+  loading: { padding: pageEdge },
+  gapAbove: { flex: 88 },
+  gapBelow: { flex: 112 },
+  gapEnd: { flex: 79 },
+  pages: { flexGrow: 0, flexShrink: 0 },
+  steps: { marginTop: 28, flexDirection: 'row', justifyContent: 'center', gap: 16 },
+  strip: { flexGrow: 0, flexShrink: 0 },
+  // 13: five fill the design's row from margin to margin.
+  thumbs: { gap: 13, paddingHorizontal: pageEdge },
+  thumb: { width: THUMB, height: THUMB, borderRadius: radius.control, overflow: 'hidden' },
+  thumbOff: { opacity: 0.5 },
 });
