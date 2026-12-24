@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -9,6 +9,7 @@ import { useFonts } from 'expo-font';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Appearance } from 'react-native';
 import { DarkTheme, Stack, ThemeProvider, router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -20,7 +21,10 @@ import { PushProvider } from '@/features/notifications/PushProvider';
 import { PremiumPurchaseProvider } from '@/features/premium/PremiumPurchaseProvider';
 import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
 import { UpdateRequired } from '@/features/update/UpdateRequired';
+import { Welcome } from '@/features/welcome/Welcome';
+import { createFirstOpen } from '@/features/welcome/firstOpen';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
+import { readSessionToken } from '@/lib/session';
 import { SessionProvider, useSession } from '@/lib/sessionContext';
 import { colors } from '@/lib/theme';
 import { isUpdateRequired, subscribe } from '@/lib/updateRequired';
@@ -34,6 +38,8 @@ Appearance.setColorScheme('dark');
 
 // Kept up until the fonts are ready, or the phone shows an empty screen between the two.
 void SplashScreen.preventAutoHideAsync();
+
+const firstOpen = createFirstOpen(SecureStore, readSessionToken);
 
 /**
  * The router's own theme is light until told otherwise, and the tab bars paint
@@ -130,6 +136,13 @@ const modal = {
 export default function RootLayout() {
   const stackOptions = useStackScreenOptions();
   const isOutdated = useSyncExternalStore(subscribe, isUpdateRequired);
+  // Null until the phone says whether this is the first open. A link to a page goes straight there, so only a plain launch is greeted.
+  const path = usePathname();
+  const [isPlainLaunch] = useState(path === '/');
+  const [isWelcome, setWelcome] = useState<boolean | null>(isPlainLaunch ? null : false);
+  useEffect(() => {
+    if (isPlainLaunch) void firstOpen.isFirstOpen().then(setWelcome);
+  }, [isPlainLaunch]);
   // The website's faces. Nothing draws until they load, so no screen flashes
   // in the system font first; if they fail, the app still opens in it.
   const [isFontsLoaded, fontError] = useFonts({
@@ -140,7 +153,7 @@ export default function RootLayout() {
     Manrope_600SemiBold,
     Manrope_700Bold,
   });
-  const isReady = isFontsLoaded || fontError !== null;
+  const isReady = (isFontsLoaded || fontError !== null) && isWelcome !== null;
   useEffect(() => {
     if (isReady) SplashScreen.hide();
   }, [isReady]);
@@ -150,6 +163,20 @@ export default function RootLayout() {
       <>
         <StatusBar style="light" />
         <UpdateRequired />
+      </>
+    );
+  }
+
+  if (isWelcome) {
+    return (
+      <>
+        <StatusBar style="light" />
+        <Welcome
+          onBrowse={() => {
+            void firstOpen.markSeen();
+            setWelcome(false);
+          }}
+        />
       </>
     );
   }
