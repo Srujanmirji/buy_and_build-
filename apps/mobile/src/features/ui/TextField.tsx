@@ -13,6 +13,8 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'value' |
   /** "₹" before the value, "/month" or "sq ft" after it. */
   prefix?: string;
   suffix?: string;
+  /** For a `multiline` field drawn taller than one line. It still grows with its text. */
+  multilineHeight?: number;
   /** Outlines the field in danger. The caller shows the message under it. */
   hasError?: boolean;
 }
@@ -21,7 +23,7 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'value' |
  * A labelled text field: the label is visible and is also what a screen
  * reader announces. Minimum height, so it grows with larger text.
  */
-export function TextField({ label, value, onChangeText, hint, prefix, suffix, hasError = false, multiline, ...input }: TextFieldProps) {
+export function TextField({ label, value, onChangeText, hint, prefix, suffix, hasError = false, multiline, multilineHeight, ...input }: TextFieldProps) {
   const c = useColors();
   const isInSheet = useContext(InsideSheet);
   const [isFocused, setFocused] = useState(false);
@@ -33,6 +35,7 @@ export function TextField({ label, value, onChangeText, hint, prefix, suffix, ha
           styles.box,
           { backgroundColor: isInSheet ? c.page : c.surface },
           multiline && styles.multiline,
+          multilineHeight !== undefined && [styles.tall, { minHeight: multilineHeight }],
           hasError && [styles.error, { outlineColor: c.danger }],
           isFocused && [styles.focused, { outlineColor: c.ink }],
         ]}
@@ -56,7 +59,7 @@ export function TextField({ label, value, onChangeText, hint, prefix, suffix, ha
           accessibilityLabel={input.accessibilityLabel ?? (suffix ? `${label}, ${suffix}` : label)}
           accessibilityHint={hint}
           placeholderTextColor={c.muted}
-          style={[textStyles.body, styles.input, { color: c.ink }]}
+          style={[textStyles.body, styles.input, { color: c.ink }, multilineHeight !== undefined && [styles.tallInput, { minHeight: multilineHeight - 12 }]]}
         />
         {suffix ? <Text style={[textStyles.body, { color: c.muted }]}>{suffix}</Text> : null}
       </View>
@@ -77,8 +80,11 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   multiline: { alignItems: 'flex-start', paddingVertical: 4 },
+  tall: { paddingVertical: 6 },
   // An outline takes no room, so the field does not jump when the message appears.
   error: { outlineWidth: 2 },
   focused: { outlineWidth: 3, outlineOffset: 3 },
   input: { flex: 1, paddingVertical: 10 },
+  // Fills the box, so a tap anywhere in it starts typing.
+  tallInput: { textAlignVertical: 'top' },
 });
