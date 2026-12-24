@@ -104,7 +104,7 @@ const RESUMED_NOTE = 'Carrying on with the draft saved to your account.';
 
 const closeForm = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-type Load = { state: 'loading' } | { state: 'failed'; message: string } | { state: 'ready'; isResumed: boolean; isMissing: boolean };
+type Load = { state: 'loading' } | { state: 'failed'; message: string } | { state: 'ready'; openedAt: DraftStep; isResumed: boolean; isMissing: boolean };
 /** The draft asked for (or else the account's newest) as the form holds it, or null to start a new one; missing when the one asked for is gone. */
 async function loadSavedDraft(wantedId?: string): Promise<{ saved: OwnerListingDraft | null; isMissing: boolean }> {
   const id = pickDraft(await listMyListings(), wantedId);
@@ -219,7 +219,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
           setDraft(result.session.draft);
           setStep('basics');
           setEditStatus(result.status);
-          setLoad({ state: 'ready', isResumed: false, isMissing: false });
+          setLoad({ state: 'ready', openedAt: 'basics', isResumed: false, isMissing: false });
         })
         .catch((cause: unknown) => {
           if (isCurrent) setLoad({ state: 'failed', message: cause instanceof Error ? cause.message : 'Could not open this listing.' });
@@ -232,8 +232,9 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
       .then(({ saved, isMissing }) => {
         if (!isCurrent) return;
         setDraft(saved ?? EMPTY_DRAFT);
-        setStep(saved ? resumeStep(saved, accountPhone) : 'basics');
-        setLoad({ state: 'ready', isResumed: saved !== null, isMissing });
+        const openedAt = saved ? resumeStep(saved, accountPhone) : 'basics';
+        setStep(openedAt);
+        setLoad({ state: 'ready', openedAt, isResumed: saved !== null, isMissing });
       })
       .catch((cause: unknown) => {
         if (isCurrent) setLoad({ state: 'failed', message: cause instanceof Error ? cause.message : 'Could not load your saved listing.' });
@@ -493,7 +494,6 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
   const back = previousStep(step);
   // Said until every photo is up; it goes by itself after a Retry or a Remove.
   const firstError = Object.values(errors)[0] ?? (isHoldShown && (step === 'photos' || step === 'review') ? photos.hold : '');
-  const openedAt = load.isResumed ? resumeStep(draft, accountPhone) : 'basics';
   const gone = load.isMissing ? `That draft was already posted or removed${load.isResumed ? ', so your newest draft is open instead' : ''}.` : '';
   // What an edit does, said where the owner starts and where they save.
   const explainer = isEditing && (step === 'basics' || step === 'review') ? editExplainer(draft.role, editStatus) : '';
@@ -507,7 +507,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
   };
 
   const goBackOrClose = () => (back ? goBack(step, back) : closeForm());
-  const notes = [explainer, step === openedAt ? gone : ''].filter(Boolean);
+  const notes = [explainer, step === load.openedAt ? gone : ''].filter(Boolean);
   const fields = { draft, errors, update };
 
   return (
@@ -569,7 +569,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
           {step === 'photos' ? <PhotosStep {...fields} photos={photos} video={video} onVideo={setVideo} /> : null}
           {step === 'amenities' ? <AmenitiesStep {...fields} /> : null}
           {step === 'review' ? <ReviewStep {...fields} photoCount={uploadedPhotos} onEdit={(to) => goBack('review', to)} /> : null}
-          {load.isResumed && !load.isMissing && step === openedAt ? (
+          {load.isResumed && !load.isMissing && step === load.openedAt ? (
             <Text style={[textStyles.body, styles.resumed, { color: c.inkSoft }]}>{RESUMED_NOTE}</Text>
           ) : null}
         </View>
