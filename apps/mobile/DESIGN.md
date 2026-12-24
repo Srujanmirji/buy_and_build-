@@ -226,13 +226,12 @@ screen is made from, and where pages open. No screen was redesigned.
   Respond, `pill` for Call and Block.
 - **The bell stays in your section.** From Materials and Services it opens the inbox
   in that section's Account tab; `/notifications` would switch you to Properties.
-- **Every hero has the top fade.** The design leaves it off some photos, where the
-  status bar is about 1.1:1 on a pale sky.
+- **A hero has the top fade only where the design draws it:** the three section homes,
+  welcome, city and post review. Owner's decision: the look is exactly the design.
 - **A hero's text grows down on to the page**, not up out of the fade, and stops at
   1.45 times its size: past that "₹1,25,000" breaks mid-number on a 360 wide phone. The
   section switch's labels stop at 1.6, or "Properties" would be cut off.
-- **Large number fields have the same thin outline as other fields**, and the
-  number is set smaller when it is too long for the box, never below 20.
+- **A large number is set smaller when it is too long for its box**, never below 20.
 - **Underlined links use the ordinary underline.** React Native cannot offset it.
 - **Icons are the design's 24.** The ten or so older ones stay on screens not rebuilt yet.
 
@@ -245,8 +244,8 @@ replaces the light and navy palettes, the orange text and the per-platform corne
   light background would show behind a tab before its screen draws.
 - **Orange is the main button and nothing else.** Selected chips, ticks, switches,
   progress bars, unread dots, count badges and links are ink. The logo tile keeps it.
-- **Fields have a thin `muted` outline.** The design draws none, but its field is
-  only 1.15:1 against the page, and a control's edge needs 3:1.
+- **Fields have no outline at rest**, as drawn. Owner's decision: the look is exactly
+  the design, although the fill is only 1.15:1 against the page.
 - **States the design does not draw.** Disabled: `raised` fill, muted
   text; the proposed `surface` fill would vanish on a card or a sheet. Busy: the
   fill and the button's own words stay and a spinner joins them; one "Sending…"

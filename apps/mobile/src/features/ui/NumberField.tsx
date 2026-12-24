@@ -27,8 +27,8 @@ export interface NumberFieldProps
 }
 
 /**
- * The large number field for a price, an area or a pincode (SPEC 4.13). The
- * thin outline matches `TextField`'s. A long amount is set smaller to fit.
+ * The large number field for a price, an area or a pincode (SPEC 4.13). A long
+ * amount is set smaller to fit.
  *
  * shortcut: commas are redrawn on every key, so an edit in the middle of a
  * number can move the cursor by a comma; hold the selection here if it annoys.
@@ -71,8 +71,8 @@ export function NumberField({
       <View
         style={[
           styles.box,
-          { backgroundColor: isInSheet ? c.page : c.surface, borderColor: c.muted },
-          hasError && [styles.error, { borderColor: c.danger }],
+          { backgroundColor: isInSheet ? c.page : c.surface },
+          hasError && [styles.error, { outlineColor: c.danger }],
           isFocused && [styles.focused, { outlineColor: c.ink }],
         ]}
       >
@@ -128,11 +128,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 20,
-    borderWidth: 1,
     borderRadius: radius.control,
     borderCurve: 'continuous',
   },
-  error: { borderWidth: 2 },
+  // An outline takes no room, so the field does not jump when the message appears.
+  error: { outlineWidth: 2 },
   focused: { outlineWidth: 3, outlineOffset: 3 },
   number: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   // Fills the box, so a tap anywhere in it starts typing.

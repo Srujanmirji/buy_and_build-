@@ -20,6 +20,8 @@ export interface PhotoHeroProps {
   line?: string;
   /** Third line, quieter: "1,640 sq ft · Ready to move". */
   detail?: string;
+  /** Only where the design draws it: the three section homes, welcome, city and post review. */
+  hasTopFade?: boolean;
   /** How far above the photo's bottom edge the title starts. The design runs from 120 to 164. */
   textRise?: number;
   /** Over the top of the photo, below the status bar: `SectionHeader`, or a row of `RoundIconButton`s. */
@@ -39,8 +41,7 @@ export interface PhotoHeroProps {
 
 /**
  * The photo that opens a page (SPEC 4.16), from the very top of the screen and
- * behind the status bar. Both fades are always drawn: the top one keeps the
- * status bar readable on a pale sky, the bottom one carries the text.
+ * behind the status bar. The bottom fade carries the text.
  *
  * The text is laid out from a fixed point on the photo and grows downwards, on
  * to the page, so large text never climbs out of the fade.
@@ -52,6 +53,7 @@ export interface PhotoHeroProps {
 export function PhotoHero({
   photo,
   isOnPlate = false,
+  hasTopFade = false,
   ratio = 620 / 412,
   title,
   titleUnit,
@@ -86,7 +88,7 @@ export function PhotoHero({
             style={StyleSheet.absoluteFill}
           />
         ) : null}
-        <View style={[styles.fade, styles.topFade]} />
+        {hasTopFade ? <View style={[styles.fade, styles.topFade]} /> : null}
         <View style={[styles.fade, styles.bottomFade]} />
       </View>
 
