@@ -39,6 +39,8 @@ export function LocationFields({ draft, errors, update, isLooking, localities, f
           onChangeText={(text) => update(pincodePatch(text))}
           placeholder="580020"
           maxLength={6}
+          textContentType="postalCode"
+          autoComplete="postal-code"
           hasError={Boolean(pincodeError)}
         />
         {/* Always mounted, so a screen reader hears the city when it arrives. */}
