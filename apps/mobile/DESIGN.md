@@ -204,8 +204,14 @@ replaces the light and navy palettes, the orange text and the per-platform corne
   fill and the button's own words stay and a spinner joins them; one "Sending…"
   would be wrong on Delete or Reveal. Field error: 2 px `danger` outline, message
   under it. Focused field: a 3 px ink outline set 3 px off.
-- **Offline has an icon; empty and error have none.** The design reuses its
-  no-signal picture for any error, which would name the wrong cause.
+- **Offline has an icon; empty and error have none.** The spec proposes the
+  no-signal picture for any error, which would name the wrong cause. It draws an icon
+  on most empty screens; the shared one leaves it off because it does not know which
+  empty screen it is on. Each screen can add its own when it is rebuilt.
+- **Photo viewer on `page`, not pure black**, with an ink ring on the current photo.
+  This reverses the black ground chosen for screen 6; the two are close to the eye.
+- **Status pills are one grey**, whatever the tone; only an error's words are coloured.
+- **48 is the smallest touch target on iPhone too**, up from 44.
 - **Loading blocks stay still.** The pulse is gone.
 - **Sheets:** title on the left, then Clear all, then a cross that is still read
   out as "Close".
