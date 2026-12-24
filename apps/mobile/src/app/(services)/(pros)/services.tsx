@@ -3,6 +3,7 @@ import { Stack, router } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { SectionHeader } from '@/features/navigation/SectionHeader';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { AreaSheet } from '@/features/trades/AreaSheet';
 import { ProviderRow } from '@/features/trades/ProviderRow';
 import { ServicesLoading } from '@/features/trades/ServicesLoading';
@@ -33,6 +34,7 @@ const NEAR_YOU = 2;
  */
 export default function Services() {
   const c = useColors();
+  const tabSpace = useTabBarSpace();
   const { isScrolled, scrolling } = useScrolled();
   const [isPickingArea, setPickingArea] = useState(false);
   const area = useDirectoryArea();
@@ -46,15 +48,6 @@ export default function Services() {
   const first = items.find((provider) => tradePhoto(provider.category, 'home') !== null) ?? items[0];
   const others = items.filter((provider) => provider !== first).slice(0, NEAR_YOU);
 
-  const header = (isOnPhoto: boolean) => (
-    <SectionHeader
-      section="services"
-      place={area.place}
-      onPickPlace={() => setPickingArea(true)}
-      placeHint="Choose your area"
-      isOnPhoto={isOnPhoto}
-    />
-  );
   const search = <SearchPill onPress={() => openSearch()} placeholder={SEARCH} />;
 
   return (
@@ -65,18 +58,18 @@ export default function Services() {
         {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.page }}
-        contentContainerStyle={styles.page}
+        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         refreshControl={<RefreshControl {...refreshColors} refreshing={isRefetching} onRefresh={refresh} />}
       >
+        <SectionHeader section="services" place={area.place} onPickPlace={() => setPickingArea(true)} placeHint="Choose your area" />
         {first ? (
           <PhotoHero
             photo={tradePhoto(first.category, 'home')}
             noPhotoLabel="No photo yet"
-            hasTopFade
+            isBelowHeader
             title={tradeLabel(first.category)}
             line={[first.businessName, first.locality.trim() || first.city].filter(Boolean).join(', ')}
             detail={providerFacts(first).join(' · ')}
-            top={header(true)}
           >
             <Button
               label="See the business"
@@ -87,7 +80,6 @@ export default function Services() {
           </PhotoHero>
         ) : (
           <>
-            {error || data ? header(false) : <ServicesLoading header={header(true)} />}
             {error ? (
               <LoadFailed error={error} title="Couldn’t load businesses" onRetry={refresh} />
             ) : data ? (
@@ -97,7 +89,9 @@ export default function Services() {
                 message="New businesses appear here as soon as they are listed."
                 action={area.city === null ? undefined : { label: 'Show all areas', onPress: () => area.setAll(true) }}
               />
-            ) : null}
+            ) : (
+              <ServicesLoading />
+            )}
             <View style={styles.search}>{search}</View>
           </>
         )}
@@ -139,7 +133,7 @@ export default function Services() {
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, paddingBottom: 40 },
+  page: { flexGrow: 1 },
   edges: { paddingHorizontal: pageEdge },
   search: { paddingHorizontal: pageEdge, paddingTop: 12 },
   trades: { paddingHorizontal: pageEdge, paddingTop: 48 },

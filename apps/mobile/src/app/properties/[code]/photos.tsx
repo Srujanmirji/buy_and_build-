@@ -58,7 +58,6 @@ export default function Photos() {
               photos={photos}
               layout="gallery"
               noun={isPlans ? 'Floor plan' : 'Photo'}
-              bleed={0}
               onOpen={(index) =>
                 router.push({ pathname: '/photos/[code]', params: { code: code ?? '', index: String(index), ...(isPlans ? { plans: '1' } : {}) } })
               }

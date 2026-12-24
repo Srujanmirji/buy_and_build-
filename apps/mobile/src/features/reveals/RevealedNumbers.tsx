@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
-import type { ContactRevealEntry } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { SectionTitle } from '@/features/ui/SectionTitle';
@@ -10,9 +9,8 @@ import { TextLink } from '@/features/ui/TextLink';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { formatPhone } from './contactState';
-import { useContactReveals } from './useReveals';
-
-const KIND = { listing: 'Property', provider: 'Business', project: 'Project' } as const;
+import type { RevealedRow } from './revealedList';
+import { useRevealedList } from './useReveals';
 
 /**
  * The numbers this account has been given, and how many are left.
@@ -23,14 +21,15 @@ const KIND = { listing: 'Property', provider: 'Business', project: 'Project' } a
  */
 export function RevealedNumbers({ userId }: { userId: string }) {
   const c = useColors();
-  const reveals = useContactReveals(userId);
-  const [open, setOpen] = useState<ContactRevealEntry | null>(null);
+  const reveals = useRevealedList(userId);
+  const [open, setOpen] = useState<RevealedRow | null>(null);
+  const { page } = reveals;
 
   return (
     <View>
       <SectionTitle title="Numbers you have revealed" variant="group" />
 
-      {reveals.isPending ? (
+      {reveals.state === 'loading' ? (
         <View
           accessible
           accessibilityRole="progressbar"
@@ -43,28 +42,28 @@ export function RevealedNumbers({ userId }: { userId: string }) {
           <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
             Could not load your reveals.
           </Text>
-          <TextLink label="Try again" onPress={() => void reveals.refetch()} />
+          <TextLink label="Try again" onPress={reveals.refetch} />
         </View>
       ) : null}
 
-      {reveals.data ? (
+      {page ? (
         <>
           <Text style={[textStyles.heading, styles.allowance, { color: c.ink }]}>
-            {`${reveals.data.revealsRemaining} of ${reveals.data.monthlyQuota} free reveals left this month`}
+            {`${page.remaining} of ${page.quota} free reveals left this month`}
           </Text>
           <View style={styles.rows}>
-            {reveals.data.items.length === 0 ? (
+            {page.rows.length === 0 ? (
               <Text style={[textStyles.body, { color: c.muted }]}>
                 None yet. Open a property or a business to see its owner’s number.
               </Text>
             ) : (
-              reveals.data.items.map((item) => (
+              page.rows.map((row) => (
                 <DisclosureRow
-                  key={item.id}
-                  title={item.subjectName}
-                  subtitle={KIND[item.subjectType]}
+                  key={row.id}
+                  title={row.title}
+                  subtitle={row.kind}
                   accessibilityHint="Shows the number"
-                  onPress={() => setOpen(item)}
+                  onPress={() => setOpen(row)}
                 />
               ))
             )}
@@ -72,21 +71,20 @@ export function RevealedNumbers({ userId }: { userId: string }) {
         </>
       ) : null}
 
-      {open ? <RevealedNumber entry={open} onClose={() => setOpen(null)} /> : null}
+      {open ? <RevealedNumber row={open} onClose={() => setOpen(null)} /> : null}
     </View>
   );
 }
 
 /** One number again, ready to call. It works for a home that has since been taken down, too. */
-function RevealedNumber({ entry, onClose }: { entry: ContactRevealEntry; onClose: () => void }) {
+function RevealedNumber({ row, onClose }: { row: RevealedRow; onClose: () => void }) {
   const c = useColors();
-  const page = pageOf(entry);
-  const numbers = entry.secondaryPhone ? [entry.phone, entry.secondaryPhone] : [entry.phone];
+  const { page, phones: numbers } = row;
 
   return (
     <Sheet
       isVisible
-      title={entry.subjectName}
+      title={row.title}
       onClose={onClose}
       footer={
         <View style={styles.footer}>
@@ -105,7 +103,7 @@ function RevealedNumber({ entry, onClose }: { entry: ContactRevealEntry; onClose
               variant="secondary"
               onPress={() => {
                 onClose();
-                router.push(page.href);
+                router.push(page.href as Href);
               }}
             />
           ) : null}
@@ -118,17 +116,10 @@ function RevealedNumber({ entry, onClose }: { entry: ContactRevealEntry; onClose
             {formatPhone(phone)}
           </Text>
         ))}
-        <Text style={[textStyles.body, { color: c.inkSoft }]}>{KIND[entry.subjectType]}</Text>
+        <Text style={[textStyles.body, { color: c.ink }]}>{row.kind}</Text>
       </View>
     </Sheet>
   );
-}
-
-/** Its page in the app. Projects have none. */
-function pageOf({ subjectType, subjectCode }: ContactRevealEntry): { label: string; href: Href } | null {
-  if (subjectType === 'listing') return { label: 'Open the property', href: `/properties/${subjectCode}` as Href };
-  if (subjectType === 'provider') return { label: 'Open the business', href: `/services/${subjectCode}` as Href };
-  return null;
 }
 
 const styles = StyleSheet.create({

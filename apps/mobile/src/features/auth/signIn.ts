@@ -64,6 +64,8 @@ export function isNetworkFailure(cause: unknown): boolean {
  */
 export function signInErrorMessage(cause: unknown): string {
   if (cause instanceof Error && cause.message === TIMEOUT_MESSAGE) return TIMEOUT_MESSAGE;
-  if (isNetworkFailure(cause)) return OFFLINE_MESSAGE;
-  return (cause as Error).message || 'Something went wrong. Try again.';
+  // fetch and `reachServer` reject with a TypeError. A plain Error without a status
+  // happened on this phone, such as a sign-in that could not be stored.
+  if (!(cause instanceof Error) || cause instanceof TypeError) return OFFLINE_MESSAGE;
+  return cause.message || 'Something went wrong. Try again.';
 }

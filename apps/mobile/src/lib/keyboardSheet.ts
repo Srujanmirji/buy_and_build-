@@ -1,0 +1,54 @@
+/** The bottom sheet's rules that need no phone to test. */
+
+/** Dragged this far down, or flicked this fast after a real movement, a sheet asks to close. */
+const CLOSE_DISTANCE = 120;
+const FLICK_SPEED = 0.8;
+const FLICK_DISTANCE = 24;
+
+export function isDragToClose(distance: number, speed: number): boolean {
+  return distance > CLOSE_DISTANCE || (distance > FLICK_DISTANCE && speed > FLICK_SPEED);
+}
+
+/** Where something is on the screen: its top edge and its height. */
+interface Placed {
+  top: number;
+  height: number;
+}
+
+/** Space kept around the field being typed in. */
+const FIELD_GAP = 16;
+
+/** How far to scroll so that `field` shows inside `view`: 0 when it does already. A field too tall for it shows from its top. */
+export function scrollToShow(field: Placed, view: Placed): number {
+  const fromTop = field.top - FIELD_GAP - view.top;
+  const pastEnd = field.top + field.height + FIELD_GAP - (view.top + view.height);
+  return fromTop < 0 ? fromTop : Math.max(0, Math.min(pastEnd, fromTop));
+}
+
+/**
+ * iOS presents one `Modal` at a time from a page, and silently never shows one
+ * asked for while another is up or still leaving. Top level sheets queue here.
+ */
+const line: object[] = [];
+const listeners = new Set<() => void>();
+const changed = () => listeners.forEach((listener) => listener());
+
+export function joinLine(sheet: object): void {
+  line.push(sheet);
+  changed();
+}
+
+export function leaveLine(sheet: object): void {
+  const at = line.indexOf(sheet);
+  if (at >= 0) line.splice(at, 1);
+  changed();
+}
+
+export const isFirstInLine = (sheet: object): boolean => line[0] === sheet;
+
+export function watchLine(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}

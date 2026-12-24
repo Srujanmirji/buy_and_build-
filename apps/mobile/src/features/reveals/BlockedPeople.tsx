@@ -3,10 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { Sheet } from '@/features/ui/Sheet';
 import { TextLink } from '@/features/ui/TextLink';
+import { UndoBar } from '@/features/ui/UndoBar';
 import { useSession } from '@/lib/sessionContext';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { useBlockedPeople, useUnblock } from './useBlocks';
+import { useBlockedList, useBlockedPeople } from './useBlocks';
 
 /**
  * Blocked people, a row in Account's settings (App Review 1.2): what was
@@ -26,18 +27,24 @@ export function BlockedPeople() {
         value={count === undefined ? undefined : count === 0 ? 'None' : String(count)}
         onPress={() => setIsOpen(true)}
       />
-      {isOpen ? <BlockedPeopleSheet people={people} onClose={() => setIsOpen(false)} /> : null}
+      {isOpen ? <BlockedPeopleSheet userId={user?.id ?? null} onClose={() => setIsOpen(false)} /> : null}
     </>
   );
 }
 
-function BlockedPeopleSheet({ people, onClose }: { people: ReturnType<typeof useBlockedPeople>; onClose: () => void }) {
+function BlockedPeopleSheet({ userId, onClose }: { userId: string | null; onClose: () => void }) {
   const c = useColors();
-  const unblock = useUnblock();
+  const list = useBlockedList(userId);
+  const { pending } = list;
 
   return (
-    <Sheet isVisible title="Blocked people" onClose={onClose}>
-      {people.isPending ? (
+    <Sheet
+      isVisible
+      title="Blocked people"
+      onClose={onClose}
+      footer={pending ? <UndoBar message={`Unblocked ${pending.label}`} onAction={list.undo} /> : undefined}
+    >
+      {list.state === 'loading' ? (
         <View
           accessible
           accessibilityRole="progressbar"
@@ -45,39 +52,34 @@ function BlockedPeopleSheet({ people, onClose }: { people: ReturnType<typeof use
           style={[styles.loading, { backgroundColor: c.raised }]}
         />
       ) : null}
-      {people.error ? (
+      {list.error ? (
         <View>
           <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
-            {people.error.message}
+            {list.error}
           </Text>
-          <TextLink label="Try again" onPress={() => void people.refetch()} />
+          <TextLink label="Try again" onPress={list.refetch} />
         </View>
       ) : null}
-      {people.data?.items.length === 0 ? (
-        <Text style={[textStyles.body, { color: c.inkSoft }]}>
+      {list.state === 'empty' ? (
+        <Text style={[textStyles.body, { color: c.ink }]}>
           You haven’t blocked anyone. You can block a buyer from a lead or the requirements board, the
           person behind a listing from its page, or someone who responded to your requirement.
         </Text>
       ) : null}
-      {people.data?.items.map((person) => (
+      {list.people.map((person) => (
         <View key={person.id} style={styles.row}>
           <View style={styles.words}>
             <Text style={[textStyles.body, { color: c.ink }]}>{person.label}</Text>
-            <Text style={[textStyles.captionRow, { color: c.muted }]}>
+            <Text style={[textStyles.caption, { color: c.muted }]}>
               Blocked on {new Date(person.blockedAt).toLocaleDateString('en-IN')}
             </Text>
           </View>
-          <TextLink
-            label="Unblock"
-            accessibilityLabel={`Unblock ${person.label}`}
-            isDisabled={unblock.isPending}
-            onPress={() => unblock.mutate(person.id)}
-          />
+          <TextLink label="Unblock" accessibilityLabel={`Unblock ${person.label}`} onPress={() => list.unblock(person)} />
         </View>
       ))}
-      {unblock.error ? (
+      {list.unblockError ? (
         <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
-          {unblock.error.message}
+          {list.unblockError}
         </Text>
       ) : null}
     </Sheet>

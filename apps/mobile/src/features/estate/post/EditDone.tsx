@@ -23,15 +23,15 @@ export function EditDone({ headingRef, notice, isVideoFailed, videoRefusal = nul
   const c = useColors();
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.page }} contentContainerStyle={styles.page}>
-      <Text ref={headingRef} style={[textStyles.largeTitle, { color: c.ink }]} accessibilityRole="header">
+      <Text ref={headingRef} style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
         Changes saved
       </Text>
       <Text style={[textStyles.body, { color: c.ink }]} accessibilityLiveRegion="polite">
         {notice}
       </Text>
       {isVideoFailed ? (
-        <View style={[styles.warning, { backgroundColor: c.warningPale }]}>
-          <Text style={[textStyles.subheadline, { color: c.ink }]} accessibilityRole="alert">
+        <View style={[styles.warning, { backgroundColor: c.materialsPale }]}>
+          <Text style={[textStyles.body, { color: c.ink }]} accessibilityRole="alert">
             {videoRefusal ?? notUploaded({ photos: 0, floorPlans: 0, media: ['video'] })}
           </Text>
           {videoRefusal ? null : (

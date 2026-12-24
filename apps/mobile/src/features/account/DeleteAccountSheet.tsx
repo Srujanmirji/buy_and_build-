@@ -1,15 +1,12 @@
-import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { sendOtp } from '@/features/auth/auth.client';
 import { formatPhone } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
-import { deleteAccount, getDeletionCheck } from './accountDeletion.client';
 import { DELETION_FINAL, DELETION_GROUPS } from './accountDeletionCopy';
+import { useAccountDeletion } from './useAccountDeletion';
 
 interface DeleteAccountSheetProps {
   isVisible: boolean;
@@ -32,33 +29,8 @@ interface DeleteAccountSheetProps {
  */
 export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: DeleteAccountSheetProps) {
   const c = useColors();
-  const [step, setStep] = useState<'explain' | 'code'>('explain');
-  const [code, setCode] = useState('');
-  const [notice, setNotice] = useState('');
-
-  const check = useQuery({ queryKey: ['account-deletion'], queryFn: getDeletionCheck, gcTime: 0 });
-
-  const remove = useMutation({ mutationFn: deleteAccount, onSuccess: onDeleted });
-
-  const send = useMutation({
-    // The last code's refusal says nothing about the next one.
-    onMutate: () => remove.reset(),
-    mutationFn: async () => {
-      const allowance = await sendOtp(phone);
-      if (!allowance.allowed) {
-        const minutes = Math.max(1, Math.ceil(allowance.retryAfterSeconds / 60));
-        throw new Error(`Too many attempts. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`);
-      }
-    },
-    onSuccess: () => {
-      setNotice(`Code sent to ${formatPhone(phone)}.`);
-      setStep('code');
-    },
-  });
-
-  const isBusy = send.isPending || remove.isPending;
-  const error = send.error?.message ?? remove.error?.message ?? '';
-  const blockers = check.data?.blockers ?? [];
+  const flow = useAccountDeletion(phone, onDeleted);
+  const { stage, error, isBusy } = flow;
 
   // By the buttons, not under the long explanation, where it could be off the screen.
   const problem =
@@ -69,42 +41,47 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
     ) : null;
 
   const footer =
-    check.data?.canDelete !== true ? undefined : step === 'explain' ? (
+    stage === 'explain' ? (
       <View style={styles.footer}>
         {problem}
         <Button
           label={`Text a code to ${formatPhone(phone)}`}
           variant="destructive"
-          isLoading={send.isPending}
-          onPress={() => send.mutate()}
+          isLoading={flow.isSending}
+          onPress={flow.sendCode}
         />
         <Button label="Keep my account" variant="secondary" disabled={isBusy} onPress={onClose} />
         {__DEV__ ? (
           <Button
             label="Delete without a code (development)"
             variant="secondary"
-            isLoading={remove.isPending}
-            onPress={() => remove.mutate({ accessToken: `dev:${phone}` })}
+            isLoading={flow.isDeleting}
+            onPress={flow.deleteInDevelopment}
           />
         ) : null}
       </View>
-    ) : (
+    ) : stage === 'code' ? (
       <View style={styles.footer}>
         {problem}
         <Button
           label="Delete my account"
           variant="destructive"
-          disabled={!/^\d{4,8}$/.test(code.trim())}
-          isLoading={remove.isPending}
-          onPress={() => remove.mutate({ phone, code: code.trim() })}
+          disabled={!flow.canConfirm}
+          isLoading={flow.isDeleting}
+          onPress={flow.confirm}
         />
-        <Button label="Send a new code" variant="secondary" disabled={isBusy} onPress={() => send.mutate()} />
+        <Button
+          label={flow.resendIn > 0 ? `Send a new code in ${flow.resendIn} s` : 'Send a new code'}
+          variant="secondary"
+          disabled={isBusy || flow.resendIn > 0}
+          onPress={flow.sendCode}
+        />
       </View>
-    );
+    ) : undefined;
 
   return (
     <Sheet isVisible={isVisible} title="Delete account" onClose={isBusy ? () => {} : onClose} footer={footer}>
-      {check.isPending ? (
+      {stage === 'checking' ? (
         <View
           accessible
           accessibilityRole="progressbar"
@@ -113,22 +90,22 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
         />
       ) : null}
 
-      {check.error ? (
+      {stage === 'check_failed' ? (
         <View style={styles.block}>
           <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
-            {check.error.message}
+            {flow.checkError}
           </Text>
-          <Button label="Try again" variant="secondary" onPress={() => void check.refetch()} />
+          <Button label="Try again" variant="secondary" onPress={flow.retryCheck} />
         </View>
       ) : null}
 
-      {check.data && !check.data.canDelete ? (
+      {stage === 'blocked' ? (
         <View style={styles.block}>
           <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
             You can’t delete your account yet
           </Text>
-          {blockers.map((blocker) => (
-            <Text key={blocker.kind} style={[textStyles.body, { color: c.inkSoft }]}>
+          {flow.blockers.map((blocker) => (
+            <Text key={blocker.kind} style={[textStyles.body, { color: c.ink }]}>
               {blocker.message}
             </Text>
           ))}
@@ -136,7 +113,7 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
         </View>
       ) : null}
 
-      {check.data?.canDelete && step === 'explain' ? (
+      {stage === 'explain' ? (
         <View>
           <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
             This cannot be undone
@@ -144,10 +121,10 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
           <View style={styles.groups}>
             {DELETION_GROUPS.map((group) => (
               <View key={group.heading}>
-                <Text style={[textStyles.labelStrong, { color: c.ink }]} accessibilityRole="header">
+                <Text style={[textStyles.label, { color: c.ink }]} accessibilityRole="header">
                   {group.heading}
                 </Text>
-                <Text style={[textStyles.body, styles.groupText, { color: c.inkSoft }]}>{group.text}</Text>
+                <Text style={[textStyles.body, styles.groupText, { color: c.ink }]}>{group.text}</Text>
               </View>
             ))}
           </View>
@@ -155,17 +132,17 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
         </View>
       ) : null}
 
-      {check.data?.canDelete && step === 'code' ? (
+      {stage === 'code' ? (
         <View style={styles.block}>
-          {notice !== '' ? (
-            <Text style={[textStyles.body, { color: c.inkSoft }]} accessibilityLiveRegion="polite">
-              {notice} Enter it to delete your account. This can’t be undone.
+          {flow.notice !== '' ? (
+            <Text style={[textStyles.body, { color: c.ink }]} accessibilityLiveRegion="polite">
+              {flow.notice} Enter it to delete your account. This can’t be undone.
             </Text>
           ) : null}
           <TextField
             label="Code"
-            value={code}
-            onChangeText={(text) => setCode(text.replace(/\D/g, '').slice(0, 8))}
+            value={flow.code}
+            onChangeText={flow.setCode}
             keyboardType="number-pad"
             textContentType="oneTimeCode"
             autoComplete="sms-otp"

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   savedSearchLabel,
   savedSearchLines,
+  savedSearchParts,
   searchFromParam,
   searchFromWebUrl,
   searchParam,
@@ -108,4 +109,50 @@ test('a stored label splits into its place and its filters', () => {
     detail: 'Apartment · 2 BHK',
   });
   assert.deepEqual(savedSearchLines('2 BHK flats for sale'), { title: '2 BHK flats for sale', detail: null });
+});
+
+test('a saved search splits into kind, place, budget and the rest, for its card', () => {
+  const url = webSearchUrl('rent', twoBhkInHubballi);
+  assert.deepEqual(savedSearchParts({ url, label: savedSearchLabel('rent', twoBhkInHubballi) }), {
+    heading: 'To rent in Hubballi',
+    kind: 'To rent',
+    place: 'Hubballi',
+    budget: '₹10k to ₹25k',
+    details: ['“near park”', 'Apartment', '2 BHK, 3 BHK', 'Semi-furnished', 'Owners only', 'Verified sellers'],
+    propertyType: 'apartment',
+  });
+});
+
+test('several types stay in the card, though the website URL cannot carry them', () => {
+  const two = { ...EMPTY_FILTERS, propertyTypes: ['apartment' as const, 'villa' as const] };
+  const parts = savedSearchParts({ url: webSearchUrl('sale', two), label: savedSearchLabel('sale', two) });
+  assert.equal(parts.heading, 'For sale');
+  assert.deepEqual(parts.details, ['Apartment, Villa or independent house']);
+  assert.equal(parts.budget, null);
+  assert.equal(parts.place, null);
+});
+
+test('a website-saved search takes its parts from the URL, not from its sentence', () => {
+  assert.deepEqual(
+    savedSearchParts({ label: 'Homes for Sale in Dharwad', url: '/properties/search?tab=buy&city=Dharwad&budget=under-50l&bhk=3' }),
+    {
+      heading: 'For sale in Dharwad',
+      kind: 'For sale',
+      place: 'Dharwad',
+      budget: 'Under ₹50 L',
+      details: ['3 BHK'],
+      propertyType: null,
+    },
+  );
+});
+
+test('a saved search this app cannot read keeps its own words', () => {
+  assert.deepEqual(savedSearchParts({ label: 'New projects', url: '/projects' }), {
+    heading: 'New projects',
+    kind: null,
+    place: null,
+    budget: null,
+    details: [],
+    propertyType: null,
+  });
 });

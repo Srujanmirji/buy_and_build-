@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Keyboard } from 'react-native';
+import { Dimensions, Keyboard } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { keyboardOverlap } from './keyboard';
+import { iosKeyboardOverlap, keyboardOverlap } from './keyboard';
 
 /**
  * The space to leave at the bottom of a view that reaches the bottom of the
@@ -29,4 +29,24 @@ export function useKeyboardInset(below = 0): number {
   }, []);
 
   return process.env.EXPO_OS === 'android' ? keyboardOverlap(height, bottom, below) : 0;
+}
+
+/**
+ * What the keyboard covers of the bottom of the window, on both phones: for a
+ * view that nothing else moves, such as a sheet. It moves with the iPhone's keyboard.
+ */
+export function useKeyboardCover(): number {
+  const android = useKeyboardInset();
+  const [ios, setIos] = useState(0);
+
+  useEffect(() => {
+    if (process.env.EXPO_OS !== 'ios') return;
+    const subscription = Keyboard.addListener('keyboardWillChangeFrame', (event) => {
+      Keyboard.scheduleLayoutAnimation(event);
+      setIos(iosKeyboardOverlap(Dimensions.get('window').height, event.endCoordinates.screenY));
+    });
+    return () => subscription.remove();
+  }, []);
+
+  return process.env.EXPO_OS === 'ios' ? ios : android;
 }

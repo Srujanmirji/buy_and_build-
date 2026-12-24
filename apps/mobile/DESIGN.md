@@ -1,8 +1,7 @@
 # DESIGN — Mobile App
 
-The app's design system and every design decision behind it, in one place. The
-approved design is the dark, photo-led one of 2026-12-24 (see the log). It
-replaces the canvas "Redesign v2"; screens move over one PR at a time.
+The app's design system and every design decision. The approved design is page 2,
+the light one of 2026-12-25 (see the log), which replaces the dark one.
 
 **How this file is kept.** Every approved screen and every design decision gets a
 dated line in the [Decision log](#decision-log) the same day, newest first,
@@ -10,202 +9,384 @@ including what was rejected and why. A decision that reverses an earlier one say
 so and leaves the earlier entry in place. If the design and this file disagree,
 this file wins and the drawing gets fixed.
 
----
+**Where the drawings are.** The page 2 boards, `Brand<Name>`, drawn 412 wide.
+Take sizes, colours, words and icon paths from them, except where
+[Where the drawing is not followed](#where-the-drawing-is-not-followed) says
+otherwise. Names, prices and counts on a board are examples.
 
-## Status
+**Nothing is removed because it is not drawn.** Every feature, field, message,
+retry, undo, "Load more", video, RERA number, floor plan, resend code, clear
+pincode, renew and map link keeps working, styled like its nearest drawn
+neighbour.
 
-The table is the design before 2026-12-24. Those screens carry the dark colours,
-type and shared controls now, and are rebuilt to the new layouts one by one.
+## Principles
 
-Design first on the canvas, approved screen by screen, then built in this app.
-Each screen is drawn four times: iPhone light and dark (390×844), Android light
-and dark (412×915). Tablet and desktop follow the phone screens.
-
-| #   | Screen                                  | Design              | Built |
-| --- | --------------------------------------- | ------------------- | ----- |
-| 1   | Home                                    | Approved 2026-11-19 | 2026-11-20 (iPhone, no API yet) |
-| 2   | Property discovery                      | Approved 2026-11-19 | 2026-11-20 (iPhone, no API yet) |
-| 3   | Property search and filters             | Approved 2026-11-19 | 2026-11-20 (iPhone, no API yet) |
-| 4   | Property listing cards                  | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
-| 5   | Property details                        | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
-| 6   | Image gallery                           | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
-| 7   | Contact owner and enquiry flow          | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
-| 8   | Post property wizard                    | Approved 2026-11-19 | 2026-11-20 (not yet run signed in) |
-| 9   | Seller dashboard                        | Approved 2026-11-19 | —     |
-| 10  | My listings                             | Approved 2026-11-19 | —     |
-| 11  | Leads and enquiries                     | Approved 2026-11-19 | —     |
-| 12  | Saved properties                        | Approved 2026-11-19 | —     |
-| 13  | Profile and account settings            | Approved 2026-11-19 | 2026-12-05 (signed out seen; signed in needs the API) |
-| 14  | Materials marketplace                   | Approved 2026-11-19 | —     |
-| 15  | Material product details                | Approved 2026-11-19 | —     |
-| 16  | Cart and checkout                       | Approved 2026-11-19 | 2026-12-13, split by seller (not seen with a live catalogue) |
-| 17  | Home services discovery                 | Approved 2026-11-19 | —     |
-| 18  | Service provider profiles               | Approved 2026-11-19 | —     |
-| 19  | Orders and delivery tracking            | Approved 2026-11-19 | —     |
-| 20  | Notifications                           | Approved 2026-11-19 | 2026-12-06; push 2026-12-13 (not seen on a phone) |
-| 21  | Sign-in with mobile OTP                 | Approved 2026-11-19 | 2026-12-05 (seen without an API) |
-| 22  | Empty, loading and error states         | Approved 2026-11-19 | —     |
-| —   | Delivery Live Activity (Dynamic Island) | Approved 2026-11-19 | —     |
-| —   | Account deletion (store requirement)    | In screen 13        | 2026-12-04 |
-
----
-
-## Platform rules we design against
-
-Checked against the official pages on 2026-11-19. **Must** = a store review or
-policy rule; **should** = platform guidance. Re-check before a release; these
-pages change.
-
-| Rule                                                                                                                                                                                     | Kind   | Source                                                                                                                                           | What it means here                                                                                                                                                                                                                                                              |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Apps that let people create an account must let them delete it in the app                                                                                                                | Must   | [App Review 5.1.1](https://developer.apple.com/app-store/review/guidelines/#data-collection-and-storage)                                         | Account › Delete account. Built 2026-12-04 (app, website and API). Google Play also wants a web link: `/delete-account` on the website.                                                                                                                             |
-| Unlocking features or subscriptions must use in-app purchase                                                                                                                             | Must   | [App Review 3.1.1](https://developer.apple.com/app-store/review/guidelines/#payments)                                                            | On iOS, Premium (number reveals) and BnB Assured use Apple IAP. Materials are physical goods, so Razorpay stays ([3.1.3(e)](https://developer.apple.com/app-store/review/guidelines/#payments)). Google Play billing must not be used for physical goods ([Payments policy §3](https://support.google.com/googleplay/android-developer/answer/9858738), checked 2026-12-13); for digital goods: **unverified**, needs a business check. |
-| Don't copy another app's UI                                                                                                                                                              | Must   | [App Review 4.1](https://developer.apple.com/app-store/review/guidelines/#copycats)                                                              | References (Flipkart, 99acres, the client's mock) give patterns only, never their look.                                                                                                                                                                                         |
-| A tab bar is for navigation, not actions                                                                                                                                                 | Should | [HIG: Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars)                                                          | No "Post" tab — see Sell.                                                                                                                                                                                                                                                       |
-| Don't hide or swap tabs; it makes the app feel unstable                                                                                                                                  | Should | HIG: Tab bars; [Android: Navigation bar](https://developer.android.com/develop/ui/compose/components/navigation-bar) ("consistent destinations") | One tab bar on every screen.                                                                                                                                                                                                                                                    |
-| Liquid Glass is for the navigation and control layer only, used sparingly                                                                                                                | Should | [HIG: Materials](https://developer.apple.com/design/human-interface-guidelines/materials)                                                        | Only the iPhone tab bar is translucent. Cards and content stay solid.                                                                                                                                                                                                           |
-| Live Activities: defined start and end under 8 hours, no ads, compact is two pieces around the camera, minimal fits 28pt, logo without a container, nothing sensitive on the Lock Screen | Should | [HIG: Live Activities](https://developer.apple.com/design/human-interface-guidelines/live-activities)                                            | Delivery tracking only.                                                                                                                                                                                                                                                         |
-| Edge-to-edge, system bars respected                                                                                                                                                      | Should | [Android: Edge-to-edge](https://developer.android.com/develop/ui/views/layout/edge-to-edge)                                                      | Already on in `app.json` (`edgeToEdgeEnabled`).                                                                                                                                                                                                                                 |
-
-Pages that could not be read (JavaScript-only): Google Play's account-deletion
-help page, Play billing policy, m3.material.io. Material decisions below rely on
-developer.android.com instead.
-
----
-
-## Navigation
-
-**Bottom bar changes with the section** (decided 2026-11-19, see the log):
-
-- Properties: Home · Search · Sell · Saved · Account
-- Materials: Home · Account (Categories is hidden until it is built; Cart and
-  Orders only while materials ordering is on)
-- Services: Home · Account (Search and Interests are hidden until they are built)
-
-Change section with the Properties | Materials | Services switch at the top of a
-section's home (`SectionHeader`). Until the Properties home is rebuilt, its three
-tiles do this.
-
-- **Sell** is a seller hub: post a property, my listings, leads and views. It is a
-  place, so it belongs in the tab bar; "Post" would be an action.
-- **Search** is a tab, as the client's brief asks. (Apple also allows a search tab
-  at the trailing end; we keep the brief's order.)
-- **Pages of one thing have no tab bar:** a home and its photos, a product, a
-  seller, a business, and Premium. They are routes in the root stack, over the
-  tabs, so Back returns to the tab they were opened from. A link opened cold has
-  Properties underneath. From one of these, reach a tab with `router.dismissTo`:
-  `push` and `navigate` would put a second set of tabs on top.
-- Lists, Discover, notifications and the seller's own lists stay inside their tab.
-- Cart is a header icon with a count inside Materials, not a tab.
-- Filter and search state lives in the URL (project rule), so results can be
-  shared and Back restores them.
-
-|                     | iPhone                                                                               | Android                                                                                      |
-| ------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| Tab bar | System tab bar: floating capsule, 62pt, 16pt from the edges and 24pt from the bottom | Material 3 navigation bar: full width, 80dp plus the gesture inset, in the page colour |
-| Selected tab | Ink icon and label | 64×32dp `raised` pill, ink icon and label |
-| Back                | Chevron with the previous screen's name                                              | Arrow in the top app bar; predictive back gesture                                            |
-| Sheets | System sheet with a grabber; title · Reset · close | Modal bottom sheet, 24dp top corners, handle, title · "Clear all" · close, over `sheetScrim` |
-| Choice of deal type | System segmented control | `surface` track, 56dp, the chosen part `raised` |
-| Chips | 48pt pills; selected = ink fill | The same |
-| Switches | iOS switch, ink track when on | Material switch, ink track when on |
-| Icons               | SF Symbols in the tab bar, the design's own elsewhere | The design's own; Material Symbols for Cart and Orders |
-
----
+- **Light only.** A white or off-white ground, whatever the phone is set to.
+  System alerts, pickers and keyboards are light too.
+- **One orange action.** Orange is the main button's fill, with navy words. It is
+  never text, an icon, a chip or a badge.
+- **Selected is navy** with white words.
+- **The house is the signature**, and only where [listed](#the-house-shape).
+- **Photos keep their words underneath** or on a solid white plate. No dark washes
+  or fades over a photo.
+- **Show only what the API gives.**
+- **Accessibility floor:** role, label and state on every control; headings
+  marked; errors announced; focus moves sensibly after a reveal; nothing works
+  only by hover, colour or a gesture.
 
 ## Tokens
 
-One dark palette. There is no light version.
+`src/lib/theme.ts` holds these. Screens use the names, never a hex value, an rgba,
+a `fontSize` or a `fontFamily` of their own. If this file and `theme.ts`
+disagree, this file wins and the code is the bug.
 
-| Token          | Value                    | Use                                                                                   | Contrast |
-| -------------- | ------------------------ | ------------------------------------------------------------------------------------- | -------- |
-| `page`         | `#09090B`                | Screen, tab bar, sticky footer, a field inside a sheet                                 | —        |
-| `surface`      | `#1A1A1E`                | Field, chip that is off, segmented track, sheet, card without a photo, loading block   | —        |
-| `raised`       | `#3A3A40`                | Secondary or disabled button, selected segment and tab, chip off inside a sheet        | —        |
-| `ink`          | `#F5F5F7`                | Main text and icons; the fill of anything that is on                                   | 18.3:1 on page, 15.9 on surface, 10.4 on raised |
-| `onInk`        | `#09090B`                | Text on an `ink` fill                                                                  | 18.3:1   |
-| `inkSoft`      | `#C9C9CF`                | Paragraphs, price units                                                                | 12.1:1 on page, 10.5 on surface |
-| `muted`        | `#A6A6AD`                | Secondary lines, captions, placeholders, outlines of fields and tick boxes             | 8.2:1 on page, 7.2 on surface |
-| `action`       | `#FF5A00`                | The main button's fill, and nothing else                                               | —        |
-| `onAction`     | `#001722`                | Text on `action`, never white                                                          | 5.9:1    |
-| `danger`       | `#FF8A80`                | Destructive text, error text, an error's outline                                       | 8.7:1 on page, 7.6 on surface, 5.0 on raised |
-| `productPlate` | `#CFCFD4`                | Behind product cut-outs                                                                | —        |
-| `overPhoto`    | `rgba(9, 9, 11, 0.72)`   | Round buttons and small labels on a photo                                              | ink 7.6:1 over a white photo |
-| `sheetScrim`   | `rgba(9, 9, 11, 0.62)`   | The screen behind a sheet                                                              | —        |
+| Token | Value | Use |
+| --- | --- | --- |
+| `page` | `#FFFFFF` | Screen, card, sheet, tab bar, unselected chip |
+| `surface` | `#F5F6F8` | A section home's ground, a field's fill, a loading block |
+| `raised` | `#E5E7EB` | Selected tab, close button in a sheet, disabled button, quiet button |
+| `line` | `#E5E7EB` | Card borders and dividers. Decoration only |
+| `controlLine` | `#868F9E` | Outline of anything typed in or chosen |
+| `ink` | `#0B2533` | Words, icons, the fill of anything that is on, the detached tab tile |
+| `onInk` | `#FFFFFF` | Words on `ink` |
+| `muted` | `#667085` | Secondary lines, captions, placeholders |
+| `action` | `#FF5A00` | The main button's fill, nothing else |
+| `onAction` | `#0B2533` | Words on `action` |
+| `danger` / `dangerPale` | `#B3261E` / `#FCEDEB` | Destructive and error words, an error's outline and ground |
+| `properties` / `propertiesPale` | `#0EA5E9` / `#EDF8FF` | Properties; the tint is the default page header |
+| `propertiesStep1` / `propertiesStep2` | `#CFEBFB` / `#9FDBF6` | The two middle budget bars |
+| `materials` / `materialsPale` | `#F5B82E` / `#FEF6E3` | Materials |
+| `services` / `servicesPale` | `#10B981` / `#EAF7F1` | Services |
+| `productPlate` | `#F5F6F8` | Behind product cut-outs |
+| `overPhoto` | `#FFFFFF` | Buttons and labels on a photo |
+| `sheetScrim` | `rgba(11, 37, 51, 0.52)` | Behind a sheet |
 
-- **No orange text.** Links are ink. Selected is white or a lighter grey.
-- **Status is words**, not a coloured badge.
-- Old token names (`surfaceDim`, `border`, `actionText` and so on) still work in
-  code and give these values. Each goes when its last screen is rebuilt.
+`features/ui/tone.ts` gives a shared part its section: `toneColors(tone)` returns
+the strong `fill` and the `pale` tint for `properties`, `materials`, `services`
+or `neutral`.
 
-**Photos under text** (today's Home header): a scrim of `#09090B` at 62% → 40% → 74%.
-It suits that one bundled photo; the new heroes have their own.
+### Contrast rules
 
-### Type and shape
+WCAG 2.2 AA is the floor. `src/lib/theme.test.ts` checks the pairs.
 
-- **Manrope** for headings, prices and buttons; **Inter** for everything else.
-  Five sizes only:
+| Pair | Ratio | Rule |
+| --- | --- | --- |
+| `ink` on white / `surface` / `raised` | 15.8 / 14.6 / 12.8 | Always fine |
+| `ink` on blue / amber / green / orange | 5.7 / 8.9 / 6.2 / 5.1 | The only words on these fills |
+| `muted` on white / `surface` | 5.0 / 4.6 | Fine |
+| `muted` on the three pale tints | 4.5 to 4.6 | Fine, with no margin |
+| `muted` on `raised` or a budget step | 4.0 or less | **Never** |
+| Any grey on a section `fill` | 2.8 or less | **Never**: a section colour carries no small grey text |
+| White on orange / blue / green | 3.1 / 2.8 / 2.5 | **Never** for words |
+| `danger` on white / `dangerPale` | 6.5 / 5.7 | Fine |
+| `controlLine` on white / `surface` / blue tint | 3.3 / 3.0 / 3.0 | Enough for a control's edge |
+| `line` on white | 1.2 | Never the only mark of a control |
 
-| Style | Size / line | Face |
-| ----- | ----------- | ---- |
-| `display` | 48 / 52 | Manrope 700 |
-| `title`, `titleLight` | 28 / 34 | Manrope 700, 500 |
-| `heading`, `headingLight` | 20 / 26 | Manrope 600, 500 |
-| `body`, `label`, `labelStrong`, `groupLabel` | 16 / 24 | Inter 400, 500, 600, 600 |
-| `button` | 16 / 24 | Manrope 700 |
-| `caption`, `captionRow`, `tab` | 13 / 18 | Inter 400, 400, 500 |
+### Type
 
-- All text scales with the system text size; rows that cannot fit wrap or scroll.
-- **Corners, both platforms:** 24 for large photos, cards and sheets; 16 for
-  thumbnails and fields; full for every button, chip and pill; 8 for a tick box.
-- **Touch targets:** 48 on both platforms, minimum. Buttons and fields are 56.
-- **No shadows, no blur, no divider lines, no card borders.** Space and the three
-  greys separate things. Borders on screens not rebuilt yet go with the rebuild.
+**Manrope** 800 and 700 for headings, prices and buttons; **Inter** 400, 500, 600
+and 700 for everything else. Nine sizes only. A face carries its weight in its
+name, so no style sets `fontWeight`.
 
-### In code
+| Size / line | Styles in `textStyles` | For |
+| --- | --- | --- |
+| 46 / 50 | `display` | A property's own price, one big number, the welcome headline |
+| 34 / 38 | `pageTitle` | A page's title in its tinted header |
+| 28 / 34 | `title` | Large card price, state panel title, stat numbers |
+| 24 / 30 | `titleSmall` | Section title, sheet title |
+| 21 / 28 | `heading` | Card title, form group title, small card price |
+| 16 / 22 | `rowTitle` (Manrope 700), `body`, `label` (600); `button` is 16 / 20 | Rows, paragraphs, field labels, chips, links |
+| 15 / 21 | `bodySmall`, `labelSmall` | Dense lines |
+| 14 / 20 | `note`, `noteStrong` | Notes under a field or button |
+| 13 / 18 | `caption`, `captionStrong`; `tab` is 13 / 16 | Small print, dates, tab labels |
 
-`src/lib/theme.ts` holds these tokens as `colors` (also `useColors()`),
-`textStyles`, `radius`, `minTouch`, `pageEdge` and `heroFades`; `src/lib/motion.ts`
-has the two curves and `useReduceMotion()`. Contrast for every text pair is checked by
-`src/lib/theme.test.ts`. A field or chip inside a `Sheet` picks its
-sheet fill by itself (`features/ui/insideSheet.ts`).
+- All text grows with the phone's text size. No `allowFontScaling={false}` and no
+  fixed height around words: use `minHeight`, and let rows wrap.
+- Only `display` and one-line labels in a fixed space (badges, segments, tabs) set
+  a maximum growth. `display` stops at `displayMaxScale`, 1.45.
+- Narrower phones get slightly smaller text and side margins
+  (`lib/designWidth.ts`): about 6% at 393, never past 10%, never under 12. Build
+  for 320 to 430 wide. A price is never clipped.
+- A large typed number is set smaller when it is too long for its box, never
+  below 20.
 
-Shared parts, in `src/features/ui/` unless a folder is given. Each file says what its
-props do:
+### Shape and space
 
-| For | Parts |
-| --- | ----- |
-| Top of a screen | `PhotoHero`, `ScreenHeader`, `navigation/SectionHeader`, `navigation/SectionSwitch`, `StepProgress` |
-| Rows | `DisclosureRow`, `RadioRow`, `CheckboxRow`, `ToggleRow`, `FactRows`, `StatTrio`, `MediaRow` |
-| Photos | `Photo`, `PhotoMosaic`, `ProductTile` |
-| Actions | `Button`, `RoundIconButton`, `TextLink`, `StickyAction`, `ActionMenu` |
-| Fields and choices | `TextField`, `NumberField`, `SearchPill`, `Chip`, `Segmented`, `Stepper` |
-| Around content | `SectionTitle`, `Sheet`, `ScreenState`, `LoadingSkeleton`, `Icon` |
+| `radius` | Value | For |
+| --- | --- | --- |
+| `card` | 18 | Card, photo, panel |
+| `sheet` | 26 | The top corners of a sheet |
+| `bar` | 20 | Floating tab bar and its tile |
+| `tile` | 16 | Selected tab, the search field on a home |
+| `control` | 14 | Button, chip, field, icon button, choice row, thumbnail |
+| `segment` | 12 | Item in a segmented track, label on a photo |
+| `badge` | 10 | Badge |
+| `checkbox` | 8 | Tick box |
+| `pill` | 999 | Round things only: switch, dot, count |
 
----
+- Side margin `pageEdge` (20). Gaps are mostly 8, 10, 12 and 14; a new section
+  starts 32 to 36 below the last.
+- Touch targets are 48 or more on both phones (`minTouch`).
+
+### Borders and shadows
+
+An ordinary card is flat: white with a 1 px `line` border. Only things that float
+have a shadow, all navy tinted.
+
+| `shadows` | Value | For |
+| --- | --- | --- |
+| `card` | `0 10px 28px` at 16% | A card that overlaps the header |
+| `search` | `0 6px 18px` at 14% | The search field on a home |
+| `tabBar` | `0 8px 24px` at 14% | The floating bar |
+| `tabTile` | `0 8px 24px` at 22% | The detached tile |
+| `stickyAction` | `0 -8px 24px` at 12% | The bottom action bar |
+
+No blur and no glass of our own.
+
+## The house shape
+
+A rounded peak. It is drawn from one path, `housePath()` in `ui/housePath.ts`,
+through `<HouseShape>`. It appears in:
+
+1. the three section tabs, each with a cut-out picture,
+2. step progress (one house per step),
+3. the status tab on a property photo ("For sale", "Sold"),
+4. empty, error and success panels,
+5. the welcome screen.
+
+Nowhere else. Cards, buttons and chips stay rounded rectangles.
+
+## Shared parts
+
+Use these before writing your own. In `src/features/ui/` unless a folder is
+given; each file says what its props do.
+
+| Part | What it is |
+| --- | --- |
+| `Button` | 52 high. `primary` orange; `secondary` white with a navy outline; `destructive` white with a red outline and red words; `dark` navy; `quiet` grey. Busy keeps its words and adds a spinner. |
+| `RoundIconButton` | 48 square with 14 corners, white; grey in a sheet. Always has a spoken label. |
+| `TextLink` | Underlined navy words. |
+| `TextField`, `NumberField`, `SearchPill` | `surface` fill, `controlLine` outline. Error: a `danger` outline and the message under it. A real label on every one. |
+| `Chip`, `ChoiceRow`, `RadioRow`, `CheckboxRow` | White with a `controlLine` outline; chosen is navy (chips) or a navy outline, blue tint and navy tick (rows). |
+| `Segmented` | A white outlined track, the chosen part navy. |
+| `ToggleRow` | 52 × 32 switch: navy on, slate off, white thumb. |
+| `Stepper`, `DisclosureRow`, `MediaRow`, `FactRows` | Rows in bordered white cards. |
+| `SectionTitle` | Title with an optional "See all". |
+| `ScreenHeader` | Page title on a tinted band that fills behind the status bar (`tone`, `art`, `overlap`). |
+| `OverlapCard` | White floating card that overlaps the header above. |
+| `PhotoTop` | The photo that opens a page, with the white body's lip and the status tab. `PhotoHero` stays until its last user goes: photo above, words below. |
+| `PhotoCard` | `large`, `carousel` (a home), `project` or `small` card: a photo with a white words plate over its bottom. |
+| `PhotoLabel`, `PhotoTile`, `PeakedPhotoTab` | A label on a photo; a category tile; the peaked status tab. |
+| `Photo`, `PhotoMosaic`, `ProductTile` | Photo and placeholder; the "Inside" grid; a product on its plate. |
+| `CutOut`, `pictures.ts`, `PlainBag` | Bundled cut-out pictures, by name; the unbranded cement bag, drawn in SVG. |
+| `HousePanel`, `ScreenState` | The tall house for empty, error and done states. |
+| `InfoPanel` | A tinted panel with 18 corners. |
+| `CountTiles`, `StatTrio`, `BudgetBars` | Numbers in tiles; budget choices as rising bars. |
+| `Badge`, `StatusPill` | Status in words, 10 corners. Never colour alone. |
+| `StepProgress` | A row of houses, filled up to the current step. |
+| `Sheet`, `ConfirmSheet` | See [Sheets](#sheets). |
+| `UndoBar` | A message with Undo. Announced; stays until used or replaced, never on a timer. |
+| `StickyAction` | The bottom bar: price and a note, an optional second action, the one main button. |
+| `ActionMenu` | The ⋯ menu: the system menu on iPhone, a sheet on Android. |
+| `Icon` | Every page 2 icon by a plain name. No emoji. |
+| `LoadingSkeleton` | Still blocks shaped like what will arrive. No shimmer. |
+| `navigation/SectionSwitch`, `navigation/SectionHeader` | The house tabs, and the section home's top with its colour flooding below. |
+| `navigation/SectionTabs`, `navigation/tabBarSpace.ts` | The floating bar; `useTabBarSpace()` is the bottom padding every tab screen's scroll needs. |
+
+## Navigation
+
+### The three sections
+
+Properties, Materials and Services, changed with the house tabs at the top of a
+section's home. Properties is the root: the others open over it, so Back returns
+there, and moving between Materials and Services replaces.
+
+### The floating tab bar
+
+A white rounded bar holding the ordinary tabs, and a **detached navy tile** to its
+right for the section's one special place. 14 from the sides, 16 from the bottom,
+66 high. The same drawing on iPhone and Android. The selected item has a `raised`
+pill, navy icon and navy label; the others are `muted`. Labels always show.
+
+| Section | In the bar, in order | The tile |
+| --- | --- | --- |
+| Properties | Home, Search, Saved, Account | **Sell** |
+| Materials | Home, Categories, Account | **Search** |
+| Services | Home, Search, Account | **Interests** |
+
+- Cart and Orders are hidden while materials ordering is off.
+- **Sell** is the seller hub (post, my listings, leads): a place, not an action.
+- The bar is ours, so it carries what a system bar would: tab roles, the selected
+  state, the safe area, and it must never cover content or a focused field.
+
+### Pages
+
+- **Pages of one thing have no tab bar:** a home and its photos, a product, a
+  shop, a business, a photo, and Premium. Some boards draw the bar there; we do
+  not. They are routes in the root stack, over the tabs, so Back returns to the
+  tab they were opened from. A link opened cold has Properties underneath. From
+  one of these, reach a tab with `router.dismissTo`: `push` and `navigate` would
+  put a second set of tabs on top.
+- Lists, Discover, notifications and the seller's own lists stay in their tab. The
+  bell stays in your section (`/inbox` from Materials and Services).
+- Full-screen modals (sign in, the post forms) cover the bar and have Close top
+  left. Signing in returns to the page that asked.
+- Requirements are one stack over the tabs (`/requirements`), behind sign-in.
+- Filter and search state lives in the URL, so results can be shared.
+
+## Sheets
+
+- White, 26 top corners, a handle, over `sheetScrim`. The same on both phones,
+  and only as tall as its content.
+- Title on the left (`titleSmall`), then Clear all or Reset where there is one,
+  then a grey square cross read out as "Close".
+- Back, a tap on the scrim and the cross all close it. The main button stays above
+  the keyboard.
+- **Confirm sheets** (`ConfirmSheet`): a question as the title, what happens in one
+  or two sentences, a grey Cancel and the action. Destructive actions are a red
+  outline, never a red fill. A failure shows inside the sheet.
+- **Reveal number always opens a confirm sheet first**, saying that the person's
+  name and number are shared and how many free reveals are left.
+
+## Motion
+
+`src/lib/motion.ts` has the two curves and `useReduceMotion()`; the 20 rules are in
+`IOS.md`.
+
+- Under 300 ms. Transform and opacity only, on the native driver. Closing is
+  faster than opening. Anything that moves can be interrupted.
+- With Reduce Motion on, movement becomes a short fade or nothing.
+- Every `Pressable` shows that it was pressed.
+- Section change: a crossfade, the house tabs staying put. Loading to content: one
+  short fade on first load. A saved heart pops once; unsaving does not. A wrong
+  code shakes its message. A revealed number fades in where the lock was, and
+  screen-reader focus moves to it.
+- Never animate prices, counts or text. No shimmer, no confetti, no looping
+  decoration.
+- No new motion library or haptics without asking.
+
+## States
+
+- **Every list has four:** loading (still skeleton), empty, error with "Try
+  again", and filled. Offline keeps the old data.
+- Empty, error and done use the house panel: a picture or icon, a title, one
+  sentence, at most one main button.
+- "You're offline" is only for a request that never left the phone; one that timed
+  out says it is taking too long. A server's own refusal is shown in its words.
+- Busy keeps the button's words and adds a spinner. Disabled is grey with muted
+  words. Errors are announced.
+- Removing something offers Undo where the server can undo it.
+- When the API refuses this version, one page replaces the app. A link nothing
+  matches says so and offers Home.
+
+## Platform differences
+
+One design, both phones. These are the differences.
+
+| | iPhone | Android |
+| --- | --- | --- |
+| Back | Arrow or chevron, and the edge swipe | Arrow, system back and predictive back; closes a sheet or a step first |
+| Keyboard | Sheets and scroll areas keep the field and button above it | The window does not shrink (edge to edge), so `useKeyboardInset` does it |
+| SMS code | `oneTimeCode` autofill | `sms-otp` autofill |
+| ⋯ menu | SwiftUI menu | Sheet listing every action |
+| Alerts and pickers | System, light | System, light |
+| Map | Apple map, light | None until there is a Google Maps key; "Open in Maps" stays |
+| Pinch to zoom a photo | Yes | No: a tap switches between filling and fitting |
+| Pull to refresh | System | System, coloured by `refreshColors` |
+| Store named | "App Store", never "Google Play" | "Google Play" |
+| Side bars (iPhone Duo) | Every stack screen keeps clear of left and right safe areas; photos run edge to edge | Not applicable |
+
+The segmented control is drawn by us on both phones: the iPhone system one cannot
+look like the board.
+
+## Where the drawing is not followed
+
+Agreed with the owner.
+
+1. Notifications say "New enquiry" with an icon, never a person's name or photo.
+2. No "Verified seller" label: the server has no such field.
+3. Trade photos are pictures of the trade, never captioned as that business's own
+   work.
+4. "Reveal number" always opens a confirm sheet first.
+5. No drawn number pad: the phone's keyboard, keeping SMS autofill.
+6. iPhone says "App Store", never "Google Play".
+7. Fields, chips and choices are outlined in `controlLine`, not `line`.
+8. Rental and PG step 6 keeps amenities and rules.
+9. Furnishing states the real minimum: 1 item semi-furnished, 3 fully furnished.
+10. No tab bar on pages of one thing (home, product, shop, business, photo).
+11. Home's top property uses the listing's own photo, not a cut-out house, beside
+    a real price.
+12. No brand cement bags. Plain bags only.
+13. City search offers any city in India and says honestly when it has no homes.
+14. The business page keeps the number reveal as well as "I'm interested".
+15. No push at launch: the ask screen and the switch stay hidden. Premium stays
+    hidden. Cart, checkout and orders stay off.
+16. Names, prices and counts on the boards are examples. Show only real data.
+17. No star ratings, delivery times or claims the API does not give.
 
 ## Content rules
 
-- **No star ratings on properties.** Properties have no reviews in the product.
-  Service providers do, so their ratings stay.
-- **No invented discounts or "was" prices.** Each seller sets one price.
-- **No "10 minute delivery".** The platform delivers with its own team; nothing
-  supports a time promise.
-- **Locked phone numbers are absent, not hidden.** The listing shows a lock and
-  "Reveal number" with the free allowance left (5 a month); the number arrives
-  only after `POST /leads/reveal` (project rule).
+- Plain English in sentence case. No middle dots joining facts, no em dashes.
+- **Locked phone numbers are absent, not hidden.** Not in props, state, logs or on
+  screen, not masked or blurred. The number arrives only after
+  `POST /leads/reveal`.
+- **No star ratings anywhere.** Nothing can write a review yet, so every rating in
+  the data is seed data.
+- **No invented discounts or "was" prices**, and no delivery-time promise.
+- Materials show price ranges and take enquiries, not orders.
 - **Services use "I'm interested"**, not booking or prices. The business sees
   counts, services and areas, never the person.
-- **Counts come from the API.** Where a mock shows "248 homes", that is sample
-  data. Locality rows show no counts until the API returns real ones.
-- **Sample content on the canvas** (listings, prices, names) is never shipped and
-  never used in store screenshots (App Review 2.3).
+- **Counts come from the API.** Where it gives none, show none.
+- Money is formatted only by `packages/utils`.
+- **Sample content on the boards** is never shipped and never used in store
+  screenshots (App Review 2.3).
 
----
+## Platform rules we design against
+
+Checked against the official pages on 2026-11-19 unless a row says otherwise.
+**Must** = a store review or policy rule; **should** = platform guidance.
+Re-check before a release; these pages change. They were not re-read for page 2.
+
+| Rule | Kind | Source | What it means here |
+| --- | --- | --- | --- |
+| Apps that let people create an account must let them delete it in the app | Must | [App Review 5.1.1](https://developer.apple.com/app-store/review/guidelines/#data-collection-and-storage) | Account › Delete account. Google Play also wants a web link: `/delete-account`. |
+| Unlocking features or subscriptions must use in-app purchase | Must | [App Review 3.1.1](https://developer.apple.com/app-store/review/guidelines/#payments) | Premium uses store billing. Materials are physical goods, paid outside it ([3.1.3(e)](https://developer.apple.com/app-store/review/guidelines/#payments); [Play Payments policy §3](https://support.google.com/googleplay/android-developer/answer/9858738), checked 2026-12-13). |
+| Don't copy another app's UI | Must | [App Review 4.1](https://developer.apple.com/app-store/review/guidelines/#copycats) | References give patterns only, never their look. |
+| A tab bar is for navigation, not actions | Should | [HIG: Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars) | The detached tile opens a place (Sell hub, search, interests), never performs an action. |
+| Don't hide or swap tabs | Should | HIG: Tab bars; [Android: Navigation bar](https://developer.android.com/develop/ui/compose/components/navigation-bar) | Each section keeps the same bar. |
+| Live Activities: under 8 hours, no ads, nothing sensitive on the Lock Screen | Should | [HIG: Live Activities](https://developer.apple.com/design/human-interface-guidelines/live-activities) | Delivery tracking only, not built. |
+| Edge-to-edge, system bars respected | Should | [Android: Edge-to-edge](https://developer.android.com/develop/ui/views/layout/edge-to-edge) | On in `app.json`. |
+
+**Departures the owner approved with page 2** (not checked again against the
+pages above): our own floating bar in place of the system tab bar and Liquid
+Glass, and our own confirm sheets in place of system alerts where a board draws
+one.
+
+## Open
+
+- Verify Google Play's account-deletion and billing rules (pages did not load).
+- iPhone upgrade screens must use Apple's purchase sheet.
+- Listing enquiries ("Ask a question") need a messaging API; planned, not built.
 
 ## Decision log
 
-Newest first.
+Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
+
+**2026-12-25, page 2 light design, approved by the owner; replaces the dark
+design.** Colours, type, shapes, shared parts, the tab bar and the screens all
+move to page 2 of the canvas, on iPhone and Android together.
+
+- **Reverses the 2026-12-24 entries:** dark only; no shadows, dividers or card
+  borders; pill buttons and chips; five type sizes; fields with no outline at
+  rest; one grey for every status; fades under words on photos.
+- **Reverses the system tab bar**, with Sell in the middle, for a floating bar
+  with a detached tile, the same on both phones.
+- **Brings back** the 2026-11-19 light-only choice, and adds the house shape.
+- **Kept:** orange only on the main button; pages of one thing have no tab bar;
+  URL filters; contact gating; no ratings.
+- **The owner agreed 17 places where the drawing is not followed**, listed above.
+- **Rejected:** carrying dark and light together, which doubles every check
+  before a first launch.
 
 **2026-12-24 — Dark design, shared parts and navigation.** The parts every rebuilt
 screen is made from, and where pages open. No screen was redesigned.
@@ -1298,13 +1479,6 @@ registered agent or builder's edit can still go back to review.
 **2026-12-19 — Premium on Android: Google Play Billing is required; Cashfree only alongside it, in India.** Read on Google's pages: Payments policy (support.google.com/googleplay/android-developer/answer/9858738), the user choice billing pilot page (.../12570971) and "Changes to Google Play's billing requirements for developers serving users in India" (.../13306652). In-app purchases of access to in-app features, subscriptions included, must use Play's billing system, and an app may not lead people to another payment method (buttons, links, webviews, messaging, sign-up flows). So Premium cannot be sold on Android through Cashfree alone, and cannot link out to the web checkout. Exception for India: any developer may offer an alternative billing system **alongside** Play's, after enrolling in Play Console, certifying PCI DSS, integrating Google's alternative billing APIs, reporting each authorised transaction within 24 hours and paying an adjusted service fee (4% lower). Not read: the India FAQ answers on fee amounts, price parity and promotion, and the API guide. Physical goods (materials) are unaffected. Options for Premium on Android: Play Billing only, Cashfree beside Play Billing under the India programme, or no purchase in the app (state only). Not chosen yet.
 
 ---
-
-## Open
-
-- iOS upgrade screens must use Apple IAP: design with the system purchase sheet.
-- Turn on dark mode (`app.json` `automatic`) once every screen reads `useColors()`.
-- Verify Google Play's account-deletion and billing rules.
-- Listing enquiries ("Ask a question", screen 7): needs a messaging API; planned, not built.
 
 ## 2026-12-19 — Premium purchase flow (plain screen, built dark)
 

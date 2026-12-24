@@ -160,7 +160,7 @@ export function PushProvider({ children }: { children: ReactNode }) {
 
   const offerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const offer = useCallback(() => {
-    if (!isPushAvailable || prefs === null || permission === null || !shouldOffer(prefs, permission)) return;
+    if (prefs === null || permission === null || !shouldOffer(prefs, permission, isPushAvailable)) return;
     // An order and a saved search close together show one card, not two.
     if (offerTimer.current !== null) return;
     offerTimer.current = setTimeout(() => setIsOffering(true), OFFER_DELAY_MS);
@@ -263,12 +263,12 @@ function PushCard({ onAnswer }: { onAnswer: (isYes: boolean) => void }) {
       }
     >
       <Text style={[textStyles.title, { color: c.ink }]}>Hear about it on this phone</Text>
-      <Text style={[textStyles.body, { color: c.body }]}>
+      <Text style={[textStyles.body, { color: c.ink }]}>
         {MATERIALS_ORDERING
           ? 'When an order is out for delivery or delivered, when new homes match a saved search, when your listing is approved and when support replies.'
           : 'When new homes match a saved search, when your listing is approved and when support replies.'}
       </Text>
-      <Text style={[textStyles.footnote, { color: c.muted }]}>
+      <Text style={[textStyles.caption, { color: c.muted }]}>
         Your phone asks next. You can turn these off any time in Account.
       </Text>
     </Sheet>

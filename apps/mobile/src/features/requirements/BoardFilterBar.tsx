@@ -85,7 +85,7 @@ function FilterPill({ label, hint, onPress }: { label: string; hint: string; onP
       accessibilityHint={hint}
       style={({ pressed }) => [styles.pill, { backgroundColor: c.surface }, pressed && styles.pressed]}
     >
-      <Text style={[textStyles.labelStrong, styles.shrink, { color: c.ink }]}>{label}</Text>
+      <Text style={[textStyles.label, styles.shrink, { color: c.ink }]}>{label}</Text>
       <Icon name="chevronDown" size={20} color={c.ink} />
     </Pressable>
   );

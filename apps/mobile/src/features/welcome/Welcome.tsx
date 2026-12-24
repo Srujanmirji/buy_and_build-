@@ -1,80 +1,140 @@
 import { useState } from 'react';
-import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/features/ui/Button';
-import { displayMaxScale, heroFades, pageEdge, textStyles } from '@/lib/theme';
+import { CutOut } from '@/features/ui/CutOut';
+import { HouseShape } from '@/features/ui/HouseShape';
+import { PlainBag } from '@/features/ui/PlainBag';
+import { StickyAction } from '@/features/ui/StickyAction';
+import { displayMaxScale, pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
-const PHOTO = require('../../../assets/welcome/tower-at-dusk.jpg');
-/** The photo's own width over height. */
-const PHOTO_RATIO = 1376 / 768;
-/** How much of what does not fit is cut from the left: the tower and the pool, not the middle of the photo. */
-const CROP_FROM_LEFT = 554 / (1433 - 412);
-/** How far above the photo's bottom edge the title starts, so the words sit on the fade. */
-const TEXT_RISE = 165;
-/** The words and button at the normal text size, until they are measured. */
-const WORDS_HEIGHT = 248;
-/** Narrower than this the second paragraph line would break twice. */
-const FULL_LINE_WIDTH = 380;
+/** BrandOnboarding's frame and sizes: the pictures scale together from these. */
+const DRAWN = {
+  width: 412,
+  /** From the top of the "Properties" label to the bottom of the two houses. */
+  scene: 570,
+  home: { height: 224, bottom: 322 },
+  homeLabelBottom: 528,
+  house: { height: 366, roof: 45 },
+  bag: { width: 166, bottom: 44 },
+  worker: { width: 246, height: 370, bottom: -14 },
+  labelBottom: 20,
+} as const;
+/** On a short phone or with large text the page scrolls before the pictures get smaller than this. */
+const SCENE_MIN_HEIGHT = 240;
 
 /** The first thing a new person sees, once. Browsing needs no account, so there is one way on. */
 export function Welcome({ onBrowse }: { onBrowse: () => void }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  const [wordsHeight, setWordsHeight] = useState(WORDS_HEIGHT);
-
-  const bottom = Math.max(32, insets.bottom + 16);
-  const photoBottom = wordsHeight + bottom - TEXT_RISE;
-  const photoHeight = height - photoBottom;
-  const photoWidth = Math.max(width, photoHeight * PHOTO_RATIO);
+  const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   return (
-    <View style={[styles.page, { backgroundColor: c.page }]}>
-      <View style={[styles.photo, { bottom: photoBottom }]}>
-        <Image
-          source={PHOTO}
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel="Apartment tower at dusk with lit balconies above a pool"
-          resizeMode="cover"
-          style={[styles.image, { width: photoWidth, left: (width - photoWidth) * CROP_FROM_LEFT }]}
-        />
-        <View style={[styles.fade, styles.topFade]} />
-        <View style={[styles.fade, styles.bottomFade]} />
-      </View>
-
-      <Text style={[textStyles.heading, styles.name, { color: c.ink, top: insets.top + 20 }]}>Buy N Build</Text>
-
-      <View
-        style={[styles.words, { bottom }]}
-        onLayout={(event) => setWordsHeight(event.nativeEvent.layout.height)}
-      >
-        <Text style={[textStyles.display, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale} accessibilityRole="header">
-          {'Buy, rent or\nbuild a home'}
-        </Text>
-        <Text style={[textStyles.body, styles.line, { color: c.inkSoft }]}>
-          Homes, materials and services in Hubballi.
-          {width < FULL_LINE_WIDTH ? ' ' : '\n'}
-          Look around without an account.
-        </Text>
-        <View style={styles.action}>
-          <Button label="Browse homes" onPress={onBrowse} />
+    <View style={[styles.page, { backgroundColor: c.propertiesPale }]}>
+      <ScrollView contentContainerStyle={styles.content} bounces={false}>
+        <View style={[sides, { paddingTop: insets.top + 20 }]}>
+          <Text style={[textStyles.heading, { color: c.ink }]}>Buy N Build</Text>
+          <Text
+            style={[textStyles.display, styles.headline, { color: c.ink }]}
+            maxFontSizeMultiplier={displayMaxScale}
+            accessibilityRole="header"
+          >
+            {'Buy, rent or\nbuild a home'}
+          </Text>
+          <Text style={[textStyles.body, styles.line, { color: c.ink }]}>
+            Homes, materials and services near you. Look around without an account.
+          </Text>
         </View>
+        <Scene />
+      </ScrollView>
+      <StickyAction>
+        <Button label="Browse homes" onPress={onBrowse} />
+      </StickyAction>
+    </View>
+  );
+}
+
+/** A home standing behind the Materials and Services houses, in whatever height the words leave. */
+function Scene() {
+  const { width } = useWindowDimensions();
+  const [height, setHeight] = useState(0);
+  const k = Math.min(width / DRAWN.width, height / DRAWN.scene);
+
+  return (
+    <View style={styles.scene} onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
+      {height > 0 ? (
+        <>
+          <View style={[styles.home, { bottom: DRAWN.home.bottom * k }]}>
+            <CutOut name="houseCut" height={DRAWN.home.height * k} />
+          </View>
+          <Label text="Properties" style={{ left: pageEdge, bottom: DRAWN.homeLabelBottom * k }} />
+          <View style={styles.houses}>
+            <Materials width={width / 2} k={k} />
+            <Services width={width / 2} k={k} />
+          </View>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+function Materials({ width, k }: { width: number; k: number }) {
+  const c = useColors();
+  const bagWidth = DRAWN.bag.width * k;
+
+  return (
+    <View style={{ width }}>
+      <HouseShape width={width} height={DRAWN.house.height * k} roof={DRAWN.house.roof * k} fill={c.materials} />
+      <View style={[styles.cutOut, { left: (width - bagWidth) / 2, bottom: DRAWN.bag.bottom * k }]}>
+        <PlainBag width={bagWidth} />
       </View>
+      <Label text="Materials" style={[styles.houseLabel, { bottom: DRAWN.labelBottom * k }]} />
+    </View>
+  );
+}
+
+function Services({ width, k }: { width: number; k: number }) {
+  const c = useColors();
+  const workerWidth = DRAWN.worker.width * k;
+
+  return (
+    <View style={{ width }}>
+      <HouseShape width={width} height={DRAWN.house.height * k} roof={DRAWN.house.roof * k} fill={c.services} />
+      {/* Wider than his house, as drawn: he leans over into the Materials one. */}
+      <View style={[styles.cutOut, { width: workerWidth, left: (width - workerWidth) / 2, bottom: DRAWN.worker.bottom * k }]}>
+        <CutOut name="electricianCut" height={DRAWN.worker.height * k} />
+      </View>
+      <Label text="Services" style={[styles.houseLabel, { bottom: DRAWN.labelBottom * k }]} />
+    </View>
+  );
+}
+
+function Label({ text, style }: { text: string; style: StyleProp<ViewStyle> }) {
+  const c = useColors();
+  return (
+    <View style={[styles.label, { backgroundColor: c.page }, style]}>
+      <Text style={[textStyles.heading, styles.labelText, { color: c.ink }]}>{text}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  photo: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
-  image: { position: 'absolute', top: 0, height: '100%' },
-  fade: { position: 'absolute', left: 0, right: 0, pointerEvents: 'none' },
-  topFade: { top: 0, height: heroFades.top.height, experimental_backgroundImage: heroFades.top.image },
-  bottomFade: { bottom: 0, height: heroFades.bottom.height, experimental_backgroundImage: heroFades.bottom.image },
-  name: { position: 'absolute', left: pageEdge, right: pageEdge },
-  words: { position: 'absolute', left: pageEdge, right: pageEdge },
+  content: { flexGrow: 1 },
+  headline: { marginTop: 8 },
   line: { marginTop: 12 },
-  action: { marginTop: 28 },
+  scene: { flexGrow: 1, minHeight: SCENE_MIN_HEIGHT, marginTop: 16, overflow: 'hidden' },
+  home: { position: 'absolute', left: 0, right: 0 },
+  houses: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row' },
+  cutOut: { position: 'absolute' },
+  houseLabel: { left: pageEdge, right: pageEdge },
+  label: {
+    position: 'absolute',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
+  labelText: { textAlign: 'center' },
 });

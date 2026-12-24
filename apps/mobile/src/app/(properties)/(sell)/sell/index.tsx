@@ -5,6 +5,7 @@ import { MyListingBrief, MyListingCard } from '@/features/estate/MyListingRow';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { askedByCode, askedThisMonth, hubListings, peopleCount } from '@/features/estate/myListings';
 import { useMyListings } from '@/features/estate/useListings';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { LeadRow } from '@/features/reveals/LeadRow';
 import { useReceivedRevealCounts, useReceivedReveals } from '@/features/reveals/useReveals';
 import { AgentApplicationCard } from '@/features/professional/AgentApplicationCard';
@@ -35,6 +36,7 @@ const LISTINGS_SHOWN = 2;
  * Requests run in parallel, none per row.
  */
 export default function Sell() {
+  const tabSpace = useTabBarSpace();
   const c = useColors();
   const { user, isRestoring } = useSession();
   const userId = user?.id ?? null;
@@ -50,7 +52,7 @@ export default function Sell() {
   if (!user) {
     return (
       <>
-        <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.page }} contentContainerStyle={styles.signedOut}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.page }} contentContainerStyle={[styles.signedOut, { paddingBottom: PAGE_END + tabSpace }]}>
           {screen}
           <ScreenHeader title="Sell" />
           <ScreenState
@@ -83,7 +85,7 @@ export default function Sell() {
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.page }}
-        contentContainerStyle={styles.page}
+        contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
         refreshControl={<RefreshControl {...refreshColors} refreshing={isRefreshing} onRefresh={refresh} />}
       >
         {screen}
@@ -197,7 +199,7 @@ function Headline({ people, isLoading, liveCount }: { people: string | null; isL
         <Text style={[textStyles.heading, styles.asked, { color: c.ink }]}>asked for your number this month</Text>
       ) : null}
       {liveCount === undefined ? null : (
-        <Text style={[textStyles.body, styles.live, { color: c.inkSoft }]}>
+        <Text style={[textStyles.body, styles.live, { color: c.ink }]}>
           {`${liveCount} ${liveCount === 1 ? 'listing' : 'listings'} live`}
         </Text>
       )}
@@ -227,7 +229,7 @@ function Loaded({ query, what, skeletons, children }: LoadedProps) {
   if (query.error && query.data === undefined) {
     return (
       <View>
-        <Text style={[textStyles.body, styles.content, { color: c.inkSoft }]} accessibilityRole="alert">
+        <Text style={[textStyles.body, styles.content, { color: c.ink }]} accessibilityRole="alert">
           {`Couldn’t load your ${what}. ${query.error.message}`}
         </Text>
         <TextLink label="Try again" variant="strong" onPress={retry} />
@@ -244,7 +246,6 @@ function Loaded({ query, what, skeletons, children }: LoadedProps) {
 
 const styles = StyleSheet.create({
   signedOut: { flexGrow: 1 },
-  page: { paddingBottom: 48 },
   // The title's row is 48 high in the design, 7 of it under the words.
   main: { paddingTop: 20, paddingHorizontal: pageEdge },
   waiting: { width: '55%', minHeight: 52, borderRadius: radius.pill },

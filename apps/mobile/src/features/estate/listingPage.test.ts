@@ -6,9 +6,11 @@ import {
   floorPlanUrls,
   goneBadge,
   goneLabel,
+  headlineTiles,
   homeStats,
   listedLine,
   listingPapers,
+  mediaPhotos,
   mediaUrls,
   moreFacts,
   posterLine,
@@ -167,4 +169,53 @@ test('the rest of the facts never repeat the large numbers, and claim a check on
   const labels = moreFacts({ ...HOME, furnishing: 'unfurnished' }, new Date('2026-12-24')).map((fact) => fact.label);
   assert.deepEqual(labels, ['Furnishing', 'Listed as']);
   assert.ok(moreFacts({ ...HOME, postedByVerifiedOwner: true }, new Date()).some((fact) => fact.label === 'Checked'));
+});
+
+const flat = (over: Partial<PublicListing> = {}) =>
+  ({ purpose: 'sale', propertyType: 'apartment', salePricePaise: 2_400_000_000, ...over }) as PublicListing;
+
+test('a home leads with bedrooms, bathrooms and area', () => {
+  assert.deepEqual(headlineTiles(flat({ bedrooms: 4, bathrooms: 1, builtUpAreaSqft: 2850 })), [
+    { value: '4', label: 'Bedrooms' },
+    { value: '1', label: 'Bathroom' },
+    { value: '2,850', label: 'Square feet' },
+  ]);
+});
+
+test('an office leads with area, floor and price per sq ft, a plot with rate and facing', () => {
+  assert.deepEqual(headlineTiles(flat({ propertyType: 'commercial_office', bedrooms: 2, builtUpAreaSqft: 3200, propertyFloor: 4, totalFloors: 7 })), [
+    { value: '3,200', label: 'Square feet' },
+    { value: '4 of 7', label: 'Floor' },
+    { value: '\u20b97,500', label: 'Per sq ft' },
+  ]);
+  assert.deepEqual(headlineTiles(flat({ propertyType: 'plot', salePricePaise: 480_000_000, plotAreaSqft: 2400, facing: 'north_east' })), [
+    { value: '\u20b92,000', label: 'Per sq ft' },
+    { value: 'North east', label: 'Facing' },
+  ]);
+});
+
+test('a tile with nothing to say is dropped, and a PG has its rooms instead', () => {
+  assert.deepEqual(headlineTiles(flat({ propertyType: 'commercial_shop', purpose: 'rent', builtUpAreaSqft: 400, propertyFloor: 0 })), [
+    { value: '400', label: 'Square feet' },
+    { value: 'Ground', label: 'Floor' },
+  ]);
+  assert.deepEqual(headlineTiles(flat({ propertyType: 'plot', salePricePaise: null })), []);
+  assert.deepEqual(headlineTiles(flat({ propertyType: 'pg', bedrooms: 3, builtUpAreaSqft: 900 })), []);
+});
+
+test('photos and plans keep what each shows as its label', () => {
+  const listing = {
+    coverImageUrl: '/c',
+    photos: [
+      { id: 'p2', url: '/p2', isCover: false, kind: 'photo', tag: null },
+      { id: 'p1', url: '/p1', isCover: true, kind: 'photo', tag: 'living_room' },
+    ],
+    floorPlans: [{ id: 'f1', url: '/f1', isCover: false, kind: 'floor_plan', tag: null }],
+  } as Pick<PublicListing, 'photos' | 'coverImageUrl' | 'floorPlans'>;
+  assert.deepEqual(mediaPhotos(listing, 'https://api.test', false), [
+    { uri: 'https://api.test/p1', label: 'Living room' },
+    { uri: 'https://api.test/p2', label: null },
+  ]);
+  assert.deepEqual(mediaPhotos(listing, 'https://api.test', true), [{ uri: 'https://api.test/f1', label: null }]);
+  assert.deepEqual(mediaPhotos({ coverImageUrl: '/c' }, 'https://api.test', false), [{ uri: 'https://api.test/c', label: null }]);
 });

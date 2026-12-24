@@ -5,9 +5,10 @@ import { LISTING_DEALS, dealSearch, type ListingDeal } from '@/features/estate/d
 import { DiscoverBrowse } from '@/features/estate/DiscoverBrowse';
 import { openSearch } from '@/features/estate/openSearch';
 import { MAX_SEARCH_TEXT } from '@/features/estate/searchFilters';
-import { usePlaces } from '@/features/estate/useListings';
 import { CityPicker } from '@/features/home/CityPicker';
-import { chooseCity, citiesToOffer } from '@/features/home/homeDeals';
+import { NoHomes } from '@/features/home/NoHomes';
+import { useCity } from '@/features/home/useCity';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { Chip } from '@/features/ui/Chip';
 import { Icon } from '@/features/ui/Icon';
@@ -20,17 +21,16 @@ const parseDeal = (value: unknown): ListingDeal => LISTING_DEALS.find((deal) => 
 
 /**
  * Browse properties, pushed from Home so the Home tab stays selected. The deal
- * changes the types and budgets below it; each opens Search pre-filtered. Deal
- * and city live in the URL (project rule).
+ * changes the types and budgets below it; each opens Search pre-filtered. The
+ * deal lives in the URL (project rule); the city is the chosen one (`useCity`).
  */
 export default function Discover() {
+  const tabSpace = useTabBarSpace();
   const c = useColors();
   const params = useLocalSearchParams<{ deal?: string; city?: string }>();
   const deal = parseDeal(params.deal);
-  const places = usePlaces();
-  const cities = citiesToOffer(places.data);
-  const city = chooseCity(cities, params.city);
-  const cityName = city?.name ?? '';
+  const { city, isReady, choose } = useCity(params.city);
+  const cityName = city.name;
   const [isPickingCity, setPickingCity] = useState(false);
   const [isScrolled, setScrolled] = useState(false);
   const [words, setWords] = useState('');
@@ -44,21 +44,21 @@ export default function Discover() {
         onScroll={(event) => setScrolled(event.nativeEvent.contentOffset.y > 8)}
         scrollEventThrottle={32}
         style={{ backgroundColor: c.page }}
-        contentContainerStyle={styles.page}
+        contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
       >
         <ScreenHeader
           leading="back"
           title="Properties"
           right={
-            city ? (
+            isReady ? (
               <Pressable
                 onPress={() => setPickingCity(true)}
                 accessibilityRole="button"
-                accessibilityLabel={`Location, ${city.name}`}
+                accessibilityLabel={`Location, ${cityName}`}
                 accessibilityHint="Choose another city"
                 style={({ pressed }) => [styles.place, pressed && styles.pressed]}
               >
-                <Text style={[textStyles.label, styles.placeName, { color: c.ink }]}>{city.name}</Text>
+                <Text style={[textStyles.label, styles.placeName, { color: c.ink }]}>{cityName}</Text>
                 <Icon name="chevronDown" size={18} color={c.ink} />
               </Pressable>
             ) : undefined
@@ -88,18 +88,18 @@ export default function Discover() {
           </View>
 
           {/* Wait for the city, so the shortcuts and localities are for the right place. */}
-          {places.isPending ? null : <DiscoverBrowse deal={deal} cityName={cityName} citySlug={city?.slug ?? null} />}
+          {isReady ? <NoHomes deal={deal} cityName={cityName} onPickCity={() => setPickingCity(true)} /> : null}
+          {isReady ? <DiscoverBrowse deal={deal} cityName={cityName} citySlug={city.slug} /> : null}
         </View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} />
 
       <CityPicker
         isVisible={isPickingCity}
-        places={cities}
-        chosenSlug={city?.slug ?? null}
-        onChoose={(slug) => {
+        chosen={city}
+        onChoose={(next) => {
           setPickingCity(false);
-          router.setParams({ city: slug });
+          choose(next);
         }}
         onClose={() => setPickingCity(false)}
       />
@@ -109,7 +109,6 @@ export default function Discover() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  page: { paddingBottom: 60 },
   place: { flexShrink: 1, minHeight: minTouch, minWidth: minTouch, flexDirection: 'row', alignItems: 'center', gap: 6 },
   placeName: { flexShrink: 1 },
   pressed: { opacity: 0.75 },

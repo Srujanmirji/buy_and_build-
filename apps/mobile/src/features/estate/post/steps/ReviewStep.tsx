@@ -141,7 +141,7 @@ function EditLink({ name, onPress }: { name: string; onPress: () => void }) {
       accessibilityLabel={`Edit ${name.toLowerCase()}`}
       style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
     >
-      <Text style={[textStyles.label, styles.underlined, { color: c.inkSoft }]}>Edit</Text>
+      <Text style={[textStyles.label, styles.underlined, { color: c.ink }]}>Edit</Text>
     </Pressable>
   );
 }

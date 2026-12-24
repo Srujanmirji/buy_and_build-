@@ -2,8 +2,9 @@ import type { ListingPhotoTag } from '@buybuild/contracts/types';
 import { PHOTO_TAG_LABELS } from '@buybuild/utils/listing-form/photo-tags';
 import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
-import { ChoiceGroup } from '../../fields';
+import { ChoiceGroup, FieldError } from '../../fields';
 import type { QueuedPhoto } from '../../photoQueue';
+import { photoTile } from '../../photoTile';
 
 /** The answer for a photo nobody has named yet. */
 const NOT_SURE = 'none';
@@ -26,6 +27,7 @@ interface PhotoSheetProps {
 /** What can be done with one photo or floor plan. */
 export function PhotoSheet({ isVisible, photo, name, isCover, tags, onClose, onRetry, onCover, onRemove, onTag }: PhotoSheetProps) {
   const current = photo?.tag ?? null;
+  const upload = photo ? photoTile(photo) : null;
   // A tag the kind no longer offers stays listed and chosen, as on the website.
   const offered = current !== null && !tags.includes(current) ? [current, ...tags] : tags;
   const options: { value: ListingPhotoTag | typeof NOT_SURE; label: string }[] = [
@@ -34,7 +36,8 @@ export function PhotoSheet({ isVisible, photo, name, isCover, tags, onClose, onR
   ];
   return (
     <Sheet isVisible={isVisible} title={current ? PHOTO_TAG_LABELS[current] : name} onClose={onClose}>
-      {photo?.status === 'failed' ? <Button label="Try again" variant="secondary" onPress={onRetry} accessibilityHint="Uploads it again" /> : null}
+      <FieldError message={upload?.reason ?? ''} />
+      {upload?.canRetry ? <Button label="Try again" variant="secondary" onPress={onRetry} accessibilityHint="Uploads it again" /> : null}
       {photo?.kind === 'photo' ? (
         <>
           {isCover ? null : <Button label="Make cover" variant="secondary" onPress={onCover} />}

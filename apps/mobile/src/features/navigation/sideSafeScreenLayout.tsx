@@ -30,7 +30,7 @@ function SideSafeArea({ children }: { children: ReactNode }) {
 export function sideSafeScreenLayout({ children: screen, route }: { children: ReactElement; route: { name: string } }) {
   const children = needsAccount(route.name) ? <SessionGate>{screen}</SessionGate> : screen;
   if (process.env.EXPO_OS !== 'ios' || isUntouched(route.name)) return children;
-  // The nested provider measures this screen, so the tab bar is in its insets.
+  // The nested provider measures this screen itself. The drawn tab bar floats over it: see useTabBarSpace.
   if (FULL_BLEED.has(route.name)) return <SafeAreaProvider>{children}</SafeAreaProvider>;
   return <SideSafeArea>{children}</SideSafeArea>;
 }

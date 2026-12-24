@@ -1,3 +1,5 @@
+import { MATERIALS_ORDERING } from '../features/marketplace/materialsOrdering.ts';
+
 /**
  * Where a person is allowed to be, given who they are.
  *
@@ -18,7 +20,12 @@ export interface GuardState {
   path?: string;
   /** Where to land once signed in, from `?next=` on the current URL. Untrusted; see `safeNext`. */
   next?: string;
+  /** Whether materials can be ordered. Only tests pass it; the app's own build setting is the default. */
+  isOrdering?: boolean;
 }
+
+/** The cart and what follows it: closed, even to a typed link, while materials take enquiries. */
+const ORDERING_ROUTES = ['cart', 'checkout', 'order', 'orders'];
 
 /** A path inside the app: '/', '/auth?next=…', or wherever `next` pointed. */
 export type Redirect = string;
@@ -79,11 +86,15 @@ export function redirectFor({
   route,
   path,
   next,
+  isOrdering = MATERIALS_ORDERING,
 }: GuardState): Redirect | null {
   // Redirecting during the restore throws every returning user back to
   // sign-in for the half-second before their session is known.
-  // Nor does a check that could not be made: their sign-in may still be good.
-  if (isRestoring || isUnchecked) return null;
+  if (isRestoring) return null;
+  // Before anything about who they are: nobody is asked to sign in for a closed page.
+  if (!isOrdering && ORDERING_ROUTES.includes(route)) return '/materials';
+  // Nor does a check that could not be made send anyone to sign in: theirs may still be good.
+  if (isUnchecked) return null;
 
   // Signed out on a screen that needs an account: sign in, and come back.
   if (!isSignedIn) {

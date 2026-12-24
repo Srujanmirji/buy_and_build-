@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, SectionList, 
 import type { Notification } from '@buybuild/contracts/types';
 import { openSitePage } from '@/features/account/legalLinks';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
@@ -25,6 +26,7 @@ import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications 
  * search, where the reason is plain (PushProvider, PHASE1_PLAN N4).
  */
 export function NotificationsInbox() {
+  const tabSpace = useTabBarSpace();
   const c = useColors();
   const { user } = useSession();
   const inbox = useNotifications(user?.id ?? null);
@@ -86,7 +88,7 @@ export function NotificationsInbox() {
   if (inbox.error && items.length === 0) {
     const isUnsent = isOffline(inbox.error);
     return screen(
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.state} contentInsetAdjustmentBehavior="automatic">
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.state, { paddingBottom: PAGE_END + tabSpace }]} contentInsetAdjustmentBehavior="automatic">
         <View style={styles.edges}>{title}</View>
         <ScreenState
           kind={isUnsent ? 'offline' : 'error'}
@@ -101,7 +103,7 @@ export function NotificationsInbox() {
   return screen(
     <SectionList
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, { paddingBottom: PAGE_END + tabSpace }]}
       contentInsetAdjustmentBehavior="automatic"
       sections={sections}
       keyExtractor={(item) => item.id}
@@ -176,12 +178,12 @@ function NotificationRow({ item, onPress }: { item: Notification; onPress: () =>
       style={({ pressed }) => [styles.edges, styles.row, pressed && styles.pressed]}
     >
       <View style={styles.titleLine}>
-        <Text style={[isUnread ? textStyles.heading : textStyles.headingLight, styles.words, { color: isUnread ? c.ink : c.muted }]}>
+        <Text style={[isUnread ? textStyles.heading : textStyles.heading, styles.words, { color: isUnread ? c.ink : c.muted }]}>
           {item.title}
         </Text>
         <Text style={[textStyles.caption, { color: c.muted }]}>{when}</Text>
       </View>
-      <Text style={[textStyles.body, styles.body, { color: isUnread ? c.inkSoft : c.muted }]}>{item.body}</Text>
+      <Text style={[textStyles.body, styles.body, { color: isUnread ? c.ink : c.muted }]}>{item.body}</Text>
     </Pressable>
   );
 }
@@ -207,7 +209,7 @@ const styles = StyleSheet.create({
   edges: { paddingHorizontal: pageEdge },
   title: { marginTop: 12 },
   problem: { marginTop: 16 },
-  list: { flexGrow: 1, paddingBottom: 40 },
+  list: { flexGrow: 1 },
   sectionTitle: { paddingHorizontal: pageEdge, paddingTop: 48, paddingBottom: 16 },
   firstSection: { paddingTop: 36 },
   gap: { height: 32 },

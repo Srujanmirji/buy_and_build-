@@ -8,7 +8,7 @@ import { Sheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
 import { useColors } from '@/lib/useColors';
-import { useKeyboardInset } from '@/lib/useKeyboardInset';
+import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { textStyles } from '@/lib/theme';
 import { confirmBlock } from './confirmBlock';
 import { formatPhone, leadSubjectLine } from './contactState';
@@ -42,7 +42,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
   const { blockWithUndo, isBlocking, blockError } = useBlockWithUndo();
   const report = useReportForm({ kind: 'lead', code: lead.id });
   // While typing, only the main button stays under the field: the links would leave it no room.
-  const isTyping = useKeyboardInset() > 0;
+  const isTyping = useKeyboardCover() > 0;
   const [isReporting, setReporting] = useState(false);
   const [status, setStatus] = useState<LeadStatus>(lead.status);
   const [note, setNote] = useState(lead.note ?? '');
@@ -94,7 +94,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
         <View style={styles.lead}>
           <Text style={[textStyles.body, { color: c.muted }]}>{leadSubjectLine({ ...lead, subjectName: shortTitle(lead.subjectName) })}</Text>
           {lead.kind === 'enquiry' && lead.message ? (
-            <Text style={[textStyles.headingLight, styles.message, { color: c.ink }]} selectable>
+            <Text style={[textStyles.heading, styles.message, { color: c.ink }]} selectable>
               “{lead.message}”
             </Text>
           ) : null}
@@ -107,7 +107,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
             />
           </View>
 
-          <Text style={[textStyles.labelStrong, styles.group, { color: c.ink }]} accessibilityRole="header">
+          <Text style={[textStyles.label, styles.group, { color: c.ink }]} accessibilityRole="header">
             Status
           </Text>
           <View style={styles.chips}>

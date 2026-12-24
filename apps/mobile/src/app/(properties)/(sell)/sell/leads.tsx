@@ -4,6 +4,7 @@ import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import type { ReceivedContactReveal } from '@buybuild/contracts/types';
 import { asLeadStatus, newLeadsFirst } from '@/features/estate/myListings';
 import { RefreshError } from '@/features/estate/RefreshError';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { LeadFilter } from '@/features/reveals/LeadFilter';
 import { LeadRow } from '@/features/reveals/LeadRow';
 import { LeadSheet } from '@/features/reveals/LeadSheet';
@@ -30,6 +31,7 @@ function gapAbove(lead: ReceivedContactReveal, previous: ReceivedContactReveal |
  * status and a private note.
  */
 export default function Leads() {
+  const tabSpace = useTabBarSpace();
   const c = useColors();
   const { user } = useSession();
   const params = useLocalSearchParams<{ status?: string }>();
@@ -95,7 +97,7 @@ export default function Leads() {
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.page }}
-        contentContainerStyle={styles.page}
+        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         data={shown}
         keyExtractor={(lead) => lead.id}
         renderItem={({ item, index }) => (
@@ -130,7 +132,7 @@ export default function Leads() {
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, paddingBottom: 48 },
+  page: { flexGrow: 1 },
   inset: { paddingHorizontal: pageEdge },
   header: { marginBottom: 32 },
   filter: { marginTop: 20 },

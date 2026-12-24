@@ -2,15 +2,18 @@ import { router } from 'expo-router';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Listing } from '@buybuild/contracts/types';
 import { ActionMenu } from '@/features/ui/ActionMenu';
+import { Button } from '@/features/ui/Button';
 import { MediaRow } from '@/features/ui/MediaRow';
 import { Photo } from '@/features/ui/Photo';
+import { TextLink } from '@/features/ui/TextLink';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { listingStatusLabel } from './listingDisplay';
-import { actionLabel, askedLabel, listingActions, listingCaption, ownerStatus, ownListingName, ownListingPrice, reviewNote, type ListingAction } from './myListings';
-import { canEdit, canPostAgain, postAgainNote } from './post/editFlow';
+import { askedLabel, listingCaption, ownerStatus, ownListingName, ownListingPrice, reviewNote, type ListingAction } from './myListings';
+import { cardActionLabel, ownListingCard, ownListingHref, type CardAction } from './ownListingCard';
+import { canPostAgain, postAgainNote } from './post/editFlow';
 import { usePostAgain } from './post/usePostAgain';
 import { useListingAction } from './useListings';
 
@@ -50,7 +53,7 @@ function wordsFor({ listing, askedCount }: MyListingRowProps) {
  */
 function opens(listing: Listing): { onPress?: () => void; hint?: string } {
   if (listing.status === 'draft') {
-    return { onPress: () => router.push(`/sell/property?draft=${listing.id}`), hint: 'Carries on with this draft' };
+    return { onPress: () => router.push(ownListingHref(listing.id, 'draft')), hint: 'Carries on with this draft' };
   }
   if (listing.status === 'published' || listing.status === 'unavailable') {
     return { onPress: () => router.push(`/properties/${listing.listingCode}`), hint: 'Opens the page buyers see' };
@@ -68,7 +71,7 @@ export function MyListingCard(props: MyListingRowProps) {
         <Photo source={words.photo} fallbackIcon={words.fallbackIcon} />
       </View>
       <Text style={[textStyles.title, styles.price, { color: c.ink }]}>{words.title}</Text>
-      <Text style={[textStyles.headingLight, styles.home, { color: c.ink }]}>{words.line}</Text>
+      <Text style={[textStyles.heading, styles.home, { color: c.ink }]}>{words.line}</Text>
       <Text style={[textStyles.body, styles.status, { color: c.muted }]}>{`${words.status}${words.after}`}</Text>
     </>
   );
@@ -136,18 +139,20 @@ export function MyListingRow(props: MyListingRowProps) {
       ],
     );
 
-  const menuItems = [
-    // A draft is carried on by tapping its row; a taken-down listing is posted again, not edited.
-    ...(canEdit(listing.status)
-      ? [{ label: 'Edit listing', isDestructive: false, onPress: () => router.push(`/sell/property?edit=${listing.id}`) }]
-      : []),
-    ...(isPostAgain ? [{ label: 'Post again', isDestructive: false, onPress: () => postAgain.mutate(listing) }] : []),
-    ...listingActions(listing).map((each) => ({
-      label: actionLabel(each, listing.purpose),
-      isDestructive: each === 'delete',
-      onPress: () => (each === 'delete' ? confirmDelete() : run(each)),
-    })),
-  ];
+  const card = ownListingCard(listing);
+  const isBusy = action.isPending || postAgain.isPending;
+  const perform = (chosen: CardAction) => {
+    if (chosen === 'continue' || chosen === 'edit') return router.push(ownListingHref(listing.id, listing.status));
+    if (chosen === 'post_again') return postAgain.mutate(listing);
+    if (chosen === 'delete') return confirmDelete();
+    run(chosen);
+  };
+  const menuItems = card.menu.map((each) => ({
+    label: cardActionLabel(each, listing.purpose),
+    isDestructive: each === 'delete',
+    onPress: () => perform(each),
+  }));
+  const { primary } = card;
 
   return (
     <View>
@@ -160,7 +165,7 @@ export function MyListingRow(props: MyListingRowProps) {
         line={words.line}
         detail={
           <>
-            <Text style={[textStyles.labelStrong, { color: c.ink }]}>{words.status}</Text>
+            <Text style={[textStyles.label, { color: c.ink }]}>{words.status}</Text>
             {words.after}
           </>
         }
@@ -172,14 +177,34 @@ export function MyListingRow(props: MyListingRowProps) {
             title={words.name}
             accessibilityLabel={`Actions for ${words.name}`}
             items={menuItems}
-            isDisabled={action.isPending || postAgain.isPending}
+            isDisabled={isBusy}
           />
         }
       />
+      {card.canAddPhotos ? (
+        <TextLink
+          label="Add photos"
+          accessibilityLabel={`Add photos to ${words.name}`}
+          onPress={() => router.push(ownListingHref(listing.id, listing.status, 'photos'))}
+        />
+      ) : null}
+      {primary ? (
+        <View style={styles.again}>
+          <Button
+            label={cardActionLabel(primary, listing.purpose)}
+            // Orange only where the listing is about to be, or already is, out of search.
+            variant={primary === 'keep_live' || primary === 'renew' ? 'primary' : 'secondary'}
+            isLoading={isBusy}
+            disabled={isBusy}
+            accessibilityHint={words.name}
+            onPress={() => perform(primary)}
+          />
+        </View>
+      ) : null}
       {note ? (
         <View style={styles.note}>
-          <Text style={[textStyles.labelStrong, { color: c.ink }]}>{note.title}</Text>
-          <Text style={[textStyles.body, { color: c.inkSoft }]} selectable>
+          <Text style={[textStyles.label, { color: c.ink }]}>{note.title}</Text>
+          <Text style={[textStyles.body, { color: c.ink }]} selectable>
             {note.text}
           </Text>
         </View>

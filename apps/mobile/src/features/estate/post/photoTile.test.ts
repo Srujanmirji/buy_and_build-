@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { createPhotoQueue, type PhotoApi, type PhotoQueueState } from './photoQueue.ts';
+import { photoTile } from './photoTile.ts';
+
+/** A queue over a server that answers every upload with `failure`, until it is cleared. */
+function setUp() {
+  const server = { failure: null as Error | null };
+  let state: PhotoQueueState = { items: [], busy: new Set() };
+  const api: PhotoApi = {
+    upload: async () => {
+      if (server.failure) throw server.failure;
+      return { id: 'server-1', isCover: true, tag: null };
+    },
+    list: async () => [],
+    update: async () => undefined,
+    remove: async () => undefined,
+  };
+  const queue = createPhotoQueue(api, { onChange: (next) => (state = next), onProblem: () => undefined });
+  const add = async () => {
+    await queue.load('draft-1');
+    await queue.add([{ uri: 'file:///a.jpg', mimeType: 'image/jpeg' }], 'photo');
+  };
+  return { queue, server, add, item: () => state.items[0]! };
+}
+
+const refused = (message: string, code?: string) => Object.assign(new Error(message), { code });
+
+describe('photo tile states', () => {
+  test('waiting, uploading and done', () => {
+    const item = { status: 'waiting' as const };
+    assert.deepEqual(photoTile(item), { state: 'waiting', label: 'Waiting to upload', reason: null, canRetry: false });
+    assert.equal(photoTile({ status: 'uploading' }).state, 'uploading');
+    assert.equal(photoTile({ status: 'uploaded' }).state, 'done');
+  });
+
+  test('a failed upload keeps its reason and can be tried again', async () => {
+    const { server, add, item } = setUp();
+    server.failure = refused('No connection.');
+    await add();
+    assert.deepEqual(photoTile(item()), { state: 'failed', label: 'Did not upload', reason: 'No connection.', canRetry: true });
+  });
+
+  test('every way the server says too large offers no Retry', async () => {
+    for (const code of ['PHOTO_TOO_LARGE', 'FILE_TOO_LARGE', 'PAYLOAD_TOO_LARGE']) {
+      const { server, add, item } = setUp();
+      server.failure = refused('Refused.', code);
+      await add();
+      const tile = photoTile(item());
+      assert.equal(tile.state, 'too_large', code);
+      assert.equal(tile.canRetry, false, code);
+      assert.ok(tile.reason, code);
+    }
+  });
+
+  test('an unreadable file offers no Retry; a full quota does, once room is made', async () => {
+    for (const [code, canRetry] of [['PHOTO_UNREADABLE', false], ['STORAGE_QUOTA_EXCEEDED', true]] as const) {
+      const { server, add, item } = setUp();
+      server.failure = refused('Refused.', code);
+      await add();
+      assert.equal(photoTile(item()).state, 'failed', code);
+      assert.equal(photoTile(item()).canRetry, canRetry, code);
+    }
+  });
+
+  test('Retry clears the reason', async () => {
+    const { queue, server, add, item } = setUp();
+    server.failure = refused('No connection.');
+    await add();
+    server.failure = null;
+    await queue.retry(item().id);
+    assert.equal(item().failure, undefined);
+    assert.equal(photoTile(item()).state, 'done');
+  });
+
+  test('a replaced draft starts the photo again without its old reason', async () => {
+    const { queue, server, add, item } = setUp();
+    server.failure = refused('No connection.');
+    await add();
+    server.failure = null;
+    queue.restart('draft-2');
+    await queue.drain();
+    assert.equal(item().failure, undefined);
+    assert.equal(photoTile(item()).state, 'done');
+  });
+});

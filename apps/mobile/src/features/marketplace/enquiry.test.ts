@@ -4,7 +4,9 @@ import {
   buildEnquiry,
   canEnquire,
   enquiryOutcome,
+  enquiryStep,
   initialPick,
+  keepPicked,
   parseQuantity,
   rangeLabel,
   togglePick,
@@ -112,4 +114,17 @@ test('nothing offers an enquiry that would reach nobody', () => {
   assert.equal(canEnquire('580020', 1), true);
   // Without a pincode the sellers are not known yet, and the sheet asks for it.
   assert.equal(canEnquire(null, 0), true);
+});
+
+test('a guest is only ever sent to sign in, however complete the form is', () => {
+  const draft = { pincode: '580020', sellerIds: [A], quantityText: '40', message: 'By Friday' };
+  assert.deepEqual(enquiryStep(false, draft), { kind: 'sign-in' });
+  assert.deepEqual(enquiryStep(false, { ...draft, sellerIds: [] }), { kind: 'sign-in' });
+  assert.equal(enquiryStep(true, draft).kind, 'send');
+  assert.deepEqual(enquiryStep(true, { ...draft, sellerIds: [] }), { kind: 'fix', error: 'Pick at least one seller.' });
+});
+
+test('ticks kept through sign-in drop any seller no longer listed', () => {
+  assert.deepEqual(keepPicked([A, 'gone'], [{ id: A }, { id: B }]), [A]);
+  assert.deepEqual(keepPicked([], [{ id: A }]), []);
 });

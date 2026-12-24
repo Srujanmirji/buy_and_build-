@@ -6,8 +6,8 @@
     "orientation": "portrait",
     "icon": "./assets/icon/icon.png",
     "scheme": "buynbuild",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#09090B",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFFFFF",
     "newArchEnabled": true,
     "android": {
       "package": "in.buynbuild.app",
@@ -35,8 +35,8 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#09090B",
-          "image": "./assets/icon/android-foreground.png",
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/icon/splash-mark.png",
           "imageWidth": 288
         }
       ],

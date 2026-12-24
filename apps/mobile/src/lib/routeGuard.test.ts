@@ -7,6 +7,8 @@ const state = (over: Partial<Parameters<typeof redirectFor>[0]> = {}) => ({
   isSignedIn: false,
   isOnboarded: false,
   route: '',
+  // Cart, checkout and orders keep their own rules for when ordering is switched on.
+  isOrdering: true,
   ...over,
 });
 
@@ -145,5 +147,29 @@ test('screens that need an account are known by their route name in any stack', 
   // Account and Saved explain themselves; the rest is public.
   for (const name of ['(properties)', 'index', 'account', 'saved', 'properties/[code]', 'auth', 'materials']) {
     assert.equal(needsAccount(name), false, name);
+  }
+});
+
+test('with ordering off, links to the cart, checkout and orders land on the Materials home', () => {
+  for (const route of ['cart', 'checkout', 'order', 'orders']) {
+    for (const isSignedIn of [false, true]) {
+      const to = redirectFor(state({ route, isOrdering: false, isSignedIn, isOnboarded: isSignedIn }));
+      assert.equal(to, '/materials', `${route}, signed in: ${isSignedIn}`);
+    }
+  }
+});
+
+test('closed pages stay closed while the sign-in cannot be checked, but wait for the first read', () => {
+  assert.equal(redirectFor(state({ route: 'cart', isOrdering: false, isUnchecked: true })), '/materials');
+  assert.equal(redirectFor(state({ route: 'cart', isOrdering: false, isRestoring: true })), null);
+});
+
+test('ordering is off unless the app was built with it on', () => {
+  assert.equal(redirectFor(state({ route: 'checkout', isOrdering: undefined })), '/materials');
+});
+
+test('with ordering off, the rest of Materials stays open', () => {
+  for (const route of ['materials', 'material', 'categories', 'material-search', 'shop']) {
+    assert.equal(redirectFor(state({ route, isOrdering: false })), null, route);
   }
 });

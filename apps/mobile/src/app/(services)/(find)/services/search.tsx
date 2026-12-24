@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { RefreshError } from '@/features/estate/RefreshError';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { AreaSheet } from '@/features/trades/AreaSheet';
 import { ProviderFeature } from '@/features/trades/ProviderFeature';
 import { ProviderRow } from '@/features/trades/ProviderRow';
-import { directoryHeading, providerPlace, tradeAndPlace, tradePlural } from '@/features/trades/providerDisplay';
+import { directoryHeading, providerPlace, tradeAndPlace, tradeNoun, tradePlural } from '@/features/trades/providerDisplay';
 import { SEARCH_WORDS_MAX, areaNote } from '@/features/trades/providerSearch';
 import { useDirectoryArea } from '@/features/trades/useDirectoryArea';
 import { useProviders } from '@/features/trades/useProviders';
@@ -30,6 +31,7 @@ const TRADE_CHIPS = ['contractors', 'electricians', 'plumbers', 'architects'] as
  * when this tab is already there.
  */
 export default function ServiceSearch() {
+  const tabSpace = useTabBarSpace();
   const c = useColors();
   const [isPickingArea, setPickingArea] = useState(false);
   const { trade: tradeParam, q = '' } = useLocalSearchParams<{ trade?: string; q?: string }>();
@@ -73,7 +75,7 @@ export default function ServiceSearch() {
     }
     const clear = { label: 'Clear search', onPress: clearSearch };
     const everywhere = { label: 'Show all areas', onPress: () => router.setParams({ all: area.pincode ?? '', q: words.trim() }) };
-    const what = trade === null ? 'businesses' : tradePlural(trade).toLowerCase();
+    const what = tradeNoun(trade, 0);
     return (
       <ScreenState
         kind="empty"
@@ -93,7 +95,7 @@ export default function ServiceSearch() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         style={{ backgroundColor: c.page }}
-        contentContainerStyle={styles.page}
+        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         data={data?.items ?? []}
         keyExtractor={(provider) => provider.listingCode}
         refreshControl={<RefreshControl {...refreshColors} refreshing={isRefetching && !isFetchingNextPage} onRefresh={refresh} />}
@@ -125,7 +127,7 @@ export default function ServiceSearch() {
               </View>
               {data && data.total > 0 ? (
                 <Text
-                  style={[textStyles.groupLabel, styles.heading, { color: c.muted }]}
+                  style={[textStyles.label, styles.heading, { color: c.muted }]}
                   accessibilityRole="header"
                   accessibilityLiveRegion="polite"
                 >
@@ -173,7 +175,7 @@ export default function ServiceSearch() {
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, paddingBottom: 40 },
+  page: { flexGrow: 1 },
   controls: { paddingHorizontal: pageEdge, paddingTop: 16, gap: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   // 44 under the chips, of which the column's own gap is 16.

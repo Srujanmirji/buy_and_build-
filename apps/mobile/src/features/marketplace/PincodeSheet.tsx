@@ -42,7 +42,7 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
       onClose={onClose}
       footer={<Button label="Show sellers" onPress={() => choose(draft)} disabled={!isReady} />}
     >
-      <Text style={[textStyles.body, { color: c.inkSoft }]}>
+      <Text style={[textStyles.body, { color: c.ink }]}>
         {isFromAccount
           ? 'From your account. Change it here for a site somewhere else.'
           : 'Enter your site’s pincode to see the sellers who serve it.'}

@@ -48,7 +48,7 @@ function AreaForm({ onClose, area }: AreaSheetProps) {
   return (
     <>
       <NumberField label="Your pincode" kind="code" value={draft} onChangeText={setDraft} maxLength={6} onSubmitEditing={show} />
-      <Text style={[textStyles.body, { color: c.inkSoft }]}>
+      <Text style={[textStyles.body, { color: c.ink }]}>
         {areaNote({ pincode: area.pincode, isAll: area.isAll, district: area.district, hasFailed: area.hasFailed, isListed: area.isReady })}
       </Text>
       <Button label="Show businesses near me" onPress={show} disabled={!isReady} />

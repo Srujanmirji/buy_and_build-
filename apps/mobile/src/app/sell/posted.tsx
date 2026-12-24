@@ -28,7 +28,7 @@ export default function Posted() {
         <Stack.Screen options={{ title: '', headerShown: false }} />
         <ScreenHeader leading="close" onLeading={goToSell} title="Your business is listed" titleSize="display" />
         <View style={styles.main}>
-          <Text style={[textStyles.body, { color: c.inkSoft }]}>
+          <Text style={[textStyles.body, { color: c.ink }]}>
             People looking for your kind of work can find it now. We review every listing and tell you if anything needs changing.
           </Text>
           {code ? (

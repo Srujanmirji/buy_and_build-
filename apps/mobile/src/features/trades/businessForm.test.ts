@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildBusiness, type BusinessDraft } from './businessForm.ts';
+import type { OwnProvider } from '@buybuild/contracts/types';
+import { buildBusiness, buildBusinessEdit, businessDraft, type BusinessDraft } from './businessForm.ts';
 
 const DRAFT: BusinessDraft = {
   businessName: ' Sharma Plumbing ',
@@ -42,4 +43,52 @@ test('the first missing answer is named', () => {
   assert.match(errorFor({ city: '' }), /city/);
   assert.match(errorFor({ experienceYears: '71' }), /up to 70/);
   assert.match(errorFor({ projectsCompleted: '1.5' }), /whole number/);
+});
+
+const OWN: OwnProvider = {
+  id: '11111111-1111-4111-8111-111111111111',
+  listingCode: 'SRV-2026-000001',
+  businessName: 'Sharma Plumbing',
+  category: 'plumbers',
+  about: 'Taps.',
+  locality: 'Vidyanagar',
+  city: 'Hubballi',
+  pincode: '580020',
+  experienceYears: 4,
+  projectsCompleted: 0,
+  ratingCount: 0,
+  isVerified: false,
+  status: 'published',
+  reviewerFeedback: null,
+};
+
+test('the edit form opens filled with the business, a zero left blank', () => {
+  assert.deepEqual(businessDraft(OWN), {
+    businessName: 'Sharma Plumbing',
+    category: 'plumbers',
+    about: 'Taps.',
+    locality: 'Vidyanagar',
+    city: 'Hubballi',
+    pincode: '580020',
+    experienceYears: '4',
+    projectsCompleted: '',
+  });
+});
+
+test('an edit sends only what changed, never the trade', () => {
+  const draft = { ...businessDraft(OWN), category: 'electricians', city: ' Dharwad ' };
+  assert.deepEqual(buildBusinessEdit(draft, OWN), { ok: true, changes: { city: 'Dharwad' } });
+});
+
+test('clearing an optional answer is sent, not left out', () => {
+  const draft = { ...businessDraft(OWN), about: '', experienceYears: '' };
+  assert.deepEqual(buildBusinessEdit(draft, OWN), { ok: true, changes: { about: '', experienceYears: 0 } });
+});
+
+test('an edit that changes nothing, or breaks a rule of the listing form, is not sent', () => {
+  assert.deepEqual(buildBusinessEdit(businessDraft(OWN), OWN), { ok: false, error: 'Change a detail first.' });
+  assert.deepEqual(buildBusinessEdit({ ...businessDraft(OWN), pincode: '1' }, OWN), {
+    ok: false,
+    error: 'Enter a 6-digit pincode.',
+  });
 });

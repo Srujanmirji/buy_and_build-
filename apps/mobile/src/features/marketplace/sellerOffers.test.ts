@@ -5,6 +5,8 @@ import {
   optionChoices,
   optionFor,
   pickedSeller,
+  productSellersState,
+  sellerCards,
   sortSellers,
   stockText,
   withGstPaise,
@@ -79,4 +81,47 @@ test('packs run from millilitres to litres, however the server sent them', () =>
   assert.deepEqual(optionChoices({ name: 'Apex Ultima', optionNames: ['Pack'], options }), [
     { name: 'Pack', values: ['200 ml', '1 L', '20 L'] },
   ]);
+});
+
+const PRICING = { unit: 'bag', gstRateBp: 2800, sort: 'price_asc' as const };
+
+test('a card to compare: price with GST, stock and dispatch, the cheapest who has it marked', () => {
+  const cards = sellerCards(
+    [
+      seller('Dear', 40500, { dispatchDays: 1 }),
+      seller('Cheap', 36500, { stockQty: 40, dispatchDays: 0 }),
+      seller('Cheaper but out', 30000, { inStock: false }),
+    ],
+    PRICING,
+  );
+  assert.deepEqual(cards[0], {
+    id: 'Cheap',
+    name: 'Cheap',
+    inStock: true,
+    price: '₹467.20',
+    stock: '40 bag in stock',
+    dispatch: 'Dispatch same day',
+    isCheapest: true,
+  });
+  assert.deepEqual(cards.map((card) => [card.id, card.isCheapest]), [['Cheap', true], ['Dear', false], ['Cheaper but out', false]]);
+});
+
+test('the cheapest stays marked under another sort, and one seller alone is not marked', () => {
+  const sellers = [seller('Dear', 40500), seller('Cheap', 36500)];
+  const dear = sellerCards(sellers, { ...PRICING, sort: 'price_desc' });
+  assert.deepEqual(dear.map((card) => [card.id, card.isCheapest]), [['Dear', false], ['Cheap', true]]);
+  assert.equal(sellerCards([seller('Only', 100)], PRICING)[0]?.isCheapest, false);
+  assert.equal(sellerCards([seller('Unsaid', undefined), seller('Out', 1, { inStock: false })], PRICING).some((card) => card.isCheapest), false);
+  assert.equal(sellerCards([seller('Unsaid', undefined)], PRICING)[0]?.price, null);
+});
+
+test('who sells it: no pincode, loading, could not load, nobody, or the cards', () => {
+  const failed = new Error('Could not load the sellers for this product.');
+  const data = { items: [seller('A', 100)] };
+  assert.equal(productSellersState(null, { data: undefined, error: null }, PRICING).kind, 'no-pincode');
+  assert.equal(productSellersState('580020', { data: undefined, error: null }, PRICING).kind, 'loading');
+  assert.deepEqual(productSellersState('580020', { data: undefined, error: failed }, PRICING), { kind: 'error', error: failed });
+  assert.equal(productSellersState('580020', { data: { items: [] }, error: null }, PRICING).kind, 'none');
+  // A refresh that failed keeps the sellers already on screen.
+  assert.equal(productSellersState('580020', { data, error: failed }, PRICING).kind, 'ready');
 });

@@ -1,14 +1,12 @@
-import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { formatINR } from '@buybuild/utils/formatters';
 import { useLocation } from '@/features/location/locationStore';
 import { Chip } from '@/features/ui/Chip';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { TextLink } from '@/features/ui/TextLink';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { SELLER_SORTS, dispatchText, sortSellers, stockText, withGstPaise, type SellerSort } from './sellerOffers';
-import { useSellersStocking } from './useMarketplace';
+import { SELLER_SORTS } from './sellerOffers';
+import { useProductSellers } from './useMarketplace';
 
 interface CompareSellersProps {
   skuCode: string;
@@ -26,15 +24,14 @@ interface CompareSellersProps {
 export function CompareSellers({ skuCode, unit, gstRateBp, onEnquire }: CompareSellersProps) {
   const c = useColors();
   const { pincode } = useLocation();
-  const { data } = useSellersStocking(skuCode, pincode);
-  const [sort, setSort] = useState<SellerSort>('price_asc');
-  const sellers = data?.items ?? [];
-  if (sellers.length === 0) return null;
+  const { state, sort, setSort } = useProductSellers(skuCode, pincode, { unit, gstRateBp });
+  if (state.kind !== 'ready') return null;
+  const { cards } = state;
 
   return (
     <View style={styles.section}>
       <SectionTitle title="Stock and dispatch" />
-      {sellers.length > 1 ? (
+      {cards.length > 1 ? (
         <View style={styles.chips} role="group" accessibilityLabel="Sort sellers">
           {SELLER_SORTS.map(({ value, label }) => (
             <Chip key={value} label={label} isSelected={sort === value} onPress={() => setSort(value)} />
@@ -42,21 +39,15 @@ export function CompareSellers({ skuCode, unit, gstRateBp, onEnquire }: CompareS
         </View>
       ) : null}
       <View style={styles.sellers}>
-        {sortSellers(sellers, sort).map((seller) => (
+        {cards.map((seller) => (
           <View key={seller.id}>
-            <Text style={[textStyles.heading, { color: c.ink }]}>{seller.businessName}</Text>
+            <Text style={[textStyles.heading, { color: c.ink }]}>{seller.name}</Text>
             <Text style={[textStyles.body, { color: c.muted }]}>
-              {[
-                seller.pricePaise != null ? formatINR(withGstPaise(seller.pricePaise, gstRateBp)) : null,
-                stockText(seller, unit),
-                dispatchText(seller.dispatchDays),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
+              {[seller.price, seller.stock, seller.dispatch].filter(Boolean).join(', ')}
             </Text>
             <TextLink
               label="Enquire with this seller"
-              accessibilityLabel={`Enquire with ${seller.businessName}`}
+              accessibilityLabel={`Enquire with ${seller.name}`}
               onPress={() => onEnquire(seller.id)}
             />
           </View>

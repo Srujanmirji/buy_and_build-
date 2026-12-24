@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Membership } from '@buybuild/contracts/types';
 import { fetchMembership, fetchPremium } from './membership.client';
-import { showsPremium, type PremiumPlan } from './purchaseFlow';
+import { PRODUCT_IDS } from './productIds';
+import { onSaleHere, showsPremium, type PremiumPlan } from './purchaseFlow';
 
 /** The public side of Premium: signed out too, so the price and the switch are known before sign-in. */
 export function usePremium() {
@@ -22,7 +23,7 @@ export function isHeld(membership: Membership | undefined): boolean {
   return membership !== undefined && membership.state !== 'none' && membership.state !== 'expired';
 }
 
-/** Whether to show the Premium row in Account, and why: see `showsPremium`. */
+/** Whether to show the Premium row in Account and open its page, and why: see `showsPremium`. */
 export function usePremiumAccess(userId: string | null) {
   const premium = usePremium();
   const viewer = useMembership('viewer', userId);
@@ -30,10 +31,16 @@ export function usePremiumAccess(userId: string | null) {
 
   return {
     premium: premium.data,
+    /** Not known yet: neither show nor turn anyone away. */
+    isChecking: premium.isPending || (userId !== null && (viewer.isPending || owner.isPending)),
+    /** A build that can sell could not ask: Premium's page offers Try again rather than turning a member away. */
+    couldNotCheck:
+      userId !== null &&
+      (PRODUCT_IDS.viewer !== '' || PRODUCT_IDS.owner !== '') &&
+      (premium.isError || viewer.isError || owner.isError),
     isVisible: showsPremium({
       isSignedIn: userId !== null,
-      isPurchasable: premium.data?.isPurchasable === true,
-      isOwnerPurchasable: premium.data?.isOwnerPurchasable === true,
+      ...onSaleHere(premium.data, PRODUCT_IDS),
       holdsMembership: isHeld(viewer.data) || isHeld(owner.data),
     }),
   };

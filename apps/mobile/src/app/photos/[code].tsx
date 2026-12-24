@@ -61,7 +61,7 @@ function Frame({ title, noun, onShare, children }: { title: string; noun: string
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <View style={[styles.bar, { paddingLeft: 8 + insets.left, paddingRight: 8 + insets.right }]}>
         <RoundIconButton icon="close" label={`Close ${noun}s`} onPress={close} variant="plain" />
         <Text style={[textStyles.heading, styles.count, { color: colors.ink }]} accessibilityRole="header" accessibilityLiveRegion="polite">

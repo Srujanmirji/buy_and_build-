@@ -7,6 +7,7 @@ import { TabStack } from '@/features/navigation/TabStack';
 export const unstable_settings = {
   shop: { anchor: 'materials' },
   categories: { anchor: 'categories' },
+  find: { anchor: 'material-search' },
   cart: { anchor: 'cart' },
   orders: { anchor: 'orders/index' },
 };

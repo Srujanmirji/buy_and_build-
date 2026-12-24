@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
+import { CARD_HEIGHT, ROW_CARD_WIDTH } from '@/features/ui/PhotoCard';
+import { radius, scale } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { radius } from '@/lib/theme';
 
 export interface LoadingSkeletonProps {
   /** What a screen reader hears: "Loading homes". */
@@ -11,12 +12,12 @@ export interface LoadingSkeletonProps {
 }
 
 /**
- * Loading: grey blocks shaped like the cards that are coming, not a spinner.
- * They stay still, as the design draws them.
+ * Loading: grey blocks shaped like the cards that are coming, not a spinner: a
+ * photo with a white words plate, or a bordered row. They stay still, as the
+ * design draws them.
  */
 export function LoadingSkeleton({ label, variant, count = 3 }: LoadingSkeletonProps) {
   const c = useColors();
-  const block = { backgroundColor: c.surface };
   const isRow = variant === 'row';
   const isSmall = variant === 'small';
 
@@ -27,33 +28,73 @@ export function LoadingSkeleton({ label, variant, count = 3 }: LoadingSkeletonPr
       accessibilityLabel={label}
       style={[styles.list, isSmall && styles.carousel]}
     >
-      {Array.from({ length: count }, (_, index) => (
-        <View key={index} style={[isRow && styles.row, isSmall && styles.small]}>
-          <View style={[isRow ? styles.rowMedia : styles.topMedia, block]} />
-          <View style={[styles.lines, isRow && styles.rowLines]}>
-            <View style={[styles.line, isRow ? styles.heading : styles.title, styles.wide, block]} />
-            <View style={[styles.line, styles.mid, block]} />
-            <View style={[styles.line, styles.short, block]} />
+      {Array.from({ length: count }, (_, index) =>
+        isRow ? (
+          <View
+            key={index}
+            style={[styles.rowCard, { backgroundColor: c.page, borderColor: c.line }]}
+          >
+            <View style={[styles.thumb, { backgroundColor: c.raised }]} />
+            <Lines />
           </View>
-        </View>
-      ))}
+        ) : (
+          <View
+            key={index}
+            style={[
+              styles.photo,
+              isSmall ? styles.small : styles.full,
+              { backgroundColor: c.raised },
+            ]}
+          >
+            <View style={[styles.plate, { backgroundColor: c.page }]}>
+              <Lines />
+            </View>
+          </View>
+        ),
+      )}
+    </View>
+  );
+}
+
+/** A title and a line under it. */
+function Lines() {
+  const c = useColors();
+  return (
+    <View style={styles.lines}>
+      <View style={[styles.title, { backgroundColor: c.raised }]} />
+      <View style={[styles.line, { backgroundColor: c.raised }]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 24 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  carousel: { flexDirection: 'row', overflow: 'hidden', gap: 16 },
-  small: { width: 248 },
-  topMedia: { aspectRatio: 4 / 3, borderRadius: radius.card, borderCurve: 'continuous' },
-  rowMedia: { width: 96, height: 96, borderRadius: radius.control, borderCurve: 'continuous' },
-  lines: { paddingTop: 16, gap: 8 },
-  rowLines: { flex: 1, paddingTop: 0 },
-  line: { height: 14, borderRadius: radius.pill },
-  title: { height: 24 },
-  heading: { height: 18 },
-  wide: { width: '80%' },
-  mid: { width: '55%' },
-  short: { width: '35%' },
+  list: { gap: 12 },
+  carousel: { flexDirection: 'row', overflow: 'hidden' },
+  photo: {
+    justifyContent: 'flex-end',
+    padding: 10,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
+  full: { aspectRatio: 5 / 4 },
+  small: { width: ROW_CARD_WIDTH.carousel * scale, height: CARD_HEIGHT.carousel * scale },
+  plate: {
+    flexDirection: 'row',
+    padding: 14,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
+  rowCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
+  thumb: { width: 96, height: 96, borderRadius: radius.control, borderCurve: 'continuous' },
+  lines: { flex: 1, gap: 10 },
+  title: { width: '55%', height: 22, borderRadius: radius.badge },
+  line: { width: '80%', height: 12, borderRadius: radius.badge },
 });

@@ -6,7 +6,7 @@ import { useLocation } from '@/features/location/locationStore';
 import { ContactPanel } from '@/features/reveals/ContactPanel';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { InterestSent } from '@/features/trades/InterestSent';
-import { tradeAndPlace, tradeLabel, tradePlural } from '@/features/trades/providerDisplay';
+import { interestService, tradeAndPlace, tradeLabel, tradePlural } from '@/features/trades/providerDisplay';
 import { tradePhoto } from '@/features/trades/tradePhotos';
 import { useShowInterest } from '@/features/trades/useInterests';
 import { useProvider, useSearchArea } from '@/features/trades/useProviders';
@@ -83,7 +83,7 @@ function Business({ provider }: { provider: PublicProvider }) {
       return;
     }
     // The trade, in the website's words, so the owner's counts add up. The area is the buyer's own district, if they gave one.
-    const body = { service: tradePlural(provider.category), ...(district ? { area: district.slice(0, AREA_MAX) } : {}) };
+    const body = { service: interestService(provider.category), ...(district ? { area: district.slice(0, AREA_MAX) } : {}) };
     interest.mutate({ listingCode: provider.listingCode, ...body }, { onSuccess: () => setSent(body) });
   };
 
@@ -94,7 +94,7 @@ function Business({ provider }: { provider: PublicProvider }) {
         <InterestSent
           businessName={provider.businessName}
           category={provider.category}
-          service={sent.service}
+          service={tradePlural(provider.category)}
           area={sent.area ?? null}
           onClose={close}
         />
@@ -130,7 +130,7 @@ function Business({ provider }: { provider: PublicProvider }) {
         >
           <View>
             <Text style={[textStyles.heading, { color: c.ink }]}>{tradeAndPlace(provider)}</Text>
-            <Text style={[textStyles.body, styles.city, { color: c.inkSoft }]}>
+            <Text style={[textStyles.body, styles.city, { color: c.ink }]}>
               {[provider.city, provider.pincode].filter(Boolean).join(' ')}
             </Text>
             <View style={styles.action}>
@@ -151,7 +151,7 @@ function Business({ provider }: { provider: PublicProvider }) {
         <View style={styles.body}>
           {stats.length > 0 ? (
             <View style={styles.stats}>
-              <StatTrio stats={stats} />
+              <StatTrio stats={stats} tone="services" highlight={0} />
             </View>
           ) : null}
 
@@ -162,7 +162,7 @@ function Business({ provider }: { provider: PublicProvider }) {
               </Text>
               <View style={styles.list}>
                 {services.map((service) => (
-                  <Text key={service} style={[textStyles.headingLight, { color: c.ink }]}>
+                  <Text key={service} style={[textStyles.heading, { color: c.ink }]}>
                     {tradeLabel(service)}
                   </Text>
                 ))}
@@ -175,7 +175,7 @@ function Business({ provider }: { provider: PublicProvider }) {
               <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
                 About
               </Text>
-              <Text style={[textStyles.body, styles.words, { color: c.inkSoft }]}>{provider.about}</Text>
+              <Text style={[textStyles.body, styles.words, { color: c.ink }]}>{provider.about}</Text>
             </View>
           ) : null}
 

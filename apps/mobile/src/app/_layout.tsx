@@ -3,12 +3,13 @@ import {
   Inter_400Regular,
   Inter_500Medium,
   Inter_600SemiBold,
+  Inter_700Bold,
 } from '@expo-google-fonts/inter';
-import { Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold } from '@expo-google-fonts/manrope';
+import { Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
 import { useFonts } from 'expo-font';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Appearance } from 'react-native';
-import { DarkTheme, Stack, ThemeProvider, router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider, router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -30,30 +31,27 @@ import { colors } from '@/lib/theme';
 import { isUpdateRequired, subscribe } from '@/lib/updateRequired';
 
 /**
- * The app is dark only. app.json's `userInterfaceStyle` does this on
- * iPhone, but Android ignores it without expo-system-ui and follows the
- * phone's light setting, which mixes light and dark on one screen.
+ * The app is light only. app.json's `userInterfaceStyle` does this on
+ * iPhone (alerts, pickers and keyboard too), but Android ignores it without
+ * expo-system-ui and would draw dark dialogs on a phone set to dark.
  */
-Appearance.setColorScheme('dark');
+Appearance.setColorScheme('light');
 
 // Kept up until the fonts are ready, or the phone shows an empty screen between the two.
 void SplashScreen.preventAutoHideAsync();
 
 const firstOpen = createFirstOpen(SecureStore, readSessionToken);
 
-/**
- * The router's own theme is light until told otherwise, and the tab bars paint
- * its background behind a screen that has not drawn yet.
- */
+/** The tab bars paint the router's background behind a screen that has not drawn yet, so it wears our colours. */
 const routerTheme = {
-  ...DarkTheme,
+  ...DefaultTheme,
   colors: {
-    ...DarkTheme.colors,
+    ...DefaultTheme.colors,
     primary: colors.ink,
     background: colors.page,
     card: colors.page,
     text: colors.ink,
-    border: colors.raised,
+    border: colors.line,
   },
 };
 
@@ -149,9 +147,9 @@ export default function RootLayout() {
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
-    Manrope_500Medium,
-    Manrope_600SemiBold,
+    Inter_700Bold,
     Manrope_700Bold,
+    Manrope_800ExtraBold,
   });
   const isReady = (isFontsLoaded || fontError !== null) && isWelcome !== null;
   useEffect(() => {
@@ -161,7 +159,7 @@ export default function RootLayout() {
   if (isOutdated) {
     return (
       <>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <UpdateRequired />
       </>
     );
@@ -170,7 +168,7 @@ export default function RootLayout() {
   if (isWelcome) {
     return (
       <SafeAreaProvider>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <Welcome
           onBrowse={() => {
             void firstOpen.markSeen();
@@ -188,7 +186,7 @@ export default function RootLayout() {
         <LocationProvider>
           <CartProvider>
             <SafeAreaProvider>
-              <StatusBar style="light" />
+              <StatusBar style="dark" />
               <RouteGuard>
                 <PushProvider>
                 <PremiumPurchaseProvider>

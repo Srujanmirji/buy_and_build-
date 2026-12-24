@@ -33,6 +33,12 @@ export const ASSET_BASE_URL =
 /** This version of the app, sent with every request so the API can ask an old one to update. */
 export const APP_VERSION = Constants.expoConfig?.version ?? '';
 
+/** The app's number in App Store Connect, for the "Please update" button. Empty until Apple has given one. */
+export const IOS_APP_STORE_ID =
+  process.env.EXPO_PUBLIC_IOS_APP_STORE_ID ??
+  (Constants.expoConfig?.extra?.iosAppStoreId as string | undefined) ??
+  '';
+
 const problem = releaseConfigProblem({
   isDev: __DEV__,
   apiBaseUrl: API_BASE_URL,

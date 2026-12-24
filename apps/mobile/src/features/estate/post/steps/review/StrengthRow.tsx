@@ -24,7 +24,7 @@ export function StrengthRow({ draft, photoCount }: { draft: OwnerListingDraft; p
       </View>
       <View style={styles.tips}>
         {lines.map((line) => (
-          <Text key={line} style={[textStyles.body, { color: c.inkSoft }]}>
+          <Text key={line} style={[textStyles.body, { color: c.ink }]}>
             {line}
           </Text>
         ))}

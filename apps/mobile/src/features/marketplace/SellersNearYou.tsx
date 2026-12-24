@@ -5,7 +5,7 @@ import { SectionTitle } from '@/features/ui/SectionTitle';
 import { TextLink } from '@/features/ui/TextLink';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { useSellersNearby } from './useMarketplace';
+import { useNearbySellers } from './useMarketplace';
 
 /**
  * Each shop that serves the buyer's pincode, at the end of the Materials home:
@@ -17,32 +17,32 @@ import { useSellersNearby } from './useMarketplace';
  */
 export function SellersNearYou({ pincode }: { pincode: string | null }) {
   const c = useColors();
-  const { data, error, refetch } = useSellersNearby(pincode);
+  const { state, retry } = useNearbySellers(pincode);
 
-  if (error && !data) {
+  if (state.kind === 'error') {
     return (
       <View style={styles.section}>
         <SectionTitle title="Sellers near you" />
         <Text style={[textStyles.body, styles.under, { color: c.muted }]} accessibilityRole="alert">
-          {error.message}
+          {state.error.message}
         </Text>
         <View style={styles.retry}>
-          <TextLink label="Try again" variant="strong" onPress={() => void refetch()} />
+          <TextLink label="Try again" variant="strong" onPress={retry} />
         </View>
       </View>
     );
   }
-  if (!data || data.items.length === 0) return null;
+  if (state.kind !== 'ready') return null;
 
   return (
     <View style={styles.section}>
       <SectionTitle title="Sellers near you" />
       <View style={styles.rows}>
-        {data.items.map(({ id, businessName, productCount }) => (
+        {state.cards.map(({ id, name, countLabel, categories }) => (
           <DisclosureRow
             key={id}
-            title={businessName}
-            subtitle={`${productCount} ${productCount === 1 ? 'product' : 'products'}`}
+            title={name}
+            subtitle={[...categories.map((category) => category.name), countLabel].join(', ')}
             size="medium"
             onPress={() => router.push(`/shop/${id}`)}
           />

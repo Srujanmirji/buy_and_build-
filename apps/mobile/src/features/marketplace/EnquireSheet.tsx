@@ -13,22 +13,28 @@ import { textStyles } from '@/lib/theme';
 import {
   MAX_MESSAGE,
   MAX_SELLERS,
-  buildEnquiry,
   enquiryOutcome,
+  enquiryStep,
   initialPick,
+  keepPicked,
   togglePick,
+  type EnquireTarget,
+  type EnquiryForm,
 } from './enquiry';
+import { holdEnquiry } from './enquiryHold';
 import { manyOf } from './productWords';
 import { PincodeSheet } from './PincodeSheet';
 import { useSellersStocking, useSendEnquiry } from './useMarketplace';
 
-export interface EnquireTarget {
-  /** A product: the buyer picks among the sellers near them who sell it. */
-  product?: { skuCode: string; name: string; unit: string };
-  /** With a product: one seller the buyer chose on its page, ticked alone to start with. */
-  preselect?: string;
-  /** A seller: a general enquiry to that one shop, or about one of its products. */
-  seller?: { id: string; businessName: string };
+export type { EnquireTarget };
+
+interface EnquireSheetProps {
+  /** The page it is on, as `useEnquirySheet` was told. */
+  place: string;
+  target: EnquireTarget | null;
+  /** What a guest had filled in before signing in. */
+  restored?: EnquiryForm;
+  onClose: () => void;
 }
 
 /**
@@ -38,23 +44,18 @@ export interface EnquireTarget {
  *
  * Signed out, the sheet still shows who would be asked, and its button signs
  * in first and comes back here, so nothing is sent from a phone nobody owns.
+ * What was filled in is held meanwhile, and only another tap sends it.
  */
-export function EnquireSheet({
-  target,
-  onClose,
-}: {
-  target: EnquireTarget | null;
-  onClose: () => void;
-}) {
+export function EnquireSheet({ target, onClose, ...rest }: EnquireSheetProps) {
   const { pincode } = useLocation();
   // Without a pincode there are no sellers to pick, so that is asked first; the enquiry follows once it is set.
   if (target && !pincode) return <PincodeSheet isVisible onClose={onClose} onChosen={() => {}} />;
-  return target ? <EnquireForm target={target} onClose={onClose} /> : null;
+  return target ? <EnquireForm target={target} onClose={onClose} {...rest} /> : null;
 }
 
-function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () => void }) {
+function EnquireForm({ place, target, restored, onClose }: EnquireSheetProps & { target: EnquireTarget }) {
   const c = useColors();
-  const { user } = useSession();
+  const { user, signOutCount } = useSession();
   const { pincode } = useLocation();
   const path = usePathname();
   const send = useSendEnquiry();
@@ -71,10 +72,10 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
 
   // Null until the buyer changes the ticks: until then, the in-stock sellers
   // are ticked, worked out from whatever has arrived.
-  const [chosen, setChosen] = useState<string[] | null>(null);
-  const picked = chosen ?? initialPick(sellers, target.preselect);
-  const [quantityText, setQuantityText] = useState('');
-  const [message, setMessage] = useState('');
+  const [chosen, setChosen] = useState<string[] | null>(restored?.chosen ?? null);
+  const picked = chosen ? keepPicked(chosen, sellers) : initialPick(sellers, target.preselect);
+  const [quantityText, setQuantityText] = useState(restored?.quantityText ?? '');
+  const [message, setMessage] = useState(restored?.message ?? '');
   const [problem, setProblem] = useState<string | null>(null);
 
   const title = target.product
@@ -92,32 +93,33 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
       >
         <View style={styles.sent} accessible accessibilityRole="alert" accessibilityLiveRegion="polite">
           <Text style={[textStyles.title, { color: c.ink }]}>{outcome.title}</Text>
-          <Text style={[textStyles.body, { color: c.inkSoft }]}>{outcome.message}</Text>
+          <Text style={[textStyles.body, { color: c.ink }]}>{outcome.message}</Text>
         </View>
       </Sheet>
     );
   }
 
   const submit = () => {
-    if (!user) {
-      onClose();
-      router.push(`/auth?next=${encodeURIComponent(path)}`);
-      return;
-    }
-
-    const built = buildEnquiry({
+    const step = enquiryStep(Boolean(user), {
       pincode,
       sellerIds: picked,
       skuCode: target.product?.skuCode,
       quantityText,
       message,
     });
-    if (!built.ok) {
-      setProblem(built.error);
+    if (step.kind === 'sign-in') {
+      // The pincode is not held: the location keeps what was chosen through sign-in.
+      holdEnquiry({ place, target, chosen, quantityText, message, signOutCount });
+      onClose();
+      router.push(`/auth?next=${encodeURIComponent(path)}`);
+      return;
+    }
+    if (step.kind === 'fix') {
+      setProblem(step.error);
       return;
     }
     setProblem(null);
-    send.mutate(built.request);
+    send.mutate(step.request);
   };
 
   const count = picked.length;
@@ -172,6 +174,7 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
                 {sellers.map((seller) => (
                   <CheckboxRow
                     key={seller.id}
+                    tone="materials"
                     label={seller.businessName}
                     detail={seller.inStock ? undefined : 'Out of stock now'}
                     isChecked={picked.includes(seller.id)}

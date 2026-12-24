@@ -1,7 +1,5 @@
-import { useContext } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/features/ui/Icon';
-import { InsideSheet } from '@/features/ui/insideSheet';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 
@@ -27,8 +25,6 @@ export interface StepperProps {
  */
 export function Stepper({ value, onChange, min, max = Number.MAX_SAFE_INTEGER, step = 1, label, unit, valueText }: StepperProps) {
   const c = useColors();
-  // A sheet is `surface` itself, so there the control is one step lighter, as a chip is.
-  const isInSheet = useContext(InsideSheet);
   const canDecrease = value - step >= min;
   const canIncrease = value + step <= max;
   const plain = unit ? `${value} ${unit}` : String(value);
@@ -44,10 +40,10 @@ export function Stepper({ value, onChange, min, max = Number.MAX_SAFE_INTEGER, s
       accessibilityValue={{ text: valueText?.spoken ?? plain }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(event) => (event.nativeEvent.actionName === 'increment' ? increase() : decrease())}
-      style={[styles.box, { backgroundColor: isInSheet ? c.raised : c.surface }]}
+      style={[styles.box, { backgroundColor: c.propertiesPale }]}
     >
       <StepButton icon="minus" isEnabled={canDecrease} onPress={decrease} />
-      <Text style={[textStyles.body, styles.value, { color: c.ink }]}>{valueText?.shown ?? plain}</Text>
+      <Text style={[textStyles.heading, styles.value, { color: c.ink }]}>{valueText?.shown ?? plain}</Text>
       <StepButton icon="plus" isEnabled={canIncrease} onPress={increase} />
     </View>
   );
@@ -62,7 +58,7 @@ function StepButton({ icon, isEnabled, onPress }: { icon: 'minus' | 'plus'; isEn
       // The parent is the accessible element; these are for fingers only.
       importantForAccessibility="no"
       accessibilityElementsHidden
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.button, { backgroundColor: c.page }, pressed && styles.pressed]}
     >
       <Icon name={icon} size={24} color={isEnabled ? c.ink : c.muted} />
     </Pressable>
@@ -74,9 +70,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    borderRadius: radius.pill,
+    padding: 4,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
   },
-  button: { minWidth: minTouch, minHeight: minTouch, alignItems: 'center', justifyContent: 'center' },
-  pressed: { opacity: 0.75 },
-  value: { minWidth: 24, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  button: {
+    minWidth: minTouch,
+    minHeight: minTouch,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: { transform: [{ scale: 0.97 }] },
+  value: { minWidth: 32, textAlign: 'center', fontVariant: ['tabular-nums'] },
 });

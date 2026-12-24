@@ -14,9 +14,11 @@ import { LoadProblem } from '@/features/marketplace/LoadProblem';
 import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
 import { SellersNearYou } from '@/features/marketplace/SellersNearYou';
 import { canEnquire } from '@/features/marketplace/enquiry';
+import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { cardPrice, heroCard, oneOf } from '@/features/marketplace/productWords';
 import { SectionHeader } from '@/features/navigation/SectionHeader';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { PhotoHero } from '@/features/ui/PhotoHero';
@@ -43,6 +45,7 @@ const useCards = (rows: Parameters<typeof groupByProduct>[0] | undefined) =>
  */
 export default function Materials() {
   const { pincode } = useLocation();
+  const tabSpace = useTabBarSpace();
   const { isScrolled, scrolling } = useScrolled();
   const shelf = useShelf({ q: '', category: null });
   const cement = useShelf({ q: '', category: 'cement' });
@@ -55,7 +58,7 @@ export default function Materials() {
   const isWaiting = shelf.isPending || !cement.isFetched || !categories.isFetched;
   // Material search shares the shelf; a next page that failed there is not this page's problem.
   const failed = [shelf, cement, categories].find((each) => each.isLoadingError || each.isRefetchError);
-  const [enquiry, setEnquiry] = useState<EnquireTarget | null>(null);
+  const enquiry = useEnquirySheet('/materials');
   const [isPickingPincode, setPickingPincode] = useState(false);
 
   const refresh = () => {
@@ -64,47 +67,30 @@ export default function Materials() {
     void cement.refetch();
   };
 
-  const header = (isOnPhoto: boolean) => (
-    <SectionHeader
-      section="materials"
-      place={pincode ? `Near ${pincode}` : 'Set your pincode'}
-      placeHint="Change your pincode"
-      onPickPlace={() => setPickingPincode(true)}
-      isOnPhoto={isOnPhoto}
-    />
-  );
   const search = <SearchPill placeholder="Search cement, steel, tiles" onPress={() => openMaterialSearch('shop', { isTyping: true })} />;
 
   const content = (): ReactNode => {
-    if (isWaiting) return <HeroLoading label="Loading materials" ratio={PHOTO_RATIO} top={header(true)} />;
+    if (isWaiting) return <HeroLoading label="Loading materials" ratio={PHOTO_RATIO} />;
     if (cards.length === 0) {
-      return (
-        <>
-          {header(false)}
-          {shelf.error ? (
-            <LoadProblem error={shelf.error} title="Couldn’t load materials" onRetry={refresh} />
-          ) : (
-            <ScreenState
-              kind="empty"
-              title="Nothing here yet"
-              message="No materials are listed yet. Pull down to check again."
-            />
-          )}
-        </>
+      return shelf.error ? (
+        <LoadProblem error={shelf.error} title="Couldn’t load materials" onRetry={refresh} />
+      ) : (
+        <ScreenState
+          kind="empty"
+          title="Nothing here yet"
+          message="No materials are listed yet. Pull down to check again."
+        />
       );
     }
     return (
       <>
         {hero ? (
-          <HeroProduct card={hero} pincode={pincode} top={header(true)} onEnquire={setEnquiry}>
+          <HeroProduct card={hero} pincode={pincode} onEnquire={enquiry.enquire}>
             {search}
           </HeroProduct>
         ) : (
           // Nothing here has a photo, so no product leads.
-          <>
-            {header(false)}
-            <View style={styles.searchAlone}>{search}</View>
-          </>
+          <View style={styles.searchAlone}>{search}</View>
         )}
         <View style={styles.sections}>
           {failed?.error ? <RefreshError message={failed.error.message} onRetry={refresh} /> : null}
@@ -123,13 +109,19 @@ export default function Materials() {
         keyboardShouldPersistTaps="handled"
         {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.page}
+        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         refreshControl={<RefreshControl {...refreshColors} refreshing={shelf.isRefetching} onRefresh={refresh} />}
       >
+        <SectionHeader
+          section="materials"
+          place={pincode ? `Near ${pincode}` : 'Set your pincode'}
+          placeHint="Change your pincode"
+          onPickPlace={() => setPickingPincode(true)}
+        />
         {content()}
       </ScrollView>
       <StatusBarCover isShown={isScrolled} />
-      <EnquireSheet target={enquiry} onClose={() => setEnquiry(null)} />
+      <EnquireSheet {...enquiry.sheet} />
       <PincodeSheet isVisible={isPickingPincode} onClose={() => setPickingPincode(false)} />
     </>
   );
@@ -138,12 +130,11 @@ export default function Materials() {
 interface HeroProductProps {
   card: ShelfCard;
   pincode: string | null;
-  top: ReactNode;
   onEnquire: (target: EnquireTarget) => void;
   children: ReactNode;
 }
 
-function HeroProduct({ card, pincode, top, onEnquire, children }: HeroProductProps) {
+function HeroProduct({ card, pincode, onEnquire, children }: HeroProductProps) {
   const { product, sellerCount } = card.group;
   // Our own price has no seller behind it, so it does not claim one.
   const priceNote = sellerCount > 0 ? 'Prices from local sellers, incl. GST' : 'Estimated price, incl. GST';
@@ -152,8 +143,7 @@ function HeroProduct({ card, pincode, top, onEnquire, children }: HeroProductPro
     <PhotoHero
       photo={photoOf(card)}
       ratio={PHOTO_RATIO}
-      hasTopFade
-      top={top}
+      isBelowHeader
       title={card.priceRange ? formatINRRange(card.priceRange) : 'Price on request'}
       titleUnit={card.priceRange ? oneOf(product.unit) : undefined}
       line={card.name}
@@ -216,7 +206,7 @@ function EverythingElse({ listed }: { listed: readonly ShownCategory[] }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, paddingBottom: 40 },
+  page: { flexGrow: 1 },
   searchAlone: { paddingHorizontal: pageEdge, paddingTop: 12 },
   sections: { paddingHorizontal: pageEdge },
   section: { marginTop: 48 },

@@ -140,7 +140,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [unchecked, recheck]);
 
   const signIn = useCallback(async (token: string, signedIn: SessionUser) => {
-    await saveSessionToken(token);
+    await saveSessionToken(token).catch((cause: unknown) => {
+      // The Keychain's own words are for developers.
+      throw new Error('Could not save your sign-in on this phone. Try again.', { cause });
+    });
     latest.current += 1;
     setUser(signedIn);
     setUnchecked(null);

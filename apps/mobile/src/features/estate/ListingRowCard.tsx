@@ -39,23 +39,23 @@ export function ListingRowCard({ listing, onRemove }: ListingRowCardProps) {
   const photo = uri ? (
     <Image source={{ uri }} style={[styles.photo, isGone && styles.gone]} resizeMode="cover" />
   ) : (
-    <View style={[styles.photo, styles.noPhoto, { backgroundColor: c.surfaceDim }]}>
+    <View style={[styles.photo, styles.noPhoto, { backgroundColor: c.surface }]}>
       <Icon name="home" size={24} color={c.muted} />
     </View>
   );
 
   const words = (
     <View style={styles.words}>
-      <Text style={[textStyles.section, { color: isGone ? c.muted : c.ink }]}>
+      <Text style={[textStyles.heading, { color: isGone ? c.muted : c.ink }]}>
         {amount}
-        {per ? <Text style={[textStyles.footnote, { color: c.muted }]}>{per}</Text> : null}
+        {per ? <Text style={[textStyles.caption, { color: c.muted }]}>{per}</Text> : null}
       </Text>
       {isGone ? (
-        <Text style={[textStyles.footnote, { color: c.muted }]}>No longer available · {headline}, {place}</Text>
+        <Text style={[textStyles.caption, { color: c.muted }]}>No longer available · {headline}, {place}</Text>
       ) : (
         <>
-          <Text style={[textStyles.subheadline, { color: c.ink }]}>{headline}</Text>
-          <Text style={[textStyles.footnote, { color: c.muted }]}>{[place, badge].filter(Boolean).join(' · ')}</Text>
+          <Text style={[textStyles.body, { color: c.ink }]}>{headline}</Text>
+          <Text style={[textStyles.caption, { color: c.muted }]}>{[place, badge].filter(Boolean).join(' · ')}</Text>
         </>
       )}
     </View>
@@ -73,7 +73,7 @@ export function ListingRowCard({ listing, onRemove }: ListingRowCardProps) {
         {words}
         {onRemove ? (
           <Pressable onPress={onRemove} accessibilityRole="button" accessibilityLabel={`Remove ${headline}, ${place}`} style={styles.remove}>
-            <Text style={[textStyles.headline, { color: c.actionText }]}>Remove</Text>
+            <Text style={[textStyles.label, { color: c.ink }]}>Remove</Text>
           </Pressable>
         ) : null}
       </View>

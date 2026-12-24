@@ -17,40 +17,27 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/**
- * Text on the backgrounds it is set on: 4.5:1 or better (WCAG 1.4.3). The old
- * names stay in the list while screens still use them.
- */
+/** Text on the backgrounds it is set on: 4.5:1 or better (WCAG 1.4.3). */
 const TEXT_PAIRS: readonly [keyof Palette, keyof Palette][] = [
   ['ink', 'page'],
   ['ink', 'surface'],
   ['ink', 'raised'],
-  ['inkSoft', 'page'],
-  ['inkSoft', 'surface'],
+  ['ink', 'overPhoto'],
   ['muted', 'page'],
   ['muted', 'surface'],
-  // A disabled button.
-  ['muted', 'raised'],
+  ['muted', 'propertiesPale'],
+  ['muted', 'materialsPale'],
+  ['muted', 'servicesPale'],
+  ['ink', 'properties'],
+  ['ink', 'materials'],
+  ['ink', 'services'],
+  ['ink', 'propertiesStep1'],
+  ['ink', 'propertiesStep2'],
   ['onInk', 'ink'],
   ['onAction', 'action'],
   ['danger', 'page'],
   ['danger', 'surface'],
-  ['danger', 'raised'],
-  ['ink', 'surfaceDim'],
-  ['ink', 'actionPale'],
-  ['ink', 'indicator'],
-  ['body', 'page'],
-  ['body', 'surface'],
-  ['muted', 'surfaceDim'],
-  ['placeholder', 'surfaceDim'],
-  ['onAction', 'actionPressed'],
-  ['actionText', 'page'],
-  ['actionText', 'surfaceDim'],
-  ['actionText', 'actionPale'],
-  ['error', 'errorPale'],
-  ['error', 'page'],
-  ['success', 'successPale'],
-  ['warning', 'warningPale'],
+  ['danger', 'dangerPale'],
 ];
 
 test('every text colour reads at 4.5:1 on its background', () => {
@@ -61,36 +48,31 @@ test('every text colour reads at 4.5:1 on its background', () => {
 });
 
 test('control and error outlines read at 3:1 (WCAG 1.4.11)', () => {
-  for (const line of ['control', 'danger'] as const) {
-    for (const bg of ['page', 'surface'] as const) {
+  for (const line of ['controlLine', 'danger'] as const) {
+    for (const bg of ['page', 'surface', 'propertiesPale'] as const) {
       const ratio = contrast(colors[line], colors[bg]);
       assert.ok(ratio >= 3, `${line} on ${bg} is ${ratio.toFixed(2)}:1`);
     }
   }
 });
 
-test('ink text on a photo label reads at 4.5:1 even on a white photo', () => {
-  const alpha = Number(/([\d.]+)\)$/.exec(colors.overPhoto)?.[1]);
-  // A white photo seen through overPhoto, whose own colour is the page's.
-  const seen = [1, 3, 5]
-    .map((start) => Number.parseInt(colors.page.slice(start, start + 2), 16) * alpha + 255 * (1 - alpha))
-    .map((value) => Math.round(value).toString(16).padStart(2, '0'))
-    .join('');
-  assert.ok(contrast(colors.ink, `#${seen}`) >= 4.5);
+test('page 2 uses the owner\'s six brand colours', () => {
+  assert.equal(colors.action, '#FF5A00');
+  assert.equal(colors.ink, '#0B2533');
+  assert.equal(colors.page, '#FFFFFF');
+  assert.equal(colors.surface, '#F5F6F8');
+  assert.equal(colors.muted, '#667085');
+  assert.equal(colors.line, '#E5E7EB');
 });
 
-test('the orange fill never carries white text', () => {
-  // The design's rule: #FF5A00 with #001722, because white on it is 3.1:1.
+test('the orange fill carries navy words, never white, and no other token shares it', () => {
   assert.ok(contrast('#FFFFFF', colors.action) < 4.5);
-  assert.equal(colors.onAction, '#001722');
-});
-
-test('orange is a fill: no other token shares it but the brand mark and the pressed button', () => {
+  assert.equal(colors.onAction, colors.ink);
   const orange = Object.entries(colors).filter(([, value]) => value === colors.action);
-  assert.deepEqual(orange.map(([name]) => name).sort(), ['action', 'actionPressed', 'orange']);
+  assert.deepEqual(orange.map(([name]) => name), ['action']);
 });
 
-test('type uses the five sizes of the design', () => {
+test('type uses the nine sizes of the design', () => {
   const sizes = new Set(Object.values(textStyles).map((style) => style.fontSize));
-  assert.deepEqual([...sizes].sort((a, b) => a - b), [13, 16, 20, 28, 48]);
+  assert.deepEqual([...sizes].sort((a, b) => a - b), [13, 14, 15, 16, 21, 24, 28, 34, 46]);
 });

@@ -14,7 +14,7 @@ export function AccountGuest({ title, message, onSignIn }: { title: string; mess
       <Text style={[textStyles.display, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale} accessibilityRole="header">
         {title}
       </Text>
-      <Text style={[textStyles.body, styles.message, { color: c.inkSoft }]}>{message}</Text>
+      <Text style={[textStyles.body, styles.message, { color: c.ink }]}>{message}</Text>
       <View style={styles.action}>
         <Button label="Sign in" onPress={onSignIn} />
       </View>
@@ -22,7 +22,7 @@ export function AccountGuest({ title, message, onSignIn }: { title: string; mess
         <SectionTitle title="With an account you can" variant="group" />
         <View style={styles.list}>
           {REASONS.map((reason) => (
-            <Text key={reason} style={[textStyles.titleLight, { color: c.inkSoft }]}>
+            <Text key={reason} style={[textStyles.title, { color: c.ink }]}>
               {reason}
             </Text>
           ))}

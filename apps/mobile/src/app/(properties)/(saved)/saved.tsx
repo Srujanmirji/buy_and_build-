@@ -5,6 +5,7 @@ import { ListingCardSkeleton } from '@/features/estate/ListingCardSkeleton';
 import { ListingsMessage } from '@/features/estate/ListingsMessage';
 import { SavedHomes } from '@/features/estate/SavedHomes';
 import { SavedSearches } from '@/features/estate/SavedSearches';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { Segmented } from '@/features/ui/Segmented';
@@ -25,6 +26,7 @@ const PARTS: readonly { id: Part; label: string }[] = [
  * so signed out it asks rather than redirecting (App Review 5.1.1(v)).
  */
 export default function Saved() {
+  const tabSpace = useTabBarSpace();
   const { user, isRestoring, uncheckedReason } = useSession();
   const { show } = useLocalSearchParams<{ show?: string }>();
   const part: Part = show === 'searches' ? 'searches' : 'homes';
@@ -32,7 +34,7 @@ export default function Saved() {
   if (isRestoring) {
     return (
       <SavedPage>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.waiting}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.waiting, { paddingBottom: PAGE_END + tabSpace }]}>
           <ListingCardSkeleton label="Checking your sign-in" photoHeight={440} />
         </ScrollView>
       </SavedPage>
@@ -42,7 +44,7 @@ export default function Saved() {
   if (uncheckedReason !== null) {
     return (
       <SavedPage>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.unchecked}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.unchecked, { paddingBottom: PAGE_END + tabSpace }]}>
           <SessionUnchecked />
         </ScrollView>
       </SavedPage>
@@ -52,7 +54,7 @@ export default function Saved() {
   if (!user) {
     return (
       <SavedPage>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.waiting}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.waiting, { paddingBottom: PAGE_END + tabSpace }]}>
           <ListingsMessage
             top={SIGNED_OUT_TOP}
             icon="heart"
@@ -98,6 +100,6 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   // The design centres the title in a 48 high row: 7 under it, then the 12 drawn.
   parts: { paddingTop: 12, paddingHorizontal: pageEdge },
-  waiting: { flexGrow: 1, paddingTop: 12, paddingHorizontal: pageEdge, paddingBottom: 40 },
+  waiting: { flexGrow: 1, paddingTop: 12, paddingHorizontal: pageEdge },
   unchecked: { flexGrow: 1 },
 });

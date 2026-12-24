@@ -20,21 +20,19 @@ export interface SectionHeaderProps {
   onPickPlace: () => void;
   /** What choosing does: "Choose another city", "Change your pincode". */
   placeHint?: string;
-  /** False on a plain page (offline, loading): grey controls, and it pads itself for the status bar and sides. */
-  isOnPhoto?: boolean;
 }
 
 /**
- * The top of each section's home (SPEC 4.1): place, bell, and the Properties |
- * Materials | Services switch. Over a photo it goes in `PhotoHero`'s `top`.
- * The bell and its unread count need nothing from the screen.
+ * The top of each section's home: place, bell, and the three house tabs. Put it
+ * edge to edge as the first thing in the screen's scroll view (which on iPhone
+ * insets itself below the status bar); the chosen section's colour starts right
+ * under it. It draws no ground of its own.
  */
 export function SectionHeader({
   section,
   place,
   onPickPlace,
   placeHint = 'Choose another city',
-  isOnPhoto = true,
 }: SectionHeaderProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -42,14 +40,15 @@ export function SectionHeader({
   const unread = useUnreadCount(user?.id ?? null);
   // iPhone already insets a scroll view below the status bar.
   const statusBar = process.env.EXPO_OS === 'ios' ? 0 : insets.top;
-  const plain = {
-    paddingTop: statusBar + 8,
-    paddingLeft: pageEdge + insets.left,
-    paddingRight: pageEdge + insets.right,
-  };
 
   return (
-    <View style={[styles.header, !isOnPhoto && plain]}>
+    <View
+      style={{
+        paddingTop: statusBar,
+        paddingLeft: pageEdge + insets.left,
+        paddingRight: pageEdge + insets.right,
+      }}
+    >
       <View style={styles.row}>
         {place ? (
           <Pressable
@@ -59,13 +58,14 @@ export function SectionHeader({
             accessibilityHint={placeHint}
             style={({ pressed }) => [styles.place, pressed && styles.pressed]}
           >
-            <Text style={[textStyles.heading, styles.shrink, { color: c.ink }]}>{place}</Text>
-            <Icon name="chevronDown" size={20} color={c.ink} />
+            <Icon name="pin" size={22} color={c.ink} />
+            <Text style={[textStyles.rowTitle, styles.shrink, { color: c.ink }]}>{place}</Text>
+            <Icon name="chevronDown" size={18} color={c.ink} />
           </Pressable>
         ) : (
           <View style={styles.shrink} />
         )}
-        <View>
+        <View style={styles.bell}>
           <RoundIconButton
             icon="bell"
             label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
@@ -76,7 +76,7 @@ export function SectionHeader({
                 ? router.push(notificationsPath(section), { withAnchor: true })
                 : router.push(`/auth?next=${encodeURIComponent(SECTION_HOME[section])}`)
             }
-            variant={isOnPhoto ? 'onPhoto' : 'onPage'}
+            variant="plain"
           />
           {unread > 0 ? (
             <View
@@ -84,23 +84,24 @@ export function SectionHeader({
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
             >
-              <Text style={[textStyles.captionRow, { color: c.onInk }]} maxFontSizeMultiplier={1.3}>
+              <Text style={[textStyles.caption, { color: c.onInk }]} maxFontSizeMultiplier={1.3}>
                 {unread > BADGE_MAX ? `${BADGE_MAX}+` : unread}
               </Text>
             </View>
           ) : null}
         </View>
       </View>
-      <SectionSwitch current={section} isOnPhoto={isOnPhoto} />
+      <SectionSwitch current={section} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { gap: 12 },
-  row: { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   place: { flexShrink: 1, minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: 6 },
   shrink: { flexShrink: 1 },
+  // The bell's own space around its drawing, taken back so the drawing lines up with the edge.
+  bell: { marginRight: -12 },
   badge: {
     position: 'absolute',
     top: -2,

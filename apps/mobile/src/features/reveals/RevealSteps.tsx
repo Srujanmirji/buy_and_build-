@@ -19,11 +19,11 @@ export function RevealSteps({ contact, who }: { contact: Contact; who: string })
       {state.kind === 'can_reveal' ? (
         <>
           {state.isFree ? null : (
-            <Text style={[textStyles.labelStrong, { color: c.ink }]}>
+            <Text style={[textStyles.label, { color: c.ink }]}>
               Revealing shares your name and number with {who}, so they can call you back.
             </Text>
           )}
-          <Text style={[textStyles.body, { color: c.inkSoft }]}>
+          <Text style={[textStyles.body, { color: c.ink }]}>
             {state.isFree
               ? 'You revealed this before, so it is free.'
               : `This uses 1 of your ${state.remaining} free ${state.remaining === 1 ? 'reveal' : 'reveals'} left this month.`}
@@ -34,14 +34,14 @@ export function RevealSteps({ contact, who }: { contact: Contact; who: string })
         </>
       ) : state.kind === 'quota_reached' ? (
         <>
-          <Text style={[textStyles.labelStrong, { color: c.ink }]}>
+          <Text style={[textStyles.label, { color: c.ink }]}>
             You&apos;ve used your {state.quota} free reveals this month.
           </Text>
-          <Text style={[textStyles.body, { color: c.inkSoft }]}>
+          <Text style={[textStyles.body, { color: c.ink }]}>
             They come back on {allowanceResetsOn(state.resetsAt, new Date())}. Numbers you&apos;ve already revealed stay in Account.
           </Text>
           {/* An owner with a paid plan gives this number free. Only the server knows, so ask it. */}
-          <Text style={[textStyles.body, { color: c.inkSoft }]}>
+          <Text style={[textStyles.body, { color: c.ink }]}>
             Some owners cover this for you. If this one doesn&apos;t, we&apos;ll tell you.
           </Text>
           <Button label="Try this number" isLoading={isRevealing} onPress={reveal} />
@@ -49,7 +49,7 @@ export function RevealSteps({ contact, who }: { contact: Contact; who: string })
         </>
       ) : state.kind === 'unavailable' ? (
         <>
-          <Text style={[textStyles.body, { color: c.inkSoft }]}>Couldn&apos;t check your free reveals.</Text>
+          <Text style={[textStyles.body, { color: c.ink }]}>Couldn&apos;t check your free reveals.</Text>
           <Button label="Try again" onPress={retry} />
         </>
       ) : null}

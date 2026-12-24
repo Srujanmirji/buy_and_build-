@@ -38,7 +38,7 @@ export function ListingsMessage({ top, icon, title, line, message, action, isAle
           {title}
         </Text>
         {line ? <Text style={[textStyles.heading, styles.line, { color: c.muted }]}>{line}</Text> : null}
-        <Text style={[textStyles.body, line ? styles.afterLine : styles.message, { color: c.inkSoft }]}>{message}</Text>
+        <Text style={[textStyles.body, line ? styles.afterLine : styles.message, { color: c.ink }]}>{message}</Text>
       </View>
       {action ? (
         <View style={isAlert ? styles.retry : styles.action}>

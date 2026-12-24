@@ -45,7 +45,7 @@ export function MyBusinessRow({ business }: { business: OwnProvider }) {
     <>
       <Text style={[textStyles.heading, hasMenu && styles.besideMenu, { color: c.ink }]}>{business.businessName}</Text>
       <Text style={[textStyles.body, styles.line, { color: c.muted }]}>{tradeLabel(business.category)}</Text>
-      <Text style={[textStyles.labelStrong, styles.line, { color: status.tone === 'error' ? c.danger : c.ink }]}>{status.label}</Text>
+      <Text style={[textStyles.label, styles.line, { color: status.tone === 'error' ? c.danger : c.ink }]}>{status.label}</Text>
       {isLive ? null : (
         <Text style={[textStyles.caption, styles.note, { color: c.muted }]} selectable>
           {status.note}

@@ -44,7 +44,7 @@ export function LocationFields({ draft, errors, update, isLooking, localities, f
           hasError={Boolean(pincodeError)}
         />
         {/* Always mounted, so a screen reader hears the city when it arrives. */}
-        <Text style={[textStyles.body, { color: c.inkSoft }]} accessibilityLiveRegion="polite">
+        <Text style={[textStyles.body, { color: c.ink }]} accessibilityLiveRegion="polite">
           {found}
         </Text>
         <FieldError message={pincodeError} isLive={failure !== ''} />

@@ -1,5 +1,7 @@
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { DraftWizard } from '@/features/estate/post/DraftWizard';
+import { asDraftStep } from '@/features/estate/post/draftFlow';
+import { ownListingHref } from '@/features/estate/ownListingCard';
 import { readPostAgainNotice } from '@/features/estate/post/editFlow';
 import { useSession } from '@/lib/sessionContext';
 
@@ -12,26 +14,29 @@ const idFrom = (value: unknown) => (typeof value === 'string' && UUID.test(value
  * The listing is a draft on the account from the first step, so sign in
  * first. `?draft=<id>` (a draft row in My listings) carries on that draft;
  * `?edit=<id>` edits a posted listing; `?again=<code>&reason=…` marks a draft
- * started from a taken-down listing (Post again).
+ * started from a taken-down listing (Post again); `&step=photos` opens at that step.
  */
 export default function PostProperty() {
   const { user, isRestoring } = useSession();
-  const params = useLocalSearchParams<{ draft?: string; edit?: string; again?: string; reason?: string }>();
+  const params = useLocalSearchParams<{ draft?: string; edit?: string; again?: string; reason?: string; step?: string }>();
   if (isRestoring) return null;
   const editId = idFrom(params.edit);
   const draftId = editId ? undefined : idFrom(params.draft);
+  const startStep = asDraftStep(params.step);
   if (!user) {
-    const next = editId ? `/sell/property?edit=${editId}` : draftId ? `/sell/property?draft=${draftId}` : '/sell/property';
+    const next = editId ? ownListingHref(editId, 'published', startStep) : draftId ? ownListingHref(draftId, 'draft', startStep) : '/sell/property';
     return <Redirect href={`/auth?next=${encodeURIComponent(next)}`} />;
   }
   return (
     <>
-      <Stack.Screen options={{ title: editId ? 'Edit your listing' : 'Post your property', headerShown: false }} />
+      {/* No swipe out: the wizard's own Back and Close ask before losing work. */}
+      <Stack.Screen options={{ title: editId ? 'Edit your listing' : 'Post your property', headerShown: false, gestureEnabled: false }} />
       {/* Keyed by the draft, so opening another one starts the wizard afresh. */}
       <DraftWizard
         key={editId ? `edit-${editId}` : (draftId ?? 'newest')}
         draftId={draftId}
         editId={editId}
+        startStep={startStep}
         postAgain={draftId ? readPostAgainNotice(params.again, params.reason) : null}
         accountPhone={user.phone}
       />

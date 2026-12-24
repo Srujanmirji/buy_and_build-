@@ -15,6 +15,7 @@ import { searchFromParam, webSearchUrl } from '@/features/estate/savedSearch';
 import type { SearchFilters } from '@/features/estate/searchFilters';
 import { fromRouteParams, toRouteParams } from '@/features/estate/searchRoute';
 import { useListingPages } from '@/features/estate/useListings';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
@@ -32,6 +33,7 @@ const MESSAGE_TOP = 96;
  * URL; that is read once into these parameters.
  */
 export default function Search() {
+  const tabSpace = useTabBarSpace();
   const c = useColors();
   const params = useLocalSearchParams();
   const saved = typeof params.search === 'string' ? searchFromParam(params.search) : null;
@@ -100,7 +102,7 @@ export default function Search() {
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         style={{ backgroundColor: c.page }}
-        contentContainerStyle={styles.page}
+        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         refreshControl={
           <RefreshControl {...refreshColors} refreshing={listings.isRefetching} onRefresh={() => void listings.refetch()} />
         }
@@ -157,7 +159,7 @@ export default function Search() {
           listings.hasNextPage ? (
             <View style={styles.footer}>
               {isFetchNextPageError ? (
-                <Text style={[textStyles.captionRow, styles.footerError, { color: c.danger }]}>
+                <Text style={[textStyles.caption, styles.footerError, { color: c.danger }]}>
                   {loadMoreError}
                 </Text>
               ) : null}
@@ -201,7 +203,7 @@ function Gap() {
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, paddingBottom: 40 },
+  page: { flexGrow: 1 },
   card: { paddingHorizontal: pageEdge },
   refreshError: { paddingHorizontal: pageEdge, paddingBottom: 16 },
   gap: { height: 44 },

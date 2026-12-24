@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import { POSSESSION_OPTIONS } from '@buybuild/utils/listing-form/post-inputs';
-import { livingAsks } from '@buybuild/utils/listing-form/post-living';
 import { ChoiceGroup, Field, Space, type FieldsProps } from '../fields';
 import { bedroomsShown } from '../rowValues';
+import { stepFields } from '../stepPlan';
 import { AreaField } from './details/AreaField';
 import { CountRow } from './details/CountRow';
 import { FlatmateRoom } from './details/FlatmateRoom';
@@ -20,7 +20,7 @@ const MOST_ROOMS = 99;
  * page; the rest opens from its rows. A PG and a flatmate's room have their own parts.
  */
 export function DetailsStep({ draft, errors, update }: FieldsProps) {
-  const isHome = draft.category === 'residential';
+  const asks = new Set(stepFields('details', draft));
   const isPlot = draft.category === 'plot';
   const fields = { draft, errors, update };
 
@@ -30,7 +30,7 @@ export function DetailsStep({ draft, errors, update }: FieldsProps) {
     <>
       <Space size={32} />
       <AreaField label={isPlot ? 'Plot area' : 'Built-up area'} {...fields} />
-      {isHome ? (
+      {asks.has('bedrooms') ? (
         <>
           <Space size={32} />
           <View style={styles.counts}>
@@ -48,23 +48,23 @@ export function DetailsStep({ draft, errors, update }: FieldsProps) {
           </View>
         </>
       ) : null}
-      {livingAsks(draft).flatmates ? (
+      {asks.has('flatmateRoomType') ? (
         <>
           <Space size={44} />
           <FlatmateRoom draft={draft} update={update} />
         </>
       ) : null}
-      {isPlot ? null : (
+      {asks.has('furnishing') ? (
         <>
           <Space size={44} />
           <FurnishingField {...fields} />
         </>
-      )}
-      {draft.purpose === 'sale' ? (
+      ) : null}
+      {asks.has('possession') ? (
         <>
           <Space size={32} />
           <ChoiceGroup legend="Possession" isSegmented options={POSSESSION_OPTIONS} value={draft.possession} onChange={(possession) => update({ possession })} isOptional />
-          {draft.possession === 'under_construction' ? (
+          {asks.has('reraNumber') ? (
             <>
               <Space size={24} />
               <Field

@@ -50,7 +50,7 @@ export function InterestSent({ businessName, category, service, area, onClose }:
           <Text style={[textStyles.heading, { color: c.ink }]}>{`${businessName} does not see\nyour name or number`}</Text>
         </PhotoHero>
         <View style={styles.seen}>
-          <Text style={[textStyles.groupLabel, { color: c.muted }]} accessibilityRole="header">
+          <Text style={[textStyles.label, { color: c.muted }]} accessibilityRole="header">
             All they see
           </Text>
           <FactRows

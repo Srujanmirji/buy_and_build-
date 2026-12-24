@@ -9,7 +9,9 @@ import { EnquireSheet } from '@/features/marketplace/EnquireSheet';
 import { LoadProblem } from '@/features/marketplace/LoadProblem';
 import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
 import { priceWords, shopRows, type ShopRow } from '@/features/marketplace/productWords';
-import { useSellerShop } from '@/features/marketplace/useMarketplace';
+import { shopNotice } from '@/features/marketplace/shopState';
+import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
+import { useSellerShop, useShopState } from '@/features/marketplace/useMarketplace';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
@@ -39,8 +41,8 @@ export default function SellerShop() {
   const { pincode } = useLocation();
   const [isPickingPincode, setPickingPincode] = useState(false);
   // The whole shop, so its name and counts stay put while a category loads.
-  const shop = useSellerShop(id, pincode, null);
-  const first = shop.data?.pages[0];
+  const { state, retry } = useShopState(id, pincode);
+  const pincodeSheet = <PincodeSheet isVisible={isPickingPincode} onClose={() => setPickingPincode(false)} />;
 
   if (pincode === null) {
     return (
@@ -51,12 +53,12 @@ export default function SellerShop() {
           message="Sellers choose the areas they serve. Set your pincode to see what this seller has for you."
           action={{ label: 'Set your pincode', onPress: () => setPickingPincode(true) }}
         />
-        <PincodeSheet isVisible={isPickingPincode} onClose={() => setPickingPincode(false)} />
+        {pincodeSheet}
       </StatePage>
     );
   }
 
-  if (shop.isPending) {
+  if (state.kind === 'loading' || state.kind === 'no-pincode') {
     return (
       <StatePage>
         <View style={styles.loading}>
@@ -66,19 +68,28 @@ export default function SellerShop() {
     );
   }
 
-  if (!first) {
+  if (state.kind === 'error') {
     return (
       <StatePage>
-        <LoadProblem
-          error={shop.error ?? new Error('This seller doesn’t serve your pincode.')}
-          title="Couldn’t load this seller"
-          onRetry={() => void shop.refetch()}
-        />
+        <LoadProblem error={state.error} title="Couldn’t load this seller" onRetry={retry} />
       </StatePage>
     );
   }
 
-  return <Shop seller={first.seller} total={first.total} pincode={pincode} />;
+  if (state.kind === 'not-here' || state.kind === 'no-such-shop') {
+    const action =
+      state.kind === 'not-here'
+        ? { label: 'Change pincode', onPress: () => setPickingPincode(true) }
+        : { label: 'See all materials', onPress: () => router.dismissTo('/materials') };
+    return (
+      <StatePage>
+        <ScreenState kind="empty" {...shopNotice(state.kind, pincode)} action={action} />
+        {pincodeSheet}
+      </StatePage>
+    );
+  }
+
+  return <Shop seller={state.seller} total={state.total} pincode={pincode} />;
 }
 
 interface ShopProps {
@@ -91,7 +102,7 @@ function Shop({ seller, total, pincode }: ShopProps) {
   const c = useColors();
   const bottomInset = useBottomInset();
   const [category, setCategory] = useState<string | null>(null);
-  const [isEnquiring, setEnquiring] = useState(false);
+  const enquiry = useEnquirySheet(`/shop/${seller.id}`);
   const shelf = useSellerShop(seller.id, pincode, category);
   const rows = shopRows(shelf.data?.pages.flatMap((page) => page.items) ?? []);
 
@@ -159,11 +170,14 @@ function Shop({ seller, total, pincode }: ShopProps) {
             <View style={styles.bleed}>
               <ScreenHeader leading="back" title={seller.businessName} titleSize="display" />
             </View>
-            <Text style={[textStyles.body, styles.about, { color: c.inkSoft }]}>
+            <Text style={[textStyles.body, styles.about, { color: c.ink }]}>
               {`${total} ${total === 1 ? 'product' : 'products'} for ${pincode}\nPrices show the range from sellers near you`}
             </Text>
             <View style={styles.enquire}>
-              <Button label="Enquire with this shop" onPress={() => setEnquiring(true)} />
+              <Button
+                label="Enquire with this shop"
+                onPress={() => enquiry.enquire({ seller: { id: seller.id, businessName: seller.businessName } })}
+              />
             </View>
             {seller.categories.length > 1 ? (
               <View style={styles.chips} role="group" accessibilityLabel="Category">
@@ -195,10 +209,7 @@ function Shop({ seller, total, pincode }: ShopProps) {
         )}
       />
       <StatusBarCover />
-      <EnquireSheet
-        target={isEnquiring ? { seller: { id: seller.id, businessName: seller.businessName } } : null}
-        onClose={() => setEnquiring(false)}
-      />
+      <EnquireSheet {...enquiry.sheet} />
     </>
   );
 }

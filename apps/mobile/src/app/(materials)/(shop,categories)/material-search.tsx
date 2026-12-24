@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { orderCategories, searchChips } from '@/features/catalogue/categoryList';
 import { groupByProduct, mergeOptions } from '@/features/catalogue/grouping';
@@ -11,6 +11,7 @@ import { LoadProblem } from '@/features/marketplace/LoadProblem';
 import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
 import { ProductRowsLoading } from '@/features/marketplace/ProductRowsLoading';
 import { cardPrice, sellersNote } from '@/features/marketplace/productWords';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { ProductTile } from '@/features/ui/ProductTile';
@@ -32,6 +33,7 @@ const MAX_WORDS = 120;
  * is pressed, not on each letter.
  */
 export default function MaterialSearch() {
+  const tabSpace = useTabBarSpace();
   const c = useColors();
   const { pincode } = useLocation();
   const params = useLocalSearchParams<{ q?: string; category?: string; typing?: string }>();
@@ -93,7 +95,7 @@ export default function MaterialSearch() {
         data={cards}
         keyExtractor={(card) => card.group.id}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.page}
+        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
@@ -132,7 +134,7 @@ export default function MaterialSearch() {
             ) : null}
             {pincode === null ? (
               <View style={styles.pincode}>
-                <Text style={[textStyles.body, { color: c.inkSoft }]}>
+                <Text style={[textStyles.body, { color: c.ink }]}>
                   Set your pincode to see the sellers near you and their prices.
                 </Text>
                 <Button label="Set your pincode" variant="secondary" onPress={() => setPickingPincode(true)} />
@@ -171,6 +173,8 @@ interface SearchBarProps {
 
 function SearchBar({ q, autoFocus, onSearch }: SearchBarProps) {
   const insets = useSafeAreaInsets();
+  // The Search tab opens here, so there is nothing to go back to.
+  const isTab = (useSegments() as string[]).includes('(find)');
   const [words, setWords] = useState(q);
   // Follows a search changed elsewhere ("Show everything"). Not a key: that would close the keyboard mid-edit.
   const [seen, setSeen] = useState(q);
@@ -182,13 +186,15 @@ function SearchBar({ q, autoFocus, onSearch }: SearchBarProps) {
   const statusBar = process.env.EXPO_OS === 'ios' ? 0 : insets.top;
 
   return (
-    <View style={[styles.bar, { paddingTop: statusBar + 4 }]}>
-      <RoundIconButton
-        icon="chevronLeft"
-        label="Back"
-        variant="plain"
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/materials'))}
-      />
+    <View style={[styles.bar, !isTab && styles.besideBack, { paddingTop: statusBar + 4 }]}>
+      {isTab ? null : (
+        <RoundIconButton
+          icon="chevronLeft"
+          label="Back"
+          variant="plain"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/materials'))}
+        />
+      )}
       <View style={styles.pill}>
         <SearchPill
           value={words}
@@ -207,10 +213,11 @@ function SearchBar({ q, autoFocus, onSearch }: SearchBarProps) {
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, paddingHorizontal: pageEdge, paddingBottom: 40, gap: 24 },
+  page: { flexGrow: 1, paddingHorizontal: pageEdge, gap: 24 },
   // The list's own gap makes this 32.
   header: { marginBottom: 8 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 8 - pageEdge },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  besideBack: { marginLeft: 8 - pageEdge },
   pill: { flex: 1 },
   title: { marginTop: 32 },
   bleed: { marginHorizontal: -pageEdge },

@@ -41,12 +41,12 @@ export function ReportFields({ form }: { form: ReturnType<typeof useReportForm> 
   return (
     <View>
       {receipt ? (
-        <Text style={[textStyles.labelStrong, { color: c.ink }]} accessibilityLiveRegion="polite">
+        <Text style={[textStyles.label, { color: c.ink }]} accessibilityLiveRegion="polite">
           {receipt === 'received' ? copy.received : copy.alreadyReported}
         </Text>
       ) : (
         <>
-          <Text style={[textStyles.labelStrong, { color: c.ink }]} accessibilityRole="header">
+          <Text style={[textStyles.label, { color: c.ink }]} accessibilityRole="header">
             {copy.question}
           </Text>
           <View style={styles.reasons} accessibilityRole="radiogroup" accessibilityLabel={copy.question}>

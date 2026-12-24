@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { standardEase, useReduceMotion } from '@/lib/motion';
-import { pageEdge, textStyles } from '@/lib/theme';
+import { pageEdge, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
 
@@ -11,6 +11,10 @@ interface FooterProps {
   children: ReactNode;
   /** The price beside the button, when the page's own price has scrolled away. */
   price?: string;
+  /** Small print under the price: "per month". */
+  note?: string;
+  /** A second button, before the main one. */
+  secondary?: ReactNode;
   /** The bar's own height, on each layout. It grows when the button's label wraps. */
   onHeight?: (height: number) => void;
 }
@@ -26,7 +30,7 @@ export interface StickyActionProps extends FooterProps {
   isShown?: boolean;
 }
 
-const SLIDE_MS = 400;
+const SLIDE_MS = 250;
 const FADE_MS = 200;
 /** Further than the bar is ever tall, so none of it is left on screen. */
 const AWAY = 240;
@@ -39,7 +43,7 @@ export function StickyAction({ isShown, ...footer }: StickyActionProps) {
   return isShown === undefined ? <Footer {...footer} /> : <SlidingBar isShown={isShown} {...footer} />;
 }
 
-function Footer({ children, price, onHeight, minBottom = 32 }: FooterProps & { minBottom?: number }) {
+function Footer({ children, price, note, secondary, onHeight, minBottom = 32 }: FooterProps & { minBottom?: number }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
@@ -50,6 +54,7 @@ function Footer({ children, price, onHeight, minBottom = 32 }: FooterProps & { m
         styles.bar,
         {
           backgroundColor: c.page,
+          boxShadow: shadows.stickyAction,
           marginBottom: keyboard,
           paddingBottom: keyboard > 0 ? 16 : Math.max(minBottom, insets.bottom + 16),
           paddingLeft: pageEdge + insets.left,
@@ -57,7 +62,13 @@ function Footer({ children, price, onHeight, minBottom = 32 }: FooterProps & { m
         },
       ]}
     >
-      {price ? <Text style={[textStyles.heading, styles.price, { color: c.ink }]}>{price}</Text> : null}
+      {price || note ? (
+        <View style={styles.price}>
+          {price ? <Text style={[textStyles.heading, { color: c.ink }]}>{price}</Text> : null}
+          {note ? <Text style={[textStyles.caption, { color: c.muted }]}>{note}</Text> : null}
+        </View>
+      ) : null}
+      {secondary ? <View style={styles.action}>{secondary}</View> : null}
       <View style={styles.action}>{children}</View>
     </View>
   );

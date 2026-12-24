@@ -171,7 +171,7 @@ function PopularLocalities({
       <SectionTitle title={`Popular in ${cityName}`} variant="group" />
       {hasFailed ? (
         <View accessibilityRole="alert">
-          <Text style={[textStyles.body, { color: c.inkSoft }]}>Couldn’t load localities.</Text>
+          <Text style={[textStyles.body, { color: c.ink }]}>Couldn’t load localities.</Text>
           <TextLink label="Try again" variant="strong" onPress={() => void place.refetch()} />
         </View>
       ) : (

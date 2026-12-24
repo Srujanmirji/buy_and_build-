@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import type { SavedSearch } from '@buybuild/contracts/types';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
@@ -20,6 +21,7 @@ const MESSAGE_TOP = 172 - LIST_TOP;
  * website's, since it lives on the account.
  */
 export function SavedSearches() {
+  const tabSpace = useTabBarSpace();
   const c = useColors();
   const { user } = useSession();
   const userId = user?.id ?? null;
@@ -94,7 +96,7 @@ export function SavedSearches() {
           <RefreshError message={saved.error.message} onRetry={() => void saved.refetch()} />
         ) : null}
         {remove.error ? (
-          <Text style={[textStyles.captionRow, styles.error, { color: c.danger }]} accessibilityRole="alert">
+          <Text style={[textStyles.caption, styles.error, { color: c.danger }]} accessibilityRole="alert">
             {remove.error.message}
           </Text>
         ) : null}
@@ -103,7 +105,7 @@ export function SavedSearches() {
         keyboardShouldPersistTaps="handled"
         style={styles.list}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: PAGE_END + tabSpace }]}
         data={saved.data ?? []}
         keyExtractor={(search) => search.id}
         renderItem={row}
@@ -111,7 +113,7 @@ export function SavedSearches() {
         ListEmptyComponent={empty}
         ListFooterComponent={
           saved.data?.length ? (
-            <Text style={[textStyles.body, styles.note, { color: c.inkSoft }]}>
+            <Text style={[textStyles.body, styles.note, { color: c.ink }]}>
               When new homes match, we tell you in the app, at most once a day.
             </Text>
           ) : null
@@ -148,7 +150,7 @@ const styles = StyleSheet.create({
   notices: { paddingHorizontal: pageEdge },
   error: { marginTop: 8 },
   list: { flex: 1 },
-  content: { flexGrow: 1, paddingTop: LIST_TOP, paddingHorizontal: pageEdge, paddingBottom: 40 },
+  content: { flexGrow: 1, paddingTop: LIST_TOP, paddingHorizontal: pageEdge },
   gap: { height: 40 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   open: { flex: 1, minHeight: minTouch },

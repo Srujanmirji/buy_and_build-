@@ -29,7 +29,7 @@ export function PgRoomCard({ room, index, headingRef, onChange, onRemove }: PgRo
 
   return (
     <View style={styles.room}>
-      <Text ref={headingRef} style={[textStyles.labelStrong, { color: c.ink }]} accessibilityRole="header">
+      <Text ref={headingRef} style={[textStyles.label, { color: c.ink }]} accessibilityRole="header">
         {name}
       </Text>
       <ChoiceGroup legend={`Sharing in room ${index + 1}`} options={SHARING_OPTIONS} value={room.sharing} onChange={(sharing) => onChange({ sharing })} />

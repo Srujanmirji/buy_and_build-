@@ -65,3 +65,8 @@ test('the server\'s own words are shown for a wrong, expired or rate-limited cod
   assert.equal(signInErrorMessage(serverError(429, 'Too many sign-in attempts.')), 'Too many sign-in attempts.');
   assert.equal(signInErrorMessage(serverError(500, '')), 'Something went wrong. Try again.');
 });
+
+test('a failure on this phone says what failed, not that the phone is offline', () => {
+  const stored = new Error('Could not save your sign-in on this phone. Try again.');
+  assert.equal(signInErrorMessage(stored), stored.message);
+});

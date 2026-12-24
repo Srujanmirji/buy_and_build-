@@ -23,7 +23,7 @@ export function ProviderFeature({ provider }: { provider: PublicProvider }) {
         <Photo source={tradePhoto(provider.category, 'wide')} iconSize={40} />
       </View>
       <Text style={[textStyles.title, styles.name, { color: c.ink }]}>{provider.businessName}</Text>
-      <Text style={[textStyles.body, styles.place, { color: c.inkSoft }]}>{providerPlace(provider)}</Text>
+      <Text style={[textStyles.body, styles.place, { color: c.ink }]}>{providerPlace(provider)}</Text>
       {facts.length > 0 ? <Text style={[textStyles.body, styles.facts, { color: c.muted }]}>{facts.join(' · ')}</Text> : null}
     </Pressable>
   );

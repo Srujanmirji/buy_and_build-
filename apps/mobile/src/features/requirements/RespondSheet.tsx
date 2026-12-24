@@ -82,7 +82,7 @@ export function RespondSheet({ requirementId, title, onClose, onResponded, onSta
           error={problems.listingCode}
           hint="It must be one of your own live listings."
         />
-        <Text style={[textStyles.body, { color: c.inkSoft }]}>
+        <Text style={[textStyles.body, { color: c.ink }]}>
           The buyer sees your name and message. You get their number only if they chose to share it.
         </Text>
         {failure ? (

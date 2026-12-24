@@ -10,6 +10,7 @@ import { LEGAL_PAGES, OPENS_IN_BROWSER, openSitePage } from '@/features/account/
 import { useProfile } from '@/features/account/useProfile';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { accountPath, isTabShown } from '@/features/navigation/sections';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { usePush } from '@/features/notifications/PushProvider';
 import { isPushAvailable } from '@/features/notifications/pushDevice';
 import { useUnreadCount } from '@/features/notifications/useNotifications';
@@ -42,6 +43,7 @@ import { colors, displayMaxScale, pageEdge, textStyles } from '@/lib/theme';
  * not repeat a promise the product does not keep.
  */
 export default function Account() {
+  const tabSpace = useTabBarSpace();
   const { user, isRestoring, uncheckedReason, signOut } = useSession();
   const { top } = useSafeAreaInsets();
   const segments = useSegments();
@@ -52,9 +54,9 @@ export default function Account() {
   // Starts under the status bar, so nothing scrolls behind the clock.
   const page = {
     style: { marginTop: top },
-    contentInsetAdjustmentBehavior: 'automatic',
-    contentContainerStyle: styles.page,
-  } as const;
+    contentInsetAdjustmentBehavior: 'automatic' as const,
+    contentContainerStyle: [styles.page, { paddingBottom: PAGE_END + tabSpace }],
+  };
 
   if (isRestoring) {
     return (
@@ -325,7 +327,7 @@ function LegalRows() {
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, paddingTop: 32, paddingHorizontal: pageEdge, paddingBottom: 32 },
+  page: { flexGrow: 1, paddingTop: 32, paddingHorizontal: pageEdge },
   // It brings its own side margins.
   unchecked: { marginHorizontal: -pageEdge },
   contact: { marginTop: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },

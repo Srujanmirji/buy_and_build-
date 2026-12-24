@@ -199,7 +199,7 @@ export default function AuthScreen() {
           {step === 'phone' ? (
             <View style={[styles.phoneBox, { backgroundColor: c.surface }]}>
               <Text
-                style={[textStyles.titleLight, { color: c.muted }]}
+                style={[textStyles.title, { color: c.muted }]}
                 maxFontSizeMultiplier={DIGIT_MAX_SCALE}
                 accessibilityElementsHidden
                 importantForAccessibility="no"
@@ -213,7 +213,7 @@ export default function AuthScreen() {
                 onChangeText={(text) => setPhone(mobileDigits(text))}
                 onSubmitEditing={() => void requestCode()}
                 placeholder="00000 00000"
-                placeholderTextColor={c.placeholder}
+                placeholderTextColor={c.muted}
                 cursorColor={c.ink}
                 selectionColor={c.muted}
                 keyboardType="number-pad"

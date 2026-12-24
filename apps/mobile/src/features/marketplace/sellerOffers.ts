@@ -1,4 +1,5 @@
 import type { ProductOptions, StockingSellerList } from '@buybuild/contracts/types';
+import { formatINR } from '@buybuild/utils/formatters';
 import { inSizeOrder } from '@buybuild/utils/size-order';
 
 /**
@@ -83,4 +84,58 @@ export function optionFor(group: Group, chosen: Record<string, string>, name: st
     group.options.find((option) => option.values[name] === value) ??
     group.options[0];
   return match?.skuCode ?? '';
+}
+
+/** One seller of a product, ready to be compared with the others. */
+export interface SellerCard {
+  id: string;
+  name: string;
+  inStock: boolean;
+  /** This seller's price with GST; null when they have not given one. */
+  price: string | null;
+  stock: string;
+  dispatch: string | null;
+  /** The lowest price among those who have it, when there is more than one seller to beat. */
+  isCheapest: boolean;
+}
+
+export interface SellerPricing {
+  unit: string;
+  gstRateBp: number;
+  sort: SellerSort;
+}
+
+export function sellerCards(sellers: readonly StockingSeller[], { unit, gstRateBp, sort }: SellerPricing): SellerCard[] {
+  const cheapest =
+    sellers.length > 1
+      ? sortSellers(sellers, 'price_asc').find((seller) => seller.inStock && seller.pricePaise != null)
+      : undefined;
+  return sortSellers(sellers, sort).map((seller) => ({
+    id: seller.id,
+    name: seller.businessName,
+    inStock: seller.inStock,
+    price: seller.pricePaise != null ? formatINR(withGstPaise(seller.pricePaise, gstRateBp)) : null,
+    stock: stockText(seller, unit),
+    dispatch: dispatchText(seller.dispatchDays),
+    isCheapest: seller.id === cheapest?.id,
+  }));
+}
+
+export type ProductSellersState =
+  | { kind: 'no-pincode' }
+  | { kind: 'loading' }
+  | { kind: 'error'; error: Error }
+  | { kind: 'none' }
+  | { kind: 'ready'; cards: SellerCard[] };
+
+/** A refresh that fails keeps the sellers already shown: "could not load" is only for having none. */
+export function productSellersState(
+  pincode: string | null,
+  { data, error }: { data: StockingSellerList | undefined; error: Error | null },
+  pricing: SellerPricing,
+): ProductSellersState {
+  if (pincode === null) return { kind: 'no-pincode' };
+  if (!data) return error ? { kind: 'error', error } : { kind: 'loading' };
+  if (data.items.length === 0) return { kind: 'none' };
+  return { kind: 'ready', cards: sellerCards(data.items, pricing) };
 }

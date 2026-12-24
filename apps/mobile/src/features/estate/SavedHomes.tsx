@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { AccessibilityInfo, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { TextLink } from '@/features/ui/TextLink';
 import { useColors } from '@/lib/useColors';
 import { minTouch, pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
@@ -30,6 +31,7 @@ const MESSAGE_TOP = 172 - LIST_TOP;
  * Undo saves it again, and the list scrolls to the top where it returns.
  */
 export function SavedHomes() {
+  const tabSpace = useTabBarSpace();
   const c = useColors();
   const { query, setSaved, removeGone, error } = useShortlist();
   const [removed, setRemoved] = useState<PublicListing | null>(null);
@@ -136,7 +138,7 @@ export function SavedHomes() {
           <RefreshError message={query.error.message} onRetry={() => void query.refetch()} />
         ) : null}
         {error ? (
-          <Text style={[textStyles.captionRow, styles.error, { color: c.danger }]} accessibilityRole="alert">
+          <Text style={[textStyles.caption, styles.error, { color: c.danger }]} accessibilityRole="alert">
             {error.message}
           </Text>
         ) : null}
@@ -146,7 +148,7 @@ export function SavedHomes() {
         ref={list}
         style={styles.list}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: PAGE_END + tabSpace }]}
         data={savedRows(query.data)}
         keyExtractor={(item) => (item.kind === 'live' ? item.listing.listingCode : `gone-${item.stub.listingCode}`)}
         renderItem={row}
@@ -185,7 +187,7 @@ function GoneRow({ status, name, place, label, onOpen, onRemove }: GoneRowProps)
         style={({ pressed }) => [styles.goneWords, pressed && styles.pressed]}
       >
         <Text style={[textStyles.body, { color: c.muted }]}>{status}</Text>
-        <Text style={[textStyles.heading, { color: c.inkSoft }]}>{name}</Text>
+        <Text style={[textStyles.heading, { color: c.ink }]}>{name}</Text>
         <Text style={[textStyles.body, { color: c.muted }]}>{place}</Text>
       </Pressable>
       <TextLink label="Remove" accessibilityLabel={`Remove ${name} from saved`} onPress={onRemove} />
@@ -211,7 +213,7 @@ const styles = StyleSheet.create({
   undoText: { flex: 1, paddingVertical: 8 },
   error: { marginTop: 8 },
   list: { flex: 1 },
-  content: { flexGrow: 1, paddingTop: LIST_TOP, paddingHorizontal: pageEdge, paddingBottom: 40 },
+  content: { flexGrow: 1, paddingTop: LIST_TOP, paddingHorizontal: pageEdge },
   gap: { height: 44 },
   gone: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   goneWords: { flex: 1, minHeight: minTouch, gap: 2 },

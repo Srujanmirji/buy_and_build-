@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Stack, router } from 'expo-router';
+import { Redirect, Stack, router } from 'expo-router';
 import {
   ActivityIndicator,
   FlatList,
@@ -12,6 +12,7 @@ import {
 import type { Order } from '@buybuild/contracts/types';
 import { sellerLabel } from '@/features/cart/cart';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { newestFirst, orderItemsLine, orderStatusLine } from '@/features/orders/orderDisplay';
 import { useMyOrders } from '@/features/orders/useMyOrders';
 import { formatShortDate } from '@/lib/dates';
@@ -28,7 +29,8 @@ import { colors, fonts, radius, refreshColors } from '@/lib/theme';
  *
  * Signed out never reaches here — the route guard sends you to sign in.
  */
-export default function Orders() {
+function Orders() {
+  const tabSpace = useTabBarSpace();
   const { user } = useSession();
   const { data, error, isPending, refetch, isRefetching } = useMyOrders(user?.id ?? null);
   const orders = useMemo(() => (data ? newestFirst(data) : []), [data]);
@@ -38,7 +40,8 @@ export default function Orders() {
       keyboardShouldPersistTaps="handled"
       data={orders}
       keyExtractor={(order) => order.orderCode}
-      contentContainerStyle={styles.page}
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
       refreshControl={<RefreshControl {...refreshColors} refreshing={isRefetching} onRefresh={() => void refetch()} />}
       ListHeaderComponent={<Stack.Screen options={{ headerShown: true, title: 'Your orders' }} />}
       ListEmptyComponent={
@@ -53,10 +56,8 @@ export default function Orders() {
           </View>
         ) : (
           <View style={styles.state}>
-            <Text style={styles.emptyTitle}>{MATERIALS_ORDERING ? 'No orders yet.' : 'No orders.'}</Text>
-            {MATERIALS_ORDERING ? (
-              <Text style={styles.muted}>Orders you place appear here, newest first.</Text>
-            ) : null}
+            <Text style={styles.emptyTitle}>No orders yet.</Text>
+            <Text style={styles.muted}>Orders you place appear here, newest first.</Text>
             <Pressable onPress={() => router.push('/materials')} style={styles.button} accessibilityRole="button">
               <Text style={styles.buttonText}>Browse materials</Text>
             </Pressable>
@@ -66,6 +67,14 @@ export default function Orders() {
       renderItem={({ item }) => <OrderRow order={item} />}
     />
   );
+}
+
+/**
+ * While materials take enquiries instead of orders (MATERIALS_ORDERING), a
+ * link to this screen goes to Materials, as the cart and checkout do.
+ */
+export default function OrdersScreen() {
+  return MATERIALS_ORDERING ? <Orders /> : <Redirect href="/materials" />;
 }
 
 function OrderRow({ order }: { order: Order }) {
@@ -108,10 +117,10 @@ function OrderRow({ order }: { order: Order }) {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 12, backgroundColor: colors.page, flexGrow: 1 },
+  page: { padding: 20, gap: 12, backgroundColor: colors.page, flexGrow: 1 },
   card: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
+    borderColor: colors.line,
     borderWidth: 1,
     borderRadius: radius.card,
     padding: 14,
@@ -122,15 +131,15 @@ const styles = StyleSheet.create({
   statusRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   code: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
   total: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink },
-  items: { fontSize: 14, fontFamily: fonts.regular, color: colors.body },
+  items: { fontSize: 14, fontFamily: fonts.regular, color: colors.ink },
   seller: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
   status: { fontSize: 12, fontFamily: fonts.bold, color: colors.ink, flexShrink: 1 },
-  statusMuted: { color: colors.placeholder },
+  statusMuted: { color: colors.muted },
   date: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
   state: { alignItems: 'center', gap: 10, paddingVertical: 48 },
   emptyTitle: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink },
   muted: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted, textAlign: 'center' },
-  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13, textAlign: 'center' },
+  errorText: { color: colors.danger, fontFamily: fonts.bold, fontSize: 13, textAlign: 'center' },
   button: {
     minHeight: 44,
     paddingHorizontal: 20,

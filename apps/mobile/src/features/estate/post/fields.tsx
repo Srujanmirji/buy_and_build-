@@ -1,8 +1,7 @@
-import { useContext, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { CheckboxRow } from '@/features/ui/CheckboxRow';
-import { InsideSheet } from '@/features/ui/insideSheet';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { TextField, type TextFieldProps } from '@/features/ui/TextField';
 import { useColors } from '@/lib/useColors';
@@ -115,7 +114,6 @@ interface AnswerProps {
 /** The shared `Chip`'s look, as a radio button or a checkbox: that one is always a button. */
 function ChoiceChip({ role, label, isOn, onPress, accessibilityLabel = label }: AnswerProps) {
   const c = useColors();
-  const isInSheet = useContext(InsideSheet);
   return (
     <Pressable
       onPress={onPress}
@@ -124,12 +122,11 @@ function ChoiceChip({ role, label, isOn, onPress, accessibilityLabel = label }: 
       accessibilityState={role === 'radio' ? { selected: isOn, checked: isOn } : { checked: isOn }}
       style={({ pressed }) => [
         styles.chip,
-        isInSheet && styles.chipInSheet,
-        { backgroundColor: isOn ? c.ink : isInSheet ? c.raised : c.surface },
+        { backgroundColor: isOn ? c.ink : c.surface },
         pressed && styles.pressed,
       ]}
     >
-      <Text style={[isOn ? textStyles.labelStrong : textStyles.label, { color: isOn ? c.onInk : c.ink }]}>{label}</Text>
+      <Text style={[isOn ? textStyles.label : textStyles.label, { color: isOn ? c.onInk : c.ink }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -150,7 +147,7 @@ function Segment({ role, label, isOn, onPress }: AnswerProps) {
         adjustsFontSizeToFit
         minimumFontScale={0.7}
         maxFontSizeMultiplier={1.6}
-        style={[isOn ? textStyles.labelStrong : textStyles.label, { color: c.ink }]}
+        style={[isOn ? textStyles.label : textStyles.label, { color: c.ink }]}
       >
         {label}
       </Text>
@@ -236,7 +233,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipInSheet: { paddingHorizontal: 12 },
   track: { flexDirection: 'row', padding: 4, borderRadius: radius.pill },
   segment: {
     flex: 1,

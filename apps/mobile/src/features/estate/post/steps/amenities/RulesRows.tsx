@@ -5,6 +5,7 @@ import { TENANT_OPTIONS } from '@buybuild/utils/listing-form/post-property';
 import { CheckGroup, ChoiceGroup, Field, Space, type FieldsProps } from '../../fields';
 import { labelOf, labelsOf } from '../../rowValues';
 import { RowGroup, SheetRow } from '../../SheetRow';
+import { hasRules } from '../../stepPlan';
 
 const ALLOWED = ruleChoices('Allowed', 'Not allowed');
 
@@ -16,8 +17,7 @@ export function RulesRows({ draft, errors, update }: FieldsProps) {
   const ask = amenityQuestions(draft.propertyType, draft.purpose);
   const living = livingAsks(draft);
   // Maintenance is asked with the price, on the pricing step.
-  const hasRules = ask.homeRules || ask.nonVeg || ask.lockIn || ask.notice || ask.pgRules;
-  if (!hasRules) return null;
+  if (!hasRules(draft)) return null;
 
   return (
     <>

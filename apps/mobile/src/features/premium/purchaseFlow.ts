@@ -121,6 +121,17 @@ export function showsPremium(view: BuyerView): boolean {
   return view.isSignedIn && (view.isPurchasable || view.isOwnerPurchasable || view.holdsMembership);
 }
 
+/** On sale in this build: the server is charging, and the build knows the store product to sell. */
+export function onSaleHere(
+  server: { isPurchasable?: boolean; isOwnerPurchasable?: boolean } | undefined,
+  productIds: ProductIds,
+): Pick<BuyerView, 'isPurchasable' | 'isOwnerPurchasable'> {
+  return {
+    isPurchasable: server?.isPurchasable === true && productIds.viewer !== '',
+    isOwnerPurchasable: server?.isOwnerPurchasable === true && productIds.owner !== '',
+  };
+}
+
 /** The plans this person can be offered right now. */
 export function plansOnSale(
   view: Pick<BuyerView, 'isPurchasable' | 'isOwnerPurchasable'>,

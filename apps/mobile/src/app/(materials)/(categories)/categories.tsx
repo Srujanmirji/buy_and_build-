@@ -5,6 +5,7 @@ import { CATEGORY_PHOTOS } from '@/features/catalogue/categoryPhotos';
 import { openMaterialSearch } from '@/features/catalogue/openMaterialSearch';
 import { useCategories } from '@/features/catalogue/useCatalogue';
 import { LoadProblem } from '@/features/marketplace/LoadProblem';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { Photo } from '@/features/ui/Photo';
@@ -18,12 +19,13 @@ const open = (slug: string) => openMaterialSearch('categories', { category: slug
 
 /** Every category of material: the first as a large photo, then rows, some with a photo of their own. */
 export default function Categories() {
+  const tabSpace = useTabBarSpace();
   const { data, error, isPending, refetch } = useCategories();
   const [lead, ...rest] = orderCategories(data ?? []);
 
   return (
     <>
-      <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}>
         <Stack.Screen options={{ headerShown: false }} />
         <ScreenHeader title="Categories" />
         {isPending ? (
@@ -77,7 +79,7 @@ function CategoryRow({ category, before }: { category: ShownCategory; before: Sh
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, paddingBottom: 40 },
+  page: { flexGrow: 1 },
   // The design's 16, and the 7 its 48 high title row leaves under the words.
   list: { paddingHorizontal: pageEdge, paddingTop: 16 },
   leadPhoto: { aspectRatio: 372 / 272, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },

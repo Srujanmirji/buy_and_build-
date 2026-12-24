@@ -9,7 +9,8 @@ interface HeroLoadingProps {
   label: string;
   /** The same as the `PhotoHero` it stands in for. */
   ratio: number;
-  top: ReactNode;
+  /** What sits over the photo. Left out below a `SectionHeader`: the block then starts under it, not behind the status bar. */
+  top?: ReactNode;
 }
 
 /** How far the hero's words start above the photo's end, and the grey block's end above that. */
@@ -21,14 +22,16 @@ export function HeroLoading({ label, ratio, top }: HeroLoadingProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  // The same pull up as `PhotoHero`, or the page would jump when it arrives.
+  const isPulledUp = top !== undefined && process.env.EXPO_OS === 'ios';
   const textTop = Math.round(width * ratio) - TEXT_RISE;
   const grey = { backgroundColor: c.surface };
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   return (
-    <View style={{ marginTop: process.env.EXPO_OS === 'ios' ? -insets.top : 0 }}>
+    <View style={{ marginTop: isPulledUp ? -insets.top : 0 }}>
       <View style={[styles.photo, grey, { height: textTop - GREY_GAP }]} />
-      <View style={[sides, { minHeight: textTop, paddingTop: insets.top + 8 }]}>{top}</View>
+      <View style={[sides, { minHeight: textTop, paddingTop: top === undefined ? 0 : insets.top + 8 }]}>{top}</View>
       <View style={sides} accessible accessibilityRole="progressbar" accessibilityLabel={label}>
         <View style={[styles.price, { backgroundColor: c.raised }]} />
         <Text style={[textStyles.heading, styles.label, { color: c.ink }]}>{label}</Text>

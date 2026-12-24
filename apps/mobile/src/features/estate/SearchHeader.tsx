@@ -95,14 +95,14 @@ export function SearchHeader({ purpose, filters, status, onChange, onOpenFilters
           <SaveSearchButton purpose={purpose} filters={filters} onNote={(text) => setNote({ url, text })} />
         </View>
         {note.text && note.url === url ? (
-          <Text style={[textStyles.captionRow, { color: c.muted }]} accessibilityLiveRegion="polite">
+          <Text style={[textStyles.caption, { color: c.muted }]} accessibilityLiveRegion="polite">
             {note.text}
           </Text>
         ) : null}
 
         {status ? (
           <Text
-            style={[textStyles.groupLabel, styles.status, { color: c.muted }]}
+            style={[textStyles.label, styles.status, { color: c.muted }]}
             accessibilityRole="header"
             accessibilityLiveRegion="polite"
           >

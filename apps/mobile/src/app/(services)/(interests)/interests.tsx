@@ -1,6 +1,7 @@
 import { Stack, router } from 'expo-router';
 import { RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { RefreshError } from '@/features/estate/RefreshError';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { tradePhoto } from '@/features/trades/tradePhotos';
 import { useMyInterests } from '@/features/trades/useInterests';
@@ -27,6 +28,7 @@ const header = (
  * account and browsing is not, so signed out it asks rather than redirecting.
  */
 export default function Interests() {
+  const tabSpace = useTabBarSpace();
   const c = useColors();
   const { user, isRestoring, uncheckedReason } = useSession();
   const { data, error, refetch, isRefetching } = useMyInterests(user?.id ?? null);
@@ -74,7 +76,7 @@ export default function Interests() {
           keyboardShouldPersistTaps="handled"
           contentInsetAdjustmentBehavior="automatic"
           style={{ backgroundColor: c.page }}
-          contentContainerStyle={styles.page}
+          contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
           refreshControl={
             user ? <RefreshControl {...refreshColors} refreshing={isRefetching} onRefresh={() => void refetch()} /> : undefined
           }
@@ -93,7 +95,7 @@ export default function Interests() {
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.page }}
-        contentContainerStyle={styles.page}
+        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         sections={sections}
         stickySectionHeadersEnabled={false}
         // One person can ask one business for several services.
@@ -110,7 +112,7 @@ export default function Interests() {
         }
         renderSectionHeader={({ section }) => (
           <Text
-            style={[textStyles.groupLabel, styles.edges, section === sections[0] ? styles.first : styles.next, { color: c.muted }]}
+            style={[textStyles.label, styles.edges, section === sections[0] ? styles.first : styles.next, { color: c.muted }]}
             accessibilityRole="header"
           >
             {section.title}
@@ -140,7 +142,7 @@ function Gap() {
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, paddingBottom: 40 },
+  page: { flexGrow: 1 },
   edges: { paddingHorizontal: pageEdge },
   loading: { paddingHorizontal: pageEdge, paddingTop: 36 },
   first: { marginTop: 36, marginBottom: 16 },

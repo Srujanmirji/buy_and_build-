@@ -1,6 +1,5 @@
-import { useContext, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
-import { InsideSheet } from '@/features/ui/insideSheet';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 
@@ -25,22 +24,24 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'value' |
  */
 export function TextField({ label, value, onChangeText, hint, prefix, suffix, hasError = false, multiline, multilineHeight, ...input }: TextFieldProps) {
   const c = useColors();
-  const isInSheet = useContext(InsideSheet);
   const [isFocused, setFocused] = useState(false);
+  const isOff = input.editable === false;
+  // Grey on the grey of a field that is off would be 4.0:1.
+  const affix = [textStyles.body, { color: isOff ? c.ink : c.muted }];
   return (
     <View style={styles.field}>
-      <Text style={[textStyles.label, { color: c.ink }]}>{label}</Text>
+      <Text style={[textStyles.labelSmall, { color: c.ink }]}>{label}</Text>
       <View
         style={[
           styles.box,
-          { backgroundColor: isInSheet ? c.page : c.surface },
+          { backgroundColor: isOff ? c.raised : c.surface, borderColor: c.controlLine },
           multiline && styles.multiline,
           multilineHeight !== undefined && [styles.tall, { minHeight: multilineHeight }],
-          hasError && [styles.error, { outlineColor: c.danger }],
+          hasError && { backgroundColor: c.page, borderColor: c.danger },
           isFocused && [styles.focused, { outlineColor: c.ink }],
         ]}
       >
-        {prefix ? <Text style={[textStyles.body, { color: c.muted }]}>{prefix}</Text> : null}
+        {prefix ? <Text style={affix}>{prefix}</Text> : null}
         <TextInput
           {...input}
           value={value}
@@ -58,10 +59,11 @@ export function TextField({ label, value, onChangeText, hint, prefix, suffix, ha
           // A caller may say more than the visible label, e.g. which of several rooms the field is in; the unit is said too.
           accessibilityLabel={input.accessibilityLabel ?? (suffix ? `${label}, ${suffix}` : label)}
           accessibilityHint={hint}
+          accessibilityState={{ ...input.accessibilityState, disabled: isOff }}
           placeholderTextColor={c.muted}
           style={[textStyles.body, styles.input, !multiline && styles.oneLine, { color: c.ink }, multilineHeight !== undefined && [styles.tallInput, { minHeight: multilineHeight - 12 }]]}
         />
-        {suffix ? <Text style={[textStyles.body, { color: c.muted }]}>{suffix}</Text> : null}
+        {suffix ? <Text style={affix}>{suffix}</Text> : null}
       </View>
       {hint ? <Text style={[textStyles.caption, { color: c.muted }]}>{hint}</Text> : null}
     </View>
@@ -75,17 +77,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
+    borderWidth: 1.5,
     borderRadius: radius.control,
     borderCurve: 'continuous',
   },
   multiline: { alignItems: 'flex-start', paddingVertical: 4 },
   tall: { paddingVertical: 6 },
-  // An outline takes no room, so the field does not jump when the message appears.
-  error: { outlineWidth: 2 },
   focused: { outlineWidth: 3, outlineOffset: 3 },
   input: { flex: 1, paddingVertical: 10, paddingHorizontal: 0 },
   // Fills the box, so a tap anywhere in it starts typing and the keyboard never cuts the box off.
-  oneLine: { minHeight: 56 },
+  // 56 less the box's two 1.5 borders.
+  oneLine: { minHeight: 53 },
   tallInput: { textAlignVertical: 'top' },
 });

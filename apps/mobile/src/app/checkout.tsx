@@ -572,7 +572,7 @@ const styles = StyleSheet.create({
   },
   input: {
     backgroundColor: colors.surface,
-    borderColor: colors.control,
+    borderColor: colors.controlLine,
     borderWidth: 1,
     borderRadius: radius.control,
     paddingHorizontal: 14,
@@ -583,7 +583,7 @@ const styles = StyleSheet.create({
   multiline: { minHeight: 88, textAlignVertical: 'top' },
   slot: {
     backgroundColor: colors.surface,
-    borderColor: colors.control,
+    borderColor: colors.controlLine,
     borderWidth: 1,
     borderRadius: radius.card,
     padding: 14,
@@ -593,7 +593,7 @@ const styles = StyleSheet.create({
   slotText: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
   summary: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
+    borderColor: colors.line,
     borderWidth: 1,
     borderRadius: radius.card,
     padding: 14,
@@ -605,10 +605,10 @@ const styles = StyleSheet.create({
   summaryValue: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink, flexShrink: 1, textAlign: 'right' },
   strong: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink },
   muted: { fontSize: 11, fontFamily: fonts.regular, color: colors.muted },
-  note: { fontSize: 13, fontFamily: fonts.regular, color: colors.body, marginTop: 20 },
+  note: { fontSize: 13, fontFamily: fonts.regular, color: colors.ink, marginTop: 20 },
   group: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
+    borderColor: colors.line,
     borderWidth: 1,
     borderRadius: radius.card,
     padding: 14,
@@ -618,13 +618,13 @@ const styles = StyleSheet.create({
   groupTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
   groupLine: { fontSize: 13, fontFamily: fonts.regular, color: colors.ink },
   removeGroup: { minHeight: minTouch, justifyContent: 'center', alignSelf: 'flex-start' },
-  removeGroupText: { fontSize: 13, fontFamily: fonts.bold, color: colors.error },
+  removeGroupText: { fontSize: 13, fontFamily: fonts.bold, color: colors.danger },
   link: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
   // Dimmed beside a note saying why: not colour alone.
   locked: { opacity: 0.5 },
   hold: {
     backgroundColor: colors.surface,
-    borderColor: colors.control,
+    borderColor: colors.controlLine,
     borderWidth: 1,
     borderRadius: radius.card,
     padding: 14,
@@ -641,8 +641,8 @@ const styles = StyleSheet.create({
   },
   buttonBusy: { opacity: 0.7 },
   buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
-  error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14 },
-  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
+  error: { backgroundColor: colors.dangerPale, borderColor: colors.danger, borderWidth: 1, borderRadius: radius.card, padding: 14 },
+  errorText: { color: colors.danger, fontFamily: fonts.bold, fontSize: 13 },
 });
 
 /**

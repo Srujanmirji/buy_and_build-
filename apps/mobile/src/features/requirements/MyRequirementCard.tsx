@@ -104,7 +104,7 @@ export function MyRequirementCard({ requirement, all }: Props) {
         </Text>
       ) : null}
       {/* Not drawn, so both go under the drawn part. */}
-      {requirement.note ? <Text style={[textStyles.body, styles.note, { color: c.inkSoft }]}>“{requirement.note}”</Text> : null}
+      {requirement.note ? <Text style={[textStyles.body, styles.note, { color: c.ink }]}>“{requirement.note}”</Text> : null}
       {/* With responses, the note under them says who has the number. */}
       {requirement.responseCount === 0 && requirement.contactPreference === 'share_phone' && !isRemoved ? (
         <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>{contactLine(requirement.contactPreference)}</Text>

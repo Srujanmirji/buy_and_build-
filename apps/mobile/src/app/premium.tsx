@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Membership } from '@buybuild/contracts/types';
 import { TermsAndPrivacy } from '@/features/account/TermsAndPrivacy';
 import { usePremiumPurchase } from '@/features/premium/PremiumPurchaseProvider';
-import { isHeld, useMembership, usePremium } from '@/features/premium/useMembership';
+import { isHeld, useMembership, usePremium, usePremiumAccess } from '@/features/premium/useMembership';
 import type { PremiumPlan } from '@/features/premium/purchaseFlow';
 import { STORE_PLATFORM } from '@/features/premium/store';
 import { Button } from '@/features/ui/Button';
@@ -24,12 +24,31 @@ const STORE_NAME = STORE_PLATFORM === 'ios' ? 'App Store' : 'Google Play';
 const PLANS: readonly PremiumPlan[] = ['viewer', 'owner'];
 
 /**
+ * A link can open /premium from anywhere, so it asks what Account asks before
+ * showing the row: at launch there is nothing to buy or manage, and it goes home.
+ */
+export default function PremiumScreen() {
+  const { user, isRestoring } = useSession();
+  const access = usePremiumAccess(user?.id ?? null);
+  if (isRestoring || access.isChecking) {
+    return (
+      <Page>
+        <View style={styles.loading}>
+          <LoadingSkeleton label="Loading Premium" variant="row" count={2} />
+        </View>
+      </Page>
+    );
+  }
+  return access.isVisible || access.couldNotCheck ? <Premium /> : <Redirect href="/" />;
+}
+
+/**
  * Premium, bought in the phone's store (App Review 3.1.1, Play's payments
  * policy): the price and period are the store's own, and nothing here links
  * out to pay. The Account tab only links here while something is on sale or
  * the person already pays.
  */
-export default function PremiumScreen() {
+function Premium() {
   const { bottom } = useSafeAreaInsets();
   const { user } = useSession();
   const premium = usePremium();
@@ -164,7 +183,7 @@ function Plan({
       >
         {isFirst ? `Premium\nfor ${who}` : `Premium for ${who}`}
       </Text>
-      <Text style={[textStyles.body, styles.what, { color: c.inkSoft }]}>
+      <Text style={[textStyles.body, styles.what, { color: c.ink }]}>
         {plan === 'viewer'
           ? `More owner numbers each month\nthan the ${freeReveals} everyone gets free.`
           : 'People who ask for your number see it without using up their monthly allowance, so more of them get in touch.'}

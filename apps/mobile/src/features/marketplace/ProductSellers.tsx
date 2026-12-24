@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { formatINR } from '@buybuild/utils/formatters';
 import { useLocation } from '@/features/location/locationStore';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
@@ -9,8 +8,8 @@ import { TextLink } from '@/features/ui/TextLink';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { oneOf } from './productWords';
-import { sortSellers, withGstPaise, type StockingSeller } from './sellerOffers';
-import { useSellersStocking } from './useMarketplace';
+import type { SellerCard } from './sellerOffers';
+import { useProductSellers } from './useMarketplace';
 
 interface ProductSellersProps {
   skuCode: string;
@@ -27,9 +26,9 @@ interface ProductSellersProps {
 export function ProductSellers({ skuCode, unit, gstRateBp, onSetPincode }: ProductSellersProps) {
   const c = useColors();
   const { pincode } = useLocation();
-  const { data, error, isPending, refetch } = useSellersStocking(skuCode, pincode);
+  const { state, retry } = useProductSellers(skuCode, pincode, { unit, gstRateBp });
 
-  if (pincode === null) {
+  if (state.kind === 'no-pincode') {
     return (
       <View style={styles.section}>
         <SectionTitle title="Sellers near you" />
@@ -43,7 +42,7 @@ export function ProductSellers({ skuCode, unit, gstRateBp, onSetPincode }: Produ
     );
   }
 
-  if (isPending) {
+  if (state.kind === 'loading') {
     return (
       <View style={styles.section} accessible accessibilityRole="progressbar" accessibilityLabel="Loading sellers">
         <View style={[styles.block, styles.blockTitle, { backgroundColor: c.surface }]} />
@@ -53,7 +52,7 @@ export function ProductSellers({ skuCode, unit, gstRateBp, onSetPincode }: Produ
     );
   }
 
-  if (error) {
+  if (state.kind === 'error') {
     return (
       <View style={styles.section}>
         <SectionTitle title="Sellers near you" />
@@ -61,14 +60,13 @@ export function ProductSellers({ skuCode, unit, gstRateBp, onSetPincode }: Produ
           Prices could not be loaded.
         </Text>
         <View style={styles.retry}>
-          <TextLink label="Try again" variant="strong" onPress={() => void refetch()} />
+          <TextLink label="Try again" variant="strong" onPress={retry} />
         </View>
       </View>
     );
   }
 
-  const sellers = sortSellers(data.items, 'price_asc');
-  if (sellers.length === 0) {
+  if (state.kind === 'none') {
     return (
       <View style={styles.section}>
         <SectionTitle title={`No seller near ${pincode} yet`} />
@@ -81,18 +79,18 @@ export function ProductSellers({ skuCode, unit, gstRateBp, onSetPincode }: Produ
 
   return (
     <View style={styles.section}>
-      <SectionTitle title={`${sellers.length} ${sellers.length === 1 ? 'seller' : 'sellers'} near ${pincode}`} />
+      <SectionTitle title={`${state.cards.length} ${state.cards.length === 1 ? 'seller' : 'sellers'} near ${pincode}`} />
       <Text style={[textStyles.body, styles.under, { color: c.muted }]}>Price for {oneOf(unit)}, incl. GST</Text>
       <View style={styles.rows}>
-        {sellers.map((seller) => (
-          <SellerRow key={seller.id} seller={seller} gstRateBp={gstRateBp} />
+        {state.cards.map((seller) => (
+          <SellerRow key={seller.id} seller={seller} />
         ))}
       </View>
     </View>
   );
 }
 
-function SellerRow({ seller, gstRateBp }: { seller: StockingSeller; gstRateBp: number }) {
+function SellerRow({ seller }: { seller: SellerCard }) {
   const c = useColors();
   return (
     <Pressable
@@ -102,15 +100,11 @@ function SellerRow({ seller, gstRateBp }: { seller: StockingSeller; gstRateBp: n
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={styles.words}>
-        <Text style={[textStyles.heading, { color: c.ink }]}>{seller.businessName}</Text>
+        <Text style={[textStyles.heading, { color: c.ink }]}>{seller.name}</Text>
         <Text style={[textStyles.body, { color: c.muted }]}>{seller.inStock ? 'In stock' : 'Out of stock now'}</Text>
       </View>
       <View style={styles.price}>
-        {seller.pricePaise != null ? (
-          <Text style={[textStyles.heading, { color: c.ink }]}>
-            {formatINR(withGstPaise(seller.pricePaise, gstRateBp))}
-          </Text>
-        ) : null}
+        {seller.price ? <Text style={[textStyles.heading, { color: c.ink }]}>{seller.price}</Text> : null}
         <Icon name="chevronRight" size={20} color={c.muted} />
       </View>
     </Pressable>

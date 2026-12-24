@@ -27,8 +27,8 @@ export interface PushPrefs {
  * phone has refused, and not when push is already allowed (Android 12 and
  * earlier allow it without asking).
  */
-export function shouldOffer(prefs: PushPrefs, permission: Permission): boolean {
-  return !prefs.hasAsked && !prefs.isOff && !permission.granted && permission.canAskAgain;
+export function shouldOffer(prefs: PushPrefs, permission: Permission, isAvailable = true): boolean {
+  return isAvailable && !prefs.hasAsked && !prefs.isOff && !permission.granted && permission.canAskAgain;
 }
 
 export function shouldRegister(state: {

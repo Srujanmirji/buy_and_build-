@@ -1,7 +1,6 @@
-import { useContext, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from 'react-native';
 import { Icon } from '@/features/ui/Icon';
-import { InsideSheet } from '@/features/ui/insideSheet';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { cleanNumber, fitNumberSize, groupIndian } from './numberText';
@@ -18,8 +17,10 @@ export interface NumberFieldProps
   hasDecimals?: boolean;
   /** The unit at the right. With `onPress` it is a button that opens the choice of units. */
   unit?: { label: string; onPress?: () => void };
-  /** The number in words under the box: "₹1.85 Cr · About ₹6,491 per sq ft". */
+  /** The number in words under the box: "₹1.85 Cr". */
   readable?: string;
+  /** At the right of `readable`: "About ₹6,491 per sq ft". */
+  readableNote?: string;
   /** Outlines the field in danger. The caller shows the message under it. */
   hasError?: boolean;
   /** More than the visible label, when several fields read the same. */
@@ -41,6 +42,7 @@ export function NumberField({
   hasDecimals = false,
   unit,
   readable,
+  readableNote,
   hasError = false,
   accessibilityLabel = label,
   maxLength,
@@ -48,7 +50,6 @@ export function NumberField({
   ...input
 }: NumberFieldProps) {
   const c = useColors();
-  const isInSheet = useContext(InsideSheet);
   const { fontScale } = useWindowDimensions();
   const [isFocused, setFocused] = useState(false);
   // The input's own width, known after the first layout; the design's until then.
@@ -58,7 +59,7 @@ export function NumberField({
   const isMoney = kind === 'money';
   const fontSize = fitNumberSize(`${isMoney ? '₹' : ''}${shown}`, width, fontScale);
   // The spacing shrinks with the digits, or a long amount crowds together.
-  const number = [textStyles.display, { fontSize, letterSpacing: fontSize * -0.04, lineHeight: undefined, includeFontPadding: false, paddingBottom: 0, marginBottom: 0, color: c.ink }];
+  const number = [textStyles.pageTitle, { fontSize, letterSpacing: fontSize * -0.04, lineHeight: undefined, includeFontPadding: false, paddingBottom: 0, marginBottom: 0, color: c.ink }];
   const change = (text: string) => {
     const next = cleanNumber(text, hasDecimals);
     // Checked on the digits: the input's own limit would count the commas too.
@@ -67,12 +68,12 @@ export function NumberField({
 
   return (
     <View style={styles.field}>
-      <Text style={[textStyles.label, { color: c.ink }]}>{label}</Text>
+      <Text style={[textStyles.labelSmall, { color: c.ink }]}>{label}</Text>
       <View
         style={[
           styles.box,
-          { backgroundColor: isInSheet ? c.page : c.surface },
-          hasError && [styles.error, { outlineColor: c.danger }],
+          { backgroundColor: c.surface, borderColor: c.controlLine },
+          hasError && { backgroundColor: c.page, borderColor: c.danger },
           isFocused && [styles.focused, { outlineColor: c.ink }],
         ]}
       >
@@ -96,7 +97,7 @@ export function NumberField({
             selectionColor={c.muted}
             placeholderTextColor={c.muted}
             accessibilityLabel={[accessibilityLabel, isMoney ? 'in rupees' : unit?.label].filter(Boolean).join(', ')}
-            accessibilityHint={readable}
+            accessibilityHint={[readable, readableNote].filter(Boolean).join(', ') || undefined}
             style={[number, styles.input]}
           />
         </View>
@@ -108,14 +109,19 @@ export function NumberField({
             accessibilityHint="Choose another unit"
             style={({ pressed }) => [styles.unit, pressed && styles.pressed]}
           >
-            <Text style={[textStyles.heading, { color: c.inkSoft }]}>{unit.label}</Text>
-            <Icon name="chevronDown" size={20} color={c.inkSoft} />
+            <Text style={[textStyles.heading, { color: c.ink }]}>{unit.label}</Text>
+            <Icon name="chevronDown" size={20} color={c.ink} />
           </Pressable>
         ) : unit ? (
-          <Text style={[textStyles.heading, { color: c.inkSoft }]}>{unit.label}</Text>
+          <Text style={[textStyles.heading, { color: c.ink }]}>{unit.label}</Text>
         ) : null}
       </View>
-      {readable ? <Text style={[textStyles.body, styles.readable, { color: c.inkSoft }]}>{readable}</Text> : null}
+      {readable ? (
+        <View style={[styles.readable, { backgroundColor: c.propertiesPale }]}>
+          <Text style={[textStyles.titleSmall, { color: c.ink }]}>{readable}</Text>
+          {readableNote ? <Text style={[textStyles.bodySmall, { color: c.ink }]}>{readableNote}</Text> : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -123,21 +129,20 @@ export function NumberField({
 const styles = StyleSheet.create({
   field: { gap: 8 },
   box: {
-    minHeight: 96,
+    minHeight: 76,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
+    borderWidth: 1.5,
     borderRadius: radius.control,
     borderCurve: 'continuous',
   },
-  // An outline takes no room, so the field does not jump when the message appears.
-  error: { outlineWidth: 2 },
   focused: { outlineWidth: 3, outlineOffset: 3 },
   number: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   // Fills the box, so a tap anywhere in it starts typing.
-  input: { flex: 1, minHeight: 92, paddingVertical: 0, paddingHorizontal: 0 },
+  input: { flex: 1, minHeight: 72, paddingVertical: 0, paddingHorizontal: 0 },
   unit: { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  readable: { marginTop: 4 },
+  readable: { marginTop: 4, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 8, borderRadius: radius.control, borderCurve: 'continuous' },
   pressed: { opacity: 0.75 },
 });

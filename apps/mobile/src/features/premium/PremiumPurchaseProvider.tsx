@@ -12,13 +12,14 @@ import Constants from 'expo-constants';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/lib/sessionContext';
 import { verifyAppleMembership, verifyPlayMembership } from './membership.client';
+import { PRODUCT_IDS } from './productIds';
 import { usePremium } from './useMembership';
 import {
+  onSaleHere,
   plansOnSale,
   settlePurchase,
   type HeldPurchase,
   type PremiumPlan,
-  type ProductIds,
   type SettleDeps,
 } from './purchaseFlow';
 import {
@@ -34,14 +35,6 @@ import {
   type StoreOffer,
 } from './store';
 
-/**
- * The store product behind each plan. Public by nature (they are shown in the
- * store listing); unset means this build cannot sell, and nothing starts.
- */
-const PRODUCT_IDS: ProductIds = {
-  viewer: process.env.EXPO_PUBLIC_IAP_PRODUCT_VIEWER ?? '',
-  owner: process.env.EXPO_PUBLIC_IAP_PRODUCT_OWNER ?? '',
-};
 const ANDROID_PACKAGE = Constants.expoConfig?.android?.package ?? '';
 
 type Busy = 'idle' | 'buying' | 'verifying' | 'restoring';
@@ -90,14 +83,7 @@ export function PremiumPurchaseProvider({ children }: { children: ReactNode }) {
   const premium = usePremium();
   const userId = user?.id ?? null;
 
-  const plans = useMemo(
-    () =>
-      plansOnSale({
-        isPurchasable: premium.data?.isPurchasable === true,
-        isOwnerPurchasable: premium.data?.isOwnerPurchasable === true,
-      }).filter((plan) => PRODUCT_IDS[plan] !== ''),
-    [premium.data],
-  );
+  const plans = useMemo(() => plansOnSale(onSaleHere(premium.data, PRODUCT_IDS)), [premium.data]);
   const isActive = userId !== null && plans.length > 0;
 
   const [isConnected, setIsConnected] = useState(false);

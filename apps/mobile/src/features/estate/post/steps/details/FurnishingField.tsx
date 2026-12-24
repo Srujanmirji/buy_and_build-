@@ -4,7 +4,8 @@ import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
 import { TextLink } from '@/features/ui/TextLink';
 import { FurnishingItemsPicker } from '../../../FurnishingItemsPicker';
-import { ChoiceGroup, FieldError, type FieldsProps } from '../../fields';
+import { ChoiceGroup, FieldError, Note, type FieldsProps } from '../../fields';
+import { furnishingNeed } from '../../stepPlan';
 
 /**
  * Furnishing, then what comes with it. The design draws only the three chips,
@@ -14,6 +15,7 @@ import { ChoiceGroup, FieldError, type FieldsProps } from '../../fields';
 export function FurnishingField({ draft, errors, update }: FieldsProps) {
   const [isOpen, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const need = furnishingNeed(draft);
   return (
     <>
       <ChoiceGroup
@@ -29,6 +31,7 @@ export function FurnishingField({ draft, errors, update }: FieldsProps) {
       />
       {errors.furnishingItems ? <TextLink label="Choose what comes with it" onPress={() => setOpen(true)} /> : null}
       <Sheet isVisible={isOpen} title="What comes with it" onClose={close} footer={<Button label="Done" onPress={close} />}>
+        {need ? <Note>{`${need.hint} ${need.picked} picked so far.`}</Note> : null}
         <FieldError message={errors.furnishingItems} />
         <FurnishingItemsPicker items={draft.furnishingItems} onChange={(furnishingItems) => update({ furnishingItems })} />
       </Sheet>

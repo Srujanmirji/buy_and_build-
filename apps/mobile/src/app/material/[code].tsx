@@ -9,7 +9,7 @@ import { useProduct } from '@/features/catalogue/useCatalogue';
 import { useLocation } from '@/features/location/locationStore';
 import { CartOffers } from '@/features/marketplace/CartOffers';
 import { CompareSellers } from '@/features/marketplace/CompareSellers';
-import { EnquireSheet, type EnquireTarget } from '@/features/marketplace/EnquireSheet';
+import { EnquireSheet } from '@/features/marketplace/EnquireSheet';
 import { HeroLoading } from '@/features/marketplace/HeroLoading';
 import { LoadProblem } from '@/features/marketplace/LoadProblem';
 import { OptionPicker } from '@/features/marketplace/OptionPicker';
@@ -18,6 +18,7 @@ import { ProductDetails } from '@/features/marketplace/ProductDetails';
 import { ProductFacts } from '@/features/marketplace/ProductFacts';
 import { ProductSellers } from '@/features/marketplace/ProductSellers';
 import { canEnquire } from '@/features/marketplace/enquiry';
+import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { oneOf, packOf } from '@/features/marketplace/productWords';
 import { Button } from '@/features/ui/Button';
@@ -86,14 +87,14 @@ export default function MaterialDetail() {
 function Product({ group }: { group: GroupedProduct }) {
   const c = useColors();
   const { pincode } = useLocation();
-  const [enquiry, setEnquiry] = useState<EnquireTarget | null>(null);
+  const enquiry = useEnquirySheet(`/material/${group.product.skuCode}`);
   const [isPickingPincode, setPickingPincode] = useState(false);
 
   const { product, offers, offerCount, sellerCount } = group;
   const range = product.priceRange ?? null;
   const pack = packOf(product.unit, product.specification);
   const enquire = (preselect?: string) =>
-    setEnquiry({
+    enquiry.enquire({
       product: { skuCode: product.skuCode, name: product.name, unit: product.unit },
       ...(preselect ? { preselect } : {}),
     });
@@ -151,7 +152,7 @@ function Product({ group }: { group: GroupedProduct }) {
         <ProductDetails product={product} hasSpecification={pack === null} />
       </View>
 
-      <EnquireSheet target={enquiry} onClose={() => setEnquiry(null)} />
+      <EnquireSheet {...enquiry.sheet} />
       <PincodeSheet isVisible={isPickingPincode} onClose={() => setPickingPincode(false)} />
     </Page>
   );

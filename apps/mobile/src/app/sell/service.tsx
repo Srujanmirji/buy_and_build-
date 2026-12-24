@@ -4,7 +4,7 @@ import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-nat
 import type { ListProviderRequest } from '@buybuild/contracts/types';
 import { BusinessNameField } from '@/features/trades/BusinessNameField';
 import { buildBusiness } from '@/features/trades/businessForm';
-import { TRADES } from '@/features/trades/providerDisplay';
+import { TRADES } from '@/features/trades/tradeList';
 import { PROVIDER_ALREADY_LISTED, listProvider } from '@/features/trades/trades.client';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
@@ -12,6 +12,7 @@ import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { TextField } from '@/features/ui/TextField';
+import { TextLink } from '@/features/ui/TextLink';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { ApiError } from '@/lib/api';
 import { pageEdge, textStyles } from '@/lib/theme';
@@ -38,6 +39,7 @@ export default function ListService() {
   const [projectsCompleted, setProjectsCompleted] = useState('');
   const [error, setError] = useState('');
   const [isPosting, setIsPosting] = useState(false);
+  const [showsAllTrades, setShowsAllTrades] = useState(false);
 
   /** Shown above the button, and spoken: a screen reader does not read text that merely appears. */
   const fail = (message: string) => {
@@ -97,17 +99,18 @@ export default function ListService() {
           <View style={styles.group}>
             <SectionTitle title="Trade" variant="heading" />
             <View style={styles.chips}>
-              {TRADES.map((trade) => (
+              {(showsAllTrades ? TRADES : TRADES.slice(0, 4)).map((trade) => (
                 <Chip
-                  key={trade.id}
-                  label={trade.label}
-                  isSelected={trade.id === category}
+                  key={trade.code}
+                  label={trade.one}
+                  isSelected={trade.code === category}
                   onPress={() => {
-                    if (!isPosting) setCategory(trade.id);
+                    if (!isPosting) setCategory(trade.code);
                   }}
                 />
               ))}
             </View>
+            {showsAllTrades ? null : <TextLink label="Show all trades" onPress={() => setShowsAllTrades(true)} />}
           </View>
 
           <TextField

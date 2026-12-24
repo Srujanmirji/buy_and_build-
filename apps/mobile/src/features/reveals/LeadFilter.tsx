@@ -31,7 +31,7 @@ export function LeadFilter({ selected, onSelect }: LeadFilterProps) {
             accessibilityState={{ selected: isSelected }}
             style={({ pressed }) => [styles.option, isSelected && [styles.on, { backgroundColor: c.ink }], pressed && styles.pressed]}
           >
-            <Text style={[isSelected ? textStyles.labelStrong : textStyles.label, { color: isSelected ? c.onInk : c.inkSoft }]}>
+            <Text style={[isSelected ? textStyles.label : textStyles.label, { color: isSelected ? c.onInk : c.ink }]}>
               {option.label}
             </Text>
           </Pressable>

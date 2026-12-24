@@ -47,7 +47,6 @@ export function ReviewHero({ draft, photos, token, step, total, headingRef, onBa
     <PhotoHero
       photo={source}
       photoHeaders={headers}
-      hasTopFade
       ratio={640 / 412}
       textRise={120}
       title={amount}
@@ -58,7 +57,7 @@ export function ReviewHero({ draft, photos, token, step, total, headingRef, onBa
         <View style={styles.top}>
           <View style={styles.row}>
             <RoundIconButton icon="chevronLeft" label="Back" onPress={onBack} />
-            <Text ref={headingRef} style={[textStyles.labelStrong, styles.title, { color: c.ink }]} accessibilityRole="header">
+            <Text ref={headingRef} style={[textStyles.label, styles.title, { color: c.ink }]} accessibilityRole="header">
               How buyers will see it
             </Text>
             <RoundIconButton icon="close" label="Close" onPress={onClose} />

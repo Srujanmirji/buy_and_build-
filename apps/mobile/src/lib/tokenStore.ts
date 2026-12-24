@@ -43,7 +43,13 @@ export function createTokenStore(backend: SecureBackend, key: string): TokenStor
       await backend.setItemAsync(key, token);
     },
     async clear() {
-      await backend.deleteItemAsync(key);
+      // A phone that will not delete can often still overwrite, and a blank
+      // value reads as nobody. The app is told either way: a sign-out or a
+      // refused session must never leave someone shown as signed in.
+      await backend
+        .deleteItemAsync(key)
+        .catch(() => backend.setItemAsync(key, ''))
+        .catch(() => undefined);
       notifyCleared?.();
     },
     async clearRefused(token) {

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Stack, router, useFocusEffect } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AccessibilityInfo, Alert, BackHandler, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View, findNodeHandle } from 'react-native';
+import { AccessibilityInfo, Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View, findNodeHandle } from 'react-native';
 import { fromOwnedListing } from '@buybuild/utils/listing-form/post-draft';
 import type { Listing } from '@buybuild/contracts/types';
 import { postedHealth } from '@buybuild/utils/listing-form/post-health';
@@ -29,13 +29,15 @@ import {
   updateListing,
   uploadListingVideo,
 } from '../estate.client';
+import { ownListingHref } from '../ownListingCard';
 import {
   DRAFT_STEPS,
+  canSaveQuietly,
+  canSaveStep,
   errorsFor,
   nextStep,
+  openingStep,
   pickDraft,
-  previousStep,
-  resumeStep,
   saveDraft,
   savePlan,
   type DraftStep,
@@ -57,6 +59,9 @@ import {
 } from './editFlow';
 import { refusalErrorsOn, type HeldRefusal, type Refusal } from './postErrors';
 import { useDraftPhotos } from './useDraftPhotos';
+import { OnAndroidBack, OnBackground, useLeaveGuard } from './useLeaveGuard';
+import { backAction, createQuietSaves } from './wizardLeave';
+import { stepCopy } from './stepPlan';
 import { usePincodeLookup } from './usePincodeLookup';
 import { AmenitiesStep } from './steps/AmenitiesStep';
 import { advisedRefusal } from './postingErrors';
@@ -81,25 +86,6 @@ const API: PublishApi = {
 /** An edit is saved to the posted listing itself, and the server's answer says whether it went back to review. */
 const EDIT_API = { update: updateListing };
 
-/** Each step's question, as the design words it. The review has its photo in place of one. */
-function stepCopy(step: Exclude<DraftStep, 'review'>, draft: OwnerListingDraft): { title: string; lead?: string } {
-  const isPg = draft.propertyType === 'pg';
-  switch (step) {
-    case 'basics':
-      return { title: 'What are you listing?' };
-    case 'location':
-      return { title: 'Where is it?', lead: 'Buyers search by area.' };
-    case 'details':
-      return { title: isPg ? 'What are the rooms like?' : 'How big is it?', lead: 'The details buyers compare first.' };
-    case 'pricing':
-      return { title: isPg ? 'What else is charged?' : draft.purpose === 'rent' ? 'What is the rent?' : 'What is your price?' };
-    case 'photos':
-      return { title: 'What does it look like?', lead: 'The first is the cover. Tap one to change it.' };
-    case 'amenities':
-      return { title: 'What comes with it?', lead: 'Tap everything it has.' };
-  }
-}
-
 /** Said once as the draft opens, and shown under the step it opens on. */
 const RESUMED_NOTE = 'Carrying on with the draft saved to your account.';
 
@@ -123,20 +109,6 @@ async function loadForEdit(id: string): Promise<{ kind: 'edit'; session: EditSes
   return { kind: 'edit', session: openForEdit(owned), status: owned.status };
 }
 
-/**
- * Android's Back while a step is on screen; `onBack` says whether it dealt with
- * it. A component, so it listens only while the form itself is drawn.
- */
-function OnAndroidBack({ onBack }: { onBack: () => boolean }) {
-  useFocusEffect(
-    useCallback(() => {
-      const subscription = BackHandler.addEventListener('hardwareBackPress', onBack);
-      return () => subscription.remove();
-    }, [onBack]),
-  );
-  return null;
-}
-
 /** Saved edits to a posted listing, and a video picked on the way that may still have to go up. */
 interface Edited {
   notice: string;
@@ -156,6 +128,8 @@ interface DraftWizardProps {
   draftId?: string;
   /** A posted listing opened from My listings to edit; its answers are saved as they are left, only what changed. */
   editId?: string;
+  /** The step to open at ("Add photos"); a draft never opens past a step it has not answered. */
+  startStep?: DraftStep;
   /** Set when this draft was started from a taken-down listing: shown above the form. */
   postAgain?: PostAgainNotice | null;
   /** The signed-in number: the review's second number may not be the same one. */
@@ -167,7 +141,7 @@ interface DraftWizardProps {
  * kind, saved to the account as they are left and carried on from any device,
  * then posted from the review, with a picked video sent after (as the website does).
  */
-export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }: DraftWizardProps) {
+export function DraftWizard({ draftId, editId, startStep, postAgain = null, accountPhone }: DraftWizardProps) {
   const isEditing = editId !== undefined;
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -199,6 +173,8 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
   // Set before the first await, so a second tap before the re-render cannot start a second draft.
   const inFlight = useRef(false);
   const heading = useRef<Text>(null);
+  const { markSaved, leave } = useLeaveGuard();
+  const [quietSaves] = useState(createQuietSaves);
 
   const update = useCallback((patch: Partial<OwnerListingDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
@@ -216,12 +192,14 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
       loadForEdit(editId)
         .then((result) => {
           if (!isCurrent) return;
-          if (result.kind === 'draft') return router.replace(`/sell/property?draft=${editId}`);
+          if (result.kind === 'draft') return router.replace(ownListingHref(editId, 'draft', startStep));
           baseline.current = result.session.baseline;
           setDraft(result.session.draft);
-          setStep('basics');
+          markSaved(result.session.draft);
+          const openedAt = openingStep(result.session.draft, { wanted: startStep, isEditing: true });
+          setStep(openedAt);
           setEditStatus(result.status);
-          setLoad({ state: 'ready', openedAt: 'basics', isResumed: false, isMissing: false });
+          setLoad({ state: 'ready', openedAt, isResumed: false, isMissing: false });
         })
         .catch((cause: unknown) => {
           if (isCurrent) setLoad({ state: 'failed', message: cause instanceof Error ? cause.message : 'Could not open this listing.' });
@@ -234,7 +212,8 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
       .then(({ saved, isMissing }) => {
         if (!isCurrent) return;
         setDraft(saved ?? EMPTY_DRAFT);
-        const openedAt = saved ? resumeStep(saved, accountPhone) : 'basics';
+        markSaved(saved ?? EMPTY_DRAFT);
+        const openedAt = saved ? openingStep(saved, { wanted: startStep, isEditing: false, accountPhone }) : 'basics';
         setStep(openedAt);
         setLoad({ state: 'ready', openedAt, isResumed: saved !== null, isMissing });
       })
@@ -244,7 +223,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
     return () => {
       isCurrent = false;
     };
-  }, [attempt, draftId, editId, accountPhone]);
+  }, [attempt, draftId, editId, startStep, accountPhone, markSaved]);
 
   const place = usePincodeLookup(draft, step === 'location', update);
 
@@ -322,6 +301,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
     setSaving(true);
     setSaveError('');
     try {
+      await quietSaves.settled();
       if (isEditing) {
         const result = await saveEdit(draft, baseline.current, EDIT_API);
         baseline.current = result.baseline;
@@ -332,6 +312,8 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
         keepIds(await saveDraft(draft, API, onStarted, from));
       }
       void queryClient.invalidateQueries({ queryKey: ['my-listings'] });
+      // An edit sends the title and description from any step; a draft only from the photos step on.
+      markSaved(draft, { from: isEditing ? 'review' : from, accountPhone });
       setShowErrors(false);
       setHoldShown(false);
       setStep(to);
@@ -369,6 +351,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
     setSaving(true);
     setSaveError('');
     try {
+      await quietSaves.settled();
       if (isEditing) return await finishEdit();
       const result = await publishDraft(draft, video, API, keepStarted(savePlan(draft).kind === 'restart'));
       keepIds(result.saved);
@@ -446,8 +429,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
   // Back saves the step too when its answers are complete; unfinished ones wait for Next, as before.
   const goBack = (from: DraftStep, to: DraftStep) => {
     if (inFlight.current) return;
-    const canSave = Object.keys(errorsFor(from, draft, accountPhone)).length === 0 && (isEditing || savePlan(draft).kind === 'patch');
-    if (canSave) return void save(to, from);
+    if (canSaveStep(from, draft, isEditing, accountPhone)) return void save(to, from);
     setHoldShown(false);
     setStep(to);
   };
@@ -493,42 +475,63 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
   const steps = postSteps(draft);
   const stepNumber = steps.indexOf(step) + 1;
   const copy = step === 'review' ? null : stepCopy(step, draft);
-  const back = previousStep(step);
   // Said until every photo is up; it goes by itself after a Retry or a Remove.
   const firstError = Object.values(errors)[0] ?? (isHoldShown && (step === 'photos' || step === 'review') ? photos.hold : '');
   const gone = load.isMissing ? `That draft was already posted or removed${load.isResumed ? ', so your newest draft is open instead' : ''}.` : '';
   // What an edit does, said where the owner starts and where they save.
-  const explainer = isEditing && (step === 'basics' || step === 'review') ? editExplainer(draft.role, editStatus) : '';
+  const explainer = isEditing && (step === 'basics' || step === 'review' || step === load.openedAt) ? editExplainer(draft.role, editStatus) : '';
 
-  // Back is the step before, as the Back button is; on the first step it closes the form.
-  const onAndroidBack = () => {
-    if (isSaving) return true;
-    if (!back) return false;
-    goBack(step, back);
+  // Both ways out of the form ask first when something would be lost.
+  const close = () => {
+    const unsentPhotos = [...photos.photos, ...photos.floorPlans].filter((photo) => photo.status !== 'uploaded').length;
+    leave({ draft, unsentPhotos, hasVideo: video !== null, isEditing }, () => {
+      // Photos go up without a step save, so the screens behind are told on the way out.
+      void queryClient.invalidateQueries({ queryKey: ['my-listings'] });
+      void queryClient.invalidateQueries({ queryKey: ['listing'] });
+      closeForm();
+    });
+  };
+
+  // The Back button and Android's Back: one step, and out from the first.
+  const pressBack = () => {
+    const action = backAction(step, isSaving);
+    if (action.kind === 'step') goBack(step, action.to);
+    if (action.kind === 'leave') close();
     return true;
   };
 
-  const goBackOrClose = () => (back ? goBack(step, back) : closeForm());
+  // A draft's answers are saved as the app goes away, so they are there if the phone closes it.
+  const saveQuietly = () => {
+    if (inFlight.current || !canSaveQuietly(draft, isEditing)) return;
+    const kept = draft;
+    // As from the review, so a title or description already typed goes too.
+    quietSaves.run(async () => {
+      await saveDraft(kept, API, undefined, 'review');
+      markSaved(kept, { from: 'review', accountPhone });
+    });
+  };
+
   const notes = [explainer, step === load.openedAt ? gone : ''].filter(Boolean);
   const fields = { draft, errors, update };
 
   return (
     <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { backgroundColor: c.page }]}>
-      <OnAndroidBack onBack={onAndroidBack} />
+      <OnAndroidBack onBack={pressBack} />
+      <OnBackground run={saveQuietly} />
       {/* Keyed by step, so each step opens at its top rather than where the last one was scrolled to. */}
       <ScrollView key={step} {...scrolling} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
         {copy ? (
           <>
             <ScreenHeader
               leading="back"
-              onLeading={goBackOrClose}
+              onLeading={pressBack}
               isRightIcon
               right={
                 <View style={styles.place}>
                   <Text style={[textStyles.body, styles.count, { color: c.muted }]}>
                     {stepNumber} of {steps.length}
                   </Text>
-                  <RoundIconButton icon="close" label="Close" variant="plain" onPress={closeForm} />
+                  <RoundIconButton icon="close" label="Close" variant="plain" onPress={close} />
                 </View>
               }
               below={<StepProgress step={stepNumber} total={steps.length} />}
@@ -549,14 +552,14 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
             step={stepNumber}
             total={steps.length}
             headingRef={heading}
-            onBack={goBackOrClose}
-            onClose={closeForm}
+            onBack={pressBack}
+            onClose={close}
           />
         )}
 
         <View style={[sides, isSaving && styles.locked]}>
           {notes.map((note) => (
-            <Text key={note} style={[textStyles.body, styles.note, { color: c.inkSoft }]}>
+            <Text key={note} style={[textStyles.body, styles.note, { color: c.ink }]}>
               {note}
             </Text>
           ))}
@@ -572,7 +575,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
           {step === 'amenities' ? <AmenitiesStep {...fields} /> : null}
           {step === 'review' ? <ReviewStep {...fields} photoCount={uploadedPhotos} onEdit={(to) => goBack('review', to)} /> : null}
           {load.isResumed && !load.isMissing && step === load.openedAt ? (
-            <Text style={[textStyles.body, styles.resumed, { color: c.inkSoft }]}>{RESUMED_NOTE}</Text>
+            <Text style={[textStyles.body, styles.resumed, { color: c.ink }]}>{RESUMED_NOTE}</Text>
           ) : null}
         </View>
       </ScrollView>

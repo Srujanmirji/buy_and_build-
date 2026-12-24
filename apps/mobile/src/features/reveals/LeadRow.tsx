@@ -44,12 +44,12 @@ export function LeadRow({ lead, onOpen }: LeadRowProps) {
         {shortTitle(lead.subjectName) || lead.subjectCode}
       </Text>
       <Text style={[textStyles.body, styles.line, besideCall, { color: c.muted }]}>
-        {isNew ? <Text style={[textStyles.labelStrong, { color: c.ink }]}>{status}</Text> : status}
+        {isNew ? <Text style={[textStyles.label, { color: c.ink }]}>{status}</Text> : status}
         {when ? ` · ${when}` : ''}
       </Text>
       {onOpen && lead.kind === 'enquiry' && lead.message ? (
         <Text
-          style={[textStyles.body, isLarge ? styles.largeMessage : styles.message, { color: isLarge ? c.ink : c.inkSoft }]}
+          style={[textStyles.body, isLarge ? styles.largeMessage : styles.message, { color: isLarge ? c.ink : c.ink }]}
           numberOfLines={2}
         >
           “{lead.message}”

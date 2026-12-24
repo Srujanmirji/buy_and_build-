@@ -24,7 +24,7 @@ export function ProductDetails({ product, hasSpecification }: ProductDetailsProp
           <SectionTitle title="Key features" />
           <View style={styles.under}>
             {features.map((feature) => (
-              <Text key={feature} style={[textStyles.body, { color: c.inkSoft }]}>
+              <Text key={feature} style={[textStyles.body, { color: c.ink }]}>
                 {feature}
               </Text>
             ))}
@@ -35,7 +35,7 @@ export function ProductDetails({ product, hasSpecification }: ProductDetailsProp
         <SectionTitle title="Details" />
         <View style={styles.under}>
           {words.map((each) => (
-            <Text key={each} style={[textStyles.body, { color: c.inkSoft }]}>
+            <Text key={each} style={[textStyles.body, { color: c.ink }]}>
               {each}
             </Text>
           ))}

@@ -63,6 +63,23 @@ export function parseQuantity(text: string): QuantityResult {
   return { ok: true, quantity };
 }
 
+/** What an enquiry is about: a product, one seller, or one product from one seller. */
+export interface EnquireTarget {
+  /** A product: the buyer picks among the sellers near them who sell it. */
+  product?: { skuCode: string; name: string; unit: string };
+  /** With a product: one seller the buyer chose on its page, ticked alone to start with. */
+  preselect?: string;
+  /** A seller: a general enquiry to that one shop, or about one of its products. */
+  seller?: { id: string; businessName: string };
+}
+
+/** What the buyer has ticked and typed. `chosen` is null until they touch a tick. */
+export interface EnquiryForm {
+  chosen: string[] | null;
+  quantityText: string;
+  message: string;
+}
+
 export interface EnquiryDraft {
   pincode: string | null;
   sellerIds: readonly string[];
@@ -124,4 +141,19 @@ export function enquiryOutcome({ sentTo, alreadySent }: MaterialEnquiryResult): 
     title: `${count} ${count === 1 ? 'seller' : 'sellers'} will call you`,
     message: already ? `${sent} ${already}` : sent,
   };
+}
+
+export type EnquiryStep =
+  { kind: 'sign-in' } | { kind: 'fix'; error: string } | { kind: 'send'; request: MaterialEnquiryRequest };
+
+/** What a tap on the sheet's button does. A guest is never sent for: they sign in, then tap again. */
+export function enquiryStep(isSignedIn: boolean, draft: EnquiryDraft): EnquiryStep {
+  if (!isSignedIn) return { kind: 'sign-in' };
+  const built = buildEnquiry(draft);
+  return built.ok ? { kind: 'send', request: built.request } : { kind: 'fix', error: built.error };
+}
+
+/** The ticks that still have a row: nobody the buyer cannot see is asked. */
+export function keepPicked(chosen: readonly string[], sellers: readonly { id: string }[]): string[] {
+  return chosen.filter((id) => sellers.some((seller) => seller.id === id));
 }

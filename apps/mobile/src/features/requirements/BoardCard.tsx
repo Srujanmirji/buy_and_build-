@@ -39,7 +39,7 @@ export function BoardCard({ requirement, isFirst, onResponded, onStale }: Props)
   const line = requirementLine(requirement, LINE);
 
   const note = requirement.note ? (
-    <Text style={[textStyles.body, isFirst ? styles.firstNote : styles.note, { color: c.inkSoft }]}>“{requirement.note}”</Text>
+    <Text style={[textStyles.body, isFirst ? styles.firstNote : styles.note, { color: c.ink }]}>“{requirement.note}”</Text>
   ) : null;
 
   return (
@@ -52,10 +52,10 @@ export function BoardCard({ requirement, isFirst, onResponded, onStale }: Props)
         >
           {budget ?? 'Any budget'}
         </Text>
-        {budget && isRent ? <Text style={[textStyles.heading, { color: c.inkSoft }]}>a month</Text> : null}
+        {budget && isRent ? <Text style={[textStyles.heading, { color: c.ink }]}>a month</Text> : null}
       </View>
       <Text
-        style={[isFirst ? textStyles.heading : textStyles.headingLight, isFirst ? styles.firstTitle : styles.title, { color: c.ink }]}
+        style={[isFirst ? textStyles.heading : textStyles.heading, isFirst ? styles.firstTitle : styles.title, { color: c.ink }]}
         accessibilityRole="header"
       >
         {title}

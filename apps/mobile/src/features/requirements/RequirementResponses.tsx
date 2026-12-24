@@ -39,11 +39,11 @@ export function RequirementResponses({ requirement, title }: { requirement: MyBu
             const name = responderName ?? 'A Buy N Build member';
             return (
               <View key={id}>
-                <Text style={[textStyles.labelStrong, { color: c.ink }]}>{name}</Text>
+                <Text style={[textStyles.label, { color: c.ink }]}>{name}</Text>
                 <Text style={[textStyles.caption, styles.who, { color: c.muted }]}>
                   {responderKind === 'agent' ? 'Agent or builder' : 'Owner'} · {postedOn(createdAt)}
                 </Text>
-                <Text style={[textStyles.body, styles.message, { color: c.inkSoft }]}>{message}</Text>
+                <Text style={[textStyles.body, styles.message, { color: c.ink }]}>{message}</Text>
                 <View style={styles.links}>
                   {listingCode ? (
                     <TextLink

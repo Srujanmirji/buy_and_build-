@@ -38,12 +38,10 @@ export function ReportOrBlock({ subject, about }: { subject: BlockableSubject; a
       copy.confirmText,
     );
 
-  const label = subject.kind === 'listing' ? 'Report this listing' : 'Report or block';
-
   return (
     <>
       <View style={styles.link}>
-        <TextLink label={label} variant="low" onPress={open} accessibilityLabel={about ? `Report or block ${about}` : undefined} />
+        <TextLink label="Report or block" variant="low" onPress={open} accessibilityLabel={about ? `Report or block ${about}` : undefined} />
       </View>
 
       <Sheet isVisible={isOpen} title="Report or block" onClose={() => setOpen(false)}>
@@ -57,7 +55,7 @@ export function ReportOrBlock({ subject, about }: { subject: BlockableSubject; a
 
           <View style={styles.block}>
             <View style={styles.words}>
-              <Text style={[textStyles.labelStrong, { color: c.ink }]} accessibilityRole="header">
+              <Text style={[textStyles.label, { color: c.ink }]} accessibilityRole="header">
                 {copy.blockTitle}
               </Text>
               <Text style={[textStyles.caption, { color: c.muted }]}>{copy.blockText}</Text>

@@ -4,6 +4,7 @@ import { MyListingRow } from '@/features/estate/MyListingRow';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { askedByCode, asListingFilter, emptyFilterCopy, filterListings, LISTING_FILTERS, type ListingFilter } from '@/features/estate/myListings';
 import { useMyListingPages } from '@/features/estate/useListings';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { useReceivedRevealCounts } from '@/features/reveals/useReveals';
 import { Button } from '@/features/ui/Button';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
@@ -21,6 +22,7 @@ import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
  * Each row's ⋯ menu offers only what the API accepts from that state.
  */
 export default function MyListings() {
+  const tabSpace = useTabBarSpace();
   const c = useColors();
   const { user } = useSession();
   const userId = user?.id ?? null;
@@ -86,7 +88,7 @@ export default function MyListings() {
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.page }}
-        contentContainerStyle={styles.page}
+        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         data={shown}
         keyExtractor={(listing) => listing.id}
         renderItem={({ item }) => (
@@ -159,7 +161,7 @@ function Gap() {
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, paddingBottom: 48 },
+  page: { flexGrow: 1 },
   inset: { paddingHorizontal: pageEdge },
   header: { marginBottom: 32 },
   filter: { marginTop: 20 },

@@ -11,12 +11,12 @@ export function PostAgainBanner({ notice }: { notice: PostAgainNotice }) {
   const c = useColors();
   return (
     <View style={[styles.box, { backgroundColor: c.surface }]} accessible accessibilityRole="summary">
-      <Text style={[textStyles.labelStrong, { color: c.ink }]}>You are posting {notice.listingCode} again</Text>
-      <Text style={[textStyles.body, { color: c.inkSoft }]}>
+      <Text style={[textStyles.label, { color: c.ink }]}>You are posting {notice.listingCode} again</Text>
+      <Text style={[textStyles.body, { color: c.ink }]}>
         Your answers are copied. The photos stay with the old listing, so add them again.
       </Text>
       {notice.reason ? (
-        <Text style={[textStyles.body, { color: c.inkSoft }]} selectable>
+        <Text style={[textStyles.body, { color: c.ink }]} selectable>
           Why it was taken down: {notice.reason}
         </Text>
       ) : null}

@@ -35,10 +35,7 @@ function PriceAndTerms(fields: FieldsProps) {
   const price = parseRupeesToPaise(draft.price);
   const rate = ratePerSqft(draft);
   const { priceIncludesOptions } = pricingChoices(draft);
-  const readable =
-    price === null
-      ? undefined
-      : `${formatPropertyPrice(price)}${isSale ? '' : ' a month'}${rate === null ? '' : ` · About ${formatINR(rate * 100)} per sq ft`}`;
+  const readable = price === null ? undefined : `${formatPropertyPrice(price)}${isSale ? '' : ' a month'}`;
 
   return (
     <>
@@ -51,6 +48,7 @@ function PriceAndTerms(fields: FieldsProps) {
           value={plainNumber(draft.price)}
           onChangeText={(text) => update({ price: moneyText(text) })}
           readable={readable}
+          readableNote={rate === null ? undefined : `About ${formatINR(rate * 100)} per sq ft`}
           hasError={Boolean(errors.price)}
         />
         <FieldError message={errors.price} />

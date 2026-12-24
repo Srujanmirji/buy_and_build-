@@ -1,13 +1,12 @@
-import { useContext, type Ref } from 'react';
+import type { Ref } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { PHOTO_TAG_LABELS } from '@buybuild/utils/listing-form/photo-tags';
-import { PHOTO_STATUS_TEXT } from '@buybuild/utils/listing-form/post-photos';
 import { Icon } from '@/features/ui/Icon';
-import { InsideSheet } from '@/features/ui/insideSheet';
 import { Photo } from '@/features/ui/Photo';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 import type { QueuedPhoto } from '../../photoQueue';
+import { photoTile } from '../../photoTile';
 import { sourceOf } from './photoSource';
 
 /** Width over height, from the design: the cover, one of a pair, one of three. */
@@ -32,7 +31,8 @@ export function PhotoTile({ photo, name, count, size, isCover, isBusy, token, on
   const c = useColors();
   const { source, headers } = sourceOf(photo, token);
   const tag = photo.tag ? PHOTO_TAG_LABELS[photo.tag] : '';
-  const status = photo.status === 'uploaded' ? '' : PHOTO_STATUS_TEXT[photo.status];
+  const upload = photoTile(photo);
+  const status = upload.state === 'done' ? '' : upload.label;
   const caption = [isCover ? 'Cover' : '', status || tag || (isCover ? '' : name)].filter(Boolean).join(' · ');
   const what = isCover ? 'Cover photo' : tag ? `${tag} photo` : name;
   const choices = photo.kind === 'photo' && !isCover ? 'Change, make cover or remove' : photo.kind === 'photo' ? 'Change or remove' : 'Remove';
@@ -43,7 +43,7 @@ export function PhotoTile({ photo, name, count, size, isCover, isBusy, token, on
       onPress={onPress}
       disabled={isBusy}
       accessibilityRole="button"
-      accessibilityLabel={`${[what, status.replace('…', '')].filter(Boolean).join(', ')}. ${choices}`}
+      accessibilityLabel={`${[what, status.replace('…', ''), upload.reason?.replace(/\.$/, '')].filter(Boolean).join(', ')}. ${choices}`}
       accessibilityHint={`${name} of ${count}`}
       accessibilityState={{ disabled: isBusy, busy: isBusy }}
       style={({ pressed }) => [styles.tile, (pressed || isBusy) && styles.pressed]}
@@ -73,7 +73,6 @@ interface AddTileProps {
 /** The last tile: opens the phone's photos. */
 export function AddTile({ size, label, hint, onPress, ref }: AddTileProps) {
   const c = useColors();
-  const isInSheet = useContext(InsideSheet);
   return (
     <Pressable
       ref={ref}
@@ -81,7 +80,7 @@ export function AddTile({ size, label, hint, onPress, ref }: AddTileProps) {
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
-      style={({ pressed }) => [styles.frame, styles[size], styles.add, { backgroundColor: isInSheet ? c.raised : c.surface }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.frame, styles[size], styles.add, { backgroundColor: c.surface }, pressed && styles.pressed]}
     >
       <Icon name="plus" size={28} color={c.ink} />
       <Text style={[textStyles.label, { color: c.ink }]}>Add</Text>
