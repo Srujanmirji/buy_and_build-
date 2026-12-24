@@ -1,6 +1,9 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import { CheckboxRow } from '@/features/ui/CheckboxRow';
+import { InsideSheet } from '@/features/ui/insideSheet';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { TextField, type TextFieldProps } from '@/features/ui/TextField';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
@@ -19,34 +22,36 @@ interface ChoiceGroupProps<T extends string> {
   onChange: (value: T) => void;
   error?: string;
   isOptional?: boolean;
+  /** Two or three short answers side by side in one track, in place of chips. Nothing need be chosen yet. */
+  isSegmented?: boolean;
+  /** The screen's own title asks the question; the legend is then only read out. */
+  isLegendHidden?: boolean;
 }
 
 /** One question, its answers as radio buttons a screen reader reads as one group. */
-export function ChoiceGroup<T extends string>({ legend, options, value, onChange, error, isOptional = false }: ChoiceGroupProps<T>) {
+export function ChoiceGroup<T extends string>({
+  legend,
+  options,
+  value,
+  onChange,
+  error,
+  isOptional = false,
+  isSegmented = false,
+  isLegendHidden = false,
+}: ChoiceGroupProps<T>) {
   const c = useColors();
+  const Answer = isSegmented ? Segment : ChoiceChip;
   return (
     <View style={styles.group}>
-      <Legend text={legend} isOptional={isOptional} />
-      <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel={legend}>
-        {options.map((option) => {
-          const isOn = option.value === value;
-          return (
-            <Pressable
-              key={option.value}
-              onPress={() => onChange(option.value)}
-              accessibilityRole="radio"
-              accessibilityLabel={option.label}
-              accessibilityState={{ selected: isOn, checked: isOn }}
-              style={({ pressed }) => [
-                styles.option,
-                { borderColor: isOn ? c.ink : error ? c.danger : c.border, backgroundColor: isOn ? c.ink : c.surface },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={[textStyles.subheadline, { color: isOn ? c.onInk : c.ink }]}>{option.label}</Text>
-            </Pressable>
-          );
-        })}
+      {isLegendHidden ? null : <SectionTitle title={legend} variant="heading" note={isOptional ? 'Optional' : undefined} />}
+      <View
+        style={isSegmented ? [styles.track, { backgroundColor: c.surface }] : styles.wrap}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={legend}
+      >
+        {options.map((option) => (
+          <Answer key={option.value} role="radio" label={option.label} isOn={option.value === value} onPress={() => onChange(option.value)} />
+        ))}
       </View>
       <FieldError message={error} />
     </View>
@@ -60,40 +65,96 @@ interface CheckGroupProps<T extends string> {
   onChange: (values: T[]) => void;
   /** Said under the chips, e.g. what leaving them all unticked means. */
   hint?: string;
+  /** The same options in the order they are drawn. What is chosen is still given back in the order of `options`. */
+  drawnOptions?: readonly { value: T; label: string }[];
+  /** The screen's own title asks the question. */
+  isLegendHidden?: boolean;
 }
 
 /** Choose several: the same chips as checkboxes, in the options' order. Always optional, as on the website. */
-export function CheckGroup<T extends string>({ legend, options, values, onChange, hint }: CheckGroupProps<T>) {
-  const c = useColors();
+export function CheckGroup<T extends string>({
+  legend,
+  options,
+  values,
+  onChange,
+  hint,
+  drawnOptions = options,
+  isLegendHidden = false,
+}: CheckGroupProps<T>) {
   const toggle = (value: T) =>
     onChange(options.map((option) => option.value).filter((each) => (each === value ? !values.includes(each) : values.includes(each))));
   return (
     <View style={styles.group}>
-      <Legend text={legend} isOptional />
+      {isLegendHidden ? null : <SectionTitle title={legend} variant="heading" note="Optional" />}
       <View style={styles.wrap}>
-        {options.map((option) => {
-          const isOn = values.includes(option.value);
-          return (
-            <Pressable
-              key={option.value}
-              onPress={() => toggle(option.value)}
-              accessibilityRole="checkbox"
-              // The legend is a separate text, so each box says which question it answers.
-              accessibilityLabel={`${legend}: ${option.label}`}
-              accessibilityState={{ checked: isOn }}
-              style={({ pressed }) => [
-                styles.option,
-                { borderColor: isOn ? c.ink : c.border, backgroundColor: isOn ? c.ink : c.surface },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={[textStyles.subheadline, { color: isOn ? c.onInk : c.ink }]}>{option.label}</Text>
-            </Pressable>
-          );
-        })}
+        {drawnOptions.map((option) => (
+          <ChoiceChip
+            key={option.value}
+            role="checkbox"
+            label={option.label}
+            // The legend is a separate text, so each box says which question it answers.
+            accessibilityLabel={`${legend}: ${option.label}`}
+            isOn={values.includes(option.value)}
+            onPress={() => toggle(option.value)}
+          />
+        ))}
       </View>
       {hint ? <Note>{hint}</Note> : null}
     </View>
+  );
+}
+
+interface AnswerProps {
+  role: 'radio' | 'checkbox';
+  label: string;
+  isOn: boolean;
+  onPress: () => void;
+  accessibilityLabel?: string;
+}
+
+/** The shared `Chip`'s look, as a radio button or a checkbox: that one is always a button. */
+function ChoiceChip({ role, label, isOn, onPress, accessibilityLabel = label }: AnswerProps) {
+  const c = useColors();
+  const isInSheet = useContext(InsideSheet);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole={role}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={role === 'radio' ? { selected: isOn, checked: isOn } : { checked: isOn }}
+      style={({ pressed }) => [
+        styles.chip,
+        isInSheet && styles.chipInSheet,
+        { backgroundColor: isOn ? c.ink : isInSheet ? c.raised : c.surface },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text style={[isOn ? textStyles.labelStrong : textStyles.label, { color: isOn ? c.onInk : c.ink }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** `Segmented`'s look, as a radio button: an answer may still be missing, which that control cannot show. */
+function Segment({ role, label, isOn, onPress }: AnswerProps) {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole={role}
+      accessibilityLabel={label}
+      accessibilityState={{ selected: isOn, checked: isOn }}
+      style={({ pressed }) => [styles.segment, isOn && { backgroundColor: c.raised }, pressed && styles.pressed]}
+    >
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        maxFontSizeMultiplier={1.6}
+        style={[isOn ? textStyles.labelStrong : textStyles.label, { color: c.ink }]}
+      >
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -102,7 +163,7 @@ export function CheckBox({
   label,
   checked,
   onChange,
-  accessibilityLabel = label,
+  accessibilityLabel,
 }: {
   label: string;
   checked: boolean;
@@ -110,21 +171,7 @@ export function CheckBox({
   /** More than the visible words where several boxes read the same, e.g. "Room 2: AC". */
   accessibilityLabel?: string;
 }) {
-  const c = useColors();
-  return (
-    <Pressable
-      onPress={() => onChange(!checked)}
-      accessibilityRole="checkbox"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ checked }}
-      style={({ pressed }) => [styles.check, pressed && styles.pressed]}
-    >
-      <View style={[styles.box, { borderColor: checked ? c.ink : c.muted, backgroundColor: checked ? c.ink : c.surface }]}>
-        {checked ? <Text style={[textStyles.caption, { color: c.onInk }]}>✓</Text> : null}
-      </View>
-      <Text style={[textStyles.body, styles.grow, { color: c.ink }]}>{label}</Text>
-    </Pressable>
-  );
+  return <CheckboxRow label={label} isChecked={checked} onChange={onChange} accessibilityLabel={accessibilityLabel} />;
 }
 
 /** A text field with its error under it, and "(optional)" in the label where the answer can be left out. */
@@ -139,22 +186,7 @@ export function Field({ error, isOptional = false, label, ...field }: TextFieldP
 
 /** A heading between groups of questions, as the website's subheads. */
 export function Subhead({ children }: { children: string }) {
-  const c = useColors();
-  return (
-    <Text style={[textStyles.section, styles.subhead, { color: c.ink }]} accessibilityRole="header">
-      {children}
-    </Text>
-  );
-}
-
-function Legend({ text, isOptional }: { text: string; isOptional: boolean }) {
-  const c = useColors();
-  return (
-    <Text style={[textStyles.headline, { color: c.ink }]}>
-      {text}
-      {isOptional ? <Text style={[textStyles.footnote, { color: c.muted }]}> (optional)</Text> : null}
-    </Text>
-  );
+  return <SectionTitle title={children} variant="heading" />;
 }
 
 /**
@@ -166,7 +198,7 @@ export function FieldError({ message, isLive = false }: { message?: string; isLi
   if (!message) return null;
   return (
     <Text
-      style={[textStyles.footnote, { color: c.error }]}
+      style={[textStyles.caption, { color: c.danger }]}
       accessibilityRole={isLive ? 'alert' : undefined}
       accessibilityLiveRegion={isLive ? 'polite' : undefined}
     >
@@ -177,7 +209,12 @@ export function FieldError({ message, isLive = false }: { message?: string; isLi
 
 export function Note({ children }: { children: ReactNode }) {
   const c = useColors();
-  return <Text style={[textStyles.footnote, { color: c.muted }]}>{children}</Text>;
+  return <Text style={[textStyles.caption, { color: c.muted }]}>{children}</Text>;
+}
+
+/** The design's gaps between the parts of a step, which differ from part to part. */
+export function Space({ size }: { size: 16 | 24 | 28 | 32 | 40 | 44 | 48 | 52 }) {
+  return <View style={{ height: size }} />;
 }
 
 export const fieldStyles = StyleSheet.create({
@@ -187,21 +224,27 @@ export const fieldStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  group: { gap: 10 },
-  field: { gap: 6 },
-  subhead: { marginTop: 8 },
+  group: { gap: 14 },
+  field: { gap: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: {
+  chip: {
     minHeight: minTouch,
-    paddingHorizontal: 14,
+    minWidth: minTouch,
+    paddingHorizontal: 20,
     paddingVertical: 8,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-    borderWidth: 1,
+    borderRadius: radius.pill,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  check: { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  grow: { flex: 1 },
+  chipInSheet: { paddingHorizontal: 12 },
+  track: { flexDirection: 'row', padding: 4, borderRadius: radius.pill },
+  segment: {
+    flex: 1,
+    minHeight: minTouch,
+    paddingHorizontal: 4,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pressed: { opacity: 0.75 },
 });
