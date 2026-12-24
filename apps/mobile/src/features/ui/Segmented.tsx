@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useColors } from '@/lib/useColors';
-import { fonts, minTouch, radius, textStyles } from '@/lib/theme';
+import { minTouch, radius, textStyles } from '@/lib/theme';
 
 const MIN_LABEL_SCALE = 0.7;
 
@@ -15,7 +15,7 @@ export interface SegmentedProps<T extends string> {
 /**
  * A segmented control: one of a few, all visible (Discover's deal switch, the
  * section switch). Drawn in React Native until Expo UI brings the system
- * control (IOS.md 3.0). 44 pt segments, the chosen one raised and announced.
+ * control (IOS.md 3.0). The chosen one is raised, heavier and announced.
  */
 export function Segmented<T extends string>({ options, selected, onSelect, accessibilityLabel }: SegmentedProps<T>) {
   const c = useColors();
@@ -24,7 +24,7 @@ export function Segmented<T extends string>({ options, selected, onSelect, acces
     <View
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.track, { backgroundColor: c.surfaceDim }]}
+      style={[styles.track, { backgroundColor: c.surface }]}
     >
       {options.map((option) => {
         const isSelected = option.id === selected;
@@ -34,9 +34,10 @@ export function Segmented<T extends string>({ options, selected, onSelect, acces
             onPress={() => onSelect(option.id)}
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected }}
-            style={[
+            style={({ pressed }) => [
               styles.segment,
-              isSelected && { backgroundColor: c.surface, borderColor: c.border, borderWidth: 1 },
+              isSelected && { backgroundColor: c.raised },
+              pressed && styles.pressed,
             ]}
           >
             {/* One line, shrinking to fit, as the system control does: a one-word label can't wrap. */}
@@ -44,12 +45,7 @@ export function Segmented<T extends string>({ options, selected, onSelect, acces
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={MIN_LABEL_SCALE}
-              style={[
-                textStyles.subheadline,
-                isSelected && styles.selectedLabel,
-                styles.label,
-                { color: isSelected ? c.ink : c.muted },
-              ]}
+              style={[isSelected ? textStyles.labelStrong : textStyles.label, styles.label, { color: c.ink }]}
             >
               {option.label}
             </Text>
@@ -61,16 +57,15 @@ export function Segmented<T extends string>({ options, selected, onSelect, acces
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', padding: 2, gap: 2, borderRadius: radius.control, borderCurve: 'continuous' },
+  track: { flexDirection: 'row', padding: 4, borderRadius: radius.pill },
   segment: {
     flex: 1,
     minHeight: minTouch,
     paddingHorizontal: 4,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.control - 2,
-    borderCurve: 'continuous',
+    borderRadius: radius.pill,
   },
   label: { textAlign: 'center' },
-  selectedLabel: { fontFamily: fonts.semibold },
+  pressed: { opacity: 0.75 },
 });

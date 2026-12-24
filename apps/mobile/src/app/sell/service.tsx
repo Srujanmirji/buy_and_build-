@@ -92,6 +92,7 @@ export default function ListService() {
         style={styles.input}
         value={businessName}
         onChangeText={setBusinessName}
+        placeholderTextColor={colors.muted}
         placeholder="Sharma Plumbing Works"
         editable={!isPosting}
       />
@@ -109,6 +110,7 @@ export default function ListService() {
         style={[styles.input, styles.multiline]}
         value={about}
         onChangeText={setAbout}
+        placeholderTextColor={colors.muted}
         placeholder="What you do, and what you are known for."
         multiline
         editable={!isPosting}
@@ -119,6 +121,7 @@ export default function ListService() {
         style={styles.input}
         value={locality}
         onChangeText={setLocality}
+        placeholderTextColor={colors.muted}
         placeholder="Vidyanagar"
         editable={!isPosting}
       />
@@ -128,6 +131,7 @@ export default function ListService() {
         style={styles.input}
         value={city}
         onChangeText={setCity}
+        placeholderTextColor={colors.muted}
         placeholder="Hubballi"
         editable={!isPosting}
       />
@@ -137,6 +141,7 @@ export default function ListService() {
         style={styles.input}
         value={pincode}
         onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
+        placeholderTextColor={colors.muted}
         placeholder="580020"
         keyboardType="number-pad"
         maxLength={6}
@@ -148,6 +153,7 @@ export default function ListService() {
         style={styles.input}
         value={experienceYears}
         onChangeText={(text) => setExperienceYears(text.replace(/\D/g, '').slice(0, 2))}
+        placeholderTextColor={colors.muted}
         placeholder="12"
         keyboardType="number-pad"
         editable={!isPosting}
@@ -158,6 +164,7 @@ export default function ListService() {
         style={styles.input}
         value={projectsCompleted}
         onChangeText={(text) => setProjectsCompleted(text.replace(/\D/g, '').slice(0, 6))}
+        placeholderTextColor={colors.muted}
         placeholder="140"
         keyboardType="number-pad"
         editable={!isPosting}

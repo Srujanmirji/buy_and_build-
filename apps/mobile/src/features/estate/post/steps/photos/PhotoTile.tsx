@@ -48,7 +48,7 @@ export function PhotoTile({ photo, name, count, isCover, isBusy, token, onAction
       accessibilityRole="button"
       accessibilityLabel={`${name}: ${words}`}
       accessibilityState={{ disabled: isBusy }}
-      style={({ pressed }) => [styles.action, { borderColor: c.border }, pressed && { backgroundColor: c.surfaceDim }, isBusy && styles.inert]}
+      style={({ pressed }) => [styles.action, { borderColor: c.border }, pressed && { backgroundColor: c.raised }, isBusy && styles.inert]}
     >
       <Text style={[textStyles.subheadline, { color: isDestructive ? c.error : c.actionText }]}>{label}</Text>
     </Pressable>

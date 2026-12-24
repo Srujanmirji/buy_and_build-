@@ -7,6 +7,7 @@ import { Button } from '@/features/ui/Button';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
+import { refreshColors } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /**
@@ -60,7 +61,7 @@ export default function MyRequirements() {
         ) : null
       }
       ListEmptyComponent={empty}
-      refreshControl={<RefreshControl refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()} />}
+      refreshControl={<RefreshControl {...refreshColors} refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()} />}
     />
   );
 }

@@ -7,10 +7,8 @@ import { mediaUrls, shareMessage } from '@/features/estate/listingPage';
 import { useListing } from '@/features/estate/useListings';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { API_BASE_URL, ASSET_BASE_URL } from '@/lib/config';
-import { minTouch, textStyles } from '@/lib/theme';
+import { colors, minTouch, textStyles } from '@/lib/theme';
 
-/** Black in both themes so photos read true (screen 6); these are not theme colours. */
-const VIEWER = { ground: '#000000', ink: '#FFFFFF', muted: '#C9D3DA', control: 'rgba(255, 255, 255, 0.16)', thumb: '#FF8A4C' };
 const THUMB = 56;
 const MAX_ZOOM = 3;
 const EDGE = 16;
@@ -56,7 +54,7 @@ export default function PhotoViewer() {
       <StatusBar style="light" />
       <View style={[styles.bar, { paddingLeft: EDGE + insets.left, paddingRight: EDGE + insets.right }]}>
         <Round icon="close" label={`Close ${noun.toLowerCase()}s`} onPress={() => router.back()} />
-        <Text style={[textStyles.headline, { color: VIEWER.ink }]} accessibilityLiveRegion="polite">
+        <Text style={[textStyles.headline, { color: colors.ink }]} accessibilityLiveRegion="polite">
           {photos.length > 0 ? `${current + 1} of ${photos.length}` : ''}
         </Text>
         <Round icon="share" label="Share this photo" onPress={share} />
@@ -118,13 +116,13 @@ function Round({ icon, label, onPress, isDisabled = false }: { icon: IconName; l
       accessibilityState={{ disabled: isDisabled }}
       style={[styles.round, isDisabled && styles.disabled]}
     >
-      <Icon name={icon} size={20} color={VIEWER.ink} />
+      <Icon name={icon} size={20} color={colors.ink} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: VIEWER.ground },
+  screen: { flex: 1, backgroundColor: colors.page },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 },
   page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   steps: { flexDirection: 'row', justifyContent: 'center', gap: 16, paddingVertical: 12 },
@@ -134,11 +132,11 @@ const styles = StyleSheet.create({
     borderRadius: minTouch / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: VIEWER.control,
+    backgroundColor: colors.raised,
   },
   disabled: { opacity: 0.35 },
   thumbs: { gap: 10, paddingHorizontal: 16, paddingVertical: 6 },
   thumb: { width: THUMB, height: THUMB, borderRadius: 8, overflow: 'hidden' },
-  thumbOn: { borderWidth: 2, borderColor: VIEWER.thumb },
+  thumbOn: { borderWidth: 2, borderColor: colors.ink },
   thumbOff: { opacity: 0.55 },
 });

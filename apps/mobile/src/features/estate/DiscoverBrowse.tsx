@@ -140,7 +140,7 @@ function PopularLocalities({
             key={locality.slug}
             onPress={() => onOpen(locality.name)}
             accessibilityRole="link"
-            style={({ pressed }) => [styles.row, { borderBottomColor: c.border }, pressed && { backgroundColor: c.surfaceDim }]}
+            style={({ pressed }) => [styles.row, { borderBottomColor: c.border }, pressed && { backgroundColor: c.raised }]}
           >
             <Text style={[textStyles.headline, styles.rowLabel, { color: c.ink }]}>{locality.name}</Text>
             <Icon name="arrow" size={18} color={c.muted} />

@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon } from '@/features/ui/Icon';
+import { InsideSheet } from '@/features/ui/insideSheet';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
@@ -23,8 +25,8 @@ const isAndroid = process.env.EXPO_OS === 'android';
  *
  * iPhone: the system page sheet, so iOS draws the grabber, the corners and the
  * swipe to dismiss; no blur of our own (DESIGN-AUDIT.md, Liquid Glass).
- * Android: a modal bottom sheet with a drag handle and 28 dp top corners.
- * The header is Reset · title · Close on both, and back or swipe closes it.
+ * Android: a modal bottom sheet with a handle and 24 dp top corners.
+ * The header is title · Reset · Close on both, and back or swipe closes it.
  */
 export function Sheet({ isVisible, title, onClose, onReset, children, footer }: SheetProps) {
   const c = useColors();
@@ -34,17 +36,24 @@ export function Sheet({ isVisible, title, onClose, onReset, children, footer }: 
 
   const header = (
     <View style={styles.header}>
-      <View style={styles.side}>
-        {onReset ? (
-          <HeaderButton label={isAndroid ? 'Clear all' : 'Reset'} onPress={onReset} color={c.actionText} />
-        ) : null}
-      </View>
-      <Text style={[textStyles.headline, styles.title, { color: c.ink }]} accessibilityRole="header">
+      <Text style={[textStyles.heading, styles.title, { color: c.ink }]} accessibilityRole="header">
         {title}
       </Text>
-      <View style={[styles.side, styles.end]}>
-        <HeaderButton label="Close" onPress={onClose} color={c.actionText} />
-      </View>
+      {onReset ? (
+        <Pressable onPress={onReset} accessibilityRole="button" style={({ pressed }) => [styles.reset, pressed && styles.pressed]}>
+          <Text style={[textStyles.label, { color: c.inkSoft }]} numberOfLines={1}>
+            {isAndroid ? 'Clear all' : 'Reset'}
+          </Text>
+        </Pressable>
+      ) : null}
+      <Pressable
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel="Close"
+        style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+      >
+        <Icon name="close" size={24} color={c.ink} />
+      </Pressable>
     </View>
   );
 
@@ -52,15 +61,17 @@ export function Sheet({ isVisible, title, onClose, onReset, children, footer }: 
     <View
       style={[
         isAndroid ? styles.androidPanel : styles.iosPanel,
-        { backgroundColor: c.surface, paddingBottom: keyboard > 0 ? 16 : Math.max(insets.bottom, 16) },
+        { backgroundColor: c.surface, paddingBottom: keyboard > 0 ? 16 : Math.max(insets.bottom + 16, 32) },
       ]}
     >
-      {isAndroid ? <View style={[styles.handle, { backgroundColor: c.control }]} /> : null}
+      {isAndroid ? <View style={[styles.handle, { backgroundColor: c.muted }]} /> : null}
       {header}
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {children}
-      </ScrollView>
-      {footer ? <View style={styles.footer}>{footer}</View> : null}
+      <InsideSheet.Provider value>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
+      </InsideSheet.Provider>
     </View>
   );
 
@@ -77,7 +88,7 @@ export function Sheet({ isVisible, title, onClose, onReset, children, footer }: 
       <View style={[styles.androidRoot, { paddingBottom: keyboard }]}>
         {/* The dimmed page above the sheet: tapping it closes, as in Material. */}
         <Pressable
-          style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: c.sheetScrim }]}
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Close"
@@ -85,16 +96,6 @@ export function Sheet({ isVisible, title, onClose, onReset, children, footer }: 
         {panel}
       </View>
     </Modal>
-  );
-}
-
-function HeaderButton({ label, onPress, color }: { label: string; onPress: () => void; color: string }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={styles.headerButton} hitSlop={8}>
-      <Text style={[textStyles.headline, { color }]} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -106,13 +107,14 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
   },
-  handle: { alignSelf: 'center', width: 32, height: 4, borderRadius: 2, marginTop: 16 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingTop: 8 },
-  // As wide as its button and never narrower: a long title wraps instead of squeezing Close.
-  side: { flexGrow: 1, flexShrink: 0, flexBasis: 'auto', minWidth: minTouch + 16, flexDirection: 'row' },
-  end: { justifyContent: 'flex-end' },
-  title: { flexShrink: 1, textAlign: 'center' },
-  headerButton: { minHeight: minTouch, minWidth: minTouch, justifyContent: 'center', paddingHorizontal: 8 },
-  content: { padding: 16, gap: 16 },
-  footer: { paddingHorizontal: 16, paddingTop: 8 },
+  handle: { alignSelf: 'center', width: 32, height: 4, borderRadius: radius.pill, marginTop: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 4 },
+  // Takes what the buttons leave: a long title wraps instead of squeezing them.
+  title: { flex: 1 },
+  reset: { flexShrink: 0, minHeight: minTouch, minWidth: minTouch, alignItems: 'center', justifyContent: 'center' },
+  // Pulled out so the cross, not its box, lines up with the margin.
+  close: { width: minTouch, height: minTouch, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.75 },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 16 },
+  footer: { paddingHorizontal: 20, paddingTop: 8 },
 });

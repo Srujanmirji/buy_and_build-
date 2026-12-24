@@ -65,14 +65,14 @@ export function ShopProductRow({
         {uri ? (
           <Image
             source={{ uri }}
-            style={[styles.thumb, { backgroundColor: c.surfaceDim }]}
+            style={[styles.thumb, { backgroundColor: c.raised }]}
             resizeMode="cover"
           />
         ) : (
           <View
             style={[
               styles.thumb,
-              { backgroundColor: c.surfaceDim, borderColor: c.border, borderWidth: 1 },
+              { backgroundColor: c.raised, borderColor: c.border, borderWidth: 1 },
             ]}
           />
         )}

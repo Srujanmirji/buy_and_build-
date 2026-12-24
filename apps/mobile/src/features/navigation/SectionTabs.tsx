@@ -60,7 +60,7 @@ function useTabBarSettling(): boolean {
 /**
  * The system tab bar for one section: on iPhone, iOS draws it as Liquid
  * Glass itself, so nothing here paints a background or a blur. On Android it
- * is the Material 3 navigation bar on the warm-grey surface.
+ * is the Material 3 navigation bar in the page's own colour.
  */
 export function SectionTabs({ section }: { section: SectionId }) {
   const c = useColors();
@@ -69,19 +69,18 @@ export function SectionTabs({ section }: { section: SectionId }) {
 
   return (
     <NativeTabs
-      // Selected: ink label, orange icon (DESIGN.md). The orange is the text
-      // shade, because the fill orange is under 3:1 on the glass.
-      tintColor={c.actionText}
-      iconColor={{ default: c.muted, selected: c.actionText }}
+      // Selected is white on a grey pill; orange is only for the main button (DESIGN.md).
+      tintColor={c.ink}
+      iconColor={{ default: c.muted, selected: c.ink }}
       labelStyle={{
         default: { fontFamily: fonts.medium, color: c.muted },
         selected: { fontFamily: fonts.semibold, color: c.ink },
       }}
-      backgroundColor={process.env.EXPO_OS === 'android' ? c.surfaceDim : undefined}
-      indicatorColor={c.indicator}
-      rippleColor={c.actionPale}
-      badgeBackgroundColor={c.action}
-      badgeTextColor={c.onAction}
+      backgroundColor={process.env.EXPO_OS === 'android' ? c.page : undefined}
+      indicatorColor={c.raised}
+      rippleColor={c.raised}
+      badgeBackgroundColor={c.ink}
+      badgeTextColor={c.onInk}
       hidden={isSettling}
     >
       {/* A hidden tab is not a route: links to its screens are gated too. */}

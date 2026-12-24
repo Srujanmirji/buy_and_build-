@@ -15,7 +15,7 @@ import { useListingPages } from '@/features/estate/useListings';
 import { Button } from '@/features/ui/Button';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
-import { textStyles } from '@/lib/theme';
+import { textStyles, refreshColors } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /**
@@ -72,7 +72,7 @@ export default function Search() {
         style={{ backgroundColor: c.page, marginTop: process.env.EXPO_OS === 'android' ? insets.top : 0 }}
         contentContainerStyle={styles.page}
         refreshControl={
-          <RefreshControl refreshing={listings.isRefetching} onRefresh={() => void listings.refetch()} />
+          <RefreshControl {...refreshColors} refreshing={listings.isRefetching} onRefresh={() => void listings.refetch()} />
         }
         ListHeaderComponent={
           <SearchHeader

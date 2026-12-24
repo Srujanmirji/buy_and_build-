@@ -3,13 +3,12 @@ import {
   Inter_400Regular,
   Inter_500Medium,
   Inter_600SemiBold,
-  Inter_700Bold,
 } from '@expo-google-fonts/inter';
-import { Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
+import { Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold } from '@expo-google-fonts/manrope';
 import { useFonts } from 'expo-font';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Appearance } from 'react-native';
-import { Stack, router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CartProvider } from '@/features/cart/cartStore';
@@ -22,14 +21,31 @@ import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout
 import { UpdateRequired } from '@/features/update/UpdateRequired';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
 import { SessionProvider, useSession } from '@/lib/sessionContext';
+import { colors } from '@/lib/theme';
 import { isUpdateRequired, subscribe } from '@/lib/updateRequired';
 
 /**
- * The app ships light only. app.json's `userInterfaceStyle` does this on
+ * The app is dark only. app.json's `userInterfaceStyle` does this on
  * iPhone, but Android ignores it without expo-system-ui and follows the
- * phone's dark setting, which mixes dark and light on one screen.
+ * phone's light setting, which mixes light and dark on one screen.
  */
-Appearance.setColorScheme('light');
+Appearance.setColorScheme('dark');
+
+/**
+ * The router's own theme is light until told otherwise, and the tab bars paint
+ * its background behind a screen that has not drawn yet.
+ */
+const routerTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    primary: colors.ink,
+    background: colors.page,
+    card: colors.page,
+    text: colors.ink,
+    border: colors.raised,
+  },
+};
 
 /**
  * Created once, outside the component, so a re-render does not throw away the
@@ -105,15 +121,15 @@ export default function RootLayout() {
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
-    Inter_700Bold,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
     Manrope_700Bold,
-    Manrope_800ExtraBold,
   });
   if (!isFontsLoaded && !fontError) return null;
   if (isOutdated) {
     return (
       <>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         <UpdateRequired />
       </>
     );
@@ -126,10 +142,11 @@ export default function RootLayout() {
         <LocationProvider>
           <CartProvider>
             <SafeAreaProvider>
-              <StatusBar style="dark" />
+              <StatusBar style="light" />
               <RouteGuard>
                 <PushProvider>
                 <PremiumPurchaseProvider>
+                <ThemeProvider value={routerTheme}>
                 <Stack screenOptions={{ ...stackOptions, headerShown: false }} screenLayout={sideSafeScreenLayout}>
                   {/* Each section is its own tab bar; switching fades rather than slides. */}
                   <Stack.Screen name="(properties)" />
@@ -142,9 +159,10 @@ export default function RootLayout() {
                   <Stack.Screen name="sell/property" options={{ ...modal, title: 'Post your property' }} />
                   <Stack.Screen name="sell/service" options={{ ...modal, title: 'List your business' }} />
                   <Stack.Screen name="sell/posted" options={{ ...modal, headerLeft: () => null }} />
-                  {/* The photo viewer draws its own black chrome, Close included. */}
+                  {/* The photo viewer draws its own chrome, Close included. */}
                   <Stack.Screen name="photos/[code]" options={{ presentation: 'fullScreenModal', headerShown: false }} />
                 </Stack>
+                </ThemeProvider>
                 </PremiumPurchaseProvider>
                 </PushProvider>
               </RouteGuard>

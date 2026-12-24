@@ -18,7 +18,7 @@ import { TRADES, providerFacts, providerPlace, tradeLabel } from '@/features/tra
 import { areaNote } from '@/features/trades/providerSearch';
 import type { Trade } from '@/features/trades/trades.client';
 import { useProviders, useSearchArea } from '@/features/trades/useProviders';
-import { colors, fonts, radius } from '@/lib/theme';
+import { colors, fonts, radius, refreshColors } from '@/lib/theme';
 
 /**
  * The trade directory, for anybody — browsing needs no account.
@@ -62,7 +62,7 @@ export default function Services() {
       keyExtractor={(provider) => provider.listingCode}
       contentContainerStyle={styles.page}
       keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refresh} />}
+      refreshControl={<RefreshControl {...refreshColors} refreshing={isRefetching} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={styles.header}>
           <Stack.Screen options={{ headerShown: true, title: 'Services' }} />
@@ -129,7 +129,7 @@ export default function Services() {
       }
       ListEmptyComponent={
         isPending || !area.isReady ? (
-          <ActivityIndicator style={styles.state} />
+          <ActivityIndicator color={colors.muted} style={styles.state} />
         ) : error ? (
           <View style={styles.state}>
             <Text style={styles.errorText}>{error.message}</Text>
@@ -168,7 +168,7 @@ export default function Services() {
               accessibilityState={{ busy: isFetchingNextPage }}
             >
               {isFetchingNextPage ? (
-                <ActivityIndicator />
+                <ActivityIndicator color={colors.muted} />
               ) : (
                 <Text style={styles.loadMoreText}>Load more</Text>
               )}
@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
   },
   chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   chipText: { fontSize: 13, fontFamily: fonts.bold, color: colors.body },
-  chipTextOn: { color: colors.white },
+  chipTextOn: { color: colors.onInk },
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,

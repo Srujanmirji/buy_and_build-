@@ -120,7 +120,7 @@ export function MyRequirementCard({ requirement, all }: Props) {
 
       {showResponses ? (
         <View style={styles.responses}>
-          {responses.isPending ? <ActivityIndicator accessibilityLabel="Loading responses" /> : null}
+          {responses.isPending ? <ActivityIndicator color={c.muted} accessibilityLabel="Loading responses" /> : null}
           {responses.error ? (
             <View accessibilityRole="alert">
               <Text style={[textStyles.subheadline, { color: c.error }]}>
@@ -132,7 +132,7 @@ export function MyRequirementCard({ requirement, all }: Props) {
             </View>
           ) : null}
           {responses.data?.map((response) => (
-            <View key={response.id} style={[styles.response, { backgroundColor: c.surfaceDim }]}>
+            <View key={response.id} style={[styles.response, { backgroundColor: c.page }]}>
               <Text style={[textStyles.headline, { color: c.ink }]}>{response.responderName ?? 'A Buy N Build member'}</Text>
               <Text style={[textStyles.footnote, { color: c.muted }]}>
                 {response.responderKind === 'agent' ? 'Agent or builder' : 'Owner'} · {postedOn(response.createdAt)}

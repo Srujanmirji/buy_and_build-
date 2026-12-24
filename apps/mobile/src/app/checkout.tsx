@@ -411,6 +411,7 @@ function Checkout() {
         style={[styles.input, isDeliveryLocked && styles.locked]}
         value={fullName}
         onChangeText={setFullName}
+        placeholderTextColor={colors.muted}
         placeholder="Full name"
         autoComplete="name"
         editable={!isPlacing && !isDeliveryLocked}
@@ -422,6 +423,7 @@ function Checkout() {
         style={[styles.input, isDeliveryLocked && styles.locked]}
         value={phone}
         onChangeText={(text) => setPhone(text.replace(/\D/g, '').slice(0, 10))}
+        placeholderTextColor={colors.muted}
         placeholder="98450 12345"
         keyboardType="number-pad"
         maxLength={10}
@@ -434,6 +436,7 @@ function Checkout() {
         style={[styles.input, isDeliveryLocked && styles.locked]}
         value={pincode}
         onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
+        placeholderTextColor={colors.muted}
         placeholder="580020"
         keyboardType="number-pad"
         maxLength={6}
@@ -446,6 +449,7 @@ function Checkout() {
         style={[styles.input, styles.multiline, isDeliveryLocked && styles.locked]}
         value={address}
         onChangeText={setAddress}
+        placeholderTextColor={colors.muted}
         placeholder="House or plot, street, area, landmark"
         multiline
         numberOfLines={3}

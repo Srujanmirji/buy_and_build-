@@ -492,7 +492,7 @@ export function DraftWizard({ draftId, editId, postAgain = null, accountPhone }:
           </Text>
           <View style={styles.bars}>
             {steps.map((each, i) => (
-              <View key={each} style={[styles.bar, { backgroundColor: i < stepNumber ? c.action : c.border }]} />
+              <View key={each} style={[styles.bar, { backgroundColor: i < stepNumber ? c.ink : c.border }]} />
             ))}
           </View>
         </View>

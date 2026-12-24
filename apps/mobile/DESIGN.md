@@ -1,19 +1,21 @@
 # DESIGN — Mobile App
 
 The app's design system and every design decision behind it, in one place. The
-designs themselves live on the design canvas:
-[Buy N Build App](https://claude.ai/artifact/LUkeMkarkxY8n6a3XAYDLk), page
-**Redesign v2** (private until shared from its Share menu).
+approved design is the dark, photo-led one of 2026-12-24 (see the log). It
+replaces the canvas "Redesign v2"; screens move over one PR at a time.
 
 **How this file is kept.** Every approved screen and every design decision gets a
 dated line in the [Decision log](#decision-log) the same day, newest first,
 including what was rejected and why. A decision that reverses an earlier one says
-so and leaves the earlier entry in place. If the canvas and this file disagree,
-this file wins and the canvas gets fixed.
+so and leaves the earlier entry in place. If the design and this file disagree,
+this file wins and the drawing gets fixed.
 
 ---
 
 ## Status
+
+The table is the design before 2026-12-24. Those screens carry the dark colours,
+type and shared controls now, and are rebuilt to the new layouts one by one.
 
 Design first on the canvas, approved screen by screen, then built in this app.
 Each screen is drawn four times: iPhone light and dark (390×844), Android light
@@ -95,73 +97,72 @@ Materials | Services switch at the top of the Materials and Services homes.
 
 |                     | iPhone                                                                               | Android                                                                                      |
 | ------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| Tab bar             | System tab bar: floating capsule, 62pt, 16pt from the edges and 24pt from the bottom | Material 3 navigation bar: full width, 80dp plus the gesture inset, on the warm-grey surface |
-| Selected tab        | 12% orange tint (18% in dark), ink label, orange icon                                | 64×32dp pill indicator `#FFDCC8` (dark `#4A2512`), ink label                                 |
+| Tab bar | System tab bar: floating capsule, 62pt, 16pt from the edges and 24pt from the bottom | Material 3 navigation bar: full width, 80dp plus the gesture inset, in the page colour |
+| Selected tab | Ink icon and label | 64×32dp `raised` pill, ink icon and label |
 | Back                | Chevron with the previous screen's name                                              | Arrow in the top app bar; predictive back gesture                                            |
-| Sheets              | System sheet with a grabber, Reset · title · close                                   | Modal bottom sheet, 28dp top corners, drag handle, "Clear all" text button                   |
-| Choice of deal type | System segmented control                                                             | Material 3 segmented buttons with a tick                                                     |
-| Chips               | 40pt pills; selected = orange fill                                                   | 32dp filter chips (48dp touch) with 8dp corners; selected = tinted with a tick               |
-| Switches            | iOS switch, orange when on                                                           | Material 3 switch with a tick on the thumb                                                   |
+| Sheets | System sheet with a grabber; title · Reset · close | Modal bottom sheet, 24dp top corners, handle, title · "Clear all" · close, over `sheetScrim` |
+| Choice of deal type | System segmented control | `surface` track, 56dp, the chosen part `raised` |
+| Chips | 48pt pills; selected = ink fill | The same |
+| Switches | iOS switch, ink track when on | Material switch, ink track when on |
 | Icons               | SF Symbols when built                                                                | Material Symbols when built                                                                  |
 
 ---
 
 ## Tokens
 
-### Light
+One dark palette. There is no light version.
 
-| Token                   | Hex                   | Use                                                               | Contrast                         |
-| ----------------------- | --------------------- | ----------------------------------------------------------------- | -------------------------------- |
-| Ground                  | `#FFFFFF`             | Page background                                                   | —                                |
-| Surface                 | `#F5F3F0`             | Tiles, search fields, Android nav bar                             | —                                |
-| Line                    | `#E8E4DF`             | Borders, dividers, outlined chips                                 | —                                |
-| Ink                     | `#0A2936`             | Text                                                              | 14.9:1 on white                  |
-| Muted                   | `#526575`             | Secondary text                                                    | 6.0:1 on white, 5.5:1 on surface |
-| Orange                  | `#FF5A00`             | Primary button and selected chip fill, always with `#001722` text | 5.9:1                            |
-| Orange text             | `#B83D00`             | Links, "See all", selected icons                                  | 5.7:1 on white, 5.1:1 on surface |
-| Verified                | `#DCFCE7` / `#166534` | Verified badge background / text                                  | 6.5:1                            |
-| Android chip outline    | `#83949C`             | Unselected filter chip border                                     | —                                |
-| Android control outline | `#83949C`             | Text fields, switch off                                           | 3.1:1 (non-text)                 |
+| Token          | Value                    | Use                                                                                   | Contrast |
+| -------------- | ------------------------ | ------------------------------------------------------------------------------------- | -------- |
+| `page`         | `#09090B`                | Screen, tab bar, sticky footer, a field inside a sheet                                 | —        |
+| `surface`      | `#1A1A1E`                | Field, chip that is off, segmented track, sheet, card without a photo, loading block   | —        |
+| `raised`       | `#3A3A40`                | Secondary or disabled button, selected segment and tab, chip off inside a sheet        | —        |
+| `ink`          | `#F5F5F7`                | Main text and icons; the fill of anything that is on                                   | 18.3:1 on page, 15.9 on surface, 10.4 on raised |
+| `onInk`        | `#09090B`                | Text on an `ink` fill                                                                  | 18.3:1   |
+| `inkSoft`      | `#C9C9CF`                | Paragraphs, price units                                                                | 12.1:1 on page, 10.5 on surface |
+| `muted`        | `#A6A6AD`                | Secondary lines, captions, placeholders, outlines of fields and tick boxes             | 8.2:1 on page, 7.2 on surface |
+| `action`       | `#FF5A00`                | The main button's fill, and nothing else                                               | —        |
+| `onAction`     | `#001722`                | Text on `action`, never white                                                          | 5.9:1    |
+| `danger`       | `#FF8A80`                | Destructive text, error text, an error's outline                                       | 8.7:1 on page, 7.6 on surface, 5.0 on raised |
+| `productPlate` | `#CFCFD4`                | Behind product cut-outs                                                                | —        |
+| `overPhoto`    | `rgba(9, 9, 11, 0.72)`   | Round buttons and small labels on a photo                                              | ink 7.6:1 over a white photo |
+| `sheetScrim`   | `rgba(9, 9, 11, 0.62)`   | The screen behind a sheet                                                              | —        |
 
-### Dark
+- **No orange text.** Links are ink. Selected is white or a lighter grey.
+- **Status is words**, not a coloured badge.
+- Old token names (`surfaceDim`, `border`, `actionText` and so on) still work in
+  code and give these values. Each goes when its last screen is rebuilt.
 
-| Token         | Hex                                          | Use                                   | Contrast  |
-| ------------- | -------------------------------------------- | ------------------------------------- | --------- |
-| Ground        | `#0B1A24`                                    | Page background                       | —         |
-| Card          | `#12242F`                                    | Cards, tiles, sheets, Android nav bar | —         |
-| Input         | `#172C38`                                    | Search fields and inputs              | —         |
-| Line          | `#24394A`                                    | Borders                               | —         |
-| Text          | `#F2F5F7`                                    | Text                                  | 16.2:1    |
-| Muted         | `#9FB3BF`                                    | Secondary text                        | 6.6–8.2:1 |
-| Orange        | `#FF5A00`                                    | Unchanged, with `#001722` text        | 5.9:1     |
-| Orange text   | `#FF8A4C`                                    | Links                                 | 6.8–7.6:1 |
-| Selected tint | `#3A2116` / Android `#4A2512` with `#FFDCC8` | Selected tab and chip                 | —         |
-| Verified      | `#0F3B24` / `#86EFAC`                        | Verified badge                        | 9.0:1     |
-
-**Photos under text** (Home header): a top-to-bottom scrim, 62% → 40% → 74% of
-`#06121A`, keeps white text at 5.3:1 or better over any photo.
-
-**iPhone tab bar glass:** white at 88% (dark: `#12242F` at 88%) with a 24px blur.
-At 88% every label stays 4.5:1+ and every icon 3:1+ even over a dark photo; at
-78% the selected orange label failed, which is why selected labels are ink.
+**Photos under text** (today's Home header): a scrim of `#09090B` at 62% → 40% → 74%.
+It suits that one bundled photo; the new heroes have their own.
 
 ### Type and shape
 
-- **Manrope** for headings and prices (800), **Inter** for everything else, as on
-  the website. iPhone: large title 30, section 18, body 15–16, caption 12–13.
-  Android: title 28, section 20, body 16, caption 12–14. All text must scale with
-  the system text size; rows that cannot fit at the largest sizes wrap or scroll.
-- **Corners:** iPhone cards 16, sheets 26, controls 12, chips full. Android cards
-  12, sheets 28, chips 8, buttons full.
-- **Touch targets:** 44pt on iPhone, 48dp on Android, minimum.
-- **Shadow** only on floating layers (tab bar, sheets). Cards sit flat.
+- **Manrope** for headings, prices and buttons; **Inter** for everything else.
+  Five sizes only:
+
+| Style | Size / line | Face |
+| ----- | ----------- | ---- |
+| `display` | 48 / 52 | Manrope 700 |
+| `title`, `titleLight` | 28 / 34 | Manrope 700, 500 |
+| `heading`, `headingLight` | 20 / 26 | Manrope 600, 500 |
+| `body`, `label`, `labelStrong`, `groupLabel` | 16 / 24 | Inter 400, 500, 600, 600 |
+| `button` | 16 / 24 | Manrope 700 |
+| `caption`, `captionRow`, `tab` | 13 / 18 | Inter 400, 400, 500 |
+
+- All text scales with the system text size; rows that cannot fit wrap or scroll.
+- **Corners, both platforms:** 24 for large photos, cards and sheets; 16 for
+  thumbnails and fields; full for every button, chip and pill; 8 for a tick box.
+- **Touch targets:** 48 on both platforms, minimum. Buttons and fields are 56.
+- **No shadows, no blur, no divider lines, no card borders.** Space and the three
+  greys separate things. Borders on screens not rebuilt yet go with the rebuild.
 
 ### In code
 
-`src/lib/theme.ts` holds these tokens (reconciled 2026-11-19, see the log):
-`palettes.light` and `palettes.dark`, `textStyles` (the Dynamic Type mapping in
-DESIGN-AUDIT.md), `radius` and `minTouch` per platform. Contrast for every text
-pair in both palettes is checked by `src/lib/theme.test.ts`.
+`src/lib/theme.ts` holds these tokens as `colors` (also `useColors()`),
+`textStyles`, `radius` and `minTouch`. Contrast for every text pair is checked by
+`src/lib/theme.test.ts`. A field or chip inside a `Sheet` picks its
+sheet fill by itself (`features/ui/insideSheet.ts`).
 
 ---
 
@@ -187,6 +188,35 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 ## Decision log
 
 Newest first.
+
+**2026-12-24 — Dark design, foundation.** The owner approved a new dark, photo-led
+design. This first step changes colours, type, corners and the shared controls; no
+layout or navigation moved. It reverses the light-only choice of 2026-11-19 and
+replaces the light and navy palettes, the orange text and the per-platform corners.
+
+- **Dark only, whatever the phone is set to.** Also told to the router, whose own
+  light background would show behind a tab before its screen draws.
+- **Orange is the main button and nothing else.** Selected chips, ticks, switches,
+  progress bars, unread dots, count badges and links are ink. The logo tile keeps it.
+- **Fields have a thin `muted` outline.** The design draws none, but its field is
+  only 1.15:1 against the page, and a control's edge needs 3:1.
+- **States the design does not draw.** Disabled: `raised` fill, muted
+  text; the proposed `surface` fill would vanish on a card or a sheet. Busy: the
+  fill and the button's own words stay and a spinner joins them; one "Sending…"
+  would be wrong on Delete or Reveal. Field error: 2 px `danger` outline, message
+  under it. Focused field: a 3 px ink outline set 3 px off.
+- **Offline has an icon; empty and error have none.** The spec proposes the
+  no-signal picture for any error, which would name the wrong cause. It draws an icon
+  on most empty screens; the shared one leaves it off because it does not know which
+  empty screen it is on. Each screen can add its own when it is rebuilt.
+- **Photo viewer on `page`, not pure black**, with an ink ring on the current photo.
+  This reverses the black ground chosen for screen 6; the two are close to the eye.
+- **Status pills are one grey**, whatever the tone; only an error's words are coloured.
+- **48 is the smallest touch target on iPhone too**, up from 44.
+- **Loading blocks stay still.** The pulse is gone.
+- **Sheets:** title on the left, then Clear all, then a cross that is still read
+  out as "Close".
+- **Home's headline is 28, not 48**, until Home is rebuilt: at 48 it does not fit.
 
 **2026-12-23 — Launch fixes from the final audit.** No new pattern; every state is
 the existing ScreenState, sheet or field.

@@ -78,7 +78,7 @@ export function LeadRow({ lead, onOpen }: LeadRowProps) {
         onPress={() => void Linking.openURL(`tel:${lead.buyerPhone}`)}
         accessibilityRole="button"
         accessibilityLabel={`Call ${lead.buyerName ?? 'this buyer'}`}
-        style={({ pressed }) => [styles.call, { backgroundColor: pressed ? c.indicator : c.actionPale }]}
+        style={({ pressed }) => [styles.call, { backgroundColor: c.raised }, pressed && styles.pressed]}
       >
         <Icon name="phone" size={18} color={c.actionText} />
         <Text style={[textStyles.headline, { color: c.actionText }]}>Call</Text>
@@ -107,6 +107,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    borderRadius: radius.button,
+    borderRadius: radius.pill,
   },
+  pressed: { opacity: 0.75 },
 });

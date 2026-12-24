@@ -278,7 +278,7 @@ function Row({ label, detail, href, onPress }: { label: string; detail?: string;
       onPress={open}
       accessibilityRole={href ? 'button' : 'link'}
       accessibilityLabel={detail ? `${label}, ${detail}` : label}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceDim }]}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.raised }]}
     >
       <View style={styles.headerText}>
         <Text style={[textStyles.body, { color: colors.ink }]}>{label}</Text>
@@ -336,6 +336,9 @@ function PushSwitch() {
           onValueChange={(isOn) => void toggle(isOn)}
           disabled={!push.isReady || isSaving}
           accessibilityLabel="Push notifications"
+          trackColor={{ true: colors.ink, false: colors.raised }}
+          thumbColor={(pending ?? push.isEnabled) ? colors.page : colors.muted}
+          ios_backgroundColor={colors.raised}
           accessibilityHint={push.isBlocked && !push.isEnabled ? 'Opens Settings' : undefined}
         />
       </View>
@@ -427,7 +430,7 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
         accessibilityRole="button"
         accessibilityState={{ disabled: !hasChanges || save.isPending }}
       >
-        <Text style={styles.buttonText}>{save.isPending ? 'Saving…' : 'Save changes'}</Text>
+        <Text style={[styles.buttonText, (!hasChanges || save.isPending) && styles.buttonTextDisabled]}>{save.isPending ? 'Saving…' : 'Save changes'}</Text>
       </Pressable>
 
       {save.isSuccess ? (
@@ -503,7 +506,7 @@ function RevealedNumbers() {
     <View style={styles.card}>
       <Text style={styles.cardTitle}>Numbers you have revealed</Text>
 
-      {reveals.isPending ? <ActivityIndicator /> : null}
+      {reveals.isPending ? <ActivityIndicator color={colors.muted} /> : null}
       {reveals.error ? <Text style={styles.errorText}>Could not load your reveals.</Text> : null}
 
       {reveals.data ? (
@@ -582,7 +585,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonDisabled: { backgroundColor: colors.placeholder },
+  buttonDisabled: { backgroundColor: colors.raised },
+  buttonTextDisabled: { color: colors.muted },
   buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
   buttonQuiet: {
     borderColor: colors.control,
@@ -611,18 +615,18 @@ const styles = StyleSheet.create({
     minWidth: 64,
     paddingHorizontal: 14,
     borderRadius: radius.control,
-    backgroundColor: colors.action,
+    backgroundColor: colors.raised,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  callText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 13 },
+  callText: { color: colors.ink, fontFamily: fonts.bold, fontSize: 13 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   headerText: { flexShrink: 1, flexGrow: 1, gap: 2 },
   avatar: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: colors.surfaceDim,
+    backgroundColor: colors.raised,
     alignItems: 'center',
     justifyContent: 'center',
   },

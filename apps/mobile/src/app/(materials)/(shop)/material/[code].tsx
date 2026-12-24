@@ -55,7 +55,7 @@ export default function MaterialDetail() {
     return (
       <View style={styles.centre}>
         <Stack.Screen options={{ headerShown: true, title: '' }} />
-        <ActivityIndicator />
+        <ActivityIndicator color={colors.muted} />
       </View>
     );
   }
@@ -245,7 +245,7 @@ function SellerOffer({ offer, isCheapest }: { offer: Sku; isCheapest: boolean })
               : `${seller} is out of stock`
         }
       >
-        <Text style={styles.buttonText}>
+        <Text style={[styles.buttonText, !canAdd && styles.buttonTextDisabled]}>
           {isHeld ? 'Locked for now' : offer.inStock ? `Add ${minQty} ${offer.unit} to cart` : 'Out of stock'}
         </Text>
       </Pressable>
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   cardCheapest: { borderColor: colors.ink },
-  cardPressed: { backgroundColor: colors.surfaceDim },
+  cardPressed: { backgroundColor: colors.raised },
   link: { fontSize: 13, fontFamily: fonts.bold, color: colors.actionText },
   cardTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
   cardBody: { fontSize: 13, fontFamily: fonts.regular, color: colors.body, lineHeight: 19 },
@@ -325,6 +325,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 4,
   },
-  buttonDisabled: { backgroundColor: colors.placeholder },
+  buttonDisabled: { backgroundColor: colors.raised },
+  buttonTextDisabled: { color: colors.muted },
   buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
 });

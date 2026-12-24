@@ -224,7 +224,7 @@ export default function Materials() {
 
   const footer = () => {
     if (shelf.isFetchingNextPage) {
-      return <ActivityIndicator style={styles.more} accessibilityLabel="Loading more materials" />;
+      return <ActivityIndicator color={colors.muted} style={styles.more} accessibilityLabel="Loading more materials" />;
     }
     if (shelf.isFetchNextPageError) {
       return <RefreshError message={shelf.error.message} onRetry={() => loadMore()} />;
@@ -375,9 +375,9 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   rowOut: { opacity: 0.55 },
-  rowPressed: { backgroundColor: colors.surfaceDim },
+  rowPressed: { backgroundColor: colors.raised },
   rowBody: { flex: 1, gap: 2 },
-  thumb: { width: 56, height: 56, borderRadius: radius.control, backgroundColor: colors.surfaceDim },
+  thumb: { width: 56, height: 56, borderRadius: radius.control, backgroundColor: colors.raised },
   thumbEmpty: { borderColor: colors.border, borderWidth: 1 },
   brand: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
   name: { fontSize: 14, fontFamily: fonts.bold, color: colors.ink },

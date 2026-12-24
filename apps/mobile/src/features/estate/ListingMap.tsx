@@ -31,6 +31,7 @@ export function ListingMap({
       {process.env.EXPO_OS === 'android' ? null : (
         <MapView
           style={styles.map}
+          userInterfaceStyle="dark"
           initialRegion={{ latitude, longitude, latitudeDelta: SPAN_DEGREES, longitudeDelta: SPAN_DEGREES }}
           scrollEnabled={false}
           zoomEnabled={false}

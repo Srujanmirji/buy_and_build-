@@ -10,6 +10,7 @@ import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
+import { refreshColors } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /**
@@ -98,7 +99,7 @@ export default function Leads() {
           </View>
         }
         ListEmptyComponent={empty}
-        refreshControl={<RefreshControl refreshing={leads.isRefetching} onRefresh={() => void leads.refetch()} />}
+        refreshControl={<RefreshControl {...refreshColors} refreshing={leads.isRefetching} onRefresh={() => void leads.refetch()} />}
       />
       {open ? <LeadSheet key={open.id} lead={open} onClose={() => setOpenId(null)} /> : null}
     </>
