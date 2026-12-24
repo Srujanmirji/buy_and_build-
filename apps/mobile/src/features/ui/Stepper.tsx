@@ -1,5 +1,7 @@
+import { useContext } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/features/ui/Icon';
+import { InsideSheet } from '@/features/ui/insideSheet';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 
@@ -25,6 +27,8 @@ export interface StepperProps {
  */
 export function Stepper({ value, onChange, min, max = Number.MAX_SAFE_INTEGER, step = 1, label, unit, valueText }: StepperProps) {
   const c = useColors();
+  // A sheet is `surface` itself, so there the control is one step lighter, as a chip is.
+  const isInSheet = useContext(InsideSheet);
   const canDecrease = value - step >= min;
   const canIncrease = value + step <= max;
   const plain = unit ? `${value} ${unit}` : String(value);
@@ -40,7 +44,7 @@ export function Stepper({ value, onChange, min, max = Number.MAX_SAFE_INTEGER, s
       accessibilityValue={{ text: valueText?.spoken ?? plain }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(event) => (event.nativeEvent.actionName === 'increment' ? increase() : decrease())}
-      style={[styles.box, { backgroundColor: c.surface }]}
+      style={[styles.box, { backgroundColor: isInSheet ? c.raised : c.surface }]}
     >
       <StepButton icon="minus" isEnabled={canDecrease} onPress={decrease} />
       <Text style={[textStyles.body, styles.value, { color: c.ink }]}>{valueText?.shown ?? plain}</Text>
