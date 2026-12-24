@@ -37,7 +37,10 @@ export function PhotoTile({ photo, name, count, isCover, isLarge, isBusy, token,
   const shows = status || tag || (isCover ? '' : name);
   // One of three has room for one word about the cover: that it is the cover, unless its upload says otherwise.
   const about = isLarge || status ? shows.toLowerCase() : '';
-  const caption = isCover ? ['Cover', about].filter(Boolean).join(', ') : shows;
+  // The cover's own place says "Cover" in bold, then what it shows; a small tile says it like any other word.
+  const isLead = isCover && isLarge;
+  const rest = about ? `, ${about}` : '';
+  const caption = isLead ? rest : isCover ? `Cover${rest}` : shows;
   const what = isCover ? 'Cover photo' : tag ? `${tag} photo` : name;
   const choices = photo.kind === 'photo' && !isCover ? 'Change, make cover or remove' : photo.kind === 'photo' ? 'Change or remove' : 'Remove';
 
@@ -61,7 +64,7 @@ export function PhotoTile({ photo, name, count, isCover, isLarge, isBusy, token,
         </View>
       ) : null}
       <View style={[styles.label, isLarge && styles.coverLabel]}>
-        <PhotoLabel label={caption} />
+        <PhotoLabel label={caption} lead={isLead ? 'Cover' : undefined} />
       </View>
     </Pressable>
   );

@@ -44,7 +44,7 @@ export function RowError({ message }: { message?: string }) {
 }
 
 /** Rows in one card under their heading, all optional: "Other amounts". */
-export function RowGroup({ title, children }: { title: string; children: ReactNode }) {
+export function RowGroup({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <Block title={title} isOptional>
       <RowCard>{children}</RowCard>

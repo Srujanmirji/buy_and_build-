@@ -17,15 +17,15 @@ export interface SavedSearchCardProps {
   isRemoving: boolean;
 }
 
-/** One saved search: a picture of the kind of home, what it looks for, "See homes" and a cross to stop saving. */
+/** One saved search: a picture of the kind of place, what it looks for, a button to run it and a cross to stop saving. */
 export function SavedSearchCard({ shape, words, onOpen, onRemove, isRemoving }: SavedSearchCardProps) {
   const c = useColors();
   const isRow = shape === 'row';
-  const seeHomes = (
+  const openButton = (
     <Button
-      label="See homes"
+      label={words.openLabel}
       variant={shape === 'large' ? 'secondary' : 'quiet'}
-      accessibilityLabel={`See homes: ${words.spoken}`}
+      accessibilityLabel={`${words.openLabel}: ${words.spoken}`}
       onPress={onOpen}
     />
   );
@@ -41,7 +41,7 @@ export function SavedSearchCard({ shape, words, onOpen, onRemove, isRemoving }: 
           {words.details ? <Text style={[textStyles.body, styles.details, { color: c.muted }]}>{words.details}</Text> : null}
           <View style={styles.largeFoot}>
             {words.budget ? <Text style={[textStyles.titleSmall, styles.budget, { color: c.ink }]}>{words.budget}</Text> : null}
-            <View style={styles.largeButton}>{seeHomes}</View>
+            <View style={styles.largeButton}>{openButton}</View>
           </View>
         </View>
       ) : (
@@ -51,7 +51,7 @@ export function SavedSearchCard({ shape, words, onOpen, onRemove, isRemoving }: 
           </Text>
           {words.details ? <Text style={[textStyles.note, styles.details, { color: c.muted }]}>{words.details}</Text> : null}
           {words.budget ? <Text style={[textStyles.rowTitle, styles.details, { color: c.ink }]}>{words.budget}</Text> : null}
-          <View style={isRow ? styles.rowButton : styles.halfButton}>{seeHomes}</View>
+          <View style={isRow ? styles.rowButton : styles.halfButton}>{openButton}</View>
         </View>
       )}
       <View style={styles.cross}>

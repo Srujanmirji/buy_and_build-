@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   row: { flexDirection: 'row', alignItems: 'center' },
-  half: { flexGrow: 1 },
+  half: { flexGrow: 1, maxWidth: '100%' },
   icon: { width: ICON_SIZE, height: ICON_SIZE, alignItems: 'center', justifyContent: 'center' },
   waiting: { opacity: 0.5 },
   detail: { marginTop: 2 },

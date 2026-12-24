@@ -81,7 +81,7 @@ function Lead({ card, pincode, asksPincode, onEnquire }: Omit<BuildingWithProps,
           </View>
         ) : (
           <View style={styles.leadPicture}>
-            <CardPhoto card={card} />
+            <CardPhoto card={card} bag="foot" />
           </View>
         )}
       </Pressable>

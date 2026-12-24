@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 import type { ListingSearchResult } from '@buybuild/contracts/types';
 import { mergePages } from '@/lib/pages';
+import { listingActionOptions } from './listingActionOptions';
 import type { ListingAction } from './myListings';
 import {
   deleteListing,
@@ -152,21 +153,11 @@ function runAction(listingId: string, action: ListingAction): Promise<unknown> {
   }
 }
 
-/**
- * One ⋯ action on the owner's listing. Either way the list is reread: on
- * success it changed, and a 409 means what the screen showed was stale.
- * Search and the public page change too, so those are dropped as well.
- */
-export function useListingAction() {
+/** One ⋯ action on the owner's listing; `onDone` runs as soon as the server accepts it. */
+export function useListingAction(onDone: () => void) {
   const queryClient = useQueryClient();
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['my-listings'] }),
-      queryClient.invalidateQueries({ queryKey: ['listings'] }),
-      queryClient.invalidateQueries({ queryKey: ['listing'] }),
-    ]);
   return useMutation({
     mutationFn: ({ listingId, action }: { listingId: string; action: ListingAction }) => runAction(listingId, action),
-    onSettled: refresh,
+    ...listingActionOptions(queryClient, onDone),
   });
 }

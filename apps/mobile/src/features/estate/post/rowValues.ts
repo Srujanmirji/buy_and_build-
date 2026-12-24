@@ -145,14 +145,3 @@ export function reviewStats(draft: OwnerListingDraft): { value: string; label: s
     { value: area === undefined ? '' : Math.round(area).toLocaleString('en-IN'), label: 'Square feet' },
   ].filter((stat) => stat.value !== '');
 }
-
-/** How the photos sit: the cover alone, then two, then threes. `slots` counts the Add tile. */
-export function photoTileRows(slots: number): number[][] {
-  const rows: number[][] = [];
-  for (let next = 0; next < slots; ) {
-    const size = Math.min(rows.length + 1, 3);
-    rows.push(Array.from({ length: Math.min(size, slots - next) }, (_, offset) => next + offset));
-    next += size;
-  }
-  return rows;
-}

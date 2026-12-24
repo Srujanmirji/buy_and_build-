@@ -167,6 +167,7 @@ function LiveCard({ listing, size, now, onUnsave }: { listing: PublicListing; si
   return (
     <PhotoCard
       size={size}
+      isLead={size === 'large'}
       height={size === 'large' ? LEAD_HEIGHT : PAIR_HEIGHT}
       photo={photo}
       price={amount}

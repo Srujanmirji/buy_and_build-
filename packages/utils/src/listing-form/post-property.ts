@@ -558,7 +558,7 @@ function wholeNumber(text: string): number | undefined {
 }
 
 /** The longest notice in months the contract takes. */
-const MAX_NOTICE_MONTHS = 12;
+export const MAX_NOTICE_MONTHS = 12;
 
 /** The API refuses a longer one. */
 export const RERA_MAX = 60;

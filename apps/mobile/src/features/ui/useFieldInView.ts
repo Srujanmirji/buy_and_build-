@@ -1,31 +1,39 @@
 import { useRef } from 'react';
-import { ScrollView, TextInput, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ScrollView, TextInput, type NativeScrollEvent, type NativeSyntheticEvent, type View } from 'react-native';
 import { scrollToShow } from '@/lib/keyboardSheet';
 
 /**
- * iPhone: the keyboard makes a sheet or page shorter, which can leave the field
- * that opened it below what shows. Android scrolls it back by itself.
- * Spread it onto the ScrollView.
+ * A ScrollView that can bring something into sight: as far as it takes, and
+ * never past that thing's top. Spread `scrollProps` onto the ScrollView.
+ * On iPhone it also does so for the field being typed in: the keyboard makes a
+ * sheet or page shorter, which can leave that field below what shows. Android
+ * scrolls it back by itself.
  */
-export function useFieldInView(isTyping: boolean) {
+export function useScrollIntoView(isTyping: boolean) {
   const scroll = useRef<ScrollView>(null);
   const offset = useRef(0);
-  const show = () => {
-    const field = TextInput.State.currentlyFocusedInput();
-    if (process.env.EXPO_OS !== 'ios' || !isTyping || !field) return;
+  const showView = (target: Pick<View, 'measureInWindow'>, isAnimated = true) =>
     scroll.current?.getNativeScrollRef()?.measureInWindow((_x, top, _width, height) =>
-      field.measureInWindow((_fieldX, fieldTop, _fieldWidth, fieldHeight) => {
-        const by = scrollToShow({ top: fieldTop, height: fieldHeight }, { top, height });
-        if (by !== 0) scroll.current?.scrollTo({ y: Math.max(0, offset.current + by), animated: true });
+      target.measureInWindow((_targetX, targetTop, _targetWidth, targetHeight) => {
+        const by = scrollToShow({ top: targetTop, height: targetHeight }, { top, height });
+        if (by !== 0) scroll.current?.scrollTo({ y: Math.max(0, offset.current + by), animated: isAnimated });
       }),
     );
+  const onLayout = () => {
+    const field = TextInput.State.currentlyFocusedInput();
+    if (process.env.EXPO_OS !== 'ios' || !isTyping || !field) return;
+    showView(field);
   };
-  return {
+  const scrollProps = {
     ref: scroll,
-    onLayout: show,
+    onLayout,
     onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       offset.current = event.nativeEvent.contentOffset.y;
     },
     scrollEventThrottle: 16,
   };
+  return { scrollProps, showView };
 }
+
+/** Only the field kept in sight. Spread it onto the ScrollView. */
+export const useFieldInView = (isTyping: boolean) => useScrollIntoView(isTyping).scrollProps;

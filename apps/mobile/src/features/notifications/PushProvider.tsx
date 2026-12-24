@@ -245,7 +245,7 @@ export function usePush(): PushValue {
 
 const ASKS_FOR: readonly { icon: IconName; words: string }[] = [
   ...(MATERIALS_ORDERING ? [{ icon: 'box' as const, words: 'When an order is out for delivery or delivered' }] : []),
-  { icon: 'search', words: 'When new homes match a saved search' },
+  { icon: 'search', words: 'When new listings match a saved search' },
   { icon: 'tag', words: 'When your listing is approved' },
   { icon: 'message', words: 'When support replies' },
 ];

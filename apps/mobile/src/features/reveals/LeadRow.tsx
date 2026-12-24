@@ -87,6 +87,8 @@ export function LeadFeature({ lead, onOpen }: LeadRowProps) {
         <Button
           label={lead.buyerName ? `Call ${lead.buyerName}` : 'Call'}
           icon="phone"
+          size="small"
+          isStretched
           accessibilityLabel={words.callLabel}
           onPress={() => call(lead)}
         />
@@ -145,6 +147,7 @@ export function LeadRow({
               label="Call"
               icon="phone"
               size="pill"
+              isStretched
               variant="secondary"
               accessibilityLabel={words.callLabel}
               onPress={() => call(lead)}
@@ -180,7 +183,7 @@ const styles = StyleSheet.create({
   words: { flex: 1, minHeight: minTouch },
   status: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
   // The button keeps its own width where large text needs more than drawn.
-  call: { minWidth: CALL_WIDTH, alignItems: 'stretch' },
+  call: { minWidth: CALL_WIDTH },
   message: {
     marginTop: 12,
     paddingHorizontal: 14,

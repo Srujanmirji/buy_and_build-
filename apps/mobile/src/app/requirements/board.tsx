@@ -8,7 +8,7 @@ import { BoardNothing } from '@/features/requirements/BoardNothing';
 import { LockedBoard } from '@/features/requirements/LockedBoard';
 import { RespondSheet } from '@/features/requirements/RespondSheet';
 import { NO_BOARD_FILTERS, applyAnswered, hasBoardFilters, type BoardFilters } from '@/features/requirements/board';
-import { askingPrice, requirementTitle } from '@/features/requirements/requirementDisplay';
+import { priceLine, requirementTitle } from '@/features/requirements/requirementDisplay';
 import { boardFailure } from '@/features/requirements/requirementState';
 import { describeFailure, useBoard } from '@/features/requirements/useRequirements';
 import { LoadFailed } from '@/features/ui/LoadFailed';
@@ -25,11 +25,6 @@ const TITLE = 'Buyer requirements';
 const PAGE_END = 32;
 /** How far the first card reaches up over the tinted header. */
 const LIFT = 136;
-
-function priceLine(requirement: BuyerRequirementForSeller): string {
-  const { budget, isMonthly } = askingPrice(requirement);
-  return isMonthly ? `${budget} a month` : budget;
-}
 
 /**
  * What buyers and tenants are looking for, for the people who can answer.
@@ -53,8 +48,8 @@ export default function Board() {
   const merged = board.data;
   const items = merged ? applyAnswered(merged.items, answered) : [];
   const [first, ...others] = items;
-  // Its person was blocked from the sheet, or the post is gone: nobody is left to answer.
-  // ponytail: a post pushed off the last loaded page by newer ones reads as gone too; `onBlocked` on ReportOrBlock would say which.
+  // The post is gone, so nobody is left to answer. A block made from the sheet closes it itself.
+  // ponytail: a post pushed off the last loaded page by newer ones reads as gone too.
   if (answering && merged && !items.some((item) => item.id === answering.id)) setAnswering(null);
   const refreshFailed = Boolean(board.error && merged && !board.isFetchNextPageError);
   // Words between the header and the first card need the room the card would cover.

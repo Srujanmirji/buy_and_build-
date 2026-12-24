@@ -182,7 +182,7 @@ export function FieldError({ message, isLive = false }: { message?: string; isLi
   if (!message) return null;
   return (
     <Text
-      style={[textStyles.caption, { color: c.danger }]}
+      style={[textStyles.note, { color: c.danger }]}
       accessibilityRole={isLive ? 'alert' : undefined}
       accessibilityLiveRegion={isLive ? 'polite' : undefined}
     >
@@ -193,7 +193,7 @@ export function FieldError({ message, isLive = false }: { message?: string; isLi
 
 export function Note({ children }: { children: ReactNode }) {
   const c = useColors();
-  return <Text style={[textStyles.caption, { color: c.muted }]}>{children}</Text>;
+  return <Text style={[textStyles.note, { color: c.muted }]}>{children}</Text>;
 }
 
 /** The design's gaps between the parts of a step, which differ from part to part. */

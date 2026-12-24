@@ -206,7 +206,7 @@ export function RequirementFormView({ initial, saved, title, submitLabel, onSubm
       </ScrollView>
       <StatusBarCover tone="properties" />
 
-      <StickyAction>
+      <StickyAction isLifted={lifted > 0}>
         <View style={styles.send}>
           {problem ? (
             <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { HouseShape } from '@/features/ui/HouseShape';
 import { Icon, type IconName } from '@/features/ui/Icon';
@@ -13,7 +13,14 @@ export interface HousePanelProps {
   icon?: IconName;
   /** A 72 tile with tighter corners, as the product page's pincode house draws it. */
   hasLargeIcon?: boolean;
+  /** A 112 tile with a 60 icon, as the empty notifications page draws it. */
+  hasHugeIcon?: boolean;
   title: string;
+  /**
+   * Where to put screen-reader focus. Not with `isAlert`: there the words are
+   * read as one element, and the title cannot be focused on its own.
+   */
+  titleRef?: Ref<Text>;
   /** For a title drawn on one line that is wider than the usual 280. Only under an icon, where the roof is wide enough. */
   isTitleWide?: boolean;
   message?: string;
@@ -34,7 +41,9 @@ export function HousePanel({
   art,
   icon,
   hasLargeIcon = false,
+  hasHugeIcon = false,
   title,
+  titleRef,
   isTitleWide = false,
   message,
   children,
@@ -56,8 +65,8 @@ export function HousePanel({
       ) : null}
       <View style={[styles.content, { paddingTop: icon ? Math.round(roof * 0.8) : roof }]}>
         {icon ? (
-          <View style={[styles.icon, hasLargeIcon && styles.largeIcon, { backgroundColor: isOnColour ? fill : c.page }]}>
-            <Icon name={icon} size={hasLargeIcon ? 36 : 32} color={c.ink} />
+          <View style={[styles.icon, hasLargeIcon && styles.largeIcon, hasHugeIcon && styles.hugeIcon, { backgroundColor: isOnColour ? fill : c.page }]}>
+            <Icon name={icon} size={hasHugeIcon ? 60 : hasLargeIcon ? 36 : 32} color={c.ink} />
           </View>
         ) : null}
         <View
@@ -66,7 +75,7 @@ export function HousePanel({
           accessibilityLiveRegion={isAlert ? 'polite' : 'none'}
           style={styles.words}
         >
-          <Text style={[textStyles.title, styles.centre, isTitleWide ? styles.wideTitle : styles.title, { color: c.ink }]} accessibilityRole="header">
+          <Text ref={titleRef} style={[textStyles.title, styles.centre, isTitleWide ? styles.wideTitle : styles.title, { color: c.ink }]} accessibilityRole="header">
             {title}
           </Text>
           {message ? (
@@ -89,6 +98,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 24, paddingBottom: 24 },
   icon: { width: 64, height: 64, borderRadius: 20, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
   largeIcon: { width: 72, height: 72, borderRadius: radius.control, marginBottom: 20 },
+  hugeIcon: { width: 112, height: 112, borderRadius: 34, marginBottom: 18 },
   words: { alignItems: 'center', gap: 8 },
   centre: { textAlign: 'center' },
   // Narrow enough to stay clear of the sloping roof.

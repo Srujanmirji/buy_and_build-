@@ -34,6 +34,8 @@ export interface PhotoCardProps {
   emptyIcon?: IconName;
   /** How far the corner button sits from the edges: 10 on a large search result. */
   cornerInset?: number;
+  /** The one large card at the top of a list, as Saved draws it: a bigger price on a roomier plate. `large` only. */
+  isLead?: boolean;
 }
 
 /** Heights and widths as drawn on the 412 wide frame. */
@@ -51,7 +53,7 @@ const PRICE = { large: textStyles.title, carousel: textStyles.titleSmall, projec
 const TITLE = { large: textStyles.labelSmall, carousel: textStyles.labelSmall, project: textStyles.rowTitle, small: textStyles.noteStrong };
 
 /** A home or project: its photo, with price and name on a white plate over the foot. */
-export function PhotoCard({ size, photo, price, priceUnit, title, place, meta, onPress, accessibilityLabel, corner, status, height = CARD_HEIGHT[size], emptyIcon, cornerInset = 8 }: PhotoCardProps) {
+export function PhotoCard({ size, photo, price, priceUnit, title, place, meta, onPress, accessibilityLabel, corner, status, height = CARD_HEIGHT[size], emptyIcon, cornerInset = 8, isLead = false }: PhotoCardProps) {
   const c = useColors();
   const window = useWindowDimensions();
   const isLarge = size === 'large';
@@ -59,7 +61,8 @@ export function PhotoCard({ size, photo, price, priceUnit, title, place, meta, o
   const spoken = [priceUnit ? `${price} ${priceUnit}` : price, title, place, meta?.replaceAll('\n', ', '), status].filter(Boolean).join(', ');
   // A carousel card leaves the next one peeking in, however narrow the phone.
   const width = isLarge || isSmall ? undefined : Math.min(ROW_CARD_WIDTH[size] * scale, window.width - pageEdge * 2 - 32);
-  const isRow = isLarge && window.fontScale <= (window.width < NARROW_WIDTH ? 1 : MAX_ROW_SCALE);
+  // A lead card's price is too big to hold on one line with the facts: they wrap under it when they must.
+  const isRow = isLarge && !isLead && window.fontScale <= (window.width < NARROW_WIDTH ? 1 : MAX_ROW_SCALE);
   // The photo that would not load, which draws the same words as none.
   const [failed, setFailed] = useState<PhotoSource>(null);
   const isEmpty = !photo || photo === failed;
@@ -80,21 +83,21 @@ export function PhotoCard({ size, photo, price, priceUnit, title, place, meta, o
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? spoken}
         // The plate is in the flow, so large text makes the card taller instead of covering it.
-        style={({ pressed }) => [styles.press, isSmall && styles.smallPress, clear, { minHeight: height * scale }, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.press, isSmall && styles.smallPress, isLead && styles.leadPress, clear, { minHeight: height * scale }, pressed && styles.pressed]}
       >
         <Photo source={photo} emptyColor={c.propertiesPale} {...empty} onFail={() => setFailed(photo)} />
-        <View style={[styles.plate, isSmall && styles.smallPlate, isLarge && styles.largePlate, isRow && styles.oneRow, { backgroundColor: c.overPhoto }]}>
+        <View style={[styles.plate, isSmall && styles.smallPlate, isLarge && styles.largePlate, isLead && styles.leadPlate, isRow && styles.oneRow, { backgroundColor: c.overPhoto }]}>
           <View style={[styles.words, isRow && styles.fill]}>
-            <Text style={[PRICE[size], { color: c.ink }]}>
+            <Text style={[isLead ? textStyles.pageTitle : PRICE[size], { color: c.ink }]}>
               {price}
               {/* "/ month" moves to a second line whole, never cut after the slash. */}
               {priceUnit ? (
                 <Text style={[isLarge ? textStyles.note : textStyles.caption, styles.unit, { color: c.muted }]}> {priceUnit.replaceAll(' ', '\u00A0')}</Text>
               ) : null}
             </Text>
-            <Text style={[TITLE[size], { color: c.ink }]}>{title}</Text>
+            <Text style={[isLead ? textStyles.label : TITLE[size], { color: c.ink }]}>{title}</Text>
             {!isLarge && !isSmall && meta ? <Text style={[small, { color: c.ink }]}>{meta}</Text> : null}
-            {place ? <Text style={[small, { color: c.muted }]}>{place}</Text> : null}
+            {place ? <Text style={[isLead ? textStyles.bodySmall : small, { color: c.muted }]}>{place}</Text> : null}
             {isSmall && meta ? (
               <View style={styles.facts}>
                 {meta.split('\n').map((fact) => (
@@ -121,9 +124,11 @@ const styles = StyleSheet.create({
   half: { flex: 1 },
   press: { flexGrow: 1, justifyContent: 'flex-end', padding: 10, paddingTop: 64 },
   smallPress: { padding: 8 },
+  leadPress: { paddingHorizontal: 8, paddingBottom: 8 },
   plate: { padding: 14, borderRadius: radius.control, borderCurve: 'continuous' },
   smallPlate: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.segment },
   largePlate: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', columnGap: 12, paddingHorizontal: 16, paddingTop: 12 },
+  leadPlate: { paddingTop: 14, paddingHorizontal: 18, paddingBottom: 16, borderRadius: radius.segment },
   oneRow: { flexWrap: 'nowrap' },
   words: { flexShrink: 1 },
   fill: { flex: 1 },

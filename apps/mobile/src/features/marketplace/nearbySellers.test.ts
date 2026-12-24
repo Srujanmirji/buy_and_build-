@@ -55,3 +55,22 @@ test('sellers near you: no pincode, loading, could not load, none, or the cards'
   assert.equal(nearbySellersState('580020', { data: { items: [] }, error: null }).kind, 'empty');
   assert.equal(nearbySellersState('580020', { data: { items: [shop] }, error: failed }).kind, 'ready');
 });
+
+test('a cement bag’s photo, which carries its maker’s brand, is never passed on', () => {
+  const [product] = shop.products;
+  assert.ok(product);
+  const cards = nearbySellerCards([
+    {
+      ...shop,
+      products: [
+        { ...product, imageUrl: '/images/cement.webp' },
+        { ...product, skuCode: 'mat-201', category: 'steel', imageUrl: '/images/steel.webp' },
+      ],
+    },
+  ]);
+  assert.deepEqual(cards[0]?.products.map(({ imageUrl }) => imageUrl), [null, '/images/steel.webp']);
+});
+
+test('without a pincode there are no cards, and so no price words, even over sellers already loaded', () => {
+  assert.deepEqual(nearbySellersState(null, { data: { items: [shop] }, error: null }), { kind: 'no-pincode' });
+});

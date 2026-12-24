@@ -93,7 +93,8 @@ export function PhotosStep({ draft, errors, update, photos, video, onVideo }: Ph
         />
       </View>
 
-      <RowGroup title="More to show">
+      {/* The failed-photo board draws the rows with no heading. */}
+      <RowGroup title={photos.photos.some((photo) => photo.status === 'failed') ? undefined : 'More to show'}>
         {showsFloorPlans ? (
           <SheetRow title="Floor plans" value={plans > 0 ? `${plans} added` : ''} error={hasFailedPlan ? 'A floor plan did not upload.' : undefined}>
             <Note>A drawing or photo of the layout. Buyers compare these closely.</Note>

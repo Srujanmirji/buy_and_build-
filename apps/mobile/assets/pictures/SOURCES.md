@@ -1,7 +1,7 @@
 # Bundled pictures
 
-Every picture here is made from a photo that was already tracked in this public
-repository. No licence is recorded in the repository for any of them, so each is
+Unless it says otherwise, every picture listed here is made from a photo that was
+already tracked in this public repository. No licence is recorded in the repository for any of them, so each is
 "unconfirmed by owner". The owner should confirm the right to publish them
 before release. Paths on the right are under `apps/web/public/`.
 
@@ -25,6 +25,7 @@ their source photo by eye.
 | cat-tools.webp | repairs_technician_banner.jpg | crop of the tool belt | unconfirmed by owner |
 | cut-contractor.webp | trade_contractor_banner.jpg | cut-out, company logo removed from the helmet | unconfirmed by owner |
 | cut-engineer.webp | buildright_architects.jpg | cut-out; names and logos painted out | unconfirmed by owner |
+| house-grey.webp | hd_architectural_villa.jpg | greyscale copy of cut-house.webp, for a home that is gone | unconfirmed by owner |
 | cut-steel.webp | jindal_tmt_steel.jpg | cut-out, every brand tag painted out | unconfirmed by owner |
 | cat-plumbing.webp | electrical_plumbing_works.jpg | crop | unconfirmed by owner |
 | cat-kitchen-bath.webp | images/services/plumber.webp | crop of the sink | unconfirmed by owner |
@@ -62,3 +63,15 @@ The close-ups in `assets/trades/`, from the same two photos:
 | electrician-week.jpg | repairs_technician_banner.jpg | crop; the name patch and shirt logo still show | unconfirmed by owner |
 | contractor-week.jpg | trade_contractor_banner.jpg | crop | unconfirmed by owner |
 | contractor-interests.jpg | trade_contractor_banner.jpg | crop | unconfirmed by owner |
+| contractor-page.jpg | trade_contractor_banner.jpg | crop; company logo removed from the helmet | unconfirmed by owner |
+| contractor-row-portrait.jpg | trade_contractor_banner.jpg | crop; company logo removed from the helmet | unconfirmed by owner |
+| electrician-row.jpg | repairs_technician_banner.jpg | crop | unconfirmed by owner |
+
+The two property-kind photos in `assets/home/`, which the signed-out Saved page
+shows. No source is recorded for them; they were added with the dark Browse
+screen on 2026-12-24.
+
+| File | Source | Changes | Licence |
+|---|---|---|---|
+| type-apartments.jpg | not recorded | not recorded | unconfirmed by owner |
+| type-villas.jpg | not recorded | not recorded | unconfirmed by owner |

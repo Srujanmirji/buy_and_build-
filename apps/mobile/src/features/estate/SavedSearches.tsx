@@ -18,7 +18,7 @@ import { SavedSearchCard, type SavedSearchCardProps } from './SavedSearchCard';
 import { useSavedSearchActions, useSavedSearches } from './useSavedSearches';
 
 /**
- * Saved searches: "See homes" runs one, the cross stops saving it. Each alerts
+ * Saved searches: a card's button runs one, the cross stops saving it. Each alerts
  * in the app on new matches, at most once a day; ten at most. The same list as
  * the website's, since it lives on the account.
  */
@@ -116,7 +116,7 @@ function AlertNote() {
         <Icon name="bell" size={24} color={c.ink} />
       </View>
       <Text style={[textStyles.bodySmall, styles.noteWords, { color: c.ink }]}>
-        When new homes match, we tell you in the app, at most once a day.
+        When new listings match, we tell you in the app, at most once a day.
       </Text>
     </View>
   );
@@ -143,7 +143,7 @@ function NoSavedSearches() {
           No saved searches
         </Text>
         <Text style={[textStyles.body, styles.emptyWords, { color: c.ink }]}>
-          Save a search on Search and we’ll tell you when new homes match, at most once a day.
+          Save a search on Search and we’ll tell you when new listings match, at most once a day.
         </Text>
         <View style={styles.emptyButton}>
           <Button label="Search homes" onPress={() => router.push('/properties')} />

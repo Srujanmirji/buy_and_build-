@@ -2,6 +2,8 @@ import {
   useContext,
   useEffect,
   useEffectEvent,
+  createContext,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -22,7 +24,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullWindowOverlay } from 'react-native-screens';
 import { Icon } from '@/features/ui/Icon';
 import { InsideSheet } from '@/features/ui/insideSheet';
-import { useFieldInView } from '@/features/ui/useFieldInView';
+import { useScrollIntoView } from '@/features/ui/useFieldInView';
 import { isDragToClose, isFirstInLine, joinLine, leaveLine, watchLine } from '@/lib/keyboardSheet';
 import { standardEase, useReduceMotion } from '@/lib/motion';
 import { minTouch, pageEdge, radius, textStyles } from '@/lib/theme';
@@ -108,6 +110,32 @@ function useTurn(isWanted: boolean, isQueued: boolean): boolean {
   return isWanted && (!isQueued || isFirst);
 }
 
+const ShowView = createContext<(view: View) => void>(() => {});
+
+/**
+ * Inside a `Sheet`: wrap something that appears below the fold, such as a form
+ * a link opens. The sheet scrolls it into sight once, when it is first drawn.
+ */
+export function ShowInSheet({ children }: { children: ReactNode }) {
+  const show = useContext(ShowView);
+  const view = useRef<View>(null);
+  const isShown = useRef(false);
+  return (
+    <View
+      ref={view}
+      collapsable={false}
+      onLayout={() => {
+        if (isShown.current) return;
+        isShown.current = true;
+        // A frame later, when the scroll view knows its new height.
+        requestAnimationFrame(() => view.current && show(view.current));
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
 type SheetBodyProps = Omit<SheetProps, 'isVisible' | 'isOverlay'> & {
   isOpen: boolean;
   setMounted: (isMounted: boolean) => void;
@@ -130,7 +158,7 @@ function SheetBody({
   const isReduced = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(0));
   const { drag, dragHandlers } = useDragToClose(onClose);
-  const fieldInView = useFieldInView(keyboard > 0);
+  const { scrollProps, showView } = useScrollIntoView(keyboard > 0);
 
   useEffect(() => {
     const move = Animated.timing(progress, {
@@ -184,9 +212,9 @@ function SheetBody({
             style={styles.scroll}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
-            {...fieldInView}
+            {...scrollProps}
           >
-            {children}
+            <ShowView.Provider value={(view) => showView(view, !isReduced)}>{children}</ShowView.Provider>
           </ScrollView>
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </InsideSheet.Provider>

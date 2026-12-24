@@ -213,7 +213,6 @@ export default function RootLayout() {
                   <Stack.Screen name="checkout" options={{ ...modal, title: 'Checkout' }} />
                   <Stack.Screen name="sell/property" options={{ ...modal, title: 'Post your property' }} />
                   <Stack.Screen name="sell/service" options={{ ...modal, title: 'List your business' }} />
-                  <Stack.Screen name="sell/posted" options={{ ...modal, headerLeft: () => null }} />
                   {/* The photo viewer draws its own chrome, Close included, and fades in over the photo that was tapped. */}
                   <Stack.Screen name="photos/[code]" options={{ presentation: 'fullScreenModal', headerShown: false, animation: 'fade' }} />
                 </Stack>

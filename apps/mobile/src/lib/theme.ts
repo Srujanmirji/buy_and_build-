@@ -97,19 +97,30 @@ export const fonts = {
 export const displayMaxScale = 1.45;
 
 /**
- * Page 2's type: ten sizes only, 46, 34, 28, 24, 21, 19, 16, 15, 14 and 13.
+ * The most `bigNumber` grows: "5 people" then stays on one line at 360 wide,
+ * and "12 people" on the drawn 412.
+ */
+export const bigNumberMaxScale = 1.15;
+
+/**
+ * Page 2's type: twelve sizes only, 76, 46, 40, 34, 28, 24, 21, 19, 16, 15, 14 and 13.
  *
  * They scale: React Native multiplies fontSize and lineHeight by the phone's
  * text-size setting. None may opt out; only one-line labels in a fixed space
- * (badges, segments, tabs) and `display` set a maximum.
+ * (badges, segments, tabs, an empty search field's hint), `display` and
+ * `bigNumber` set a maximum.
  *
  * Android clips a line to its height, and the big sizes' lines are shorter than
  * their letters, which cut the tail off a last-line "g" or "y". The padding
  * makes room to draw it and the margin takes the room back.
  */
 const drawnType = {
+  /** One huge count: at the top of Sell, and the reveals left on Numbers you have revealed. Cap it with `bigNumberMaxScale`. */
+  bigNumber: { fontFamily: fonts.headingBlack, fontSize: 76, lineHeight: 84, letterSpacing: -4.18, paddingBottom: 8, marginBottom: -8 },
   /** A property's own price, and one big number on a page. */
   display: { fontFamily: fonts.headingBlack, fontSize: 46, lineHeight: 50, letterSpacing: -1.84, paddingBottom: 6, marginBottom: -6 },
+  /** The headline that asks a guest to sign in: Saved and Sell. */
+  headline: { fontFamily: fonts.headingBlack, fontSize: 40, lineHeight: 44, letterSpacing: -1.8, paddingBottom: 5, marginBottom: -5 },
   /** The title of a page in its tinted header, and Home's headline. */
   pageTitle: { fontFamily: fonts.headingBlack, fontSize: 34, lineHeight: 38, letterSpacing: -1.19, paddingBottom: 5, marginBottom: -5 },
   /** Card price on a large card, state panel title, stat numbers. */
@@ -117,9 +128,9 @@ const drawnType = {
   /** Section title on a page, sheet title. */
   titleSmall: { fontFamily: fonts.headingBlack, fontSize: 24, lineHeight: 30, letterSpacing: -0.6, paddingBottom: 3, marginBottom: -3 },
   /** Card title, form group title. */
-  heading: { fontFamily: fonts.headingBlack, fontSize: 21, lineHeight: 28, letterSpacing: -0.42 },
+  heading: { fontFamily: fonts.headingBlack, fontSize: 21, lineHeight: 28, letterSpacing: -0.42, paddingBottom: 3, marginBottom: -3 },
   /** The price on a small card, and how many results a search found. Nothing else. */
-  price: { fontFamily: fonts.headingBlack, fontSize: 19, lineHeight: 25, letterSpacing: -0.57 },
+  price: { fontFamily: fonts.headingBlack, fontSize: 19, lineHeight: 25, letterSpacing: -0.57, paddingBottom: 3, marginBottom: -3 },
   /** Row and tile titles in the heading face. */
   rowTitle: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 22 },
   button: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 20 },

@@ -15,7 +15,7 @@ import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
-import { displayMaxScale, pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
+import { bigNumberMaxScale, pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { formatPhone } from './contactState';
 import type { RevealedRow } from './revealedList';
@@ -23,8 +23,6 @@ import { useRevealedList } from './useReveals';
 
 /** How far the first number's card reaches up into the header. */
 const LIFT = { counted: 96, plain: 0 };
-/** The month's count is drawn about this much larger than the display size. */
-const COUNT_SCALE = 1.6;
 
 /**
  * The numbers this account has been given, and how many are left: a page under
@@ -134,16 +132,11 @@ export function RevealedNumbers() {
 /** "4 of 5", and a bar with one piece for each reveal of the month. */
 function Allowance({ remaining, quota }: { remaining: number; quota: number }) {
   const c = useColors();
-  const { display } = textStyles;
-  const size = {
-    fontSize: display.fontSize * COUNT_SCALE,
-    lineHeight: display.lineHeight * COUNT_SCALE,
-  };
   return (
     <View accessible accessibilityLabel={`${remaining} of ${quota} free reveals left this month`}>
       <Text
-        style={[display, size, { color: c.ink }]}
-        maxFontSizeMultiplier={displayMaxScale}
+        style={[textStyles.bigNumber, { color: c.ink }]}
+        maxFontSizeMultiplier={bigNumberMaxScale}
         numberOfLines={1}
         adjustsFontSizeToFit
       >

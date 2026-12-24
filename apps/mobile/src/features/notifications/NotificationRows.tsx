@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Notification } from '@buybuild/contracts/types';
+import { Badge } from '@/features/ui/Badge';
 import { Icon } from '@/features/ui/Icon';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -36,7 +37,7 @@ export function TodayRow({ item, isDivided, onPress }: NotificationRowProps) {
         <Text style={[textStyles.heading, { color: c.ink }]}>{item.title}</Text>
         <Text style={[textStyles.bodySmall, styles.under, { color: c.ink }]}>{plainBody(item.body)}</Text>
         <View style={styles.meta}>
-          {item.readAt === null ? <NewChip /> : null}
+          {item.readAt === null ? <Badge label="New" tone="solid" /> : null}
           <Text style={[textStyles.note, { color: c.muted }]}>{when}</Text>
         </View>
       </View>
@@ -61,7 +62,12 @@ export function EarlierRow({ item, isDivided, onPress }: NotificationRowProps) {
       <View style={styles.words}>
         <View style={styles.titleLine}>
           <Text style={[textStyles.label, styles.title, { color: c.ink }]}>{item.title}</Text>
-          {item.readAt === null ? <NewChip /> : null}
+          {/* In a View so that the line centres it: a `Badge` holds itself to the top. */}
+          {item.readAt === null ? (
+            <View>
+              <Badge label="New" tone="solid" />
+            </View>
+          ) : null}
         </View>
         {/* A short line keeps the date beside it; a long one sends the date underneath. */}
         <View style={styles.detail}>
@@ -70,15 +76,6 @@ export function EarlierRow({ item, isDivided, onPress }: NotificationRowProps) {
         </View>
       </View>
     </Pressable>
-  );
-}
-
-function NewChip() {
-  const c = useColors();
-  return (
-    <View style={[styles.chip, { backgroundColor: c.properties }]}>
-      <Text style={[textStyles.captionStrong, { color: c.ink }]}>New</Text>
-    </View>
   );
 }
 
@@ -91,7 +88,6 @@ const styles = StyleSheet.create({
   words: { flex: 1 },
   under: { marginTop: 2 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
-  chip: { minHeight: 28, justifyContent: 'center', paddingHorizontal: 10, borderRadius: radius.badge, borderCurve: 'continuous' },
   titleLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { flexShrink: 1 },
   detail: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 8, marginTop: 2 },

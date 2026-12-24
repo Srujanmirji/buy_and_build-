@@ -1,4 +1,4 @@
-import type { ContactRevealSummary, ReceivedContactReveal } from '@buybuild/contracts/types';
+import type { ContactRevealSummary, LeadStatus, ReceivedContactReveal } from '@buybuild/contracts/types';
 
 export type SubjectType = 'listing' | 'provider';
 
@@ -92,6 +92,15 @@ export function leadSubjectLine(lead: Pick<ReceivedContactReveal, 'kind' | 'subj
   return lead.kind === 'enquiry' ? `Sent an enquiry about ${subject}` : `Asked about ${subject}`;
 }
 
+/** Whether the status or private note on screen differs from what was last saved. */
+export function isLeadEdited(
+  saved: { status: LeadStatus; note?: string | null },
+  status: LeadStatus,
+  note: string,
+): boolean {
+  return status !== saved.status || note.trim() !== (saved.note ?? '').trim();
+}
+
 /** The line under the button: what tapping costs, before it is tapped. */
 export function inlineNote(state: ContactState, who: string, isRevealed: boolean): string {
   if (isRevealed) return 'You have this number. Tap to see it again.';
@@ -116,11 +125,4 @@ export function inlineNote(state: ContactState, who: string, isRevealed: boolean
 /** The number as the property page shows it large, "98450 12345": +91 would push it on to a second line. */
 export function formatPhoneShort(e164: string): string {
   return formatPhone(e164).replace(/^\+91 /, '');
-}
-
-/** Under "Reveal number" on a property: what is left this month, in the design's words. */
-export function revealNote(state: ContactState, who: string): string {
-  if (state.kind !== 'can_reveal' || state.isFree) return inlineNote(state, who, false);
-  const reveals = state.remaining === 1 ? 'reveal' : 'reveals';
-  return `You have ${state.remaining} free ${reveals} ${state.remaining < state.quota ? 'left ' : ''}this month`;
 }

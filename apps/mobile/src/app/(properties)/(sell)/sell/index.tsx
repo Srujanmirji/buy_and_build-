@@ -37,7 +37,7 @@ import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { displayMaxScale, pageEdge, radius, refreshColors, scale, textStyles } from '@/lib/theme';
+import { bigNumberMaxScale, pageEdge, radius, refreshColors, scale, textStyles } from '@/lib/theme';
 
 /** The hub shows the latest few; See all and Manage open the full lists. */
 const LEADS_SHOWN = 3;
@@ -292,8 +292,8 @@ function Headline({
       {isLoading ? <View style={[styles.waiting, { backgroundColor: c.page }]} /> : null}
       {people ? (
         <Text
-          style={[textStyles.display, { color: c.ink }]}
-          maxFontSizeMultiplier={displayMaxScale}
+          style={[textStyles.bigNumber, { color: c.ink }]}
+          maxFontSizeMultiplier={bigNumberMaxScale}
           numberOfLines={1}
           adjustsFontSizeToFit
         >
@@ -347,7 +347,7 @@ function YourBusiness({
 const styles = StyleSheet.create({
   inset: { paddingHorizontal: pageEdge },
   headline: { marginTop: 10 },
-  waiting: { width: '55%', minHeight: 52, borderRadius: radius.pill },
+  waiting: { width: '55%', minHeight: 84 * scale, borderRadius: radius.pill },
   askedLine: { marginTop: 4 },
   live: { marginTop: 2 },
   // Stands on the tint's foot, past the header's 24 and the 10 more under it.

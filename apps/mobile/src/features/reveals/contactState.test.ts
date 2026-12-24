@@ -7,9 +7,9 @@ import {
   formatPhone,
   formatPhoneShort,
   inlineNote,
+  isLeadEdited,
   leadSubjectLine,
   revealErrorMessage,
-  revealNote,
 } from './contactState.ts';
 
 const summary = (over: Partial<ContactRevealSummary> = {}): ContactRevealSummary => ({
@@ -185,10 +185,11 @@ test('the property page shows the number without the country code, and leaves ot
   assert.equal(formatPhoneShort('+14155550123'), '+14155550123');
 });
 
-test('the line under Reveal number says what is left, and never a made-up allowance', () => {
-  const left = (remaining: number, isFree = false) => revealNote({ kind: 'can_reveal', remaining, quota: 5, isFree }, 'the owner');
-  assert.equal(left(5), 'You have 5 free reveals this month');
-  assert.equal(left(1), 'You have 1 free reveal left this month');
-  assert.equal(left(0, true), 'You revealed this before, so it is free.');
-  assert.doesNotMatch(revealNote({ kind: 'signed_out' }, 'the owner'), /\d/);
+test('a lead is edited once its status or note differs from what was saved', () => {
+  const saved = { status: 'new', note: null } as const;
+  assert.equal(isLeadEdited(saved, 'new', ''), false);
+  assert.equal(isLeadEdited(saved, 'new', '  '), false);
+  assert.equal(isLeadEdited(saved, 'called', ''), true);
+  assert.equal(isLeadEdited(saved, 'new', 'Call on Monday'), true);
+  assert.equal(isLeadEdited({ status: 'new', note: 'Call on Monday' }, 'new', 'Call on Monday '), false);
 });

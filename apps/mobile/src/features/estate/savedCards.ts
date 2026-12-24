@@ -1,4 +1,6 @@
+import { PROPERTY_TYPES } from './listingDisplay.ts';
 import { savedSearchParts, type SavedSearchParts } from './savedSearch.ts';
+import { COMMERCIAL_TYPES, PLOT_TYPES } from './searchFilters.ts';
 
 /** How page 2 arranges the Saved cards: one large, then two up, then whatever is left alone. */
 export type CardRow<T> = { shape: 'lead' | 'tail'; items: [T] } | { shape: 'pair'; items: [T, T] };
@@ -32,10 +34,30 @@ export interface SearchCardWords extends Pick<SavedSearchParts, 'heading' | 'kin
   budget: string | null;
   /** For a screen reader, on the buttons that would otherwise read alike. */
   spoken: string;
+  /** The card's button: "See homes" only where the types or bedrooms searched rule out land and shops. */
+  openLabel: 'See homes' | 'See listings';
+}
+
+const NOT_HOMES = new Set([...PLOT_TYPES, ...COMMERCIAL_TYPES]);
+const NOT_HOME_WORDS = new Set(PROPERTY_TYPES.filter((type) => NOT_HOMES.has(type.id)).map((type) => type.label));
+
+/** "1 RK", "3 BHK", "4+ BHK": only a home has these. */
+const BEDROOM_WORD = /^(1 RK|\d\+? BHK)$/;
+
+/**
+ * Land or shops, by the type searched or the words. "3 property types" does not say which, so it may
+ * be either, and so may a search that names neither a type nor bedrooms.
+ */
+function findsMoreThanHomes({ kind, propertyType, details }: SavedSearchParts): boolean {
+  if (kind === null || (propertyType !== null && NOT_HOMES.has(propertyType))) return true;
+  const words = details.flatMap((word) => word.split(', '));
+  if (words.some((word) => NOT_HOME_WORDS.has(word) || word.endsWith(' property types'))) return true;
+  return propertyType === null && !words.some((word) => BEDROOM_WORD.test(word));
 }
 
 export function searchCardWords(search: { label: string; url: string }): SearchCardWords {
-  const { heading, kind, place, budget, details, propertyType } = savedSearchParts(search);
+  const parts = savedSearchParts(search);
+  const { heading, kind, place, budget, details, propertyType } = parts;
   const line = details.map((word, at) => (at > 0 && word === 'Owners only' ? 'owners only' : word)).join(', ');
   return {
     heading,
@@ -45,5 +67,6 @@ export function searchCardWords(search: { label: string; url: string }): SearchC
     details: line,
     stacked: kind && place ? `${kind}\nin ${place}` : heading,
     spoken: [heading, line, budget].filter(Boolean).join(', '),
+    openLabel: findsMoreThanHomes(parts) ? 'See listings' : 'See homes',
   };
 }

@@ -24,10 +24,11 @@ export function nearbySellerCards(sellers: readonly NearbySeller[]): NearbySelle
     countLabel: `${productCount} ${productCount === 1 ? 'product' : 'products'}`,
     // One at a time: the app's name for each, in the server's order (most products first).
     categories: categories.flatMap((category) => orderCategories([category])),
-    products: products.map(({ skuCode, name, imageUrl, priceRange, unit }) => ({
+    products: products.map(({ skuCode, name, category, imageUrl, priceRange, unit }) => ({
       skuCode,
       name,
-      imageUrl,
+      // A cement bag's photo carries its maker's brand, which we do not show.
+      imageUrl: category === 'cement' ? null : imageUrl,
       ...priceWords(priceRange, unit),
     })),
   }));

@@ -34,6 +34,7 @@ export function PgCharges(fields: FieldsProps) {
         <IconTiles
           legend="Rent includes"
           columns={3}
+          isDense
           options={PG_RENT_INCLUDES_OPTIONS}
           icons={ICONS}
           values={draft.pgRentIncludes}

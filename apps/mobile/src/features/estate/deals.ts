@@ -8,23 +8,12 @@ import { COMMERCIAL_TYPES, EMPTY_FILTERS, type SearchFilters } from './searchFil
  */
 export type ListingDeal = 'buy' | 'rent' | 'pg' | 'commercial';
 
-export const LISTING_DEALS: readonly { id: ListingDeal; label: string; noun: string; nounOne: string }[] = [
-  { id: 'buy', label: 'Buy', noun: 'homes for sale', nounOne: 'home for sale' },
-  { id: 'rent', label: 'Rent', noun: 'homes for rent', nounOne: 'home for rent' },
-  { id: 'pg', label: 'PG', noun: 'PGs', nounOne: 'PG' },
-  { id: 'commercial', label: 'Commercial', noun: 'commercial spaces', nounOne: 'commercial space' },
+export const LISTING_DEALS: readonly { id: ListingDeal; label: string }[] = [
+  { id: 'buy', label: 'Buy' },
+  { id: 'rent', label: 'Rent' },
+  { id: 'pg', label: 'PG' },
+  { id: 'commercial', label: 'Commercial' },
 ];
-
-/** "homes for rent", for headings and loading labels. */
-export function dealNoun(deal: ListingDeal): string {
-  return LISTING_DEALS.find((option) => option.id === deal)?.noun ?? 'homes';
-}
-
-/** "248 homes for rent", "1 PG". */
-export function resultCount(deal: ListingDeal, total: number): string {
-  const words = LISTING_DEALS.find((option) => option.id === deal);
-  return `${total} ${total === 1 ? words?.nounOne : words?.noun}`;
-}
 
 /** A fresh search for a deal: Buy = sale, Rent = rent, PG = rent + PG, Commercial = sale + commercial types. */
 export function dealSearch(

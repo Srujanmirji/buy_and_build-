@@ -21,7 +21,7 @@ export function NotificationsEmpty() {
   const segments: readonly string[] = useSegments();
   return (
     <View style={styles.edges}>
-      <HousePanel tone="properties" icon="bell" hasLargeIcon title="No notifications yet" message="These will appear here.">
+      <HousePanel tone="properties" icon="bell" hasHugeIcon title="No notifications yet" message="These will appear here.">
         <View style={[styles.list, { backgroundColor: c.page }]}>
           {WHAT_COMES.map(({ icon, words }, at) => (
             <View key={words} style={[styles.row, at > 0 && [styles.divided, { borderTopColor: c.line }]]}>
@@ -41,7 +41,7 @@ export function NotificationsEmpty() {
 const styles = StyleSheet.create({
   edges: { paddingTop: 20, paddingHorizontal: pageEdge },
   // Far enough under the words for the list to sit where the board draws it.
-  list: { marginTop: 70, marginBottom: 10, paddingHorizontal: 14, paddingVertical: 4, borderRadius: radius.card, borderCurve: 'continuous' },
+  list: { marginTop: 32, marginBottom: 10, paddingHorizontal: 14, paddingVertical: 4, borderRadius: radius.card, borderCurve: 'continuous' },
   row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 },
   divided: { borderTopWidth: 1 },
   plate: { width: 40, height: 40, borderRadius: radius.control, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },

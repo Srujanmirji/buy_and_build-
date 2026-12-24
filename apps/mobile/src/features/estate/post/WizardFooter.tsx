@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
+import { Icon } from '@/features/ui/Icon';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -24,13 +25,15 @@ export function WizardFooter({ saveError, firstError, isReview, isEditing, isSav
   return (
     <StickyAction>
       <View style={styles.footer}>
-        {saveError ? (
-          <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
-            {saveError}
-          </Text>
+        {/* A step's first problem is announced already by Next; only a refusal is an alert here. */}
+        {saveError || firstError ? (
+          <View style={styles.error}>
+            <Icon name="warning" size={22} color={c.danger} />
+            <Text style={[textStyles.labelSmall, styles.words, { color: c.danger }]} accessibilityRole={saveError ? 'alert' : undefined}>
+              {saveError || firstError}
+            </Text>
+          </View>
         ) : null}
-        {/* Announced already by Next. */}
-        {firstError && !saveError ? <Text style={[textStyles.body, { color: c.danger }]}>{firstError}</Text> : null}
         <Button
           label={label}
           onPress={onNext}
@@ -45,4 +48,6 @@ export function WizardFooter({ saveError, firstError, isReview, isEditing, isSav
 
 const styles = StyleSheet.create({
   footer: { gap: 12 },
+  error: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  words: { flex: 1 },
 });
